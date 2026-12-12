@@ -430,10 +430,11 @@ window.ART = (function () {
   };
 
   function house(o) {
-    const kind = o.kind === 'bakery' ? 'bakery' : 'house';
+    const kind = o.kind === 'bakery' ? 'bakery' : o.kind === 'shop' ? 'shop' : 'house';
+    const big = kind !== 'house';
     const key = kind + ':' + (o.wall || 'cream') + ':' + (o.roof || 'terracotta') + ':' + (o.flip ? 1 : 0);
-    const wallW = kind === 'bakery' ? 124 : 100;
-    const wallH = kind === 'bakery' ? 54 : 46;
+    const wallW = big ? 124 : 100;
+    const wallH = big ? 54 : 46;
     const roofH = 34;
     const w = wallW + 26, h = wallH + roofH + 34;
     return sprite(key, w, h, function (g) {
@@ -481,9 +482,9 @@ window.ART = (function () {
       rect(g, -half - 9, rBottom, wallW + 18, 2, 'rgba(60,40,30,.24)');
 
       // 창문
-      const winY = kind === 'bakery' ? -wallH + 10 : -wallH + 12;
-      const winW = 16, winH = kind === 'bakery' ? 12 : 14;
-      const winXs = kind === 'bakery' ? [-half + 12, half - 30] : [-half + 10, half - 28];
+      const winY = big ? -wallH + 10 : -wallH + 12;
+      const winW = 16, winH = big ? 12 : 14;
+      const winXs = big ? [-half + 12, half - 30] : [-half + 10, half - 28];
       winXs.forEach(function (wx, idx) {
         rect(g, wx - 2, winY - 2, winW + 4, winH + 4, '#a9825c');
         rect(g, wx, winY, winW, winH, '#ffe9b4');
@@ -504,8 +505,8 @@ window.ART = (function () {
       });
 
       // 문
-      const doorW = 18, doorH = kind === 'bakery' ? 22 : 28;
-      const dx = kind === 'bakery' ? 4 : -2;
+      const doorW = 18, doorH = big ? 22 : 28;
+      const dx = big ? 4 : -2;
       rect(g, dx - 2, -doorH - 2, doorW + 4, doorH + 2, '#8a6444');
       rect(g, dx, -doorH, doorW, doorH, '#a97a52');
       rect(g, dx + 2, -doorH + 3, doorW - 4, doorH - 6, '#b98a60');
@@ -514,39 +515,71 @@ window.ART = (function () {
       // 현관 매트
       rect(g, dx - 2, -3, doorW + 4, 3, '#cbbba0');
 
-      if (kind === 'bakery') {
-        // 차양 (빵집) — 창문과 문 사이에
+      if (big) {
+        const shop = kind === 'shop';
+        const awning = shop ? '#6fae8a' : '#e4715a';
+        const awning2 = shop ? '#f3f0e2' : '#f6efe2';
+        const board = shop ? '#6b5b46' : '#8a5f3f';
+        const panel = shop ? '#f6f2e0' : '#f8ecd4';
+        // 차양 — 창문과 문 사이에
         const ay = -wallH + 22;
-        rect(g, -half - 2, ay, wallW + 4, 9, '#f6efe2');
+        rect(g, -half - 2, ay, wallW + 4, 9, awning2);
         for (let i = 0; i < 12; i++) {
-          if (i % 2 === 0) rect(g, -half - 2 + i * 11, ay, 11, 9, '#e4715a');
+          if (i % 2 === 0) rect(g, -half - 2 + i * 11, ay, 11, 9, awning);
         }
         rect(g, -half - 2, ay + 6, wallW + 4, 3, 'rgba(90,50,40,.14)');
         rect(g, -half - 2, ay, wallW + 4, 1, '#fff6ea');
+        // 차양 물결 끝
+        for (let i = 0; i < 12; i++) {
+          if (i % 2 === 1) rect(g, -half - 2 + i * 11, ay + 9, 11, 2, awning2);
+        }
         // 간판
         const sy = -wallH - 22;
-        rect(g, -20, sy + 17, 3, 10, '#8a5f3f');
-        rect(g, 17, sy + 17, 3, 10, '#8a5f3f');
-        rect(g, -34, sy, 68, 18, '#8a5f3f');
-        rect(g, -32, sy + 2, 64, 14, '#f8ecd4');
-        // 빵 그림
-        ellipse(g, -14, sy + 9, 6, 4, '#d79a5b');
-        rect(g, -18, sy + 10, 2, 1, '#c2854b');
-        rect(g, -12, sy + 7, 2, 1, '#efc48b');
-        // 픽셀 글자 '빵'
-        const glyph = ['.###.', '#...#', '..#..', '.#.#.', '#####'];
-        for (let gy = 0; gy < glyph.length; gy++) {
-          for (let gx = 0; gx < glyph[gy].length; gx++) {
-            if (glyph[gy][gx] === '#') rect(g, 2 + gx * 2, sy + 4 + gy * 2, 2, 2, '#8a5f3f');
+        rect(g, -20, sy + 17, 3, 10, board);
+        rect(g, 17, sy + 17, 3, 10, board);
+        rect(g, -34, sy, 68, 18, board);
+        rect(g, -32, sy + 2, 64, 14, panel);
+        if (shop) {
+          // 장바구니 그림 — 사과 몇 알이 담긴 바구니
+          poly(g, [[-18, sy + 5], [18, sy + 5], [14, sy + 13], [-14, sy + 13]], '#c99a6b');
+          rect(g, -18, sy + 5, 36, 2, '#a3744d');
+          for (let i = 0; i < 5; i++) rect(g, -15 + i * 7, sy + 6, 1, 7, 'rgba(120,84,50,.35)');
+          ellipse(g, -8, sy + 4, 3.4, 3, '#e05a56');
+          ellipse(g, 0, sy + 3, 3.6, 3.2, '#e86f61');
+          ellipse(g, 8, sy + 4, 3.4, 3, '#5f9e5a');
+          rect(g, -8, sy + 1, 1, 1, '#7f4a3a');
+          rect(g, 0, sy, 1, 1, '#7f4a3a');
+          // 동전 하나
+          ellipse(g, 13, sy + 11, 2.4, 2.4, '#f2c14e');
+        } else {
+          // 빵 그림
+          ellipse(g, -14, sy + 9, 6, 4, '#d79a5b');
+          rect(g, -18, sy + 10, 2, 1, '#c2854b');
+          rect(g, -12, sy + 7, 2, 1, '#efc48b');
+          // 픽셀 글자 '빵'
+          const glyph = ['.###.', '#...#', '..#..', '.#.#.', '#####'];
+          for (let gy = 0; gy < glyph.length; gy++) {
+            for (let gx = 0; gx < glyph[gy].length; gx++) {
+              if (glyph[gy][gx] === '#') rect(g, 2 + gx * 2, sy + 4 + gy * 2, 2, 2, board);
+            }
           }
         }
         // 쇼케이스 앞 진열
         rect(g, -half + 4, -14, 28, 3, '#a06a4a');
-        ellipse(g, -half + 10, -16, 4, 2.4, '#d79a5b');
-        ellipse(g, -half + 20, -16, 4, 2.4, '#c2854b');
-        // 굴뚝
-        rect(g, half - 26, rTopY - 4, 10, 14, '#b0695a');
-        rect(g, half - 28, rTopY - 6, 14, 3, '#8f5245');
+        if (shop) {
+          ellipse(g, -half + 10, -16, 4, 2.6, '#e05a56');
+          ellipse(g, -half + 16, -16, 3.4, 2.4, '#e08a3a');
+          ellipse(g, -half + 22, -16, 4, 2.6, '#5f9e5a');
+          // 굴뚝 대신 지붕 위 환기구
+          rect(g, half - 26, rTopY - 3, 10, 5, '#a9b3b6');
+          rect(g, half - 28, rTopY - 5, 14, 2, '#8f989b');
+        } else {
+          ellipse(g, -half + 10, -16, 4, 2.4, '#d79a5b');
+          ellipse(g, -half + 20, -16, 4, 2.4, '#c2854b');
+          // 굴뚝
+          rect(g, half - 26, rTopY - 4, 10, 14, '#b0695a');
+          rect(g, half - 28, rTopY - 6, 14, 3, '#8f5245');
+        }
       }
     });
   }
@@ -961,6 +994,39 @@ window.ART = (function () {
     });
   }
 
+  // 잡화점 카운터 — 빵 대신 유리병·과일 상자가 놓인 진열대
+  function counterShop() {
+    return sprite('counter:shop', 76, 30, function (g) {
+      shadow(g, 30, 3, 0.2);
+      rect(g, -34, -20, 68, 20, '#b08356');
+      rect(g, -34, -20, 68, 2, '#d8af83');
+      rect(g, -34, -6, 68, 6, '#96693f');
+      // 유리 진열장
+      rect(g, -32, -26, 64, 8, 'rgba(220,240,250,.55)');
+      rect(g, -32, -26, 64, 1, '#e8f4fb');
+      rect(g, -1, -26, 1, 8, 'rgba(220,240,250,.6)');
+      // 유리병 몇 개
+      [-26, -18].forEach(function (x) {
+        rect(g, x, -25, 5, 8, '#cfe6ef');
+        rect(g, x, -25, 5, 2, '#a8cdd9');
+        rect(g, x + 1, -23, 3, 5, '#f2d27c');
+        rect(g, x + 1, -26, 3, 1, '#8a5f3f');
+      });
+      // 과일 상자
+      rect(g, -8, -24, 18, 7, '#c99a6b');
+      rect(g, -8, -24, 18, 1, '#e0b585');
+      ellipse(g, -3, -24, 3.4, 2.6, '#e05a56');
+      ellipse(g, 4, -25, 3.6, 2.8, '#e08a3a');
+      ellipse(g, 9, -24, 3, 2.4, '#5f9e5a');
+      // 동전이 담긴 작은 접시
+      rect(g, 14, -22, 14, 2, '#d9d2c2');
+      ellipse(g, 18, -23, 2, 1.6, '#f2c14e');
+      ellipse(g, 23, -23, 2.2, 1.8, '#e8b64c');
+      // 앞면 나무 결
+      for (let i = 0; i < 4; i++) rect(g, -28 + i * 16, -16, 2, 9, 'rgba(90,60,40,.22)');
+    });
+  }
+
   function oven() {
     return sprite('oven', 48, 46, function (g) {
       shadow(g, 18, 3.4, 0.22);
@@ -1063,6 +1129,258 @@ window.ART = (function () {
     });
   }
 
+  /* --- 잡화점 상인 --- */
+  function merchant() {
+    return sprite('merchant', 28, 36, function (g) {
+      shadow(g, 7, 2, 0.2);
+      // 다리
+      rect(g, -5, -9, 4, 9, '#5b5140');
+      rect(g, 2, -9, 4, 9, '#5b5140');
+      rect(g, -6, -1, 5, 2, '#463f31');
+      rect(g, 2, -1, 5, 2, '#463f31');
+      // 앞치마 (초록)
+      rect(g, -7, -21, 14, 13, '#5f9e6a');
+      rect(g, -7, -21, 2, 13, '#4f8559');
+      rect(g, 5, -21, 2, 13, '#4f8559');
+      rect(g, -4, -14, 8, 10, '#6fae7a');
+      rect(g, -4, -14, 8, 1, '#4f8559');
+      // 셔츠 소매
+      rect(g, -9, -20, 2, 8, '#f4ecdc');
+      rect(g, 7, -20, 2, 8, '#f4ecdc');
+      rect(g, -9, -13, 2, 2, '#f4cfb0');
+      rect(g, 7, -13, 2, 2, '#f4cfb0');
+      // 목과 머리
+      rect(g, -1, -22, 2, 2, '#ddb08c');
+      ellipse(g, 0, -26, 4.6, 4.2, '#f4cfb0');
+      set(g, -2, -26, '#2f2622'); set(g, 2, -26, '#2f2622');
+      set(g, -2, -27, 'rgba(255,255,255,.6)');
+      set(g, -4, -24, 'rgba(240,140,130,.5)'); set(g, 4, -24, 'rgba(240,140,130,.5)');
+      set(g, 0, -24, '#ddb08c');
+      // 머리카락과 밀짚모자
+      rect(g, -5, -29, 10, 2, '#6b5138');
+      rect(g, -6, -31, 12, 2, '#a8825a');
+      ellipse(g, 0, -33, 6.4, 3, '#e2c184');
+      rect(g, -6, -31, 12, 2, '#c9a469');
+      rect(g, -1, -33, 2, 2, '#a8825a');
+      // 주머니 동전
+      ellipse(g, -3, -17, 1.6, 1.6, '#f2c14e');
+    });
+  }
+
+  /* --- 잡화점 진열 상자 --- */
+  function crate() {
+    return sprite('crate', 30, 28, function (g) {
+      shadow(g, 11, 2.6, 0.2);
+      rect(g, -13, -18, 26, 18, '#c99a6b');
+      rect(g, -13, -18, 26, 2, '#e0b585');
+      rect(g, -13, -18, 2, 18, '#a3744d');
+      rect(g, 11, -18, 2, 18, '#a3744d');
+      for (let i = 0; i < 3; i++) rect(g, -12, -16 + i * 5, 24, 1, 'rgba(120,84,50,.30)');
+      rect(g, -13, -8, 26, 1, '#8a5f3f');
+      // 담긴 물건
+      ellipse(g, -6, -20, 4, 3, '#e05a56');
+      ellipse(g, 1, -21, 4.4, 3.2, '#e08a3a');
+      ellipse(g, 7, -20, 3.6, 2.8, '#5f9e5a');
+      rect(g, -6, -23, 1, 1, '#7f4a3a');
+      rect(g, 1, -24, 1, 1, '#a8613f');
+    });
+  }
+
+  /* --- 마을 채집물 (자라난 모습 / 캔 자리) --- */
+  function gatherPlant(item, stage) {
+    const ripe = stage ? 1 : 0;
+    return sprite('gather:' + item + ':' + ripe, 26, 30, function (g) {
+      shadow(g, 7, 2, 0.16);
+      if (!ripe) {
+        ellipse(g, 0, -2, 6, 2.2, '#9a7152');
+        ellipse(g, 0, -2, 4.4, 1.4, '#ab8261');
+        rect(g, -3, -6, 1, 4, '#6aab5e');
+        rect(g, 2, -7, 1, 5, '#7fbf6f');
+        return;
+      }
+      if (item === 'apple' || item === 'peach') {
+        const fruit = item === 'apple' ? '#e05a56' : '#f2a8c4';
+        const shine = item === 'apple' ? '#ff9a90' : '#ffd6e6';
+        rect(g, -2, -9, 4, 9, '#8a5f3f');
+        rect(g, -2, -9, 1, 9, '#6f4a32');
+        ellipse(g, 0, -13, 9.4, 6.4, C.leaf);
+        ellipse(g, -4, -15, 5.4, 4, C.leafLight);
+        ellipse(g, 4, -12, 4.6, 3.6, C.leafDark);
+        ellipse(g, -4, -8, 2.6, 2.6, fruit);
+        ellipse(g, 3, -10, 2.4, 2.4, fruit);
+        ellipse(g, 1, -6, 2.2, 2.2, fruit);
+        rect(g, -5, -9, 1, 1, shine);
+        rect(g, 2, -11, 1, 1, shine);
+        rect(g, -4, -11, 1, 1, '#6f4a32');
+      } else if (item === 'carrot') {
+        ellipse(g, 0, -2, 7, 2.4, '#8a5f3f');
+        [-4, -1, 5].forEach(function (x, i) {
+          line(g, x, -2, x - 3 + i * 2, -11, i === 1 ? '#6cbb6e' : '#5f9e5a');
+          line(g, x + 1, -2, x + 1, -9, '#4f8c56');
+        });
+        poly(g, [[-3, -3], [3, -3], [1, 3], [0, 4], [-1, 3]], '#e08a3a');
+        rect(g, -2, -2, 1, 3, '#f2a860');
+      } else if (item === 'cabbage') {
+        ellipse(g, 0, -2, 7, 2.4, '#8a5f3f');
+        ellipse(g, 0, -7, 8, 6.4, '#b9d47c');
+        ellipse(g, -2, -9, 5.6, 4.4, '#d2e59c');
+        ellipse(g, 3, -6, 4.4, 3.4, '#a3c469');
+        ellipse(g, 0, -7, 3, 2.4, '#e6f2bc');
+        rect(g, -5, -8, 1, 4, 'rgba(120,160,80,.45)');
+        rect(g, 4, -6, 1, 3, 'rgba(120,160,80,.45)');
+      } else if (item === 'herb') {
+        ellipse(g, 0, -2, 6, 2.2, '#8a5f3f');
+        ellipse(g, -2, -7, 5.4, 5, '#5f9e5a');
+        ellipse(g, 3, -9, 4.4, 6, '#6cbb6e');
+        ellipse(g, -5, -10, 3.4, 4, '#4f8c56');
+        rect(g, -1, -15, 1, 4, '#4f8c56');
+        rect(g, 2, -16, 1, 5, '#3f7a44');
+        set(g, -3, -12, '#c8e6a8'); set(g, 4, -13, '#c8e6a8'); set(g, -5, -9, '#f0d8a0');
+      } else {
+        // 야생 버섯
+        ellipse(g, 0, -2, 7, 2.2, '#7a5138');
+        rect(g, -1, -9, 3, 8, '#f2e6d2');
+        ellipse(g, 0, -11, 6.4, 4.4, '#e4715a');
+        ellipse(g, 0, -12, 4.4, 2.6, '#f09080');
+        rect(g, -4, -12, 1, 1, '#fff6ea');
+        rect(g, 2, -13, 1, 1, '#fff6ea');
+        rect(g, 4, -10, 1, 1, '#fff6ea');
+        // 작은 버섯
+        rect(g, 5, -5, 2, 4, '#f2e6d2');
+        ellipse(g, 6, -6, 3, 2.2, '#d1904a');
+      }
+    });
+  }
+
+  /* --- 연못 낚시터 (나무 말뚝 + 양동이) --- */
+  function fishingSpot() {
+    return sprite('fishspot', 34, 28, function (g) {
+      shadow(g, 11, 2.6, 0.18);
+      // 나무 말뚝
+      rect(g, -12, -12, 4, 12, '#a3744d');
+      rect(g, -12, -12, 1, 12, '#8a5f3f');
+      rect(g, -14, -14, 8, 2, '#c99a6b');
+      // 낚시대 (기대어 둔 채)
+      line(g, -10, -12, 6, -24, '#c9a469');
+      line(g, -9, -13, 5, -23, '#a8825a');
+      line(g, 6, -24, 12, -20, 'rgba(250,250,240,.85)');
+      rect(g, 12, -21, 1, 3, 'rgba(250,250,240,.85)');
+      // 양동이
+      poly(g, [[1, -9], [11, -9], [9, -1], [3, -1]], '#a9b3bd');
+      rect(g, 1, -10, 10, 2, '#c2ccd6');
+      rect(g, 4, -6, 4, 1, 'rgba(255,255,255,.55)');
+      // 물고기 꼬리
+      poly(g, [[5, -9], [8, -12], [8, -6]], '#8fb8d8');
+    });
+  }
+
+  /* --- 내 집에 놓는 가구 --- */
+  function furnBed() {
+    return sprite('furn:bed', 34, 34, function (g) {
+      shadow(g, 14, 3, 0.22);
+      rect(g, -15, -30, 30, 5, '#8a5f3f');
+      rect(g, -15, -30, 30, 2, '#a3744d');
+      rect(g, -16, -25, 32, 23, '#b08356');
+      rect(g, -16, -25, 2, 23, '#8a5f3f');
+      rect(g, 14, -25, 2, 23, '#8a5f3f');
+      rect(g, -14, -24, 28, 21, '#fdf6ea');
+      rect(g, -11, -23, 22, 5, '#fffdf6');
+      rect(g, -1, -22, 1, 4, '#ece0cc');
+      rect(g, -14, -17, 28, 13, '#8fb8d8');
+      rect(g, -14, -17, 28, 2, '#b2d2ea');
+      rect(g, -14, -7, 28, 3, '#d7e8f4');
+      rect(g, -14, -5, 28, 1, '#9dbdd6');
+      for (let i = 0; i < 3; i++) rect(g, -11 + i * 8, -14, 2, 1, 'rgba(255,255,255,.55)');
+      rect(g, -16, -4, 32, 2, '#8a5f3f');
+      rect(g, -13, -2, 3, 2, '#7a5138');
+      rect(g, 10, -2, 3, 2, '#7a5138');
+    });
+  }
+
+  function furnSofa() {
+    return sprite('furn:sofa', 36, 28, function (g) {
+      shadow(g, 14, 3, 0.22);
+      // 등판
+      rect(g, -15, -22, 30, 9, '#c9857a');
+      rect(g, -15, -22, 30, 2, '#e0a294');
+      // 팔걸이
+      rect(g, -16, -16, 5, 13, '#b97468');
+      rect(g, 11, -16, 5, 13, '#b97468');
+      // 좌방석
+      rect(g, -11, -14, 22, 10, '#e0a69a');
+      rect(g, -11, -14, 22, 2, '#f2cfc2');
+      rect(g, -1, -13, 1, 8, 'rgba(180,110,100,.30)');
+      // 다리
+      rect(g, -14, -4, 3, 3, '#8a5f3f');
+      rect(g, 11, -4, 3, 3, '#8a5f3f');
+      // 쿠션
+      rect(g, -8, -21, 6, 6, '#f2cfc2');
+      rect(g, -8, -21, 6, 1, '#fff0ec');
+      set(g, -6, -19, '#c9857a'); set(g, -4, -18, '#c9857a');
+    });
+  }
+
+  function furnTable() {
+    return sprite('furn:table', 34, 26, function (g) {
+      shadow(g, 13, 2.6, 0.18);
+      rect(g, -15, -18, 30, 5, '#c99a6b');
+      rect(g, -15, -18, 30, 1, '#8a5f3f');
+      ellipse(g, 0, -16, 14, 2.6, '#dbb083');
+      rect(g, -12, -13, 3, 11, '#a3744d');
+      rect(g, 9, -13, 3, 11, '#a3744d');
+      rect(g, -12, -13, 1, 11, '#8a5f3f');
+      rect(g, 11, -13, 1, 11, '#8a5f3f');
+      // 찻잔
+      rect(g, 3, -22, 4, 4, '#fdf7ec');
+      rect(g, 3, -22, 4, 1, '#e8dcc8');
+      rect(g, 7, -21, 1, 2, '#e8dcc8');
+      rect(g, 4, -23, 2, 1, 'rgba(255,255,255,.7)');
+      // 작은 화분
+      rect(g, -11, -21, 4, 3, '#c47a58');
+      ellipse(g, -9, -23, 2.6, 2, '#5f9e5a');
+    });
+  }
+
+  function furnPlant() {
+    return sprite('furn:plant', 20, 32, function (g) {
+      shadow(g, 6, 2, 0.2);
+      poly(g, [[-6, -8], [6, -8], [4, 0], [-4, 0]], '#c47a58');
+      rect(g, -7, -9, 14, 3, '#d98c66');
+      rect(g, -6, -9, 12, 1, '#b96f4e');
+      rect(g, -4, -10, 8, 1, '#7a5138');
+      rect(g, -1, -18, 2, 9, '#4f8c56');
+      ellipse(g, 0, -20, 5.4, 4.6, '#5f9e5a');
+      ellipse(g, -4, -17, 3.6, 3.4, '#6cbb6e');
+      ellipse(g, 4, -18, 3.4, 3.6, '#4f8c56');
+      ellipse(g, 0, -25, 3.4, 3, '#7fbf6f');
+      set(g, -2, -21, '#c8e6a8'); set(g, 3, -19, '#c8e6a8');
+    });
+  }
+
+  function furnRug() {
+    return sprite('furn:rug', 36, 36, function (g) {
+      ellipse(g, 0, -17, 17, 15, '#c9857a');
+      ellipse(g, 0, -17, 14, 12, '#e0a69a');
+      ellipse(g, 0, -17, 9, 7.6, '#f2cfc2');
+      ellipse(g, 0, -17, 4, 3.4, '#c9857a');
+      for (let i = 0; i < 14; i++) {
+        const a = i / 14 * Math.PI * 2;
+        rect(g, Math.round(Math.cos(a) * 15), Math.round(-17 + Math.sin(a) * 13), 2, 1, 'rgba(255,255,255,.45)');
+      }
+      // 술
+      for (let i = 0; i < 8; i++) rect(g, -14 + i * 4, -2, 1, 2, '#b97468');
+    });
+  }
+
+  const FURN_DRAW = {
+    bed: furnBed, sofa: furnSofa, table: furnTable, plant: furnPlant, rug: furnRug
+  };
+
+  function furnitureSprite(id) {
+    const fn = FURN_DRAW[id];
+    return fn ? fn() : null;
+  }
+
   /* --- 물건 아이콘 (16x16) --- */
   const itemCache = new Map();
 
@@ -1076,6 +1394,20 @@ window.ART = (function () {
     drawItem(g, id);
     itemCache.set(id, c);
     return c;
+  }
+
+  function fishIcon(g, spec) {
+    poly(g, [[-6, 0], [-9, -4.4], [-9, 4.4]], spec.fin);
+    ellipse(g, 0, 0, 5.4, 3.6, spec.body);
+    ellipse(g, 0, 1, 4.6, 2.2, spec.belly);
+    poly(g, [[-2, -3.2], [2, -3.2], [3.2, -5.4]], spec.fin);
+    rect(g, -3, -1, 1, 1, '#241f1b');
+    rect(g, -3, -2, 1, 1, 'rgba(255,255,255,.65)');
+    if (spec.whisker) {
+      line(g, 5, 0, 8, -1, spec.whisker);
+      line(g, 5, 1, 8, 2, spec.whisker);
+    }
+    if (spec.pattern) spec.pattern(g);
   }
 
   function drawItem(g, id) {
@@ -1165,6 +1497,117 @@ window.ART = (function () {
       rect(g, -1, 2, 1, 1, '#f7e9a0');
       rect(g, 2, -2, 1, 1, '#fff2b0');
       rect(g, -4, -2, 1, 1, '#f7e9a0');
+    } else if (id === 'apple') {
+      ellipse(g, 0, -1, 5.2, 4.6, '#e05a56');
+      ellipse(g, -1.6, -2.4, 2.6, 2, '#ff9a90');
+      rect(g, -0.5, -7, 1, 2, '#7a5138');
+      ellipse(g, 2, -7, 2.4, 1.6, '#5f9e5a');
+      rect(g, -3, -1, 1, 1, 'rgba(255,255,255,.55)');
+    } else if (id === 'peach') {
+      ellipse(g, 0, -1, 5.4, 4.6, '#f2a8c4');
+      ellipse(g, -2, -3, 2.4, 1.8, '#ffd0e2');
+      rect(g, 0, -6, 1, 5, '#dd8cae');
+      rect(g, -0.5, -8, 1, 2, '#7a5138');
+      ellipse(g, 2.4, -7, 2.6, 1.4, '#6cbb6e');
+      rect(g, 2, 1, 1, 1, 'rgba(255,255,255,.6)');
+    } else if (id === 'carrot') {
+      poly(g, [[-3, -3], [3, -3], [1, 4], [0, 6], [-1, 4]], '#e08a3a');
+      rect(g, -2, -2, 1, 5, '#f2a860');
+      rect(g, 1, 0, 1, 3, '#c47a2c');
+      line(g, -1, -3, -3, -8, '#5f9e5a');
+      line(g, 0, -3, 0, -9, '#6cbb6e');
+      line(g, 1, -3, 3, -8, '#5f9e5a');
+      rect(g, 0, -8, 1, 1, '#4f8c56');
+    } else if (id === 'cabbage') {
+      ellipse(g, 0, -1, 5.6, 5, '#b9d47c');
+      ellipse(g, -2, -3, 3.6, 3, '#d2e59c');
+      ellipse(g, 2, 0, 3, 2.6, '#a3c469');
+      ellipse(g, 0, -1, 2.2, 1.8, '#e6f2bc');
+      rect(g, -4, -2, 1, 3, 'rgba(120,160,80,.55)');
+      rect(g, 3, 0, 1, 2, 'rgba(120,160,80,.55)');
+    } else if (id === 'herb') {
+      line(g, -3, 4, 0, -5, '#5f9e5a');
+      line(g, 0, 4, 1, -6, '#4f8c56');
+      line(g, 3, 4, 2, -5, '#6cbb6e');
+      [-3, -1, 1, 3].forEach(function (x, i) {
+        ellipse(g, x - 1, -1 - i * 2, 1.8, 1.2, i % 2 ? '#7fbf6f' : '#5f9e5a');
+        ellipse(g, x + 1.6, 0 - i * 2, 1.6, 1.1, '#c8e6a8');
+      });
+      rect(g, -2, 2, 5, 1, '#c9a469');
+      rect(g, 0, 3, 1, 2, '#a8825a');
+    } else if (id === 'mushroom') {
+      rect(g, -1, -2, 3, 6, '#f2e6d2');
+      rect(g, -1, -2, 1, 6, '#d9c9b0');
+      ellipse(g, 0.5, -4, 6, 4.2, '#e4715a');
+      ellipse(g, 0.5, -5, 4.2, 2.4, '#f09080');
+      rect(g, -3, -5, 1, 1, '#fff6ea');
+      rect(g, 2, -6, 1, 1, '#fff6ea');
+      rect(g, 4, -3, 1, 1, '#fff6ea');
+      rect(g, -6, 1, 2, 3, '#f2e6d2');
+      ellipse(g, -5, 0, 2.6, 1.8, '#d1904a');
+    } else if (id === 'rod') {
+      line(g, -5, 6, 5, -6, '#c9a469');
+      line(g, -4, 5, 5, -5, '#a8825a');
+      rect(g, -6, 4, 3, 3, '#8a5f3f');
+      rect(g, -6, 4, 3, 1, '#a3744d');
+      line(g, 5, -6, 6, 0, 'rgba(255,255,255,.9)');
+      rect(g, 5, 0, 2, 2, '#e05a56');
+      rect(g, 5, 0, 1, 1, '#fff6ea');
+    } else if (id === 'crucian') {
+      fishIcon(g, { body: '#b89a63', belly: '#ecdcaa', fin: '#8f7a4a', pattern: function (g) {
+        [-1, 2].forEach(function (x) { rect(g, x, -2, 1, 1, 'rgba(120,95,50,.45)'); rect(g, x + 1, 1, 1, 1, 'rgba(120,95,50,.35)'); });
+      } });
+    } else if (id === 'minnow') {
+      fishIcon(g, { body: '#b9c9cf', belly: '#f2f8fa', fin: '#8fa3ab', pattern: function (g) {
+        rect(g, -5, -1, 9, 1, 'rgba(60,80,95,.45)');
+        rect(g, -4, -3, 1, 1, 'rgba(60,80,95,.35)');
+      } });
+    } else if (id === 'carp') {
+      fishIcon(g, { body: '#a88b52', belly: '#e2cf9a', fin: '#7f6a3a', whisker: '#7f6a3a', pattern: function (g) {
+        for (let i = 0; i < 4; i++) rect(g, -3 + i * 2, -1 + (i % 2), 1, 1, 'rgba(90,70,30,.45)');
+        rect(g, -1, -4, 4, 1, 'rgba(255,235,180,.45)');
+      } });
+    } else if (id === 'loach') {
+      fishIcon(g, { body: '#6f6a48', belly: '#a9a276', fin: '#565234', whisker: '#4a4630', pattern: function (g) {
+        for (let i = 0; i < 5; i++) rect(g, -5 + i * 2, -2, 1, 1, 'rgba(40,40,25,.45)');
+        for (let i = 0; i < 4; i++) rect(g, -4 + i * 2, 1, 1, 1, 'rgba(40,40,25,.35)');
+      } });
+    } else if (id === 'trout') {
+      fishIcon(g, { body: '#a9c2cc', belly: '#f4f0e4', fin: '#7f9aa6', pattern: function (g) {
+        [[-3, -2], [0, -3], [2, -1], [-1, 0], [1, 2], [-4, 1]].forEach(function (p) { rect(g, p[0], p[1], 1, 1, 'rgba(45,60,70,.6)'); });
+        rect(g, -4, 0, 8, 1, 'rgba(230,130,150,.55)');
+      } });
+    } else if (id === 'catfish') {
+      fishIcon(g, { body: '#5f6b5c', belly: '#c2c6ad', fin: '#47523f', whisker: '#3f4736', pattern: function (g) {
+        for (let i = 0; i < 5; i++) rect(g, -4 + i * 2, -3, 1, 1, 'rgba(30,40,30,.4)');
+        rect(g, -6, -3, 3, 1, 'rgba(30,40,30,.45)');
+      } });
+    } else if (id === 'sweetfish') {
+      fishIcon(g, { body: '#cfe0dc', belly: '#fbfdf6', fin: '#9fb8b2', pattern: function (g) {
+        rect(g, -5, -2, 10, 1, 'rgba(80,120,110,.45)');
+        rect(g, -2, 2, 2, 1, 'rgba(230,220,140,.65)');
+      } });
+    } else if (id === 'brocade') {
+      fishIcon(g, { body: '#fdf8ef', belly: '#ffffff', fin: '#e8d8c0', pattern: function (g) {
+        ellipse(g, -1, -1, 2.6, 1.8, '#e05a56');
+        ellipse(g, 2, 1, 1.8, 1.2, '#e05a56');
+        ellipse(g, 3, -2, 1.4, 1, '#3a2f28');
+        rect(g, -5, -2, 1, 1, 'rgba(200,170,120,.5)');
+      } });
+    } else if (id === 'rainbow') {
+      fishIcon(g, { body: '#d7e4ea', belly: '#ffffff', fin: '#9fb4bd', pattern: function (g) {
+        ['#f08fa6', '#f2c94c', '#6cbb6e', '#6fb3d8'].forEach(function (c, i) {
+          rect(g, -5, -2 + i, 9, 1, c);
+        });
+        [[-2, -4], [2, -4], [0, 3]].forEach(function (p) { rect(g, p[0], p[1], 1, 1, 'rgba(50,70,80,.5)'); });
+      } });
+    } else if (id === 'golden') {
+      fishIcon(g, { body: '#f2c14e', belly: '#fdf0bc', fin: '#d3a94a', whisker: '#c9922f', pattern: function (g) {
+        for (let i = 0; i < 5; i++) rect(g, -4 + i * 2, -2 + (i % 2), 1, 1, 'rgba(180,120,20,.45)');
+        rect(g, -1, -5, 1, 1, '#fff8dc');
+        rect(g, 5, -4, 1, 1, '#fff8dc');
+        rect(g, 6, 2, 1, 1, '#fff8dc');
+      } });
     }
   }
 
@@ -1175,7 +1618,12 @@ window.ART = (function () {
       case 'cherry': return cherryTree(o.size);
       case 'bush': return bush();
       case 'house':
-      case 'bakery': return house(o);
+      case 'bakery':
+      case 'shop': return house(o);
+      case 'merchant': return merchant();
+      case 'crate': return crate();
+      case 'fishspot': return fishingSpot();
+      case 'gather': return gatherPlant(o.item, o.stage);
       case 'well': return well();
       case 'bench': return bench(o.facing === 'left');
       case 'lamp': return lamp();
@@ -1196,7 +1644,7 @@ window.ART = (function () {
       case 'chair': return chair();
       case 'rug': return rug();
       case 'shelf': return shelf();
-      case 'counter': return counter();
+      case 'counter': return o.shop ? counterShop() : counter();
       case 'oven': return oven();
       case 'baker': return baker();
       case 'window': return wallWindow();
@@ -1208,8 +1656,8 @@ window.ART = (function () {
 
   function buildObjects(world) {
     return world.objects.map(function (o, i) {
-      // 밀은 자라는 단계마다 그림이 달라서 game.js가 그때그때 그립니다
-      if (o.kind === 'wheat') return null;
+      // 밀·채집물은 자라는 단계마다 그림이 달라서 game.js가 그때그때 그립니다
+      if (o.kind === 'wheat' || o.kind === 'gather') return null;
       const s = objectSprite(o);
       return {
         o: o,
@@ -1236,6 +1684,7 @@ window.ART = (function () {
     buildObjects: buildObjects,
     objectSprite: objectSprite,
     itemCanvas: itemCanvas,
+    furnitureSprite: furnitureSprite,
     sprite: sprite
   };
 })();

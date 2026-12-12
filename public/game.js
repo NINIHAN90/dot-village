@@ -30,6 +30,22 @@
   const WHEAT_GOAL = 10;
   const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 
+  /* 잡화점·채집·낚시·가구 (shop-data.js) */
+  const GATHER_ITEMS = window.GATHER_ITEMS || {};
+  const FISH = window.FISH || [];
+  const FISH_RARITY = window.FISH_RARITY || {};
+  const FURN = window.FURNITURE || {};
+  const STOCK = window.STOCK || [];
+  const GATHER_ITEMS_IDS = Object.keys(GATHER_ITEMS);
+  const GATHER_REGEN_MS = 60 * 1000;  // 채집물도 60초 뒤 다시 자랍니다
+  const GATHER_RADIUS = 32;
+  const FISH_RADIUS = 36;
+  const MERCHANT_RADIUS = 44;
+  const FISH_WAIT_MIN = 1500, FISH_WAIT_MAX = 2500;
+  const GATHER_ICON = {
+    apple: '🍎', peach: '🍑', carrot: '🥕', cabbage: '🥬', herb: '🌿', mushroom: '🍄'
+  };
+
   /* ------------------------------------------------------------------ 저장 */
   function loadSave() {
     try {
@@ -50,7 +66,15 @@
         collection: Array.from(S.collection),
         wheat: S.wheat,
         wheatCount: S.wheatCount,
-        quest: S.quest
+        quest: S.quest,
+        coins: S.coins,
+        inv: S.inv,
+        fishBag: S.fishBag,
+        fishDex: Array.from(S.fishDex),
+        rod: S.rod,
+        gather: S.gather,
+        owned: S.owned,
+        placed: S.placed
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
   }
@@ -68,7 +92,7 @@
     toast: $('#toast'), sceneFade: $('#sceneFade'),
     entry: $('#entry'), nickInput: $('#nickInput'), avatarList: $('#avatarList'), enterBtn: $('#enterBtn'),
     bookModal: $('#bookModal'), bookClose: $('#bookClose'), bookGrid: $('#bookGrid'),
-    bookCount: $('#bookCount'), bookHintText: $('#bookHintText'),
+    bookCount: $('#bookCount'), bookHintText: $('#bookHintText'), bookTitle: $('#bookTitle'),
     avatarModal: $('#avatarModal'), avatarClose: $('#avatarClose'), editNickInput: $('#editNickInput'),
     editAvatarList: $('#editAvatarList'), avatarSave: $('#avatarSave'),
     celebrate: $('#celebrate'), celebrateClose: $('#celebrateClose'),
@@ -80,7 +104,19 @@
     questModal: $('#questModal'), questTitle: $('#questTitle'), questText: $('#questText'),
     questClose: $('#questClose'), questAccept: $('#questAccept'), questLater: $('#questLater'),
     questProgress: $('#questProgress'), questProgressText: $('#questProgressText'), questBar: $('#questBar'),
-    bakerPortrait: $('#bakerPortrait')
+    bakerPortrait: $('#bakerPortrait'),
+    coinCount: $('#coinCount'), coinChip: $('#coinChip'), fishHudCount: $('#fishHudCount'),
+    btnFish: $('#btnFish'), furnishBtn: $('#furnishBtn'),
+    bookTabItems: $('#bookTabItems'), bookTabFish: $('#bookTabFish'),
+    bookProgressItems: $('#bookProgressItems'), bookProgressFish: $('#bookProgressFish'),
+    fishGrid: $('#fishGrid'), bookFishCount: $('#bookFishCount'), bookFishHint: $('#bookFishHint'),
+    shopModal: $('#shopModal'), shopClose: $('#shopClose'), shopCoins: $('#shopCoins'),
+    shopTabSell: $('#shopTabSell'), shopTabBuy: $('#shopTabBuy'),
+    shopSellPane: $('#shopSellPane'), shopBuyPane: $('#shopBuyPane'),
+    sellList: $('#sellList'), priceTable: $('#priceTable'), sellAllBtn: $('#sellAllBtn'), buyList: $('#buyList'),
+    furnishModal: $('#furnishModal'), furnishClose: $('#furnishClose'),
+    ownList: $('#ownList'), placedList: $('#placedList'), hotNote: $('#hotNote'),
+    placeBanner: $('#placeBanner'), placeBannerName: $('#placeBannerName')
   };
 
   const ctx = dom.canvas.getContext('2d');
@@ -110,7 +146,17 @@
     bookOpen: false,
     avatarOpen: false,
     signOpen: false,
-    questOpen: false
+    questOpen: false,
+    shopOpen: false,
+    furnishOpen: false,
+    coins: Number.isFinite(save.coins) ? Math.max(0, Math.floor(save.coins)) : 0,
+    inv: (save.inv && typeof save.inv === 'object') ? save.inv : {},
+    fishBag: (save.fishBag && typeof save.fishBag === 'object') ? save.fishBag : {},
+    fishDex: new Set(Array.isArray(save.fishDex) ? save.fishDex : []),
+    rod: !!save.rod,
+    gather: (save.gather && typeof save.gather === 'object') ? save.gather : {},
+    owned: (save.owned && typeof save.owned === 'object') ? save.owned : {},
+    placed: (save.placed && typeof save.placed === 'object') ? save.placed : {}
   };
 
   let sceneId = 'outside';
@@ -145,6 +191,15 @@
   }
   refreshWheatPlots();
 
+  let gatherPlots = [];
+  function refreshGatherPlots() {
+    gatherPlots = scene.objects.filter(function (o) { return o.kind === 'gather'; });
+  }
+  refreshGatherPlots();
+
+  // 내가 놓은 가구가 막고 있는 칸 (지금 장면 기준)
+  let furnSolid = new Set();
+
   let zoom = 3;
   let viewW = 0, viewH = 0, dpr = 1;
   let cam = { x: 0, y: 0 };
@@ -160,7 +215,11 @@
     const x = o.x * TILE, y = o.y * TILE;
     switch (o.kind) {
       case 'house': return { x0: x - 48, x1: x + 48, y0: y - 46, y1: y - 2 };
-      case 'bakery': return { x0: x - 60, x1: x + 60, y0: y - 56, y1: y - 2 };
+      case 'bakery':
+      case 'shop': return { x0: x - 60, x1: x + 60, y0: y - 56, y1: y - 2 };
+      case 'crate': return { x0: x - 14, x1: x + 14, y0: y - 24, y1: y };
+      case 'fishspot': return { x0: x - 9, x1: x + 9, y0: y - 9, y1: y - 1 };
+      case 'merchant': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
       case 'well': return { x0: x - 17, x1: x + 17, y0: y - 18, y1: y };
       case 'bench': return { x0: x - 15, x1: x + 15, y0: y - 8, y1: y };
       case 'lamp': return { x0: x - 4, x1: x + 4, y0: y - 5, y1: y };
@@ -231,7 +290,9 @@
   }
 
   function tileFree(px, py) {
-    return !solidAt(Math.floor(px / TILE), Math.floor(py / TILE));
+    const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
+    if (solidAt(tx, ty)) return false;
+    return !furnSolid.has(ty * scene.width + tx);
   }
 
   // 플레이어 발밑 상자(9x7)가 지나갈 수 있는지
@@ -342,9 +403,12 @@
     sceneId = id;
     scene = sc;
     refreshWheatPlots();
+    refreshGatherPlots();
     particles.length = 0;
     GFX = gfxFor(id);
     SOLID = GFX.solid;
+    furnSolid = new Set();
+    rebuildFurnSolid();
 
     const p = at || sc.spawn;
     self.x = p.x * TILE;
@@ -354,6 +418,8 @@
     pendingSign = null;
     nearItem = null;
     interaction = null;
+    fishing = null;
+    if (placing) cancelPlace(true);
 
     resize();
     const size = sceneSize(id);
@@ -370,6 +436,7 @@
     if (opts && opts.fade !== false) fadeScene();
     if (opts && opts.notice) appendChat({ system: true, text: opts.notice });
     updateActionButton();
+    updateFurnishButton();
   }
 
   let fadeTimer = null;
@@ -404,6 +471,9 @@
 
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      if (placing) { cancelPlace(false); return; }
+      if (S.shopOpen) { closeShop(); return; }
+      if (S.furnishOpen) { closeFurnish(); return; }
       if (S.signOpen) { closeSign(); return; }
       if (S.questOpen) { closeQuest(); return; }
     }
@@ -475,6 +545,12 @@
     const wx = (e.clientX - rect.left) / zoom + cam.x;
     const wy = (e.clientY - rect.top) / zoom + cam.y;
 
+    // 가구를 놓는 중이면 누른 칸에 놓습니다
+    if (placing) {
+      tryPlaceAt(Math.floor(wx / TILE), Math.floor(wy / TILE));
+      return;
+    }
+
     const sign = signAtPoint(wx, wy);
     if (sign) {
       const p = signFront(sign);
@@ -494,6 +570,16 @@
       walkPath = path;
       walkMark = { x: path[path.length - 1].x, y: path[path.length - 1].y, until: performance.now() + 900 };
     }
+  });
+
+  dom.canvas.addEventListener('pointermove', function (e) {
+    if (!placing) { placeGhost = null; return; }
+    const rect = dom.canvas.getBoundingClientRect();
+    const wx = (e.clientX - rect.left) / zoom + cam.x;
+    const wy = (e.clientY - rect.top) / zoom + cam.y;
+    const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+    const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+    placeGhost = { x: tx, y: ty, ok: placeCheck(tx, ty, ignore).ok };
   });
 
   /* ------------------------------------------------------------------ 이동 */
@@ -519,6 +605,15 @@
     if (keys.down || dpadState.down) dy += 1;
 
     let moving = false;
+
+    // 낚시하는 동안에는 찌를 바라보고 가만히 서 있습니다
+    if (fishing) {
+      keys.up = keys.down = keys.left = keys.right = false;
+      walkPath = null;
+      self.animT = 0;
+      self.moving = false;
+      return;
+    }
 
     if (dx || dy) {
       walkPath = null;
@@ -697,6 +792,785 @@
     updateQuestHud();
   }
 
+  /* ------------------------------------------------------------------ 지갑·가방·시세 */
+  function gatherCount(item) {
+    const n = Number(S.inv[item] || 0);
+    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+
+  function fishBagCount(id) {
+    const n = Number(S.fishBag[id] || 0);
+    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+
+  function fishDef(id) {
+    for (let i = 0; i < FISH.length; i++) if (FISH[i].id === id) return FISH[i];
+    return null;
+  }
+
+  function itemName(kind, id) {
+    if (kind === 'fish') { const f = fishDef(id); return f ? f.name : '물고기'; }
+    return (GATHER_ITEMS[id] || {}).name || '채집물';
+  }
+
+  function bagTotal() {
+    let n = 0;
+    GATHER_ITEMS_IDS.forEach(function (id) { n += gatherCount(id); });
+    FISH.forEach(function (f) { n += fishBagCount(f.id); });
+    return n;
+  }
+
+  function updateWallet() {
+    if (dom.coinCount) dom.coinCount.textContent = String(S.coins);
+    if (dom.coinChip) dom.coinChip.title = '보유 코인 ' + S.coins + '코인';
+    if (dom.shopCoins) dom.shopCoins.textContent = '🪙 ' + S.coins;
+    if (dom.fishHudCount) dom.fishHudCount.textContent = String(S.fishDex.size);
+    if (dom.btnFish) dom.btnFish.title = '물고기 도감 ' + S.fishDex.size + '/' + FISH.length;
+  }
+
+  function addCoins(n) {
+    S.coins = Math.max(0, Math.floor(S.coins + n));
+  }
+
+  // 오늘의 1.5배 고가 매입 품목 (날짜마다 바뀝니다)
+  function dayNumber() {
+    const d = new Date();
+    return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
+  }
+
+  function hotItemId() {
+    const ids = GATHER_ITEMS_IDS.concat(FISH.map(function (f) { return f.id; }));
+    if (!ids.length) return null;
+    const n = ART.hash2(dayNumber(), 29, 71);
+    return ids[Math.min(ids.length - 1, Math.floor(n * ids.length))];
+  }
+
+  function basePrice(kind, id) {
+    if (kind === 'fish') { const f = fishDef(id); return f ? f.price : 0; }
+    return (GATHER_ITEMS[id] || {}).price || 0;
+  }
+
+  function sellPrice(kind, id) {
+    const base = basePrice(kind, id);
+    return id === hotItemId() ? Math.round(base * 1.5) : base;
+  }
+
+  function kindOf(id) {
+    return GATHER_ITEMS[id] ? 'gather' : 'fish';
+  }
+
+  function sellOne(kind, id) {
+    const have = kind === 'fish' ? fishBagCount(id) : gatherCount(id);
+    if (have <= 0) { toast('가방에 없는 물건이에요'); return 0; }
+    const price = sellPrice(kind, id);
+    if (kind === 'fish') S.fishBag[id] = have - 1;
+    else S.inv[id] = have - 1;
+    addCoins(price);
+    persist(); updateBag(); renderShopIfOpen();
+    sfx.pickup();
+    toast('🪙 +' + price + ' · ' + itemName(kind, id) + josa(itemName(kind, id), '을', '를') + ' 팔았어요');
+    return price;
+  }
+
+  function sellStack(kind, id) {
+    const c = kind === 'fish' ? fishBagCount(id) : gatherCount(id);
+    if (!c) return 0;
+    const price = sellPrice(kind, id) * c;
+    if (kind === 'fish') S.fishBag[id] = 0;
+    else S.inv[id] = 0;
+    addCoins(price);
+    persist(); updateBag(); renderShopIfOpen();
+    sfx.pickup();
+    toast('🪙 +' + price.toLocaleString() + ' · ' + itemName(kind, id) + ' ' + c + '개를 팔았어요');
+    return price;
+  }
+
+  function sellEverything() {
+    let total = 0, n = 0;
+    GATHER_ITEMS_IDS.forEach(function (id) {
+      const c = gatherCount(id);
+      if (!c) return;
+      total += sellPrice('gather', id) * c;
+      n += c;
+      S.inv[id] = 0;
+    });
+    FISH.forEach(function (f) {
+      const c = fishBagCount(f.id);
+      if (!c) return;
+      total += sellPrice('fish', f.id) * c;
+      n += c;
+      S.fishBag[f.id] = 0;
+    });
+    if (!total) { toast('팔 것이 없어요'); return 0; }
+    addCoins(total);
+    persist(); updateBag(); renderShopIfOpen();
+    sfx.fanfare();
+    toast('🪙 +' + total.toLocaleString() + ' · 가방을 비우고 ' + n + '개를 팔았어요');
+    return total;
+  }
+
+  function buyStock(id) {
+    const row = STOCK.filter(function (s) { return s.id === id; })[0];
+    if (!row) return false;
+    if (row.kind === 'rod' && S.rod) { toast('낚시대는 이미 가지고 있어요'); return false; }
+    if (S.coins < row.price) {
+      toast('코인이 ' + (row.price - S.coins) + '개 모자라요. 채집물이나 물고기를 팔아 보세요');
+      return false;
+    }
+    addCoins(-row.price);
+    if (row.kind === 'rod') S.rod = true;
+    else S.owned[id] = (S.owned[id] || 0) + 1;
+    persist(); updateBag(); renderShopIfOpen();
+    if (row.kind === 'rod') {
+      sfx.fanfare();
+      toast('🎣 낚시대를 샀어요! 연못가에서 낚시해 보세요');
+    } else {
+      sfx.pickup();
+      toast(row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 집에서 놓아 보세요');
+    }
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ 잡화점 화면 */
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function iconCanvas(id, px) {
+    const cv = document.createElement('canvas');
+    cv.width = 16; cv.height = 16;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(ART.itemCanvas(id), 0, 0);
+    cv.style.width = px + 'px';
+    cv.style.height = px + 'px';
+    return cv;
+  }
+
+  function furnCanvas(id, px) {
+    const sp = ART.furnitureSprite(id);
+    if (!sp) return null;
+    const cv = document.createElement('canvas');
+    cv.width = sp.canvas.width; cv.height = sp.canvas.height;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(sp.canvas, 0, 0);
+    const k = px / Math.max(cv.width, cv.height, 1);
+    cv.style.width = Math.round(cv.width * k) + 'px';
+    cv.style.height = Math.round(cv.height * k) + 'px';
+    return cv;
+  }
+
+  let shopTab = 'sell';
+
+  function openShop() {
+    if (!S.joined) return;
+    shopTab = 'sell';
+    renderShop();
+    dom.shopModal.hidden = false;
+    S.shopOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+  }
+
+  function closeShop() {
+    dom.shopModal.hidden = true;
+    S.shopOpen = false;
+  }
+
+  function setShopTab(tab) {
+    shopTab = tab === 'buy' ? 'buy' : 'sell';
+    renderShop();
+  }
+
+  function renderShopIfOpen() {
+    if (S.shopOpen) renderShop();
+  }
+
+  function renderShop() {
+    updateWallet();
+    dom.shopTabSell.classList.toggle('active', shopTab === 'sell');
+    dom.shopTabBuy.classList.toggle('active', shopTab === 'buy');
+    dom.shopTabSell.setAttribute('aria-selected', String(shopTab === 'sell'));
+    dom.shopTabBuy.setAttribute('aria-selected', String(shopTab === 'buy'));
+    dom.shopSellPane.hidden = shopTab !== 'sell';
+    dom.shopBuyPane.hidden = shopTab !== 'buy';
+    if (shopTab === 'sell') renderSell();
+    else renderBuy();
+  }
+
+  function renderSell() {
+    dom.sellList.innerHTML = '';
+    dom.priceTable.innerHTML = '';
+    const hot = hotItemId();
+    if (hot) {
+      const hk = kindOf(hot);
+      const base = basePrice(hk, hot);
+      dom.hotNote.hidden = false;
+      dom.hotNote.textContent = '🔥 오늘은 ' + itemName(hk, hot) + josa(itemName(hk, hot), '을', '를') +
+        ' 1.5배로 사드려요 (' + base + ' → ' + Math.round(base * 1.5) + '코인)';
+    } else {
+      dom.hotNote.hidden = true;
+      dom.hotNote.textContent = '';
+    }
+    const rows = [];
+    GATHER_ITEMS_IDS.forEach(function (id) {
+      const c = gatherCount(id);
+      if (c > 0) rows.push({ kind: 'gather', id: id, count: c });
+    });
+    FISH.forEach(function (f) {
+      const c = fishBagCount(f.id);
+      if (c > 0) rows.push({ kind: 'fish', id: f.id, count: c });
+    });
+
+    if (!rows.length) {
+      dom.sellList.appendChild(el('p', 'shop-empty', '가방이 비어 있어요. 마을의 과일·야채를 캐거나 연못에서 물고기를 낚아 보세요.'));
+    }
+    rows.forEach(function (r) {
+      const price = sellPrice(r.kind, r.id);
+      const name = itemName(r.kind, r.id);
+      const row = el('div', 'shop-row');
+      const wrap = el('div', 'icon-wrap');
+      wrap.appendChild(iconCanvas(r.id, 30));
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', name));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'price', price + '코인'));
+      if (r.id === hot) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
+      meta.appendChild(el('span', 'have', ' · 가방 ' + r.count + '개'));
+      info.appendChild(meta);
+      const act = el('div', 'act');
+      const one = el('button', 'mini', '1개');
+      one.addEventListener('click', function () { sellOne(r.kind, r.id); });
+      act.appendChild(one);
+      if (r.count > 1) {
+        const all = el('button', 'mini accent', '전부');
+        all.addEventListener('click', function () { sellStack(r.kind, r.id); });
+        act.appendChild(all);
+      }
+      row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
+      dom.sellList.appendChild(row);
+    });
+
+    dom.sellAllBtn.disabled = bagTotal() === 0;
+
+    function priceCell(name, price, isHot) {
+      const cell = el('div', 'price-cell');
+      const label = el('span', isHot ? 'fire' : null, (isHot ? '🔥 ' : '') + name);
+      cell.appendChild(label);
+      const b = el('b', isHot ? 'hot' : null, (isHot ? Math.round(price * 1.5) : price) + '코인');
+      cell.appendChild(b);
+      return cell;
+    }
+    GATHER_ITEMS_IDS.forEach(function (id) {
+      dom.priceTable.appendChild(priceCell(GATHER_ITEMS[id].name, GATHER_ITEMS[id].price, id === hot));
+    });
+    FISH.forEach(function (f) {
+      dom.priceTable.appendChild(priceCell(f.name, f.price, f.id === hot));
+    });
+  }
+
+  function renderBuy() {
+    dom.buyList.innerHTML = '';
+    STOCK.forEach(function (s) {
+      const row = el('div', 'shop-row');
+      const wrap = el('div', 'icon-wrap');
+      if (s.kind === 'rod') wrap.appendChild(iconCanvas('rod', 30));
+      else {
+        const c = furnCanvas(s.id, 32);
+        if (c) wrap.appendChild(c);
+      }
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', s.name));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'price', s.price + '코인'));
+      if (s.kind === 'furniture') {
+        const n = S.owned[s.id] || 0;
+        if (n) meta.appendChild(el('span', 'have', ' · 보유 ' + n + '개'));
+      }
+      if (s.desc) meta.appendChild(el('span', 'desc', (meta.childNodes.length ? ' · ' : '') + s.desc));
+      info.appendChild(meta);
+      const act = el('div', 'act');
+      const bought = s.kind === 'rod' && S.rod;
+      const b = el('button', bought ? 'mini' : 'mini accent', bought ? '보유 중' : '사기');
+      b.disabled = bought;
+      b.addEventListener('click', function () { buyStock(s.id); });
+      act.appendChild(b);
+      row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
+      dom.buyList.appendChild(row);
+    });
+  }
+
+  dom.shopClose.addEventListener('click', closeShop);
+  dom.shopModal.addEventListener('click', function (e) { if (e.target === dom.shopModal) closeShop(); });
+  dom.shopTabSell.addEventListener('click', function () { setShopTab('sell'); });
+  dom.shopTabBuy.addEventListener('click', function () { setShopTab('buy'); });
+  dom.sellAllBtn.addEventListener('click', function () { sellEverything(); });
+
+  /* ------------------------------------------------------------------ 물고기 도감 */
+  let bookTab = 'items';
+
+  function renderFishBook() {
+    dom.fishGrid.innerHTML = '';
+    FISH.forEach(function (f) {
+      const got = S.fishDex.has(f.id);
+      const rarity = FISH_RARITY[f.rarity] || { label: '', color: '#8a8a8a' };
+      const card = el('div', 'book-card ' + (got ? 'got' : 'locked'));
+      const wrap = el('div', 'icon-wrap');
+      wrap.appendChild(iconCanvas(f.id, 32));
+      const txt = el('div', 'txt');
+      const name = el('div', 'name', got ? f.name : '???');
+      if (got && rarity.label) {
+        const badge = el('span', 'rarity', rarity.label);
+        badge.style.background = rarity.color;
+        name.appendChild(badge);
+      }
+      txt.appendChild(name);
+      txt.appendChild(el('div', 'where', got ? f.price + '코인' : '아직 낚지 못했어요'));
+      txt.appendChild(el('div', 'desc', got ? f.desc : '연못에서 낚시하면 모습을 보여 줄지도 몰라요.'));
+      card.appendChild(wrap); card.appendChild(txt);
+      dom.fishGrid.appendChild(card);
+    });
+    dom.bookFishCount.textContent = String(S.fishDex.size);
+    dom.bookFishHint.textContent = S.fishDex.size >= FISH.length
+      ? '연못의 물고기를 모두 만났어요!'
+      : '연못가에서 낚시대를 들고 기다려 보세요';
+  }
+
+  function setBookTab(tab) {
+    bookTab = tab === 'fish' ? 'fish' : 'items';
+    const fish = bookTab === 'fish';
+    dom.bookTabItems.classList.toggle('active', !fish);
+    dom.bookTabFish.classList.toggle('active', fish);
+    dom.bookTabItems.setAttribute('aria-selected', String(!fish));
+    dom.bookTabFish.setAttribute('aria-selected', String(fish));
+    dom.bookGrid.hidden = fish;
+    dom.fishGrid.hidden = !fish;
+    dom.bookProgressItems.hidden = fish;
+    dom.bookProgressFish.hidden = !fish;
+    dom.bookTitle.textContent = fish ? '연못의 물고기들' : '마을의 소소한 물건들';
+    if (fish) renderFishBook();
+    else renderBook();
+  }
+
+  dom.bookTabItems.addEventListener('click', function () { setBookTab('items'); });
+  dom.bookTabFish.addEventListener('click', function () { setBookTab('fish'); });
+  dom.btnFish.addEventListener('click', function () {
+    S.bookOpen = true;
+    dom.bookModal.hidden = false;
+    setBookTab('fish');
+  });
+
+  /* ------------------------------------------------------------------ 채집 (1분 리젠) */
+  function gatherElapsed(id) {
+    const t = S.gather[id];
+    if (!t) return GATHER_REGEN_MS;
+    return Date.now() - t;
+  }
+
+  function gatherReady(id) {
+    return gatherElapsed(id) >= GATHER_REGEN_MS;
+  }
+
+  function findNearGather() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = GATHER_RADIUS;
+    let fallback = null, fbD = GATHER_RADIUS;
+    for (let i = 0; i < gatherPlots.length; i++) {
+      const p = gatherPlots[i];
+      const d = Math.hypot(p.x * TILE - self.x, p.y * TILE - (self.y - 2));
+      if (d < fbD) { fbD = d; fallback = p; }
+      if (gatherReady(p.id) && d < bestD) { bestD = d; best = p; }
+    }
+    return best || fallback;
+  }
+
+  function harvestGather(plot) {
+    if (!plot) return false;
+    if (!gatherReady(plot.id)) {
+      const left = Math.ceil((GATHER_REGEN_MS - gatherElapsed(plot.id)) / 1000);
+      toast('아직 자라는 중이에요 · ' + left + '초 뒤에 열려요');
+      return false;
+    }
+    const def = GATHER_ITEMS[plot.item] || { name: '채집물' };
+    S.gather[plot.id] = Date.now();
+    S.inv[plot.item] = gatherCount(plot.item) + 1;
+    persist(); updateBag(); renderShopIfOpen();
+    burst(plot.x * TILE, plot.y * TILE - 12, '#ffe08a', 12);
+    sfx.wheat();
+    toast((GATHER_ICON[plot.item] || '🌿') + ' ' + def.name + ' +1 · 가방에 담았어요');
+    return true;
+  }
+
+  function drawGatherTimers() {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < gatherPlots.length; i++) {
+      const p = gatherPlots[i];
+      if (gatherReady(p.id)) continue;
+      const left = Math.max(1, Math.ceil((GATHER_REGEN_MS - gatherElapsed(p.id)) / 1000));
+      const pt = project(p.x * TILE, p.y * TILE - 22);
+      if (pt.x < -40 || pt.x > viewW + 40 || pt.y < -30 || pt.y > viewH + 30) continue;
+      const label = '🌱 ' + left + '초';
+      ctx.font = FONT_11B;
+      const w = ctx.measureText(label).width + 12;
+      const x = pt.x - w / 2, y = pt.y - 9;
+      ctx.fillStyle = 'rgba(58,47,35,.72)';
+      roundRect(x, y, w, 18, 9);
+      ctx.fill();
+      ctx.fillStyle = '#ffeeb8';
+      ctx.fillText(label, pt.x, y + 9.5);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ------------------------------------------------------------------ 낚시 */
+  let fishing = null;
+
+  function nearFishSpot() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = FISH_RADIUS;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'fishspot') return;
+      const d = Math.hypot(o.x * TILE - self.x, o.y * TILE - (self.y - 2));
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+
+  function pickFish() {
+    const order = ['common', 'uncommon', 'rare', 'legend'].filter(function (r) {
+      return FISH.some(function (f) { return f.rarity === r; }) && FISH_RARITY[r];
+    });
+    if (!order.length) return FISH[0] || null;
+    let total = 0;
+    order.forEach(function (r) { total += FISH_RARITY[r].weight || 1; });
+    let roll = Math.random() * total;
+    let rarity = order[order.length - 1];
+    for (let i = 0; i < order.length; i++) {
+      roll -= FISH_RARITY[order[i]].weight || 1;
+      if (roll <= 0) { rarity = order[i]; break; }
+    }
+    const pool = FISH.filter(function (f) { return f.rarity === rarity; });
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : FISH[0];
+  }
+
+  // 낚시터에서 물이 있는 쪽 (찌를 던질 방향)
+  function waterOffset(spot) {
+    const tx = Math.floor(spot.x), ty = Math.floor(spot.y);
+    const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+    for (let i = 0; i < dirs.length; i++) {
+      const row = SCENES.outside.map[ty + dirs[i][1]] || '';
+      if (row[tx + dirs[i][0]] === '~') return dirs[i];
+    }
+    return [0, 1];
+  }
+
+  function startFishing() {
+    if (fishing) { toast('물고기가 오기를 기다리는 중이에요'); return; }
+    if (!S.rod) { toast('상점에서 낚시대를 먼저 사야 해요'); sfx.chat(); return; }
+    const spot = nearFishSpot();
+    if (!spot) { toast('연못가 낚시터에 가까이 서 주세요'); return; }
+    walkPath = null;
+    // 낚시터(물 쪽)를 바라봅니다
+    self.dir = spot.y * TILE > self.y ? 'down' : 'up';
+    if (Math.abs(spot.x * TILE - self.x) > Math.abs(spot.y * TILE - self.y)) {
+      self.dir = spot.x * TILE > self.x ? 'right' : 'left';
+    }
+    const off = waterOffset(spot);
+    const wait = FISH_WAIT_MIN + Math.random() * (FISH_WAIT_MAX - FISH_WAIT_MIN);
+    const now = performance.now();
+    fishing = {
+      spot: spot,
+      bob: { x: spot.x * TILE + off[0] * 15, y: spot.y * TILE + off[1] * 12 },
+      t0: now, biteAt: now + wait - 450, end: now + wait, bit: false
+    };
+    toast('찌를 던졌어요… 가만히 기다려 보세요');
+    sfx.cast();
+  }
+
+  function updateFishing(now) {
+    if (!fishing) return;
+    if (!fishing.bit && now >= fishing.biteAt) {
+      fishing.bit = true;
+      toast('입질이 왔다!');
+      sfx.bite();
+      burst(fishing.bob.x, fishing.bob.y, '#bfe8f4', 8);
+    }
+    if (now >= fishing.end) {
+      const f = pickFish();
+      fishing = null;
+      if (f) awardFish(f);
+    }
+  }
+
+  function awardFish(f) {
+    S.fishBag[f.id] = fishBagCount(f.id) + 1;
+    S.fishDex.add(f.id);
+    persist(); updateBag(); renderShopIfOpen();
+    if (S.bookOpen) renderFishBook();
+    burst(self.x, self.y - 26, '#bfe8f4', 18);
+    const rarity = FISH_RARITY[f.rarity] || {};
+    toast('🎣 ' + f.name + josa(f.name, '을', '를') + ' 낚았어요! · ' + f.price + '코인');
+    if (f.rarity === 'legend') {
+      sfx.fanfare();
+      net.send({ t: 'rare_fish', fishId: f.id });
+      if (!S.connected) appendChat({ system: true, text: self.nickname + '님이 전설의 ' + f.name + josa(f.name, '을', '를') + ' 낚았어요! 🎣' });
+    } else if (f.rarity === 'rare') {
+      sfx.fanfare();
+    } else {
+      sfx.pickup();
+    }
+    return f;
+  }
+
+  /* ------------------------------------------------------------------ 내 집 가구 */
+  let placing = null;      // { id, from: {x,y}|null }
+  let placeGhost = null;   // { x, y, ok }
+
+  function placedFor(house) {
+    const list = S.placed[house];
+    return Array.isArray(list) ? list : [];
+  }
+
+  function placedCount(id, house) {
+    return placedFor(house).filter(function (f) { return f.id === id; }).length;
+  }
+
+  function rebuildFurnSolid() {
+    furnSolid = new Set();
+    const list = placedFor(sceneId);
+    list.forEach(function (f) {
+      const def = FURN[f.id];
+      if (!def || def.flat) return;
+      for (let dy = 0; dy < def.h; dy++) {
+        for (let dx = 0; dx < def.w; dx++) {
+          const tx = f.x + dx, ty = f.y + dy;
+          if (tx >= 0 && ty >= 0 && tx < scene.width && ty < scene.height) {
+            furnSolid.add(ty * scene.width + tx);
+          }
+        }
+      }
+    });
+  }
+
+  function canDecorate() {
+    return scene.interior && myHouse() === sceneId;
+  }
+
+  function updateFurnishButton() {
+    if (!dom.furnishBtn) return;
+    dom.furnishBtn.hidden = !canDecorate();
+  }
+
+  function openFurnish() {
+    if (!S.joined) return;
+    if (!canDecorate()) { toast('내가 소유한 집에서만 가구를 놓을 수 있어요'); return; }
+    renderFurnish();
+    dom.furnishModal.hidden = false;
+    S.furnishOpen = true;
+    walkPath = null;
+  }
+
+  function closeFurnish() {
+    dom.furnishModal.hidden = true;
+    S.furnishOpen = false;
+  }
+
+  function renderFurnish() {
+    dom.ownList.innerHTML = '';
+    dom.placedList.innerHTML = '';
+    const house = sceneId;
+    const ownedIds = Object.keys(FURN).filter(function (id) { return (S.owned[id] || 0) > 0; });
+    if (!ownedIds.length) {
+      dom.ownList.appendChild(el('p', 'shop-empty', '아직 산 가구가 없어요. 동네 잡화점에서 가구를 사 보세요.'));
+    }
+    ownedIds.forEach(function (id) {
+      const def = FURN[id];
+      const total = S.owned[id] || 0;
+      const used = placedCount(id, house);
+      const row = el('div', 'shop-row');
+      const wrap = el('div', 'icon-wrap');
+      const c = furnCanvas(id, 30);
+      if (c) wrap.appendChild(c);
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', def.name));
+      info.appendChild(el('div', 'meta', def.w + '×' + def.h + '칸 · 보유 ' + total + '개 · 놓인 ' + used + '개'));
+      const act = el('div', 'act');
+      const b = el('button', 'mini accent', '놓기');
+      b.disabled = used >= total;
+      b.addEventListener('click', function () { beginPlace(id, null); });
+      act.appendChild(b);
+      row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
+      dom.ownList.appendChild(row);
+    });
+
+    const list = placedFor(house);
+    if (!list.length) {
+      dom.placedList.appendChild(el('p', 'shop-empty', '아직 방에 놓인 가구가 없어요.'));
+    }
+    list.forEach(function (f, i) {
+      const def = FURN[f.id];
+      if (!def) return;
+      const row = el('div', 'shop-row');
+      const wrap = el('div', 'icon-wrap');
+      const c = furnCanvas(f.id, 30);
+      if (c) wrap.appendChild(c);
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', def.name));
+      info.appendChild(el('div', 'meta', '가로 ' + (f.x + 1) + ' · 세로 ' + (f.y + 1) + '칸'));
+      const act = el('div', 'act');
+      const move = el('button', 'mini', '옮기기');
+      move.addEventListener('click', function () { beginPlace(f.id, { x: f.x, y: f.y }); });
+      const take = el('button', 'mini accent', '회수');
+      take.addEventListener('click', function () { removePlaced(i); });
+      act.appendChild(move); act.appendChild(take);
+      row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
+      dom.placedList.appendChild(row);
+    });
+  }
+
+  function beginPlace(id, from) {
+    if (!canDecorate()) { toast('내가 소유한 집에서만 가구를 놓을 수 있어요'); return; }
+    if (!FURN[id]) return;
+    placing = { id: id, from: from || null };
+    placeGhost = null;
+    closeFurnish();
+    dom.placeBanner.hidden = false;
+    dom.placeBannerName.textContent = FURN[id].name;
+    toast('바닥을 눌러 ' + FURN[id].name + josa(FURN[id].name, '을', '를') + ' 놓을 자리를 골라요');
+  }
+
+  function cancelPlace(silent) {
+    if (!placing) { dom.placeBanner.hidden = true; return; }
+    placing = null;
+    placeGhost = null;
+    dom.placeBanner.hidden = true;
+    if (!silent) toast('가구 놓기를 그만둘게요');
+  }
+
+  // 지금 놓여 있는 가구가 차지하는 칸 (옮기는 중인 하나는 빼고)
+  function furnitureOccupancy(ignore) {
+    const occ = new Set();
+    placedFor(sceneId).forEach(function (f) {
+      if (ignore && f.x === ignore.x && f.y === ignore.y && f.id === ignore.id) return;
+      const def = FURN[f.id];
+      if (!def || def.flat) return;
+      for (let dy = 0; dy < def.h; dy++) {
+        for (let dx = 0; dx < def.w; dx++) occ.add((f.y + dy) * scene.width + (f.x + dx));
+      }
+    });
+    return occ;
+  }
+
+  function placeCheck(tx, ty, ignore) {
+    if (!placing) return { ok: false, why: 'none' };
+    const def = FURN[placing.id];
+    if (!def) return { ok: false, why: 'none' };
+    if (tx < 0 || ty < scene.wallRows || tx + def.w > scene.width || ty + def.h > scene.height) {
+      return { ok: false, why: 'room' };
+    }
+    const occ = furnitureOccupancy(ignore);
+    for (let dy = 0; dy < def.h; dy++) {
+      for (let dx = 0; dx < def.w; dx++) {
+        const x = tx + dx, y = ty + dy;
+        if (solidAt(x, y) || occ.has(y * scene.width + x)) return { ok: false, why: 'taken' };
+      }
+    }
+    return { ok: true, why: '' };
+  }
+
+  function exitReachable() {
+    if (!scene.exit) return true;
+    const w = scene.width, h = scene.height;
+    const sx = Math.floor(scene.spawn.x), sy = Math.floor(scene.spawn.y);
+    const gx = Math.floor(scene.exit.x), gy = Math.floor(scene.exit.y);
+    const start = sy * w + sx, goal = gy * w + gx;
+    const seen = new Uint8Array(w * h);
+    seen[start] = 1;
+    const q = [start];
+    while (q.length) {
+      const cur = q.shift();
+      if (cur === goal) return true;
+      const cx = cur % w, cy = (cur / w) | 0;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        const nx = cx + d[0], ny = cy + d[1];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+        const n = ny * w + nx;
+        if (seen[n] || solidAt(nx, ny) || furnSolid.has(n)) return;
+        seen[n] = 1;
+        q.push(n);
+      });
+    }
+    return false;
+  }
+
+  function sendFurniture(house) {
+    if (!S.connected) return;
+    net.send({
+      t: 'house_furniture',
+      house: house,
+      items: placedFor(house).map(function (f) { return { id: f.id, x: f.x, y: f.y }; })
+    });
+  }
+
+  function tryPlaceAt(tx, ty) {
+    if (!placing) return false;
+    const def = FURN[placing.id];
+    if (!def) { cancelPlace(true); return false; }
+    const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+    const chk = placeCheck(tx, ty, ignore);
+    if (!chk.ok) {
+      toast(chk.why === 'room' ? '방 안쪽 빈 바닥에 놓아 주세요' : '여기에는 놓을 수 없어요. 다른 칸을 골라 주세요');
+      return false;
+    }
+    const prev = placedFor(sceneId).map(function (f) { return { id: f.id, x: f.x, y: f.y }; });
+    const next = prev.filter(function (f) { return !(ignore && f.x === ignore.x && f.y === ignore.y && f.id === ignore.id); });
+    next.push({ id: placing.id, x: tx, y: ty });
+    S.placed[sceneId] = next;
+    rebuildFurnSolid();
+    if (!exitReachable()) {
+      S.placed[sceneId] = prev;
+      rebuildFurnSolid();
+      toast('이 자리에 놓으면 나가는 길이 막혀요. 다른 자리를 골라 주세요');
+      return false;
+    }
+    const name = def.name;
+    placing = null;
+    placeGhost = null;
+    dom.placeBanner.hidden = true;
+    persist();
+    sendFurniture(sceneId);
+    burst((tx + def.w / 2) * TILE, (ty + def.h) * TILE - 8, '#ffe9a8', 14);
+    sfx.door();
+    toast(name + josa(name, '을', '를') + ' 놓았어요!');
+    renderFurnish();
+    return true;
+  }
+
+  function removePlaced(index) {
+    if (!canDecorate()) return;
+    const list = placedFor(sceneId).slice();
+    if (index < 0 || index >= list.length) return;
+    const gone = list.splice(index, 1)[0];
+    S.placed[sceneId] = list;
+    rebuildFurnSolid();
+    persist();
+    sendFurniture(sceneId);
+    renderFurnish();
+    const def = FURN[gone.id];
+    toast((def ? def.name : '가구') + josa(def ? def.name : '가구', '을', '를') + ' 회수했어요');
+  }
+
+  dom.furnishBtn.addEventListener('click', openFurnish);
+  dom.furnishClose.addEventListener('click', closeFurnish);
+  dom.furnishModal.addEventListener('click', function (e) { if (e.target === dom.furnishModal) closeFurnish(); });
+  dom.placeBanner.addEventListener('click', function () { cancelPlace(false); });
+
   /* ------------------------------------------------------------------ 상호작용 */
   function signFront(sign) {
     return { x: sign.x * TILE, y: (sign.y + 0.55) * TILE };
@@ -747,6 +1621,14 @@
     return d < BAKER_RADIUS ? b : null;
   }
 
+  function nearMerchant() {
+    if (sceneId !== 'shop') return null;
+    const m = scene.objects.filter(function (o) { return o.kind === 'merchant'; })[0];
+    if (!m) return null;
+    const d = Math.hypot(m.x * TILE - self.x, m.y * TILE - (self.y - 2));
+    return d < MERCHANT_RADIUS ? m : null;
+  }
+
   function nearExit() {
     if (!scene.exit) return null;
     const d = Math.hypot(scene.exit.x * TILE - self.x, scene.exit.y * TILE - (self.y - 2));
@@ -758,6 +1640,10 @@
     if (sceneId === 'outside') {
       const it = findNearItem();
       if (it) return { kind: 'item', label: '줍기!', item: it };
+      const g = findNearGather();
+      if (g) return { kind: 'gather', label: '채집하기', plot: g };
+      const fs = nearFishSpot();
+      if (fs) return { kind: 'fish', label: '🎣 낚시하기', spot: fs };
       const w = findNearWheat();
       if (w) return { kind: 'wheat', label: '밀 수확', plot: w };
       const dr = nearDoor();
@@ -769,6 +1655,10 @@
     if (sceneId === 'bakery') {
       const b = nearBaker();
       if (b) return { kind: 'baker', label: '대화하기', npc: b };
+    }
+    if (sceneId === 'shop') {
+      const m = nearMerchant();
+      if (m) return { kind: 'merchant', label: '대화하기', npc: m };
     }
     const ex = nearExit();
     if (ex) return { kind: 'exit', label: '나가기', exit: ex };
@@ -788,6 +1678,8 @@
 
   function doAction(showHint) {
     if (!S.joined) return;
+    if (fishing) { toast('물고기가 오기를 기다리는 중이에요'); return; }
+    if (placing) { toast('놓을 자리를 바닥에서 골라 주세요'); return; }
     const it = interaction || findInteraction();
     if (!it) {
       if (showHint) {
@@ -798,10 +1690,13 @@
     }
     switch (it.kind) {
       case 'item': doCollect(true); break;
+      case 'gather': harvestGather(it.plot); break;
+      case 'fish': startFishing(); break;
       case 'wheat': harvestWheat(it.plot); break;
       case 'sign': openSign(it.sign); break;
       case 'door': enterBuilding(it.door); break;
       case 'baker': openQuest(); break;
+      case 'merchant': openShop(); break;
       case 'exit': leaveScene(); break;
       default: break;
     }
@@ -812,7 +1707,9 @@
     const target = SCENES[o.scene];
     if (!target) return;
     enterScene(o.scene, target.spawn, {
-      notice: o.scene === 'bakery' ? '빵집 안으로 들어왔어요' : '집 안으로 들어왔어요'
+      notice: o.scene === 'bakery' ? '빵집 안으로 들어왔어요'
+        : o.scene === 'shop' ? '동네 잡화점에 들어왔어요'
+        : '집 안으로 들어왔어요'
     });
     sfx.door();
   }
@@ -823,7 +1720,9 @@
     const at = to === 'outside' ? outsideDoorFor(sceneId) : SCENES[to].spawn;
     const leaving = sceneId;
     enterScene(to, at, {
-      notice: leaving === 'bakery' ? '빵집에서 나왔어요' : '집 밖으로 나왔어요'
+      notice: leaving === 'bakery' ? '빵집에서 나왔어요'
+        : leaving === 'shop' ? '잡화점에서 나왔어요'
+        : '집 밖으로 나왔어요'
     });
     sfx.door();
   }
@@ -924,6 +1823,9 @@
       pickup: function () { tone(660, 0.09, 'square', 0.05); tone(990, 0.12, 'square', 0.045, 0.07); tone(1320, 0.16, 'triangle', 0.035, 0.15); },
       wheat: function () { tone(520, 0.08, 'triangle', 0.05); tone(780, 0.1, 'triangle', 0.04, 0.06); },
       chat: function () { tone(520, 0.06, 'sine', 0.035); },
+      cast: function () { tone(720, 0.07, 'triangle', 0.035); tone(420, 0.1, 'sine', 0.03, 0.08); },
+      bite: function () { tone(880, 0.07, 'square', 0.045); tone(1170, 0.09, 'square', 0.04, 0.08); },
+      fish: function () { tone(620, 0.08, 'triangle', 0.045); tone(880, 0.1, 'triangle', 0.04, 0.07); tone(1180, 0.14, 'sine', 0.035, 0.15); },
       join: function () { tone(440, 0.08, 'sine', 0.03); tone(660, 0.1, 'sine', 0.03, 0.08); },
       door: function () { tone(300, 0.07, 'square', 0.03); tone(420, 0.09, 'sine', 0.03, 0.06); },
       fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.045, i * 0.12); }); }
@@ -1067,6 +1969,18 @@
             }
           }
           applyClaims(msg.houses);
+          const localPlaced = S.placed;
+          if (msg.furniture && typeof msg.furniture === 'object') {
+            S.placed = msg.furniture;
+            // 혼자 모드에서 꾸민 가구가 있으면 서버로 올려 줍니다
+            const mine = myHouse();
+            if (mine && placedFor(mine).length === 0 && Array.isArray(localPlaced[mine]) && localPlaced[mine].length) {
+              S.placed[mine] = localPlaced[mine];
+              sendFurniture(mine);
+            }
+            rebuildFurnSolid();
+            persist();
+          }
           players.clear();
           (msg.players || []).forEach(addPlayer);
           (msg.items || []).forEach(function (id) { hiddenItems.add(id); });
@@ -1190,7 +2104,16 @@
         case 'claim_fail': {
           renderSignModal(msg.reason, msg.owner, msg.houseId);
           break;
-        }        case 'error': {
+        }        case 'furniture': {
+          if (typeof msg.house === 'string') {
+            S.placed[msg.house] = Array.isArray(msg.items) ? msg.items : [];
+            persist();
+            if (msg.house === sceneId) rebuildFurnSolid();
+            if (S.furnishOpen) renderFurnish();
+          }
+          break;
+        }
+        case 'error': {
           appendChat({ system: true, text: msg.message || '잠시 문제가 생겼어요' });
           break;
         }
@@ -1245,6 +2168,7 @@
   function placeName() {
     if (sceneId === 'outside') return '마을';
     if (sceneId === 'bakery') return '빵집';
+    if (sceneId === 'shop') return '잡화점';
     return '집';
   }
 
@@ -1314,8 +2238,9 @@
   function updateBag() {
     const n = S.collection.size;
     dom.bagCount.textContent = String(n);
-    dom.bag.title = '모은 물건 ' + n + '/' + TOTAL_ITEMS;
+    dom.bag.title = '모은 물건 ' + n + '/' + TOTAL_ITEMS + ' · 가방 ' + bagTotal() + '개';
     if (n >= TOTAL_ITEMS) dom.bag.classList.add('full');
+    updateWallet();
   }
 
   function renderBook() {
@@ -1359,8 +2284,8 @@
 
   function openBook() {
     S.bookOpen = true;
-    renderBook();
     dom.bookModal.hidden = false;
+    setBookTab('items');
   }
   function closeBook() { S.bookOpen = false; dom.bookModal.hidden = true; }
 
@@ -1527,6 +2452,7 @@
 
   function applyClaims(houses) {
     if (houses && typeof houses === 'object') S.claims = houses;
+    updateFurnishButton();
   }
 
   let currentSign = null;
@@ -1867,6 +2793,55 @@
     }
   }
 
+  function drawGatherPlot(p, t) {
+    const ready = gatherReady(p.id);
+    const spr = ART.objectSprite({ kind: 'gather', item: p.item, stage: ready ? 1 : 0 });
+    if (!spr) return;
+    const x = p.x * TILE, y = p.y * TILE;
+    ctx.fillStyle = 'rgba(60,50,30,.16)';
+    ctx.fillRect(Math.round(x - 7), Math.round(y - 1), 14, 2);
+    ctx.drawImage(spr.canvas, Math.round(x - spr.ax), Math.round(y - spr.ay));
+    if (ready) {
+      const pulse = 0.5 + Math.sin(t * 2.4 + p.x) * 0.5;
+      const g = ctx.createRadialGradient(x, y - 8, 0, x, y - 8, 16);
+      g.addColorStop(0, 'rgba(255,240,170,' + (0.26 * pulse).toFixed(2) + ')');
+      g.addColorStop(1, 'rgba(255,240,170,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 16, y - 24, 32, 32);
+      const sp = (t * 0.9 + p.x) % 1;
+      if (sp < 0.5) {
+        ctx.fillStyle = 'rgba(255,255,225,' + (1 - sp * 2).toFixed(2) + ')';
+        ctx.fillRect(Math.round(x + 8), Math.round(y - 20), 1, 3);
+        ctx.fillRect(Math.round(x + 7), Math.round(y - 19), 3, 1);
+      }
+    }
+  }
+
+  // 낚시 중 — 손에서 물까지 낚싯줄과 찌
+  function drawFishingLine(t) {
+    if (!fishing) return;
+    const bx = fishing.bob.x, by = fishing.bob.y;
+    const bob = Math.sin(t * 7) * (fishing.bit ? 2.2 : 1);
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(self.x + 2, self.y - 16);
+    ctx.lineTo(bx, by + bob);
+    ctx.stroke();
+    ctx.fillStyle = '#e05a56';
+    ctx.fillRect(Math.round(bx - 1), Math.round(by + bob), 3, 2);
+    ctx.fillStyle = '#fff6ea';
+    ctx.fillRect(Math.round(bx - 1), Math.round(by + bob) - 1, 1, 1);
+    if (fishing.bit) {
+      const k = Math.max(0, Math.min(1, (performance.now() - (fishing.end - 450)) / 450));
+      ctx.strokeStyle = 'rgba(230,250,255,' + (0.6 * (1 - k)).toFixed(2) + ')';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(bx, by + bob, 3 + k * 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
   function drawPlayer(p, t) {
     const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p));
     // 그림자
@@ -1929,8 +2904,18 @@
     GFX.objects.forEach(function (b) {
       if (b.o.flat) ctx.drawImage(b.sprite.canvas, Math.round(b.x - b.sprite.ax), Math.round(b.y - b.sprite.ay));
     });
+    // 내가 놓은 가구 중 바닥에 깔리는 것(러그)
+    placedFor(sceneId).forEach(function (f) {
+      const def = FURN[f.id];
+      if (!def || !def.flat) return;
+      const sp = ART.furnitureSprite(f.id);
+      if (!sp) return;
+      ctx.drawImage(sp.canvas,
+        Math.round((f.x + def.w / 2) * TILE - sp.ax),
+        Math.round((f.y + def.h) * TILE - sp.ay));
+    });
 
-    // 깊이 정렬: 오브젝트 + 물건 + 밀 + 캐릭터
+    // 깊이 정렬: 오브젝트 + 물건 + 밀 + 채집물 + 가구 + 캐릭터
     const drawables = [];
     for (let i = 0; i < GFX.objects.length; i++) {
       const b = GFX.objects[i];
@@ -1947,7 +2932,16 @@
         const p = wheatPlots[i];
         drawables.push({ sortY: p.y * TILE, type: 'wheat', plot: p });
       }
+      for (let i = 0; i < gatherPlots.length; i++) {
+        const p = gatherPlots[i];
+        drawables.push({ sortY: p.y * TILE, type: 'gather', plot: p });
+      }
     }
+    placedFor(sceneId).forEach(function (f) {
+      const def = FURN[f.id];
+      if (!def || def.flat) return;
+      drawables.push({ sortY: (f.y + def.h) * TILE, type: 'furn', f: f, def: def });
+    });
     drawables.push({ sortY: self.y, type: 'player', p: self });
     players.forEach(function (p) {
       if (p.scene !== sceneId) return;
@@ -1966,10 +2960,37 @@
         drawItem(d.it, t);
       } else if (d.type === 'wheat') {
         drawWheatPlot(d.plot, t);
+      } else if (d.type === 'gather') {
+        drawGatherPlot(d.plot, t);
+      } else if (d.type === 'furn') {
+        const sp = ART.furnitureSprite(d.f.id);
+        if (sp) {
+          ctx.drawImage(sp.canvas,
+            Math.round((d.f.x + d.def.w / 2) * TILE - sp.ax),
+            Math.round((d.f.y + d.def.h) * TILE - sp.ay));
+        }
       } else {
         drawPlayer(d.p, t);
       }
     }
+
+    // 가구 놓는 중: 반투명 미리보기
+    if (placing && placeGhost && FURN[placing.id]) {
+      const def = FURN[placing.id];
+      const sp = ART.furnitureSprite(placing.id);
+      if (sp) {
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(sp.canvas,
+          Math.round((placeGhost.x + def.w / 2) * TILE - sp.ax),
+          Math.round((placeGhost.y + def.h) * TILE - sp.ay));
+        ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = placeGhost.ok ? 'rgba(95,158,90,.95)' : 'rgba(224,90,86,.95)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(placeGhost.x * TILE + 1, placeGhost.y * TILE + 1, def.w * TILE - 2, def.h * TILE - 2);
+    }
+
+    drawFishingLine(t);
 
     // 걸어갈 목표 표시
     if (walkMark && walkMark.until > performance.now()) {
@@ -1995,6 +3016,7 @@
 
     if (sceneId === 'outside') drawSignLabels();
     if (sceneId === 'outside') drawWheatTimers();
+    if (sceneId === 'outside') drawGatherTimers();
 
     updateActionButton();
 
@@ -2164,18 +3186,24 @@
 
   // 지금 할 수 있는 행동을 대상 위에 살짝 보여 줍니다
   function drawInteractHint() {
-    if (!interaction) return;
+    if (!interaction || fishing) return;
     let px = 0, py = 0, label = interaction.label;
     if (interaction.kind === 'item') {
       px = interaction.item.x; py = interaction.item.y - 18;
     } else if (interaction.kind === 'wheat') {
       px = interaction.plot.x * TILE; py = interaction.plot.y * TILE - 30;
+    } else if (interaction.kind === 'gather') {
+      px = interaction.plot.x * TILE; py = interaction.plot.y * TILE - 30;
+    } else if (interaction.kind === 'fish') {
+      px = interaction.spot.x * TILE; py = interaction.spot.y * TILE - 34;
     } else if (interaction.kind === 'sign') {
       px = interaction.sign.x * TILE; py = interaction.sign.y * TILE - 40;
     } else if (interaction.kind === 'door') {
       const d = interaction.door.doorAt || interaction.door;
       px = d.x * TILE; py = d.y * TILE - 40;
     } else if (interaction.kind === 'baker') {
+      px = interaction.npc.x * TILE; py = interaction.npc.y * TILE - 42;
+    } else if (interaction.kind === 'merchant') {
       px = interaction.npc.x * TILE; py = interaction.npc.y * TILE - 42;
     } else if (interaction.kind === 'exit') {
       px = scene.exit.x * TILE; py = scene.exit.y * TILE - 48;
@@ -2187,7 +3215,8 @@
     const tw = ctx.measureText(text).width;
     const w = tw + 16, h = 20;
     const x = head.x - w / 2, y = head.y - 26;
-    ctx.fillStyle = interaction.kind === 'wheat' || interaction.kind === 'baker'
+    ctx.fillStyle = interaction.kind === 'wheat' || interaction.kind === 'baker' ||
+      interaction.kind === 'gather' || interaction.kind === 'fish' || interaction.kind === 'merchant'
       ? 'rgba(250,232,170,.96)' : 'rgba(242,201,76,.96)';
     ctx.strokeStyle = 'rgba(120,85,25,.28)';
     ctx.lineWidth = 1;
@@ -2232,6 +3261,7 @@
       updateSelf(dt);
       nearItem = findNearItem();
       interaction = findInteraction();
+      updateFishing(now);
     }
     updatePlayers(dt);
     updateParticles(dt);
@@ -2243,7 +3273,7 @@
   function anyOverlayOpen() {
     return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden ||
       !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
-      !dom.questModal.hidden || isTyping());
+      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.furnishModal.hidden || isTyping());
   }
 
   function boot() {
@@ -2381,6 +3411,145 @@
     wheatTimers: function () { return S.wheat; },
     setWheatAge: function (id, ms) { S.wheat[id] = Date.now() - ms; },
     resetWheat: function () { S.wheat = {}; persist(); },
+    /* ----- 잡화점·채집·낚시·가구 (검수용) ----- */
+    coins: function () { return S.coins; },
+    wallet: function () {
+      return {
+        coins: S.coins, inv: S.inv, fishBag: S.fishBag, fishDex: Array.from(S.fishDex),
+        rod: S.rod, owned: S.owned, placed: S.placed, bag: bagTotal()
+      };
+    },
+    give: function (item, n) {
+      S.inv[item] = gatherCount(item) + (n || 1);
+      persist(); updateBag(); renderShopIfOpen();
+      return S.inv[item];
+    },
+    giveFish: function (id, n) {
+      S.fishBag[id] = fishBagCount(id) + (n || 1);
+      S.fishDex.add(id);
+      persist(); updateBag(); renderShopIfOpen();
+      return S.fishBag[id];
+    },
+    setCoins: function (n) {
+      S.coins = Math.max(0, Math.floor(n));
+      persist(); updateBag(); renderShopIfOpen();
+      return S.coins;
+    },
+    setRod: function (v) {
+      S.rod = v !== false;
+      persist(); updateBag(); renderShopIfOpen();
+      return S.rod;
+    },
+    openShop: openShop,
+    closeShop: closeShop,
+    setShopTab: setShopTab,
+    sell: sellOne,
+    sellAll: sellEverything,
+    buyStock: buyStock,
+    hot: hotItemId,
+    shop: function () {
+      const rows = function (root) {
+        return Array.prototype.map.call(root.querySelectorAll('.shop-row'), function (r) {
+          return r.textContent.replace(/\s+/g, ' ').trim();
+        });
+      };
+      return {
+        open: !dom.shopModal.hidden,
+        tab: shopTab,
+        sellRows: rows(dom.sellList),
+        buyRows: rows(dom.buyList),
+        prices: Array.prototype.map.call(dom.priceTable.children, function (c) {
+          return c.textContent.replace(/\s+/g, ' ').trim();
+        }),
+        sellAllDisabled: dom.sellAllBtn.disabled,
+        wallet: dom.shopCoins.textContent
+      };
+    },
+    gatherState: function () {
+      return {
+        plots: gatherPlots.map(function (p) {
+          return { id: p.id, item: p.item, ready: gatherReady(p.id), leftMs: Math.max(0, GATHER_REGEN_MS - gatherElapsed(p.id)) };
+        }),
+        inv: S.inv,
+        regenMs: GATHER_REGEN_MS
+      };
+    },
+    harvestGatherAt: function (i) { return harvestGather(gatherPlots[i]); },
+    setGatherAge: function (id, ms) { S.gather[id] = Date.now() - ms; },
+    fishSpots: function () {
+      return scene.objects.filter(function (o) { return o.kind === 'fishspot'; }).map(function (o) {
+        return { id: o.id, x: o.x, y: o.y };
+      });
+    },
+    startFishing: startFishing,
+    fishing: function () {
+      return fishing ? { spot: fishing.spot.id, leftMs: Math.max(0, fishing.end - performance.now()), bit: fishing.bit } : null;
+    },
+    forceBite: function (holdMs) {
+      if (!fishing) return false;
+      fishing.biteAt = 0;
+      fishing.end = performance.now() + (Number(holdMs) > 0 ? Number(holdMs) : 80);
+      return true;
+    },
+    awardFish: function (id) {
+      const f = fishDef(id) || FISH[0];
+      return awardFish(f).id;
+    },
+    fishList: function () {
+      return FISH.map(function (f) {
+        return { id: f.id, name: f.name, rarity: f.rarity, price: f.price, dex: S.fishDex.has(f.id) };
+      });
+    },
+    openFishBook: function () { S.bookOpen = true; dom.bookModal.hidden = false; setBookTab('fish'); },
+    setBookTab: setBookTab,
+    fishBook: function () {
+      return {
+        cards: Array.prototype.map.call(dom.fishGrid.querySelectorAll('.book-card'), function (c) {
+          return c.textContent.replace(/\s+/g, ' ').trim();
+        }),
+        count: dom.bookFishCount.textContent,
+        title: dom.bookTitle.textContent
+      };
+    },
+    openFurnish: openFurnish,
+    closeFurnish: closeFurnish,
+    furnish: function () {
+      const rows = function (root) {
+        return Array.prototype.map.call(root.querySelectorAll('.shop-row'), function (r) {
+          return r.textContent.replace(/\s+/g, ' ').trim();
+        });
+      };
+      return {
+        open: !dom.furnishModal.hidden,
+        placing: placing ? placing.id : null,
+        banner: !dom.placeBanner.hidden,
+        canDecorate: canDecorate(),
+        owned: S.owned,
+        placed: placedFor(sceneId).map(function (f) { return { id: f.id, x: f.x, y: f.y }; }),
+        ownRows: rows(dom.ownList),
+        placedRows: rows(dom.placedList)
+      };
+    },
+    place: function (id, from) {
+      beginPlace(id, from || null);
+      return placing ? placing.id : null;
+    },
+    placeAt: function (tx, ty) { return tryPlaceAt(tx, ty); },
+    cancelPlace: function () { cancelPlace(true); },
+    removeAt: function (i) { removePlaced(i); },
+    furnSolidTiles: function () { return Array.from(furnSolid); },
+    hud: function () {
+      const r = function (sel) {
+        const e = document.querySelector(sel);
+        if (!e) return null;
+        const b = e.getBoundingClientRect();
+        return { text: e.textContent.replace(/\s+/g, ' ').trim(), hidden: e.hidden, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
+      };
+      return {
+        coins: r('#coinChip'), fish: r('#btnFish'), bag: r('#bag'), book: r('#btnBook'),
+        avatar: r('#btnAvatar'), sound: r('#btnSound'), furnish: r('#furnishBtn'), placeBanner: r('#placeBanner')
+      };
+    },
     reachability: function () {
       const sx = Math.floor(scene.spawn.x), sy = Math.floor(scene.spawn.y);
       const seen = new Uint8Array(scene.width * scene.height);
@@ -2435,6 +3604,28 @@
         if (o.kind === 'wheat') {
           const nx = Math.floor(o.x), ny = Math.floor(o.y);
           out.push({ id: 'wheat:' + o.id, reachable: !!(seen[ny * scene.width + nx]) });
+        }
+        if (o.kind === 'gather') {
+          const nx = Math.floor(o.x), ny = Math.floor(o.y);
+          let ok = !!(seen[ny * scene.width + nx]);
+          for (let dy = -1; dy <= 1 && !ok; dy++) {
+            for (let dx = -1; dx <= 1 && !ok; dx++) {
+              const ax = nx + dx, ay = ny + dy;
+              if (ax >= 0 && ay >= 0 && ax < scene.width && ay < scene.height && seen[ay * scene.width + ax]) ok = true;
+            }
+          }
+          out.push({ id: 'gather:' + o.id, reachable: ok });
+        }
+        if (o.kind === 'fishspot') {
+          const nx = Math.floor(o.x), ny = Math.floor(o.y);
+          let ok = false;
+          for (let dy = -1; dy <= 1 && !ok; dy++) {
+            for (let dx = -1; dx <= 1 && !ok; dx++) {
+              const ax = nx + dx, ay = ny + dy;
+              if (ax >= 0 && ay >= 0 && ax < scene.width && ay < scene.height && seen[ay * scene.width + ax]) ok = true;
+            }
+          }
+          out.push({ id: 'fishspot:' + o.id, reachable: ok });
         }
       });
       return out;

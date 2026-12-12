@@ -4,8 +4,8 @@
  * 타일 문자: . 풀밭 / # 흙길 / = 돌광장 / ~ 물 / b 나무다리 / : 모래 / v 텃밭 흙 / V 밀밭
  *            (실내) W 벽 / w 나무 바닥 / s 빵집 바닥
  * 오브젝트의 x, y는 타일 단위이고, y는 오브젝트의 "발밑" 기준입니다.
- * 마을(SCENES.outside)과 집·빵집 실내(SCENES['house-1'] … SCENES.bakery)를 함께 담습니다.
- * 물건(ITEMS)과 구역을 늘릴 때는 이 파일과 items.js만 고치면 됩니다.
+ * 마을(SCENES.outside)과 집·빵집·잡화점 실내(SCENES['house-1'] … SCENES.shop)를 함께 담습니다.
+ * 물건(ITEMS)은 items.js, 채집물·물고기·가구는 shop-data.js와 함께 고치면 됩니다.
  */
 (function () {
   'use strict';
@@ -63,8 +63,8 @@
       '........................vvvvvv..##..............................',
       '........................vvvvvv..##..............................',
       '.........:bb:::.........vvvvvv..##..................#...........',
-      '......::::bb~:::::..............##..................#...........',
-      '.....::~~~bb~~~~~::....VVVVVVV..##..................#...........',
+      '......::::bb~:::::..............##...........########...........',
+      '.....::~~~bb~~~~~::....VVVVVVV..##...........########...........',
       '....::~~~~bb~~~~~~::...VVVVVVV..##..................#...........',
       '...::~~~~~bb~~~~~~~::..VVVVVVV####..................#...........',
       '...::~~~~~bb~~~~~~~::..VVVVVVV..##..................#...........',
@@ -80,6 +80,8 @@
     ],
     objects: [
       { kind: 'bakery', x: 18.2, y: 13.2, scene: 'bakery', doorAt: { x: 18.9, y: 14.1 } },
+      // 동네 잡화점 — 광장 동쪽 길에서 골목으로 이어집니다
+      { kind: 'shop', x: 45.8, y: 30.0, roof: 'moss', wall: 'butter', scene: 'shop', doorAt: { x: 46.4, y: 30.35 } },
       { kind: 'house', id: 'house-1', x: 48.0, y: 12.2, roof: 'terracotta', wall: 'cream',
         scene: 'house-1', doorAt: { x: 48.6, y: 13.4 } },
       { kind: 'house', id: 'house-2', x: 8.4, y: 25.2, roof: 'slate', wall: 'butter',
@@ -105,6 +107,22 @@
       { kind: 'wheat', id: 'w4', x: 24.2, y: 34.3 },
       { kind: 'wheat', id: 'w5', x: 26.2, y: 34.3 },
       { kind: 'wheat', id: 'w6', x: 28.2, y: 34.3 },
+
+      // 채집물 — 나무 그늘·텃밭·풀밭 (1분마다 다시 자랍니다)
+      { kind: 'gather', id: 'g1', item: 'apple', x: 2.9, y: 6.2 },
+      { kind: 'gather', id: 'g2', item: 'peach', x: 48.4, y: 5.6 },
+      { kind: 'gather', id: 'g3', item: 'carrot', x: 30.6, y: 28.2 },
+      { kind: 'gather', id: 'g4', item: 'cabbage', x: 45.4, y: 17.5 },
+      { kind: 'gather', id: 'g5', item: 'herb', x: 34.8, y: 31.8 },
+      { kind: 'gather', id: 'g6', item: 'mushroom', x: 20.5, y: 40.4 },
+
+      // 연못 낚시터 (낚시대가 있으면 여기서 물고기를 낚습니다)
+      { kind: 'fishspot', id: 'f1', x: 8.4, y: 30.4 },
+      { kind: 'fishspot', id: 'f2', x: 15.4, y: 40.5 },
+
+      // 잡화점 문 옆 진열
+      { kind: 'crate', x: 43.2, y: 30.5 },
+      { kind: 'pot', x: 41.8, y: 30.6 },
 
       { kind: 'well', x: 32.0, y: 20.6 },
       { kind: 'postbox', x: 30.0, y: 14.0 },
@@ -212,7 +230,7 @@
       { kind: 'tree', x: 20.5, y: 34.0, size: 'big' },
       { kind: 'tree', x: 18.5, y: 22.0, size: 'small' },
       { kind: 'tree', x: 17.5, y: 31.0, size: 'small' },
-      { kind: 'tree', x: 45.5, y: 31.0, size: 'small' },
+      { kind: 'tree', x: 43.5, y: 32.4, size: 'small' },
       { kind: 'tree', x: 57.5, y: 13.0, size: 'big' },
       { kind: 'tree', x: 34.5, y: 43.0, size: 'small' },
       { kind: 'tree', x: 44.5, y: 43.0, size: 'small' },
@@ -251,11 +269,7 @@
       theme: { wall: '#f2e1c6', wall2: '#e8d5b6', trim: '#a0784f', floor: 'wood', floorBase: '#c99b6c' },
       objects: [
         { kind: 'window', x: 4.0, y: 2.0 }, { kind: 'window', x: 9.4, y: 2.0 },
-        { kind: 'bed', x: 2.6, y: 5.2 },
         { kind: 'shelf', x: 4.9, y: 4.2 },
-        { kind: 'rug', x: 7.2, y: 7.2, flat: true },
-        { kind: 'table', x: 7.2, y: 5.6 },
-        { kind: 'chair', x: 5.8, y: 6.4 }, { kind: 'chair', x: 8.6, y: 6.4 },
         { kind: 'plant', x: 11.8, y: 4.2 },
         { kind: 'lamp_floor', x: 12.2, y: 7.6 },
         { kind: 'exitmat', x: 7.0, y: 9.5 }
@@ -266,11 +280,7 @@
       theme: { wall: '#efe4c8', wall2: '#e4d6b4', trim: '#9d7a55', floor: 'wood', floorBase: '#d0a878' },
       objects: [
         { kind: 'window', x: 3.4, y: 2.0 }, { kind: 'window', x: 10.4, y: 2.0 },
-        { kind: 'bed', x: 11.0, y: 5.2 },
         { kind: 'shelf', x: 2.2, y: 4.2 },
-        { kind: 'rug', x: 6.6, y: 7.4, flat: true },
-        { kind: 'table', x: 6.6, y: 5.6 },
-        { kind: 'chair', x: 5.2, y: 6.4 }, { kind: 'chair', x: 8.0, y: 6.4 },
         { kind: 'plant', x: 12.4, y: 8.4 },
         { kind: 'lamp_floor', x: 3.0, y: 7.8 },
         { kind: 'exitmat', x: 7.0, y: 9.5 }
@@ -281,10 +291,6 @@
       theme: { wall: '#dde8d7', wall2: '#cfdcc8', trim: '#8f7a5c', floor: 'wood', floorBase: '#c89a6b' },
       objects: [
         { kind: 'window', x: 4.4, y: 2.0 }, { kind: 'window', x: 9.8, y: 2.0 },
-        { kind: 'bed', x: 2.6, y: 5.4 },
-        { kind: 'rug', x: 7.4, y: 7.0, flat: true },
-        { kind: 'table', x: 7.4, y: 5.2 },
-        { kind: 'chair', x: 6.0, y: 6.0 }, { kind: 'chair', x: 8.8, y: 6.0 },
         { kind: 'shelf', x: 11.2, y: 4.2 },
         { kind: 'plant', x: 12.4, y: 8.4 },
         { kind: 'exitmat', x: 7.0, y: 9.5 }
@@ -295,11 +301,7 @@
       theme: { wall: '#f2dbd4', wall2: '#e7c9c1', trim: '#9c6f5a', floor: 'wood', floorBase: '#cfa071' },
       objects: [
         { kind: 'window', x: 3.2, y: 2.0 }, { kind: 'window', x: 10.6, y: 2.0 },
-        { kind: 'counter', x: 4.4, y: 4.6 },
         { kind: 'shelf', x: 10.8, y: 4.2 },
-        { kind: 'table', x: 8.4, y: 7.4 },
-        { kind: 'chair', x: 7.0, y: 7.9 },
-        { kind: 'rug', x: 4.6, y: 7.6, flat: true },
         { kind: 'plant', x: 12.4, y: 4.4 },
         { kind: 'exitmat', x: 7.0, y: 9.5 }
       ]
@@ -309,11 +311,7 @@
       theme: { wall: '#e8dcee', wall2: '#dccce4', trim: '#8b7395', floor: 'wood', floorBase: '#c4976e' },
       objects: [
         { kind: 'window', x: 4.6, y: 2.0 }, { kind: 'window', x: 10.2, y: 2.0 },
-        { kind: 'bed', x: 11.2, y: 5.4 },
         { kind: 'shelf', x: 2.4, y: 4.2 },
-        { kind: 'rug', x: 6.6, y: 7.2, flat: true },
-        { kind: 'table', x: 6.6, y: 5.6 },
-        { kind: 'chair', x: 5.2, y: 6.4 }, { kind: 'chair', x: 8.0, y: 6.4 },
         { kind: 'plant', x: 12.4, y: 8.4 },
         { kind: 'exitmat', x: 7.0, y: 9.5 }
       ]
@@ -364,6 +362,34 @@
       { kind: 'chair', x: 9.6, y: 8.9 },
       { kind: 'plant', x: 14.8, y: 8.8 },
       { kind: 'baker', x: 7.6, y: 4.2 },
+      { kind: 'exitmat', x: 8, y: 10.4 }
+    ],
+    exit: { x: 8, y: 10.3, scene: 'outside' }
+  };
+
+  /* ------------------------------------------------------------------ 동네 잡화점 실내 */
+  scenes.shop = {
+    id: 'shop',
+    name: '동네 잡화점',
+    interior: true,
+    theme: { wall: '#e9efe0', wall2: '#dbe5d1', trim: '#8a7a55', floor: 'tile', floorBase: '#e6d7b4' },
+    width: 16,
+    height: 11,
+    wallRows: 3,
+    spawn: { x: 8, y: 9.4 },
+    walkableTiles: 's',
+    solidTiles: '~W',
+    map: room(16, 11, 's'),
+    objects: [
+      { kind: 'window', x: 4.6, y: 2.0 }, { kind: 'window', x: 11.2, y: 2.0 },
+      { kind: 'counter', shop: true, x: 8.0, y: 5.6 },
+      { kind: 'merchant', x: 8.0, y: 4.2 },
+      { kind: 'shelf', x: 2.4, y: 3.9 },
+      { kind: 'shelf', x: 13.6, y: 3.9 },
+      { kind: 'crate', x: 3.0, y: 8.4 },
+      { kind: 'crate', x: 3.0, y: 7.2 },
+      { kind: 'crate', x: 13.2, y: 8.6 },
+      { kind: 'pot', x: 14.6, y: 4.0 },
       { kind: 'exitmat', x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }

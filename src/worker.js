@@ -18,8 +18,33 @@ const MAX_PLAYERS = 40;
 const WORLD_W = 1024;
 const WORLD_H = 704;
 
-const SCENES = ['outside', 'bakery', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
+const SCENES = ['outside', 'shop', 'bakery', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
+
+// 연못에서 낚는 물고기 (shop-data.js와 같은 이름) — 전설어만 마을에 소식이 퍼집니다
+const FISH = {
+  crucian: { name: '붕어', rarity: 'common' },
+  minnow: { name: '피라미', rarity: 'common' },
+  carp: { name: '잉어', rarity: 'common' },
+  loach: { name: '미꾸라지', rarity: 'common' },
+  trout: { name: '송어', rarity: 'uncommon' },
+  catfish: { name: '메기', rarity: 'uncommon' },
+  sweetfish: { name: '은어', rarity: 'uncommon' },
+  brocade: { name: '비단잉어', rarity: 'rare' },
+  rainbow: { name: '무지개송어', rarity: 'rare' },
+  golden: { name: '황금잉어', rarity: 'legend' }
+};
+
+// 집에 놓을 수 있는 가구 — w·h는 방(14×10칸)에서 차지하는 칸 수
+const FURNITURE = {
+  bed: { w: 2, h: 1 },
+  sofa: { w: 2, h: 1 },
+  table: { w: 2, h: 1 },
+  plant: { w: 1, h: 1 },
+  rug: { w: 2, h: 2 }
+};
+const ROOM_W = 14, ROOM_H = 10;
+const MAX_FURNITURE = 16;
 
 const ITEMS = {
   clover: '네잎클로버',
@@ -64,6 +89,8 @@ export default {
         scenes: SCENES,
         houses: HOUSE_IDS,
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
+        fish: Object.keys(FISH).map(function (id) { return { id: id, name: FISH[id].name, rarity: FISH[id].rarity }; }),
+        furniture: Object.keys(FURNITURE),
         respawnSeconds: RESPAWN_MS / 1000
       });
     }
@@ -89,12 +116,15 @@ export class VillageRoom {
     this.env = env;
     this.items = {};
     this.claims = {};
-    // 잠들었다 깨어나도 마을에 떨어진 물건과 집 소유권이 남아 있도록
+    this.furniture = {};   // houseId -> [{ id, x, y }]
+    // 잠들었다 깨어나도 마을에 떨어진 물건과 집 소유권, 집 안 가구가 남아 있도록
     this.ready = ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get('items');
       if (saved && typeof saved === 'object') this.items = saved;
       const claims = await ctx.storage.get('claims');
       if (claims && typeof claims === 'object') this.claims = claims;
+      const furniture = await ctx.storage.get('houseFurniture');
+      if (furniture && typeof furniture === 'object') this.furniture = furniture;
       this.pruneItems(null);
     });
   }
@@ -150,6 +180,8 @@ export class VillageRoom {
       case 'update': return this.onUpdate(ws, st, msg);
       case 'scene': return this.onScene(ws, st, msg);
       case 'claim': return this.onClaim(ws, st, msg);
+      case 'house_furniture': return this.onFurniture(ws, st, msg);
+      case 'rare_fish': return this.onRareFish(ws, st, msg);
       case 'ping': {
         try { ws.send(JSON.stringify({ t: 'pong', t0: msg.t0 || 0 })); } catch (e) {}
         return;
@@ -213,7 +245,8 @@ export class VillageRoom {
         you: Object.assign({}, player, { count: st.collected.length }),
         players: others,
         items: taken,
-        houses: this.claims
+        houses: this.claims,
+        furniture: this.furniture
       }));
     } catch (e) { return; }
 
@@ -291,6 +324,53 @@ export class VillageRoom {
     try { ws.send(JSON.stringify({ t: 'claim_ok', houseId: houseId, nick: st.nickname })); } catch (e) {}
     this.broadcastAll({ t: 'house_claimed', houseId: houseId, nick: st.nickname, by: st.id });
     this.broadcastScene({ t: 'system', text: st.nickname + '님이 ' + houseName(houseId) + '을(를) 가지게 되었어요' }, st.scene);
+  }
+
+  // 내 집 가구 — 집 주인만 바꿀 수 있고, 바뀌면 모두에게 알립니다
+  async onFurniture(ws, st, msg) {
+    if (!st.joined) return;
+    const houseId = String(msg.house || '');
+    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+    const claim = this.claims[houseId];
+    if (!claim || claim.nick !== st.nickname) {
+      try { ws.send(JSON.stringify({ t: 'furniture_fail', house: houseId, reason: 'owner' })); } catch (e) {}
+      return;
+    }
+    const now = Date.now();
+    if (now - (st.lastFurniture || 0) < 100) return;
+    st.lastFurniture = now;
+    ws.serializeAttachment(st);
+
+    const items = [];
+    (Array.isArray(msg.items) ? msg.items : []).slice(0, MAX_FURNITURE).forEach((it) => {
+      if (!it || typeof it !== 'object') return;
+      const def = FURNITURE[it.id];
+      if (!def) return;
+      const x = Math.round(Number(it.x));
+      const y = Math.round(Number(it.y));
+      if (!isFinite(x) || !isFinite(y)) return;
+      if (x < 0 || y < 3 || x + def.w > ROOM_W || y + def.h > ROOM_H) return;
+      items.push({ id: it.id, x: x, y: y });
+    });
+
+    this.furniture[houseId] = items;
+    await this.ctx.storage.put('houseFurniture', this.furniture);
+    this.broadcastAll({ t: 'furniture', house: houseId, items: items, by: st.id });
+  }
+
+  // 전설의 물고기를 낚으면 같은 공간에 축하 소식이 퍼집니다
+  onRareFish(ws, st, msg) {
+    if (!st.joined) return;
+    const fish = FISH[String(msg.fishId || '')];
+    if (!fish || fish.rarity !== 'legend') return;
+    const now = Date.now();
+    if (now - (st.lastRare || 0) < 5000) return;
+    st.lastRare = now;
+    ws.serializeAttachment(st);
+    this.broadcastScene({
+      t: 'system',
+      text: st.nickname + '님이 전설의 ' + fish.name + josa(fish.name, '을', '를') + ' 낚았어요! 🎣'
+    }, st.scene);
   }
 
   async onCollect(ws, st, msg) {
