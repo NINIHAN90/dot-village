@@ -69,7 +69,7 @@ window.WORLD = {
     { kind: 'bench', x: 34.6, y: 26.2, facing: 'up' },
     { kind: 'bench', x: 22.0, y: 16.2, facing: 'down' },
     { kind: 'lamp', x: 21, y: 18 },
-    { kind: 'lamp', x: 44, y: 18 },
+    { kind: 'lamp', x: 44, y: 21.2 },
     { kind: 'lamp', x: 25, y: 26 },
     { kind: 'lamp', x: 40, y: 26 },
     { kind: 'lamp', x: 31, y: 12 },
