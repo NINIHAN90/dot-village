@@ -1,0 +1,15 @@
+{
+  "name": "dot-village",
+  "version": "1.0.0",
+  "private": true,
+  "description": "링크만 있으면 누구나 들어오는 실시간 도트 마을 광장",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

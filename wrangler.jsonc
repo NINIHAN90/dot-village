@@ -1,0 +1,20 @@
+{
+  "name": "dot-village",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-13",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "VILLAGE_ROOM", "class_name": "VillageRoom" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["VillageRoom"] }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

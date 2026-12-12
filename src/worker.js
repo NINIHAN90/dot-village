@@ -1,0 +1,351 @@
+/**
+ * 소소한 동네 마을 — Cloudflare Worker
+ *
+ *  - /ws        : Durable Object(마을 광장)로 WebSocket 업그레이드를 넘깁니다.
+ *  - 그 외 경로 : public/ 정적 파일을 그대로 서빙합니다.
+ *
+ * Durable Object는 WebSocket Hibernation API를 씁니다.
+ * 접속자 상태는 각 소켓의 serializeAttachment에, 마을에 떨어진 물건은
+ * SQLite 기반 storage에 남겨 두어 잠들었다 깨어나도 이어집니다.
+ * (Workers 무료 플랜에서 Durable Object는 new_sqlite_classes만 무료입니다.)
+ */
+const ROOM_NAME = 'main-village';
+const RESPAWN_MS = 90 * 1000;
+const MAX_PLAYERS = 40;
+const WORLD_W = 1024;
+const WORLD_H = 704;
+
+const ITEMS = {
+  clover: '네잎클로버',
+  postcard: '빨간 우체통 엽서',
+  bread: '따끈한 단팥빵',
+  churu: '길고양이 간식 츄르',
+  coin: '반짝이는 동전',
+  dandelion: '노란 민들레',
+  boat: '작은 종이배',
+  key: '녹슨 옛날 열쇠',
+  camera: '일회용 필름 카메라',
+  strawberry: '텃밭 딸기'
+};
+const ITEM_IDS = Object.keys(ITEMS);
+
+function json(data, status) {
+  return new Response(JSON.stringify(data), {
+    status: status || 200,
+    headers: { 'content-type': 'application/json; charset=utf-8' }
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === '/ws') {
+      if (request.headers.get('Upgrade') !== 'websocket') {
+        return new Response('이 경로는 WebSocket 연결만 받습니다.', {
+          status: 426,
+          headers: { 'content-type': 'text/plain; charset=utf-8' }
+        });
+      }
+      const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+      return env.VILLAGE_ROOM.get(id).fetch(request);
+    }
+
+    if (url.pathname === '/health') {
+      return json({
+        ok: true,
+        room: ROOM_NAME,
+        items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
+        respawnSeconds: RESPAWN_MS / 1000
+      });
+    }
+
+    const res = await env.ASSETS.fetch(request);
+    // 정적 파일이 없는 경로는 index.html로 (마을 링크가 어디로 들어와도 열리도록)
+    if (res.status === 404 && request.method === 'GET' && !url.pathname.includes('.')) {
+      const index = await env.ASSETS.fetch(new Request(new URL('/', url).toString(), request));
+      if (index.status === 200) {
+        return new Response(index.body, {
+          status: 200,
+          headers: index.headers
+        });
+      }
+    }
+    return res;
+  }
+};
+
+export class VillageRoom {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.items = {};
+    // 잠들었다 깨어나도 마을에 떨어진 물건이 남아 있도록
+    this.ready = ctx.blockConcurrencyWhile(async () => {
+      const saved = await ctx.storage.get('items');
+      if (saved && typeof saved === 'object') this.items = saved;
+      this.pruneItems(null);
+    });
+  }
+
+  async fetch(request) {
+    if (request.headers.get('Upgrade') !== 'websocket') {
+      return new Response('Expected WebSocket upgrade', { status: 426 });
+    }
+    const pair = new WebSocketPair();
+    const client = pair[0];
+    const server = pair[1];
+    this.accept(server);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // 소켓을 광장에 받아들이고 접속자 상태를 붙여 둡니다.
+  // (fetch에서도, 로컬 테스트 하네스에서도 같은 길을 씁니다.)
+  accept(server) {
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({
+      id: crypto.randomUUID().slice(0, 8),
+      nickname: '',
+      avatar: 0,
+      x: WORLD_W / 2,
+      y: WORLD_H / 2,
+      dir: 'down',
+      joined: false,
+      joinedAt: 0,
+      collected: [],
+      lastChat: 0,
+      lastCollect: 0,
+      lastMove: 0
+    });
+  }
+
+  async webSocketMessage(ws, message) {
+    await this.ready;
+    if (typeof message !== 'string' || message.length > 700) return;
+
+    let msg;
+    try { msg = JSON.parse(message); } catch (e) { return; }
+    if (!msg || typeof msg.t !== 'string') return;
+
+    const st = ws.deserializeAttachment();
+    if (!st) return;
+
+    switch (msg.t) {
+      case 'join': return this.onJoin(ws, st, msg);
+      case 'move': return this.onMove(ws, st, msg);
+      case 'chat': return this.onChat(ws, st, msg);
+      case 'collect': return this.onCollect(ws, st, msg);
+      case 'update': return this.onUpdate(ws, st, msg);
+      case 'ping': {
+        try { ws.send(JSON.stringify({ t: 'pong', t0: msg.t0 || 0 })); } catch (e) {}
+        return;
+      }
+      default: return;
+    }
+  }
+
+  async webSocketClose(ws, code, reason, wasClean) {
+    const st = safeState(ws);
+    if (st && st.joined) {
+      this.broadcast({ t: 'player_leave', id: st.id, nickname: st.nickname });
+    }
+    try { ws.close(code === 1006 ? 1000 : code, reason); } catch (e) {}
+  }
+
+  async webSocketError(ws) {
+    const st = safeState(ws);
+    if (st && st.joined) {
+      this.broadcast({ t: 'player_leave', id: st.id, nickname: st.nickname });
+    }
+  }
+
+  /* ------------------------------ 메시지 처리 ------------------------------ */
+
+  onJoin(ws, st, msg) {
+    if (st.joined) return;
+    const nickname = cleanNickname(msg.nickname) || '이웃';
+    const avatar = clampInt(msg.avatar, 0, 7, 0);
+
+    const live = this.joinedSockets();
+    if (live.length >= MAX_PLAYERS) {
+      try { ws.send(JSON.stringify({ t: 'error', message: '마을이 가득 찼어요. 잠시 뒤 다시 들어와 주세요.' })); } catch (e) {}
+      try { ws.close(1013, 'full'); } catch (e) {}
+      return;
+    }
+
+    const spawn = this.spawnPoint(live.length);
+    st.nickname = nickname;
+    st.avatar = avatar;
+    st.joined = true;
+    st.joinedAt = Date.now();
+    st.x = spawn.x;
+    st.y = spawn.y;
+    st.dir = 'down';
+    ws.serializeAttachment(st);
+
+    const player = publicPlayer(st);
+    const others = live.map(function (w) { return publicPlayer(safeState(w)); }).filter(Boolean);
+    const taken = Object.keys(this.items).filter(function (id) { return ITEM_IDS.indexOf(id) !== -1; });
+
+    try {
+      ws.send(JSON.stringify({
+        t: 'state',
+        you: Object.assign({}, player, { count: st.collected.length }),
+        players: others,
+        items: taken
+      }));
+    } catch (e) { return; }
+
+    this.broadcast({ t: 'player_join', player: player }, ws);
+  }
+
+  onMove(ws, st, msg) {
+    if (!st.joined) return;
+    const now = Date.now();
+    if (now - st.lastMove < 25) return;
+    const x = Number(msg.x), y = Number(msg.y);
+    if (!isFinite(x) || !isFinite(y)) return;
+    st.lastMove = now;
+    st.x = Math.max(0, Math.min(WORLD_W, Math.round(x * 10) / 10));
+    st.y = Math.max(0, Math.min(WORLD_H, Math.round(y * 10) / 10));
+    if (msg.dir === 'up' || msg.dir === 'down' || msg.dir === 'left' || msg.dir === 'right') st.dir = msg.dir;
+    ws.serializeAttachment(st);
+    this.broadcast({ t: 'player_move', id: st.id, x: st.x, y: st.y, dir: st.dir }, ws);
+  }
+
+  onChat(ws, st, msg) {
+    if (!st.joined) return;
+    const text = String(msg.text || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120);
+    if (!text) return;
+    const now = Date.now();
+    if (now - st.lastChat < 350) return;
+    st.lastChat = now;
+    ws.serializeAttachment(st);
+    this.broadcast({ t: 'chat', id: st.id, nickname: st.nickname, text: text, ts: now });
+  }
+
+  async onCollect(ws, st, msg) {
+    if (!st.joined) return;
+    const itemId = String(msg.itemId || '');
+    if (ITEM_IDS.indexOf(itemId) === -1) return;
+    const now = Date.now();
+    if (now - st.lastCollect < 250) return;
+    st.lastCollect = now;
+
+    this.pruneItems(ws);
+
+    const current = this.items[itemId];
+    if (current && now - current.at <= RESPAWN_MS) {
+      try { ws.send(JSON.stringify({ t: 'collect_fail', itemId: itemId, reason: 'taken' })); } catch (e) {}
+      return;
+    }
+
+    this.items[itemId] = { by: st.id, nick: st.nickname, at: now };
+    await this.ctx.storage.put('items', this.items);
+
+    if (st.collected.indexOf(itemId) === -1) st.collected.push(itemId);
+    ws.serializeAttachment(st);
+
+    try { ws.send(JSON.stringify({ t: 'collect_ok', itemId: itemId, count: st.collected.length })); } catch (e) {}
+
+    this.broadcast({ t: 'item_collected', itemId: itemId, by: st.id, nickname: st.nickname });
+    this.broadcast({
+      t: 'system',
+      text: st.nickname + '님이 ' + ITEMS[itemId] + josa(ITEMS[itemId], '을', '를') + ' 주웠어요'
+    });
+    this.broadcast({ t: 'player_count', id: st.id, count: st.collected.length }, ws);
+  }
+
+  onUpdate(ws, st, msg) {
+    if (!st.joined) return;
+    const nickname = cleanNickname(msg.nickname);
+    if (nickname) st.nickname = nickname;
+    st.avatar = clampInt(msg.avatar, 0, 7, st.avatar);
+    ws.serializeAttachment(st);
+    this.broadcast({ t: 'player_update', player: publicPlayer(st) }, ws);
+  }
+
+  /* ------------------------------ 도우미 ------------------------------ */
+
+  joinedSockets() {
+    return this.ctx.getWebSockets().filter(function (w) {
+      const s = safeState(w);
+      return s && s.joined;
+    });
+  }
+
+  spawnPoint(index) {
+    // 광장 한가운데에서 ±1~1.5타일 안쪽으로 흩어져, 여럿이 함께 들어와도 이름표가 겹치지 않게
+    const ring = [
+      [0, 0], [22, 6], [-22, 8], [10, 20], [-12, 18],
+      [18, -12], [-18, -10], [4, -22], [-4, 22], [16, 16]
+    ];
+    const p = ring[index % ring.length];
+    return { x: 520 + p[0], y: 378 + p[1] };
+  }
+
+  pruneItems(except) {
+    const now = Date.now();
+    const gone = [];
+    Object.keys(this.items).forEach((id) => {
+      const v = this.items[id];
+      if (!v || now - v.at > RESPAWN_MS) {
+        delete this.items[id];
+        gone.push(id);
+      }
+    });
+    if (gone.length) {
+      this.ctx.storage.put('items', this.items).catch(function () {});
+      this.broadcast({ t: 'item_respawn', itemIds: gone }, except);
+    }
+    return gone;
+  }
+
+  broadcast(obj, except) {
+    const data = JSON.stringify(obj);
+    this.ctx.getWebSockets().forEach(function (w) {
+      if (w === except) return;
+      try {
+        if (w.readyState === 1) w.send(data);
+      } catch (e) { /* 끊긴 소켓은 무시 */ }
+    });
+  }
+}
+
+/* ------------------------------ 순수 함수 ------------------------------ */
+
+function safeState(ws) {
+  try { return ws.deserializeAttachment(); } catch (e) { return null; }
+}
+
+function publicPlayer(st) {
+  if (!st) return null;
+  return {
+    id: st.id,
+    nickname: st.nickname,
+    avatar: st.avatar,
+    x: st.x,
+    y: st.y,
+    dir: st.dir,
+    count: st.collected ? st.collected.length : 0
+  };
+}
+
+function cleanNickname(v) {
+  if (typeof v !== 'string') return '';
+  return v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10);
+}
+
+function clampInt(v, min, max, fallback) {
+  const n = Number(v);
+  if (!isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
+// 한글 받침에 따라 조사를 고릅니다: '클로버' → 를, '빵' → 을
+function josa(word, withBatchim, without) {
+  if (!word) return without;
+  const code = word.charCodeAt(word.length - 1);
+  if (code < 0xac00 || code > 0xd7a3) return without;
+  return (code - 0xac00) % 28 === 0 ? without : withBatchim;
+}

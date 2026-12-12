@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8ac97a">
+<meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모아 보세요.">
+<title>소소한 동네 마을</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="world" aria-label="마을 지도"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <header id="hud">
+    <div class="hud-group">
+      <span id="conn" class="chip live" title="접속 상태">
+        <i class="dot" aria-hidden="true"></i><span id="connText">연결 중…</span>
+      </span>
+    </div>
+    <div class="hud-group">
+      <span id="bag" class="chip">🎒 <b id="bagCount">0</b><span class="slash">/10</span></span>
+      <button id="btnBook" class="chip btn" aria-label="도감 열기">도감</button>
+      <button id="btnAvatar" class="chip btn" aria-label="내 캐릭터 바꾸기">내 캐릭터</button>
+      <button id="btnSound" class="chip btn icon" aria-label="소리 켜기/끄기" aria-pressed="true">🔊</button>
+    </div>
+  </header>
+
+  <section id="chatPanel" class="collapsed" aria-label="대화 기록">
+    <button id="chatToggle" aria-expanded="false">대화 <span class="caret">▲</span></button>
+    <ul id="chatLog"></ul>
+  </section>
+
+  <form id="chatBar" autocomplete="off">
+    <input id="chatInput" maxlength="120" placeholder="하고 싶은 말을 적어 보세요" aria-label="대화 입력" enterkeyhint="send">
+    <button id="chatSend" type="submit" aria-label="보내기">보내기</button>
+  </form>
+
+  <div id="dpad" aria-label="이동 조작">
+    <button class="dpad-btn up" data-dir="up" aria-label="위">▲</button>
+    <button class="dpad-btn left" data-dir="left" aria-label="왼쪽">◀</button>
+    <button class="dpad-btn right" data-dir="right" aria-label="오른쪽">▶</button>
+    <button class="dpad-btn down" data-dir="down" aria-label="아래">▼</button>
+  </div>
+
+  <button id="actionBtn" aria-label="근처 물건 줍기">
+    <span class="action-key">줍기!</span>
+    <span class="action-sub">Space</span>
+  </button>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="celebrate" hidden>
+    <div class="celebrate-card">
+      <p class="celeb-eyebrow">도감 완성</p>
+      <h2>마을 물건 열 가지를<br>모두 찾았어요!</h2>
+      <p>작은 마을의 구석구석을 다 둘러봤네요. 오늘도 소소한 하루 되세요.</p>
+      <button id="celebrateClose" class="primary">닫기</button>
+    </div>
+  </div>
+
+  <div id="entry" class="overlay">
+    <div class="panel entry-panel">
+      <p class="eyebrow">링크만 있으면 누구나</p>
+      <h1>소소한 동네 마을</h1>
+      <p class="lede">작은 마을을 같이 걸어 다니고, 숨어 있는 물건 열 가지를 모아 보세요.</p>
+
+      <label class="field">
+        <span>닉네임</span>
+        <input id="nickInput" maxlength="10" placeholder="예: 가인" autocomplete="off" aria-label="닉네임">
+      </label>
+
+      <div class="field">
+        <span>내 캐릭터</span>
+        <div id="avatarList" class="avatar-list" role="radiogroup" aria-label="캐릭터 선택"></div>
+      </div>
+
+      <button id="enterBtn" class="primary big">마을로 들어가기</button>
+      <p class="tip"><b>PC</b> 방향키·WASD로 걷기 · Space로 줍기 · Enter로 대화<br>
+      <b>폰</b> 화면을 눌러 걸어가기 · 왼쪽 아래 방향 버튼 · 오른쪽 아래 [줍기!]</p>
+    </div>
+  </div>
+
+  <div id="bookModal" class="overlay" hidden>
+    <div class="panel book-panel" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">수집 도감</p>
+          <h2 id="bookTitle">마을의 소소한 물건들</h2>
+        </div>
+        <button class="close" id="bookClose" aria-label="도감 닫기">✕</button>
+      </div>
+      <p class="book-progress"><b id="bookCount">0</b> / 10 · <span id="bookHintText">물건에 가까이 가면 [줍기!]가 밝아져요</span></p>
+      <div id="bookGrid" class="book-grid"></div>
+    </div>
+  </div>
+
+  <div id="avatarModal" class="overlay" hidden>
+    <div class="panel avatar-panel" role="dialog" aria-modal="true" aria-labelledby="avatarTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">내 캐릭터</p>
+          <h2 id="avatarTitle">닉네임과 캐릭터 바꾸기</h2>
+        </div>
+        <button class="close" id="avatarClose" aria-label="닫기">✕</button>
+      </div>
+      <label class="field">
+        <span>닉네임</span>
+        <input id="editNickInput" maxlength="10" autocomplete="off" aria-label="닉네임">
+      </label>
+      <div class="field">
+        <span>캐릭터</span>
+        <div id="editAvatarList" class="avatar-list" role="radiogroup" aria-label="캐릭터 선택"></div>
+      </div>
+      <button id="avatarSave" class="primary big">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<script src="./art.js"></script>
+<script src="./avatars.js"></script>
+<script src="./world.js"></script>
+<script src="./items.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>
