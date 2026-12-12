@@ -77,7 +77,7 @@ npx wrangler deploy
 | 메시지 | 내용 |
 |---|---|
 | `{t:'join', nickname, avatar}` | 입장 (한 소켓당 한 번, 마을에서 시작) |
-| `{t:'scene', scene}` | 마을(`outside`)·빵집(`bakery`)·집 안(`house-1`~`house-5`)으로 이동 |
+| `{t:'scene', scene}` | 마을(`outside`)·잡화점(`shop`)·빵집(`bakery`)·집 안(`house-1`~`house-5`)으로 이동 |
 | `{t:'claim', house}` | 빈집 소유 (한 사람 한 채, 서버 storage에 영구 저장) |
 | `{t:'move', x, y, dir}` | 위치·방향 (약 90ms 간격) |
 | `{t:'chat', text}` | 대화 (최대 120자, 350ms 간격 제한) |
