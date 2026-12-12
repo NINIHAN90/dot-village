@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#8ac97a">
-<meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모아 보세요.">
+<meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 빈집을 얻고, 빵집 제빵사의 심부름도 해 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./style.css">
@@ -19,6 +19,10 @@
       <span id="conn" class="chip live" title="접속 상태">
         <i class="dot" aria-hidden="true"></i><span id="connText">연결 중…</span>
       </span>
+      <span id="questBadge" class="chip quest" hidden>
+        <span id="questBadgeIcon">🌾</span><b id="questCount">0</b><span class="slash" id="questMax">/10</span>
+      </span>
+      <span id="rewardBadge" class="chip reward" hidden title="제빵사 퀘스트 완료 보상">🥖 <b>바게트</b></span>
     </div>
     <div class="hud-group">
       <span id="bag" class="chip">🎒 <b id="bagCount">0</b><span class="slash">/10</span></span>
@@ -51,6 +55,49 @@
   </button>
 
   <div id="toast" role="status" aria-live="polite"></div>
+  <div id="sceneFade" aria-hidden="true"></div>
+
+  <div id="signModal" class="overlay" hidden>
+    <div class="panel sign-panel" role="dialog" aria-modal="true" aria-labelledby="signTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">집 표지판</p>
+          <h2 id="signTitle">빈집</h2>
+        </div>
+        <button class="close" id="signClose" aria-label="닫기">✕</button>
+      </div>
+      <p id="signText" class="lede sign-text">이 집을 소유하겠습니까? 한번 선택하면 취소할 수 없습니다.</p>
+      <p id="signNote" class="sign-note" hidden></p>
+      <div class="modal-actions">
+        <button id="signCancel" class="ghost">취소</button>
+        <button id="signClaim" class="primary">소유하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="questModal" class="overlay" hidden>
+    <div class="panel quest-panel" role="dialog" aria-modal="true" aria-labelledby="questTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">빵집 제빵사</p>
+          <h2 id="questTitle">밀가루가 필요해!</h2>
+        </div>
+        <button class="close" id="questClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="quest-top">
+        <canvas id="bakerPortrait" width="52" height="68" aria-hidden="true"></canvas>
+        <p id="questText" class="lede quest-text">빵을 만들기 위한 밀가루가 필요해! 마을의 밭에서 밀 10개를 구해줘.</p>
+      </div>
+      <div id="questProgress" class="quest-progress">
+        <div class="quest-progress-head"><span>🌾 밀</span><b id="questProgressText">0 / 10</b></div>
+        <div class="quest-bar"><i id="questBar"></i></div>
+      </div>
+      <div class="modal-actions">
+        <button id="questAccept" class="primary">좋아요, 모아 올게요</button>
+        <button id="questLater" class="ghost">나중에</button>
+      </div>
+    </div>
+  </div>
   <div id="celebrate" hidden>
     <div class="celebrate-card">
       <p class="celeb-eyebrow">도감 완성</p>
@@ -64,7 +111,7 @@
     <div class="panel entry-panel">
       <p class="eyebrow">링크만 있으면 누구나</p>
       <h1>소소한 동네 마을</h1>
-      <p class="lede">작은 마을을 같이 걸어 다니고, 숨어 있는 물건 열 가지를 모아 보세요.</p>
+      <p class="lede">작은 마을을 같이 걸어 다니고, 문 앞에서 집에 들어가 보고 빈집도 얻어 보세요. 빵집 제빵사의 심부름과 숨은 물건 열 가지도 기다리고 있어요.</p>
 
       <label class="field">
         <span>닉네임</span>
@@ -77,8 +124,8 @@
       </div>
 
       <button id="enterBtn" class="primary big">마을로 들어가기</button>
-      <p class="tip"><b>PC</b> 방향키·WASD로 걷기 · Space로 줍기 · Enter로 대화<br>
-      <b>폰</b> 화면을 눌러 걸어가기 · 왼쪽 아래 방향 버튼 · 오른쪽 아래 [줍기!]</p>
+      <p class="tip"><b>PC</b> 방향키·WASD로 걷기 · Space로 줍기/들어가기 · Enter로 대화<br>
+      <b>폰</b> 화면을 눌러 걸어가기 · 왼쪽 아래 방향 버튼 · 오른쪽 아래 버튼은 가까운 것에 맞춰 바뀌어요</p>
     </div>
   </div>
 

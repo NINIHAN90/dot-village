@@ -83,6 +83,7 @@ html, body {
   white-space: nowrap;
 }
 .chip b { font-weight: 800; color: var(--green-deep); }
+.chip[hidden] { display: none; }
 .chip .slash { color: var(--ink-soft); font-weight: 600; }
 .chip.btn {
   border: 1px solid rgba(255, 255, 255, .7);
@@ -101,6 +102,19 @@ html, body {
 .chip.live.ok .dot { background: #4caf62; box-shadow: 0 0 0 3px rgba(76, 175, 98, .18); }
 .chip.live.off .dot { background: #d9a13b; box-shadow: 0 0 0 3px rgba(217, 161, 59, .18); }
 .chip.live.wait .dot { background: #b0a89c; animation: pulse 1.2s ease-in-out infinite; }
+.chip.quest {
+  background: linear-gradient(180deg, #fdf3d4, #f6e6b6);
+  border-color: #e8cf8e;
+  color: #6b4a13;
+}
+.chip.quest b { color: #8a6416; }
+.chip.quest.ready {
+  background: linear-gradient(180deg, #e8f6d8, #d3ecc0);
+  border-color: #b6d99a;
+  animation: bob 1.3s ease-in-out infinite;
+}
+.chip.reward { background: linear-gradient(180deg, #fff0d2, #f7dfae); border-color: #e2c184; color: #7a4f1c; }
+.chip.reward b { color: #8a5a1e; }
 @keyframes pulse { 50% { opacity: .35; } }
 
 /* ---------- 대화 기록 ---------- */
@@ -259,6 +273,8 @@ html, body {
   touch-action: none;
 }
 #actionBtn .action-key { font-size: 16px; letter-spacing: -.02em; }
+#actionBtn .action-key.long { font-size: 13px; }
+#actionBtn .action-key.xlong { font-size: 11px; }
 #actionBtn .action-sub { font-size: 9.5px; font-weight: 700; opacity: .6; letter-spacing: .04em; }
 #actionBtn.near {
   filter: saturate(1.15) brightness(1.05);
@@ -528,6 +544,72 @@ button.close:hover { background: #ecdfc9; color: var(--ink); }
   .book-card .icon-wrap { width: 34px; height: 34px; }
   .book-card canvas { width: 28px; height: 28px; }
   .book-card .desc { font-size: 10px; }
+}
+
+/* ---------- 장면 전환 ---------- */
+#sceneFade {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  background: #241c17;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .22s ease;
+}
+#sceneFade.on { opacity: 1; }
+
+/* ---------- 표지판·퀘스트 모달 ---------- */
+.sign-panel, .quest-panel { max-width: 420px; }
+.sign-text, .quest-text { margin: 2px 0 14px; font-size: 13.5px; line-height: 1.65; }
+.sign-note {
+  margin: -6px 0 14px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #f4ece0;
+  color: #7a5a3e;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.sign-note[hidden] { display: none; }
+.sign-note.warn { background: #fdece7; color: #b0492f; }
+.modal-actions { display: flex; gap: 8px; }
+.modal-actions button { flex: 1; }
+button.ghost {
+  height: 48px;
+  border: 1.5px solid var(--panel-line);
+  border-radius: 14px;
+  background: #fff8ec;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+button.ghost:hover { background: #fdf1de; color: var(--ink); }
+button.ghost[hidden], button.primary[hidden] { display: none; }
+.quest-top { display: flex; gap: 12px; align-items: flex-start; }
+.quest-top canvas {
+  flex: none;
+  width: 52px; height: 68px;
+  image-rendering: pixelated;
+  background: #fdf3e3;
+  border-radius: 12px;
+  border: 1px solid #efe2ce;
+}
+.quest-progress { margin: 2px 0 16px; }
+.quest-progress[hidden] { display: none; }
+.quest-progress-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 12px; font-weight: 800; color: var(--ink-soft); margin-bottom: 6px;
+}
+.quest-progress-head b { font-size: 14px; color: #8a6416; }
+.quest-bar { height: 10px; border-radius: 999px; background: #efe1c9; overflow: hidden; }
+.quest-bar i {
+  display: block; height: 100%; width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f2c94c, #e0a93a);
+  transition: width .3s ease;
 }
 
 /* ---------- 축하 ---------- */

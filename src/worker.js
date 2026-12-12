@@ -5,15 +5,21 @@
  *  - 그 외 경로 : public/ 정적 파일을 그대로 서빙합니다.
  *
  * Durable Object는 WebSocket Hibernation API를 씁니다.
- * 접속자 상태는 각 소켓의 serializeAttachment에, 마을에 떨어진 물건은
- * SQLite 기반 storage에 남겨 두어 잠들었다 깨어나도 이어집니다.
+ * 접속자 상태는 각 소켓의 serializeAttachment에, 마을에 떨어진 물건과
+ * 집 소유권은 SQLite 기반 storage에 남겨 두어 잠들었다 깨어나도 이어집니다.
  * (Workers 무료 플랜에서 Durable Object는 new_sqlite_classes만 무료입니다.)
+ *
+ * 장면(scene): outside(마을) · bakery(빵집) · house-1~house-5(집 안).
+ * 이동·채팅·입장 알림은 같은 장면에 있는 사람에게만 전달됩니다.
  */
 const ROOM_NAME = 'main-village';
 const RESPAWN_MS = 90 * 1000;
 const MAX_PLAYERS = 40;
 const WORLD_W = 1024;
 const WORLD_H = 704;
+
+const SCENES = ['outside', 'bakery', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
+const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 
 const ITEMS = {
   clover: '네잎클로버',
@@ -55,6 +61,8 @@ export default {
       return json({
         ok: true,
         room: ROOM_NAME,
+        scenes: SCENES,
+        houses: HOUSE_IDS,
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
         respawnSeconds: RESPAWN_MS / 1000
       });
@@ -80,10 +88,13 @@ export class VillageRoom {
     this.ctx = ctx;
     this.env = env;
     this.items = {};
-    // 잠들었다 깨어나도 마을에 떨어진 물건이 남아 있도록
+    this.claims = {};
+    // 잠들었다 깨어나도 마을에 떨어진 물건과 집 소유권이 남아 있도록
     this.ready = ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get('items');
       if (saved && typeof saved === 'object') this.items = saved;
+      const claims = await ctx.storage.get('claims');
+      if (claims && typeof claims === 'object') this.claims = claims;
       this.pruneItems(null);
     });
   }
@@ -107,6 +118,7 @@ export class VillageRoom {
       id: crypto.randomUUID().slice(0, 8),
       nickname: '',
       avatar: 0,
+      scene: 'outside',
       x: WORLD_W / 2,
       y: WORLD_H / 2,
       dir: 'down',
@@ -136,6 +148,8 @@ export class VillageRoom {
       case 'chat': return this.onChat(ws, st, msg);
       case 'collect': return this.onCollect(ws, st, msg);
       case 'update': return this.onUpdate(ws, st, msg);
+      case 'scene': return this.onScene(ws, st, msg);
+      case 'claim': return this.onClaim(ws, st, msg);
       case 'ping': {
         try { ws.send(JSON.stringify({ t: 'pong', t0: msg.t0 || 0 })); } catch (e) {}
         return;
@@ -147,7 +161,7 @@ export class VillageRoom {
   async webSocketClose(ws, code, reason, wasClean) {
     const st = safeState(ws);
     if (st && st.joined) {
-      this.broadcast({ t: 'player_leave', id: st.id, nickname: st.nickname });
+      this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
     }
     try { ws.close(code === 1006 ? 1000 : code, reason); } catch (e) {}
   }
@@ -155,7 +169,7 @@ export class VillageRoom {
   async webSocketError(ws) {
     const st = safeState(ws);
     if (st && st.joined) {
-      this.broadcast({ t: 'player_leave', id: st.id, nickname: st.nickname });
+      this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
     }
   }
 
@@ -176,6 +190,7 @@ export class VillageRoom {
     const spawn = this.spawnPoint(live.length);
     st.nickname = nickname;
     st.avatar = avatar;
+    st.scene = 'outside';
     st.joined = true;
     st.joinedAt = Date.now();
     st.x = spawn.x;
@@ -184,7 +199,12 @@ export class VillageRoom {
     ws.serializeAttachment(st);
 
     const player = publicPlayer(st);
-    const others = live.map(function (w) { return publicPlayer(safeState(w)); }).filter(Boolean);
+    // 같은 장면(여기서는 마을)에 있는 사람만 보냅니다
+    const others = live
+      .map(function (w) { return safeState(w); })
+      .filter(function (s) { return s && s.joined && sameScene(s, st); })
+      .map(publicPlayer)
+      .filter(Boolean);
     const taken = Object.keys(this.items).filter(function (id) { return ITEM_IDS.indexOf(id) !== -1; });
 
     try {
@@ -192,11 +212,12 @@ export class VillageRoom {
         t: 'state',
         you: Object.assign({}, player, { count: st.collected.length }),
         players: others,
-        items: taken
+        items: taken,
+        houses: this.claims
       }));
     } catch (e) { return; }
 
-    this.broadcast({ t: 'player_join', player: player }, ws);
+    this.broadcastScene({ t: 'player_join', player: player }, st.scene, ws);
   }
 
   onMove(ws, st, msg) {
@@ -210,7 +231,7 @@ export class VillageRoom {
     st.y = Math.max(0, Math.min(WORLD_H, Math.round(y * 10) / 10));
     if (msg.dir === 'up' || msg.dir === 'down' || msg.dir === 'left' || msg.dir === 'right') st.dir = msg.dir;
     ws.serializeAttachment(st);
-    this.broadcast({ t: 'player_move', id: st.id, x: st.x, y: st.y, dir: st.dir }, ws);
+    this.broadcastScene({ t: 'player_move', id: st.id, x: st.x, y: st.y, dir: st.dir }, st.scene, ws);
   }
 
   onChat(ws, st, msg) {
@@ -221,7 +242,55 @@ export class VillageRoom {
     if (now - st.lastChat < 350) return;
     st.lastChat = now;
     ws.serializeAttachment(st);
-    this.broadcast({ t: 'chat', id: st.id, nickname: st.nickname, text: text, ts: now });
+    this.broadcastScene({ t: 'chat', id: st.id, nickname: st.nickname, text: text, ts: now }, st.scene);
+  }
+
+  // 마을 ↔ 집/빵집 실내로 옮겨 갑니다
+  onScene(ws, st, msg) {
+    if (!st.joined) return;
+    const next = String(msg.scene || '');
+    if (SCENES.indexOf(next) === -1 || st.scene === next) return;
+    const prev = st.scene || 'outside';
+    st.scene = next;
+    ws.serializeAttachment(st);
+    this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, prev, ws);
+    this.broadcastScene({ t: 'player_join', player: publicPlayer(st) }, next, ws);
+    // 새 장면에 있는 사람 목록을 다시 알려 줍니다
+    const others = this.joinedSockets()
+      .filter(function (w) { return w !== ws; })
+      .map(safeState)
+      .filter(function (s) { return s && s.joined && sameScene(s, st); })
+      .map(publicPlayer)
+      .filter(Boolean);
+    try { ws.send(JSON.stringify({ t: 'scene_ok', scene: next, players: others })); } catch (e) {}
+  }
+
+  // 빈집 소유권 — 한 사람(닉네임)당 한 채만
+  async onClaim(ws, st, msg) {
+    if (!st.joined) return;
+    const houseId = String(msg.house || msg.houseId || '');
+    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+
+    const current = this.claims[houseId];
+    if (current && current.nick) {
+      try { ws.send(JSON.stringify({ t: 'claim_fail', houseId: houseId, reason: 'taken', owner: current.nick })); } catch (e) {}
+      return;
+    }
+    const claims = this.claims;
+    const mine = HOUSE_IDS.filter(function (id) {
+      const c = claims[id];
+      return c && (c.id === st.id || c.nick === st.nickname);
+    })[0];
+    if (mine) {
+      try { ws.send(JSON.stringify({ t: 'claim_fail', houseId: houseId, reason: 'owned', owner: this.claims[mine].nick })); } catch (e) {}
+      return;
+    }
+
+    this.claims[houseId] = { nick: st.nickname, id: st.id, at: Date.now() };
+    await this.ctx.storage.put('claims', this.claims);
+    try { ws.send(JSON.stringify({ t: 'claim_ok', houseId: houseId, nick: st.nickname })); } catch (e) {}
+    this.broadcastAll({ t: 'house_claimed', houseId: houseId, nick: st.nickname, by: st.id });
+    this.broadcastScene({ t: 'system', text: st.nickname + '님이 ' + houseName(houseId) + '을(를) 가지게 되었어요' }, st.scene);
   }
 
   async onCollect(ws, st, msg) {
@@ -248,12 +317,12 @@ export class VillageRoom {
 
     try { ws.send(JSON.stringify({ t: 'collect_ok', itemId: itemId, count: st.collected.length })); } catch (e) {}
 
-    this.broadcast({ t: 'item_collected', itemId: itemId, by: st.id, nickname: st.nickname });
-    this.broadcast({
+    this.broadcastScene({ t: 'item_collected', itemId: itemId, by: st.id, nickname: st.nickname }, 'outside');
+    this.broadcastScene({
       t: 'system',
       text: st.nickname + '님이 ' + ITEMS[itemId] + josa(ITEMS[itemId], '을', '를') + ' 주웠어요'
-    });
-    this.broadcast({ t: 'player_count', id: st.id, count: st.collected.length }, ws);
+    }, 'outside');
+    this.broadcastScene({ t: 'player_count', id: st.id, count: st.collected.length }, st.scene, ws);
   }
 
   onUpdate(ws, st, msg) {
@@ -262,7 +331,17 @@ export class VillageRoom {
     if (nickname) st.nickname = nickname;
     st.avatar = clampInt(msg.avatar, 0, 7, st.avatar);
     ws.serializeAttachment(st);
-    this.broadcast({ t: 'player_update', player: publicPlayer(st) }, ws);
+    // 내가 가진 집의 이름표도 새 닉네임으로
+    let changed = false;
+    HOUSE_IDS.forEach((id) => {
+      const c = this.claims[id];
+      if (c && c.id === st.id && c.nick !== st.nickname) { c.nick = st.nickname; changed = true; }
+    });
+    if (changed) {
+      this.ctx.storage.put('claims', this.claims).catch(function () {});
+      this.broadcastAll({ t: 'houses', houses: this.claims });
+    }
+    this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene, ws);
   }
 
   /* ------------------------------ 도우미 ------------------------------ */
@@ -296,7 +375,7 @@ export class VillageRoom {
     });
     if (gone.length) {
       this.ctx.storage.put('items', this.items).catch(function () {});
-      this.broadcast({ t: 'item_respawn', itemIds: gone }, except);
+      this.broadcastScene({ t: 'item_respawn', itemIds: gone }, 'outside', except);
     }
     return gone;
   }
@@ -310,6 +389,29 @@ export class VillageRoom {
       } catch (e) { /* 끊긴 소켓은 무시 */ }
     });
   }
+
+  // 같은 장면에 있는 소켓에게만 보냅니다
+  broadcastScene(obj, scene, except) {
+    const data = JSON.stringify(obj);
+    this.ctx.getWebSockets().forEach(function (w) {
+      if (w === except) return;
+      const s = safeState(w);
+      if (!s || !s.joined || !sameScene(s, { scene: scene })) return;
+      try {
+        if (w.readyState === 1) w.send(data);
+      } catch (e) {}
+    });
+  }
+
+  // 장면과 상관없이 모두에게 (집 소유권처럼 마을 전체가 알아야 하는 것)
+  broadcastAll(obj) {
+    const data = JSON.stringify(obj);
+    this.ctx.getWebSockets().forEach(function (w) {
+      try {
+        if (w.readyState === 1) w.send(data);
+      } catch (e) {}
+    });
+  }
 }
 
 /* ------------------------------ 순수 함수 ------------------------------ */
@@ -318,17 +420,29 @@ function safeState(ws) {
   try { return ws.deserializeAttachment(); } catch (e) { return null; }
 }
 
+function sameScene(a, b) {
+  return (a.scene || 'outside') === (b.scene || 'outside');
+}
+
 function publicPlayer(st) {
   if (!st) return null;
   return {
     id: st.id,
     nickname: st.nickname,
     avatar: st.avatar,
+    scene: st.scene || 'outside',
     x: st.x,
     y: st.y,
     dir: st.dir,
     count: st.collected ? st.collected.length : 0
   };
+}
+
+function houseName(id) {
+  return {
+    'house-1': '크림색 집', 'house-2': '버터색 집', 'house-3': '민트색 집',
+    'house-4': '살구색 집', 'house-5': '라일락색 집'
+  }[id] || '집';
 }
 
 function cleanNickname(v) {

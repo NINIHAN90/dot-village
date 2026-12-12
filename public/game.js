@@ -1,8 +1,10 @@
 /**
  * 소소한 동네 마을 — 게임 본체
  *
- * - 마을 지도/오브젝트는 world.js, 물건은 items.js, 그림은 art.js/avatars.js에 있습니다.
+ * - 마을/집/빵집 지도와 오브젝트는 world.js, 물건은 items.js, 그림은 art.js/avatars.js에 있습니다.
  * - 서버(worker.js)와는 /ws WebSocket으로 이야기합니다.
+ * - 장면(scene)은 outside(마을) · bakery(빵집) · house-1~5(집 안)이 있고,
+ *   서버도 같은 장면에 있는 사람끼리만 이동·채팅을 주고받습니다.
  * - WebSocket이 막힌 정적 미리보기에서도 혼자 걷고 줍는 것이 되도록
  *   연결 실패 시 조용히 오프라인 모드로 내려갑니다.
  */
@@ -10,17 +12,23 @@
   'use strict';
 
   const TILE = 16;
-  const WORLD = window.WORLD;
+  const SCENES = window.SCENES;
   const ITEMS = window.ITEMS;
   const ART = window.ART;
   const SPR = window.AVATAR_SPRITES;
-  const WORLD_W = WORLD.width * TILE;
-  const WORLD_H = WORLD.height * TILE;
   const TOTAL_ITEMS = ITEMS.length;
   const STORE_KEY = 'dotvillage.save.v1';
   const SPEED = 94;
   const PICK_RADIUS = 28;
+  const WHEAT_RADIUS = 34;
+  const SIGN_RADIUS = 38;
+  const DOOR_RADIUS = 30;
+  const BAKER_RADIUS = 40;
+  const EXIT_RADIUS = 30;
   const BUBBLE_MS = 5000;
+  const WHEAT_REGEN_MS = 60 * 1000;   // 밀은 한 번 캐면 60초 뒤 다시 자랍니다
+  const WHEAT_GOAL = 10;
+  const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 
   /* ------------------------------------------------------------------ 저장 */
   function loadSave() {
@@ -39,7 +47,10 @@
       localStorage.setItem(STORE_KEY, JSON.stringify({
         nickname: S.nickname,
         avatar: S.avatar,
-        collection: Array.from(S.collection)
+        collection: Array.from(S.collection),
+        wheat: S.wheat,
+        wheatCount: S.wheatCount,
+        quest: S.quest
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
   }
@@ -53,15 +64,23 @@
     btnBook: $('#btnBook'), btnAvatar: $('#btnAvatar'), btnSound: $('#btnSound'),
     chatPanel: $('#chatPanel'), chatToggle: $('#chatToggle'), chatLog: $('#chatLog'),
     chatBar: $('#chatBar'), chatInput: $('#chatInput'), chatSend: $('#chatSend'),
-    dpad: $('#dpad'), actionBtn: $('#actionBtn'),
-    toast: $('#toast'),
+    dpad: $('#dpad'), actionBtn: $('#actionBtn'), actionKey: $('#actionBtn .action-key'),
+    toast: $('#toast'), sceneFade: $('#sceneFade'),
     entry: $('#entry'), nickInput: $('#nickInput'), avatarList: $('#avatarList'), enterBtn: $('#enterBtn'),
     bookModal: $('#bookModal'), bookClose: $('#bookClose'), bookGrid: $('#bookGrid'),
     bookCount: $('#bookCount'), bookHintText: $('#bookHintText'),
     avatarModal: $('#avatarModal'), avatarClose: $('#avatarClose'), editNickInput: $('#editNickInput'),
     editAvatarList: $('#editAvatarList'), avatarSave: $('#avatarSave'),
     celebrate: $('#celebrate'), celebrateClose: $('#celebrateClose'),
-    avatarTitle: $('#avatarTitle')
+    avatarTitle: $('#avatarTitle'),
+    questBadge: $('#questBadge'), questCount: $('#questCount'), questMax: $('#questMax'),
+    rewardBadge: $('#rewardBadge'),
+    signModal: $('#signModal'), signTitle: $('#signTitle'), signText: $('#signText'),
+    signNote: $('#signNote'), signClose: $('#signClose'), signCancel: $('#signCancel'), signClaim: $('#signClaim'),
+    questModal: $('#questModal'), questTitle: $('#questTitle'), questText: $('#questText'),
+    questClose: $('#questClose'), questAccept: $('#questAccept'), questLater: $('#questLater'),
+    questProgress: $('#questProgress'), questProgressText: $('#questProgressText'), questBar: $('#questBar'),
+    bakerPortrait: $('#bakerPortrait')
   };
 
   const ctx = dom.canvas.getContext('2d');
@@ -70,15 +89,16 @@
   const FONT_115 = '600 11.5px ' + FONT_STACK;
   const FONT_11B = '800 11px ' + FONT_STACK;
 
-  const ground = ART.buildGround(WORLD);
-  const objects = ART.buildObjects(WORLD);
-
   /* ------------------------------------------------------------------ 상태 */
   const S = {
     joined: false,
     nickname: typeof save.nickname === 'string' ? save.nickname : '',
     avatar: Number.isInteger(save.avatar) ? Math.max(0, Math.min(window.AVATARS.length - 1, save.avatar)) : 0,
     collection: new Set(Array.isArray(save.collection) ? save.collection : []),
+    wheat: (save.wheat && typeof save.wheat === 'object') ? save.wheat : {},
+    wheatCount: Number.isFinite(save.wheatCount) ? save.wheatCount : 0,
+    quest: save.quest === 'active' || save.quest === 'done' ? save.quest : 'none',
+    claims: {},
     selfId: null,
     connected: false,
     offline: false,
@@ -88,15 +108,21 @@
     sound: true,
     celebrating: false,
     bookOpen: false,
-    avatarOpen: false
+    avatarOpen: false,
+    signOpen: false,
+    questOpen: false
   };
+
+  let sceneId = 'outside';
+  let scene = SCENES.outside;
+  let SOLID = null;
 
   const self = {
     id: 'me',
     nickname: S.nickname,
     avatar: S.avatar,
-    x: WORLD.spawn.x * TILE,
-    y: WORLD.spawn.y * TILE,
+    x: scene.spawn.x * TILE,
+    y: scene.spawn.y * TILE,
     dir: 'down',
     moving: false,
     animT: 0,
@@ -105,11 +131,19 @@
 
   const players = new Map();      // id -> player (다른 사람들)
   const hiddenItems = new Set();  // 서버 기준 지금 마을에서 사라진 물건
-  const nearItems = [];           // 지금 가까이 있는 물건들
+  let nearItem = null;            // 지금 가까이 있는 물건
+  let interaction = null;         // 지금 할 수 있는 행동 (줍기/들어가기/수확/표지판/대화/나가기)
+  let pendingSign = null;         // 표지판까지 걸어가면 열어 줄 표지판
 
   const items = ITEMS.map(function (def, i) {
     return { def: def, x: def.x * TILE, y: def.y * TILE, phase: i * 1.73 };
   });
+
+  let wheatPlots = [];
+  function refreshWheatPlots() {
+    wheatPlots = scene.objects.filter(function (o) { return o.kind === 'wheat'; });
+  }
+  refreshWheatPlots();
 
   let zoom = 3;
   let viewW = 0, viewH = 0, dpr = 1;
@@ -117,30 +151,10 @@
   let camTarget = { x: 0, y: 0 };
   let walkPath = null;   // [{x,y}] 픽셀 좌표
   let walkMark = null;   // 터치 이동 표시
-  let nearItem = null;
   let lastMoveSent = { x: -1, y: -1, dir: '', t: 0 };
 
-  /* ------------------------------------------------------------------ 충돌 지도 */
-  function buildSolidMap() {
-    const solid = new Uint8Array(WORLD.width * WORLD.height);
-    for (let y = 0; y < WORLD.height; y++) {
-      for (let x = 0; x < WORLD.width; x++) {
-        if (WORLD.map[y][x] === '~') solid[y * WORLD.width + x] = 1;
-      }
-    }
-    WORLD.objects.forEach(function (o) {
-      const fp = footprint(o);
-      if (!fp) return;
-      const tx0 = Math.floor(fp.x0 / TILE), tx1 = Math.floor((fp.x1 - 0.01) / TILE);
-      const ty0 = Math.floor(fp.y0 / TILE), ty1 = Math.floor((fp.y1 - 0.01) / TILE);
-      for (let ty = Math.max(0, ty0); ty <= Math.min(WORLD.height - 1, ty1); ty++) {
-        for (let tx = Math.max(0, tx0); tx <= Math.min(WORLD.width - 1, tx1); tx++) {
-          solid[ty * WORLD.width + tx] = 1;
-        }
-      }
-    });
-    return solid;
-  }
+  /* ------------------------------------------------------------------ 장면 그림·충돌 */
+  const gfxCache = new Map();
 
   function footprint(o) {
     const x = o.x * TILE, y = o.y * TILE;
@@ -150,6 +164,7 @@
       case 'well': return { x0: x - 17, x1: x + 17, y0: y - 18, y1: y };
       case 'bench': return { x0: x - 15, x1: x + 15, y0: y - 8, y1: y };
       case 'lamp': return { x0: x - 4, x1: x + 4, y0: y - 5, y1: y };
+      case 'lamp_floor': return { x0: x - 5, x1: x + 5, y0: y - 4, y1: y };
       case 'postbox': return { x0: x - 6, x1: x + 6, y0: y - 6, y1: y };
       case 'fence_h': return { x0: x - 8, x1: x + 8, y0: y - 6, y1: y };
       case 'fence_v': return { x0: x - 4, x1: x + 4, y0: y - 12, y1: y };
@@ -160,17 +175,59 @@
       case 'cherry': return { x0: x - 10, x1: x + 10, y0: y - 10, y1: y };
       case 'bush': return { x0: x - 10, x1: x + 10, y0: y - 7, y1: y };
       case 'rock': return { x0: x - 8, x1: x + 8, y0: y - 7, y1: y };
-      case 'pot': return { x0: x - 6, x1: x + 6, y0: y - 7, y1: y };
+      case 'pot': case 'plant': return { x0: x - 6, x1: x + 6, y0: y - 7, y1: y };
       case 'signpost': return { x0: x - 5, x1: x + 5, y0: y - 8, y1: y };
+      case 'sign': return { x0: x - 8, x1: x + 8, y0: y - 7, y1: y };
+      case 'bed': return { x0: x - 17, x1: x + 17, y0: y - 33, y1: y - 6 };
+      case 'table': return { x0: x - 15, x1: x + 15, y0: y - 16, y1: y - 4 };
+      case 'chair': return { x0: x - 7, x1: x + 7, y0: y - 8, y1: y };
+      case 'shelf': return { x0: x - 16, x1: x + 16, y0: y - 34, y1: y - 4 };
+      case 'counter': return { x0: x - 34, x1: x + 34, y0: y - 20, y1: y - 4 };
+      case 'oven': return { x0: x - 19, x1: x + 19, y0: y - 36, y1: y - 4 };
+      case 'baker': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
       default: return null;
     }
   }
 
-  const SOLID = buildSolidMap();
+  function buildSolidMap(sc) {
+    const solid = new Uint8Array(sc.width * sc.height);
+    for (let y = 0; y < sc.height; y++) {
+      for (let x = 0; x < sc.width; x++) {
+        if (sc.solidTiles.indexOf(sc.map[y][x]) !== -1) solid[y * sc.width + x] = 1;
+      }
+    }
+    sc.objects.forEach(function (o) {
+      const fp = footprint(o);
+      if (!fp) return;
+      const tx0 = Math.floor(fp.x0 / TILE), tx1 = Math.floor((fp.x1 - 0.01) / TILE);
+      const ty0 = Math.floor(fp.y0 / TILE), ty1 = Math.floor((fp.y1 - 0.01) / TILE);
+      for (let ty = Math.max(0, ty0); ty <= Math.min(sc.height - 1, ty1); ty++) {
+        for (let tx = Math.max(0, tx0); tx <= Math.min(sc.width - 1, tx1); tx++) {
+          solid[ty * sc.width + tx] = 1;
+        }
+      }
+    });
+    return solid;
+  }
+
+  function gfxFor(id) {
+    if (!gfxCache.has(id)) {
+      const sc = SCENES[id];
+      gfxCache.set(id, {
+        ground: ART.buildGround(sc),
+        objects: ART.buildObjects(sc),
+        solid: buildSolidMap(sc)
+      });
+    }
+    return gfxCache.get(id);
+  }
+
+  let GFX = gfxFor('outside');
+  SOLID = GFX.solid;
 
   function solidAt(tx, ty) {
-    if (tx < 0 || ty < 0 || tx >= WORLD.width || ty >= WORLD.height) return true;
-    return SOLID[ty * WORLD.width + tx] === 1;
+    if (tx < 0 || ty < 0 || tx >= scene.width || ty >= scene.height) return true;
+    return SOLID[ty * scene.width + tx] === 1;
   }
 
   function tileFree(px, py) {
@@ -218,7 +275,7 @@
     }
     if (sx === tx && sy === ty) return [{ x: toX, y: toY }];
 
-    const w = WORLD.width, h = WORLD.height;
+    const w = scene.width, h = scene.height;
     const prev = new Int32Array(w * h).fill(-1);
     const start = sy * w + sx, goal = ty * w + tx;
     const queue = [start];
@@ -273,6 +330,62 @@
     return out;
   }
 
+  /* ------------------------------------------------------------------ 장면 이동 */
+  function sceneSize(id) {
+    const sc = SCENES[id];
+    return { w: sc.width * TILE, h: sc.height * TILE };
+  }
+
+  function enterScene(id, at, opts) {
+    const sc = SCENES[id];
+    if (!sc || id === sceneId && !(opts && opts.force)) return;
+    sceneId = id;
+    scene = sc;
+    refreshWheatPlots();
+    particles.length = 0;
+    GFX = gfxFor(id);
+    SOLID = GFX.solid;
+
+    const p = at || sc.spawn;
+    self.x = p.x * TILE;
+    self.y = p.y * TILE;
+    walkPath = null;
+    walkMark = null;
+    pendingSign = null;
+    nearItem = null;
+    interaction = null;
+
+    resize();
+    const size = sceneSize(id);
+    cam.x = clampCam(self.x - viewW / zoom / 2, size.w, viewW / zoom);
+    cam.y = clampCam(self.y - viewH / zoom / 2, size.h, viewH / zoom);
+    camTarget.x = cam.x; camTarget.y = cam.y;
+
+    if (S.joined) {
+      net.send({ t: 'scene', scene: id });
+      lastMoveSent = { x: -99, y: -99, dir: '', t: 0 };
+      net.send({ t: 'move', x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir });
+    }
+
+    if (opts && opts.fade !== false) fadeScene();
+    if (opts && opts.notice) appendChat({ system: true, text: opts.notice });
+    updateActionButton();
+  }
+
+  let fadeTimer = null;
+  function fadeScene() {
+    dom.sceneFade.classList.add('on');
+    clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(function () { dom.sceneFade.classList.remove('on'); }, 130);
+  }
+
+  // 이 실내에서 나가면 서게 될 마을 자리
+  function outsideDoorFor(buildingScene) {
+    const host = SCENES.outside.objects.filter(function (o) { return o.scene === buildingScene; })[0];
+    if (!host || !host.doorAt) return { x: SCENES.outside.spawn.x, y: SCENES.outside.spawn.y };
+    return { x: host.doorAt.x, y: host.doorAt.y + 0.3 };
+  }
+
   /* ------------------------------------------------------------------ 입력 */
   const keys = { up: false, down: false, left: false, right: false };
 
@@ -290,6 +403,10 @@
   }
 
   window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (S.signOpen) { closeSign(); return; }
+      if (S.questOpen) { closeQuest(); return; }
+    }
     if (anyOverlayOpen()) return;
     const dir = KEYMAP[e.key];
     if (dir) {
@@ -304,7 +421,7 @@
     }
     if (e.code === 'Space') {
       e.preventDefault();
-      doCollect(true);
+      doAction(true);
       return;
     }
     if (e.key === 'Enter') {
@@ -344,18 +461,34 @@
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   });
 
-  // [줍기!] 버튼 (모바일·태블릿)
+  // 오른쪽 아래 행동 버튼 (모바일·태블릿)
   dom.actionBtn.addEventListener('click', function (e) {
     e.preventDefault();
-    doCollect(true);
+    doAction(true);
   });
 
-  // 화면 눌러 걷기
-  dom.canvas.addEventListener('pointerdown', function (e) {    if (isTyping()) dom.chatInput.blur();
+  // 화면 눌러 걷기 (표지판을 누르면 걸어가서 바로 열어 줍니다)
+  dom.canvas.addEventListener('pointerdown', function (e) {
+    if (isTyping()) dom.chatInput.blur();
     if (!S.joined || anyOverlayOpen()) return;
     const rect = dom.canvas.getBoundingClientRect();
     const wx = (e.clientX - rect.left) / zoom + cam.x;
     const wy = (e.clientY - rect.top) / zoom + cam.y;
+
+    const sign = signAtPoint(wx, wy);
+    if (sign) {
+      const p = signFront(sign);
+      const path = findPath(self.x, self.y, p.x, p.y);
+      if (path && path.length) {
+        walkPath = path;
+        pendingSign = sign;
+        walkMark = { x: p.x, y: p.y, until: performance.now() + 900 };
+      } else {
+        openSign(sign);
+      }
+      return;
+    }
+
     const path = findPath(self.x, self.y, wx, wy);
     if (path && path.length) {
       walkPath = path;
@@ -365,6 +498,7 @@
 
   /* ------------------------------------------------------------------ 이동 */
   function moveAxis(dx, dy) {
+    const size = sceneSize(sceneId);
     if (dx) {
       const nx = self.x + dx;
       if (canStand(nx, self.y)) self.x = nx;
@@ -373,8 +507,8 @@
       const ny = self.y + dy;
       if (canStand(self.x, ny)) self.y = ny;
     }
-    self.x = Math.max(8, Math.min(WORLD_W - 8, self.x));
-    self.y = Math.max(12, Math.min(WORLD_H - 4, self.y));
+    self.x = Math.max(8, Math.min(size.w - 8, self.x));
+    self.y = Math.max(12, Math.min(size.h - 4, self.y));
   }
 
   function updateSelf(dt) {
@@ -388,6 +522,7 @@
 
     if (dx || dy) {
       walkPath = null;
+      pendingSign = null;
       const len = Math.hypot(dx, dy) || 1;
       const step = SPEED * dt;
       moveAxis((dx / len) * step, (dy / len) * step);
@@ -411,6 +546,12 @@
           walkPath = null;
         }
       }
+    }
+
+    // 표지판 앞까지 걸어오면 표지판을 열어 줍니다
+    if (pendingSign && (!walkPath || !walkPath.length)) {
+      if (distToSign(pendingSign) < SIGN_RADIUS) openSign(pendingSign);
+      pendingSign = null;
     }
 
     if (moving) {
@@ -453,6 +594,7 @@
   }
 
   function findNearItem() {
+    if (sceneId !== 'outside') return null;
     let best = null, bestD = PICK_RADIUS;
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
@@ -503,6 +645,189 @@
     toast(reason === 'taken' ? '다른 사람이 먼저 주웠어요' : '지금은 주울 수 없어요');
   }
 
+  /* ------------------------------------------------------------------ 밀밭 */
+  function wheatElapsed(id) {
+    const t = S.wheat[id];
+    if (!t) return WHEAT_REGEN_MS;
+    return Date.now() - t;
+  }
+
+  function wheatReady(id) {
+    return wheatElapsed(id) >= WHEAT_REGEN_MS;
+  }
+
+  function wheatStage(plot) {
+    const e = wheatElapsed(plot.id);
+    if (e >= WHEAT_REGEN_MS) return 3;
+    if (e > 40000) return 2;
+    if (e > 15000) return 1;
+    return 0;
+  }
+
+  function findNearWheat() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = WHEAT_RADIUS;
+    let fallback = null, fbD = WHEAT_RADIUS;
+    for (let i = 0; i < wheatPlots.length; i++) {
+      const p = wheatPlots[i];
+      const d = Math.hypot(p.x * TILE - self.x, p.y * TILE - (self.y - 2));
+      if (d < fbD) { fbD = d; fallback = p; }
+      if (wheatReady(p.id) && d < bestD) { bestD = d; best = p; }
+    }
+    return best || fallback;
+  }
+
+  function harvestWheat(plot) {
+    if (!plot) return;
+    if (!wheatReady(plot.id)) {
+      const left = Math.ceil((WHEAT_REGEN_MS - wheatElapsed(plot.id)) / 1000);
+      toast('아직 자라는 중이에요 · ' + left + '초 뒤에 자라요');
+      return;
+    }
+    S.wheat[plot.id] = Date.now();
+    S.wheatCount += 1;
+    persist();
+    burst(plot.x * TILE, plot.y * TILE - 12, '#ffe08a', 12);
+    sfx.wheat();
+    const left = wheatPlots.filter(function (p) { return wheatReady(p.id); }).length;
+    toast('🌾 밀 +1 · 내 밀 ' + S.wheatCount + '개' + (left === 0 ? ' (밭이 잠깐 쉬는 중)' : ''));
+    if (S.quest === 'active' && S.wheatCount >= WHEAT_GOAL) {
+      toast('🌾 밀을 다 모았어요! 빵집 제빵사에게 가 보세요');
+    }
+    updateQuestHud();
+  }
+
+  /* ------------------------------------------------------------------ 상호작용 */
+  function signFront(sign) {
+    return { x: sign.x * TILE, y: (sign.y + 0.55) * TILE };
+  }
+  function distToSign(sign) {
+    const p = signFront(sign);
+    return Math.hypot(p.x - self.x, p.y - (self.y - 2));
+  }
+  function nearSign() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = SIGN_RADIUS;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'sign') return;
+      const d = distToSign(o);
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+  function signAtPoint(wx, wy) {
+    if (sceneId !== 'outside') return null;
+    for (let i = 0; i < scene.objects.length; i++) {
+      const o = scene.objects[i];
+      if (o.kind !== 'sign') continue;
+      const x = o.x * TILE, y = o.y * TILE;
+      if (wx > x - 22 && wx < x + 22 && wy > y - 38 && wy < y + 6) return o;
+    }
+    return null;
+  }
+
+  function nearDoor() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = DOOR_RADIUS;
+    scene.objects.forEach(function (o) {
+      if (!o.scene) return;
+      const dx = (o.doorAt ? o.doorAt.x : o.x) * TILE;
+      const dy = (o.doorAt ? o.doorAt.y : o.y) * TILE;
+      const d = Math.hypot(dx - self.x, dy - (self.y - 2));
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+
+  function nearBaker() {
+    if (sceneId !== 'bakery') return null;
+    const b = scene.objects.filter(function (o) { return o.kind === 'baker'; })[0];
+    if (!b) return null;
+    const d = Math.hypot(b.x * TILE - self.x, b.y * TILE - (self.y - 2));
+    return d < BAKER_RADIUS ? b : null;
+  }
+
+  function nearExit() {
+    if (!scene.exit) return null;
+    const d = Math.hypot(scene.exit.x * TILE - self.x, scene.exit.y * TILE - (self.y - 2));
+    return d < EXIT_RADIUS ? scene.exit : null;
+  }
+
+  function findInteraction() {
+    if (!S.joined) return null;
+    if (sceneId === 'outside') {
+      const it = findNearItem();
+      if (it) return { kind: 'item', label: '줍기!', item: it };
+      const w = findNearWheat();
+      if (w) return { kind: 'wheat', label: '밀 수확', plot: w };
+      const dr = nearDoor();
+      if (dr) return { kind: 'door', label: '들어가기', door: dr };
+      const sg = nearSign();
+      if (sg) return { kind: 'sign', label: '표지판 보기', sign: sg };
+      return null;
+    }
+    if (sceneId === 'bakery') {
+      const b = nearBaker();
+      if (b) return { kind: 'baker', label: '대화하기', npc: b };
+    }
+    const ex = nearExit();
+    if (ex) return { kind: 'exit', label: '나가기', exit: ex };
+    return null;
+  }
+
+  function updateActionButton() {
+    const it = interaction;
+    if (!dom.actionKey) return;
+    const label = it ? it.label : '줍기!';
+    dom.actionKey.textContent = label;
+    dom.actionKey.className = 'action-key' +
+      (label.length >= 6 ? ' xlong' : label.length >= 4 ? ' long' : '');
+    dom.actionBtn.classList.toggle('near', !!it);
+    dom.actionBtn.setAttribute('aria-label', it ? it.label : '근처 물건 줍기');
+  }
+
+  function doAction(showHint) {
+    if (!S.joined) return;
+    const it = interaction || findInteraction();
+    if (!it) {
+      if (showHint) {
+        if (sceneId === 'outside') toast('가까이에 할 일이 없어요');
+        else toast('나가려면 출입문 매트 위에 서 보세요');
+      }
+      return;
+    }
+    switch (it.kind) {
+      case 'item': doCollect(true); break;
+      case 'wheat': harvestWheat(it.plot); break;
+      case 'sign': openSign(it.sign); break;
+      case 'door': enterBuilding(it.door); break;
+      case 'baker': openQuest(); break;
+      case 'exit': leaveScene(); break;
+      default: break;
+    }
+  }
+
+  function enterBuilding(o) {
+    if (!o || !o.scene) return;
+    const target = SCENES[o.scene];
+    if (!target) return;
+    enterScene(o.scene, target.spawn, {
+      notice: o.scene === 'bakery' ? '빵집 안으로 들어왔어요' : '집 안으로 들어왔어요'
+    });
+    sfx.door();
+  }
+
+  function leaveScene() {
+    if (!scene.exit) return;
+    const to = scene.exit.scene;
+    const at = to === 'outside' ? outsideDoorFor(sceneId) : SCENES[to].spawn;
+    const leaving = sceneId;
+    enterScene(to, at, {
+      notice: leaving === 'bakery' ? '빵집에서 나왔어요' : '집 밖으로 나왔어요'
+    });
+    sfx.door();
+  }
+
   /* ------------------------------------------------------------------ 파티클 */
   const particles = [];
   let lastBakerySmoke = 0;
@@ -536,13 +861,14 @@
         p.y += p.vy * dt;
       }
     }
+    if (sceneId !== 'outside') return;
     // 벚꽃잎
     lastPetal += dt;
     if (lastPetal > 0.22) {
       lastPetal = 0;
-      const cherries = WORLD.objects.filter(function (o) { return o.kind === 'cherry'; });
-      const o = cherries[Math.floor(Math.random() * cherries.length)];
-      if (o) {
+      const cherries = scene.objects.filter(function (o) { return o.kind === 'cherry'; });
+      if (cherries.length) {
+        const o = cherries[Math.floor(Math.random() * cherries.length)];
         particles.push({
           kind: 'petal', x: o.x * TILE + (Math.random() - 0.5) * 40,
           y: o.y * TILE - 28 - Math.random() * 16,
@@ -555,7 +881,7 @@
     lastBakerySmoke += dt;
     if (lastBakerySmoke > 0.5) {
       lastBakerySmoke = 0;
-      const bakery = WORLD.objects.filter(function (o) { return o.kind === 'bakery'; })[0];
+      const bakery = scene.objects.filter(function (o) { return o.kind === 'bakery'; })[0];
       if (bakery) {
         particles.push({
           kind: 'smoke', x: bakery.x * TILE + 36, y: bakery.y * TILE - 96,
@@ -596,8 +922,10 @@
     }
     return {
       pickup: function () { tone(660, 0.09, 'square', 0.05); tone(990, 0.12, 'square', 0.045, 0.07); tone(1320, 0.16, 'triangle', 0.035, 0.15); },
+      wheat: function () { tone(520, 0.08, 'triangle', 0.05); tone(780, 0.1, 'triangle', 0.04, 0.06); },
       chat: function () { tone(520, 0.06, 'sine', 0.035); },
       join: function () { tone(440, 0.08, 'sine', 0.03); tone(660, 0.1, 'sine', 0.03, 0.08); },
+      door: function () { tone(300, 0.07, 'square', 0.03); tone(420, 0.09, 'sine', 0.03, 0.06); },
       fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.045, i * 0.12); }); }
     };
   })();
@@ -629,7 +957,6 @@
     }
 
     // 서버가 있는지 먼저 물어보고, 없으면 조용히 혼자 모드로 갑니다
-    // (정적 호스팅만 있는 곳에서 WebSocket 오류가 콘솔에 쌓이지 않게)
     function hasServer() {
       if (typeof fetch !== 'function') return Promise.resolve(false);
       return fetch('/health', { cache: 'no-store' })
@@ -669,7 +996,7 @@
         S.offline = false;
         S.connected = true;
         setConn('ok', '연결됨');
-        send({ t: 'join', nickname: S.nickname, avatar: S.avatar });
+        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, scene: sceneId });
       };
 
       socket.onmessage = function (ev) {
@@ -729,13 +1056,17 @@
           if (msg.you) {
             if (typeof msg.you.nickname === 'string' && msg.you.nickname) self.nickname = msg.you.nickname;
             if (typeof msg.you.avatar === 'number') self.avatar = msg.you.avatar;
-            // 광장에서 사람마다 살짝 다른 자리에 서도록 서버가 정해 준 자리를 따릅니다
+            if (typeof msg.you.scene === 'string' && SCENES[msg.you.scene] && msg.you.scene !== sceneId) {
+              enterScene(msg.you.scene, { x: msg.you.x / TILE, y: msg.you.y / TILE }, { fade: false });
+            }
+            // 사람마다 살짝 다른 자리에 서도록 서버가 정해 준 자리를 따릅니다
             const sx = Number(msg.you.x), sy = Number(msg.you.y);
             if (isFinite(sx) && isFinite(sy) && canStand(sx, sy)) {
               self.x = sx;
               self.y = sy;
             }
           }
+          applyClaims(msg.houses);
           players.clear();
           (msg.players || []).forEach(addPlayer);
           (msg.items || []).forEach(function (id) { hiddenItems.add(id); });
@@ -745,19 +1076,19 @@
         }
         case 'player_join': {
           const p = addPlayer(msg.player);
-          if (p) {
-            appendChat({ system: true, text: p.nickname + '님이 마을에 들어왔어요' });
+          if (p && p.scene === sceneId) {
+            appendChat({ system: true, text: p.nickname + '님이 ' + placeName() + '에 들어왔어요' });
             sfx.join();
-            S.playerCount = players.size + 1;
-            updateConnCount();
           }
+          S.playerCount = Math.max(S.playerCount, players.size + 1);
+          updateConnCount();
           break;
         }
         case 'player_leave': {
           const p = players.get(msg.id);
           if (p) {
             players.delete(msg.id);
-            appendChat({ system: true, text: (msg.nickname || p.nickname) + '님이 마을을 나갔어요' });
+            if (p.scene === sceneId) appendChat({ system: true, text: (msg.nickname || p.nickname) + '님이 ' + placeName() + '에서 나갔어요' });
             S.playerCount = players.size + 1;
             updateConnCount();
           }
@@ -778,6 +1109,7 @@
             if (p) {
               p.nickname = msg.player.nickname || p.nickname;
               p.avatar = typeof msg.player.avatar === 'number' ? msg.player.avatar : p.avatar;
+              if (typeof msg.player.scene === 'string') p.scene = msg.player.scene;
             }
           }
           break;
@@ -825,7 +1157,40 @@
           onCollectFail(msg.itemId, msg.reason);
           break;
         }
-        case 'error': {
+        case 'scene_ok': {
+          // 새 장면에 있는 사람들로 화면을 다시 채웁니다
+          players.clear();
+          (msg.players || []).forEach(addPlayer);
+          S.playerCount = Math.max(1, players.size + 1);
+          updateConnCount();
+          break;
+        }
+        case 'houses': {
+          applyClaims(msg.houses);
+          break;
+        }
+        case 'house_claimed': {
+          if (!S.claims) S.claims = {};
+          S.claims[msg.houseId] = { nick: msg.nick };
+          if (msg.by !== S.selfId) {
+            toast(msg.nick + '님이 ' + houseName(msg.houseId) + '을(를) 가졌어요');
+          }
+          refreshSignModalIfOpen();
+          break;
+        }
+        case 'claim_ok': {
+          if (!S.claims) S.claims = {};
+          S.claims[msg.houseId] = { nick: msg.nick };
+          setSignNote('', false);
+          renderSignModal();
+          toast('🎉 이제 ' + msg.nick + '님의 집이에요!');
+          sfx.fanfare();
+          break;
+        }
+        case 'claim_fail': {
+          renderSignModal(msg.reason, msg.owner, msg.houseId);
+          break;
+        }        case 'error': {
           appendChat({ system: true, text: msg.message || '잠시 문제가 생겼어요' });
           break;
         }
@@ -836,15 +1201,19 @@
     function addPlayer(p) {
       if (!p || !p.id || p.id === S.selfId) return null;
       const existing = players.get(p.id);
-      if (existing) return existing;
+      if (existing) {
+        if (typeof p.scene === 'string') existing.scene = p.scene;
+        return existing;
+      }
       const np = {
         id: p.id,
         nickname: p.nickname || '이웃',
         avatar: typeof p.avatar === 'number' ? p.avatar : 0,
-        x: p.x || WORLD.spawn.x * TILE,
-        y: p.y || WORLD.spawn.y * TILE,
-        tx: p.x || WORLD.spawn.x * TILE,
-        ty: p.y || WORLD.spawn.y * TILE,
+        scene: p.scene || 'outside',
+        x: p.x || scene.spawn.x * TILE,
+        y: p.y || scene.spawn.y * TILE,
+        tx: p.x || scene.spawn.x * TILE,
+        ty: p.y || scene.spawn.y * TILE,
         dir: p.dir || 'down',
         count: p.count || 0,
         animT: 0,
@@ -873,6 +1242,12 @@
   }
 
   /* ------------------------------------------------------------------ 채팅 */
+  function placeName() {
+    if (sceneId === 'outside') return '마을';
+    if (sceneId === 'bakery') return '빵집';
+    return '집';
+  }
+
   let chatCollapsed = true;
 
   function appendChat(o) {
@@ -932,7 +1307,7 @@
     dom.toast.textContent = text;
     dom.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { dom.toast.classList.remove('show'); }, 2200);
+    toastTimer = setTimeout(function () { dom.toast.classList.remove('show'); }, 2400);
   }
 
   /* ------------------------------------------------------------------ 도감 */
@@ -1066,14 +1441,15 @@
     S.avatar = entryAvatar;
     self.nickname = nick;
     self.avatar = entryAvatar;
-    self.x = WORLD.spawn.x * TILE;
-    self.y = WORLD.spawn.y * TILE;
+    self.x = scene.spawn.x * TILE;
+    self.y = scene.spawn.y * TILE;
     self.dir = 'down';
     persist();
     dom.entry.style.display = 'none';
     document.getElementById('app').classList.remove('intro-mode');
     S.joined = true;
     updateBag();
+    updateQuestHud();
     appendChat({ system: true, text: '소소한 동네 마을에 왔어요. 천천히 둘러보세요.' });
     setChatOpen(false);
     net.connect();
@@ -1081,7 +1457,7 @@
     sfx.chat();
     setTimeout(function () {
       const touch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 820;
-      toast(touch ? '화면을 눌러 걷고, [줍기!]로 물건을 주워요' : '방향키로 걷고, Space로 줍고, Enter로 대화해요');
+      toast(touch ? '화면을 눌러 걷고, 오른쪽 아래 버튼으로 다녀 보세요' : '방향키로 걷고, Space로 줍거나 들어가요');
     }, 700);
   }
 
@@ -1127,7 +1503,252 @@
     dom.btnSound.setAttribute('aria-pressed', String(S.sound));
   });
 
+  /* ------------------------------------------------------------------ 집 표지판 */
+  const HOUSE_NAMES = {
+    'house-1': '크림색 집', 'house-2': '버터색 집', 'house-3': '민트색 집',
+    'house-4': '살구색 집', 'house-5': '라일락색 집'
+  };
+  function houseName(id) { return HOUSE_NAMES[id] || '집'; }
+
+  function myHouse() {
+    const nick = S.nickname;
+    for (let i = 0; i < HOUSE_IDS.length; i++) {
+      const c = S.claims[HOUSE_IDS[i]];
+      if (c && c.nick === nick) return HOUSE_IDS[i];
+    }
+    return null;
+  }
+
+  function signLabel(houseId) {
+    const c = S.claims[houseId];
+    if (c && c.nick) return c.nick + '의 집';
+    return '빈집';
+  }
+
+  function applyClaims(houses) {
+    if (houses && typeof houses === 'object') S.claims = houses;
+  }
+
+  let currentSign = null;
+
+  function setSignNote(text, warn) {
+    if (!text) {
+      dom.signNote.hidden = true;
+      dom.signNote.textContent = '';
+      dom.signNote.classList.remove('warn');
+      return;
+    }
+    dom.signNote.hidden = false;
+    dom.signNote.textContent = text;
+    dom.signNote.classList.toggle('warn', !!warn);
+  }
+
+  function renderSignModal(failReason, ownerNick, failHouse) {
+    if (!currentSign) return;
+    const house = currentSign.house;
+    const claim = S.claims[house];
+    const mine = myHouse();
+
+    if (claim && claim.nick) {
+      dom.signTitle.textContent = claim.nick + '의 집';
+      if (claim.nick === S.nickname) {
+        dom.signText.textContent = '내가 소유한 집이에요. 문 앞에서 [들어가기]를 눌러 들어가 보세요.';
+      } else {
+        dom.signText.textContent = claim.nick + '님이 살고 있는 집이에요. 다른 빈집을 찾아보세요.';
+      }
+      dom.signClaim.hidden = true;
+      dom.signCancel.hidden = true;
+      dom.signNote.hidden = false;
+      dom.signNote.textContent = '소유자는 바뀌지 않아요.';
+      dom.signNote.classList.remove('warn');
+      return;
+    }
+
+    dom.signTitle.textContent = '빈집';
+    dom.signText.textContent = '이 집을 소유하겠습니까? 한번 선택하면 취소할 수 없습니다.';
+    dom.signClaim.hidden = false;
+    dom.signCancel.hidden = false;
+    dom.signClaim.disabled = false;
+    dom.signClaim.textContent = '소유하기';
+
+    if (failReason === 'taken') {
+      setSignNote((ownerNick || '다른 이웃') + '님이 방금 이 집을 가져갔어요. 다른 빈집을 찾아보세요.', true);
+    } else if (failReason === 'owned') {
+      setSignNote('한 사람은 집 한 채만 가질 수 있어요. 내 집은 ' + houseName(mine || failHouse) + '이에요.', true);
+    } else if (failReason === 'offline') {
+      setSignNote('마을 서버에 연결되면 집을 가질 수 있어요.', true);
+    } else if (mine) {
+      setSignNote('이미 ' + houseName(mine) + '을(를) 가지고 있어요. 한 사람은 집 한 채만 가질 수 있어요.', true);
+      dom.signClaim.disabled = true;
+    } else {
+      setSignNote('', false);
+    }
+  }
+
+  function openSign(sign) {
+    currentSign = sign;
+    renderSignModal();
+    dom.signModal.hidden = false;
+    S.signOpen = true;
+    walkPath = null;
+  }
+
+  function closeSign() {
+    dom.signModal.hidden = true;
+    S.signOpen = false;
+    currentSign = null;
+  }
+
+  function refreshSignModalIfOpen() {
+    if (S.signOpen) renderSignModal();
+  }
+
+  dom.signClose.addEventListener('click', closeSign);
+  dom.signCancel.addEventListener('click', closeSign);
+  dom.signModal.addEventListener('click', function (e) { if (e.target === dom.signModal) closeSign(); });
+  dom.signClaim.addEventListener('click', function () {
+    if (!currentSign) return;
+    const house = currentSign.house;
+    dom.signClaim.disabled = true;
+    dom.signClaim.textContent = '소유하는 중…';
+    if (!S.connected) {
+      renderSignModal('offline');
+      return;
+    }
+    net.send({ t: 'claim', house: house });
+  });
+
+  /* ------------------------------------------------------------------ 제빵사 퀘스트 */
+  function updateQuestHud() {
+    const done = S.quest === 'done';
+    dom.rewardBadge.hidden = !done;
+    if (done) {
+      dom.questBadge.hidden = true;
+      return;
+    }
+    if (S.quest === 'active') {
+      dom.questBadge.hidden = false;
+      dom.questCount.textContent = String(S.wheatCount);
+      dom.questMax.textContent = '/' + WHEAT_GOAL;
+      dom.questBadge.classList.toggle('ready', S.wheatCount >= WHEAT_GOAL);
+    } else {
+      dom.questBadge.hidden = true;
+    }
+    dom.questBadge.title = '제빵사 퀘스트 · 밀 ' + S.wheatCount + '/' + WHEAT_GOAL;
+  }
+
+  function paintBakerPortrait() {
+    const cv = dom.bakerPortrait;
+    if (!cv) return;
+    const spr = ART.objectSprite({ kind: 'baker' });
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.drawImage(spr.canvas, 0, 0, spr.canvas.width, spr.canvas.height, 0, 0, cv.width, cv.height);
+  }
+
+  function renderQuestModal() {
+    const n = Math.min(S.wheatCount, WHEAT_GOAL);
+    paintBakerPortrait();
+    dom.questProgress.hidden = false;
+    dom.questProgressText.textContent = S.wheatCount + ' / ' + WHEAT_GOAL;
+    dom.questBar.style.width = Math.min(100, (n / WHEAT_GOAL) * 100) + '%';
+
+    if (S.quest === 'done') {
+      dom.questTitle.textContent = '또 와 줘서 고마워';
+      dom.questText.textContent = '갓 구운 바게트는 맛있게 먹었니? 심심해지면 언제든 들러.';
+      dom.questProgress.hidden = true;
+      dom.questAccept.textContent = '닫기';
+      dom.questAccept.hidden = false;
+      dom.questLater.hidden = true;
+      return;
+    }
+    if (S.quest === 'active' && S.wheatCount >= WHEAT_GOAL) {
+      dom.questTitle.textContent = '밀을 다 모았구나!';
+      dom.questText.textContent = '고마워! 덕분에 맛있는 빵을 구울 수 있겠어!';
+      dom.questAccept.textContent = '🥖 빵 받기';
+      dom.questAccept.hidden = false;
+      dom.questLater.hidden = false;
+      dom.questLater.textContent = '조금 있다가';
+      return;
+    }
+    if (S.quest === 'active') {
+      dom.questTitle.textContent = '밀가루가 필요해!';
+      dom.questText.textContent = '빵을 만들기 위한 밀가루가 필요해! 마을의 밭에서 밀 10개를 구해줘. 밀은 캐면 1분마다 다시 자란단다.';
+      dom.questAccept.textContent = '알겠어요';
+      dom.questAccept.hidden = false;
+      dom.questLater.hidden = true;
+      return;
+    }
+    // 아직 시작 전
+    dom.questTitle.textContent = '밀가루가 필요해!';
+    dom.questText.textContent = '빵을 만들기 위한 밀가루가 필요해! 마을의 밭에서 밀 10개를 구해줘.';
+    dom.questProgress.hidden = S.wheatCount === 0;
+    dom.questAccept.textContent = '좋아요, 모아 올게요';
+    dom.questAccept.hidden = false;
+    dom.questLater.hidden = false;
+    dom.questLater.textContent = '나중에';
+  }
+
+  function openQuest() {
+    renderQuestModal();
+    dom.questModal.hidden = false;
+    S.questOpen = true;
+    walkPath = null;
+  }
+
+  function closeQuest() {
+    dom.questModal.hidden = true;
+    S.questOpen = false;
+  }
+
+  function acceptQuest() {
+    if (S.quest === 'none') {
+      S.quest = 'active';
+      persist();
+      updateQuestHud();
+      toast('🌾 밀 10개를 모아 오는 퀘스트를 받았어요');
+      sfx.chat();
+    }
+  }
+
+  function turnInQuest() {
+    if (S.quest !== 'active' || S.wheatCount < WHEAT_GOAL) return false;
+    S.wheatCount -= WHEAT_GOAL;
+    S.quest = 'done';
+    persist();
+    updateQuestHud();
+    sfx.fanfare();
+    burst(self.x, self.y - 30, '#ffd76e', 22);
+    toast('🥖 갓 구운 바게트를 받았어요!');
+    return true;
+  }
+
+  dom.questClose.addEventListener('click', closeQuest);
+  dom.questModal.addEventListener('click', function (e) { if (e.target === dom.questModal) closeQuest(); });
+  dom.questLater.addEventListener('click', closeQuest);
+  dom.questAccept.addEventListener('click', function () {
+    if (S.quest === 'done') { closeQuest(); return; }
+    if (S.quest === 'active' && S.wheatCount >= WHEAT_GOAL) {
+      if (turnInQuest()) { renderQuestModal(); setTimeout(closeQuest, 900); }
+      return;
+    }
+    if (S.quest === 'active') { closeQuest(); return; }
+    acceptQuest();
+    renderQuestModal();
+  });
+
   /* ------------------------------------------------------------------ 화면 크기 */
+  function computeZoom() {
+    const z = Math.min(viewW / 430, viewH / 290);
+    const base = Math.max(2, Math.min(3.2, Math.round(z * 4) / 4));
+    if (!scene.interior) return base;
+    const w = scene.width * TILE, h = scene.height * TILE;
+    const fit = Math.min(viewW / w, viewH / (h * 0.96));
+    const zz = Math.floor(Math.min(base, fit) * 4) / 4;
+    return Math.max(1.25, zz);
+  }
+
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     viewW = window.innerWidth;
@@ -1136,10 +1757,10 @@
     dom.canvas.height = Math.round(viewH * dpr);
     dom.canvas.style.width = viewW + 'px';
     dom.canvas.style.height = viewH + 'px';
-    const z = Math.min(viewW / 430, viewH / 290);
-    zoom = Math.max(2, Math.min(3.2, Math.round(z * 4) / 4));
-    cam.x = clampCam(self.x - viewW / zoom / 2, WORLD_W, viewW / zoom);
-    cam.y = clampCam(self.y - viewH / zoom / 2, WORLD_H, viewH / zoom);
+    zoom = computeZoom();
+    const size = sceneSize(sceneId);
+    cam.x = clampCam(self.x - viewW / zoom / 2, size.w, viewW / zoom);
+    cam.y = clampCam(self.y - viewH / zoom / 2, size.h, viewH / zoom);
   }
 
   function clampCam(v, worldSize, viewSize) {
@@ -1157,12 +1778,12 @@
   }
 
   function drawWaterSparkles(t) {
-    // 물 타일 위에 반짝임
+    if (sceneId !== 'outside') return;
     for (let i = 0; i < 60; i++) {
       const seed = ART.hash2(i, 3, 21);
-      const tx = Math.floor(seed * WORLD.width);
-      const ty = Math.floor(ART.hash2(i, 7, 5) * WORLD.height);
-      if (WORLD.map[ty] && WORLD.map[ty][tx] === '~') {
+      const tx = Math.floor(seed * scene.width);
+      const ty = Math.floor(ART.hash2(i, 7, 5) * scene.height);
+      if (scene.map[ty] && scene.map[ty][tx] === '~') {
         const phase = (t * 0.6 + i * 0.37) % 1;
         if (phase < 0.35) {
           const a = Math.sin(phase / 0.35 * Math.PI) * 0.8;
@@ -1172,7 +1793,7 @@
       }
     }
     // 가로등 불빛
-    WORLD.objects.forEach(function (o) {
+    scene.objects.forEach(function (o) {
       if (o.kind !== 'lamp') return;
       const x = o.x * TILE, y = o.y * TILE - 39;
       const grad = ctx.createRadialGradient(x, y, 0, x, y, 26);
@@ -1182,7 +1803,7 @@
       ctx.fillRect(x - 26, y - 26, 52, 52);
     });
     // 우물 물 반짝임
-    const well = WORLD.objects.filter(function (o) { return o.kind === 'well'; })[0];
+    const well = scene.objects.filter(function (o) { return o.kind === 'well'; })[0];
     if (well) {
       const a = 0.18 + Math.sin(t * 1.6) * 0.1;
       ctx.fillStyle = 'rgba(190,240,255,' + a.toFixed(2) + ')';
@@ -1231,6 +1852,21 @@
     }
   }
 
+  function drawWheatPlot(p, t) {
+    const stage = wheatStage(p);
+    const spr = ART.objectSprite({ kind: 'wheat', stage: stage });
+    const x = p.x * TILE, y = p.y * TILE;
+    ctx.fillStyle = 'rgba(60,50,30,.18)';
+    ctx.fillRect(Math.round(x - 7), Math.round(y - 1), 14, 2);
+    ctx.drawImage(spr.canvas, Math.round(x - spr.ax), Math.round(y - spr.ay));
+    if (stage === 3) {
+      const pulse = 0.5 + Math.sin(t * 2.4 + p.x) * 0.5;
+      ctx.fillStyle = 'rgba(255,236,160,' + (0.20 * pulse).toFixed(2) + ')';
+      const w = 22;
+      ctx.fillRect(Math.round(x - w / 2), Math.round(y - 26), w, 22);
+    }
+  }
+
   function drawPlayer(p, t) {
     const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p));
     // 그림자
@@ -1243,12 +1879,20 @@
   function render(t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#7fbf70';
-    ctx.fillRect(0, 0, viewW, viewH);
+    if (scene.interior) {
+      // 실내 — 어두운 판자 배경 위에 방 하나가 불 켜진 것처럼
+      const pat = ctx.createPattern(ART.backdrop(), 'repeat');
+      ctx.fillStyle = pat || '#241c17';
+      ctx.fillRect(0, 0, viewW, viewH);
+    } else {
+      ctx.fillStyle = '#7fbf70';
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
 
+    const size = sceneSize(sceneId);
     const viewWorldW = viewW / zoom, viewWorldH = viewH / zoom;
-    const targetCamX = clampCam(self.x - viewWorldW / 2, WORLD_W, viewWorldW);
-    const targetCamY = clampCam(self.y - viewWorldH / 2, WORLD_H, viewWorldH);
+    const targetCamX = clampCam(self.x - viewWorldW / 2, size.w, viewWorldW);
+    const targetCamY = clampCam(self.y - viewWorldH / 2, size.h, viewWorldH);
     camTarget.x = targetCamX;
     camTarget.y = targetCamY;
     const ease = S.joined ? 0.16 : 0.06;
@@ -1259,22 +1903,54 @@
     ctx.scale(zoom, zoom);
     ctx.translate(-cam.x, -cam.y);
 
-    ctx.drawImage(ground, 0, 0, WORLD_W, WORLD_H, 0, 0, WORLD_W, WORLD_H);
-    drawWaterSparkles(t);
+    if (scene.interior) {
+      const rw = scene.width * TILE, rh = scene.height * TILE;
+      const glow = ctx.createRadialGradient(rw / 2, rh / 2, Math.min(rw, rh) * 0.2, rw / 2, rh / 2, Math.max(rw, rh) * 0.85);
+      glow.addColorStop(0, 'rgba(255,214,150,.16)');
+      glow.addColorStop(1, 'rgba(255,214,150,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(rw / 2 - Math.max(rw, rh) * 0.9, rh / 2 - Math.max(rw, rh) * 0.9, Math.max(rw, rh) * 1.8, Math.max(rw, rh) * 1.8);
+      ctx.shadowColor = 'rgba(0,0,0,.6)';
+      ctx.shadowBlur = 18;
+      ctx.drawImage(GFX.ground, 0, 0);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(58,42,30,.85)';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(-2.5, -2.5, rw + 5, rh + 5);
+      ctx.strokeStyle = 'rgba(255,235,200,.18)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-5, -5, rw + 10, rh + 10);
+    } else {
+      ctx.drawImage(GFX.ground, 0, 0);
+      drawWaterSparkles(t);
+    }
 
-    // 깊이 정렬: 오브젝트 + 물건 + 캐릭터
+    // 바닥에 깔리는 것(러그)은 먼저
+    GFX.objects.forEach(function (b) {
+      if (b.o.flat) ctx.drawImage(b.sprite.canvas, Math.round(b.x - b.sprite.ax), Math.round(b.y - b.sprite.ay));
+    });
+
+    // 깊이 정렬: 오브젝트 + 물건 + 밀 + 캐릭터
     const drawables = [];
-    for (let i = 0; i < objects.length; i++) {
-      const b = objects[i];
+    for (let i = 0; i < GFX.objects.length; i++) {
+      const b = GFX.objects[i];
+      if (b.o.flat) continue;
       drawables.push({ sortY: b.sortY, type: 'obj', b: b });
     }
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i];
-      if (!itemAvailable(it)) continue;
-      drawables.push({ sortY: it.y, type: 'item', it: it });
+    if (sceneId === 'outside') {
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (!itemAvailable(it)) continue;
+        drawables.push({ sortY: it.y, type: 'item', it: it });
+      }
+      for (let i = 0; i < wheatPlots.length; i++) {
+        const p = wheatPlots[i];
+        drawables.push({ sortY: p.y * TILE, type: 'wheat', plot: p });
+      }
     }
     drawables.push({ sortY: self.y, type: 'player', p: self });
     players.forEach(function (p) {
+      if (p.scene !== sceneId) return;
       drawables.push({ sortY: p.y, type: 'player', p: p });
     });
     drawables.sort(function (a, b) { return a.sortY - b.sortY; });
@@ -1288,6 +1964,8 @@
         ctx.drawImage(b.sprite.canvas, Math.round(b.x - b.sprite.ax), Math.round(b.y - b.sprite.ay));
       } else if (d.type === 'item') {
         drawItem(d.it, t);
+      } else if (d.type === 'wheat') {
+        drawWheatPlot(d.plot, t);
       } else {
         drawPlayer(d.p, t);
       }
@@ -1309,17 +1987,16 @@
     // 화면 공간: 이름표와 말풍선
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawNameTag(self, true);
-    players.forEach(function (p) { drawNameTag(p, false); });
+    players.forEach(function (p) { if (p.scene === sceneId) drawNameTag(p, false); });
     bubbleRects = [];
     drawBubble(self);
-    players.forEach(drawBubble);
-    drawCollectHint();
+    players.forEach(function (p) { if (p.scene === sceneId) drawBubble(p); });
+    drawInteractHint();
 
-    if (nearItem) {
-      dom.actionBtn.classList.add('near');
-    } else {
-      dom.actionBtn.classList.remove('near');
-    }
+    if (sceneId === 'outside') drawSignLabels();
+    if (sceneId === 'outside') drawWheatTimers();
+
+    updateActionButton();
 
     drawConfetti();
   }
@@ -1359,6 +2036,55 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, head.x, y + h / 2 + 0.5);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // 집 표지판 위에 "빈집" 또는 "{이름}의 집"을 그립니다
+  function drawSignLabels() {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < scene.objects.length; i++) {
+      const o = scene.objects[i];
+      if (o.kind !== 'sign') continue;
+      const p = project(o.x * TILE, o.y * TILE - 23);
+      if (p.x < -80 || p.x > viewW + 80 || p.y < -40 || p.y > viewH + 40) continue;
+      const label = signLabel(o.house);
+      let size = 9 * Math.min(1.6, Math.max(1, zoom / 2.2));
+      const maxW = 26 * zoom - 6;
+      ctx.font = '800 ' + size.toFixed(1) + 'px ' + FONT_STACK;
+      while (ctx.measureText(label).width > maxW && size > 6) {
+        size -= 0.5;
+        ctx.font = '800 ' + size.toFixed(1) + 'px ' + FONT_STACK;
+      }
+      const mine = S.claims[o.house] && S.claims[o.house].nick === S.nickname;
+      ctx.fillStyle = mine ? '#4a7a3c' : (S.claims[o.house] ? '#5b4a3c' : '#8d7c66');
+      ctx.fillText(label, p.x, p.y);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // 아직 자라는 밀 위에 남은 시간을 작게 보여 줍니다
+  function drawWheatTimers() {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < wheatPlots.length; i++) {
+      const p = wheatPlots[i];
+      if (wheatReady(p.id)) continue;
+      const left = Math.max(1, Math.ceil((WHEAT_REGEN_MS - wheatElapsed(p.id)) / 1000));
+      const pt = project(p.x * TILE, p.y * TILE - 20);
+      if (pt.x < -40 || pt.x > viewW + 40 || pt.y < -30 || pt.y > viewH + 30) continue;
+      const label = '🌱 ' + left + '초';
+      ctx.font = FONT_11B;
+      const w = ctx.measureText(label).width + 12;
+      const x = pt.x - w / 2, y = pt.y - 9;
+      ctx.fillStyle = 'rgba(58,47,35,.72)';
+      roundRect(x, y, w, 18, 9);
+      ctx.fill();
+      ctx.fillStyle = '#ffeeb8';
+      ctx.fillText(label, pt.x, y + 9.5);
+    }
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }
@@ -1415,7 +2141,7 @@
     roundRect(x, y, w, h, 9);
     ctx.fill();
     ctx.stroke();
-    // 꼬리 (말풍선을 위로 올렸으면 머리까지 이어 줍니다)
+    // 꼬리
     const tailTop = y + h - 1;
     const tailBottom = head.y - 26;
     ctx.fillStyle = 'rgba(255,252,244,.97)';
@@ -1436,15 +2162,33 @@
     ctx.textAlign = 'left';
   }
 
-  function drawCollectHint() {
-    if (!nearItem) return;
-    const head = project(nearItem.x, nearItem.y - 18);
-    const label = 'Space · 줍기';
+  // 지금 할 수 있는 행동을 대상 위에 살짝 보여 줍니다
+  function drawInteractHint() {
+    if (!interaction) return;
+    let px = 0, py = 0, label = interaction.label;
+    if (interaction.kind === 'item') {
+      px = interaction.item.x; py = interaction.item.y - 18;
+    } else if (interaction.kind === 'wheat') {
+      px = interaction.plot.x * TILE; py = interaction.plot.y * TILE - 30;
+    } else if (interaction.kind === 'sign') {
+      px = interaction.sign.x * TILE; py = interaction.sign.y * TILE - 40;
+    } else if (interaction.kind === 'door') {
+      const d = interaction.door.doorAt || interaction.door;
+      px = d.x * TILE; py = d.y * TILE - 40;
+    } else if (interaction.kind === 'baker') {
+      px = interaction.npc.x * TILE; py = interaction.npc.y * TILE - 42;
+    } else if (interaction.kind === 'exit') {
+      px = scene.exit.x * TILE; py = scene.exit.y * TILE - 48;
+    }
+    const head = project(px, py);
+    if (head.x < -80 || head.x > viewW + 80 || head.y < -40 || head.y > viewH + 40) return;
+    const text = 'Space · ' + label;
     ctx.font = FONT_11B;
-    const tw = ctx.measureText(label).width;
+    const tw = ctx.measureText(text).width;
     const w = tw + 16, h = 20;
     const x = head.x - w / 2, y = head.y - 26;
-    ctx.fillStyle = 'rgba(242,201,76,.96)';
+    ctx.fillStyle = interaction.kind === 'wheat' || interaction.kind === 'baker'
+      ? 'rgba(250,232,170,.96)' : 'rgba(242,201,76,.96)';
     ctx.strokeStyle = 'rgba(120,85,25,.28)';
     ctx.lineWidth = 1;
     roundRect(x, y, w, h, 10);
@@ -1453,7 +2197,7 @@
     ctx.fillStyle = '#4a3413';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, head.x, y + h / 2 + 0.5);
+    ctx.fillText(text, head.x, y + h / 2 + 0.5);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }
@@ -1487,6 +2231,7 @@
     if (S.joined) {
       updateSelf(dt);
       nearItem = findNearItem();
+      interaction = findInteraction();
     }
     updatePlayers(dt);
     updateParticles(dt);
@@ -1496,18 +2241,21 @@
 
   /* ------------------------------------------------------------------ 시작 */
   function anyOverlayOpen() {
-    return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden || !dom.avatarModal.hidden || !dom.celebrate.hidden || isTyping());
+    return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden ||
+      !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
+      !dom.questModal.hidden || isTyping());
   }
 
   function boot() {
     resize();
     document.getElementById('app').classList.add('intro-mode');
-    // 시작 카메라: 광장 한가운데
-    self.x = WORLD.spawn.x * TILE;
-    self.y = WORLD.spawn.y * TILE;
-    cam.x = clampCam(self.x - viewW / zoom / 2, WORLD_W, viewW / zoom);
-    cam.y = clampCam(self.y - viewH / zoom / 2, WORLD_H, viewH / zoom);
+    self.x = scene.spawn.x * TILE;
+    self.y = scene.spawn.y * TILE;
+    const size = sceneSize(sceneId);
+    cam.x = clampCam(self.x - viewW / zoom / 2, size.w, viewW / zoom);
+    cam.y = clampCam(self.y - viewH / zoom / 2, size.h, viewH / zoom);
     updateBag();
+    updateQuestHud();
     requestAnimationFrame(frame);
   }
 
@@ -1522,15 +2270,30 @@
         offline: S.offline,
         playerCount: S.playerCount,
         selfId: S.selfId,
+        scene: sceneId,
         collection: Array.from(S.collection),
+        quest: { state: S.quest, wheat: S.wheatCount, goal: WHEAT_GOAL },
+        claims: S.claims,
         self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, bubble: self.bubble ? self.bubble.text : null },
         others: Array.from(players.values()).map(function (p) {
-          return { id: p.id, nickname: p.nickname, avatar: p.avatar, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
+          return { id: p.id, nickname: p.nickname, avatar: p.avatar, scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
         }),
         nearItem: nearItem ? nearItem.def.id : null,
+        interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null,
+        actionLabel: dom.actionKey ? dom.actionKey.textContent : null,
         bagText: dom.bagCount.textContent,
+        questBadge: dom.questBadge.hidden ? null : (dom.questBadge.textContent || '').trim(),
+        rewardBadge: dom.rewardBadge.hidden ? null : '바게트',
         chatLines: Array.from(dom.chatLog.children).map(function (li) { return li.textContent; }),
-        itemsVisible: items.filter(itemAvailable).map(function (i) { return i.def.id; })
+        itemsVisible: sceneId === 'outside' ? items.filter(itemAvailable).map(function (i) { return i.def.id; }) : [],
+        signs: sceneId === 'outside' ? scene.objects.filter(function (o) { return o.kind === 'sign'; }).map(function (o) {
+          return { house: o.house, label: signLabel(o.house), x: o.x, y: o.y };
+        }) : [],
+        wheat: wheatPlots.map(function (p) {
+          return { id: p.id, stage: wheatStage(p), ready: wheatReady(p.id), leftMs: Math.max(0, WHEAT_REGEN_MS - wheatElapsed(p.id)) };
+        }),
+        regenMs: WHEAT_REGEN_MS,
+        zoom: zoom
       };
     },
     teleport: function (tx, ty) {
@@ -1555,34 +2318,126 @@
     collect: function () { doCollect(true); },
     chat: function (text) { dom.chatInput.value = text; sendChat(); },
     openBook: openBook,
+    scene: function () { return sceneId; },
+    screenOf: function (wx, wy) {
+      return { x: (wx - cam.x) * zoom, y: (wy - cam.y) * zoom, zoom: zoom };
+    },
+    goScene: function (id, x, y) {
+      if (!SCENES[id]) return false;
+      enterScene(id, (x != null && y != null) ? { x: x, y: y } : null, { fade: false });
+      return true;
+    },
+    action: function () { doAction(true); },
+    interaction: function () { return interaction ? { kind: interaction.kind, label: interaction.label } : null; },
+    signs: function () {
+      return scene.objects.filter(function (o) { return o.kind === 'sign'; }).map(function (o) {
+        return { house: o.house, label: signLabel(o.house), x: o.x, y: o.y };
+      });
+    },
+    doors: function () {
+      return scene.objects.filter(function (o) { return !!o.scene; }).map(function (o) {
+        return { kind: o.kind, id: o.id || null, scene: o.scene, doorAt: o.doorAt };
+      });
+    },
+    openSign: function (house) {
+      const s = scene.objects.filter(function (o) { return o.kind === 'sign' && o.house === house; })[0];
+      if (s) openSign(s);
+      return !!s;
+    },
+    signModal: function () {
+      return {
+        open: !dom.signModal.hidden,
+        title: dom.signTitle.textContent,
+        text: dom.signText.textContent,
+        note: dom.signNote.hidden ? null : dom.signNote.textContent,
+        claimVisible: !dom.signClaim.hidden,
+        claimDisabled: dom.signClaim.disabled
+      };
+    },
+    closeSign: closeSign,
+    claim: function (house) { net.send({ t: 'claim', house: house }); },
+    talk: function () {
+      const b = scene.objects.filter(function (o) { return o.kind === 'baker'; })[0];
+      if (!b) return false;
+      openQuest();
+      return true;
+    },
+    questModal: function () {
+      return {
+        open: !dom.questModal.hidden,
+        title: dom.questTitle.textContent,
+        text: dom.questText.textContent,
+        accept: dom.questAccept.textContent,
+        acceptHidden: dom.questAccept.hidden,
+        laterHidden: dom.questLater.hidden,
+        progress: dom.questProgress.hidden ? null : dom.questProgressText.textContent
+      };
+    },
+    closeQuest: closeQuest,
+    acceptQuest: function () { acceptQuest(); renderQuestModal(); },
+    turnIn: function () { return turnInQuest(); },
+    harvest: function (i) { harvestWheat(wheatPlots[i]); },
+    harvestNear: function () { harvestWheat(findNearWheat()); },
+    wheatTimers: function () { return S.wheat; },
+    setWheatAge: function (id, ms) { S.wheat[id] = Date.now() - ms; },
+    resetWheat: function () { S.wheat = {}; persist(); },
     reachability: function () {
-      const sx = Math.floor(WORLD.spawn.x), sy = Math.floor(WORLD.spawn.y);
-      const seen = new Uint8Array(WORLD.width * WORLD.height);
-      const q = [sy * WORLD.width + sx];
+      const sx = Math.floor(scene.spawn.x), sy = Math.floor(scene.spawn.y);
+      const seen = new Uint8Array(scene.width * scene.height);
+      const q = [sy * scene.width + sx];
       seen[q[0]] = 1;
       while (q.length) {
         const cur = q.shift();
-        const cx = cur % WORLD.width, cy = (cur / WORLD.width) | 0;
+        const cx = cur % scene.width, cy = (cur / scene.width) | 0;
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
           const nx = cx + d[0], ny = cy + d[1];
-          if (nx < 0 || ny < 0 || nx >= WORLD.width || ny >= WORLD.height) return;
-          const n = ny * WORLD.width + nx;
+          if (nx < 0 || ny < 0 || nx >= scene.width || ny >= scene.height) return;
+          const n = ny * scene.width + nx;
           if (seen[n] || SOLID[n]) return;
           seen[n] = 1;
           q.push(n);
         });
       }
-      return ITEMS.map(function (def) {
+      if (sceneId !== 'outside') {
+        return scene.objects.filter(function (o) { return o.kind !== 'window' && !o.flat; }).map(function (o) {
+          const tx = Math.floor(o.x), ty = Math.floor(o.y);
+          let ok = false;
+          for (let dy = -1; dy <= 1 && !ok; dy++) {
+            for (let dx = -1; dx <= 1 && !ok; dx++) {
+              const nx = tx + dx, ny = ty + dy;
+              if (nx >= 0 && ny >= 0 && nx < scene.width && ny < scene.height && seen[ny * scene.width + nx]) ok = true;
+            }
+          }
+          return { id: o.id || o.kind, reachable: ok };
+        });
+      }
+      const out = ITEMS.map(function (def) {
         const tx = Math.floor(def.x), ty = Math.floor(def.y);
         let ok = false;
         for (let dy = -1; dy <= 1 && !ok; dy++) {
           for (let dx = -1; dx <= 1 && !ok; dx++) {
             const nx = tx + dx, ny = ty + dy;
-            if (nx >= 0 && ny >= 0 && nx < WORLD.width && ny < WORLD.height && seen[ny * WORLD.width + nx]) ok = true;
+            if (nx >= 0 && ny >= 0 && nx < scene.width && ny < scene.height && seen[ny * scene.width + nx]) ok = true;
           }
         }
         return { id: def.id, reachable: ok };
       });
+      // 집 문 앞, 표지판, 밀밭도 닿는지
+      scene.objects.forEach(function (o) {
+        if (o.scene && o.doorAt) {
+          const nx = Math.floor(o.doorAt.x), ny = Math.floor(o.doorAt.y);
+          out.push({ id: 'door:' + (o.id || o.scene), reachable: !!(seen[ny * scene.width + nx]) });
+        }
+        if (o.kind === 'sign') {
+          const nx = Math.floor(o.x), ny = Math.floor(o.y + 0.6);
+          out.push({ id: 'sign:' + o.house, reachable: !!(seen[ny * scene.width + nx]) });
+        }
+        if (o.kind === 'wheat') {
+          const nx = Math.floor(o.x), ny = Math.floor(o.y);
+          out.push({ id: 'wheat:' + o.id, reachable: !!(seen[ny * scene.width + nx]) });
+        }
+      });
+      return out;
     }
   };
 })();

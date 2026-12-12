@@ -6,41 +6,43 @@
  * AVATARS 배열에 색과 머리 모양만 더하면 됩니다.
  */
 window.AVATARS = [
+  // 아바타 1~3 : 남자 (볼캡 · 숏컷 · 스파이키)
   {
-    name: '보리', hair: 'bob',
+    name: '아바타 1', hair: 'cap',
+    pal: { hair: '#2f2b28', hairDark: '#1b1816', skin: '#f4cfb0', skinDark: '#ddb08c',
+           cloth: '#5b9bd5', clothDark: '#3f78b0', pants: '#36486b', pantsDark: '#26334d',
+           shoe: '#2b2b33', accent: '#e65c4f' }
+  },
+  {
+    name: '아바타 2', hair: 'short',
+    pal: { hair: '#25262e', hairDark: '#15161c', skin: '#f0c8a4', skinDark: '#d9a980',
+           cloth: '#6ea06b', clothDark: '#4f7e4c', pants: '#c2a87e', pantsDark: '#9c835c',
+           shoe: '#3b2f2b', accent: '#f4ecd8' }
+  },
+  {
+    name: '아바타 3', hair: 'spiky',
+    pal: { hair: '#784b2a', hairDark: '#543219', skin: '#f7d5b4', skinDark: '#e2b891',
+           cloth: '#485c82', clothDark: '#324261', pants: '#474b54', pantsDark: '#32353d',
+           shoe: '#262426', accent: '#f4c95d' }
+  },
+  // 아바타 4~6 : 여자 (단발 · 똥머리 · 긴 생머리)
+  {
+    name: '아바타 4', hair: 'bob',
     pal: { hair: '#6b4326', hairDark: '#4e2f19', skin: '#f7d5b4', skinDark: '#e2b891',
            cloth: '#ef7d6b', clothDark: '#cf6450', pants: '#4a5a78', pantsDark: '#3a4761',
            shoe: '#3b2f2b', accent: '#f4c95d' }
   },
   {
-    name: '코코', hair: 'short',
-    pal: { hair: '#25262e', hairDark: '#15161c', skin: '#f0c8a4', skinDark: '#d9a980',
-           cloth: '#6fb3d8', clothDark: '#5193b9', pants: '#3b4256', pantsDark: '#2d3345',
-           shoe: '#2b2b33', accent: '#ffffff' }
-  },
-  {
-    name: '모카', hair: 'bun',
+    name: '아바타 5', hair: 'bun',
     pal: { hair: '#c98a3f', hairDark: '#a06a2b', skin: '#f9dcc0', skinDark: '#e5c09d',
-           cloth: '#8fbf7a', clothDark: '#71a35e', pants: '#5b6b4a', pantsDark: '#48563a',
-           shoe: '#4a3a30', accent: '#e86f61' }
+           cloth: '#6dc2a9', clothDark: '#4ea189', pants: '#4b5b52', pantsDark: '#39473f',
+           shoe: '#4a3a30', accent: '#fff2e0' }
   },
   {
-    name: '라떼', hair: 'long',
-    pal: { hair: '#6b4a3a', hairDark: '#513427', skin: '#e8bd97', skinDark: '#d1a079',
+    name: '아바타 6', hair: 'long',
+    pal: { hair: '#5a382c', hairDark: '#3f251c', skin: '#f4cfb0', skinDark: '#ddb08c',
            cloth: '#b28bd1', clothDark: '#9370b4', pants: '#4b4560', pantsDark: '#3b364d',
            shoe: '#3a3038', accent: '#ffd76e' }
-  },
-  {
-    name: '솜이', hair: 'cap',
-    pal: { hair: '#d9a13b', hairDark: '#b78227', skin: '#f7d6b6', skinDark: '#e2b995',
-           cloth: '#f2b34d', clothDark: '#d4943a', pants: '#5a6472', pantsDark: '#48515d',
-           shoe: '#4b4038', accent: '#7ec8b8' }
-  },
-  {
-    name: '복숭아', hair: 'long',
-    pal: { hair: '#8e5b4a', hairDark: '#6d4234', skin: '#f4cfb0', skinDark: '#ddb08c',
-           cloth: '#f08fa6', clothDark: '#d1728a', pants: '#6a5a70', pantsDark: '#57485c',
-           shoe: '#463743', accent: '#fff2f6' }
   }
 ];
 
