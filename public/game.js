@@ -95,6 +95,8 @@
     chatPanel: $('#chatPanel'), chatToggle: $('#chatToggle'), chatLog: $('#chatLog'),
     chatBar: $('#chatBar'), chatInput: $('#chatInput'), chatSend: $('#chatSend'),
     dpad: $('#dpad'), actionBtn: $('#actionBtn'), actionKey: $('#actionBtn .action-key'),
+    stick: $('#stick'), stickBase: $('#stickBase'), stickKnob: $('#stickKnob'),
+    hud: $('#hud'),
     toast: $('#toast'), sceneFade: $('#sceneFade'),
     entry: $('#entry'), nickInput: $('#nickInput'), avatarList: $('#avatarList'), enterBtn: $('#enterBtn'),
     bookModal: $('#bookModal'), bookClose: $('#bookClose'), bookGrid: $('#bookGrid'),
@@ -121,6 +123,8 @@
     bookProgressItems: $('#bookProgressItems'), bookProgressFish: $('#bookProgressFish'),
     fishGrid: $('#fishGrid'), bookFishCount: $('#bookFishCount'), bookFishHint: $('#bookFishHint'),
     shopModal: $('#shopModal'), shopClose: $('#shopClose'), shopCoins: $('#shopCoins'),
+    walletModal: $('#walletModal'), walletClose: $('#walletClose'), walletCoins: $('#walletCoins'),
+    walletBuyList: $('#walletBuyList'), walletPriceTable: $('#walletPriceTable'), walletHot: $('#walletHot'),
     shopTabSell: $('#shopTabSell'), shopTabBuy: $('#shopTabBuy'),
     shopSellPane: $('#shopSellPane'), shopBuyPane: $('#shopBuyPane'),
     sellList: $('#sellList'), priceTable: $('#priceTable'), sellAllBtn: $('#sellAllBtn'), buyList: $('#buyList'),
@@ -160,6 +164,7 @@
     signOpen: false,
     questOpen: false,
     shopOpen: false,
+    walletOpen: false,
     furnishOpen: false,
     mapOpen: false,
     coins: Number.isFinite(save.coins) ? Math.max(0, Math.floor(save.coins)) : 0,
@@ -491,6 +496,7 @@
     if (e.key === 'Escape') {
       if (placing) { cancelPlace(false); return; }
       if (S.shopOpen) { closeShop(); return; }
+      if (S.walletOpen) { closeWallet(); return; }
       if (S.mapOpen) { closeMap(); return; }
       if (S.furnishOpen) { closeFurnish(); return; }
       if (S.signOpen) { closeSign(); return; }
@@ -528,27 +534,65 @@
     keys.up = keys.down = keys.left = keys.right = false;
   });
 
-  // 모바일 D-pad
-  const dpadState = { up: false, down: false, left: false, right: false };
-  Array.prototype.forEach.call(document.querySelectorAll('.dpad-btn'), function (btn) {
-    const dir = btn.dataset.dir;
-    const press = function (e) {
+  // 모바일 가상 조이스틱 — 누른 곳에서 노브가 따라오고, 끌면 그 방향·기울기대로 걷습니다.
+  const stick = { x: 0, y: 0 };        // -1 ~ 1 (아날로그)
+  const STICK_DEAD = 0.16;             // 살짝 비뚤어진 손가락까지는 걸리지 않게
+  let stickPointer = null;
+
+  function stickCenter() {
+    const b = dom.stickBase.getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.max(24, b.width * 0.31) };
+  }
+
+  function stickKnobMove(dx, dy) {
+    if (!dom.stickKnob) return;
+    dom.stickKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+  }
+
+  function stickUpdate(clientX, clientY) {
+    const c = stickCenter();
+    let dx = clientX - c.x, dy = clientY - c.y;
+    const len = Math.hypot(dx, dy);
+    if (len > c.r) { dx = dx / len * c.r; dy = dy / len * c.r; }
+    stickKnobMove(dx, dy);
+    const nx = dx / c.r, ny = dy / c.r;
+    stick.x = Math.abs(nx) < STICK_DEAD ? 0 : nx;
+    stick.y = Math.abs(ny) < STICK_DEAD ? 0 : ny;
+    if (stick.x || stick.y) { walkPath = null; pendingSign = null; }
+  }
+
+  function stickReset() {
+    stickPointer = null;
+    stick.x = 0; stick.y = 0;
+    if (dom.stick) dom.stick.classList.remove('active');
+    stickKnobMove(0, 0);
+  }
+
+  if (dom.stickBase) {
+    dom.stickBase.addEventListener('pointerdown', function (e) {
+      if (!S.joined || anyOverlayOpen()) return;
       e.preventDefault();
-      dpadState[dir] = true;
-      btn.classList.add('on');
-      walkPath = null;
-      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      stickPointer = e.pointerId;
+      dom.stick.classList.add('active');
+      try { dom.stickBase.setPointerCapture(e.pointerId); } catch (err) {}
+      if (isTyping()) dom.chatInput.blur();
+      stickUpdate(e.clientX, e.clientY);
+    });
+    dom.stickBase.addEventListener('pointermove', function (e) {
+      if (stickPointer === null || e.pointerId !== stickPointer) return;
+      e.preventDefault();
+      stickUpdate(e.clientX, e.clientY);
+    });
+    const end = function (e) {
+      if (stickPointer === null || (e && e.pointerId !== stickPointer)) return;
+      stickReset();
     };
-    const release = function () {
-      dpadState[dir] = false;
-      btn.classList.remove('on');
-    };
-    btn.addEventListener('pointerdown', press);
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointercancel', release);
-    btn.addEventListener('pointerleave', release);
-    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  });
+    dom.stickBase.addEventListener('pointerup', end);
+    dom.stickBase.addEventListener('pointercancel', end);
+    dom.stickBase.addEventListener('lostpointercapture', end);
+    dom.stickBase.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    window.addEventListener('blur', function () { if (stickPointer !== null) stickReset(); });
+  }
 
   // 오른쪽 아래 행동 버튼 (모바일·태블릿)
   dom.actionBtn.addEventListener('click', function (e) {
@@ -618,10 +662,13 @@
 
   function updateSelf(dt) {
     let dx = 0, dy = 0;
-    if (keys.left || dpadState.left) dx -= 1;
-    if (keys.right || dpadState.right) dx += 1;
-    if (keys.up || dpadState.up) dy -= 1;
-    if (keys.down || dpadState.down) dy += 1;
+    if (keys.left) dx -= 1;
+    if (keys.right) dx += 1;
+    if (keys.up) dy -= 1;
+    if (keys.down) dy += 1;
+    // 조이스틱은 민 만큼의 세기로 더해집니다 (살짝 = 천천히, 끝까지 = 전속력)
+    dx += stick.x;
+    dy += stick.y;
 
     let moving = false;
 
@@ -638,7 +685,7 @@
       walkPath = null;
       pendingSign = null;
       const len = Math.hypot(dx, dy) || 1;
-      const step = SPEED * dt;
+      const step = SPEED * dt * Math.min(1, len);
       moveAxis((dx / len) * step, (dy / len) * step);
       self.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
       moving = true;
@@ -843,6 +890,7 @@
     if (dom.coinCount) dom.coinCount.textContent = String(S.coins);
     if (dom.coinChip) dom.coinChip.title = '보유 코인 ' + S.coins + '코인';
     if (dom.shopCoins) dom.shopCoins.textContent = '🪙 ' + S.coins;
+    if (dom.walletCoins) dom.walletCoins.textContent = '🪙 ' + S.coins;
     if (dom.fishHudCount) dom.fishHudCount.textContent = String(S.fishDex.size);
     if (dom.btnFish) dom.btnFish.title = '물고기 도감 ' + S.fishDex.size + '/' + FISH.length;
   }
@@ -885,7 +933,7 @@
     if (kind === 'fish') S.fishBag[id] = have - 1;
     else S.inv[id] = have - 1;
     addCoins(price);
-    persist(); updateBag(); renderShopIfOpen();
+    persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
     sfx.pickup();
     toast('🪙 +' + price + ' · ' + itemName(kind, id) + josa(itemName(kind, id), '을', '를') + ' 팔았어요');
     return price;
@@ -898,7 +946,7 @@
     if (kind === 'fish') S.fishBag[id] = 0;
     else S.inv[id] = 0;
     addCoins(price);
-    persist(); updateBag(); renderShopIfOpen();
+    persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
     sfx.pickup();
     toast('🪙 +' + price.toLocaleString() + ' · ' + itemName(kind, id) + ' ' + c + '개를 팔았어요');
     return price;
@@ -922,7 +970,7 @@
     });
     if (!total) { toast('팔 것이 없어요'); return 0; }
     addCoins(total);
-    persist(); updateBag(); renderShopIfOpen();
+    persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
     sfx.fanfare();
     toast('🪙 +' + total.toLocaleString() + ' · 가방을 비우고 ' + n + '개를 팔았어요');
     return total;
@@ -940,7 +988,7 @@
     if (row.kind === 'rod') S.rod = true;
     else if (row.kind === 'ticket') S.tickets[row.item] = ticketCount(row.item) + 1;
     else S.owned[id] = (S.owned[id] || 0) + 1;
-    persist(); updateBag(); renderShopIfOpen();
+    persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
     if (row.kind === 'rod') {
       sfx.fanfare();
       toast('🎣 낚시대를 샀어요! 연못가에서 낚시해 보세요');
@@ -1079,21 +1127,38 @@
     });
 
     dom.sellAllBtn.disabled = bagTotal() === 0;
+    fillPriceTable(dom.priceTable);
+  }
 
-    function priceCell(name, price, isHot) {
-      const cell = el('div', 'price-cell');
-      const label = el('span', isHot ? 'fire' : null, (isHot ? '🔥 ' : '') + name);
-      cell.appendChild(label);
-      const b = el('b', isHot ? 'hot' : null, (isHot ? Math.round(price * 1.5) : price) + '코인');
-      cell.appendChild(b);
-      return cell;
-    }
+  // 오늘의 시세표 — 파는 사람(잡화점 안)과 보는 사람(지갑) 모두 같은 표를 씁니다.
+  function priceCell(name, price, isHot) {
+    const cell = el('div', 'price-cell');
+    const label = el('span', isHot ? 'fire' : null, (isHot ? '🔥 ' : '') + name);
+    cell.appendChild(label);
+    const b = el('b', isHot ? 'hot' : null, (isHot ? Math.round(price * 1.5) : price) + '코인');
+    cell.appendChild(b);
+    return cell;
+  }
+
+  function fillPriceTable(root) {
+    if (!root) return;
+    root.innerHTML = '';
+    const hot = hotItemId();
     GATHER_ITEMS_IDS.forEach(function (id) {
-      dom.priceTable.appendChild(priceCell(GATHER_ITEMS[id].name, GATHER_ITEMS[id].price, id === hot));
+      root.appendChild(priceCell(GATHER_ITEMS[id].name, GATHER_ITEMS[id].price, id === hot));
     });
     FISH.forEach(function (f) {
-      dom.priceTable.appendChild(priceCell(f.name, f.price, f.id === hot));
+      root.appendChild(priceCell(f.name, f.price, f.id === hot));
     });
+  }
+
+  function hotNoteText() {
+    const hot = hotItemId();
+    if (!hot) return '';
+    const hk = kindOf(hot);
+    const base = basePrice(hk, hot);
+    return '🔥 오늘은 ' + itemName(hk, hot) + josa(itemName(hk, hot), '을', '를') +
+      ' 1.5배로 사드려요 (' + base + ' → ' + Math.round(base * 1.5) + '코인)';
   }
 
   function renderBuy() {
@@ -1138,6 +1203,69 @@
   dom.shopTabSell.addEventListener('click', function () { setShopTab('sell'); });
   dom.shopTabBuy.addEventListener('click', function () { setShopTab('buy'); });
   dom.sellAllBtn.addEventListener('click', function () { sellEverything(); });
+
+  /* ------------------------------------------------------------------ 내 지갑(변경권 상점·시세표) */
+  // 상단 코인 칩/내 캐릭터 창에서는 변경권만 사고, 오늘의 시세는 보기만 합니다.
+  // 채집물·물고기 사고팔기와 낚시대·가구 구매는 마을 잡화점 안 상인에게만 있습니다.
+  function walletStock() {
+    return STOCK.filter(function (s) { return s.kind === 'ticket'; });
+  }
+
+  function openWallet() {
+    if (!S.joined) return;
+    renderWallet();
+    dom.walletModal.hidden = false;
+    S.walletOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+  }
+
+  function closeWallet() {
+    dom.walletModal.hidden = true;
+    S.walletOpen = false;
+  }
+
+  function renderWalletIfOpen() {
+    if (S.walletOpen) renderWallet();
+  }
+
+  function renderWallet() {
+    updateWallet();
+    if (dom.walletCoins) dom.walletCoins.textContent = '🪙 ' + S.coins;
+    dom.walletBuyList.innerHTML = '';
+    walletStock().forEach(function (s) {
+      const row = el('div', 'shop-row');
+      const wrap = el('div', 'icon-wrap emoji');
+      wrap.textContent = s.icon || '🎫';
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', s.name));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'price', s.price + '코인'));
+      meta.appendChild(el('span', 'have', ' · 보유 ' + ticketCount(s.item) + '장'));
+      if (s.desc) meta.appendChild(el('span', 'desc', ' · ' + s.desc));
+      info.appendChild(meta);
+      const act = el('div', 'act');
+      const b = el('button', 'mini accent', '사기');
+      b.addEventListener('click', function () { buyStock(s.id); });
+      act.appendChild(b);
+      row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
+      dom.walletBuyList.appendChild(row);
+    });
+
+    const hot = hotNoteText();
+    dom.walletHot.hidden = !hot;
+    dom.walletHot.textContent = hot;
+    fillPriceTable(dom.walletPriceTable);
+  }
+
+  if (dom.coinChip) {
+    dom.coinChip.addEventListener('click', function () { openWallet(); });
+    dom.coinChip.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openWallet(); }
+    });
+  }
+  dom.walletClose.addEventListener('click', closeWallet);
+  dom.walletModal.addEventListener('click', function (e) { if (e.target === dom.walletModal) closeWallet(); });
 
   /* ------------------------------------------------------------------ 물고기 도감 */
   let bookTab = 'items';
@@ -1423,11 +1551,14 @@
   function updateFurnishButton() {
     if (!dom.furnishBtn) return;
     dom.furnishBtn.hidden = !canDecorate();
+    dom.furnishBtn.setAttribute('aria-label', canDecorate() ? '가구 배치 열기' : '가구 배치');
+    syncChatTop();
   }
 
   function openFurnish() {
     if (!S.joined) return;
     if (!canDecorate()) { toast('내가 소유한 집에서만 가구를 놓을 수 있어요'); return; }
+    if (placing) cancelPlace(true);
     renderFurnish();
     dom.furnishModal.hidden = false;
     S.furnishOpen = true;
@@ -2139,6 +2270,8 @@
         }
         case 'houses': {
           applyClaims(msg.houses);
+          // 닉네임이 바뀌면 열려 있던 표지판도 바로 새 이름으로
+          refreshSignModalIfOpen();
           break;
         }
         case 'house_claimed': {
@@ -2259,10 +2392,27 @@
     dom.chatPanel.classList.toggle('collapsed', !open);
     dom.chatPanel.classList.toggle('expanded', open);
     dom.chatToggle.setAttribute('aria-expanded', String(open));
-    dom.chatToggle.querySelector('.caret').textContent = open ? '▼' : '▲';
+    dom.chatToggle.setAttribute('aria-label', open ? '대화 접기' : '대화 열기');
+    dom.chatToggle.innerHTML = open
+      ? '접기 <span class="caret">▲</span>'
+      : '💬 대화 <span class="caret">▼</span>';
+    if (open) dom.chatLog.scrollTop = dom.chatLog.scrollHeight;
+    syncChatTop();
   }
 
   dom.chatToggle.addEventListener('click', function () { setChatOpen(chatCollapsed); });
+
+  // 상단 HUD가 밀 퀘스트 칩 등으로 두 줄·세 줄이 되어도 대화 패널·토글이
+  // HUD 아래에서 시작하도록 실제 HUD 높이를 재어 --hud-h에 넣어 둡니다.
+  function syncChatTop() {
+    if (!dom.hud) return;
+    const h = Math.ceil(dom.hud.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty('--hud-h', h + 'px');
+  }
+  if (dom.hud && typeof ResizeObserver === 'function') {
+    new ResizeObserver(function () { syncChatTop(); }).observe(dom.hud);
+  }
+  syncChatTop();
 
   function sendChat(e) {
     if (e) e.preventDefault();
@@ -2611,7 +2761,7 @@
       b.appendChild(label);
       b.addEventListener('click', function () {
         if (locked) {
-          toast('아바타 변경권이 없어요. 동네 잡화점에서 사야 바꿀 수 있어요');
+          toast('아바타 변경권이 없어요. 🪙 지갑이나 동네 잡화점에서 사야 바꿀 수 있어요');
           return;
         }
         Array.prototype.forEach.call(container.children, function (c) { if (c !== b) c.setAttribute('aria-checked', 'false'); });
@@ -2696,13 +2846,13 @@
     dom.nickLockTag.hidden = !nickLocked;
     dom.nickNote.hidden = false;
     dom.nickNote.textContent = nickLocked
-      ? '닉네임 변경권이 없어요. 동네 잡화점에서 변경권을 사면 바꿀 수 있어요.'
+      ? '닉네임 변경권이 없어요. 🪙 지갑이나 동네 잡화점에서 사면 바꿀 수 있어요.'
       : '저장하면 닉네임 변경권 1장을 써요 (남은 ' + nickT + '장).';
 
     dom.avatarLockTag.hidden = !avatarLocked;
     dom.avatarNote.hidden = false;
     dom.avatarNote.textContent = avatarLocked
-      ? '아바타 변경권이 없어요. 동네 잡화점에서 변경권을 사면 바꿀 수 있어요.'
+      ? '아바타 변경권이 없어요. 🪙 지갑이나 동네 잡화점에서 사면 바꿀 수 있어요.'
       : '저장하면 아바타 변경권 1장을 써요 (남은 ' + avT + '장).';
 
     dom.ticketNote.hidden = !(nickLocked || avatarLocked);
@@ -2727,7 +2877,7 @@
 
   dom.avatarShopBtn.addEventListener('click', function () {
     closeAvatarModal();
-    openShop('buy');
+    openWallet();
   });
 
   dom.avatarSave.addEventListener('click', function () {
@@ -2741,7 +2891,7 @@
       return;
     }
     if (nickChanged && ticketCount('nick') <= 0) {
-      toast('닉네임을 바꾸려면 동네 잡화점에서 닉네임 변경권을 사야 해요');
+      toast('닉네임을 바꾸려면 🪙 지갑이나 동네 잡화점에서 닉네임 변경권을 사야 해요');
       return;
     }
     if (avatarChanged && ticketCount('avatar') <= 0) {
@@ -2750,10 +2900,21 @@
     }
     if (nickChanged) S.tickets.nick = ticketCount('nick') - 1;
     if (avatarChanged) S.tickets.avatar = ticketCount('avatar') - 1;
+    const prevNick = S.nickname;
     S.nickname = nick;
     S.avatar = editAvatar;
     self.nickname = nick;
     self.avatar = editAvatar;
+    // 서버가 새 이름을 확인해 줄 때까지도 내 집 표지판·지도·가구 배치 버튼이
+    // 바로 새 닉네임으로 보이도록 로컬 사본(claims)도 함께 고칩니다.
+    if (nickChanged) {
+      HOUSE_IDS.forEach(function (id) {
+        const c = S.claims[id];
+        if (c && c.nick === prevNick) c.nick = nick;
+      });
+      updateFurnishButton();
+      refreshSignModalIfOpen();
+    }
     persist();
     net.send({ t: 'update', nickname: nick, avatar: editAvatar });
     closeAvatarModal();
@@ -2894,6 +3055,7 @@
     dom.rewardBadge.hidden = !done;
     if (done) {
       dom.questBadge.hidden = true;
+      syncChatTop();
       return;
     }
     if (S.quest === 'active') {
@@ -2905,6 +3067,7 @@
       dom.questBadge.hidden = true;
     }
     dom.questBadge.title = '제빵사 퀘스트 · 밀 ' + S.wheatCount + '/' + WHEAT_GOAL;
+    syncChatTop();
   }
 
   function paintBakerPortrait() {
@@ -3031,6 +3194,7 @@
     const size = sceneSize(sceneId);
     cam.x = clampCam(self.x - viewW / zoom / 2, size.w, viewW / zoom);
     cam.y = clampCam(self.y - viewH / zoom / 2, size.h, viewH / zoom);
+    syncChatTop();
   }
 
   function clampCam(v, worldSize, viewSize) {
@@ -3640,7 +3804,7 @@
   function anyOverlayOpen() {
     return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden ||
       !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
-      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || isTyping());
+      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || isTyping());
   }
 
   function boot() {
@@ -3694,6 +3858,12 @@
         regenMs: WHEAT_REGEN_MS,
         zoom: zoom
       };
+    },
+    /* ----- 이동·통로 검사 (검수용) ----- */
+    walkable: function (tx, ty) { return canStand((tx + 0.5) * TILE, (ty + 0.5) * TILE); },
+    pathTest: function (ax, ay, bx, by) {
+      const p = findPath((ax + 0.5) * TILE, (ay + 0.5) * TILE, (bx + 0.5) * TILE, (by + 0.5) * TILE);
+      return p ? p.length : 0;
     },
     teleport: function (tx, ty) {
       // 테스트에서도 물 위나 건물 안으로 순간이동하지 않도록 가까운 빈 칸을 찾습니다
@@ -4002,9 +4172,23 @@
       };
       return {
         coins: r('#coinChip'), fish: r('#btnFish'), bag: r('#bag'), book: r('#btnBook'), map: r('#btnMap'),
-        avatar: r('#btnAvatar'), sound: r('#btnSound'), furnish: r('#furnishBtn'), placeBanner: r('#placeBanner')
+        avatar: r('#btnAvatar'), sound: r('#btnSound'), furnish: r('#furnishBtn'), placeBanner: r('#placeBanner'),
+        chatToggle: r('#chatToggle'), chatPanel: r('#chatPanel'), chatLog: r('#chatLog'),
+        hud: r('#hud'), stick: r('#stick'), stickBase: r('#stickBase'), action: r('#actionBtn'),
+        chatBar: r('#chatBar'), hudVar: getComputedStyle(document.documentElement).getPropertyValue('--hud-h').trim()
       };
     },
+    chatPanel: function () {
+      return {
+        collapsed: dom.chatPanel.classList.contains('collapsed'),
+        expanded: dom.chatPanel.classList.contains('expanded'),
+        toggleText: dom.chatToggle.textContent.replace(/\s+/g, ' ').trim(),
+        expandedAria: dom.chatToggle.getAttribute('aria-expanded'),
+        logVisible: !!(dom.chatLog.offsetParent && dom.chatLog.getBoundingClientRect().height > 0),
+        lines: dom.chatLog.children.length
+      };
+    },
+    stick: function () { return { x: stick.x, y: stick.y, active: dom.stick.classList.contains('active'), pointer: stickPointer }; },
     openMap: openMap,
     closeMap: closeMap,
     setClaims: function (obj) { applyClaims(obj || {}); return S.claims; },

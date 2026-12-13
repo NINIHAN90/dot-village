@@ -332,7 +332,8 @@ export class VillageRoom {
     const houseId = String(msg.house || '');
     if (HOUSE_IDS.indexOf(houseId) === -1) return;
     const claim = this.claims[houseId];
-    if (!claim || claim.nick !== st.nickname) {
+    const owns = claim && (claim.nick === st.nickname || claim.id === st.id);
+    if (!owns) {
       try { ws.send(JSON.stringify({ t: 'furniture_fail', house: houseId, reason: 'owner' })); } catch (e) {}
       return;
     }
@@ -407,15 +408,22 @@ export class VillageRoom {
 
   onUpdate(ws, st, msg) {
     if (!st.joined) return;
+    const prevNick = st.nickname;
     const nickname = cleanNickname(msg.nickname);
     if (nickname) st.nickname = nickname;
     st.avatar = clampInt(msg.avatar, 0, 7, st.avatar);
     ws.serializeAttachment(st);
-    // 내가 가진 집의 이름표도 새 닉네임으로
+    // 내가 가진 집의 이름표도 새 닉네임으로 깜빡이지 않고 따라가게 합니다.
+    // 재접속하면 st.id가 새로 발급되므로 소켓 id가 아니라 '바꾸기 전 닉네임'도 함께 봅니다.
     let changed = false;
     HOUSE_IDS.forEach((id) => {
       const c = this.claims[id];
-      if (c && c.id === st.id && c.nick !== st.nickname) { c.nick = st.nickname; changed = true; }
+      if (!c) return;
+      if (c.nick === st.nickname) return;
+      if (c.id !== st.id && !(prevNick && c.nick === prevNick)) return;
+      c.nick = st.nickname;
+      c.id = st.id;
+      changed = true;
     });
     if (changed) {
       this.ctx.storage.put('claims', this.claims).catch(function () {});

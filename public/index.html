@@ -25,19 +25,22 @@
       <span id="rewardBadge" class="chip reward" hidden title="제빵사 퀘스트 완료 보상">🥖 <b>바게트</b></span>
     </div>
     <div class="hud-group">
-      <span id="coinChip" class="chip coin" title="보유 코인">🪙 <b id="coinCount">0</b></span>
+      <span id="coinChip" class="chip coin" role="button" tabindex="0" title="보유 코인" aria-label="내 지갑과 변경권 상점 열기">🪙 <b id="coinCount">0</b></span>
       <span id="bag" class="chip">🎒 <b id="bagCount">0</b><span class="slash">/10</span></span>
       <button id="btnFish" class="chip btn" aria-label="물고기 도감 열기">🐟 <b id="fishHudCount">0</b><span class="slash">/10</span></button>
       <button id="btnBook" class="chip btn" aria-label="도감 열기"><span class="ico">📖</span><span class="lbl">도감</span></button>
       <button id="btnMap" class="chip btn" aria-label="마을 지도 열기"><span class="ico">🗺️</span><span class="lbl">지도</span></button>
-      <button id="furnishBtn" class="chip btn furnish" aria-label="가구 배치" hidden>🪑 <span class="lbl">가구 배치</span></button>
+      <button id="furnishBtn" class="chip btn furnish" aria-label="가구 배치" hidden><span class="ico">🪑</span><span class="lbl">가구 배치</span></button>
       <button id="btnAvatar" class="chip btn" aria-label="내 캐릭터 바꾸기"><span class="ico">👤</span><span class="lbl">내 캐릭터</span></button>
       <button id="btnSound" class="chip btn icon" aria-label="소리 켜기/끄기" aria-pressed="true">🔊</button>
     </div>
   </header>
 
   <section id="chatPanel" class="collapsed" aria-label="대화 기록">
-    <button id="chatToggle" aria-expanded="false">대화 <span class="caret">▲</span></button>
+    <div class="chat-head">
+      <span class="chat-title">대화 기록</span>
+      <button id="chatToggle" aria-expanded="false" aria-controls="chatLog">💬 대화 <span class="caret">▼</span></button>
+    </div>
     <ul id="chatLog"></ul>
   </section>
 
@@ -46,11 +49,11 @@
     <button id="chatSend" type="submit" aria-label="보내기">보내기</button>
   </form>
 
-  <div id="dpad" aria-label="이동 조작">
-    <button class="dpad-btn up" data-dir="up" aria-label="위">▲</button>
-    <button class="dpad-btn left" data-dir="left" aria-label="왼쪽">◀</button>
-    <button class="dpad-btn right" data-dir="right" aria-label="오른쪽">▶</button>
-    <button class="dpad-btn down" data-dir="down" aria-label="아래">▼</button>
+  <div id="stick" aria-label="이동 조이스틱">
+    <div id="stickBase" role="application" aria-label="끌어서 걷기">
+      <span class="stick-ring" aria-hidden="true"></span>
+      <span id="stickKnob" aria-hidden="true"></span>
+    </div>
   </div>
 
   <button id="actionBtn" aria-label="근처 물건 줍기">
@@ -130,9 +133,9 @@
       </div>
 
       <button id="enterBtn" class="primary big">마을로 들어가기</button>
-      <p class="entry-note">한 번 정한 닉네임과 캐릭터는 그대로예요. 바꾸고 싶으면 동네 잡화점에서 변경권을 사면 돼요.</p>
+      <p class="entry-note">한 번 정한 닉네임과 캐릭터는 그대로예요. 바꾸고 싶으면 🪙 지갑이나 동네 잡화점에서 변경권을 사면 돼요.</p>
       <p class="tip"><b>PC</b> 방향키·WASD로 걷기 · Space로 줍기/들어가기 · Enter로 대화<br>
-      <b>폰</b> 화면을 눌러 걸어가기 · 왼쪽 아래 방향 버튼 · 오른쪽 아래 버튼은 가까운 것에 맞춰 바뀌어요</p>
+      <b>폰</b> 화면을 눌러 걸어가기 · 왼쪽 아래 조이스틱을 끌어서 걷기 · 오른쪽 아래 버튼은 가까운 것에 맞춰 바뀌어요</p>
     </div>
   </div>
 
@@ -153,6 +156,25 @@
       <p class="book-progress" id="bookProgressFish" hidden><b id="bookFishCount">0</b> / 10 · <span id="bookFishHint">연못에서 낚은 물고기가 여기에 모여요</span></p>
       <div id="bookGrid" class="book-grid"></div>
       <div id="fishGrid" class="book-grid" hidden></div>
+    </div>
+  </div>
+
+  <div id="walletModal" class="overlay" hidden>
+    <div class="panel shop-panel" role="dialog" aria-modal="true" aria-labelledby="walletTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">내 지갑</p>
+          <h2 id="walletTitle">변경권 상점</h2>
+        </div>
+        <button class="close" id="walletClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="shop-wallet">내 지갑 <b id="walletCoins">🪙 0</b></p>
+      <p class="price-title">변경권 사기</p>
+      <div id="walletBuyList" class="shop-list"></div>
+      <p class="price-title">오늘의 시세표</p>
+      <p id="walletHot" class="hot-note" hidden></p>
+      <div id="walletPriceTable" class="price-table"></div>
+      <p class="shop-tip wallet-tip">물건 사고팔기는 마을 오른쪽 <b>동네 잡화점</b> 안에서 해요!</p>
     </div>
   </div>
 
@@ -243,7 +265,7 @@
         <small class="field-note" id="avatarNote" hidden></small>
       </div>
       <button id="avatarSave" class="primary big">저장하기</button>
-      <button id="avatarShopBtn" class="ghost big shop-link">🏪 동네 잡화점에서 변경권 사기</button>
+      <button id="avatarShopBtn" class="ghost big shop-link">🎫 변경권 상점 열기</button>
     </div>
   </div>
 </div>
