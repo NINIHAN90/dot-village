@@ -74,7 +74,8 @@
         rod: S.rod,
         gather: S.gather,
         owned: S.owned,
-        placed: S.placed
+        placed: S.placed,
+        tickets: S.tickets
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
   }
@@ -95,6 +96,10 @@
     bookCount: $('#bookCount'), bookHintText: $('#bookHintText'), bookTitle: $('#bookTitle'),
     avatarModal: $('#avatarModal'), avatarClose: $('#avatarClose'), editNickInput: $('#editNickInput'),
     editAvatarList: $('#editAvatarList'), avatarSave: $('#avatarSave'),
+    ticketNick: $('#ticketNick'), ticketAvatar: $('#ticketAvatar'), ticketNote: $('#ticketNote'),
+    nickNote: $('#nickNote'), avatarNote: $('#avatarNote'),
+    nickLockTag: $('#nickLockTag'), avatarLockTag: $('#avatarLockTag'),
+    avatarShopBtn: $('#avatarShopBtn'),
     celebrate: $('#celebrate'), celebrateClose: $('#celebrateClose'),
     avatarTitle: $('#avatarTitle'),
     questBadge: $('#questBadge'), questCount: $('#questCount'), questMax: $('#questMax'),
@@ -156,7 +161,12 @@
     rod: !!save.rod,
     gather: (save.gather && typeof save.gather === 'object') ? save.gather : {},
     owned: (save.owned && typeof save.owned === 'object') ? save.owned : {},
-    placed: (save.placed && typeof save.placed === 'object') ? save.placed : {}
+    placed: (save.placed && typeof save.placed === 'object') ? save.placed : {},
+    // 상점에서 산 변경권. 처음 쓰는 저장 데이터에는 없으므로 0장으로 채웁니다.
+    tickets: {
+      nick: (save.tickets && Number.isFinite(save.tickets.nick)) ? Math.max(0, Math.floor(save.tickets.nick)) : 0,
+      avatar: (save.tickets && Number.isFinite(save.tickets.avatar)) ? Math.max(0, Math.floor(save.tickets.avatar)) : 0
+    }
   };
 
   let sceneId = 'outside';
@@ -919,11 +929,15 @@
     }
     addCoins(-row.price);
     if (row.kind === 'rod') S.rod = true;
+    else if (row.kind === 'ticket') S.tickets[row.item] = ticketCount(row.item) + 1;
     else S.owned[id] = (S.owned[id] || 0) + 1;
     persist(); updateBag(); renderShopIfOpen();
     if (row.kind === 'rod') {
       sfx.fanfare();
       toast('🎣 낚시대를 샀어요! 연못가에서 낚시해 보세요');
+    } else if (row.kind === 'ticket') {
+      sfx.fanfare();
+      toast('🎫 ' + row.name + '을 샀어요 · 내 캐릭터 창에서 쓸 수 있어요 (보유 ' + ticketCount(row.item) + '장)');
     } else {
       sfx.pickup();
       toast(row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 집에서 놓아 보세요');
@@ -966,9 +980,9 @@
 
   let shopTab = 'sell';
 
-  function openShop() {
+  function openShop(tab) {
     if (!S.joined) return;
-    shopTab = 'sell';
+    shopTab = tab === 'buy' ? 'buy' : 'sell';
     renderShop();
     dom.shopModal.hidden = false;
     S.shopOpen = true;
@@ -1079,7 +1093,10 @@
       const row = el('div', 'shop-row');
       const wrap = el('div', 'icon-wrap');
       if (s.kind === 'rod') wrap.appendChild(iconCanvas('rod', 30));
-      else {
+      else if (s.kind === 'ticket') {
+        wrap.classList.add('emoji');
+        wrap.textContent = s.icon || '🎫';
+      } else {
         const c = furnCanvas(s.id, 32);
         if (c) wrap.appendChild(c);
       }
@@ -1090,6 +1107,9 @@
       if (s.kind === 'furniture') {
         const n = S.owned[s.id] || 0;
         if (n) meta.appendChild(el('span', 'have', ' · 보유 ' + n + '개'));
+      }
+      if (s.kind === 'ticket') {
+        meta.appendChild(el('span', 'have', ' · 보유 ' + ticketCount(s.item) + '장'));
       }
       if (s.desc) meta.appendChild(el('span', 'desc', (meta.childNodes.length ? ' · ' : '') + s.desc));
       info.appendChild(meta);
@@ -2320,8 +2340,9 @@
   });
 
   /* ------------------------------------------------------------------ 캐릭터 선택 */
-  function buildAvatarList(container, selected, onPick) {
+  function buildAvatarList(container, selected, onPick, locked) {
     container.innerHTML = '';
+    container.classList.toggle('locked', !!locked);
     window.AVATARS.forEach(function (av, i) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -2339,7 +2360,11 @@
       b.appendChild(cv);
       b.appendChild(label);
       b.addEventListener('click', function () {
-        Array.prototype.forEach.call(container.children, function (c) { c.setAttribute('aria-checked', 'false'); });
+        if (locked) {
+          toast('아바타 변경권이 없어요. 동네 잡화점에서 사야 바꿀 수 있어요');
+          return;
+        }
+        Array.prototype.forEach.call(container.children, function (c) { if (c !== b) c.setAttribute('aria-checked', 'false'); });
         b.setAttribute('aria-checked', 'true');
         onPick(i);
       });
@@ -2353,19 +2378,13 @@
   if (!S.nickname) setTimeout(function () { try { dom.nickInput.focus({ preventScroll: true }); } catch (e) {} }, 350);
 
   let editAvatar = S.avatar;
-  buildAvatarList(dom.editAvatarList, editAvatar, function (i) { editAvatar = i; });
 
-  function startGame() {
-    const nick = (dom.nickInput.value || '').trim().replace(/\s+/g, ' ').slice(0, 10);
-    if (!nick) {
-      toast('닉네임을 적어 주세요');
-      dom.nickInput.focus();
-      return;
-    }
+  // 마을에 들어가기 — 처음 입장과 저장된 캐릭터로 들어오는 재접속이 같은 길을 씁니다.
+  function joinVillage(nick, avatar, again) {
     S.nickname = nick;
-    S.avatar = entryAvatar;
+    S.avatar = avatar;
     self.nickname = nick;
-    self.avatar = entryAvatar;
+    self.avatar = avatar;
     self.x = scene.spawn.x * TILE;
     self.y = scene.spawn.y * TILE;
     self.dir = 'down';
@@ -2375,11 +2394,26 @@
     S.joined = true;
     updateBag();
     updateQuestHud();
-    appendChat({ system: true, text: '소소한 동네 마을에 왔어요. 천천히 둘러보세요.' });
+    appendChat({
+      system: true,
+      text: again
+        ? nick + '님, 다시 오셨네요. 저장해 둔 캐릭터로 들어왔어요.'
+        : '소소한 동네 마을에 왔어요. 천천히 둘러보세요.'
+    });
     setChatOpen(false);
     net.connect();
     // 첫 소리 재생을 위해 오디오 준비
     sfx.chat();
+  }
+
+  function startGame() {
+    const nick = (dom.nickInput.value || '').trim().replace(/\s+/g, ' ').slice(0, 10);
+    if (!nick) {
+      toast('닉네임을 적어 주세요');
+      dom.nickInput.focus();
+      return;
+    }
+    joinVillage(nick, entryAvatar, false);
     setTimeout(function () {
       const touch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 820;
       toast(touch ? '화면을 눌러 걷고, 오른쪽 아래 버튼으로 다녀 보세요' : '방향키로 걷고, Space로 줍거나 들어가요');
@@ -2392,11 +2426,44 @@
   });
 
   /* ------------------------------------------------------------------ 캐릭터 변경 */
+  /* ------------------------------------------------------------------ 캐릭터 변경 (변경권 필요) */
+  function ticketCount(kind) {
+    return Math.max(0, Math.floor((S.tickets && S.tickets[kind]) || 0));
+  }
+
+  // 내 캐릭터 창을 현재 상태(보유 변경권·저장된 닉네임/아바타)에 맞춰 그립니다.
+  function renderAvatarModal() {
+    const nickT = ticketCount('nick');
+    const avT = ticketCount('avatar');
+    const nickLocked = nickT <= 0;
+    const avatarLocked = avT <= 0;
+
+    dom.ticketNick.textContent = String(nickT);
+    dom.ticketAvatar.textContent = String(avT);
+
+    dom.editNickInput.value = S.nickname;
+    dom.editNickInput.disabled = nickLocked;
+    dom.nickLockTag.hidden = !nickLocked;
+    dom.nickNote.hidden = false;
+    dom.nickNote.textContent = nickLocked
+      ? '닉네임 변경권이 없어요. 동네 잡화점에서 변경권을 사면 바꿀 수 있어요.'
+      : '저장하면 닉네임 변경권 1장을 씨요 (남은 ' + nickT + '장).';
+
+    dom.avatarLockTag.hidden = !avatarLocked;
+    dom.avatarNote.hidden = false;
+    dom.avatarNote.textContent = avatarLocked
+      ? '아바타 변경권이 없어요. 동네 잡화점에서 변경권을 사면 바꿀 수 있어요.'
+      : '저장하면 아바타 변경권 1장을 씨요 (남은 ' + avT + '장).';
+
+    dom.ticketNote.hidden = !(nickLocked || avatarLocked);
+
+    editAvatar = S.avatar;
+    buildAvatarList(dom.editAvatarList, editAvatar, function (i) { editAvatar = i; }, avatarLocked);
+  }
+
   dom.btnAvatar.addEventListener('click', function () {
     if (!S.joined) return;
-    editAvatar = S.avatar;
-    dom.editNickInput.value = S.nickname;
-    buildAvatarList(dom.editAvatarList, editAvatar, function (i) { editAvatar = i; });
+    renderAvatarModal();
     dom.avatarModal.hidden = false;
     S.avatarOpen = true;
   });
@@ -2408,9 +2475,31 @@
   dom.avatarClose.addEventListener('click', closeAvatarModal);
   dom.avatarModal.addEventListener('click', function (e) { if (e.target === dom.avatarModal) closeAvatarModal(); });
 
+  dom.avatarShopBtn.addEventListener('click', function () {
+    closeAvatarModal();
+    openShop('buy');
+  });
+
   dom.avatarSave.addEventListener('click', function () {
     const nick = (dom.editNickInput.value || '').trim().replace(/\s+/g, ' ').slice(0, 10);
     if (!nick) { toast('닉네임을 적어 주세요'); return; }
+    const nickChanged = nick !== S.nickname;
+    const avatarChanged = editAvatar !== S.avatar;
+    if (!nickChanged && !avatarChanged) {
+      toast('바뀐 게 없어요');
+      closeAvatarModal();
+      return;
+    }
+    if (nickChanged && ticketCount('nick') <= 0) {
+      toast('닉네임을 바꾸려면 동네 잡화점에서 닉네임 변경권을 사야 해요');
+      return;
+    }
+    if (avatarChanged && ticketCount('avatar') <= 0) {
+      toast('아바타를 바꾸려면 동네 잡화점에서 아바타 변경권을 사야 해요');
+      return;
+    }
+    if (nickChanged) S.tickets.nick = ticketCount('nick') - 1;
+    if (avatarChanged) S.tickets.avatar = ticketCount('avatar') - 1;
     S.nickname = nick;
     S.avatar = editAvatar;
     self.nickname = nick;
@@ -2418,7 +2507,11 @@
     persist();
     net.send({ t: 'update', nickname: nick, avatar: editAvatar });
     closeAvatarModal();
-    toast('캐릭터를 바꿨어요');
+    const used = [];
+    if (nickChanged) used.push('닉네임');
+    if (avatarChanged) used.push('아바타');
+    sfx.pickup();
+    toast('🎫 변경권을 써서 ' + used.join('·') + (used.length > 1 ? '를' : '을') + ' 바꿨어요');
   });
 
   /* ------------------------------------------------------------------ 소리 버튼 */
@@ -3286,6 +3379,8 @@
     cam.y = clampCam(self.y - viewH / zoom / 2, size.h, viewH / zoom);
     updateBag();
     updateQuestHud();
+    // 저장된 캐릭터가 있으면 입장 화면 없이 바로 마을로 들어갑니다.
+    if (S.nickname) joinVillage(S.nickname, S.avatar, true);
     requestAnimationFrame(frame);
   }
 
@@ -3443,6 +3538,47 @@
     openShop: openShop,
     closeShop: closeShop,
     setShopTab: setShopTab,
+    /* ----- 내 캐릭터·변경권 (검수용) ----- */
+    tickets: function () { return { nick: ticketCount('nick'), avatar: ticketCount('avatar') }; },
+    giveTickets: function (kind, n) {
+      S.tickets[kind] = ticketCount(kind) + (n || 1);
+      persist(); renderShopIfOpen();
+      return S.tickets[kind];
+    },
+    entryVisible: function () { return !!dom.entry && dom.entry.style.display !== 'none'; },
+    openAvatar: function () {
+      if (!S.joined) return false;
+      dom.btnAvatar.click();
+      return !dom.avatarModal.hidden;
+    },
+    closeAvatar: closeAvatarModal,
+    avatarPanel: function () {
+      const sel = dom.editAvatarList.querySelector('.avatar-opt[aria-checked="true"]');
+      return {
+        open: !dom.avatarModal.hidden,
+        nickValue: dom.editNickInput.value,
+        nickDisabled: dom.editNickInput.disabled,
+        avatarLocked: dom.editAvatarList.classList.contains('locked'),
+        selected: sel ? Number(sel.dataset.index) : null,
+        tickets: { nick: dom.ticketNick.textContent, avatar: dom.ticketAvatar.textContent },
+        note: dom.nickNote.hidden ? null : dom.nickNote.textContent,
+        avatarNote: dom.avatarNote.hidden ? null : dom.avatarNote.textContent,
+        banner: dom.ticketNote.hidden ? null : dom.ticketNote.textContent
+      };
+    },
+    typeNick: function (v) {
+      dom.editNickInput.value = v;
+      return dom.editNickInput.value;
+    },
+    pickAvatar: function (i) {
+      const b = dom.editAvatarList.children[i];
+      if (b) b.click();
+      return editAvatar;
+    },
+    saveAvatar: function () { dom.avatarSave.click(); },
+    identity: function () {
+      return { nickname: S.nickname, avatar: S.avatar, self: { nickname: self.nickname, avatar: self.avatar } };
+    },
     sell: sellOne,
     sellAll: sellEverything,
     buyStock: buyStock,

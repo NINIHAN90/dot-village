@@ -129,6 +129,7 @@
       </div>
 
       <button id="enterBtn" class="primary big">마을로 들어가기</button>
+      <p class="entry-note">한 번 정한 닉네임과 캐릭터는 그대로예요. 바꾸고 싶으면 동네 잡화점에서 변경권을 사면 돼요.</p>
       <p class="tip"><b>PC</b> 방향키·WASD로 걷기 · Space로 줍기/들어가기 · Enter로 대화<br>
       <b>폰</b> 화면을 눌러 걸어가기 · 왼쪽 아래 방향 버튼 · 오른쪽 아래 버튼은 가까운 것에 맞춰 바뀌어요</p>
     </div>
@@ -207,19 +208,24 @@
       <div class="panel-head">
         <div>
           <p class="eyebrow">내 캐릭터</p>
-          <h2 id="avatarTitle">닉네임과 캐릭터 바꾸기</h2>
+          <h2 id="avatarTitle">내 캐릭터</h2>
         </div>
         <button class="close" id="avatarClose" aria-label="닫기">✕</button>
       </div>
+      <p class="ticket-wallet">🎫 닉네임 변경권 <b id="ticketNick">0</b>장 · 아바타 변경권 <b id="ticketAvatar">0</b>장</p>
+      <p class="ticket-note" id="ticketNote" hidden>처음 정한 닉네임과 캐릭터는 그대로예요. 바꾸려면 동네 잡화점에서 변경권을 사야 해요.</p>
       <label class="field">
-        <span>닉네임</span>
+        <span>닉네임 <em class="lock-tag" id="nickLockTag" hidden>🔒 변경권 필요</em></span>
         <input id="editNickInput" maxlength="10" autocomplete="off" aria-label="닉네임">
+        <small class="field-note" id="nickNote" hidden></small>
       </label>
       <div class="field">
-        <span>캐릭터</span>
+        <span>캐릭터 <em class="lock-tag" id="avatarLockTag" hidden>🔒 변경권 필요</em></span>
         <div id="editAvatarList" class="avatar-list" role="radiogroup" aria-label="캐릭터 선택"></div>
+        <small class="field-note" id="avatarNote" hidden></small>
       </div>
       <button id="avatarSave" class="primary big">저장하기</button>
+      <button id="avatarShopBtn" class="ghost big shop-link">🏪 동네 잡화점에서 변경권 사기</button>
     </div>
   </div>
 </div>

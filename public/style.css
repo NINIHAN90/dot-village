@@ -456,6 +456,68 @@ html, body {
 .avatar-opt canvas { width: 40px; height: 48px; image-rendering: pixelated; }
 .avatar-opt small { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); }
 
+/* ---------- 내 캐릭터·변경권 ---------- */
+.ticket-wallet {
+  margin: 2px 0 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fdf3e3;
+  border: 1.5px solid #f0e2cc;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.ticket-wallet b { color: var(--ink); font-weight: 900; }
+.ticket-note {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #fff3ee;
+  border: 1.5px dashed #f0c9bd;
+  font-size: 11.5px;
+  line-height: 1.55;
+  font-weight: 700;
+  color: #a2543f;
+  word-break: keep-all;
+}
+.lock-tag {
+  margin-left: 4px;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #a2543f;
+}
+.field-note {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: #9b8b7a;
+  word-break: keep-all;
+}
+.field input:disabled {
+  background: #f6efe3;
+  border-style: dashed;
+  color: #8a7f72;
+  cursor: not-allowed;
+}
+.avatar-list.locked { opacity: .55; }
+.avatar-list.locked .avatar-opt { cursor: not-allowed; }
+.avatar-list.locked .avatar-opt:hover { transform: none; background: #fdf3e3; }
+.avatar-list.locked .avatar-opt[aria-checked="true"]:hover { background: #f1f7ea; }
+#avatarShopBtn { width: 100%; margin-top: 8px; }
+.entry-note {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  font-weight: 700;
+  color: #8a7f72;
+  text-align: center;
+  word-break: keep-all;
+}
+
 button.primary {
   width: 100%;
   height: 48px;
@@ -721,6 +783,7 @@ button.ghost[hidden], button.primary[hidden] { display: none; }
   border: 1px solid #efe2ce;
   overflow: hidden;
 }
+.shop-row .icon-wrap.emoji { font-size: 20px; line-height: 1; }
 .shop-row canvas { image-rendering: pixelated; max-width: 34px; max-height: 34px; }
 .shop-row .info { flex: 1; min-width: 0; }
 .shop-row .name { font-size: 12.5px; font-weight: 900; letter-spacing: -.01em; }

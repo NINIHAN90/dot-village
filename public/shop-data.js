@@ -96,6 +96,10 @@
   window.STOCK = [
     { id: 'rod', kind: 'rod', name: '낚시대', price: 120, once: true,
       desc: '연못가에서 물고기를 낚을 수 있어요. 한 번 사면 계속 써요.' },
+    { id: 'ticket-nick', kind: 'ticket', item: 'nick', icon: '🎫', name: '닉네임 변경권', price: 250,
+      desc: '내 캐릭터 창에서 닉네임을 한 번 바꿀 수 있어요. 한 장에 한 번.' },
+    { id: 'ticket-avatar', kind: 'ticket', item: 'avatar', icon: '🎫', name: '아바타 변경권', price: 200,
+      desc: '내 캐릭터 창에서 아바타를 한 번 바꿀 수 있어요. 한 장에 한 번.' },
     { id: 'bed', kind: 'furniture', name: '아늑한 침대', price: 150,
       desc: '내 집에 놓으면 폭신한 잠자리가 생겨요.' },
     { id: 'sofa', kind: 'furniture', name: '폭신한 소파', price: 180,
