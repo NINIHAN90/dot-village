@@ -32,7 +32,10 @@ window.HATS = [
     desc: '이 마을에서 제일 반짝이는 작은 왕관. 오늘의 주인공은 나!' },
   // 빵집 제빵사 퀘스트(1회성) 보상 — 잡화점에서는 팔지 않는 한정 아이템
   { id: 'chef_hat', name: '요리사 모자', price: 0, chefOnly: true,
-    desc: '빵집 제빵사가 선물한 하얀 요리사 모자. 퀘스트로만 받을 수 있어요.' }
+    desc: '빵집 제빵사가 선물한 하얀 요리사 모자. 퀘스트로만 받을 수 있어요.' },
+  // 🕵️ 마피아 퀘스트(5판 완주) 보상 — 이것도 잡화점에서는 팔지 않아요
+  { id: 'mafia_hat', name: '마피아 모자', price: 0, questOnly: true,
+    desc: '마을 회관 마피아 게임을 5판 끝까지 마치면 받는 다크 차콜 중절모. 흰 모자 띠가 포인트예요.' }
 ];
 
 (function () {
@@ -287,6 +290,36 @@ window.HATS = [
         set(10, 5, '#d4514e');
         set(7, 5, '#5a92d0');
         set(13, 5, '#7cbb6a');
+        break;
+      }
+
+      /* ---------------- 🕵️ 마피아 모자 (마피아 퀘스트 보상) */
+      case 'mafia_hat': {
+        const felt = '#2b2b34';
+        const feltLight = '#414150';
+        const feltDark = '#1b1b22';
+        const band = '#f4f1e8';
+        const bandShade = '#d5d1c2';
+        // 크라운 — 위가 살짝 오므라든 중절모
+        rect(7, 1, 6, 1, felt);
+        rect(6, 2, 8, 1, felt);
+        rect(6, 3, 8, 3, felt);
+        rect(6, 3, 2, 2, feltLight);
+        // 크라운 꼭대기 접힌 홈
+        rect(8, 2, 4, 1, feltDark);
+        // 흰 모자 띠
+        rect(6, 5, 8, 1, band);
+        set(8, 5, bandShade); set(12, 5, bandShade);
+        // 챙 — 정면·뒷면은 앞뒤로, 옆모습은 앞쪽으로 길게
+        if (view === 'side') {
+          rect(4, 6, 15, 1, felt);
+          rect(6, 7, 12, 1, feltDark);
+          rect(5, 6, 3, 1, feltLight);
+        } else {
+          rect(3, 6, 14, 1, felt);
+          rect(4, 7, 12, 1, feltDark);
+          rect(4, 6, 3, 1, view === 'up' ? feltDark : feltLight);
+        }
         break;
       }
 

@@ -49,9 +49,9 @@
       '..................########......##.......##########.............',
       '.......................===================......................',
       '.......................===================......................',
-      '.......................===================....vvvvvvvv..........',
-      '.......................===================....vvvvvvvv..........',
-      '.......................===================####vvvvvvvv..........',
+      '........#..............===================....vvvvvvvv..........',
+      '........#..............===================....vvvvvvvv..........',
+      '........#..............===================####vvvvvvvv..........',
       '..#####################===================####vvvvvvvv##########',
       '.......................===================....vvvvvvvv..........',
       '.......................===================....vvvvvvvv..........',
@@ -82,8 +82,12 @@
       { kind: 'bakery', x: 18.2, y: 13.2, scene: 'bakery', doorAt: { x: 18.9, y: 14.1 } },
       // 동네 잡화점 — 광장 동쪽 길에서 골목으로 이어집니다
       { kind: 'shop', x: 45.8, y: 30.0, roof: 'moss', wall: 'butter', scene: 'shop', doorAt: { x: 46.4, y: 30.35 } },
-      { kind: 'house', id: 'house-1', x: 48.0, y: 12.2, roof: 'terracotta', wall: 'cream',
-        scene: 'house-1', doorAt: { x: 48.6, y: 13.4 } },
+      // 마피아 게임방(마을 회관) — 북동쪽 넓은 자리, 광장에서 이어지는 길 끝
+      { kind: 'mafia_hall', x: 47.6, y: 12.2,
+        scene: 'mafia', doorAt: { x: 48.2, y: 13.45 } },
+      // 크림색 집 — 서쪽 주택가(버터색 집 바로 위, 길 하나 건너)
+      { kind: 'house', id: 'house-1', x: 8.4, y: 16.2, roof: 'terracotta', wall: 'cream',
+        scene: 'house-1', doorAt: { x: 9.0, y: 17.45 } },
       { kind: 'house', id: 'house-2', x: 8.4, y: 25.2, roof: 'slate', wall: 'butter',
         scene: 'house-2', doorAt: { x: 9.0, y: 26.2 } },
       { kind: 'house', id: 'house-3', x: 57.0, y: 28.6, roof: 'moss', wall: 'mint', flip: 'True',
@@ -94,7 +98,7 @@
         scene: 'house-5', doorAt: { x: 58.6, y: 37.5 } },
 
       // 집마다 문 옆 표지판 (소유자 이름이 여기에 붙습니다)
-      { kind: 'sign', house: 'house-1', x: 45.7, y: 12.9 },
+      { kind: 'sign', house: 'house-1', x: 6.4, y: 16.9 },
       { kind: 'sign', house: 'house-2', x: 6.4, y: 25.9 },
       { kind: 'sign', house: 'house-3', x: 58.6, y: 29.4 },
       { kind: 'sign', house: 'house-4', x: 43.7, y: 36.9 },
@@ -102,7 +106,7 @@
 
       // 집 앞 작은 우편함 — 표지판 반대쪽, 문에서 두 칸쯤 떨어뜨려
       // [들어가기]와 [편지함]이 서로 겹치지 않게 두었습니다. (칸 한가운데에 세워 둡니다)
-      { kind: 'mailbox', house: 'house-1', tint: 'cream', x: 50.5, y: 13.5 },
+      { kind: 'mailbox', house: 'house-1', tint: 'cream', x: 11.5, y: 18.6 },
       { kind: 'mailbox', house: 'house-2', tint: 'butter', x: 11.5, y: 27.5 },
       { kind: 'mailbox', house: 'house-3', tint: 'mint', x: 53.5, y: 29.5 },
       { kind: 'mailbox', house: 'house-4', tint: 'rose', x: 39.5, y: 38.5 },
@@ -144,7 +148,7 @@
       { kind: 'lamp', x: 40, y: 26 },
       { kind: 'lamp', x: 31, y: 12 },
       { kind: 'lamp', x: 32.8, y: 33 },
-      { kind: 'lamp', x: 47, y: 14.6 },
+      { kind: 'lamp', x: 45.6, y: 14.6 },
       { kind: 'fence_h', x: 45, y: 15.4 },
       { kind: 'fence_h', x: 45, y: 22.2 },
       { kind: 'fence_h', x: 46, y: 15.4 },
@@ -236,7 +240,7 @@
       { kind: 'tree', x: 33.5, y: 32.0, size: 'small' },
       { kind: 'tree', x: 36.5, y: 35.0, size: 'small' },
       { kind: 'tree', x: 20.5, y: 34.0, size: 'big' },
-      { kind: 'tree', x: 18.5, y: 22.0, size: 'small' },
+      { kind: 'tree', x: 12.8, y: 12.4, size: 'small' },
       { kind: 'tree', x: 17.5, y: 31.0, size: 'small' },
       { kind: 'tree', x: 38.8, y: 32.4, size: 'small' },
       { kind: 'tree', x: 57.5, y: 13.0, size: 'big' },
@@ -401,6 +405,43 @@
       { kind: 'exitmat', x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
+  };
+
+  /* ------------------------------------------------------------------ 마피아 게임방(마을 회관) */
+  scenes.mafia = {
+    id: 'mafia',
+    name: '마피아 게임방',
+    interior: true,
+    theme: { wall: '#3c2f2e', wall2: '#463735', trim: '#8a6a3c', floor: 'wood', floorBase: '#6d4b35' },
+    width: 18,
+    height: 12,
+    wallRows: 3,
+    spawn: { x: 9, y: 9.3 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(18, 12, 'w'),
+    objects: [
+      { kind: 'sconce', x: 2.4, y: 2.0 },
+      { kind: 'sconce', x: 15.4, y: 2.0 },
+      { kind: 'mafia_emblem', x: 9.0, y: 2.15 },
+      { kind: 'crate', x: 2.2, y: 4.4 },
+      { kind: 'crate', x: 15.8, y: 4.6 },
+      { kind: 'mafia_rug', flat: true, x: 9.0, y: 7.6 },
+      { kind: 'mafia_chair', x: 7.0, y: 5.9 },
+      { kind: 'mafia_chair', x: 9.0, y: 5.5 },
+      { kind: 'mafia_chair', x: 11.0, y: 5.9 },
+      { kind: 'mafia_chair', x: 5.9, y: 7.3 },
+      { kind: 'mafia_table', x: 9.0, y: 7.0 },
+      { kind: 'mafia_chair', x: 12.1, y: 7.3 },
+      { kind: 'mafia_chair', x: 7.3, y: 7.95 },
+      { kind: 'mafia_chair', x: 10.7, y: 7.95 },
+      { kind: 'candle', x: 7.5, y: 7.05 },
+      { kind: 'candle', x: 10.5, y: 7.05 },
+      { kind: 'pot', x: 16.6, y: 9.6 },
+      { kind: 'pot', x: 1.6, y: 9.8 },
+      { kind: 'exitmat', x: 9, y: 11.4 }
+    ],
+    exit: { x: 9, y: 11.3, scene: 'outside' }
   };
 
   window.WORLD = outside;

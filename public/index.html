@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261213n">
+<link rel="stylesheet" href="./style.css?v=20261213o">
 </head>
 <body>
 <div id="app">
@@ -35,6 +35,24 @@
       <button id="btnSound" class="chip btn icon" aria-label="소리 켜기/끄기" aria-pressed="true">🔊</button>
     </div>
   </header>
+
+  <section id="mafiaHud" hidden aria-label="마피아 게임 진행">
+    <div class="mf-head">
+      <span id="mfPhase" class="mf-phase">🕵️ 대기실</span>
+      <span id="mfTimer" class="mf-timer" hidden>1:00</span>
+      <span id="mfRound" class="mf-round">1판</span>
+      <span id="mfRole" class="mf-role" hidden>🔪 마피아</span>
+      <button id="mfFold" class="mf-fold" type="button" aria-label="마피아 안내 접기" aria-expanded="true">▴</button>
+    </div>
+    <p id="mfNote" class="mf-note"></p>
+    <ul id="mfPlayers" class="mf-players" aria-label="참가자 목록"></ul>
+    <div id="mfActions" class="mf-actions">
+      <button id="mfReady" class="mf-btn ok" type="button" hidden>시작(준비)</button>
+      <button id="mfAdvance" class="mf-btn" type="button" hidden>투표로 넘어가기</button>
+      <button id="mfSkip" class="mf-btn ghost" type="button" hidden>건너뛰기</button>
+    </div>
+    <p id="mfQuest" class="mf-quest">🕵️ 마피아 퀘스트: 0/5판 (보상: 마피아 모자)</p>
+  </section>
 
   <section id="chatPanel" class="collapsed" aria-label="대화 기록">
     <div class="chat-head">
@@ -345,12 +363,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261213n"></script>
-<script src="./avatars.js?v=20261213n"></script>
-<script src="./hats.js?v=20261213n"></script>
-<script src="./world.js?v=20261213n"></script>
-<script src="./items.js?v=20261213n"></script>
-<script src="./shop-data.js?v=20261213n"></script>
-<script src="./game.js?v=20261213n"></script>
+<script src="./art.js?v=20261213o"></script>
+<script src="./avatars.js?v=20261213o"></script>
+<script src="./hats.js?v=20261213o"></script>
+<script src="./world.js?v=20261213o"></script>
+<script src="./items.js?v=20261213o"></script>
+<script src="./shop-data.js?v=20261213o"></script>
+<script src="./game.js?v=20261213o"></script>
 </body>
 </html>

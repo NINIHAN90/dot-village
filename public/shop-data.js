@@ -100,7 +100,7 @@
   /* ------------------------------------------------------------ 잡화점 판매 목록 */
   // 모자·액세서리 10종은 hats.js의 HATS에서 그대로 가져옵니다(그림도 hats.js).
   // 요리사 모자(chefOnly)처럼 퀘스트로만 받는 모자는 잡화점에 넣지 않습니다.
-  var HAT_STOCK = (window.HATS || []).filter(function (h) { return !h.chefOnly; }).map(function (h) {
+  var HAT_STOCK = (window.HATS || []).filter(function (h) { return !h.chefOnly && !h.questOnly; }).map(function (h) {
     return { id: h.id, kind: 'hat', name: h.name, price: h.price, icon: '🎩', desc: h.desc };
   });
 

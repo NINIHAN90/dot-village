@@ -584,6 +584,262 @@ window.ART = (function () {
     });
   }
 
+  /* --- 마피아 게임방(마을 회관) --- */
+  // 어두운 슬레이트·딥레드 지붕 + 황금 마피아 엠블럼 간판 + 붉은 네온 띠
+  function mafiaHall(o) {
+    const key = 'mafia_hall';
+    const wallW = 128, wallH = 60, roofH = 40;
+    const w = wallW + 30, h = wallH + roofH + 40;
+    return sprite(key, w, h, function (g) {
+      const half = wallW / 2;
+      const wall = ['#3b3442', '#453d4d'];
+      const wallDark = '#2e2833';
+      const gold = '#e8b64c', goldDark = '#b8892c', goldLight = '#ffe9a8';
+      const red = '#8f3538', redDark = '#6c2629', redLight = '#b8534f';
+      shadow(g, half + 8, 8, 0.28);
+
+      // 기단 — 어두운 돌
+      rect(g, -half - 4, -10, wallW + 8, 10, '#4a4450');
+      rect(g, -half - 4, -10, wallW + 8, 2, '#5c5563');
+      for (let i = 0; i < 8; i++) rect(g, -half + i * 17, -7, 1, 6, '#3e3844');
+
+      // 벽
+      rect(g, -half, -wallH, wallW, wallH - 6, wall[0]);
+      rect(g, half - 16, -wallH, 16, wallH - 6, wall[1]);
+      // 벽돌 결
+      for (let y = -wallH + 4; y < -12; y += 7) {
+        rect(g, -half, y, wallW, 1, 'rgba(20,14,24,.35)');
+        for (let x = -half + ((y / 7) % 2 ? 0 : 9); x < half; x += 18) {
+          rect(g, x, y, 1, 7, 'rgba(20,14,24,.28)');
+        }
+      }
+      // 벽 하단 그늘
+      rect(g, -half, -16, wallW, 4, wallDark);
+
+      // 모서리 기둥 — 금색 띠
+      rect(g, -half, -wallH, 5, wallH - 6, '#2a2430');
+      rect(g, half - 5, -wallH, 5, wallH - 6, '#2a2430');
+      rect(g, -half + 1, -wallH + 6, 3, 2, goldDark);
+      rect(g, half - 4, -wallH + 6, 3, 2, goldDark);
+
+      // 지붕 — 딥레드 슬레이트
+      const rBottom = -wallH + 1;
+      const rTopY = rBottom - roofH;
+      poly(g, [[-half - 11, rBottom], [half + 11, rBottom], [half * 0.46, rTopY], [-half * 0.46, rTopY]], redDark);
+      poly(g, [[-half - 7, rBottom - 2], [half + 7, rBottom - 2], [half * 0.44, rTopY + 2], [-half * 0.44, rTopY + 2]], red);
+      // 슬레이트 줄
+      for (let i = 1; i < 6; i++) {
+        const t = i / 6;
+        const y = rBottom - roofH * t;
+        const hw = (half + 7) * (1 - t * 0.52);
+        rect(g, -hw, y, hw * 2, 1, redDark);
+        for (let k = -hw + 3; k < hw - 3; k += 8) rect(g, k, y + 1, 1, 3, 'rgba(0,0,0,.14)');
+      }
+      // 용마루 + 장식
+      rect(g, -half * 0.46, rTopY - 1, half * 0.92, 3, redLight);
+      rect(g, -7, rTopY - 5, 14, 4, goldDark);
+      rect(g, -5, rTopY - 4, 10, 2, gold);
+      // 처마 그늘 + 금색 처마선
+      rect(g, -half - 11, rBottom, wallW + 22, 2, 'rgba(20,12,18,.4)');
+      rect(g, -half - 9, rBottom - 1, wallW + 18, 1, goldDark);
+
+      // 창문 — 붉은 빛이 새는 좁은 아치창
+      [-half + 16, half - 44].forEach(function (wx, idx) {
+        rect(g, wx - 3, -wallH + 12, 18, 22, '#241f2b');
+        rect(g, wx, -wallH + 15, 12, 16, '#c8624a');
+        rect(g, wx, -wallH + 15, 12, 5, '#e88a63');
+        rect(g, wx + 5, -wallH + 12, 2, 20, '#241f2b');
+        rect(g, wx - 1, -wallH + 15, 1, 16, goldDark);
+        rect(g, wx + 12, -wallH + 15, 1, 16, goldDark);
+        rect(g, wx + 2, -wallH + 17, 3, 2, 'rgba(255,240,200,.5)');
+        if (idx === 1) {
+          // 창가 작은 화분
+          rect(g, wx - 2, -wallH + 34, 16, 3, '#5a3a2e');
+          rect(g, wx + 1, -wallH + 32, 2, 2, '#4f7a4a');
+          rect(g, wx + 7, -wallH + 31, 2, 3, '#4f7a4a');
+        }
+      });
+
+      // 큰 문 — 쌍여닫이 나무문 + 금 손잡이
+      const doorW = 34, doorH = 34, dx = -doorW / 2;
+      rect(g, dx - 4, -doorH - 4, doorW + 8, doorH + 4, '#241f2b');
+      rect(g, dx - 2, -doorH - 2, doorW + 4, doorH + 2, goldDark);
+      rect(g, dx, -doorH, doorW, doorH, '#4a3128');
+      rect(g, dx + 2, -doorH + 2, doorW / 2 - 3, doorH - 4, '#5a3a2e');
+      rect(g, dx + doorW / 2 + 1, -doorH + 2, doorW / 2 - 3, doorH - 4, '#5a3a2e');
+      rect(g, dx + doorW / 2 - 1, -doorH, 2, doorH, '#2e2018');
+      // 문 짜임
+      rect(g, dx + 4, -doorH + 6, doorW / 2 - 7, 1, 'rgba(30,18,12,.4)');
+      rect(g, dx + 4, -doorH + 22, doorW / 2 - 7, 1, 'rgba(30,18,12,.4)');
+      rect(g, dx + doorW / 2 + 3, -doorH + 6, doorW / 2 - 7, 1, 'rgba(30,18,12,.4)');
+      rect(g, dx + doorW / 2 + 3, -doorH + 22, doorW / 2 - 7, 1, 'rgba(30,18,12,.4)');
+      rect(g, dx + doorW / 2 - 6, -doorH + 18, 3, 3, gold);
+      rect(g, dx + doorW / 2 + 3, -doorH + 18, 3, 3, gold);
+      // 현관 매트 + 금색 안내선
+      rect(g, dx - 4, -4, doorW + 8, 4, '#6b6470');
+      rect(g, dx - 4, -4, doorW + 8, 1, goldDark);
+
+      // 간판 — 금색 테두리 판에 마피아 엠블럼(중절모 + 가면)
+      const sy = -wallH - 26;
+      rect(g, -46, sy, 92, 24, '#1f1a26');
+      rect(g, -46, sy, 92, 2, goldDark);
+      rect(g, -46, sy + 22, 92, 2, goldDark);
+      rect(g, -46, sy, 2, 24, goldDark);
+      rect(g, 44, sy, 2, 24, goldDark);
+      // 붉은 네온 띠
+      rect(g, -42, sy + 4, 84, 1, 'rgba(214,74,74,.75)');
+      rect(g, -42, sy + 19, 84, 1, 'rgba(214,74,74,.55)');
+      // 중절모 그림자
+      rect(g, -13, sy + 8, 26, 2, goldDark);
+      rect(g, -10, sy + 6, 20, 2, gold);
+      rect(g, -8, sy + 4, 16, 2, gold);
+      rect(g, -8, sy + 10, 16, 2, goldLight);
+      // 가면 — 눈 두 칸
+      rect(g, -8, sy + 13, 16, 3, goldDark);
+      rect(g, -6, sy + 14, 4, 1, '#1f1a26');
+      rect(g, 2, sy + 14, 4, 1, '#1f1a26');
+      // 간판 걸이
+      rect(g, -30, sy + 24, 3, 8, goldDark);
+      rect(g, 27, sy + 24, 3, 8, goldDark);
+
+      // 문 위 작은 램프 두 개
+      [-26, 26].forEach(function (lx) {
+        rect(g, lx - 1, -30, 2, 5, goldDark);
+        ellipse(g, lx, -23, 4, 4, '#3a2c22');
+        ellipse(g, lx, -23, 2.6, 2.6, '#ffcf6e');
+        ellipse(g, lx, -24, 1.4, 1.4, '#fff3c4');
+      });
+    });
+  }
+
+  /* --- 마피아방 소품 --- */
+  function mafiaTable() {
+    return sprite('mafia_table', 116, 70, function (g) {
+      shadow(g, 46, 8, 0.34);
+      // 테이블 다리
+      rect(g, -40, -8, 7, 8, '#3a271d');
+      rect(g, 33, -8, 7, 8, '#3a271d');
+      // 테이블 상판 — 진한 나무 테두리
+      ellipse(g, 0, -16, 52, 28, '#2e2018');
+      ellipse(g, 0, -18, 52, 28, '#4a3128');
+      ellipse(g, 0, -19, 48, 25, '#5a3c30');
+      // 초록 펠트
+      ellipse(g, 0, -20, 43, 21, '#22453a');
+      ellipse(g, 0, -21, 41, 19, '#2c5a49');
+      // 펠트 테두리 금선
+      ellipse(g, 0, -20, 44, 22, 'rgba(232,182,76,.35)');
+      ellipse(g, 0, -20, 43, 21, '#2c5a49');
+      // 카드 몇 장 · 칩
+      rect(g, -20, -26, 7, 9, '#f4ecd8');
+      rect(g, -19, -25, 5, 7, '#d9cdb4');
+      rect(g, -11, -25, 7, 9, '#f4ecd8');
+      rect(g, -10, -24, 5, 7, '#d9cdb4');
+      ellipse(g, 8, -22, 3, 2, '#e8b64c');
+      ellipse(g, 14, -25, 3, 2, '#c9544a');
+      ellipse(g, 14, -19, 3, 2, '#5a86c4');
+      ellipse(g, 20, -23, 3, 2, '#e8b64c');
+      // 의자 그림자 겹침 방지용 가장자리 어둠
+      ellipse(g, 0, -4, 44, 4, 'rgba(20,12,10,.18)');
+    });
+  }
+
+  function mafiaChair() {
+    return sprite('mafia_chair', 22, 30, function (g) {
+      // 등받이 — 높은 다크우드 의자 + 붉은 쿠션
+      rect(g, -8, -26, 16, 3, '#4a3128');
+      rect(g, -8, -26, 2, 20, '#3a271d');
+      rect(g, 6, -26, 2, 20, '#3a271d');
+      rect(g, -6, -24, 12, 14, '#6b3a35');
+      rect(g, -6, -24, 12, 2, '#8f4a42');
+      rect(g, -6, -12, 12, 2, '#4a2622');
+      rect(g, -9, -8, 18, 3, '#5a3c30');
+      rect(g, -8, -6, 16, 4, '#8f4a42');
+      rect(g, -6, -5, 12, 2, '#a3564c');
+      rect(g, -7, -2, 2, 2, '#3a271d');
+      rect(g, 5, -2, 2, 2, '#3a271d');
+    });
+  }
+
+  function candle() {
+    return sprite('candle', 14, 34, function (g) {
+      // 촛대
+      ellipse(g, 0, -1, 5, 2, '#8a6a3c');
+      rect(g, -1, -12, 2, 11, '#c9a469');
+      rect(g, -4, -13, 8, 2, '#8a6a3c');
+      // 초
+      rect(g, -2, -22, 4, 9, '#f4ecd8');
+      rect(g, -2, -22, 1, 9, '#d9cdb4');
+      // 불꽃 — 또렷한 촛불
+      ellipse(g, 0, -26, 3.4, 5.6, 'rgba(255,180,70,.5)');
+      ellipse(g, 0, -26, 2.2, 4, '#ffb84a');
+      ellipse(g, 0, -26, 1.2, 2.6, '#fff3c0');
+      rect(g, 0, -30, 1, 2, '#fffbe8');
+      // 빛 번짐
+      ellipse(g, 0, -26, 7, 9, 'rgba(255,200,110,.2)');
+    });
+  }
+
+  function sconce() {
+    return sprite('sconce', 18, 34, function (g) {
+      // 벽 횃불
+      rect(g, -5, -6, 10, 3, '#2a2430');
+      rect(g, -1, -14, 2, 9, '#5a4326');
+      rect(g, -5, -15, 10, 3, '#8a6a3c');
+      ellipse(g, 0, -20, 4, 5, 'rgba(255,170,90,.35)');
+      ellipse(g, 0, -20, 2.4, 3.6, '#ffb45a');
+      ellipse(g, 0, -21, 1.2, 2.2, '#fff2c0');
+      rect(g, -4, -9, 8, 3, '#3a2c22');
+    });
+  }
+
+  function mafiaEmblem() {
+    return sprite('mafia_emblem', 72, 46, function (g) {
+      // 벽에 건 어두운 액자 + 금색 마피아 엠블럼
+      rect(g, -34, -40, 68, 38, '#241f2b');
+      rect(g, -34, -40, 68, 2, '#8a6a3c');
+      rect(g, -34, -4, 68, 2, '#8a6a3c');
+      rect(g, -34, -40, 2, 38, '#8a6a3c');
+      rect(g, 32, -40, 2, 38, '#8a6a3c');
+      rect(g, -30, -36, 60, 30, '#320d12');
+      rect(g, -30, -36, 60, 1, 'rgba(214,74,74,.5)');
+      // 중절모 — 넓은 챙 + 오므라든 크라운
+      const gold = '#e8b64c', goldDark = '#b8892c', goldLight = '#ffe9a8';
+      rect(g, -16, -23, 32, 2, goldDark);
+      rect(g, -15, -24, 30, 1, gold);
+      rect(g, -11, -27, 22, 3, gold);
+      rect(g, -8, -30, 16, 3, gold);
+      rect(g, -8, -30, 7, 1, goldLight);
+      // 가면 — 눈 두 칸이 또렷하게
+      rect(g, -14, -20, 28, 10, '#6d4a16');
+      rect(g, -13, -19, 26, 8, goldDark);
+      rect(g, -12, -18, 24, 6, gold);
+      rect(g, -9, -17, 6, 3, '#2a0a12');
+      rect(g, 3, -17, 6, 3, '#2a0a12');
+      rect(g, -9, -17, 6, 1, '#5a0f18');
+      rect(g, 3, -17, 6, 1, '#5a0f18');
+      rect(g, -3, -13, 6, 1, goldDark);
+      // 장식 나사
+      [[-30, -36], [28, -36], [-30, -9], [28, -9]].forEach(function (p) {
+        rect(g, p[0], p[1], 2, 2, goldDark);
+      });
+    });
+  }
+
+  function mafiaRug() {
+    return sprite('mafia_rug', 132, 52, function (g) {
+      ellipse(g, 0, -26, 62, 22, '#4a1f22');
+      ellipse(g, 0, -26, 58, 19, '#6b2a2c');
+      ellipse(g, 0, -26, 50, 15, '#7d3335');
+      ellipse(g, 0, -26, 47, 13, '#6b2a2c');
+      // 금색 테두리 점선
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        rect(g, Math.cos(a) * 54, -26 + Math.sin(a) * 17, 2, 1, 'rgba(232,182,76,.45)');
+      }
+      rect(g, -6, -27, 12, 1, 'rgba(232,182,76,.35)');
+    });
+  }
+
   /* --- 우물/분수 --- */
   function well() {
     return sprite('well', 56, 54, function (g) {
@@ -1952,6 +2208,13 @@ window.ART = (function () {
       case 'house':
       case 'bakery':
       case 'shop': return house(o);
+      case 'mafia_hall': return mafiaHall(o);
+      case 'mafia_table': return mafiaTable();
+      case 'mafia_chair': return mafiaChair();
+      case 'candle': return candle();
+      case 'sconce': return sconce();
+      case 'mafia_emblem': return mafiaEmblem();
+      case 'mafia_rug': return mafiaRug();
       case 'merchant': return merchant();
       case 'crate': return crate();
       case 'fishspot': return fishingSpot();

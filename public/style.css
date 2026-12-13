@@ -1364,3 +1364,175 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .hot-note[hidden] { display: none; }
 .price-cell .hot { color: #c9502f; }
 .price-cell .fire { color: #e08a3a; }
+
+/* ---------- 마피아 게임방 ---------- */
+#mafiaHud {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: calc(var(--hud-h, 96px) + 6px);
+  z-index: 9;
+  padding: 8px 10px 9px;
+  border-radius: 16px;
+  border: 1px solid rgba(232, 182, 76, .36);
+  background: linear-gradient(180deg, rgba(40, 30, 38, .96), rgba(24, 18, 26, .97));
+  color: #f6ecda;
+  box-shadow: 0 14px 30px rgba(18, 8, 16, .45), inset 0 1px 0 rgba(255, 226, 160, .12);
+  font-size: 12px;
+  line-height: 1.35;
+}
+#mafiaHud[hidden] { display: none; }
+#mafiaHud.folded .mf-note,
+#mafiaHud.folded .mf-players,
+#mafiaHud.folded .mf-actions,
+#mafiaHud.folded .mf-quest { display: none; }
+.mf-head { display: flex; align-items: center; gap: 6px; }
+.mf-phase {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(232, 182, 76, .16);
+  border: 1px solid rgba(232, 182, 76, .38);
+  color: #ffe6a8;
+  font-weight: 900;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.mf-phase.night { background: rgba(88, 106, 200, .3); border-color: rgba(140, 158, 240, .5); color: #d8e0ff; }
+.mf-phase.discuss { background: rgba(232, 160, 70, .24); border-color: rgba(255, 200, 110, .5); color: #ffe1a8; }
+.mf-phase.vote { background: rgba(200, 74, 74, .3); border-color: rgba(240, 130, 130, .5); color: #ffd6d6; }
+.mf-phase.ended { background: rgba(120, 190, 120, .26); border-color: rgba(160, 230, 160, .5); color: #dcffdc; }
+.mf-timer {
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  color: #ffe6a8;
+}
+.mf-timer.urgent { color: #ff9c8f; animation: pulse 1s ease-in-out infinite; }
+.mf-timer[hidden] { display: none; }
+.mf-round { color: #b3a594; font-weight: 700; font-size: 11px; }
+.mf-role {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 11.5px;
+  background: rgba(90, 140, 220, .22);
+  border: 1px solid rgba(130, 170, 240, .45);
+  color: #dbe6ff;
+  white-space: nowrap;
+}
+.mf-role[hidden] { display: none; }
+.mf-role.mafia { background: rgba(200, 60, 60, .3); border-color: rgba(240, 120, 120, .6); color: #ffd9d4; }
+.mf-role.police { background: rgba(70, 110, 190, .3); border-color: rgba(120, 160, 230, .6); color: #d5e4ff; }
+.mf-role.doctor { background: rgba(60, 150, 120, .3); border-color: rgba(120, 210, 180, .55); color: #d3ffee; }
+.mf-role.citizen { background: rgba(160, 130, 90, .26); border-color: rgba(210, 180, 130, .5); color: #f4e4c8; }
+.mf-role.ghost { background: rgba(200, 200, 220, .18); border-color: rgba(220, 220, 240, .5); color: #eef0ff; }
+.mf-fold {
+  width: 26px; height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 182, 76, .3);
+  background: rgba(255, 255, 255, .06);
+  color: #ffe6a8;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  padding: 0;
+}
+.mf-fold[hidden] { display: none; }
+.mf-note {
+  margin: 6px 0 0;
+  color: #cfc2ae;
+  font-size: 11.5px;
+  word-break: keep-all;
+}
+.mf-note b { color: #ffe6a8; }
+.mf-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mf-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .07);
+  color: #efe4d2;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-p .mf-ico { font-size: 10px; opacity: .9; }
+.mf-p.me { border-color: rgba(232, 182, 76, .7); background: rgba(232, 182, 76, .18); color: #ffeec4; }
+.mf-p.dead { opacity: .46; text-decoration: line-through; }
+.mf-p.ally { border-color: rgba(240, 120, 120, .7); background: rgba(200, 60, 60, .22); color: #ffd9d4; }
+.mf-p.pick { cursor: pointer; }
+.mf-p.pick:hover { background: rgba(232, 182, 76, .26); }
+.mf-p.sel { border-color: #ffd15e; background: rgba(232, 182, 76, .34); color: #fff4cf; box-shadow: 0 0 0 2px rgba(255, 209, 94, .3); }
+.mf-p .mf-votes { font-size: 10px; color: #ffb6ad; font-weight: 900; }
+.mf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.mf-actions:empty { display: none; }
+.mf-btn {
+  flex: 1 1 auto;
+  min-width: 88px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(232, 182, 76, .4);
+  background: rgba(232, 182, 76, .18);
+  color: #ffe9b8;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mf-btn[hidden] { display: none; }
+.mf-btn:disabled { opacity: .45; cursor: default; }
+.mf-btn.ok { background: linear-gradient(180deg, #f0c765, #dcae44); color: #3d2a08; border-color: #f6dc9c; }
+.mf-btn.ok.on { background: linear-gradient(180deg, #8fd08a, #6cae67); color: #12300f; border-color: #b6e6af; }
+.mf-btn.vote { background: linear-gradient(180deg, #d9695f, #b54a44); color: #fff4f0; border-color: #f0a59c; }
+.mf-btn.ghost { background: rgba(255, 255, 255, .07); color: #ded2c0; border-color: rgba(255, 255, 255, .18); }
+.mf-quest {
+  margin: 7px 0 0;
+  font-size: 11px;
+  color: #c9bba6;
+}
+.mf-quest b { color: #ffe6a8; }
+.mf-quest.ready { color: #b8f0b0; }
+.mf-quest[hidden] { display: none; }
+
+@media (pointer: coarse), (max-width: 820px) {
+  #mafiaHud { left: 8px; right: 8px; font-size: 11.5px; padding: 7px 9px 8px; }
+  #app.mafia-mode #chatPanel {
+    top: calc(var(--hud-h, 96px) + var(--mafia-h, 150px) + 10px);
+  }
+  #app.mafia-mode #chatPanel.expanded #chatLog { max-height: min(24vh, 180px); }
+  .mf-btn { height: 38px; font-size: 13px; }
+}
+@media (min-width: 821px) {
+  #mafiaHud { right: auto; width: 380px; left: 14px; }
+}
+
+/* 밤에는 채팅 입력창이 마피아 귓속말 색으로 */
+#chatBar.whisper input { border-color: rgba(226, 90, 86, .75); box-shadow: 0 0 0 3px rgba(226, 90, 86, .18); background: rgba(46, 22, 26, .92); color: #ffe2dc; }
+#chatBar.whisper input::placeholder { color: #e8a9a2; }
+#chatBar.whisper #chatSend { background: #c4474a; box-shadow: 0 6px 18px rgba(120, 30, 34, .4); }
+#chatBar.muted input { background: rgba(38, 34, 40, .72); color: #b9b0a4; }
+#chatLog li.whisper { color: #ff9f97; }
+#chatLog li.whisper .who { color: #ff7f75; }
+#chatLog li.ghost-line { color: #cfd6ff; }

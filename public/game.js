@@ -139,7 +139,10 @@
         // 내가 가진 집과 예전 닉네임들 — 닉네임을 바꾸거나 기기를 바꿔도
         // 서버가 이 집을 찾아 줄 수 있게 함께 보관합니다(서버 승계용).
         ownedHouse: S.ownedHouse,
-        nickHistory: S.nickHistory
+        nickHistory: S.nickHistory,
+        // 마피아 게임을 끝까지 마친 횟수 (5판이면 🕵️ 마피아 모자)
+        mafiaGamesPlayed: S.mafiaGames,
+        mafiaHatGiven: S.mafiaHatGiven
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
   }
@@ -200,7 +203,11 @@
     mailboxModal: $('#mailboxModal'), mailboxClose: $('#mailboxClose'), mailboxTitle: $('#mailboxTitle'),
     mailboxSub: $('#mailboxSub'), mailForm: $('#mailForm'), mailText: $('#mailText'),
     mailSend: $('#mailSend'), mailCount: $('#mailCount'), mailList: $('#mailList'),
-    mailTotal: $('#mailTotal'), mailClear: $('#mailClear')
+    mailTotal: $('#mailTotal'), mailClear: $('#mailClear'),
+    mafiaHud: $('#mafiaHud'), mfPhase: $('#mfPhase'), mfTimer: $('#mfTimer'), mfRound: $('#mfRound'),
+    mfRole: $('#mfRole'), mfFold: $('#mfFold'), mfNote: $('#mfNote'), mfPlayers: $('#mfPlayers'),
+    mfActions: $('#mfActions'), mfReady: $('#mfReady'), mfAdvance: $('#mfAdvance'),
+    mfSkip: $('#mfSkip'), mfQuest: $('#mfQuest'), app: $('#app')
   };
 
   const ctx = dom.canvas.getContext('2d');
@@ -261,7 +268,11 @@
     },
     // 내가 가진 집(서버 승계 안전장치)과 지금까지 썼던 예전 닉네임들(최신이 앞, 최대 10개)
     ownedHouse: (typeof save.ownedHouse === 'string' && HOUSE_IDS.indexOf(save.ownedHouse) !== -1) ? save.ownedHouse : '',
-    nickHistory: cleanNickHistory(save.nickHistory)
+    nickHistory: cleanNickHistory(save.nickHistory),
+    // 🕵️ 마피아 퀘스트 — 끝까지 마친 판 수와 모자 지급 여부
+    mafiaGames: Number.isFinite(save.mafiaGamesPlayed) ? Math.max(0, Math.floor(save.mafiaGamesPlayed))
+      : (Number.isFinite(save.mafiaGames) ? Math.max(0, Math.floor(save.mafiaGames)) : 0),
+    mafiaHatGiven: !!save.mafiaHatGiven
   };
 
   /* ------------------------------------------------------------------ 가구 회전 */
@@ -376,6 +387,9 @@
       case 'house': return { x0: x - 48, x1: x + 48, y0: y - 46, y1: y - 2 };
       case 'bakery':
       case 'shop': return { x0: x - 60, x1: x + 60, y0: y - 56, y1: y - 2 };
+      case 'mafia_hall': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
+      case 'mafia_table': return { x0: x - 50, x1: x + 50, y0: y - 30, y1: y - 2 };
+      case 'mafia_chair': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
       case 'crate': return { x0: x - 14, x1: x + 14, y0: y - 24, y1: y };
       case 'fishspot': return { x0: x - 9, x1: x + 9, y0: y - 9, y1: y - 1 };
       case 'merchant': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
@@ -587,6 +601,16 @@
     cam.x = clampCam(self.x - viewW / zoom / 2, size.w, viewW / zoom);
     cam.y = clampCam(self.y - viewH / zoom / 2, size.h, viewH / zoom);
     camTarget.x = cam.x; camTarget.y = cam.y;
+
+    if (id !== 'mafia') {
+      // 마피아방을 나가면 판 정보를 다시 받을 때까지 안내판을 내립니다
+      M.on = false;
+      M.members = [];
+      M.phase = 'lobby';
+      self.ghost = false;
+      players.forEach(function (p) { p.ghost = false; });
+    }
+    renderMafia();
 
     if (S.joined) {
       net.send({ t: 'scene', scene: id });
@@ -2352,6 +2376,7 @@
     enterScene(o.scene, target.spawn, {
       notice: o.scene === 'bakery' ? '빵집 안으로 들어왔어요'
         : o.scene === 'shop' ? '동네 잡화점에 들어왔어요'
+        : o.scene === 'mafia' ? '🕵️ 마피아 게임방에 들어왔어요 · [시작(준비)]를 눌러 게임을 시작하세요'
         : '집 안으로 들어왔어요'
     });
     sfx.door();
@@ -2365,6 +2390,7 @@
     enterScene(to, at, {
       notice: leaving === 'bakery' ? '빵집에서 나왔어요'
         : leaving === 'shop' ? '잡화점에서 나왔어요'
+        : leaving === 'mafia' ? '마피아방에서 나왔어요'
         : '집 밖으로 나왔어요'
     });
     sfx.door();
@@ -2476,6 +2502,454 @@
       rotate: function () { tone(520, 0.05, 'triangle', 0.03); tone(700, 0.07, 'triangle', 0.025, 0.04); }
     };
   })();
+
+  /* ------------------------------------------------------------------ 마피아 게임방 */
+  // 서버(src/worker.js)가 판을 진행하고, 여기서는 그 상태를 그리고 내 선택을 보냅니다.
+  const MAFIA_MIN = 4;
+  const MAFIA_MAX = 7;
+  const MAFIA_GOAL = 5;
+  const MAFIA_ROLE = {
+    mafia: { ico: '🔪', name: '마피아' },
+    police: { ico: '🔍', name: '경찰' },
+    doctor: { ico: '💉', name: '의사' },
+    citizen: { ico: '🧑‍🌾', name: '시민' },
+    spectator: { ico: '👀', name: '관전' },
+    '': { ico: '🕵️', name: '대기' }
+  };
+
+  const M = {
+    on: false,          // 서버에서 받은 마피아방 상태가 있는지
+    phase: 'lobby',
+    round: 0,
+    role: '',
+    alive: true,
+    ready: false,
+    spectating: false,
+    teammates: [],
+    members: [],
+    deadline: 0,
+    advance: { votes: 0, need: 0, mine: false },
+    votes: { cast: 0, total: 0 },
+    tally: {},
+    myTarget: null,
+    myVote: null,
+    winner: '',
+    lastEvent: '',
+    folded: false,
+    tickAt: 0
+  };
+
+  function mafiaRoleOf(role) { return MAFIA_ROLE[role] || MAFIA_ROLE['']; }
+  function inMafiaRoom() { return sceneId === 'mafia'; }
+
+  // 지금 채팅이 어떤 모드인지 — public(그냥 대화) · whisper(마피아 귓속말) · muted(잠김)
+  function mafiaChatMode() {
+    if (!inMafiaRoom()) return 'public';
+    if (!M.on) return 'public';
+    if (M.phase === 'night') return (M.role === 'mafia' && M.alive) ? 'whisper' : 'muted';
+    if (M.phase === 'discuss') return M.alive ? 'public' : 'muted';
+    if (M.phase === 'lobby' || M.phase === 'ended') return 'public';
+    return 'muted';
+  }
+
+  // 입력창 placeholder는 짧게 (긴 문장은 토스트로)
+  function mafiaMuteShort() {
+    if (M.spectating) return '👀 관전 중에는 말할 수 없어요';
+    if (!M.alive) return '👻 유령은 말할 수 없어요';
+    if (M.phase === 'night') return '🌙 밤에는 말할 수 없어요';
+    if (M.phase === 'vote') return '🗳️ 투표 중에는 대화를 쉬어요';
+    if (M.phase === 'countdown') return '⏳ 곧 시작해요';
+    return '지금은 말할 수 없어요';
+  }
+
+  function mafiaMuteReason() {
+    if (M.spectating) return '👀 관전 중에는 말할 수 없어요';
+    if (!M.alive) return '👻 유령은 살아있는 사람에게 말을 전할 수 없어요';
+    if (M.phase === 'night') return '🌙 밤에는 말할 수 없어요 (마피아만 귓속말)';
+    if (M.phase === 'vote') return '🗳️ 투표 중에는 대화를 쉬어요';
+    if (M.phase === 'countdown') return '⏳ 곧 시작해요';
+    return '지금은 말할 수 없어요';
+  }
+
+  // 퀘스트 진행도 — 5판을 마치면 🕵️ 마피아 모자
+  function mafiaQuestText() {
+    const n = Math.min(MAFIA_GOAL, S.mafiaGames);
+    return '🕵️ 마피아 퀘스트: ' + n + '/' + MAFIA_GOAL + '판 (보상: 마피아 모자)';
+  }
+
+  function updateMafiaQuest() {
+    if (!dom.mfQuest) return;
+    dom.mfQuest.innerHTML = '';
+    dom.mfQuest.appendChild(document.createTextNode('🕵️ 마피아 퀘스트: '));
+    const b = document.createElement('b');
+    b.textContent = Math.min(MAFIA_GOAL, S.mafiaGames) + '/' + MAFIA_GOAL;
+    dom.mfQuest.appendChild(b);
+    dom.mfQuest.appendChild(document.createTextNode('판 (보상: 🕵️ 마피아 모자)'));
+    dom.mfQuest.classList.toggle('ready', S.hats.has('mafia_hat'));
+    if (S.hats.has('mafia_hat')) {
+      dom.mfQuest.textContent = '🕵️ 마피아 모자 획득 완료 · 내 캐릭터 창에서 써 보세요';
+      dom.mfQuest.classList.add('ready');
+    }
+  }
+
+  // 게임을 끝까지 마친 횟수 +1. 5판째에 모자를 자동 지급합니다.
+  function mafiaCountPlayed() {
+    S.mafiaGames += 1;
+    const reached = S.mafiaGames >= MAFIA_GOAL;
+    let gave = false;
+    if (reached && !S.hats.has('mafia_hat')) {
+      S.hats.add('mafia_hat');
+      S.mafiaHatGiven = true;
+      gave = true;
+    }
+    persist();
+    updateMafiaQuest();
+    renderHatListIfOpen();
+    if (gave) {
+      sfx.fanfare();
+      burst(self.x, self.y - 30, '#ffe6a8', 26);
+      toast('🕵️ 마피아 5판 완료! 마피아 모자를 받았어요 · 내 캐릭터 창에서 써 보세요');
+    } else if (reached && S.mafiaGames === MAFIA_GOAL) {
+      toast('🕵️ 마피아 퀘스트 완료! 내 캐릭터 창에서 마피아 모자를 써 보세요');
+    } else {
+      toast('🕵️ 마피아 ' + Math.min(MAFIA_GOAL, S.mafiaGames) + '/' + MAFIA_GOAL + '판 완료' +
+        (S.hats.has('mafia_hat') ? '' : ' · 5판이면 마피아 모자를 받아요'));
+    }
+  }
+
+  function mafiaFmt(ms) {
+    const left = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(left / 60);
+    const s = left % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function mafiaApply(msg) {
+    M.on = true;
+    M.phase = msg.phase || 'lobby';
+    M.round = msg.round || 0;
+    const you = msg.you || {};
+    M.role = you.role || '';
+    M.alive = you.alive !== false;
+    M.ready = !!you.ready;
+    M.spectating = !!you.spectating;
+    M.teammates = Array.isArray(you.teammates) ? you.teammates : [];
+    M.myTarget = you.target || null;
+    M.myVote = you.vote || null;
+    M.members = Array.isArray(msg.members) ? msg.members : [];
+    M.deadline = Date.now() + (Number(msg.left) || 0);
+    M.advance = msg.advance || { votes: 0, need: 0, mine: false };
+    M.votes = msg.votes || { cast: 0, total: 0 };
+    M.tally = msg.tally || {};
+    M.winner = msg.winner || '';
+    M.lastEvent = msg.event || '';
+    mafiaSyncGhosts();
+    renderMafia();
+  }
+
+  // 유령·생존 표시를 캐릭터 목록에 옮겨 붙입니다
+  function mafiaSyncGhosts() {
+    const aliveIds = {};
+    M.members.forEach(function (m) { if (m && m.alive) aliveIds[m.id] = true; });
+    players.forEach(function (p) {
+      if (M.members.length) p.ghost = !aliveIds[p.id];
+      else p.ghost = false;
+    });
+    self.ghost = M.members.length ? !M.alive : false;
+  }
+
+  function mafiaPlayerRow(m, phase) {
+    const li = document.createElement('li');
+    const role = mafiaRoleOf(m.role);
+    let cls = 'mf-p';
+    if (m.me) cls += ' me';
+    if (!m.alive) cls += ' dead';
+    if (m.ally) cls += ' ally';
+    // 의사는 자기 자신도 고를 수 있으므로 내 줄도 눌립니다 (마피아·경찰은 아닙니다)
+    const canPick = m.alive && mafiaCanPick(phase) && mafiaTargetable(m);
+    const canVote = m.alive && mafiaCanVote(phase);
+    if (canPick || canVote) cls += ' pick';
+    const picked = (canPick && M.myTarget === m.id) || (canVote && M.myVote === m.id);
+    if (picked) cls += ' sel';
+    li.className = cls;
+    li.dataset.id = m.id;
+    li.dataset.nick = m.nickname || '';
+    if (m.role && (m.me || m.ally || m.role !== 'citizen' || phase === 'ended')) {
+      const ico = document.createElement('span');
+      ico.className = 'mf-ico';
+      ico.textContent = role.ico;
+      li.appendChild(ico);
+    }
+    if (!m.alive) {
+      const g = document.createElement('span');
+      g.className = 'mf-ico';
+      g.textContent = '👻';
+      li.insertBefore(g, li.firstChild);
+    }
+    li.appendChild(document.createTextNode((m.nickname || '이웃') + (m.me ? ' (나)' : '')));
+    const vc = M.tally && M.tally[m.id] ? M.tally[m.id] : 0;
+    if (phase === 'vote' && vc) {
+      const v = document.createElement('span');
+      v.className = 'mf-votes';
+      v.textContent = vc + '표';
+      li.appendChild(v);
+    }
+    if (canPick) {
+      li.addEventListener('click', function () { mafiaPick(m.id); });
+    } else if (canVote) {
+      li.addEventListener('click', function () { mafiaVote(m.id); });
+    }
+    return li;
+  }
+
+  function mafiaCanPick(phase) {
+    if (phase !== 'night' || !M.alive) return false;
+    return M.role === 'mafia' || M.role === 'police' || M.role === 'doctor';
+  }
+
+  function mafiaCanVote(phase) {
+    return phase === 'vote' && M.alive && !M.spectating;
+  }
+
+  // 밤에 고를 수 있는 사람인지 (마피아는 동료 제외, 경찰은 자기 자신 제외, 의사는 자기 포함)
+  function mafiaTargetable(m) {
+    if (!m.alive) return false;
+    if (M.role === 'mafia') return !m.ally;
+    if (M.role === 'police') return !m.me;
+    if (M.role === 'doctor') return true;
+    return false;
+  }
+
+  function mafiaPick(id) {
+    if (!M.alive) { toast('👻 유령이 된 뒤에는 지목할 수 없어요'); return; }
+    const m = M.members.filter(function (x) { return x.id === id; })[0];
+    if (!m || !mafiaTargetable(m)) { toast('그 사람은 고를 수 없어요'); return; }
+    net.send({ t: 'mafia_action', target: id });
+    M.myTarget = id;
+    renderMafia();
+  }
+
+  function mafiaVote(id) {
+    if (!M.alive) { toast('👻 유령은 투표할 수 없어요'); return; }
+    net.send({ t: 'mafia_vote', target: id });
+    M.myVote = id;
+    renderMafia();
+  }
+
+  function mafiaSkipVote() {
+    if (!M.alive) { toast('👻 유령은 투표할 수 없어요'); return; }
+    net.send({ t: 'mafia_vote', target: 'skip' });
+    M.myVote = 'skip';
+    renderMafia();
+  }
+
+  function mafiaToggleReady() {
+    net.send({ t: 'mafia_ready', ready: !M.ready });
+    M.ready = !M.ready;
+    renderMafia();
+  }
+
+  function mafiaAdvance() {
+    if (!M.alive) { toast('👻 유령은 투표를 넘길 수 없어요'); return; }
+    net.send({ t: 'mafia_advance' });
+  }
+
+  function mafiaNoteText() {
+    const count = M.members.length;
+    const aliveCount = M.members.filter(function (m) { return m.alive; }).length;
+    if (M.spectating) {
+      return count >= MAFIA_MAX
+        ? '정원이 가득 찼습니다 (' + Math.min(count, MAFIA_MAX) + '/' + MAFIA_MAX + ') · 이번 판은 <b>관전</b>만 할 수 있어요'
+        : '이번 판은 <b>관전</b>이에요. 다음 판부터 함께할 수 있어요';
+    }
+    switch (M.phase) {
+      case 'lobby': {
+        if (count < MAFIA_MIN) return '<b>' + MAFIA_MIN + '명 이상</b> 모이면 시작할 수 있어요 · 지금 ' + count + '명';
+        const readyN = M.members.filter(function (m) { return m.ready; }).length;
+        return '모두 <b>[시작(준비)]</b>를 누르면 3초 뒤 시작해요 · 준비 ' + readyN + '/' + count;
+      }
+      case 'countdown': return '잠시 뒤 게임이 시작돼요...';
+      case 'night':
+        if (!M.alive) return '👻 유령이 되었어요 · 돌아다닐 수 있지만 말은 전할 수 없어요';
+        if (M.role === 'mafia') return '마피아 귓속말로 작전을 나눠요 · <b>처형할 사람</b>을 고르세요';
+        if (M.role === 'police') return '<b>조사할 사람</b>을 고르면 마피아인지 바로 알려 드려요';
+        if (M.role === 'doctor') return '<b>치료할 사람</b>을 고르세요 · 자기 자신도 됩니다';
+        return '고개를 숙여 주세요... 밤이 지나면 아침이 와요';
+      case 'morning': return M.lastEvent || '아침이 밝았습니다!';
+      case 'discuss':
+        return M.alive
+          ? '토론으로 마피아를 찾아내세요 · 과반수가 <b>[투표로 넘어가기]</b>를 누르면 바로 투표'
+          : '👻 유령은 말을 전할 수 없어요 · 조용히 지켜봐요';
+      case 'vote':
+        return M.alive
+          ? '<b>처형할 사람</b>에게 투표하거나 <b>건너뛰기</b>를 눌러요 · ' + M.votes.cast + '/' + M.votes.total + '명 투표'
+          : '👻 유령은 투표할 수 없어요';
+      case 'ended':
+        return M.winner === 'mafia' ? '🔪 <b>마피아 팀 승리!</b> 잠시 뒤 대기실로 돌아가요' : '🛡️ <b>시민 팀 승리!</b> 잠시 뒤 대기실로 돌아가요';
+      default: return '';
+    }
+  }
+
+  function mafiaPhaseText() {
+    switch (M.phase) {
+      case 'lobby': return { text: '🕵️ 대기실', cls: '' };
+      case 'countdown': return { text: '⏳ 곧 시작', cls: 'night' };
+      case 'night': return { text: '🌙 밤', cls: 'night' };
+      case 'morning': return { text: '🌅 아침', cls: 'discuss' };
+      case 'discuss': return { text: '☀️ 토론', cls: 'discuss' };
+      case 'vote': return { text: '🗳️ 투표', cls: 'vote' };
+      case 'ended': return { text: M.winner === 'mafia' ? '🔪 마피아 승리' : '🛡️ 시민 승리', cls: 'ended' };
+      default: return { text: '🕵️ 대기실', cls: '' };
+    }
+  }
+
+  function renderMafia() {
+    if (!dom.mafiaHud) return;
+    const on = inMafiaRoom();
+    dom.mafiaHud.hidden = !on;
+    if (dom.app) dom.app.classList.toggle('mafia-mode', on);
+    if (!on) {
+      document.documentElement.style.removeProperty('--mafia-h');
+      dom.chatBar.classList.remove('whisper', 'muted');
+      dom.chatInput.disabled = false;
+      dom.chatInput.placeholder = '하고 싶은 말을 적어 보세요';
+      return;
+    }
+
+    const ph = mafiaPhaseText();
+    dom.mfPhase.textContent = ph.text;
+    dom.mfPhase.className = 'mf-phase' + (ph.cls ? ' ' + ph.cls : '');
+    dom.mfRound.textContent = M.phase === 'lobby' ? '' : (M.round ? M.round + '판' : '');
+
+    const hasTimer = M.phase === 'night' || M.phase === 'discuss' || M.phase === 'vote' || M.phase === 'countdown' || M.phase === 'morning';
+    dom.mfTimer.hidden = !hasTimer;
+    if (hasTimer) {
+      const left = Math.max(0, M.deadline - Date.now());
+      dom.mfTimer.textContent = mafiaFmt(left);
+      dom.mfTimer.classList.toggle('urgent', left <= 10000);
+    }
+
+    const role = mafiaRoleOf(M.role);
+    dom.mfRole.hidden = !M.on;
+    dom.mfRole.textContent = M.spectating ? '👀 관전' : (role.ico + ' ' + role.name + (M.alive ? '' : ' · 유령'));
+    dom.mfRole.className = 'mf-role' + (M.spectating ? ' ghost' : (M.role ? ' ' + M.role : ''));
+
+    dom.mfNote.innerHTML = mafiaNoteText();
+
+    dom.mfPlayers.innerHTML = '';
+    if (!M.on) {
+      const li = document.createElement('li');
+      li.className = 'mf-p';
+      li.textContent = '마을 서버에 연결되면 함께 게임할 수 있어요';
+      dom.mfPlayers.appendChild(li);
+    } else {
+      M.members.forEach(function (m) { dom.mfPlayers.appendChild(mafiaPlayerRow(m, M.phase)); });
+    }
+
+    const lobby = M.phase === 'lobby' && !M.spectating && M.on;
+    dom.mfReady.hidden = !lobby;
+    if (lobby) {
+      dom.mfReady.textContent = M.ready ? '준비 완료 ✓ (취소)' : '시작(준비)';
+      dom.mfReady.classList.toggle('on', M.ready);
+      dom.mfReady.disabled = M.members.length < 1;
+    }
+    const canAdv = M.phase === 'discuss' && M.alive && !M.spectating && M.on;
+    dom.mfAdvance.hidden = !canAdv;
+    if (canAdv) {
+      dom.mfAdvance.textContent = '투표로 넘어가기 ' + M.advance.votes + '/' + Math.max(1, M.advance.need);
+      dom.mfAdvance.classList.toggle('vote', M.advance.mine);
+    }
+    const canSkip = M.phase === 'vote' && M.alive && !M.spectating && M.on;
+    dom.mfSkip.hidden = !canSkip;
+    if (canSkip) dom.mfSkip.textContent = M.myVote === 'skip' ? '건너뛰기 ✓' : '건너뛰기';
+
+    // 퀘스트 줄은 대기실/결과 화면에서만
+    dom.mfQuest.hidden = !(M.phase === 'lobby' || M.phase === 'ended');
+    if (!dom.mfQuest.hidden) updateMafiaQuest();
+
+    // 채팅창 상태
+    const mode = mafiaChatMode();
+    dom.chatBar.classList.toggle('whisper', mode === 'whisper');
+    dom.chatBar.classList.toggle('muted', mode === 'muted');
+    dom.chatInput.disabled = mode === 'muted';
+    dom.chatInput.placeholder = mode === 'whisper'
+      ? '🔪 마피아 귓속말'
+      : (mode === 'muted' ? mafiaMuteShort() : '하고 싶은 말을 적어 보세요');
+    if (mode === 'muted' && document.activeElement === dom.chatInput) dom.chatInput.blur();
+
+    // 안내판이 대화 토글을 가리지 않게 실제 높이를 CSS에 넘깁니다
+    const h = dom.mafiaHud.classList.contains('folded') ? 0 : Math.ceil(dom.mafiaHud.getBoundingClientRect().height);
+    document.documentElement.style.setProperty('--mafia-h', (h + 6) + 'px');
+  }
+
+  function mafiaTick() {
+    if (!inMafiaRoom() || !M.on) return;
+    if (!(M.phase === 'night' || M.phase === 'discuss' || M.phase === 'vote' || M.phase === 'countdown' || M.phase === 'morning')) return;
+    const now = Date.now();
+    if (now - M.tickAt < 200) return;
+    M.tickAt = now;
+    const left = Math.max(0, M.deadline - now);
+    dom.mfTimer.textContent = mafiaFmt(left);
+    dom.mfTimer.classList.toggle('urgent', left <= 10000);
+  }
+
+  dom.mfFold.addEventListener('click', function () {
+    M.folded = !M.folded;
+    dom.mafiaHud.classList.toggle('folded', M.folded);
+    dom.mfFold.textContent = M.folded ? '▾' : '▴';
+    dom.mfFold.setAttribute('aria-expanded', String(!M.folded));
+    renderMafia();
+  });
+  dom.mfReady.addEventListener('click', mafiaToggleReady);
+  dom.mfAdvance.addEventListener('click', mafiaAdvance);
+  dom.mfSkip.addEventListener('click', mafiaSkipVote);
+
+  // 유령 아바타 — 하얗고 반투명하게 둥둥 떠다니는 도트 유령
+  function drawGhost(x, y, dir, t, phaseSeed) {
+    const bob = Math.sin(t * 2.4 + phaseSeed) * 2.4;
+    const cx = Math.round(x), cy = Math.round(y - 16 + bob);
+    const look = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+    ctx.save();
+    // 그림자 없이 둥실
+    ctx.globalAlpha = 0.86;
+    ctx.fillStyle = '#eef2ff';
+    // 머리(둥근 윗부분)
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8, Math.PI, 0);
+    ctx.lineTo(cx + 8, cy + 7);
+    ctx.closePath();
+    ctx.fill();
+    // 몸통 — 물결 밑단
+    ctx.fillRect(cx - 8, cy, 16, 7);
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy + 7);
+    ctx.quadraticCurveTo(cx - 4, cy + 12, cx - 1, cy + 7);
+    ctx.quadraticCurveTo(cx + 2, cy + 12, cx + 5, cy + 7);
+    ctx.quadraticCurveTo(cx + 7, cy + 11, cx + 8, cy + 7);
+    ctx.closePath();
+    ctx.fill();
+    // 옅은 그림자 결
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = '#c9d4f5';
+    ctx.fillRect(cx - 8, cy + 6, 16, 2);
+    ctx.fillRect(cx - 6, cy - 5, 3, 2);
+    // 눈
+    if (dir !== 'up') {
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = '#3a3350';
+      ctx.fillRect(cx - 4 + look, cy - 2, 2, 3);
+      ctx.fillRect(cx + 2 + look, cy - 2, 2, 3);
+    }
+    // 반짝임
+    const sp = (t * 1.4 + phaseSeed) % 2;
+    if (sp < 0.6) {
+      ctx.globalAlpha = 0.7 * (1 - sp / 0.6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx + 9, cy - 6, 1, 2);
+      ctx.fillRect(cx + 8, cy - 5, 3, 1);
+    }
+    ctx.restore();
+  }
 
   /* ------------------------------------------------------------------ 네트워크 */
   const net = (function () {
@@ -2726,9 +3200,30 @@
           const p = msg.id === S.selfId ? self : players.get(msg.id);
           const text = String(msg.text || '').slice(0, 120);
           if (!text) break;
-          if (p) p.bubble = { text: text, until: performance.now() + BUBBLE_MS };
-          appendChat({ who: msg.nickname, text: text, me: msg.id === S.selfId });
-          if (msg.id !== S.selfId) sfx.chat();
+          const whisper = msg.ch === 'mafia';
+          if (p && !whisper) p.bubble = { text: text, until: performance.now() + BUBBLE_MS };
+          appendChat({ who: msg.nickname, text: text, me: msg.id === S.selfId, whisper: whisper });
+          if (msg.id !== S.selfId && !whisper) sfx.chat();
+          break;
+        }
+        case 'mafia_state': {
+          mafiaApply(msg);
+          break;
+        }
+        case 'mafia_end': {
+          if (msg.winner) M.winner = msg.winner;
+          if (Array.isArray(msg.roles)) M.revealed = msg.roles;
+          // 승패 판정이 끝난 판을 끝까지 함께한 사람만 퀘스트 횟수에 셉니다
+          if (Array.isArray(msg.played) && S.selfId && msg.played.indexOf(S.selfId) !== -1) {
+            mafiaCountPlayed();
+          }
+          break;
+        }
+        case 'mafia_info': {
+          if (msg.text) {
+            appendChat({ system: true, text: msg.text });
+            if (msg.toast) toast(msg.text);
+          }
           break;
         }
         case 'system': {
@@ -2910,6 +3405,7 @@
     if (sceneId === 'outside') return '마을';
     if (sceneId === 'bakery') return '빵집';
     if (sceneId === 'shop') return '잡화점';
+    if (sceneId === 'mafia') return '마피아방';
     return '집';
   }
 
@@ -2921,11 +3417,12 @@
       li.className = 'sys';
       li.textContent = o.text;
     } else {
+      if (o.whisper) li.className = 'whisper';
       const who = document.createElement('span');
       who.className = 'who' + (o.me ? ' me' : '');
       who.textContent = o.who || '이웃';
       li.appendChild(who);
-      li.appendChild(document.createTextNode(o.text));
+      li.appendChild(document.createTextNode((o.whisper ? '🔪 ' : '') + o.text));
     }
     dom.chatLog.appendChild(li);
     while (dom.chatLog.children.length > 60) dom.chatLog.removeChild(dom.chatLog.firstChild);
@@ -2968,10 +3465,19 @@
     if (e) e.preventDefault();
     const text = dom.chatInput.value.trim().slice(0, 120);
     if (!text) return;
+    const mode = mafiaChatMode();
+    if (mode === 'muted') {
+      dom.chatInput.value = '';
+      toast(mafiaMuteReason());
+      dom.chatInput.blur();
+      return;
+    }
     dom.chatInput.value = '';
-    self.bubble = { text: text, until: performance.now() + BUBBLE_MS };
-    if (!net.send({ t: 'chat', text: text })) {
-      appendChat({ who: self.nickname, text: text, me: true });
+    const whisper = mode === 'whisper';
+    // 귓속말은 다른 사람에게 보이지 않으니 말풍선도 띄우지 않습니다
+    if (!whisper) self.bubble = { text: text, until: performance.now() + BUBBLE_MS };
+    if (!net.send({ t: 'chat', text: text, ch: whisper ? 'mafia' : 'public' })) {
+      appendChat({ who: self.nickname, text: text, me: true, whisper: whisper });
     }
     setChatOpen(true);
     // 보내고 나면 바로 다시 걸어다닐 수 있게 입력에서 손을 뗍니다
@@ -3175,6 +3681,7 @@
   function mapBuildingText(o) {
     if (o.kind === 'bakery') return '빵집';
     if (o.kind === 'shop') return '잡화점';
+    if (o.kind === 'mafia_hall') return '🕵️ 마피아방';
     const n = HOUSE_IDS.indexOf(o.id) + 1;
     const c = S.claims[o.id];
     const owner = (c && c.nick) ? String(c.nick).slice(0, 6) : '빈집';
@@ -3264,7 +3771,7 @@
     const labels = [];
     // 건물 — 지붕·벽·문을 작게 그립니다
     outside.objects.forEach(function (o) {
-      if (o.kind !== 'house' && o.kind !== 'bakery' && o.kind !== 'shop') return;
+      if (o.kind !== 'house' && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'mafia_hall') return;
       const big = o.kind !== 'house';
       const w = big ? 7.6 : 6.2;
       const h = big ? 4.6 : 3.8;
@@ -3273,10 +3780,12 @@
       g.fillStyle = 'rgba(40,32,22,.18)';
       mapRR(g, x0 + 1, y0 + 1.6, ww, hh, Math.max(2, sc * 0.55));
       g.fill();
-      g.fillStyle = MAP_WALL[o.wall] || '#f6e9cf';
+      g.fillStyle = o.kind === 'mafia_hall' ? '#4a4254' : (MAP_WALL[o.wall] || '#f6e9cf');
       mapRR(g, x0, y0, ww, hh, Math.max(2, sc * 0.55));
       g.fill();
-      g.fillStyle = o.kind === 'bakery' ? '#d4785c' : (MAP_ROOF[o.roof] || '#d4785c');
+      g.fillStyle = o.kind === 'bakery' ? '#d4785c'
+        : o.kind === 'mafia_hall' ? '#8c3034'
+        : (MAP_ROOF[o.roof] || '#d4785c');
       g.beginPath();
       g.moveTo(x0 - sc * 0.5, y0 + hh * 0.44);
       g.lineTo(x0 + ww / 2, y0 - sc * 0.7);
@@ -3571,7 +4080,7 @@
     if (dom.hatNote) {
       dom.hatNote.textContent = owned.length
         ? '가진 모자를 누르면 바로 쓰고, [쓰지 않음]을 누르면 벗어요. 변경권은 들지 않아요.'
-        : '아직 가진 모자가 없어요. 동네 잡화점 "사기" 탭에서 모자를 사거나, 빵집 퀘스트를 깨면 요리사 모자를 받아요.';
+        : '아직 가진 모자가 없어요. 동네 잡화점 "사기" 탭에서 모자를 사거나, 빵집 퀘스트를 깨면 요리사 모자, 마피아 게임을 5판 마치면 마피아 모자를 받아요.';
     }
   }
 
@@ -4388,6 +4897,11 @@
   }
 
   function drawPlayer(p, t) {
+    // 죽은 사람은 하얀 유령으로 — 둥둥 떠다니며 방향을 바꿉니다
+    if (p.ghost) {
+      drawGhost(p.x, p.y, p.dir, t, (p.x * 0.021 + p.y * 0.013) % 6.28);
+      return;
+    }
     const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p));
     // 그림자
     ctx.fillStyle = 'rgba(40,64,36,.24)';
@@ -4564,6 +5078,24 @@
 
     ctx.restore();
 
+    // 화면 공간: 밤 어둡게 + 촛불 빛
+    if (sceneId === 'mafia' && M.on) {
+      const night = M.phase === 'night';
+      ctx.fillStyle = night ? 'rgba(8,10,38,.58)'
+        : (M.phase === 'ended' ? 'rgba(20,14,30,.2)' : 'rgba(24,18,26,.16)');
+      ctx.fillRect(0, 0, viewW, viewH);
+      if (night) {
+        // 촛불 하나가 방 가운데를 비추는 느낌 — 가장자리는 더 어둡게
+        const gx = viewW / 2, gy = viewH / 2;
+        const glow = ctx.createRadialGradient(gx, gy, 16, gx, gy, Math.min(viewW, viewH) * 0.66);
+        glow.addColorStop(0, 'rgba(255,190,110,.18)');
+        glow.addColorStop(0.45, 'rgba(255,170,90,.06)');
+        glow.addColorStop(1, 'rgba(8,10,38,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, viewW, viewH);
+      }
+    }
+
     // 화면 공간: 이름표와 말풍선
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawNameTag(self, true);
@@ -4600,7 +5132,7 @@
     if (!S.joined) return;
     const foot = project(p.x, p.y);
     if (foot.y < -40 || foot.y > viewH + 40 || foot.x < -60 || foot.x > viewW + 60) return;
-    const label = (isSelf ? p.nickname + ' (나)' : p.nickname) || '이웃';
+    const label = (p.ghost ? '👻 ' : '') + ((isSelf ? p.nickname + ' (나)' : p.nickname) || '이웃');
     ctx.font = FONT_11;
     const tw = ctx.measureText(label).width;
     const w = tw + 12, h = 17;
@@ -4826,6 +5358,7 @@
     }
     updatePlayers(dt);
     updateParticles(dt);
+    mafiaTick();
     render(t);
     requestAnimationFrame(frame);
   }
@@ -4847,6 +5380,8 @@
     cam.y = clampCam(self.y - viewH / zoom / 2, size.h, viewH / zoom);
     updateBag();
     updateQuestHud();
+    updateMafiaQuest();
+    renderMafia();
     // 예전 세이브의 바게트를 가방으로 옮겼다면 한 번만 알려 드립니다.
     if (movedBaguettes > 0) {
       const moved = movedBaguettes;
@@ -5401,10 +5936,78 @@
         scene: sceneId,
         marker: { x: Math.round(mk.x * 100) / 100, y: Math.round(mk.y * 100) / 100, inside: mk.inside },
         labels: SCENES.outside.objects.filter(function (o) {
-          return o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop';
+          return o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'mafia_hall';
         }).map(function (o) { return { kind: o.kind, id: o.id || null, text: mapBuildingText(o) }; })
       };
     },
+    /* ----- 🕵️ 마피아 게임방 (검수용) ----- */
+    mafiaState: function () {
+      const rect = function (elm) {
+        if (!elm) return null;
+        const b = elm.getBoundingClientRect();
+        return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), hidden: !!elm.hidden };
+      };
+      return {
+        scene: sceneId,
+        on: M.on,
+        phase: M.phase,
+        phaseText: dom.mfPhase ? dom.mfPhase.textContent : '',
+        round: M.round,
+        role: M.role,
+        alive: M.alive,
+        ready: M.ready,
+        spectating: M.spectating,
+        teammates: M.teammates,
+        members: M.members.map(function (m) {
+          return { id: m.id, nickname: m.nickname, alive: !!m.alive, me: !!m.me, role: m.role || '', ally: !!m.ally, ready: !!m.ready };
+        }),
+        leftMs: Math.max(0, M.deadline - Date.now()),
+        advance: M.advance,
+        votes: M.votes,
+        tally: M.tally,
+        myTarget: M.myTarget,
+        myVote: M.myVote,
+        winner: M.winner,
+        chat: mafiaChatMode(),
+        chatDisabled: !!dom.chatInput.disabled,
+        placeholder: dom.chatInput.placeholder,
+        note: dom.mfNote ? dom.mfNote.textContent : '',
+        hudRoleText: dom.mfRole ? dom.mfRole.textContent : '',
+        hud: rect(dom.mafiaHud),
+        timer: dom.mfTimer && !dom.mfTimer.hidden ? dom.mfTimer.textContent : '',
+        readyVisible: dom.mfReady ? !dom.mfReady.hidden : false,
+        advanceVisible: dom.mfAdvance ? !dom.mfAdvance.hidden : false,
+        advanceText: dom.mfAdvance ? dom.mfAdvance.textContent : '',
+        skipVisible: dom.mfSkip ? !dom.mfSkip.hidden : false,
+        quest: dom.mfQuest ? dom.mfQuest.textContent : '',
+        selfGhost: !!self.ghost,
+        others: Array.from(players.values()).map(function (p) {
+          return { id: p.id, nickname: p.nickname, ghost: !!p.ghost, scene: p.scene };
+        }),
+        games: S.mafiaGames,
+        hats: Array.from(S.hats),
+        hat: S.hat,
+        hudRects: {
+          hud: rect(document.querySelector('#hud')),
+          stick: rect(document.querySelector('#stick')),
+          action: rect(document.querySelector('#actionBtn')),
+          chatBar: rect(document.querySelector('#chatBar')),
+          mafia: rect(dom.mafiaHud),
+          players: rect(dom.mfPlayers),
+          actions: rect(dom.mfActions)
+        }
+      };
+    },
+    mafiaTargets: function () {
+      return M.members.filter(mafiaTargetable).map(function (m) { return m.id; });
+    },
+    mafiaPick: mafiaPick,
+    mafiaVote: mafiaVote,
+    mafiaSkip: mafiaSkipVote,
+    mafiaReady: mafiaToggleReady,
+    mafiaAdvance: mafiaAdvance,
+    mafiaChatMode: mafiaChatMode,
+    mafiaQuest: function () { return { games: S.mafiaGames, goal: MAFIA_GOAL, text: dom.mfQuest ? dom.mfQuest.textContent : '' }; },
     reachability: function () {
       const sx = Math.floor(scene.spawn.x), sy = Math.floor(scene.spawn.y);
       const seen = new Uint8Array(scene.width * scene.height);
