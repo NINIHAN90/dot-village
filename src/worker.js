@@ -224,7 +224,8 @@ export class VillageRoom {
 
   async webSocketClose(ws, code, reason, wasClean) {
     const st = safeState(ws);
-    if (st && st.joined) {
+    // 새 연결에게 자리를 비켜 준 소켓(kicked)은 이미 내보내기를 알렸습니다
+    if (st && st.joined && !st.kicked) {
       this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
     }
     try { ws.close(code === 1006 ? 1000 : code, reason); } catch (e) {}
@@ -232,7 +233,7 @@ export class VillageRoom {
 
   async webSocketError(ws) {
     const st = safeState(ws);
-    if (st && st.joined) {
+    if (st && st.joined && !st.kicked) {
       this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
     }
   }
@@ -283,8 +284,17 @@ export class VillageRoom {
     if (st.joined) return;
     const nickname = cleanNickname(msg.nickname) || '이웃';
     const avatar = clampInt(msg.avatar, 0, 7, 0);
+    const cid = typeof msg.cid === 'string' ? msg.cid.slice(0, 48) : '';
+    st.cid = cid;
 
-    const live = this.joinedSockets();
+    // 새로고침·카톡 인앱 브라우저 재접속 때 서버에 남아 있던 옛 연결을 먼저 정리합니다.
+    // (같은 기기 cid 이거나 같은 닉네임이면 같은 사람으로 봅니다 — 예전엔 분신이 둘로 보였습니다)
+    this.dropDuplicates(ws, nickname, cid);
+
+    const live = this.joinedSockets().filter(function (w) {
+      const s = safeState(w);
+      return s && s.joined && !s.kicked;
+    });
     if (live.length >= MAX_PLAYERS) {
       try { ws.send(JSON.stringify({ t: 'error', message: '마을이 가득 찼어요. 잠시 뒤 다시 들어와 주세요.' })); } catch (e) {}
       try { ws.close(1013, 'full'); } catch (e) {}
@@ -626,6 +636,26 @@ export class VillageRoom {
   }
 
   /* ------------------------------ 도우미 ------------------------------ */
+
+  // 같은 사람이 새로 들어오면 남아 있던 옛 소켓을 4000으로 닫습니다.
+  // 클라이언트는 4000을 받으면 재연결을 멈추므로 두 창이 서로를 밀어내는 일이 없습니다.
+  dropDuplicates(ws, nickname, cid) {
+    const self = this;
+    const dropped = [];
+    this.ctx.getWebSockets().forEach(function (w) {
+      if (w === ws) return;
+      const s = safeState(w);
+      if (!s || !s.joined || s.kicked) return;
+      const sameDevice = !!cid && s.cid === cid;
+      const sameNick = !!nickname && s.nickname === nickname;
+      if (!sameDevice && !sameNick) return;
+      dropped.push(s.id);
+      try { s.kicked = true; w.serializeAttachment(s); } catch (e) {}
+      self.broadcastScene({ t: 'player_leave', id: s.id, nickname: s.nickname }, s.scene || 'outside', w);
+      try { w.close(4000, 'reconnected'); } catch (e) {}
+    });
+    return dropped;
+  }
 
   joinedSockets() {
     return this.ctx.getWebSockets().filter(function (w) {
