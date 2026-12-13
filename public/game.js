@@ -937,7 +937,7 @@
       toast('🎣 낚시대를 샀어요! 연못가에서 낚시해 보세요');
     } else if (row.kind === 'ticket') {
       sfx.fanfare();
-      toast('🎫 ' + row.name + '을 샀어요 · 내 캐릭터 창에서 쓸 수 있어요 (보유 ' + ticketCount(row.item) + '장)');
+      toast('🎫 ' + row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 캐릭터 창에서 쓸 수 있어요 (보유 ' + ticketCount(row.item) + '장)');
     } else {
       sfx.pickup();
       toast(row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 집에서 놓아 보세요');
@@ -2447,13 +2447,13 @@
     dom.nickNote.hidden = false;
     dom.nickNote.textContent = nickLocked
       ? '닉네임 변경권이 없어요. 동네 잡화점에서 변경권을 사면 바꿀 수 있어요.'
-      : '저장하면 닉네임 변경권 1장을 씨요 (남은 ' + nickT + '장).';
+      : '저장하면 닉네임 변경권 1장을 써요 (남은 ' + nickT + '장).';
 
     dom.avatarLockTag.hidden = !avatarLocked;
     dom.avatarNote.hidden = false;
     dom.avatarNote.textContent = avatarLocked
       ? '아바타 변경권이 없어요. 동네 잡화점에서 변경권을 사면 바꿀 수 있어요.'
-      : '저장하면 아바타 변경권 1장을 씨요 (남은 ' + avT + '장).';
+      : '저장하면 아바타 변경권 1장을 써요 (남은 ' + avT + '장).';
 
     dom.ticketNote.hidden = !(nickLocked || avatarLocked);
 
@@ -2510,8 +2510,9 @@
     const used = [];
     if (nickChanged) used.push('닉네임');
     if (avatarChanged) used.push('아바타');
+    const usedText = used.join('·');
     sfx.pickup();
-    toast('🎫 변경권을 써서 ' + used.join('·') + (used.length > 1 ? '를' : '을') + ' 바꿨어요');
+    toast('🎫 변경권을 써서 ' + usedText + josa(usedText, '을', '를') + ' 바꿨어요');
   });
 
   /* ------------------------------------------------------------------ 소리 버튼 */
