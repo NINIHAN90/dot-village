@@ -2018,8 +2018,9 @@
     if (e.target === dom.placeRotate || e.target === dom.placeCancel) return;
     cancelPlace(false);
   });
-  dom.placeRotate.addEventListener('click', function (e) { e.stopPropagation(); rotatePlace(); });
-  dom.placeCancel.addEventListener('click', function (e) { e.stopPropagation(); cancelPlace(false); });
+  // 예전 화면(index.html)이 캐시에 남아 있어도 게임이 멈추지 않게 버튼은 있을 때만 붙입니다
+  if (dom.placeRotate) dom.placeRotate.addEventListener('click', function (e) { e.stopPropagation(); rotatePlace(); });
+  if (dom.placeCancel) dom.placeCancel.addEventListener('click', function (e) { e.stopPropagation(); cancelPlace(false); });
 
   /* ------------------------------------------------------------------ 상호작용 */
   function signFront(sign) {
