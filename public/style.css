@@ -936,6 +936,14 @@ button.mini.armed {
 }
 .mail-tip { margin-top: 14px; }
 
+/* 화면이 낮은 폰에서는 모달 안에서 또 스크롤되지 않게 목록 높이를 줄입니다 */
+@media (max-height: 720px) {
+  .mail-list { max-height: 24vh; }
+  .mail-tip { display: none; }
+  .mailbox-panel { padding-top: 18px; }
+  .mailbox-sub { margin-bottom: 8px; }
+}
+
 /* ---------- 축하 ---------- */
 #celebrate {
   position: absolute;
