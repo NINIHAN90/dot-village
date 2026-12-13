@@ -177,8 +177,9 @@ Durable Object는 **WebSocket Hibernation API**를 씁니다. 접속자 상태(�
 - **모자 추가**: `public/hats.js`의 `HATS`에 `id`·이름·가격을 넣고, 같은 파일 `paint()`에
   그림 한 갈래를 그린 뒤 `src/worker.js`의 `HAT_IDS`에도 같은 `id`를 넣습니다(그래야 다른 사람 화면에도 보입니다).
   잡화점 판매 목록(`STOCK`)은 `HATS`에서 자동으로 만들어지고, `chefOnly: true`인 모자는 상점에 나오지 않습니다.
-- **캐릭터 추가**: `public/avatars.js`의 `AVATARS` 배열에 색과 머리 모양(`bob`, `short`, `bun`,
-  `long`, `cap`, `spiky`)만 더하면 4방향·걷기 프레임이 자동으로 만들어집니다.
+- **캐릭터 추가**: `public/avatars.js`의 `AVATARS` 배열에 팔레트(pal)·머리 모양(`spike`, `calm`,
+  `buzz`, `pony`, `bun`, `long`)·옷 모양(`cut`: `pants`/`skirt`, `collar`: `tee`/`cara`/`knit`/`round`/
+  `cardi`/`blouse`)만 더하면 4방향·걷기 3프레임이 자동으로 만들어집니다.
 - **맵 늘리기**: `world.js`의 `map`은 64×44 문자열 지도입니다. `.` 풀밭, `#` 흙길, `=` 돌광장,
   `~` 물, `b` 나무다리, `:` 모래, `v` 텃밭 흙, `V` 밀밭입니다. 실내는 `W` 벽, `w` 나무 바닥,
   `s` 빵집 바닥을 씁니다.
