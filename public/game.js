@@ -3295,14 +3295,18 @@
 
     /* ---------------------------------------------------------------- 🎵 BGM
        평온한 동네 마을 배경음악 — 오르골·마림바·부드러운 피아노 감성
-         · BPM 78, 16마디 루프 (C · Am7 · F · G7 진행)
-         · sine + 옥타브 triangle 배음 + 3배음 벨 결 → 저역 통과 → 완만한 어택/긴 여운
-         · 낮은 베이스 아르페지오 + 잔잔한 상위 멜로디 (8비트 게임기처럼 삐삐거리지 않게)
+         · BPM 94, 16마디 루프 (C · Am7 · F · G7 진행)
+         · 네 겹의 소리로 화음을 채웁니다
+             ① 코드 패드   — 마디 코드(근음·3도·5도·7도)를 완만한 어택으로 길게 겹쳐 화성감
+             ② 아르페지오 — 8분음표로 코드 구성음을 한 옥타브 위에서 굴려 빈 공간을 채움
+             ③ 베이스     — 1박 근음 · 3박 5도로 저음을 안정적으로
+             ④ 멜로디     — triangle + 배음의 맑은 톤으로 반주 위에서도 또렷하게,
+                             마디 끝에는 3도 아래 작은 화음을 겹쳐 풍성하게
          · 효과음과 같은 AudioContext를 써서 첫 터치에서 함께 깨어납니다 */
-    const BGM_BPM = 78;
+    const BGM_BPM = 94;
     const BGM_BEAT = 60 / BGM_BPM;
     const BGM_BAR = BGM_BEAT * 4;
-    const BGM_LEVEL = 0.45;     // 소리 버튼을 켰을 때의 기본 세기 (효과음보다 은은하게)
+    const BGM_LEVEL = 0.42;     // 소리 버튼을 켰을 때의 기본 세기 (효과음보다 은은하게)
     const BGM_MAFIA = 0.4;      // 마피아방에서는 살짝만 (차분하게)
     // 한 마디의 화음 — [근음, 3도, 5도, 7도] (MIDI)
     const BGM_CHORDS = [
@@ -3342,8 +3346,29 @@
       [[72, 0, 1], [76, 1, 1], [79, 2, 2]],
       [[76, 0, 2], [72, 2, 2]]
     ];
+    // 아르페지오 순서 — 코드 구성음 0=근음 · 1=3도 · 2=5도 · 3=7도 (8분음표 8개)
+    const BGM_ARP_LOOP = [0, 1, 2, 3, 2, 1, 2, 3];
+    const BGM_ARP_TURN = [0, 2, 3, 2, 1, 2, 3, 1];
     // 가장 높은 음(A5=880Hz) — 검수에서 "귀가 편안한 대역"인지 확인하는 값
     const BGM_MAX_HZ = 880;
+    // 음색 — 파형을 여러 겹 쌓아 오르골·마림바·나일론 기타 사이의 부드러운 결을 만듭니다
+    const BGM_VOICE = {
+      // 코드 패드: 아주 살짝 어긋난 두 파형이 겹쳐 두꺼운 화음을 만듭니다
+      pad: { parts: [{ type: 'sine', mul: 1, gain: 1 }, { type: 'triangle', mul: 1.0035, gain: 0.24, detune: 5 }],
+             atk: 0.34, sustain: 0.84, tail: 0.5, cutMul: 4.2, cutTop: 1700 },
+      // 아르페지오: 짧게 튕기고 옥타브 배음을 살짝 얹은 마림바 결
+      arp: { parts: [{ type: 'triangle', mul: 1, gain: 0.85 }, { type: 'sine', mul: 2.002, gain: 0.3 }],
+             atk: 0.018, sustain: 0.26, tail: 0.42, cutMul: 7, cutTop: 4200 },
+      // 베이스: 둥근 사인 + 옥타브 배음, 낮게 깔리는 저역 통과
+      bass: { parts: [{ type: 'sine', mul: 1, gain: 1 }, { type: 'sine', mul: 2, gain: 0.16 }],
+              atk: 0.03, sustain: 0.52, tail: 0.3, cutMul: 5, cutTop: 720 },
+      // 멜로디: 2·3배음을 얹은 맑은 톤 — 반주 위에서도 앞으로 나옵니다
+      lead: { parts: [{ type: 'triangle', mul: 1, gain: 0.9 }, { type: 'sine', mul: 2, gain: 0.27 }, { type: 'sine', mul: 3, gain: 0.08 }],
+              atk: 0.035, sustain: 0.52, tail: 0.6, cutMul: 8, cutTop: 5200 },
+      // 종소리: 길게 남는 여운
+      bell: { parts: [{ type: 'sine', mul: 1, gain: 0.9 }, { type: 'sine', mul: 2, gain: 0.24 }, { type: 'sine', mul: 3.01, gain: 0.06 }],
+              atk: 0.012, sustain: 0.16, tail: 1.1, cutMul: 8, cutTop: 5000 }
+    };
 
     const bgm = {
       on: false,      // 소리 버튼이 켜져 BGM을 돌리는 중
@@ -3358,60 +3383,104 @@
 
     function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
-    // 오르골 한 음 — 완만한 어택, 부드러운 감쇠, 긴 여운
-    function bgmNote(a, bus, midi, t0, dur, vol) {
+    // 한 음 — 여러 파형을 겹치고 저역 통과를 건 뒤 완만한 어택·여운을 붙입니다
+    function bgmVoice(a, bus, midi, t0, dur, vol, cfg) {
       const f = midiHz(midi);
       const g = a.createGain();
       const lp = a.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(Math.min(3000, f * 5.5), t0);
-      lp.frequency.linearRampToValueAtTime(Math.min(1900, f * 3.4), t0 + Math.max(0.3, dur));
-      lp.Q.setValueAtTime(0.55, t0);
-      const o1 = a.createOscillator();
-      o1.type = 'sine';
-      o1.frequency.setValueAtTime(f, t0);
-      // 한 옥타브 위 triangle — 오르골의 맑은 결을 아주 옅게
-      const o2 = a.createOscillator();
-      o2.type = 'triangle';
-      o2.frequency.setValueAtTime(f * 2, t0);
-      const g2 = a.createGain();
-      g2.gain.setValueAtTime(0.2, t0);
-      // 3배음 벨 — 마림바가 살짝 울리는 느낌
-      const o3 = a.createOscillator();
-      o3.type = 'sine';
-      o3.frequency.setValueAtTime(f * 3, t0);
-      const g3 = a.createGain();
-      g3.gain.setValueAtTime(0.07, t0);
-      const atk = 0.04 + Math.min(0.06, dur * 0.08);
+      lp.frequency.setValueAtTime(Math.min(cfg.cutTop, f * cfg.cutMul), t0);
+      lp.frequency.linearRampToValueAtTime(Math.min(cfg.cutTop * 0.72, f * cfg.cutMul * 0.72), t0 + Math.max(0.28, dur));
+      lp.Q.setValueAtTime(0.5, t0);
+      const atk = cfg.atk;
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(vol, t0 + atk);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.42), t0 + Math.min(dur, atk + dur * 0.55));
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.6);
-      o1.connect(g);
-      o2.connect(g2).connect(g);
-      o3.connect(g3).connect(g);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * cfg.sustain), t0 + Math.max(atk + 0.05, Math.min(dur, dur * 0.62)));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + cfg.tail);
+      for (let i = 0; i < cfg.parts.length; i++) {
+        const part = cfg.parts[i];
+        const o = a.createOscillator();
+        o.type = part.type;
+        o.frequency.setValueAtTime(f * part.mul, t0);
+        if (part.detune && o.detune) o.detune.setValueAtTime(part.detune, t0);
+        const pg = a.createGain();
+        pg.gain.setValueAtTime(part.gain, t0);
+        o.connect(pg).connect(g);
+        o.start(t0); o.stop(t0 + dur + cfg.tail + 0.05);
+      }
       g.connect(lp).connect(bus);
-      const end = t0 + dur + 0.65;
-      o1.start(t0); o1.stop(end);
-      o2.start(t0); o2.stop(end);
-      o3.start(t0); o3.stop(end);
       return 1;
+    }
+
+    // 마스터 버스 — 세기 조절 → 안전한 컴프레서(여러 겹이 겹쳐도 클리핑 없이) → 스피커
+    function bgmMakeBus(a, level) {
+      const input = a.createGain();
+      input.gain.value = level;
+      let out = input;
+      if (a.createDynamicsCompressor) {
+        const comp = a.createDynamicsCompressor();
+        comp.threshold.value = -6;
+        comp.knee.value = 8;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.006;
+        comp.release.value = 0.25;
+        input.connect(comp);
+        out = comp;
+      }
+      out.connect(a.destination);
+      return input;
+    }
+
+    // 마디 끝 화음 — 멜로디 마지막 음에서 3도(장·단3도) 아래 코드 구성음을 고릅니다
+    function bgmThirdBelow(midi, ch) {
+      let best = null, bestIv = 99;
+      for (let k = -1; k <= 2; k++) {
+        for (let i = 0; i < ch.length; i++) {
+          const c = ch[i] + 12 * k;
+          const iv = midi - c;
+          if (iv >= 3 && iv <= 5) {
+            const off = Math.abs(iv - 4);
+            if (off < bestIv) { bestIv = off; best = c; }
+          }
+        }
+      }
+      return best === null ? midi - 4 : best;
     }
 
     // 한 마디를 예약합니다 (OfflineAudioContext에서도 그대로 씁니다)
     function bgmScheduleBar(a, bus, idx, t0) {
       const bar = idx % BGM_CHORDS.length;
       const ch = BGM_CHORDS[bar];
+      const mel = BGM_MELODY[bar];
       let n = 0;
-      // 상위 멜로디
-      BGM_MELODY[bar].forEach(function (note) {
-        n += bgmNote(a, bus, note[0], t0 + note[1] * BGM_BEAT, note[2] * BGM_BEAT, 0.085);
+
+      // ① 코드 패드 — 3도·5도·7도를 마디 내내 겹쳐 울리고, 근음은 아르페지오에 맡깁니다
+      const pad = [ch[1], ch[2], ch[3], ch[0] + 12];
+      for (let i = 0; i < pad.length; i++) {
+        n += bgmVoice(a, bus, pad[i], t0, BGM_BAR * 0.94, i === 3 ? 0.024 : 0.034, BGM_VOICE.pad);
+      }
+
+      // ② 아르페지오 — 8분음표로 코드 구성음을 한 옥타브 위에서 부드럽게 펼칩니다
+      const arp = (bar % 4 === 3) ? BGM_ARP_TURN : BGM_ARP_LOOP;
+      for (let i = 0; i < arp.length; i++) {
+        n += bgmVoice(a, bus, ch[arp[i]] + 12, t0 + i * BGM_BEAT * 0.5, BGM_BEAT * 0.78, i === 0 ? 0.075 : 0.062, BGM_VOICE.arp);
+      }
+
+      // ③ 베이스 — 1박 근음, 3박 5도 (4마디 끝에는 다음 마디로 넘기는 여린 근음)
+      n += bgmVoice(a, bus, ch[0], t0, BGM_BEAT * 1.9, 0.085, BGM_VOICE.bass);
+      n += bgmVoice(a, bus, Math.max(36, ch[2] - 12), t0 + BGM_BEAT * 2, BGM_BEAT * 1.85, 0.065, BGM_VOICE.bass);
+      if (bar % 4 === 3) n += bgmVoice(a, bus, ch[0], t0 + BGM_BEAT * 3.5, BGM_BEAT * 0.45, 0.05, BGM_VOICE.bass);
+
+      // ④ 멜로디 — 반주 위에서도 또렷한 맑은 톤
+      mel.forEach(function (note) {
+        n += bgmVoice(a, bus, note[0], t0 + note[1] * BGM_BEAT, note[2] * BGM_BEAT, 0.155, BGM_VOICE.lead);
       });
-      // 저음 베이스 아르페지오 — 근음 → 5도
-      n += bgmNote(a, bus, ch[0], t0, BGM_BEAT * 1.85, 0.1);
-      n += bgmNote(a, bus, Math.max(36, ch[2] - 12), t0 + BGM_BEAT * 2, BGM_BEAT * 1.7, 0.075);
+      // 마디 끝 3도 아래 작은 화음 — 멜로디에 화음이 겹쳐 들리게
+      const last = mel[mel.length - 1];
+      n += bgmVoice(a, bus, bgmThirdBelow(last[0], ch), t0 + last[1] * BGM_BEAT, last[2] * BGM_BEAT, 0.062, BGM_VOICE.lead);
       // 4마디마다 마디 끝에 아주 여린 종소리
-      if (bar % 4 === 3) n += bgmNote(a, bus, ch[2] + 12, t0 + BGM_BEAT * 3.5, 0.5, 0.028);
+      if (bar % 4 === 3) n += bgmVoice(a, bus, ch[2] + 12, t0 + BGM_BEAT * 3.5, BGM_BEAT * 0.8, 0.042, BGM_VOICE.bell);
+
       bgm.notes += n;
       return n;
     }
@@ -3445,11 +3514,7 @@
       if (!S.sound) return false;
       const a = ctx();
       if (!a) return false;
-      if (!bgm.bus) {
-        bgm.bus = a.createGain();
-        bgm.bus.gain.value = 0.0001;
-        bgm.bus.connect(a.destination);
-      }
+      if (!bgm.bus) bgm.bus = bgmMakeBus(a, 0.0001);
       if (a.state === 'suspended' && a.resume) { try { a.resume().catch(function () {}); } catch (e) {} }
       const wasOn = bgm.on;
       bgm.on = true;
@@ -3576,9 +3641,7 @@
         const sr = 44100;
         const dur = Math.max(2, Math.min(60, Number(seconds) || 12));
         const o = new O(1, Math.round(sr * dur), sr);
-        const bus = o.createGain();
-        bus.gain.value = BGM_LEVEL;
-        bus.connect(o.destination);
+        const bus = bgmMakeBus(o, BGM_LEVEL);
         bgm.notes = 0;
         let t = 0.05, bars = 0;
         while (t < dur - 0.05) {
@@ -3611,11 +3674,9 @@
         const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
         if (!O) return Promise.resolve(null);
         const sr = 22050;
-        const dur = Math.max(2, Math.min(30, Number(seconds) || 24.6));
+        const dur = Math.max(2, Math.min(60, Number(seconds) || 24.6));
         const o = new O(1, Math.round(sr * dur), sr);
-        const bus = o.createGain();
-        bus.gain.value = BGM_LEVEL;
-        bus.connect(o.destination);
+        const bus = bgmMakeBus(o, BGM_LEVEL);
         let t = 0.05, bars = 0;
         while (t < dur - 0.05) { bgmScheduleBar(o, bus, bars, t); bars += 1; t += BGM_BAR; }
         return o.startRendering().then(function (buf) {
