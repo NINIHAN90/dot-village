@@ -18,6 +18,25 @@
   const SPR = window.AVATAR_SPRITES;
   const TOTAL_ITEMS = ITEMS.length;
   const STORE_KEY = 'dotvillage.save.v1';
+  const CID_KEY = 'dotvillage.cid.v1';
+
+  // 이 기기(브라우저)를 알아보는 고유 id — 새로고침·인앱 브라우저 재접속 때
+  // 서버에 남은 옛 연결을 같은 사람으로 찾아 정리하는 데 씁니다.
+  function loadClientId() {
+    try {
+      const kept = localStorage.getItem(CID_KEY);
+      if (kept && kept.length >= 8 && kept.length <= 48) return kept;
+    } catch (e) { /* 저장을 못 해도 접속은 됩니다 */ }
+    let id = '';
+    try {
+      if (window.crypto && typeof crypto.randomUUID === 'function') id = crypto.randomUUID();
+    } catch (e) { id = ''; }
+    if (!id) id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    id = id.replace(/[^A-Za-z0-9-]/g, '').slice(0, 48);
+    try { localStorage.setItem(CID_KEY, id); } catch (e) { /* 무시 */ }
+    return id;
+  }
+  const CLIENT_ID = loadClientId();
   const SPEED = 94;
   const PICK_RADIUS = 28;
   const WHEAT_RADIUS = 34;
@@ -209,6 +228,7 @@
     connected: false,
     offline: false,
     connecting: false,
+    superseded: false,   // 같은 사람이 다른 곳에서 다시 접속해 이 창의 연결을 비켜 준 상태
     tries: 0,
     playerCount: 1,
     sound: true,
@@ -725,9 +745,14 @@
     const wx = (e.clientX - rect.left) / zoom + cam.x;
     const wy = (e.clientY - rect.top) / zoom + cam.y;
 
-    // 가구를 놓는 중이면 누른 칸에 놓습니다
+    // 가구를 놓는 중: 누른 칸으로 미리보기를 옮기고, 손을 떼었을 때 같은 자리면 놓습니다
     if (placing) {
-      tryPlaceAt(Math.floor(wx / TILE), Math.floor(wy / TILE));
+      const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+      const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+      placeGhost = { x: tx, y: ty, ok: placeCheck(tx, ty, ignore).ok };
+      placeDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: tx, ty: ty, moved: false };
+      try { dom.canvas.setPointerCapture(e.pointerId); } catch (err) { /* 캡처가 안 되어도 그대로 둡니다 */ }
+      if (e.cancelable) e.preventDefault();
       return;
     }
 
@@ -768,13 +793,30 @@
   });
 
   dom.canvas.addEventListener('pointermove', function (e) {
-    if (!placing) { placeGhost = null; return; }
+    if (!placing) { placeGhost = null; placeDrag = null; return; }
+    if (placeDrag && e.pointerId !== placeDrag.id) return;
     const rect = dom.canvas.getBoundingClientRect();
     const wx = (e.clientX - rect.left) / zoom + cam.x;
     const wy = (e.clientY - rect.top) / zoom + cam.y;
     const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
     const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
     placeGhost = { x: tx, y: ty, ok: placeCheck(tx, ty, ignore).ok };
+    if (placeDrag) {
+      if (Math.hypot(e.clientX - placeDrag.x, e.clientY - placeDrag.y) > 7) placeDrag.moved = true;
+      placeDrag.tx = tx; placeDrag.ty = ty;
+    }
+  });
+
+  // 손을 떼었습니다 — 끌지 않고 톡 누른 것이면 그 자리에 놓고, 끌어서 옮겼으면 미리보기만 남깁니다
+  dom.canvas.addEventListener('pointerup', function (e) {
+    if (!placing || !placeDrag || e.pointerId !== placeDrag.id) return;
+    const drag = placeDrag;
+    placeDrag = null;
+    try { dom.canvas.releasePointerCapture(e.pointerId); } catch (err) { /* 이미 풀렸으면 넘어갑니다 */ }
+    if (!drag.moved) tryPlaceAt(drag.tx, drag.ty);
+  });
+  dom.canvas.addEventListener('pointercancel', function (e) {
+    if (placeDrag && e.pointerId === placeDrag.id) placeDrag = null;
   });
 
   /* ------------------------------------------------------------------ 이동 */
@@ -1733,6 +1775,7 @@
   /* ------------------------------------------------------------------ 내 집 가구 */
   let placing = null;      // { id, from: {x,y}|null }
   let placeGhost = null;   // { x, y, ok }
+  let placeDrag = null;    // { id, x, y, tx, ty, moved } — 손가락으로 끌어 미리보기를 옮기는 중
 
   function placedFor(house) {
     const list = S.placed[house];
@@ -1842,6 +1885,64 @@
     });
   }
 
+  // 지금 옮기려고 들고 있는 가구인지 (원래 자리에는 그리지 않습니다)
+  function isMovingItem(f) {
+    if (!placing || !placing.from || !f) return false;
+    return f.id === placing.id && f.x === placing.from.x && f.y === placing.from.y;
+  }
+
+  // 미리보기를 처음 놓아 둘 자리 후보 — 옮기기면 원래 자리, 새로 놓기면 발 앞·방 가운데
+  function ghostCandidates() {
+    const span = furnSpan(placing.id, placing.rot);
+    const px = Math.floor(self.x / TILE), py = Math.floor(self.y / TILE);
+    const out = [];
+    if (placing.from) {
+      out.push({ x: placing.from.x, y: placing.from.y });
+      out.push({ x: px - Math.floor((span.w - 1) / 2), y: py + 1 });
+      for (let r = 1; r <= 2; r++) {
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+            out.push({ x: placing.from.x + dx, y: placing.from.y + dy });
+          }
+        }
+      }
+    }
+    // 방 가운데 → 발 앞 → 옆 (새로 놓을 때는 가운데가 가장 잘 보입니다)
+    out.push({ x: Math.floor((scene.width - span.w) / 2), y: Math.floor((scene.height - span.h) / 2) });
+    out.push({ x: px - Math.floor((span.w - 1) / 2), y: py + 1 });
+    out.push({ x: px - Math.floor((span.w - 1) / 2), y: py + 2 });
+    out.push({ x: px - 1, y: py + 1 });
+    out.push({ x: px + 1, y: py + 1 });
+    out.push({ x: px - Math.floor((span.w - 1) / 2), y: py - 1 });
+    // 그래도 놓을 자리가 없으면 플레이어에서 가까운 순서로 방 전체를 훑습니다
+    const rest = [];
+    for (let y = scene.wallRows; y + span.h <= scene.height; y++) {
+      for (let x = 0; x + span.w <= scene.width; x++) {
+        rest.push({ x: x, y: y, d: Math.hypot((x + span.w / 2) * TILE - self.x, (y + span.h / 2) * TILE - self.y) });
+      }
+    }
+    rest.sort(function (a, b) { return a.d - b.d; });
+    rest.forEach(function (c) { out.push({ x: c.x, y: c.y }); });
+    return out;
+  }
+
+  // 미리보기를 화면에 바로 띄웁니다 — 놓을 수 있는 첫 후보, 없으면 첫 후보(빨간 테두리)
+  function resetGhost() {
+    if (!placing) { placeGhost = null; return null; }
+    const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+    let fallback = null;
+    const cands = ghostCandidates();
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i];
+      const chk = placeCheck(c.x, c.y, ignore);
+      if (chk.ok) { placeGhost = { x: c.x, y: c.y, ok: true }; return placeGhost; }
+      if (!fallback) fallback = c;
+    }
+    placeGhost = fallback ? { x: fallback.x, y: fallback.y, ok: false } : null;
+    return placeGhost;
+  }
+
   function beginPlace(id, from) {
     if (!canDecorate()) { toast('내가 소유한 집에서만 가구를 놓을 수 있어요'); return; }
     if (!FURN[id]) return;
@@ -1850,7 +1951,27 @@
     closeFurnish();
     updatePlaceBanner();
     dom.placeBanner.hidden = false;
-    toast('바닥을 눌러 ' + FURN[id].name + josa(FURN[id].name, '을', '를') + ' 놓을 자리를 골라요 · 🔄 돌리기(R)');
+    resetGhost();   // 바닥을 누르기 전에도 회전 모습을 볼 수 있게 바로 미리보기를 띄웁니다
+    toast('바닥을 눌러 자리를 골라요 · 🔄 돌리기(R)');
+  }
+
+  // (x,y)에서 가까운 순서로, 돌린 모양이 들어가는 칸을 찾습니다
+  function nearestGhostSpot(x, y, ignore) {
+    const span = furnSpan(placing.id, placing.rot);
+    for (let r = 1; r <= 3; r++) {
+      const ring = [];
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          ring.push({ x: x + dx, y: y + dy, d: Math.abs(dx) + Math.abs(dy) });
+        }
+      }
+      ring.sort(function (a, b) { return a.d - b.d; });
+      for (let i = 0; i < ring.length; i++) {
+        if (placeCheck(ring[i].x, ring[i].y, ignore).ok) return { x: ring[i].x, y: ring[i].y, ok: true };
+      }
+    }
+    return null;
   }
 
   // 놓는 중인 가구를 90도씩 돌립니다 (미리보기 크기·충돌 칸도 바로 바뀜)
@@ -1858,26 +1979,39 @@
     if (!placing) return false;
     placing.rot = (furnRot(placing.rot) + 1) % 4;
     updatePlaceBanner();
+    if (!placeGhost) resetGhost();
     if (placeGhost) {
       const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+      if (!placeCheck(placeGhost.x, placeGhost.y, ignore).ok) {
+        // 돌린 모양이 그 자리에 안 들어가면(벽 끝·다른 가구) 가까운 놓을 수 있는 칸으로 살짝 옮깁니다
+        const near = nearestGhostSpot(placeGhost.x, placeGhost.y, ignore);
+        if (near) placeGhost = near;
+      }
       placeGhost.ok = placeCheck(placeGhost.x, placeGhost.y, ignore).ok;
     }
     sfx.rotate();
     return true;
   }
 
+  // 배너에는 마지막 한 단어(침대·소파·러그…)만 — 좁은 폰에서도 '가로 2×1'까지 잘리지 않게
+  function furnShortName(def) {
+    const full = (def && def.name) ? def.name : '가구';
+    const words = full.split(' ').filter(Boolean);
+    return words.length ? words[words.length - 1] : full;
+  }
+
   function placeBannerText() {
     if (!placing) return '';
     const def = FURN[placing.id];
     const span = furnSpan(placing.id, placing.rot);
-    return (def ? def.name : '가구') + ' · ' + (furnRot(placing.rot) % 2 ? '세로 ' : '가로 ') + span.w + '×' + span.h;
+    return furnShortName(def) + ' · ' + (furnRot(placing.rot) % 2 ? '세로 ' : '가로 ') + span.w + '×' + span.h;
   }
 
   function updatePlaceBanner() {
     if (!placing) { dom.placeBanner.hidden = true; return; }
     dom.placeBannerName.textContent = placeBannerText();
     if (dom.placeRotate) {
-      const dir = ['기본', '오른쪽', '뒤집힘', '왼쪽'][furnRot(placing.rot)];
+      const dir = ['기본', '세로', '뒤집힘', '세로 뒤집힘'][furnRot(placing.rot)];
       dom.placeRotate.setAttribute('aria-label',
         (FURN[placing.id] ? FURN[placing.id].name : '가구') + ' 돌리기 (' + dir + ' 방향)');
     }
@@ -2335,6 +2469,7 @@
     let ws = null;
     let reconnectTimer = null;
     let downTimer = null;
+    let leaving = false;
 
     function url() {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -2366,6 +2501,7 @@
     }
 
     function connect() {
+      if (S.superseded) return;   // 다른 곳에서 접속한 창은 스스로 다시 붙지 않습니다 (새로고침하면 풀립니다)
       if (ws || S.connected || S.connecting) return;
       if (isPreview()) { goOffline('미리보기'); return; }
       S.connecting = true;
@@ -2396,7 +2532,7 @@
         S.offline = false;
         S.connected = true;
         setConn('ok', '연결됨');
-        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hat: S.hat, scene: sceneId, prevNicks: S.nickHistory });
+        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hat: S.hat, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID });
       };
 
       socket.onmessage = function (ev) {
@@ -2407,19 +2543,52 @@
 
       socket.onerror = function () { /* onclose가 이어서 처리합니다 */ };
 
-      socket.onclose = function () {
+      socket.onclose = function (ev) {
         clearTimeout(downTimer);
         const wasConnected = S.connected;
         S.connected = false;
         S.connecting = false;
         ws = null;
         players.clear();
+        // 창을 닫거나 다른 화면으로 갈 때 스스로 닫은 연결
+        if (leaving) return;
+        // 4000: 같은 사람이 다른 곳(새로고침·새 탭)에서 다시 들어와 이 연결을 비켜 준 경우
+        if (ev && ev.code === 4000) {
+          S.superseded = true;
+          S.playerCount = 1;
+          setConn('off', '다른 창에서 접속 중');
+          appendChat({ system: true, text: '다른 곳에서 다시 접속해서 이 창은 잠시 멈췄어요. 여기서 이어 하려면 새로고침해 주세요.' });
+          toast('다른 곳에서 접속해서 이 창은 멈췄어요 · 새로고침하면 다시 들어와요');
+          return;
+        }
         if (wasConnected) setConn('wait', '다시 연결 중…');
         scheduleReconnect();
       };
     }
 
+    // 창을 닫거나 앱이 백그라운드로 갈 때: 서버에 남은 내 연결을 바로 정리합니다
+    function leave() {
+      leaving = true;
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      if (ws) {
+        const sock = ws;
+        ws = null;
+        try { sock.close(1000, 'bye'); } catch (e) { /* 이미 닫혔으면 그냥 둡니다 */ }
+      }
+      S.connected = false;
+      S.connecting = false;
+    }
+
+    // 뒤로 가기 등으로 페이지가 되살아났을 때 다시 붙습니다 (pagehide에서 끊어 둔 연결)
+    function resume() {
+      if (!leaving) return;
+      leaving = false;
+      S.tries = 0;
+      connect();
+    }
+
     function scheduleReconnect() {
+      if (leaving) return;
       if (reconnectTimer) return;
       if (S.tries >= 4) { goOffline(); return; }
       const delay = Math.min(8000, 700 * Math.pow(1.9, S.tries));
@@ -2707,7 +2876,7 @@
       }
     }
 
-    return { connect: connect, send: send, goOffline: goOffline, isPreview: isPreview, connLabel: connLabel };
+    return { connect: connect, send: send, goOffline: goOffline, isPreview: isPreview, connLabel: connLabel, leave: leave, resume: resume };
   })();
 
   function updateConnCount() {
@@ -2716,6 +2885,12 @@
       dom.conn.title = S.playerCount + '명 접속';
     }
   }
+
+  // 창을 닫거나 앱을 떠날 때 소켓을 깔끔히 닫아, 서버에 옛 연결이 남지 않게 합니다.
+  // (카톡 인앱 브라우저에서 새로고침하면 이 연결이 남아 분신이 생기던 문제)
+  window.addEventListener('pagehide', function () { net.leave(); });
+  window.addEventListener('beforeunload', function () { net.leave(); });
+  window.addEventListener('pageshow', function (e) { if (e && e.persisted) net.resume(); });
 
   /* ------------------------------------------------------------------ 채팅 */
   function placeName() {
@@ -4272,6 +4447,7 @@
     placedFor(sceneId).forEach(function (f) {
       const def = FURN[f.id];
       if (!def || !def.flat) return;
+      if (isMovingItem(f)) return;   // 옮기는 중인 가구는 미리보기로만 보여 줍니다
       const span = furnSize(f);
       const sp = ART.furnitureSprite(f.id, furnRot(f.rot));
       if (!sp) return;
@@ -4305,6 +4481,7 @@
     placedFor(sceneId).forEach(function (f) {
       const def = FURN[f.id];
       if (!def || def.flat) return;
+      if (isMovingItem(f)) return;   // 옮기는 중인 가구는 미리보기로만 보여 줍니다
       const span = furnSize(f);
       drawables.push({ sortY: (f.y + span.h) * TILE, type: 'furn', f: f, def: def, span: span });
     });
@@ -4348,7 +4525,7 @@
       const span = furnSpan(placing.id, placing.rot);
       const sp = ART.furnitureSprite(placing.id, furnRot(placing.rot));
       if (sp) {
-        ctx.globalAlpha = 0.55;
+        ctx.globalAlpha = 0.82;
         ctx.drawImage(sp.canvas,
           Math.round((placeGhost.x + span.w / 2) * TILE - sp.ax),
           Math.round((placeGhost.y + span.h) * TILE - sp.ay));
