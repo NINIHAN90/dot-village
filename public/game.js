@@ -175,6 +175,7 @@
     furnishModal: $('#furnishModal'), furnishClose: $('#furnishClose'),
     ownList: $('#ownList'), placedList: $('#placedList'), hotNote: $('#hotNote'),
     placeBanner: $('#placeBanner'), placeBannerName: $('#placeBannerName'),
+    placeRotate: $('#placeRotate'), placeCancel: $('#placeCancel'),
     btnMap: $('#btnMap'), mapModal: $('#mapModal'), mapClose: $('#mapClose'),
     mapWhere: $('#mapWhere'), mapCanvas: $('#mapCanvas'),
     mailboxModal: $('#mailboxModal'), mailboxClose: $('#mailboxClose'), mailboxTitle: $('#mailboxTitle'),
@@ -242,6 +243,36 @@
     ownedHouse: (typeof save.ownedHouse === 'string' && HOUSE_IDS.indexOf(save.ownedHouse) !== -1) ? save.ownedHouse : '',
     nickHistory: cleanNickHistory(save.nickHistory)
   };
+
+  /* ------------------------------------------------------------------ 가구 회전 */
+  // rot 0~3 — 0은 기본(뒤쪽에 머리판·등받이), 1은 오른쪽, 2는 앞쪽, 3은 왼쪽.
+  // 90도·270도(rot 1·3)로 돌리면 2×1칸 가구가 1×2칸으로 서므로 차지 칸이 바뀝니다.
+  function furnRot(v) {
+    const n = Math.round(Number(v));
+    return isFinite(n) ? ((n % 4) + 4) % 4 : 0;
+  }
+
+  function furnSpan(id, rot) {
+    const def = FURN[id];
+    if (!def) return { w: 0, h: 0 };
+    return furnRot(rot) % 2 ? { w: def.h, h: def.w } : { w: def.w, h: def.h };
+  }
+
+  function furnSize(f) { return furnSpan(f && f.id, f && f.rot); }
+
+  // 예전 저장 데이터의 가구에는 rot이 없습니다 — 0으로 채워 새 형식에 맞춥니다.
+  function normalizePlaced(list) {
+    const out = [];
+    (Array.isArray(list) ? list : []).forEach(function (f) {
+      if (!f || typeof f !== 'object' || !FURN[f.id]) return;
+      const x = Math.round(Number(f.x)), y = Math.round(Number(f.y));
+      if (!isFinite(x) || !isFinite(y)) return;
+      out.push({ id: f.id, x: x, y: y, rot: furnRot(f.rot) });
+    });
+    return out;
+  }
+
+  Object.keys(S.placed).forEach(function (h) { S.placed[h] = normalizePlaced(S.placed[h]); });
 
   // 가진 적 없는 모자를 쓰고 있었다면 벗깁니다. (저장 데이터가 지워졌거나 다른 기기에서 들어온 경우)
   if (!S.hats.has(S.hat)) S.hat = '';
@@ -592,6 +623,12 @@
     }
     if (isTyping()) {
       if (e.key === 'Escape') dom.chatInput.blur();
+      return;
+    }
+    // 가구를 놓는 중에는 R 키로 90도씩 돌립니다
+    if (placing && (e.key === 'r' || e.key === 'R')) {
+      e.preventDefault();
+      rotatePlace();
       return;
     }
     if (e.code === 'Space') {
@@ -1152,8 +1189,8 @@
     return cv;
   }
 
-  function furnCanvas(id, px) {
-    const sp = ART.furnitureSprite(id);
+  function furnCanvas(id, px, rot) {
+    const sp = ART.furnitureSprite(id, rot || 0);
     if (!sp) return null;
     const cv = document.createElement('canvas');
     cv.width = sp.canvas.width; cv.height = sp.canvas.height;
@@ -1712,8 +1749,9 @@
     list.forEach(function (f) {
       const def = FURN[f.id];
       if (!def || def.flat) return;
-      for (let dy = 0; dy < def.h; dy++) {
-        for (let dx = 0; dx < def.w; dx++) {
+      const span = furnSize(f);
+      for (let dy = 0; dy < span.h; dy++) {
+        for (let dx = 0; dx < span.w; dx++) {
           const tx = f.x + dx, ty = f.y + dy;
           if (tx >= 0 && ty >= 0 && tx < scene.width && ty < scene.height) {
             furnSolid.add(ty * scene.width + tx);
@@ -1784,16 +1822,18 @@
     list.forEach(function (f, i) {
       const def = FURN[f.id];
       if (!def) return;
+      const span = furnSize(f);
       const row = el('div', 'shop-row');
       const wrap = el('div', 'icon-wrap');
-      const c = furnCanvas(f.id, 30);
+      const c = furnCanvas(f.id, 30, furnRot(f.rot));
       if (c) wrap.appendChild(c);
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', def.name));
-      info.appendChild(el('div', 'meta', '가로 ' + (f.x + 1) + ' · 세로 ' + (f.y + 1) + '칸'));
+      const rotTag = furnRot(f.rot) % 2 ? ' · 세로' : '';
+      info.appendChild(el('div', 'meta', '가로 ' + (f.x + 1) + ' · 세로 ' + (f.y + 1) + '칸 · ' + span.w + '×' + span.h + rotTag));
       const act = el('div', 'act');
       const move = el('button', 'mini', '옮기기');
-      move.addEventListener('click', function () { beginPlace(f.id, { x: f.x, y: f.y }); });
+      move.addEventListener('click', function () { beginPlace(f.id, { x: f.x, y: f.y, rot: furnRot(f.rot) }); });
       const take = el('button', 'mini accent', '회수');
       take.addEventListener('click', function () { removePlaced(i); });
       act.appendChild(move); act.appendChild(take);
@@ -1805,12 +1845,42 @@
   function beginPlace(id, from) {
     if (!canDecorate()) { toast('내가 소유한 집에서만 가구를 놓을 수 있어요'); return; }
     if (!FURN[id]) return;
-    placing = { id: id, from: from || null };
+    placing = { id: id, from: from || null, rot: from ? furnRot(from.rot) : 0 };
     placeGhost = null;
     closeFurnish();
+    updatePlaceBanner();
     dom.placeBanner.hidden = false;
-    dom.placeBannerName.textContent = FURN[id].name;
-    toast('바닥을 눌러 ' + FURN[id].name + josa(FURN[id].name, '을', '를') + ' 놓을 자리를 골라요');
+    toast('바닥을 눌러 ' + FURN[id].name + josa(FURN[id].name, '을', '를') + ' 놓을 자리를 골라요 · 🔄 돌리기(R)');
+  }
+
+  // 놓는 중인 가구를 90도씩 돌립니다 (미리보기 크기·충돌 칸도 바로 바뀜)
+  function rotatePlace() {
+    if (!placing) return false;
+    placing.rot = (furnRot(placing.rot) + 1) % 4;
+    updatePlaceBanner();
+    if (placeGhost) {
+      const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+      placeGhost.ok = placeCheck(placeGhost.x, placeGhost.y, ignore).ok;
+    }
+    sfx.rotate();
+    return true;
+  }
+
+  function placeBannerText() {
+    if (!placing) return '';
+    const def = FURN[placing.id];
+    const span = furnSpan(placing.id, placing.rot);
+    return (def ? def.name : '가구') + ' · ' + (furnRot(placing.rot) % 2 ? '세로 ' : '가로 ') + span.w + '×' + span.h;
+  }
+
+  function updatePlaceBanner() {
+    if (!placing) { dom.placeBanner.hidden = true; return; }
+    dom.placeBannerName.textContent = placeBannerText();
+    if (dom.placeRotate) {
+      const dir = ['기본', '오른쪽', '뒤집힘', '왼쪽'][furnRot(placing.rot)];
+      dom.placeRotate.setAttribute('aria-label',
+        (FURN[placing.id] ? FURN[placing.id].name : '가구') + ' 돌리기 (' + dir + ' 방향)');
+    }
   }
 
   function cancelPlace(silent) {
@@ -1828,8 +1898,9 @@
       if (ignore && f.x === ignore.x && f.y === ignore.y && f.id === ignore.id) return;
       const def = FURN[f.id];
       if (!def || def.flat) return;
-      for (let dy = 0; dy < def.h; dy++) {
-        for (let dx = 0; dx < def.w; dx++) occ.add((f.y + dy) * scene.width + (f.x + dx));
+      const span = furnSize(f);
+      for (let dy = 0; dy < span.h; dy++) {
+        for (let dx = 0; dx < span.w; dx++) occ.add((f.y + dy) * scene.width + (f.x + dx));
       }
     });
     return occ;
@@ -1839,12 +1910,13 @@
     if (!placing) return { ok: false, why: 'none' };
     const def = FURN[placing.id];
     if (!def) return { ok: false, why: 'none' };
-    if (tx < 0 || ty < scene.wallRows || tx + def.w > scene.width || ty + def.h > scene.height) {
+    const span = furnSpan(placing.id, placing.rot);
+    if (tx < 0 || ty < scene.wallRows || tx + span.w > scene.width || ty + span.h > scene.height) {
       return { ok: false, why: 'room' };
     }
     const occ = furnitureOccupancy(ignore);
-    for (let dy = 0; dy < def.h; dy++) {
-      for (let dx = 0; dx < def.w; dx++) {
+    for (let dy = 0; dy < span.h; dy++) {
+      for (let dx = 0; dx < span.w; dx++) {
         const x = tx + dx, y = ty + dy;
         if (solidAt(x, y) || occ.has(y * scene.width + x)) return { ok: false, why: 'taken' };
       }
@@ -1882,7 +1954,9 @@
     net.send({
       t: 'house_furniture',
       house: house,
-      items: placedFor(house).map(function (f) { return { id: f.id, x: f.x, y: f.y }; })
+      items: placedFor(house).map(function (f) {
+        return { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) };
+      })
     });
   }
 
@@ -1890,15 +1964,17 @@
     if (!placing) return false;
     const def = FURN[placing.id];
     if (!def) { cancelPlace(true); return false; }
+    const span = furnSpan(placing.id, placing.rot);
+    const rot = furnRot(placing.rot);
     const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
     const chk = placeCheck(tx, ty, ignore);
     if (!chk.ok) {
       toast(chk.why === 'room' ? '방 안쪽 빈 바닥에 놓아 주세요' : '여기에는 놓을 수 없어요. 다른 칸을 골라 주세요');
       return false;
     }
-    const prev = placedFor(sceneId).map(function (f) { return { id: f.id, x: f.x, y: f.y }; });
+    const prev = placedFor(sceneId).map(function (f) { return { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) }; });
     const next = prev.filter(function (f) { return !(ignore && f.x === ignore.x && f.y === ignore.y && f.id === ignore.id); });
-    next.push({ id: placing.id, x: tx, y: ty });
+    next.push({ id: placing.id, x: tx, y: ty, rot: rot });
     S.placed[sceneId] = next;
     rebuildFurnSolid();
     if (!exitReachable()) {
@@ -1913,7 +1989,7 @@
     dom.placeBanner.hidden = true;
     persist();
     sendFurniture(sceneId);
-    burst((tx + def.w / 2) * TILE, (ty + def.h) * TILE - 8, '#ffe9a8', 14);
+    burst((tx + span.w / 2) * TILE, (ty + span.h) * TILE - 8, '#ffe9a8', 14);
     sfx.door();
     toast(name + josa(name, '을', '를') + ' 놓았어요!');
     renderFurnish();
@@ -1937,7 +2013,13 @@
   dom.furnishBtn.addEventListener('click', openFurnish);
   dom.furnishClose.addEventListener('click', closeFurnish);
   dom.furnishModal.addEventListener('click', function (e) { if (e.target === dom.furnishModal) closeFurnish(); });
-  dom.placeBanner.addEventListener('click', function () { cancelPlace(false); });
+  dom.placeBanner.addEventListener('click', function (e) {
+    // 배너 글씨를 눌러도 놓기를 그만둡니다 (돌리기·취소 버튼은 따로)
+    if (e.target === dom.placeRotate || e.target === dom.placeCancel) return;
+    cancelPlace(false);
+  });
+  dom.placeRotate.addEventListener('click', function (e) { e.stopPropagation(); rotatePlace(); });
+  dom.placeCancel.addEventListener('click', function (e) { e.stopPropagation(); cancelPlace(false); });
 
   /* ------------------------------------------------------------------ 상호작용 */
   function signFront(sign) {
@@ -2242,7 +2324,8 @@
       join: function () { tone(440, 0.08, 'sine', 0.03); tone(660, 0.1, 'sine', 0.03, 0.08); },
       door: function () { tone(300, 0.07, 'square', 0.03); tone(420, 0.09, 'sine', 0.03, 0.06); },
       mail: function () { tone(880, 0.08, 'triangle', 0.045); tone(1180, 0.1, 'triangle', 0.04, 0.08); tone(1560, 0.12, 'sine', 0.03, 0.17); },
-      fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.045, i * 0.12); }); }
+      fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.045, i * 0.12); }); },
+      rotate: function () { tone(520, 0.05, 'triangle', 0.03); tone(700, 0.07, 'triangle', 0.025, 0.04); }
     };
   })();
 
@@ -2391,7 +2474,9 @@
           if (S.mailOpen) renderMailbox();
           const localPlaced = S.placed;
           if (msg.furniture && typeof msg.furniture === 'object') {
-            S.placed = msg.furniture;
+            const incoming = {};
+            Object.keys(msg.furniture).forEach(function (h) { incoming[h] = normalizePlaced(msg.furniture[h]); });
+            S.placed = incoming;
             // 혼자 모드에서 꾸민 가구가 있으면 서버로 올려 줍니다
             const mine = myHouse();
             if (mine && placedFor(mine).length === 0 && Array.isArray(localPlaced[mine]) && localPlaced[mine].length) {
@@ -2534,7 +2619,7 @@
           break;
         }        case 'furniture': {
           if (typeof msg.house === 'string') {
-            S.placed[msg.house] = Array.isArray(msg.items) ? msg.items : [];
+            S.placed[msg.house] = normalizePlaced(msg.items);
             persist();
             if (msg.house === sceneId) rebuildFurnSolid();
             if (S.furnishOpen) renderFurnish();
@@ -4186,11 +4271,12 @@
     placedFor(sceneId).forEach(function (f) {
       const def = FURN[f.id];
       if (!def || !def.flat) return;
-      const sp = ART.furnitureSprite(f.id);
+      const span = furnSize(f);
+      const sp = ART.furnitureSprite(f.id, furnRot(f.rot));
       if (!sp) return;
       ctx.drawImage(sp.canvas,
-        Math.round((f.x + def.w / 2) * TILE - sp.ax),
-        Math.round((f.y + def.h) * TILE - sp.ay));
+        Math.round((f.x + span.w / 2) * TILE - sp.ax),
+        Math.round((f.y + span.h) * TILE - sp.ay));
     });
 
     // 깊이 정렬: 오브젝트 + 물건 + 밀 + 채집물 + 가구 + 캐릭터
@@ -4218,7 +4304,8 @@
     placedFor(sceneId).forEach(function (f) {
       const def = FURN[f.id];
       if (!def || def.flat) return;
-      drawables.push({ sortY: (f.y + def.h) * TILE, type: 'furn', f: f, def: def });
+      const span = furnSize(f);
+      drawables.push({ sortY: (f.y + span.h) * TILE, type: 'furn', f: f, def: def, span: span });
     });
     drawables.push({ sortY: self.y, type: 'player', p: self });
     players.forEach(function (p) {
@@ -4241,11 +4328,11 @@
       } else if (d.type === 'gather') {
         drawGatherPlot(d.plot, t);
       } else if (d.type === 'furn') {
-        const sp = ART.furnitureSprite(d.f.id);
+        const sp = ART.furnitureSprite(d.f.id, furnRot(d.f.rot));
         if (sp) {
           ctx.drawImage(sp.canvas,
-            Math.round((d.f.x + d.def.w / 2) * TILE - sp.ax),
-            Math.round((d.f.y + d.def.h) * TILE - sp.ay));
+            Math.round((d.f.x + d.span.w / 2) * TILE - sp.ax),
+            Math.round((d.f.y + d.span.h) * TILE - sp.ay));
         }
       } else {
         drawPlayer(d.p, t);
@@ -4255,20 +4342,20 @@
     // 집 앞 우편함 새 편지 표시(깃발·봉투 배지)
     drawMailFlags(t);
 
-    // 가구 놓는 중: 반투명 미리보기
+    // 가구 놓는 중: 반투명 미리보기 (돌린 방향·크기 그대로)
     if (placing && placeGhost && FURN[placing.id]) {
-      const def = FURN[placing.id];
-      const sp = ART.furnitureSprite(placing.id);
+      const span = furnSpan(placing.id, placing.rot);
+      const sp = ART.furnitureSprite(placing.id, furnRot(placing.rot));
       if (sp) {
         ctx.globalAlpha = 0.55;
         ctx.drawImage(sp.canvas,
-          Math.round((placeGhost.x + def.w / 2) * TILE - sp.ax),
-          Math.round((placeGhost.y + def.h) * TILE - sp.ay));
+          Math.round((placeGhost.x + span.w / 2) * TILE - sp.ax),
+          Math.round((placeGhost.y + span.h) * TILE - sp.ay));
         ctx.globalAlpha = 1;
       }
       ctx.strokeStyle = placeGhost.ok ? 'rgba(95,158,90,.95)' : 'rgba(224,90,86,.95)';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(placeGhost.x * TILE + 1, placeGhost.y * TILE + 1, def.w * TILE - 2, def.h * TILE - 2);
+      ctx.strokeRect(placeGhost.x * TILE + 1, placeGhost.y * TILE + 1, span.w * TILE - 2, span.h * TILE - 2);
     }
 
     drawFishingLine(t);
@@ -5052,11 +5139,12 @@
       };
       return {
         open: !dom.furnishModal.hidden,
-        placing: placing ? placing.id : null,
+        placing: placing ? { id: placing.id, rot: furnRot(placing.rot) } : null,
         banner: !dom.placeBanner.hidden,
+        bannerText: dom.placeBanner.hidden ? '' : dom.placeBanner.textContent.replace(/\s+/g, ' ').trim(),
         canDecorate: canDecorate(),
         owned: S.owned,
-        placed: placedFor(sceneId).map(function (f) { return { id: f.id, x: f.x, y: f.y }; }),
+        placed: placedFor(sceneId).map(function (f) { return { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) }; }),
         ownRows: rows(dom.ownList),
         placedRows: rows(dom.placedList)
       };
@@ -5066,6 +5154,22 @@
       return placing ? placing.id : null;
     },
     placeAt: function (tx, ty) { return tryPlaceAt(tx, ty); },
+    rotate: function () { return rotatePlace(); },
+    placeState: function () {
+      return {
+        placing: placing ? { id: placing.id, rot: furnRot(placing.rot), span: furnSpan(placing.id, placing.rot) } : null,
+        ghost: placeGhost ? { x: placeGhost.x, y: placeGhost.y, ok: placeGhost.ok } : null,
+        bannerHidden: dom.placeBanner.hidden
+      };
+    },
+    // 마우스를 올리지 않아도 미리보기 위치를 잡아 둑니다 (검수용)
+    ghostAt: function (tx, ty) {
+      if (!placing) { placeGhost = null; return null; }
+      const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+      placeGhost = { x: tx, y: ty, ok: placeCheck(tx, ty, ignore).ok };
+      return placeGhost;
+    },
+    furnSpan: function (id, rot) { return furnSpan(id, rot); },
     cancelPlace: function () { cancelPlace(true); },
     removeAt: function (i) { removePlaced(i); },
     furnSolidTiles: function () { return Array.from(furnSolid); },

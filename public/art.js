@@ -1315,9 +1315,74 @@ window.ART = (function () {
     });
   }
 
-  /* --- 내 집에 놓는 가구 --- */
-  function furnBed() {
-    return sprite('furn:bed', 34, 34, function (g) {
+  /* --- 내 집에 놓는 가구 (rot 0~3) --- */
+  // rot 은 가구가 바라보는 쪽입니다. 0 = 뒤쪽(위)에 머리판·등받이, 1 = 오른쪽, 2 = 앞쪽(아래), 3 = 왼쪽.
+  // 2×1칸 가구를 rot 1·3으로 돌리면 1×2칸으로 서므로 세로로 길게 그립니다.
+  // 캔버스를 돌리면 픽셀이 뭉개지고 2.5D 시점이 어긋나서, 방향마다 도트를 직접 찍습니다.
+  function furnBed(rot) {
+    // 세로로 선 침대 (머리판이 오른쪽 / 왼쪽, 1×2칸)
+    if (rot === 1 || rot === 3) {
+      return sprite('furn:bed:' + rot, 26, 46, function (g) {
+        shadow(g, 8, 2.8, 0.22);
+        if (rot === 3) { g.translate(0, -37); g.scale(1, -1); }   // rot 3은 rot 1을 180도 뒤집은 모습
+        // 발치 다리
+        rect(g, -7, -2, 3, 2, '#7a5138');
+        rect(g, 4, -2, 3, 2, '#7a5138');
+        // 침대 틀 (나무 바닥판)
+        rect(g, -8, -34, 16, 33, '#c99a6b');
+        rect(g, -8, -34, 1, 33, '#a3744d');
+        rect(g, 7, -34, 1, 33, '#a3744d');
+        // 발치 판 (왼쪽)
+        rect(g, -8, -36, 3, 35, '#b08356');
+        rect(g, -8, -36, 1, 35, '#c99a6b');
+        // 시트 (크림색)
+        rect(g, -5, -33, 10, 31, '#f3e7d3');
+        // 이불 (발치에서 머리 쪽으로)
+        rect(g, -5, -33, 7, 30, '#8fb8d8');
+        rect(g, -5, -33, 7, 2, '#b2d2ea');
+        rect(g, -5, -8, 7, 2, '#d7e8f4');
+        for (let i = 0; i < 4; i++) rect(g, -3, -30 + i * 6, 1, 1, 'rgba(255,255,255,.5)');
+        for (let i = 0; i < 4; i++) rect(g, 1, -27 + i * 6, 1, 1, 'rgba(255,255,255,.5)');
+        // 머리판 (오른쪽)
+        rect(g, 4, -37, 4, 36, '#8a5f3f');
+        rect(g, 4, -37, 1, 36, '#a3744d');
+        rect(g, 4, -37, 4, 2, '#a3744d');
+        // 베개 (머리판 곁, 둥근 모서리 + 그늘)
+        ellipse(g, 1.5, -28, 2.4, 2, '#fffdf6');
+        rect(g, 0, -27, 5, 12, '#fffdf6');
+        ellipse(g, 1.5, -15, 2.4, 2, '#fffdf6');
+        rect(g, 0, -26, 1, 10, '#e8ddc9');
+        rect(g, 3, -24, 1, 6, '#efe5d4');
+      });
+    }
+    // 앞쪽(아래)에 머리판이 오는 침대 — 기본 침대를 180도 돌린 모습
+    if (rot === 2) {
+      return sprite('furn:bed:2', 34, 34, function (g) {
+        shadow(g, 14, 3, 0.22);
+        // 머리판 (가까운 쪽)
+        rect(g, -15, -7, 30, 6, '#8a5f3f');
+        rect(g, -15, -7, 30, 2, '#a3744d');
+        // 침대 틀
+        rect(g, -16, -27, 32, 22, '#b08356');
+        rect(g, -16, -27, 2, 22, '#8a5f3f');
+        rect(g, 14, -27, 2, 22, '#8a5f3f');
+        // 시트·베개 (머리판 바로 위)
+        rect(g, -14, -24, 28, 17, '#fdf6ea');
+        // 이불 (발치 쪽)
+        rect(g, -14, -24, 28, 12, '#8fb8d8');
+        rect(g, -14, -24, 28, 2, '#b2d2ea');
+        rect(g, -14, -14, 28, 2, '#d7e8f4');
+        rect(g, -14, -12, 28, 1, '#9dbdd6');
+        for (let i = 0; i < 3; i++) rect(g, -11 + i * 8, -21, 2, 1, 'rgba(255,255,255,.55)');
+        // 베개
+        rect(g, -11, -11, 22, 5, '#fffdf6');
+        rect(g, -1, -10, 1, 3, '#ece0cc');
+        // 다리
+        rect(g, -13, -1, 3, 2, '#7a5138');
+        rect(g, 10, -1, 3, 2, '#7a5138');
+      });
+    }
+    return sprite('furn:bed:0', 34, 34, function (g) {
       shadow(g, 14, 3, 0.22);
       rect(g, -15, -30, 30, 5, '#8a5f3f');
       rect(g, -15, -30, 30, 2, '#a3744d');
@@ -1338,8 +1403,61 @@ window.ART = (function () {
     });
   }
 
-  function furnSofa() {
-    return sprite('furn:sofa', 36, 28, function (g) {
+  function furnSofa(rot) {
+    // 세로 소파 (등받이가 오른쪽 / 왼쪽, 1×2칸)
+    if (rot === 1 || rot === 3) {
+      return sprite('furn:sofa:' + rot, 28, 38, function (g) {
+        shadow(g, 6.4, 2.6, 0.22);
+        if (rot === 3) { g.translate(0, -33); g.scale(1, -1); }
+        // 등판 (오른쪽)
+        rect(g, 5, -33, 4, 29, '#c9857a');
+        rect(g, 5, -33, 1, 29, '#e0a294');
+        rect(g, 8, -33, 1, 29, '#a86a5f');
+        // 팔걸이 (위·아래 끝, 앞쪽으로 둥글게)
+        rect(g, -7, -33, 12, 6, '#b97468');
+        rect(g, -7, -33, 12, 2, '#d18f84');
+        ellipse(g, -7, -30, 2, 3, '#b97468');
+        rect(g, -7, -7, 12, 6, '#b97468');
+        rect(g, -7, -7, 12, 2, '#d18f84');
+        ellipse(g, -7, -4, 2, 3, '#b97468');
+        // 좌방석 (두 칸)
+        rect(g, -6, -28, 10, 22, '#e0a69a');
+        rect(g, -6, -28, 2, 22, '#f2cfc2');
+        rect(g, -6, -17, 10, 1, 'rgba(180,110,100,.30)');
+        rect(g, -5, -26, 8, 8, '#f2cfc2');
+        rect(g, -5, -16, 8, 7, '#e8b3a6');
+        // 다리
+        rect(g, -6, -2, 3, 2, '#8a5f3f');
+        rect(g, 2, -2, 3, 2, '#8a5f3f');
+      });
+    }
+    // 등받이가 앞쪽(아래)으로 온 소파 — 기본 소파를 180도 돌린 모습
+    if (rot === 2) {
+      return sprite('furn:sofa:2', 36, 30, function (g) {
+        shadow(g, 14, 3, 0.22);
+        // 등판 (앞쪽)
+        rect(g, -15, -9, 30, 8, '#c9857a');
+        rect(g, -15, -9, 30, 2, '#e0a294');
+        rect(g, -15, -2, 30, 1, '#a86a5f');
+        // 팔걸이
+        rect(g, -16, -21, 5, 13, '#b97468');
+        rect(g, -16, -21, 5, 2, '#d18f84');
+        rect(g, 11, -21, 5, 13, '#b97468');
+        rect(g, 11, -21, 5, 2, '#d18f84');
+        // 좌방석
+        rect(g, -11, -20, 22, 11, '#e0a69a');
+        rect(g, -11, -20, 22, 2, '#f2cfc2');
+        rect(g, -1, -19, 1, 9, 'rgba(180,110,100,.30)');
+        // 다리
+        rect(g, -14, -1, 3, 2, '#8a5f3f');
+        rect(g, 11, -1, 3, 2, '#8a5f3f');
+        // 쿠션 (등판에 기대어)
+        rect(g, -8, -18, 7, 7, '#f2cfc2');
+        rect(g, -8, -18, 7, 1, '#fff0ec');
+        set(g, -7, -15, '#c9857a'); set(g, -5, -14, '#c9857a');
+      });
+    }
+    return sprite('furn:sofa:0', 36, 28, function (g) {
       shadow(g, 14, 3, 0.22);
       // 등판
       rect(g, -15, -22, 30, 9, '#c9857a');
@@ -1361,8 +1479,59 @@ window.ART = (function () {
     });
   }
 
-  function furnTable() {
-    return sprite('furn:table', 34, 26, function (g) {
+  function furnTable(rot) {
+    // 세로 테이블 (1×2칸) — 다리로 떠 있는 상판이 보이도록
+    if (rot === 1 || rot === 3) {
+      return sprite('furn:table:' + rot, 24, 42, function (g) {
+        shadow(g, 6.4, 2.8, 0.2);
+        if (rot === 3) { g.translate(0, -38); g.scale(1, -1); }
+        // 다리
+        rect(g, -7, -10, 3, 10, '#a3744d');
+        rect(g, 4, -10, 3, 10, '#a3744d');
+        rect(g, -7, -10, 1, 10, '#8a5f3f');
+        rect(g, 6, -10, 1, 10, '#8a5f3f');
+        // 상판 (윗면 + 앞쪽 단면)
+        rect(g, -8, -34, 16, 26, '#e6c196');
+        rect(g, -8, -34, 16, 2, '#f2d5af');
+        rect(g, -8, -10, 16, 3, '#a3744d');
+        rect(g, -8, -34, 1, 27, '#c99a6b');
+        rect(g, 7, -34, 1, 27, '#c99a6b');
+        rect(g, -6, -31, 12, 20, '#f0d3ab');
+        // 나무 결
+        for (let i = 0; i < 3; i++) rect(g, -4 + i * 4, -29, 1, 16, 'rgba(150,110,70,.22)');
+        // 찻잔 (가까운 쪽)
+        ellipse(g, 0, -15, 3.4, 1.5, '#fdf7ec');
+        rect(g, -2, -20, 4, 4, '#fffdf6');
+        rect(g, -2, -20, 4, 1, '#e8dcc8');
+        rect(g, 2, -19, 1, 2, '#e8dcc8');
+        rect(g, -1, -21, 2, 1, 'rgba(255,255,255,.85)');
+        // 작은 화분 (먼 쪽)
+        rect(g, -6, -30, 4, 3, '#c47a58');
+        ellipse(g, -4, -32, 2.6, 2, '#5f9e5a');
+      });
+    }
+    // 180도 돌린 테이블 — 찻잔과 화분 자리가 바뀝니다
+    if (rot === 2) {
+      return sprite('furn:table:2', 34, 26, function (g) {
+        shadow(g, 13, 2.6, 0.18);
+        rect(g, -15, -18, 30, 5, '#c99a6b');
+        rect(g, -15, -4, 30, 1, '#8a5f3f');
+        ellipse(g, 0, -16, 14, 2.6, '#dbb083');
+        rect(g, -12, -13, 3, 11, '#a3744d');
+        rect(g, 9, -13, 3, 11, '#a3744d');
+        rect(g, -12, -13, 1, 11, '#8a5f3f');
+        rect(g, 11, -13, 1, 11, '#8a5f3f');
+        // 찻잔 (왼쪽)
+        rect(g, -7, -22, 4, 4, '#fdf7ec');
+        rect(g, -7, -22, 4, 1, '#e8dcc8');
+        rect(g, -3, -21, 1, 2, '#e8dcc8');
+        rect(g, -6, -23, 2, 1, 'rgba(255,255,255,.7)');
+        // 작은 화분 (오른쪽)
+        rect(g, 7, -21, 4, 3, '#c47a58');
+        ellipse(g, 9, -23, 2.6, 2, '#5f9e5a');
+      });
+    }
+    return sprite('furn:table:0', 34, 26, function (g) {
       shadow(g, 13, 2.6, 0.18);
       rect(g, -15, -18, 30, 5, '#c99a6b');
       rect(g, -15, -18, 30, 1, '#8a5f3f');
@@ -1382,34 +1551,73 @@ window.ART = (function () {
     });
   }
 
-  function furnPlant() {
-    return sprite('furn:plant', 20, 32, function (g) {
+  // 화분 — 돌린 방향으로 잎과 꽃이 살짝 돌아갑니다 (1×1칸)
+  const PLANT_LEAVES = [
+    // rot 0 : 잎이 위로 퍼짐
+    [[0, -20, 5.4, 4.6, '#5f9e5a'], [-4, -17, 3.6, 3.4, '#6cbb6e'], [4, -18, 3.4, 3.6, '#4f8c56'], [0, -25, 3.4, 3, '#7fbf6f'], [-3, -13, 1, 1], [3, -12, 1, 1]],
+    // rot 1 : 오른쪽으로 기움
+    [[3, -19, 5.4, 4.6, '#5f9e5a'], [1, -16, 3.4, 3.2, '#6cbb6e'], [6, -16, 3.4, 3.4, '#4f8c56'], [4, -24, 3.2, 2.8, '#7fbf6f'], [4, -12, 1, 1], [5, -10, 1, 1]],
+    // rot 2 : 낮게 넓게 퍼짐
+    [[0, -18, 6, 4.4, '#5f9e5a'], [-6, -15, 3.8, 3.2, '#6cbb6e'], [6, -15, 3.6, 3.2, '#4f8c56'], [0, -23, 3.6, 3, '#7fbf6f'], [-5, -11, 1, 1], [5, -11, 1, 1]],
+    // rot 3 : 왼쪽으로 기움
+    [[-3, -19, 5.4, 4.6, '#5f9e5a'], [-1, -16, 3.4, 3.2, '#6cbb6e'], [-6, -16, 3.4, 3.4, '#4f8c56'], [-4, -24, 3.2, 2.8, '#7fbf6f'], [-4, -12, 1, 1], [-5, -10, 1, 1]]
+  ];
+
+  function furnPlant(rot) {
+    return sprite('furn:plant:' + rot, 24, 34, function (g) {
+      const leaves = PLANT_LEAVES[rot] || PLANT_LEAVES[0];
       shadow(g, 6, 2, 0.2);
+      // 줄기
+      rect(g, -1, -18, 2, 9, '#4f8c56');
+      rect(g, -4, -14, 1, 4, '#5f9e5a');
+      rect(g, 3, -15, 1, 5, '#5f9e5a');
+      // 잎
+      for (let i = 0; i < 4; i++) {
+        const l = leaves[i];
+        ellipse(g, l[0], l[1], l[2], l[3], l[4]);
+      }
+      // 잎 하이라이트
+      set(g, leaves[0][0] - 2, leaves[0][1] - 1, '#c8e6a8');
+      set(g, leaves[1][0] + 1, leaves[1][1] + 1, '#c8e6a8');
+      // 작은 꽃 (돌린 방향에 따라 자리만 살짝)
+      rect(g, leaves[4][0], leaves[4][1], 1, 1, '#f2c94c');
+      rect(g, leaves[5][0], leaves[5][1], 1, 1, '#f2a8c4');
+      // 화분
       poly(g, [[-6, -8], [6, -8], [4, 0], [-4, 0]], '#c47a58');
       rect(g, -7, -9, 14, 3, '#d98c66');
       rect(g, -6, -9, 12, 1, '#b96f4e');
       rect(g, -4, -10, 8, 1, '#7a5138');
-      rect(g, -1, -18, 2, 9, '#4f8c56');
-      ellipse(g, 0, -20, 5.4, 4.6, '#5f9e5a');
-      ellipse(g, -4, -17, 3.6, 3.4, '#6cbb6e');
-      ellipse(g, 4, -18, 3.4, 3.6, '#4f8c56');
-      ellipse(g, 0, -25, 3.4, 3, '#7fbf6f');
-      set(g, -2, -21, '#c8e6a8'); set(g, 3, -19, '#c8e6a8');
     });
   }
 
-  function furnRug() {
-    return sprite('furn:rug', 36, 36, function (g) {
-      ellipse(g, 0, -17, 17, 15, '#c9857a');
-      ellipse(g, 0, -17, 14, 12, '#e0a69a');
-      ellipse(g, 0, -17, 9, 7.6, '#f2cfc2');
-      ellipse(g, 0, -17, 4, 3.4, '#c9857a');
+  // 러그 (2×2칸) — 무늬와 술 방향이 90도씩 돌아갑니다
+  function furnRug(rot) {
+    return sprite('furn:rug:' + rot, 42, 42, function (g) {
+      ellipse(g, 0, -19, 17, 15, '#c9857a');
+      ellipse(g, 0, -19, 14, 12, '#e0a69a');
+      ellipse(g, 0, -19, 9, 7.6, '#f2cfc2');
+      // 무늬: 돌린 방향으로 뻗는 잎가지
+      const dx = [0, 1, 0, -1][rot], dy = [1, 0, -1, 0][rot];
+      const px = -dy, py = dx;
+      line(g, Math.round(-dx * 7), Math.round(-19 - dy * 6), Math.round(dx * 7), Math.round(-19 + dy * 6), '#c9857a');
+      for (let i = -1; i <= 1; i++) {
+        const cx = dx * i * 3.6, cy = -19 + dy * i * 3.2;
+        ellipse(g, cx + px * 2.8, cy + py * 2.4, 2.8, 1.9, i === 0 ? '#e8b3a6' : '#d99a8c');
+        ellipse(g, cx - px * 2.8, cy - py * 2.4, 2.8, 1.9, i === 0 ? '#d99a8c' : '#e8b3a6');
+      }
+      // 테두리 점
       for (let i = 0; i < 14; i++) {
         const a = i / 14 * Math.PI * 2;
-        rect(g, Math.round(Math.cos(a) * 15), Math.round(-17 + Math.sin(a) * 13), 2, 1, 'rgba(255,255,255,.45)');
+        rect(g, Math.round(Math.cos(a) * 15), Math.round(-19 + Math.sin(a) * 13), 2, 1, 'rgba(255,255,255,.45)');
       }
-      // 술
-      for (let i = 0; i < 8; i++) rect(g, -14 + i * 4, -2, 1, 2, '#b97468');
+      // 술: 돌린 방향 가장자리에
+      for (let i = 0; i < 8; i++) {
+        const t = -14 + i * 4;
+        if (rot === 0) rect(g, t, -5, 1, 3, '#b97468');
+        else if (rot === 2) rect(g, t, -36, 1, 3, '#b97468');
+        else if (rot === 1) rect(g, 17, -19 + t, 3, 1, '#b97468');
+        else rect(g, -20, -19 + t, 3, 1, '#b97468');
+      }
     });
   }
 
@@ -1417,9 +1625,13 @@ window.ART = (function () {
     bed: furnBed, sofa: furnSofa, table: furnTable, plant: furnPlant, rug: furnRug
   };
 
-  function furnitureSprite(id) {
+  // rot 0~3 (없거나 이상한 값은 0). 방향마다 다른 도트를 돌려줍니다.
+  function furnitureSprite(id, rot) {
     const fn = FURN_DRAW[id];
-    return fn ? fn() : null;
+    if (!fn) return null;
+    const n = Math.round(Number(rot));
+    const r = isFinite(n) ? ((n % 4) + 4) % 4 : 0;
+    return fn(r);
   }
 
   /* --- 물건 아이콘 (16x16) --- */

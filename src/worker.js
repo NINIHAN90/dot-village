@@ -136,7 +136,7 @@ export class VillageRoom {
     this.env = env;
     this.items = {};
     this.claims = {};
-    this.furniture = {};   // houseId -> [{ id, x, y }]
+    this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
     // 잠들었다 깨어나도 마을에 떨어진 물건과 집 소유권, 집 안 가구, 우편함 편지가 남아 있도록
     this.ready = ctx.blockConcurrencyWhile(async () => {
@@ -145,7 +145,7 @@ export class VillageRoom {
       const claims = await ctx.storage.get('claims');
       if (claims && typeof claims === 'object') this.claims = claims;
       const furniture = await ctx.storage.get('houseFurniture');
-      if (furniture && typeof furniture === 'object') this.furniture = furniture;
+      if (furniture && typeof furniture === 'object') this.furniture = normalizeFurniture(furniture);
       const mailboxes = await ctx.storage.get('mailboxes');
       if (mailboxes && typeof mailboxes === 'object') this.mailboxes = mailboxes;
       this.pruneItems(null);
@@ -430,8 +430,12 @@ export class VillageRoom {
       const x = Math.round(Number(it.x));
       const y = Math.round(Number(it.y));
       if (!isFinite(x) || !isFinite(y)) return;
-      if (x < 0 || y < 3 || x + def.w > ROOM_W || y + def.h > ROOM_H) return;
-      items.push({ id: it.id, x: x, y: y });
+      // rot 0~3 — 90도·270도로 돌린 가구는 차지하는 칸의 가로·세로가 바뀝니다
+      const rot = clampInt(it.rot, 0, 3, 0);
+      const ew = rot % 2 ? def.h : def.w;
+      const eh = rot % 2 ? def.w : def.h;
+      if (x < 0 || y < 3 || x + ew > ROOM_W || y + eh > ROOM_H) return;
+      items.push({ id: it.id, x: x, y: y, rot: rot });
     });
 
     this.furniture[houseId] = items;
@@ -756,6 +760,24 @@ function clampInt(v, min, max, fallback) {
   const n = Number(v);
   if (!isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
+// 저장된 집 가구를 새 형식(rot 포함)으로 맞춥니다.
+// 예전에 rot 없이 저장된 가구는 rot 0(기본 방향)으로 자연스럽게 이어집니다.
+function normalizeFurniture(saved) {
+  const out = {};
+  Object.keys(saved || {}).forEach((houseId) => {
+    const list = saved[houseId];
+    if (!Array.isArray(list)) return;
+    out[houseId] = list.filter((it) => it && typeof it === 'object' && FURNITURE[it.id])
+      .map((it) => ({
+        id: it.id,
+        x: Math.round(Number(it.x)) || 0,
+        y: Math.round(Number(it.y)) || 0,
+        rot: clampInt(it.rot, 0, 3, 0)
+      }));
+  });
+  return out;
 }
 
 function validHat(v) {
