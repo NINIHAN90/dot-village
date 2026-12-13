@@ -2525,7 +2525,10 @@
       const g = dom.catArt.getContext('2d');
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, dom.catArt.width, dom.catArt.height);
-      g.drawImage(src, 0, 0, dom.catArt.width, dom.catArt.height);
+      // 도트가 뭉개지지 않게 정수배로만 키우고 가운데에 놓습니다
+      const s = Math.max(1, Math.floor(Math.min(dom.catArt.width / src.width, dom.catArt.height / src.height)));
+      const dw = src.width * s, dh = src.height * s;
+      g.drawImage(src, Math.round((dom.catArt.width - dw) / 2), Math.round((dom.catArt.height - dh) / 2), dw, dh);
     }
   }
 

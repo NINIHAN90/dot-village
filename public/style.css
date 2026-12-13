@@ -1251,7 +1251,7 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .cat-panel { max-width: 460px; }
 .cat-top { display: flex; align-items: center; gap: 14px; margin: 2px 0 12px; }
 .cat-top canvas {
-  width: 84px;
+  width: 112px;
   height: 96px;
   image-rendering: pixelated;
   border-radius: 14px;

@@ -1987,24 +1987,6 @@ window.ART = (function () {
     }
   }
 
-  // 옆으로 선 책장용 — 책등이 비스듬히 기울어 보이는 줄
-  function bookShelfRow(g, x, w, baseY, h, seed) {
-    let cx = x;
-    let i = 0;
-    while (cx < x + w - 1) {
-      const bw = 1 + Math.floor(hash2(seed + i, 7, 31) * 2);
-      const bh = Math.max(4, Math.round(h - hash2(seed + i, 3, 17) * 2));
-      const c = BOOK_COLORS[Math.floor(hash2(seed + i, 11, 23) * BOOK_COLORS.length)];
-      const lean = hash2(seed + i, 13, 5) > 0.6 ? 1 : 0;   // 위로 갈수록 한 칸 오른쪽
-      for (let k = 0; k < bh; k++) {
-        const off = lean ? Math.floor(k / 3) : 0;
-        rect(g, cx + off, baseY - 1 - k, bw, 1, k === bh - 1 ? shade(c, 0.3) : c);
-      }
-      if (bh > 4) rect(g, cx + (lean ? Math.floor(bh / 4) : 0), baseY - 3, bw, 1, 'rgba(255,255,255,.5)');
-      cx += bw; i++;
-    }
-  }
-
   // ---------------- 냉장고 (1×1) ----------------
   function furnFridge(rot) {
     if (rot === 2) {
@@ -2812,45 +2794,42 @@ window.ART = (function () {
       });
     }
     if (rot === 1 || rot === 3) {
-      return sprite('furn:bookshelf:' + rot, 30, 46, function (g) {
+      return sprite('furn:bookshelf:' + rot, 30, 48, function (g) {
         shadow(g, 9.5, 2.6, 0.24);
         if (rot === 3) g.scale(-1, 1);
-        // 세로로 선 책장(1×2칸) — 3/4 탑다운이라 왼쪽에 나무 옆판(깊이)이 보이고,
-        // 오른쪽 방 안쪽으로 선반과 책등이 비스듬히 이어집니다.
-        // 집 마루와 색이 붙지 않도록 몸통은 WOOD.dark, 안쪽은 WOOD.deep으로 잡습니다.
-        // ── 윗판 — 오른쪽 끝이 살짝 내려앉은 상판
-        rect(g, -9, -41, 18, 3, WOOD.mid);
-        rect(g, -9, -41, 18, 1, WOOD.light);
-        rect(g, 8, -41, 1, 4, WOOD.dark);
-        rect(g, 8, -38, 1, 1, WOOD.deep);
-        rect(g, 7, -39, 2, 1, WOOD.dark);             // 오른쪽 모서리 비스듬
-        rect(g, -9, -39, 18, 1, WOOD.deep);
-        // ── 뒤쪽 옆판(왼쪽) — 세로 나무 결
-        rect(g, -9, -38, 6, 36, WOOD.dark);
-        rect(g, -9, -38, 1, 36, WOOD.mid);
-        rect(g, -4, -38, 1, 36, WOOD.line);
-        for (let i = 0; i < 5; i++) rect(g, -8 + (i % 2), -34 + i * 7, 1, 5, 'rgba(60,40,26,.22)');
-        rect(g, -8, -36, 3, 1, 'rgba(255,240,215,.18)');
-        // ── 앞면 틀(오른쪽)
-        rect(g, -3, -38, 12, 36, WOOD.dark);
-        rect(g, 8, -38, 1, 36, WOOD.line);
-        rect(g, -3, -38, 1, 36, WOOD.deep);
-        rect(g, -2, -37, 10, 33, WOOD.deep);          // 안쪽 어두운 면
-        for (let i = 0; i < 4; i++) rect(g, -1 + i * 3, -36, 1, 31, 'rgba(60,40,26,.22)');
-        // ── 선반 네 칸 — 책등이 오른쪽을 향해 살짝 기울어요
-        for (let s = 0; s < 4; s++) {
-          const boardY = -30 + s * 8;
-          bookShelfRow(g, -1, 6, boardY, 6, s * 13 + 3);
-          rect(g, -2, boardY, 10, 2, WOOD.mid);       // 선반 앞판
-          rect(g, -2, boardY, 10, 1, WOOD.light);
-          rect(g, -2, boardY + 2, 9, 1, WOOD.deep);
+        // 세로로 선 책장(1×2칸)의 옆모습 — 옆면은 선반 구멍 없이 나무결만 살아 있는
+        // 막힌 원목 판이고, 앞을 향한 오른쪽 모서리에만 얇은 틀 두께를 둡니다.
+        // 집 마루(#c99b6c)와 색이 붙지 않게 몸통은 WOOD.dark 계열로 잡습니다.
+        // ── 윗판 — 앞뒤로 살짝 내민 두툼한 상판
+        rect(g, -10, -44, 20, 1, WOOD.hi);
+        rect(g, -10, -43, 20, 1, WOOD.mid);
+        rect(g, -10, -42, 20, 1, WOOD.dark);
+        rect(g, 9, -44, 1, 3, WOOD.deep);              // 앞쪽 모서리 단면
+        // ── 막힌 옆판 — 세로 나무결
+        rect(g, -9, -41, 15, 36, WOOD.dark);
+        rect(g, -9, -41, 1, 36, WOOD.mid);             // 뒤쪽 모서리 볕
+        rect(g, -9, -41, 15, 1, WOOD.mid);
+        for (let i = 0; i < 5; i++) {
+          const gx = -7 + i * 3;
+          rect(g, gx, -40, 1, 34, 'rgba(58,38,24,.20)');      // 나무결 골
         }
-        // ── 아래 받침과 작은 서랍 손잡이
-        rect(g, -9, -3, 18, 3, WOOD.dark);
-        rect(g, -9, -3, 18, 1, WOOD.mid);
-        rect(g, -9, -1, 18, 1, WOOD.line);
-        rect(g, -8, -2, 4, 1, WOOD.line);
-        rect(g, 3, -2, 4, 1, WOOD.line);
+        rect(g, -6, -38, 1, 5, 'rgba(255,240,215,.20)');
+        rect(g, 0, -28, 1, 7, 'rgba(255,240,215,.16)');
+        rect(g, -4, -23, 1, 6, 'rgba(58,38,24,.16)');
+        // ── 가운데 이음선 (위아래 두 칸으로 나뉜 옆판)
+        rect(g, -9, -21, 15, 1, 'rgba(58,38,24,.26)');
+        rect(g, -9, -22, 15, 1, 'rgba(255,240,215,.12)');
+        // ── 앞쪽 틀 — 책장 앞면이 보이는 얇은 테두리
+        rect(g, 6, -41, 3, 36, WOOD.mid);
+        rect(g, 6, -41, 1, 36, WOOD.dark);             // 옆판과 만나는 그늘
+        rect(g, 8, -41, 1, 36, WOOD.line);             // 앞 모서리 선
+        rect(g, 6, -41, 3, 1, WOOD.light);
+        rect(g, 7, -39, 1, 32, 'rgba(122,84,52,.35)'); // 틀 안쪽 결
+        // ── 아래 받침
+        rect(g, -9, -5, 18, 4, WOOD.dark);
+        rect(g, -9, -5, 18, 1, WOOD.mid);
+        rect(g, -9, -1, 18, 1, WOOD.deep);
+        rect(g, 8, -5, 1, 4, WOOD.line);
       });
     }
     return sprite('furn:bookshelf:0', 44, 46, function (g) {
@@ -2887,106 +2866,128 @@ window.ART = (function () {
     });
   }
 
-  /* --- 우물가 고양이 (통통한 치즈태비, 숨쉬기·꼬리 흔들기 4프레임) --- */
-  // 살짝 통통한 앉은 고양이. 프레임마다 몸이 1px 오르내리고 꼬리 끝이 흔들립니다.
+  /* --- 우물가 고양이 (찹쌀떡 치즈태비 — 숨쉬기·꼬리 흔들기·눈 깜빡임 4프레임) --- */
+  // 머리와 몸이 따로 떨어지지 않고 하나로 둥글게 이어진 모찌 체형입니다.
+  // 몸·귀·꼬리 전체를 1px 검은 외곽선(#1a1311)으로 감싸고, 프레임마다 몸이 1px 오르내리며
+  // 꼬리 끝이 살랑이고 3프레임째에 눈을 깜빡입니다.
   function catSprite(frame) {
     const f = ((Math.round(frame) % 4) + 4) % 4;
-    const bob = f === 1 || f === 2 ? 1 : 0;
-    return sprite('cat:' + f, 28, 32, function (g) {
-      shadow(g, 8.6, 2.4, 0.24);
-      const CREAM = '#f6dda8';
-      const CREAM_D = '#e4c383';
-      const CREAM_L = '#fff3d4';
-      const STRIPE = '#c9944a';
-      const STRIPE_D = '#a8783a';
-      const WHITE = '#fffaf0';
-      const INK = '#4a3a2c';
-      const PINK = '#f0a0a8';
-      const OUT = '#a8824a';
-      const tail = [
-        [[7, -4], [10, -6], [11, -11], [9, -15]],
-        [[7, -4], [11, -5], [13, -10], [12, -15]],
-        [[7, -4], [10, -7], [10, -12], [8, -16]],
-        [[7, -4], [9, -8], [8, -13], [5, -16]]
-      ][f];
-      // 테두리 — 몸·머리·귀를 한 겹 크게 깔아 도트 윤곽을 만듭니다
-      for (let i = 0; i < tail.length - 1; i++) {
-        const a = tail[i], b = tail[i + 1];
-        line(g, a[0], a[1], b[0], b[1], OUT);
-        line(g, a[0], a[1] - 2, b[0], b[1] - 2, OUT);
+    return sprite('cat:' + f, 28, 22, function (g) {
+      const INK = '#1a1311';
+      const FUR = '#f4a63a';       // 치즈 몸통
+      const FUR_L = '#ffc86a';     // 볕 든 윗면
+      const FUR_D = '#cf7520';     // 줄무늬
+      const FUR_DD = '#a85a12';    // 짙은 점
+      const CREAM = '#ffe9c2';     // 앞가슴 턱받이
+      const CREAM_L = '#fff8e8';   // 턱받이 한가운데
+      const WHITE = '#fffdf6';     // 앞발
+      const PINK = '#f4a3ab';      // 귀 안쪽
+
+      const top = [2, 3, 2, 1][f];             // 머리 윗줄 — 숨쉬기로 1px 오르내립니다
+      const bot = 14;                          // 바닥에 닿는 줄
+      const eyeY = top + 3;
+      const cells = new Map();
+      const key = (x, y) => x + ':' + y;
+      const put = (x, y, c) => { cells.set(key(x, y), c); };
+      const cut = (x, y) => { cells.delete(key(x, y)); };
+      const mirror = (x) => 23 - x;   // 몸 중심(x=11.5) 기준 좌우 반전
+
+      // ── 몸통 — 둥근 찹쌀떡 실루엣 (머리와 몸이 하나로 이어짐)
+      for (let y = top; y <= bot; y++) {
+        let a = 5, b = 18;
+        if (y === bot) { a = 6; b = 17; }
+        for (let x = a; x <= b; x++) put(x, y, y <= top + 1 ? FUR_L : FUR);
       }
-      const earUp0 = f === 3 ? 1 : 0;
-      ellipse(g, 0, -8 - bob, 8.9, 9.2, OUT);
-      ellipse(g, 0, -17 - bob, 8.2, 7.2, OUT);
-      poly(g, [[-8, -20 - bob], [-6.6, -26 - bob - earUp0], [-1.4, -21 - bob]], OUT);
-      poly(g, [[8, -20 - bob], [6.6, -26 - bob - earUp0], [1.4, -21 - bob]], OUT);
-      ellipse(g, -2.6, -1.4 - bob, 3, 2.2, OUT);
-      ellipse(g, 2.6, -1.4 - bob, 3, 2.2, OUT);
-      // 꼬리 (몸 뒤에서 살랑)
-      for (let i = 0; i < tail.length - 1; i++) {
-        const a = tail[i], b = tail[i + 1];
-        line(g, a[0], a[1], b[0], b[1], CREAM_D);
-        line(g, a[0], a[1] - 1, b[0], b[1] - 1, CREAM);
+
+      // ── 귀 — 위 모서리에 붙은 뾰족한 삼각형, 안쪽은 연분홍
+      put(5, top - 3, FUR); put(6, top - 3, FUR);
+      put(5, top - 2, FUR); put(6, top - 2, PINK); put(7, top - 2, FUR);
+      put(5, top - 1, FUR); put(6, top - 1, PINK); put(7, top - 1, FUR); put(8, top - 1, FUR);
+      put(mirror(5), top - 3, FUR); put(mirror(6), top - 3, FUR);
+      put(mirror(5), top - 2, FUR); put(mirror(6), top - 2, PINK); put(mirror(7), top - 2, FUR);
+      put(mirror(5), top - 1, FUR); put(mirror(6), top - 1, PINK); put(mirror(7), top - 1, FUR); put(mirror(8), top - 1, FUR);
+
+      // ── 이마 줄무늬 (치즈태비 M자)
+      put(9, top + 1, FUR_D);
+      put(9, top + 2, FUR_D);
+      put(11, top + 1, FUR_D);
+      put(mirror(9), top + 1, FUR_D);
+      put(mirror(9), top + 2, FUR_D);
+
+      // ── 눈 — 가로 일자로 맹한 눈, 3프레임째는 살짝 감습니다
+      [8, mirror(9)].forEach((ex) => {
+        if (f === 2) put(ex + 1, eyeY, INK);
+        else { put(ex, eyeY, INK); put(ex + 1, eyeY, INK); }
+      });
+
+      // ── 코 — 작은 점 하나
+      put(11, eyeY + 1, INK);
+
+      // ── 옆구리 줄무늬·점
+      put(5, eyeY, FUR_D); put(5, eyeY + 1, FUR_D);
+      put(18, eyeY, FUR_D); put(18, eyeY + 1, FUR_D);
+      put(6, top + 6, FUR_DD);
+      put(mirror(6), top + 6, FUR_DD);
+      put(6, top + 9, FUR_D);
+      put(mirror(6), top + 9, FUR_D);
+      put(6, top + 11, FUR_DD);
+      put(mirror(6), top + 11, FUR_DD);
+
+      // ── 앞가슴 크림색 턱받이 — 턱 아래에서 배까지 넓어집니다
+      const bibW = [4, 6, 6, 8, 8, 8, 8];
+      for (let y = top + 6; y <= bot - 1; y++) {
+        const k = Math.min(y - (top + 6), bibW.length - 1);
+        const w = bibW[k];
+        for (let x = 12 - w / 2; x < 12 + w / 2; x++) put(x, y, CREAM);
       }
-      const tip = tail[tail.length - 1];
-      rect(g, tip[0] - 1, tip[1], 2, 2, STRIPE);
-      // 몸통 (통통)
-      ellipse(g, 0, -8 - bob, 8, 8.4, CREAM);
-      ellipse(g, -1, -9 - bob, 7, 7.2, CREAM_L);
-      ellipse(g, 0, -5.6 - bob, 5.4, 5.2, WHITE);
-      // 등 줄무늬
-      rect(g, -6, -12 - bob, 2, 1, STRIPE);
-      rect(g, -7, -9 - bob, 2, 1, STRIPE);
-      rect(g, -6, -6 - bob, 2, 1, STRIPE_D);
-      rect(g, 5, -11 - bob, 2, 1, STRIPE);
-      rect(g, 6, -8 - bob, 1, 1, STRIPE_D);
-      // 앉은 뒷다리
-      ellipse(g, -5, -3 - bob, 3.4, 2.6, CREAM_D);
-      ellipse(g, 5, -3 - bob, 3.4, 2.6, CREAM_D);
-      ellipse(g, 5, -3 - bob, 2.4, 1.8, CREAM);
-      // 앞발 두 개
-      ellipse(g, -2.6, -1.4 - bob, 2.4, 1.6, WHITE);
-      ellipse(g, 2.6, -1.4 - bob, 2.4, 1.6, WHITE);
-      rect(g, -3.4, -1.6 - bob, 1, 1, PINK);
-      rect(g, 3.2, -1.6 - bob, 1, 1, PINK);
-      // 머리
-      ellipse(g, 0, -17 - bob, 7.4, 6.4, CREAM);
-      ellipse(g, -1, -18 - bob, 6.4, 5.4, CREAM_L);
-      // 귀 (프레임 3에서 살짝 쫑긋)
-      const earUp = f === 3 ? 1 : 0;
-      poly(g, [[-7, -20 - bob], [-6, -25 - bob - earUp], [-2, -21 - bob]], CREAM);
-      poly(g, [[7, -20 - bob], [6, -25 - bob - earUp], [2, -21 - bob]], CREAM);
-      poly(g, [[-6, -21 - bob], [-5.6, -23.6 - bob - earUp], [-3.4, -21.4 - bob]], PINK);
-      poly(g, [[6, -21 - bob], [5.6, -23.6 - bob - earUp], [3.4, -21.4 - bob]], PINK);
-      // 이마 줄무늬 (치즈태비 M자)
-      rect(g, -1, -22 - bob, 1, 3, STRIPE);
-      rect(g, -4, -21 - bob, 1, 2, STRIPE);
-      rect(g, 3, -21 - bob, 1, 2, STRIPE);
-      rect(g, -6, -19 - bob, 1, 2, STRIPE);
-      rect(g, 5, -19 - bob, 1, 2, STRIPE);
-      // 눈 (웃는 ^ ^)
-      rect(g, -4, -18 - bob, 2, 1, INK);
-      rect(g, -4, -19 - bob, 1, 1, INK);
-      rect(g, -3, -19 - bob, 2, 1, INK);
-      rect(g, 2, -18 - bob, 2, 1, INK);
-      rect(g, 2, -19 - bob, 1, 1, INK);
-      rect(g, 3, -19 - bob, 2, 1, INK);
-      // 볼터치
-      ellipse(g, -5.4, -16 - bob, 1.8, 1.2, 'rgba(240,150,150,.5)');
-      ellipse(g, 5.4, -16 - bob, 1.8, 1.2, 'rgba(240,150,150,.5)');
-      // 코와 입
-      rect(g, -0.5, -16 - bob, 2, 1, PINK);
-      rect(g, 0, -15 - bob, 1, 1, INK);
-      rect(g, -1, -15 - bob, 1, 1, 'rgba(74,58,44,.7)');
-      rect(g, 1, -15 - bob, 1, 1, 'rgba(74,58,44,.7)');
-      // 수염
-      line(g, -4, -16 - bob, -8, -17 - bob, 'rgba(90,70,50,.45)');
-      line(g, -4, -15 - bob, -8, -14 - bob, 'rgba(90,70,50,.45)');
-      line(g, 4, -16 - bob, 8, -17 - bob, 'rgba(90,70,50,.45)');
-      line(g, 4, -15 - bob, 8, -14 - bob, 'rgba(90,70,50,.45)');
-      // 목걸이 (작은 하트)
-      rect(g, -5, -12 - bob, 10, 1, '#c9615a');
-      rect(g, -1, -11 - bob, 2, 2, '#f2c94c');
+      put(11, top + 7, CREAM_L);
+      put(12, top + 7, CREAM_L);
+
+      // ── 앞발 두 개 — 가운데 1px 결을 두고 나란히
+      for (let x = 8; x <= 11; x++) { put(x, bot - 1, CREAM); put(x, bot, WHITE); }
+      for (let x = 13; x <= 16; x++) { put(x, bot - 1, CREAM); put(x, bot, WHITE); }
+      put(12, bot - 1, INK);
+      put(12, bot, INK);
+
+      // ── 입 — 코 아래 짧은 선
+      put(10, eyeY + 2, '#d29a63');
+      put(12, eyeY + 2, '#d29a63');
+
+      // ── 꼬리 — 오른쪽으로 말려 올라가는 통통한 꼬리 (프레임마다 살랑)
+      const tailUp = [[18, 13], [19, 13], [19, 12], [20, 12], [20, 11], [21, 11], [21, 10], [22, 10], [21, 9], [22, 9]];
+      const tails = [
+        tailUp,
+        tailUp.filter((p) => p[1] !== 9),
+        tailUp,
+        [[18, 13], [19, 13], [19, 12], [20, 12], [20, 11], [21, 11], [21, 10], [22, 10], [21, 9], [20, 9]]
+      ];
+      tails[f].forEach((p) => put(p[0], p[1], FUR));
+      put(22, 10, FUR_D);
+      put(20, 12, FUR_D);
+      put(21, 11, FUR_DD);
+
+      // ── 외곽선 — 실루엣 바깥 한 칸을 전부 검게 (몸·귀·꼬리 한 겹)
+      const outEdge = [];
+      cells.forEach((c, k) => {
+        const p = k.split(':');
+        const x = +p[0], y = +p[1];
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach((d) => {
+          if (!cells.has(key(x + d[0], y + d[1]))) outEdge.push([x + d[0], y + d[1]]);
+        });
+      });
+      g.fillStyle = INK;
+      outEdge.forEach((p) => g.fillRect(p[0] - 12, p[1] - 15, 1, 1));
+      cells.forEach((c, k) => {
+        const p = k.split(':');
+        g.fillStyle = c;
+        g.fillRect(+p[0] - 12, +p[1] - 15, 1, 1);
+      });
+      // 수염 — 볼 바깥으로 톡 튀어나온 검은 두 가닥
+      g.fillStyle = INK;
+      [[2, eyeY], [3, eyeY], [2, eyeY + 2], [3, eyeY + 2],
+        [20, eyeY], [21, eyeY], [20, eyeY + 2], [21, eyeY + 2]].forEach((p) => {
+        g.fillRect(p[0] - 12, p[1] - 15, 1, 1);
+      });
     });
   }
 
