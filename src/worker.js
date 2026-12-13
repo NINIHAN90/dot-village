@@ -56,7 +56,7 @@ const FISH = {
 
 // 집에 놓을 수 있는 가구 — w·h는 방(14×10칸)에서 차지하는 칸 수
 const FURNITURE = {
-  bed: { w: 2, h: 1 },
+  bed: { w: 2, h: 2 },
   sofa: { w: 2, h: 1 },
   table: { w: 2, h: 1 },
   plant: { w: 1, h: 1 },
@@ -794,18 +794,22 @@ function clampInt(v, min, max, fallback) {
 
 // 저장된 집 가구를 새 형식(rot 포함)으로 맞춥니다.
 // 예전에 rot 없이 저장된 가구는 rot 0(기본 방향)으로 자연스럽게 이어집니다.
+// 침대가 2×1에서 2×2로 커진 뒤처럼, 방 밖으로 넘친 자리는 방 안쪽으로 밀어 넣습니다.
 function normalizeFurniture(saved) {
   const out = {};
   Object.keys(saved || {}).forEach((houseId) => {
     const list = saved[houseId];
     if (!Array.isArray(list)) return;
     out[houseId] = list.filter((it) => it && typeof it === 'object' && FURNITURE[it.id])
-      .map((it) => ({
-        id: it.id,
-        x: Math.round(Number(it.x)) || 0,
-        y: Math.round(Number(it.y)) || 0,
-        rot: clampInt(it.rot, 0, 3, 0)
-      }));
+      .map((it) => {
+        const def = FURNITURE[it.id];
+        const rot = clampInt(it.rot, 0, 3, 0);
+        const ew = rot % 2 ? def.h : def.w;
+        const eh = rot % 2 ? def.w : def.h;
+        const x = clampInt(Math.round(Number(it.x)), 0, Math.max(0, ROOM_W - ew), 0);
+        const y = clampInt(Math.round(Number(it.y)), 3, Math.max(3, ROOM_H - eh), 3);
+        return { id: it.id, x: x, y: y, rot: rot };
+      });
   });
   return out;
 }

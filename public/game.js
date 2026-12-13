@@ -281,13 +281,22 @@
   function furnSize(f) { return furnSpan(f && f.id, f && f.rot); }
 
   // 예전 저장 데이터의 가구에는 rot이 없습니다 — 0으로 채워 새 형식에 맞춥니다.
+  // 침대가 2×1에서 2×2로 커진 뒤처럼 돌린 모양이 방 밖으로 넘치면 방 안쪽으로 밀어 넣습니다.
+  const HOUSE_ROOM = { w: 14, h: 10, wall: 3 };
   function normalizePlaced(list) {
     const out = [];
     (Array.isArray(list) ? list : []).forEach(function (f) {
       if (!f || typeof f !== 'object' || !FURN[f.id]) return;
       const x = Math.round(Number(f.x)), y = Math.round(Number(f.y));
       if (!isFinite(x) || !isFinite(y)) return;
-      out.push({ id: f.id, x: x, y: y, rot: furnRot(f.rot) });
+      const rot = furnRot(f.rot);
+      const span = furnSpan(f.id, rot);
+      out.push({
+        id: f.id,
+        x: Math.max(0, Math.min(x, HOUSE_ROOM.w - span.w)),
+        y: Math.max(HOUSE_ROOM.wall, Math.min(y, HOUSE_ROOM.h - span.h)),
+        rot: rot
+      });
     });
     return out;
   }
@@ -2004,14 +2013,18 @@
     if (!placing) return '';
     const def = FURN[placing.id];
     const span = furnSpan(placing.id, placing.rot);
-    return furnShortName(def) + ' · ' + (furnRot(placing.rot) % 2 ? '세로 ' : '가로 ') + span.w + '×' + span.h;
+    // 2×2처럼 가로·세로가 같으면 '가로/세로' 없이 크기만 (돌려도 크기는 그대로)
+    const shape = span.w === span.h ? (span.w + '×' + span.h)
+      : ((furnRot(placing.rot) % 2 ? '세로 ' : '가로 ') + span.w + '×' + span.h);
+    return furnShortName(def) + ' · ' + shape;
   }
 
   function updatePlaceBanner() {
     if (!placing) { dom.placeBanner.hidden = true; return; }
     dom.placeBannerName.textContent = placeBannerText();
     if (dom.placeRotate) {
-      const dir = ['기본', '세로', '뒤집힘', '세로 뒤집힘'][furnRot(placing.rot)];
+      const square = (function () { const sp = furnSpan(placing.id, placing.rot); return sp.w === sp.h; })();
+      const dir = (square ? ['기본', '오른쪽', '뒤집힘', '왼쪽'] : ['기본', '세로', '뒤집힘', '세로 뒤집힘'])[furnRot(placing.rot)];
       dom.placeRotate.setAttribute('aria-label',
         (FURN[placing.id] ? FURN[placing.id].name : '가구') + ' 돌리기 (' + dir + ' 방향)');
     }

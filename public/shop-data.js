@@ -85,8 +85,8 @@
   /* ------------------------------------------------------------ 가구 5종 */
   // w, h : 방에서 차지하는 타일 칸 수 (flat 이면 그 위를 걸어다닐 수 있음)
   window.FURNITURE = {
-    bed: { id: 'bed', name: '아늑한 침대', price: 150, w: 2, h: 1, flat: false,
-      desc: '폭신한 이불과 베개. 하루의 끝을 포근하게.' },
+    bed: { id: 'bed', name: '아늑한 침대', price: 150, w: 2, h: 2, flat: false,
+      desc: '폭신한 이불과 베개 두 개. 두 사람이 나란히 누워도 넉넉한 더블 침대.' },
     sofa: { id: 'sofa', name: '폭신한 소파', price: 180, w: 2, h: 1, flat: false,
       desc: '앉으면 몸이 푹. 손님 오면 여기로 안내하세요.' },
     table: { id: 'table', name: '원목 테이블', price: 100, w: 2, h: 1, flat: false,
