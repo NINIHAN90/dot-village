@@ -158,7 +158,9 @@
         nickHistory: S.nickHistory,
         // 마피아 게임을 끝까지 마친 횟수 (5판이면 🕵️ 마피아 모자)
         mafiaGamesPlayed: S.mafiaGames,
-        mafiaHatGiven: S.mafiaHatGiven
+        mafiaHatGiven: S.mafiaHatGiven,
+        // 소리 켜짐/꺼짐 — 끄면 BGM·효과음이 함께 조용해집니다(?v=20261214a)
+        sound: S.sound
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
   }
@@ -263,7 +265,7 @@
     superseded: false,   // 같은 사람이 다른 곳에서 다시 접속해 이 창의 연결을 비켜 준 상태
     tries: 0,
     playerCount: 1,
-    sound: true,
+    sound: save.sound !== false,
     celebrating: false,
     bookOpen: false,
     avatarOpen: false,
@@ -429,6 +431,8 @@
   if (movedBaguettes > 0) persist();
 
   let sceneId = 'outside';
+  // 장면이 바뀔 때 BGM 세기를 맞춰 줍니다 (sfx가 정의된 뒤 연결됩니다)
+  let bgmSceneHook = null;
   let scene = SCENES.outside;
   let SOLID = null;
 
@@ -698,6 +702,7 @@
     interaction = null;
     fishing = null;
     if (placing) cancelPlace(true);
+    if (bgmSceneHook) bgmSceneHook(id);
 
     resize();
     const size = sceneSize(id);
@@ -3099,6 +3104,213 @@
       lfo.start(t0); lfo.stop(t0 + dur + 0.04);
     }
 
+    /* ---------------------------------------------------------------- 🎵 BGM
+       평온한 동네 마을 배경음악 — 오르골·마림바·부드러운 피아노 감성
+         · BPM 78, 16마디 루프 (C · Am7 · F · G7 진행)
+         · sine + 옥타브 triangle 배음 + 3배음 벨 결 → 저역 통과 → 완만한 어택/긴 여운
+         · 낮은 베이스 아르페지오 + 잔잔한 상위 멜로디 (8비트 게임기처럼 삐삐거리지 않게)
+         · 효과음과 같은 AudioContext를 써서 첫 터치에서 함께 깨어납니다 */
+    const BGM_BPM = 78;
+    const BGM_BEAT = 60 / BGM_BPM;
+    const BGM_BAR = BGM_BEAT * 4;
+    const BGM_LEVEL = 0.45;     // 소리 버튼을 켰을 때의 기본 세기 (효과음보다 은은하게)
+    const BGM_MAFIA = 0.4;      // 마피아방에서는 살짝만 (차분하게)
+    // 한 마디의 화음 — [근음, 3도, 5도, 7도] (MIDI)
+    const BGM_CHORDS = [
+      [48, 52, 55, 59],  // C
+      [45, 48, 52, 55],  // Am7
+      [41, 45, 48, 52],  // F
+      [43, 47, 50, 53],  // G7
+      [48, 52, 55, 59],  // C
+      [45, 48, 52, 55],  // Am7
+      [41, 45, 48, 52],  // F
+      [43, 47, 50, 53],  // G7
+      [48, 52, 55, 59],  // C
+      [41, 45, 48, 52],  // F
+      [48, 52, 55, 59],  // C
+      [45, 48, 52, 55],  // Am7
+      [41, 45, 48, 52],  // F
+      [43, 47, 50, 53],  // G7
+      [48, 52, 55, 59],  // C
+      [48, 52, 55, 59]   // C
+    ];
+    // 멜로디 — 마디마다 [음(MIDI), 시작 박, 길이 박]
+    const BGM_MELODY = [
+      [[76, 0, 1.5], [79, 1.5, 0.5], [76, 2, 1], [72, 3, 1]],
+      [[69, 0, 1], [72, 1, 1], [76, 2, 2]],
+      [[77, 0, 1.5], [76, 1.5, 0.5], [74, 2, 1], [72, 3, 1]],
+      [[74, 0, 1], [71, 1, 1], [67, 2, 2]],
+      [[79, 0, 1], [76, 1, 1], [74, 2, 1], [76, 3, 1]],
+      [[72, 0, 1.5], [69, 1.5, 0.5], [72, 2, 2]],
+      [[74, 0, 1], [72, 1, 1], [69, 2, 1], [65, 3, 1]],
+      [[67, 0, 1], [71, 1, 1], [74, 2, 2]],
+      [[76, 0, 1], [79, 1, 1], [81, 2, 2]],
+      [[79, 0, 1.5], [77, 1.5, 0.5], [76, 2, 2]],
+      [[74, 0, 1], [76, 1, 1], [72, 2, 2]],
+      [[76, 0, 1], [72, 1, 1], [69, 2, 2]],
+      [[77, 0, 1], [76, 1, 1], [74, 2, 2]],
+      [[74, 0, 1], [71, 1, 1], [67, 2, 2]],
+      [[72, 0, 1], [76, 1, 1], [79, 2, 2]],
+      [[76, 0, 2], [72, 2, 2]]
+    ];
+    // 가장 높은 음(A5=880Hz) — 검수에서 "귀가 편안한 대역"인지 확인하는 값
+    const BGM_MAX_HZ = 880;
+
+    const bgm = {
+      on: false,      // 소리 버튼이 켜져 BGM을 돌리는 중
+      paused: false,  // 탭이 백그라운드라 잠시 멈춤
+      duck: false,    // 마피아방이라 살짝 낮춤
+      bus: null,
+      bar: 0,
+      nextBar: 0,
+      timer: null,
+      notes: 0
+    };
+
+    function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    // 오르골 한 음 — 완만한 어택, 부드러운 감쇠, 긴 여운
+    function bgmNote(a, bus, midi, t0, dur, vol) {
+      const f = midiHz(midi);
+      const g = a.createGain();
+      const lp = a.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(Math.min(3000, f * 5.5), t0);
+      lp.frequency.linearRampToValueAtTime(Math.min(1900, f * 3.4), t0 + Math.max(0.3, dur));
+      lp.Q.setValueAtTime(0.55, t0);
+      const o1 = a.createOscillator();
+      o1.type = 'sine';
+      o1.frequency.setValueAtTime(f, t0);
+      // 한 옥타브 위 triangle — 오르골의 맑은 결을 아주 옅게
+      const o2 = a.createOscillator();
+      o2.type = 'triangle';
+      o2.frequency.setValueAtTime(f * 2, t0);
+      const g2 = a.createGain();
+      g2.gain.setValueAtTime(0.2, t0);
+      // 3배음 벨 — 마림바가 살짝 울리는 느낌
+      const o3 = a.createOscillator();
+      o3.type = 'sine';
+      o3.frequency.setValueAtTime(f * 3, t0);
+      const g3 = a.createGain();
+      g3.gain.setValueAtTime(0.07, t0);
+      const atk = 0.04 + Math.min(0.06, dur * 0.08);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + atk);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.42), t0 + Math.min(dur, atk + dur * 0.55));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.6);
+      o1.connect(g);
+      o2.connect(g2).connect(g);
+      o3.connect(g3).connect(g);
+      g.connect(lp).connect(bus);
+      const end = t0 + dur + 0.65;
+      o1.start(t0); o1.stop(end);
+      o2.start(t0); o2.stop(end);
+      o3.start(t0); o3.stop(end);
+      return 1;
+    }
+
+    // 한 마디를 예약합니다 (OfflineAudioContext에서도 그대로 씁니다)
+    function bgmScheduleBar(a, bus, idx, t0) {
+      const bar = idx % BGM_CHORDS.length;
+      const ch = BGM_CHORDS[bar];
+      let n = 0;
+      // 상위 멜로디
+      BGM_MELODY[bar].forEach(function (note) {
+        n += bgmNote(a, bus, note[0], t0 + note[1] * BGM_BEAT, note[2] * BGM_BEAT, 0.085);
+      });
+      // 저음 베이스 아르페지오 — 근음 → 5도
+      n += bgmNote(a, bus, ch[0], t0, BGM_BEAT * 1.85, 0.1);
+      n += bgmNote(a, bus, Math.max(36, ch[2] - 12), t0 + BGM_BEAT * 2, BGM_BEAT * 1.7, 0.075);
+      // 4마디마다 마디 끝에 아주 여린 종소리
+      if (bar % 4 === 3) n += bgmNote(a, bus, ch[2] + 12, t0 + BGM_BEAT * 3.5, 0.5, 0.028);
+      bgm.notes += n;
+      return n;
+    }
+
+    function busTarget() { return bgm.duck ? BGM_LEVEL * BGM_MAFIA : BGM_LEVEL; }
+
+    function rampBus(a, target, secs) {
+      if (!bgm.bus) return;
+      const g = bgm.bus.gain;
+      const now = a.currentTime;
+      try {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
+      } catch (e) { g.value = target; }
+    }
+
+    function bgmTick() {
+      const a = ac;
+      if (!bgm.on || bgm.paused || !a || !bgm.bus) return;
+      if (a.state !== 'running') return;   // 잠들어 있으면 깨어난 다음 틱에
+      if (bgm.nextBar < a.currentTime - 0.25) bgm.nextBar = a.currentTime + 0.05;  // 오래 멈췄으면 지금부터
+      while (bgm.nextBar < a.currentTime + 1.5) {
+        bgmScheduleBar(a, bgm.bus, bgm.bar, bgm.nextBar);
+        bgm.bar += 1;
+        bgm.nextBar += BGM_BAR;
+      }
+    }
+
+    function bgmStart() {
+      if (!S.sound) return false;
+      const a = ctx();
+      if (!a) return false;
+      if (!bgm.bus) {
+        bgm.bus = a.createGain();
+        bgm.bus.gain.value = 0.0001;
+        bgm.bus.connect(a.destination);
+      }
+      if (a.state === 'suspended' && a.resume) { try { a.resume().catch(function () {}); } catch (e) {} }
+      const wasOn = bgm.on;
+      bgm.on = true;
+      bgm.paused = false;
+      rampBus(a, busTarget(), wasOn ? 0.9 : 1.6);
+      if (!bgm.timer) bgm.timer = setInterval(bgmTick, 200);
+      if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
+      bgmTick();
+      return true;
+    }
+
+    function bgmStop() {
+      bgm.on = false;
+      bgm.paused = false;
+      if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
+      const a = ac;
+      if (a && bgm.bus) rampBus(a, 0.0001, 0.35);
+      return true;
+    }
+
+    function bgmPause() {
+      if (!bgm.on) return false;
+      bgm.paused = true;
+      if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
+      const a = ac;
+      if (a && bgm.bus) rampBus(a, 0.0001, 0.2);
+      return true;
+    }
+
+    function bgmResume() {
+      if (!S.sound || !bgm.on) return false;   // 아직 시작 전이면 첫 터치에서 시작
+      bgm.paused = false;
+      const a = ctx();
+      if (a && a.state === 'suspended' && a.resume) { try { a.resume().catch(function () {}); } catch (e) {} }
+      if (a) rampBus(a, busTarget(), 1.0);
+      if (!bgm.timer) bgm.timer = setInterval(bgmTick, 200);
+      if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
+      bgmTick();
+      return true;
+    }
+
+    // 마피아방에 들어가면 살짝 낮추고, 나오면 원래 세기로
+    function bgmScene(id) {
+      const duck = id === 'mafia';
+      if (duck === bgm.duck) return bgm.duck;
+      bgm.duck = duck;
+      if (bgm.on && !bgm.paused && ac && bgm.bus) rampBus(ac, busTarget(), 1.2);
+      return bgm.duck;
+    }
+
     return {
       unlock: unlock,
       pickup: function () { tone(660, 0.09, 'square', 0.05); tone(990, 0.12, 'square', 0.045, 0.07); tone(1320, 0.16, 'triangle', 0.035, 0.15); },
@@ -3144,14 +3356,119 @@
           }
           return { peak: peak, rms: Math.sqrt(sum / d.length), seconds: d.length / sr };
         });
+      },
+      /* ----- 🎵 BGM (검수용 포함) ----- */
+      bgmStart: bgmStart,
+      bgmStop: bgmStop,
+      bgmPause: bgmPause,
+      bgmResume: bgmResume,
+      bgmScene: bgmScene,
+      bgmStatus: function () {
+        return {
+          on: bgm.on,
+          paused: bgm.paused,
+          duck: bgm.duck,
+          bar: bgm.bar,
+          notes: bgm.notes,
+          level: bgm.bus ? Math.round(bgm.bus.gain.value * 1000) / 1000 : 0,
+          target: Math.round(busTarget() * 1000) / 1000,
+          scheduledAheadMs: ac && bgm.bus ? Math.round((bgm.nextBar - ac.currentTime) * 1000) : 0,
+          ctxState: ac ? ac.state : 'none',
+          bpm: BGM_BPM,
+          bars: BGM_CHORDS.length,
+          barSeconds: Math.round(BGM_BAR * 100) / 100,
+          maxNoteHz: BGM_MAX_HZ
+        };
+      },
+      // BGM 한 바퀴를 오프라인으로 렌더해 실제로 소리가 나는지(진폭) 확인
+      renderBgm: function (seconds) {
+        const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!O) return Promise.resolve(null);
+        const sr = 44100;
+        const dur = Math.max(2, Math.min(60, Number(seconds) || 12));
+        const o = new O(1, Math.round(sr * dur), sr);
+        const bus = o.createGain();
+        bus.gain.value = BGM_LEVEL;
+        bus.connect(o.destination);
+        bgm.notes = 0;
+        let t = 0.05, bars = 0;
+        while (t < dur - 0.05) {
+          bgmScheduleBar(o, bus, bars, t);
+          bars += 1;
+          t += BGM_BAR;
+        }
+        const notes = bgm.notes;
+        return o.startRendering().then(function (buf) {
+          const d = buf.getChannelData(0);
+          let peak = 0, sum = 0, loud = 0;
+          for (let i = 0; i < d.length; i++) {
+            const v = Math.abs(d[i]);
+            if (v > peak) peak = v;
+            sum += d[i] * d[i];
+            if (v > 0.005) loud += 1;
+          }
+          return {
+            peak: Math.round(peak * 10000) / 10000,
+            rms: Math.round(Math.sqrt(sum / d.length) * 10000) / 10000,
+            seconds: Math.round((d.length / sr) * 100) / 100,
+            bars: bars,
+            notes: notes,
+            soundingRatio: Math.round((loud / d.length) * 1000) / 1000
+          };
+        });
+      },
+      // BGM을 WAV(dataURL)로 렌더 — 미리듣기 파일을 만들 때 씁니다
+      renderBgmWav: function (seconds) {
+        const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!O) return Promise.resolve(null);
+        const sr = 22050;
+        const dur = Math.max(2, Math.min(30, Number(seconds) || 24.6));
+        const o = new O(1, Math.round(sr * dur), sr);
+        const bus = o.createGain();
+        bus.gain.value = BGM_LEVEL;
+        bus.connect(o.destination);
+        let t = 0.05, bars = 0;
+        while (t < dur - 0.05) { bgmScheduleBar(o, bus, bars, t); bars += 1; t += BGM_BAR; }
+        return o.startRendering().then(function (buf) {
+          const d = buf.getChannelData(0);
+          const n = d.length;
+          const ab = new ArrayBuffer(44 + n * 2);
+          const v = new DataView(ab);
+          const str = function (off, s) { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+          str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE');
+          str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+          v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+          str(36, 'data'); v.setUint32(40, n * 2, true);
+          for (let i = 0; i < n; i++) {
+            const x = Math.max(-1, Math.min(1, d[i]));
+            v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true);
+          }
+          const u8 = new Uint8Array(ab);
+          let s = '';
+          for (let i = 0; i < u8.length; i += 0x8000) {
+            s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+          }
+          return 'data:audio/wav;base64,' + btoa(s);
+        });
       }
     };
   })();
 
   // 첫 터치·클릭·키 입력에서 오디오를 미리 열어 둡니다 (모바일 자동재생 정책)
+  //   · 같은 순간 BGM도 자연스럽게 시작합니다 (소리 버튼이 꺼져 있으면 조용히 대기)
   ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
-    window.addEventListener(ev, function () { sfx.unlock(); }, { once: true, passive: true });
+    window.addEventListener(ev, function () { sfx.unlock(); sfx.bgmStart(); }, { once: true, passive: true });
   });
+  // 장면(마피아방)에 맞춰 BGM 세기를 조절하는 연결
+  bgmSceneHook = sfx.bgmScene;
+
+  // 탭이 백그라운드로 가면 BGM을 잠시 멈추고(배터리·모바일 배려), 돌아오면 이어서 재생
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) sfx.bgmPause();
+    else sfx.bgmResume();
+  });
+  window.addEventListener('pagehide', function () { sfx.bgmPause(); });
+  window.addEventListener('pageshow', function () { if (!document.hidden) sfx.bgmResume(); });
 
   /* ------------------------------------------------------------------ 마피아 게임방 */
   // 서버(src/worker.js)가 판을 진행하고, 여기서는 그 상태를 그리고 내 선택을 보냅니다.
@@ -4924,10 +5241,19 @@
   });
 
   /* ------------------------------------------------------------------ 소리 버튼 */
-  dom.btnSound.addEventListener('click', function () {
-    S.sound = !S.sound;
+  // 🔊 / 🔇 — BGM과 효과음이 함께 꺼지고 켜집니다. 끈 상태는 저장(다음에도 조용히)
+  function syncSoundButton() {
     dom.btnSound.textContent = S.sound ? '🔊' : '🔇';
     dom.btnSound.setAttribute('aria-pressed', String(S.sound));
+    dom.btnSound.setAttribute('aria-label', S.sound ? '소리 끄기' : '소리 켜기');
+  }
+  syncSoundButton();
+  dom.btnSound.addEventListener('click', function () {
+    S.sound = !S.sound;
+    syncSoundButton();
+    persist();
+    if (S.sound) sfx.bgmStart(); else sfx.bgmStop();
+    if (S.sound) sfx.chat();
   });
 
   /* ------------------------------------------------------------------ 집 표지판 */
@@ -5617,9 +5943,37 @@
     }
   }
 
-  // 낚시 중 — 손에서 물까지 낚싯줄과 찌
+  // 낚싯대를 쥔 손 — 캐릭터 스프라이트(20×26 도트, 발이 self.y)의 실제 손 자리에서
+  //   대각선 바깥쪽으로 낚싯대가 뻗고, 그 끝(rod tip)에서 낚싯줄이 찌까지 이어집니다.
+  function fishingPose() {
+    if (!fishing) return null;
+    const dir = self.dir;
+    const side = fishing.bob.x === self.x ? 1 : (fishing.bob.x > self.x ? 1 : -1);
+    // 손 높이 — 발에서 6px 위, 몸통 옆(스프라이트 손 픽셀 자리)
+    let hx = self.x + side * 5;
+    let hy = self.y - 6;
+    // 낚싯대 방향 — 몸을 가로지르지 않게 바깥쪽으로 비스듬히
+    let rx = side * 0.8, ry = 1;
+    if (dir === 'left') { hx = self.x - 5; rx = -1; ry = -0.34; }
+    else if (dir === 'right') { hx = self.x + 5; rx = 1; ry = -0.34; }
+    else if (dir === 'up') { rx = side * 0.62; ry = -1; }
+    else { rx = side * 0.8; ry = 1; }
+    const len = Math.hypot(rx, ry) || 1;
+    const ROD = 13;   // 낚싯대 길이(도트)
+    const tip = { x: hx + (rx / len) * ROD, y: hy + (ry / len) * ROD };
+    return {
+      dir: dir, side: side,
+      hand: { x: hx, y: hy },
+      tip: tip,
+      bob: { x: fishing.bob.x, y: fishing.bob.y },
+      foot: { x: self.x, y: self.y }
+    };
+  }
+
+  // 낚시 중 — 손에 쥔 낚싯대와, 그 끝에서 물속 찌까지 이어지는 낚싯줄
   function drawFishingLine(t) {
     if (!fishing) return;
+    const pose = fishingPose();
     const bx = fishing.bob.x, by = fishing.bob.y;
     const bob = Math.sin(t * 2.6) * (fishing.bit ? 2.4 : 0.9);
     const now = performance.now();
@@ -5632,12 +5986,33 @@
     ctx.beginPath();
     ctx.ellipse(bx, by + bob + 1, 3 + ripple * 11, (3 + ripple * 11) * 0.55, 0, 0, Math.PI * 2);
     ctx.stroke();
+    // 낚싯대 — 손에서 바깥쪽으로 (어두운 테두리 + 원목색 속)
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(44,29,17,.92)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(pose.hand.x, pose.hand.y);
+    ctx.lineTo(pose.tip.x, pose.tip.y);
+    ctx.stroke();
+    ctx.strokeStyle = '#b5804a';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(pose.hand.x, pose.hand.y);
+    ctx.lineTo(pose.tip.x, pose.tip.y);
+    ctx.stroke();
+    // 손에 쥔 손잡이 — 손 위치에 작은 마디
+    ctx.fillStyle = '#5b3c22';
+    ctx.fillRect(Math.round(pose.hand.x) - 1, Math.round(pose.hand.y) - 1, 3, 3);
+    ctx.fillStyle = '#8c6136';
+    ctx.fillRect(Math.round(pose.hand.x) - 1, Math.round(pose.hand.y) - 2, 1, 1);
+    // 낚싯줄 — 낚싯대 끝에서 찌까지
     ctx.strokeStyle = 'rgba(255,255,255,.55)';
     ctx.lineWidth = 0.7;
     ctx.beginPath();
-    ctx.moveTo(self.x + 2, self.y - 16);
+    ctx.moveTo(pose.tip.x, pose.tip.y);
     ctx.lineTo(bx, by + bob);
     ctx.stroke();
+    ctx.lineCap = 'butt';
     ctx.fillStyle = '#e05a56';
     ctx.fillRect(Math.round(bx - 1), Math.round(by + bob), 3, 2);
     ctx.fillStyle = '#fff6ea';
@@ -6692,6 +7067,12 @@
         bit: fishing.bit
       };
     },
+    // 낚싯대·낚싯줄 기하 (검수용) — 손/낚싯대 끝/찌 좌표
+    fishingRig: function () {
+      const pose = fishingPose();
+      if (!pose) return null;
+      return pose;
+    },
     // 희귀도별 빈도·대기시간 (검수용)
     fishTiming: function () {
       const out = {};
@@ -6858,6 +7239,16 @@
     /* ----- 🔊 소리 · 🕵️ 시작 안내창 · 🪑 배치 모드 (검수용) ----- */
     audio: function () { return sfx.status(); },
     renderMeow: function () { return sfx.renderMeow(); },
+    /* ----- 🎵 BGM (검수용) ----- */
+    bgm: function () { return sfx.bgmStatus(); },
+    bgmStart: function () { sfx.unlock(); return sfx.bgmStart(); },
+    bgmStop: function () { return sfx.bgmStop(); },
+    bgmPause: function () { return sfx.bgmPause(); },
+    bgmResume: function () { return sfx.bgmResume(); },
+    renderBgm: function (s) { return sfx.renderBgm(s); },
+    // BGM을 WAV(dataURL)로 — 미리듣기 파일용
+    renderBgmWav: function (s) { return sfx.renderBgmWav(s); },
+    sound: function () { return { on: !!S.sound, label: dom.btnSound.textContent, pressed: dom.btnSound.getAttribute('aria-pressed') }; },
     mafiaStartNotice: function () {
       return {
         open: !!(dom.mfStartModal && !dom.mfStartModal.hidden),
