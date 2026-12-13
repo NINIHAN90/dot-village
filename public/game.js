@@ -102,7 +102,7 @@
     conn: $('#conn'), connText: $('#connText'),
     bag: $('#bag'), bagCount: $('#bagCount'),
     bagModal: $('#bagModal'), bagClose: $('#bagClose'), bagCoins: $('#bagCoins'),
-    bagItemCount: $('#bagItemCount'), bagItemMax: $('#bagItemMax'), bagItemList: $('#bagItemList'),
+    bagItemCount: $('#bagItemCount'), bagItemMax: $('#bagItemMax'), bagItemList: $('#bagItemList'), bagFullNote: $('#bagFullNote'),
     bagWheat: $('#bagWheat'), bagWheatNote: $('#bagWheatNote'),
     bagFishCount: $('#bagFishCount'), bagFishNote: $('#bagFishNote'), bagFishList: $('#bagFishList'),
     btnBook: $('#btnBook'), btnAvatar: $('#btnAvatar'), btnSound: $('#btnSound'),
@@ -2580,6 +2580,7 @@
     dom.bagItemCount.textContent = String(bagTotal());
     dom.bagItemMax.textContent = '/' + BAG_MAX;
     dom.bagCoins.textContent = '🪙 ' + S.coins;
+    dom.bagFullNote.hidden = bagTotal() < BAG_MAX;
     dom.bagItemList.innerHTML = '';
     dom.bagFishList.innerHTML = '';
 

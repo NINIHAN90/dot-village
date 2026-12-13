@@ -1040,6 +1040,17 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .chip.bag.full b { color: #b0492f; }
 .bag-panel { max-width: 520px; }
 .bag-max { margin-left: 1px; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.bag-full-note {
+  margin: -4px 0 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #fdece7;
+  border: 1px solid #f1cdc2;
+  color: #b0492f;
+  font-size: 11px;
+  font-weight: 800;
+}
+.bag-full-note[hidden] { display: none; }
 .shop-row .name b { margin-left: 2px; font-size: 12.5px; font-weight: 900; color: var(--green-deep); }
 .bag-fish { margin-top: 7px; }
 .bag-fish:empty { display: none; }
