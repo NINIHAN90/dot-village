@@ -63,15 +63,22 @@
 
   // 🌱 텃밭 농사 — 호미로 갈아 가방의 채집물을 심고, 60초마다 한 번씩 모두 열 번 수확합니다.
   const FARM_CROPS = window.FARM_CROPS || [];
+  // 나무에서 따는 과일 — 밭에 심을 수 없고 잡화점에서만 팔 수 있어요.
+  const FARM_TREE_FRUITS = window.FARM_TREE_FRUITS || ['tangerine', 'apple', 'pear', 'cherry', 'peach'];
   const FARM_GROW_MS = window.FARM_GROW_MS || 60 * 1000;
   const FARM_MAX = window.FARM_HARVEST_MAX || 10;
   const PLOT_RADIUS = 36;
+  // 🍊 나무 과일 — 다가가 [과일 따기]로 한 개씩 따고 60초 뒤에 다시 열립니다.
+  const FRUIT_REGEN_MS = 60 * 1000;
+  const FRUIT_RADIUS = 36;
+  // 🎄 12월 크리스마스 광장 소품은 겨울(12월)에만 보입니다.
+  const XMAS_MONTHS = [12, 1];
   // 🐱 우물가 고양이 — 츄르를 먹여 하트를 채우면 고양이 모자를 받아요.
   const CAT_FEED_MAX = 10;
   const CHURU = 'churu';
   const SHOP_CATS = window.SHOP_CATS || [{ id: 'tool', name: '🔧 도구' }];
-  // 가방은 채집물 6종·물고기·🥖 바게트를 모두 합쳐 10칸까지 담습니다. (상단 🎒 n/10)
-  const BAG_MAX = 10;
+  // 가방은 채집물·나무 과일·물고기·🥖 바게트를 모두 합쳐 30칸까지 담습니다. (상단 🎒 n/30)
+  const BAG_MAX = 30;
   const HAT_BY_ID = {};
   HATS.forEach(function (h) { HAT_BY_ID[h.id] = h; });
   const HAT_IDS = HATS.map(function (h) { return h.id; });
@@ -87,8 +94,38 @@
     common: [10000, 13000], uncommon: [14000, 18000], rare: [19000, 24000], legend: [26000, 32000]
   };
   const GATHER_ICON = {
-    apple: '🍎', peach: '🍑', carrot: '🥕', cabbage: '🥬', herb: '🌿', mushroom: '🍄'
+    apple: '🍎', peach: '🍑', tangerine: '🍊', pear: '🍐', cherry: '🍒',
+    carrot: '🥕', cabbage: '🥬', herb: '🌿', mushroom: '🍄'
   };
+
+  /* ------------------------------------------------------------------ 🌙 실제 시간 (낮·노을·밤) */
+  // 서울(Asia/Seoul) 벽시계를 기준으로 마을의 시간대를 정합니다.
+  // 검수용 훅(setTestHour·setTestMonth)을 쓰면 그 값이 시계보다 우선합니다.
+  let testHour = null;    // 0~24 (예: 22.5 = 밤 10시 30분)
+  let testMonth = null;   // 1~12
+  const TIME = { hour: 12, month: 12, phase: 'day', xmas: true };
+
+  function seoulDate() {
+    const now = new Date();
+    // 브라우저 시간대와 상관없이 서울 벽시계로 맞춘 Date (연·월·시·분만 씁니다)
+    return new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 9 * 3600000);
+  }
+
+  function refreshTime() {
+    const d = seoulDate();
+    const realHour = d.getHours() + d.getMinutes() / 60;
+    TIME.hour = (testHour == null) ? realHour : ((testHour % 24) + 24) % 24;
+    TIME.month = (testMonth == null) ? (d.getMonth() + 1) : testMonth;
+    // ☀️ 낮 06:30~16:59 · 🌅 노을 17:00~18:29 · 🌙 밤 18:30~06:29
+    TIME.phase = (TIME.hour >= 6.5 && TIME.hour < 17) ? 'day'
+      : (TIME.hour >= 17 && TIME.hour < 18.5) ? 'dusk' : 'night';
+    TIME.xmas = XMAS_MONTHS.indexOf(TIME.month) !== -1;
+    return TIME;
+  }
+  refreshTime();
+
+  // 12월 크리스마스 소품인지 (아니면 화면·충돌에서 빠집니다)
+  function seasonHidden(o) { return !!o && o.season === 'xmas' && !TIME.xmas; }
 
   /* ------------------------------------------------------------------ 저장 */
   function loadSave() {
@@ -148,6 +185,7 @@
         farm: S.farm,
         shopCat: S.shopCat,
         gather: S.gather,
+        fruit: S.fruit,
         owned: S.owned,
         placed: S.placed,
         furnMigrated: S.furnMigrated,
@@ -172,6 +210,7 @@
     conn: $('#conn'), connText: $('#connText'),
     bag: $('#bag'), bagCount: $('#bagCount'),
     bagModal: $('#bagModal'), bagClose: $('#bagClose'), bagCoins: $('#bagCoins'),
+    bagMax: $('#bagMax'),
     bagItemCount: $('#bagItemCount'), bagItemMax: $('#bagItemMax'), bagItemList: $('#bagItemList'), bagFullNote: $('#bagFullNote'),
     bagWheat: $('#bagWheat'), bagWheatNote: $('#bagWheatNote'),
     bagFishCount: $('#bagFishCount'), bagFishNote: $('#bagFishNote'), bagFishList: $('#bagFishList'),
@@ -295,6 +334,8 @@
     farm: (save.farm && typeof save.farm === 'object') ? save.farm : {},
     shopCat: typeof save.shopCat === 'string' ? save.shopCat : 'tool',
     gather: (save.gather && typeof save.gather === 'object') ? save.gather : {},
+    // 🍊 나무 과일 — 나무 id별로 마지막으로 딴 시각(60초 뒤 다시 열림)
+    fruit: (save.fruit && typeof save.fruit === 'object') ? save.fruit : {},
     owned: (save.owned && typeof save.owned === 'object') ? save.owned : {},
     placed: (save.placed && typeof save.placed === 'object') ? save.placed : {},
     // 책장·화분을 가구로 옮긴 집 목록(집마다 1회)
@@ -473,6 +514,13 @@
   }
   refreshGatherPlots();
 
+  // 🍊 열매 맺은 나무들 (귤·사과·배·체리)
+  let fruitTrees = [];
+  function refreshFruitTrees() {
+    fruitTrees = scene.objects.filter(function (o) { return o.kind === 'tree' && !!o.fruit; });
+  }
+  refreshFruitTrees();
+
   // 내가 놓은 가구가 막고 있는 칸 (지금 장면 기준)
   let furnSolid = new Set();
 
@@ -510,6 +558,9 @@
         const w = o.size === 'big' ? 10 : 7;
         return { x0: x - w, x1: x + w, y0: y - 9, y1: y };
       }
+      // 🎄 크리스마스 소품 — 큰 트리는 가로 3 × 세로 3칸, 눈사람은 한 칸
+      case 'xmas_tree': return { x0: x - 24, x1: x + 24, y0: y - 48, y1: y - 2 };
+      case 'snowman': return { x0: x - 7, x1: x + 7, y0: y - 18, y1: y - 2 };
       case 'cherry': return { x0: x - 10, x1: x + 10, y0: y - 10, y1: y };
       case 'bush': return { x0: x - 10, x1: x + 10, y0: y - 7, y1: y };
       case 'rock': return { x0: x - 8, x1: x + 8, y0: y - 7, y1: y };
@@ -536,6 +587,7 @@
       }
     }
     sc.objects.forEach(function (o) {
+      if (seasonHidden(o)) return;   // 12월이 아니면 크리스마스 소품은 비켜 갑니다
       const fp = footprint(o);
       if (!fp) return;
       const tx0 = Math.floor(fp.x0 / TILE), tx1 = Math.floor((fp.x1 - 0.01) / TILE);
@@ -684,6 +736,7 @@
     scene = sc;
     refreshWheatPlots();
     refreshGatherPlots();
+    refreshFruitTrees();
     particles.length = 0;
     GFX = gfxFor(id);
     SOLID = GFX.solid;
@@ -1881,6 +1934,81 @@
     ctx.textBaseline = 'alphabetic';
   }
 
+  /* ------------------------------------------------------------------ 🍊 나무 과일 (1분 리젠) */
+  // 마을 나무 몇 그루에 귤·사과·배·체리가 열립니다. 다가가 [과일 따기]로 한 개씩 따고,
+  // 따면 열매가 사라졌다가 60초 뒤 다시 열립니다. 나무 과일은 밭에 심을 수 없어요.
+  function fruitElapsed(id) {
+    const t = S.fruit[id];
+    if (!t) return FRUIT_REGEN_MS;
+    return Date.now() - t;
+  }
+
+  function fruitReady(id) {
+    return fruitElapsed(id) >= FRUIT_REGEN_MS;
+  }
+
+  function fruitLabel(tree) {
+    const def = GATHER_ITEMS[tree.fruit] || { name: '과일' };
+    return (GATHER_ICON[tree.fruit] || '🍎') + ' ' + def.name;
+  }
+
+  function findNearFruitTree() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = FRUIT_RADIUS;
+    let fallback = null, fbD = FRUIT_RADIUS;
+    for (let i = 0; i < fruitTrees.length; i++) {
+      const p = fruitTrees[i];
+      const d = Math.hypot(p.x * TILE - self.x, p.y * TILE - (self.y - 2));
+      if (d < fbD) { fbD = d; fallback = p; }
+      if (fruitReady(p.id) && d < bestD) { bestD = d; best = p; }
+    }
+    return best || fallback;
+  }
+
+  function pickFruit(tree) {
+    if (!tree) return false;
+    if (!fruitReady(tree.id)) {
+      const left = Math.ceil((FRUIT_REGEN_MS - fruitElapsed(tree.id)) / 1000);
+      toast('아직 열매가 없어요 · ' + left + '초 뒤에 다시 열려요');
+      return false;
+    }
+    if (bagTotal() >= BAG_MAX) {
+      toast('가방이 가득 찼어요. 잡화점에서 비우고 오세요');
+      return false;
+    }
+    S.fruit[tree.id] = Date.now();
+    S.inv[tree.fruit] = gatherCount(tree.fruit) + 1;
+    persist(); updateBag(); renderShopIfOpen();
+    burst(tree.x * TILE, tree.y * TILE - 34, '#ffe08a', 12);
+    sfx.wheat();
+    toast(fruitLabel(tree) + ' +1 · 가방에 담았어요 (1분 뒤 다시 열려요)');
+    return true;
+  }
+
+  // 열매를 다 딴 나무 위에 남은 시간을 작게 보여 줍니다
+  function drawFruitTimers() {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < fruitTrees.length; i++) {
+      const p = fruitTrees[i];
+      if (fruitReady(p.id)) continue;
+      const left = Math.max(1, Math.ceil((FRUIT_REGEN_MS - fruitElapsed(p.id)) / 1000));
+      const pt = project(p.x * TILE, p.y * TILE - 52);
+      if (pt.x < -40 || pt.x > viewW + 40 || pt.y < -30 || pt.y > viewH + 30) continue;
+      const label = '🌱 ' + left + '초';
+      ctx.font = FONT_11B;
+      const w = ctx.measureText(label).width + 12;
+      const x = pt.x - w / 2, y = pt.y - 9;
+      ctx.fillStyle = 'rgba(58,47,35,.72)';
+      roundRect(x, y, w, 18, 9);
+      ctx.fill();
+      ctx.fillStyle = '#ffeeb8';
+      ctx.fillText(label, pt.x, y + 9.5);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
   /* ------------------------------------------------------------------ 낚시 */
   let fishing = null;
 
@@ -2572,7 +2700,9 @@
   function farmOf(plotId) {
     const p = S.farm && S.farm[plotId];
     if (!p || typeof p !== 'object') return null;
-    if (FARM_CROPS.indexOf(p.item) === -1) return null;
+    // 예전에 심어 둔 밭(사과·복숭아)도 수확할 수 있게 채집물이면 모두 인정합니다.
+    // 새로 심는 작물은 FARM_CROPS(야채·식물류)만 — 나무 과일은 심을 수 없어요.
+    if (!GATHER_ITEMS[p.item]) return null;
     return p;
   }
 
@@ -2634,10 +2764,10 @@
     if (dom.seedNote) {
       dom.seedNote.textContent = have.length
         ? '가방에 있는 채집물 하나를 심어요. 60초마다 다시 자라 모두 ' + FARM_MAX + '번 수확할 수 있어요.'
-        : '가방에 심을 채집물이 없어요. 마을에서 과일·야채를 캐 보세요!';
+        : '가방에 심을 채집물이 없어요. 마을에서 야채·허브·버섯을 캐 보세요!';
     }
     if (!have.length) {
-      dom.seedList.appendChild(el('p', 'shop-empty', '가방이 비어 있어요 · 마을의 과일·야채를 캐면 여기서 심을 수 있어요.'));
+      dom.seedList.appendChild(el('p', 'shop-empty', '가방이 비어 있어요 · 밭에는 당근·양배추·허브·버섯만 심을 수 있고, 나무 과일은 심을 수 없어요.'));
       return;
     }
     have.forEach(function (id) {
@@ -2662,6 +2792,11 @@
   function plantCrop(item) {
     if (!seedPlot) return false;
     if (!S.hoe) { toast('잡화점에서 호미를 먼저 사 오세요!'); return false; }
+    // 밭에는 야채·식물류(당근·양배추·허브·버섯)만. 나무에서 따는 과일은 심을 수 없어요.
+    if (FARM_CROPS.indexOf(item) === -1) {
+      toast('나무 과일은 밭에 심을 수 없어요 · 밭에는 당근·양배추·허브·버섯만!');
+      return false;
+    }
     if (gatherCount(item) <= 0) { toast('가방에 그 작물이 없어요'); return false; }
     const plot = seedPlot;
     S.inv[item] = gatherCount(item) - 1;
@@ -2822,6 +2957,8 @@
       if (it) return { kind: 'item', label: '줍기!', item: it };
       const g = findNearGather();
       if (g) return { kind: 'gather', label: '채집하기', plot: g };
+      const ft = findNearFruitTree();
+      if (ft) return { kind: 'fruit', label: fruitReady(ft.id) ? '과일 따기' : '🌱 열매 없음', tree: ft };
       const fs = nearFishSpot();
       if (fs) return { kind: 'fish', label: '🎣 낚시하기', spot: fs };
       const w = findNearWheat();
@@ -2886,6 +3023,7 @@
     switch (it.kind) {
       case 'item': doCollect(true); break;
       case 'gather': harvestGather(it.plot); break;
+      case 'fruit': pickFruit(it.tree); break;
       case 'fish': startFishing(); break;
       case 'wheat': harvestWheat(it.plot); break;
       case 'cat': petCat(false); break;
@@ -4583,6 +4721,7 @@
     // 상단 🎒 칩은 가방에 든 물건 수예요. 눌러서 가방을 열어 볼 수 있습니다.
     const n = bagTotal();
     dom.bagCount.textContent = String(n);
+    if (dom.bagMax) dom.bagMax.textContent = '/' + BAG_MAX;
     dom.bag.title = n >= BAG_MAX
       ? '가방이 가득 찼어요 (' + n + '/' + BAG_MAX + ') · 잡화점에서 팔면 비워져요'
       : '내 가방 ' + n + '/' + BAG_MAX + ' · 눌러서 가방 열기';
@@ -6112,6 +6251,7 @@
 
     // 바닥에 깔리는 것(러그)은 먼저
     GFX.objects.forEach(function (b) {
+      if (seasonHidden(b.o)) return;
       if (b.o.flat) ctx.drawImage(b.sprite.canvas, Math.round(b.x - b.sprite.ax), Math.round(b.y - b.sprite.ay));
     });
     // 내가 놓은 가구 중 바닥에 깔리는 것(러그)
@@ -6132,6 +6272,7 @@
     for (let i = 0; i < GFX.objects.length; i++) {
       const b = GFX.objects[i];
       if (b.o.flat) continue;
+      if (seasonHidden(b.o)) continue;   // 12월이 아니면 크리스마스 소품은 그리지 않습니다
       drawables.push({ sortY: b.sortY, type: 'obj', b: b });
     }
     if (sceneId === 'outside') {
@@ -6253,6 +6394,10 @@
       }
     }
 
+    // 마을의 실제 시간(낮·노을·밤) 색조와 가로등·창문·트리 불빛, 겨울 눈송이
+    drawDayNight(t);
+    drawSnow(t);
+
     // 화면 공간: 이름표와 말풍선
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawNameTag(self, true);
@@ -6266,6 +6411,7 @@
     if (sceneId === 'outside') drawSignLabels();
     if (sceneId === 'outside') drawWheatTimers();
     if (sceneId === 'outside') drawGatherTimers();
+    if (sceneId === 'outside') drawFruitTimers();
     if (sceneId === 'outside') drawFarmLabels(t);
 
     updateActionButton();
@@ -6540,6 +6686,8 @@
       px = interaction.plot.x * TILE; py = interaction.plot.y * TILE - 30;
     } else if (interaction.kind === 'gather') {
       px = interaction.plot.x * TILE; py = interaction.plot.y * TILE - 30;
+    } else if (interaction.kind === 'fruit') {
+      px = interaction.tree.x * TILE; py = interaction.tree.y * TILE - 44;
     } else if (interaction.kind === 'fish') {
       px = interaction.spot.x * TILE; py = interaction.spot.y * TILE - 34;
     } else if (interaction.kind === 'sign') {
@@ -6564,7 +6712,8 @@
     const w = tw + 16, h = 20;
     const x = head.x - w / 2, y = head.y - 26;
     ctx.fillStyle = interaction.kind === 'wheat' || interaction.kind === 'baker' ||
-      interaction.kind === 'gather' || interaction.kind === 'fish' || interaction.kind === 'merchant'
+      interaction.kind === 'gather' || interaction.kind === 'fish' || interaction.kind === 'merchant' ||
+      interaction.kind === 'fruit'
       ? 'rgba(250,232,170,.96)' : 'rgba(242,201,76,.96)';
     ctx.strokeStyle = 'rgba(120,85,25,.28)';
     ctx.lineWidth = 1;
@@ -6577,6 +6726,160 @@
     ctx.fillText(text, head.x, y + h / 2 + 0.5);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ------------------------------------------------------------------ 🌙 낮·노을·밤과 불빛 */
+  // 화면 색조는 화면 좌표에서, 가로등·집 창문·크리스마스 트리 불빛은 마을 좌표에서 그립니다.
+  // 서울 시계가 06:30~16:59 낮, 17:00~18:29 노을, 18:30~06:29 밤입니다.
+  const snowFlakes = [];
+  for (let i = 0; i < 34; i++) {
+    snowFlakes.push({
+      x: Math.random(),
+      y0: Math.random() * 1.1,
+      spd: 0.028 + Math.random() * 0.05,   // 화면 높이 대비 초당
+      r: Math.random() < 0.7 ? 1.5 : 2.5,
+      drift: 0.4 + Math.random() * 1.1,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  function drawSnow(t) {
+    if (scene.interior || !TIME.xmas) return;   // 실내·마피아방에서는 내리지 않습니다
+    ctx.save();
+    for (let i = 0; i < snowFlakes.length; i++) {
+      const f = snowFlakes[i];
+      const y = ((f.y0 + t * f.spd) % 1.08) * viewH;
+      const x = f.x * viewW + Math.sin(t * f.drift + f.phase) * 9;
+      const tw = 0.5 + 0.5 * Math.sin(t * 1.6 + f.phase);
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.42 + 0.4 * tw).toFixed(2) + ')';
+      ctx.fillRect(Math.round(x), Math.round(y), f.r, f.r);
+      if (f.r > 2) {
+        ctx.fillStyle = 'rgba(236,246,255,.55)';
+        ctx.fillRect(Math.round(x) - 1, Math.round(y) + 1, f.r + 2, 1);
+      }
+    }
+    ctx.restore();
+  }
+
+  // 집·빵집·잡화점 창문 자리 (스프라이트 그린 자리와 같은 좌표)
+  function windowRects(o) {
+    const big = o.kind !== 'house';
+    const wallW = big ? 124 : 100, wallH = big ? 54 : 46;
+    const half = wallW / 2;
+    const winY = -wallH + (big ? 10 : 12);
+    const winW = 16, winH = big ? 12 : 14;
+    const wins = big ? [-half + 12, half - 30] : [-half + 10, half - 28];
+    const bx = o.x * TILE, by = o.y * TILE;
+    return wins.map(function (wx) {
+      const x0 = o.flip ? -(wx + winW) : wx;
+      return { x: bx + x0, y: by + winY, w: winW, h: winH };
+    });
+  }
+
+  function glowAt(x, y, r, a) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,214,140,' + (a).toFixed(3) + ')');
+    g.addColorStop(0.45, 'rgba(255,186,110,' + (a * 0.45).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(255,170,90,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // 마을에서 밤에 불이 켜지는 곳들을 그립니다 (globalCompositeOperation: 'lighter')
+  function drawNightLights(t, strength) {
+    ctx.save();
+    ctx.scale(zoom, zoom);
+    ctx.translate(-cam.x, -cam.y);
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (let i = 0; i < scene.objects.length; i++) {
+      const o = scene.objects[i];
+      if (seasonHidden(o)) continue;
+      if (o.kind === 'lamp') {
+        // 가로등 불빛 — 등 아래로 은은한 빛무리
+        const x = o.x * TILE, y = o.y * TILE - 39;
+        glowAt(x, y, 46, 0.36 * strength);
+        ctx.fillStyle = 'rgba(255,238,180,' + (0.32 * strength).toFixed(2) + ')';
+        ctx.fillRect(x - 3, y - 3, 6, 6);
+      } else if (o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop') {
+        // 창문 노란 불빛
+        windowRects(o).forEach(function (w) {
+          const cx = w.x + w.w / 2, cy = w.y + w.h / 2;
+          glowAt(cx, cy, 30, 0.26 * strength);
+          ctx.fillStyle = 'rgba(255,202,116,' + (0.24 * strength).toFixed(2) + ')';
+          ctx.fillRect(w.x, w.y, w.w, w.h);
+          ctx.fillStyle = 'rgba(255,246,214,' + (0.2 * strength).toFixed(2) + ')';
+          ctx.fillRect(w.x + 2, w.y + 2, w.w - 4, 3);
+        });
+        // 문 옆 등불
+        const dx = o.x * TILE + (o.kind === 'house' ? -2 : 4) * (o.flip ? -1 : 1);
+        glowAt(dx, o.y * TILE - 22, 16, 0.18 * strength);
+      } else if (o.kind === 'mafia_hall') {
+        // 마을 회관 문 위 램프 두 개
+        [-26, 26].forEach(function (lx) {
+          glowAt(o.x * TILE + lx, o.y * TILE - 23, 22, 0.3 * strength);
+        });
+      } else if (o.kind === 'xmas_tree') {
+        // 트리 전체의 따뜻한 빛무리 + 전구 반짝임
+        const bx = o.x * TILE, by = o.y * TILE;
+        const halo = ctx.createRadialGradient(bx, by - 52, 6, bx, by - 52, 88);
+        halo.addColorStop(0, 'rgba(255,196,120,' + (0.2 * strength).toFixed(3) + ')');
+        halo.addColorStop(0.55, 'rgba(255,170,90,' + (0.1 * strength).toFixed(3) + ')');
+        halo.addColorStop(1, 'rgba(255,150,70,0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(bx - 88, by - 140, 176, 176);
+        const lights = ART.xmasLights || [];
+        const cols = ART.lightColors || ['#fff0b0'];
+        for (let k = 0; k < lights.length; k++) {
+          const l = lights[k];
+          const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 3.1 + k * 1.7));
+          const lx = bx + l[0], ly = by + l[1];
+          const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, 6.5);
+          g.addColorStop(0, 'rgba(255,236,170,' + (0.5 * tw * strength).toFixed(3) + ')');
+          g.addColorStop(1, 'rgba(255,200,110,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(lx - 7, ly - 7, 14, 14);
+          ctx.fillStyle = cols[l[2] || 0];
+          ctx.globalAlpha = 0.55 + 0.45 * tw;
+          ctx.fillRect(Math.round(lx), Math.round(ly), 1, 1);
+          ctx.globalAlpha = 1;
+        }
+        // 꼭대기 별빛
+        const st = 0.6 + 0.4 * Math.sin(t * 2.2);
+        glowAt(bx, by - 100, 22 + st * 5, 0.3 * st * strength);
+      }
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
+  }
+
+  function drawDayNight(t) {
+    if (scene.interior) return;
+    if (TIME.phase === 'dusk') {
+      const g = ctx.createLinearGradient(0, 0, 0, viewH);
+      g.addColorStop(0, 'rgba(255,178,110,.12)');
+      g.addColorStop(0.55, 'rgba(255,148,84,.17)');
+      g.addColorStop(1, 'rgba(255,116,66,.24)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, viewW, viewH);
+    } else if (TIME.phase === 'night') {
+      const g = ctx.createLinearGradient(0, 0, 0, viewH);
+      g.addColorStop(0, 'rgba(10,16,44,.62)');
+      g.addColorStop(0.5, 'rgba(16,24,58,.55)');
+      g.addColorStop(1, 'rgba(22,30,66,.5)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, viewW, viewH);
+      const vg = ctx.createRadialGradient(viewW / 2, viewH * 0.55, Math.min(viewW, viewH) * 0.26,
+        viewW / 2, viewH * 0.55, Math.max(viewW, viewH) * 0.8);
+      vg.addColorStop(0, 'rgba(8,12,32,0)');
+      vg.addColorStop(1, 'rgba(6,10,28,.42)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+    if (sceneId !== 'outside') return;
+    const strength = TIME.phase === 'night' ? 1 : TIME.phase === 'dusk' ? 0.42 : 0;
+    if (strength > 0) drawNightLights(t, strength);
   }
 
   function drawConfetti() {
@@ -6614,6 +6917,7 @@
     updatePlayers(dt);
     updateParticles(dt);
     mafiaTick();
+    refreshTime();
     render(t);
     requestAnimationFrame(frame);
   }
@@ -6693,12 +6997,15 @@
         catHat: S.hats.has('cat_hat'),
         catNear: !!nearCat(),
         farm: S.farm,
+        time: { phase: TIME.phase, hour: Math.round(TIME.hour * 100) / 100, month: TIME.month, xmas: TIME.xmas },
+        fruit: S.fruit,
         shopCat: shopCat,
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null,
         mail: { open: !dom.mailboxModal.hidden, house: S.mailHouse, unread: S.mailHouse ? unreadLetters(S.mailHouse) : 0 },
         connectedMail: S.mailboxes,
         actionLabel: dom.actionKey ? dom.actionKey.textContent : null,
         bagText: dom.bagCount.textContent,
+        bagMaxText: dom.bagMax ? dom.bagMax.textContent : null,
         questBadge: dom.questBadge.hidden ? null : (dom.questBadge.textContent || '').trim(),
         questBadgeIcon: dom.questBadgeIcon ? dom.questBadgeIcon.textContent : null,
         rewardBadge: null,
@@ -6871,6 +7178,59 @@
       return breadCount();
     },
     bagTotal: function () { return bagTotal(); },
+    bagMax: function () { return BAG_MAX; },
+    /* ----- 🌙 실제 시간·🎄 크리스마스·🍊 나무 과일 (검수용) ----- */
+    timeOfDay: function () {
+      refreshTime();
+      const lights = (TIME.phase === 'day' || sceneId !== 'outside') ? 0 : scene.objects.filter(function (o) {
+        return !seasonHidden(o) && ['lamp', 'house', 'bakery', 'shop', 'mafia_hall', 'xmas_tree'].indexOf(o.kind) !== -1;
+      }).length;
+      return {
+        phase: TIME.phase, hour: Math.round(TIME.hour * 100) / 100, month: TIME.month,
+        xmas: TIME.xmas, testHour: testHour, testMonth: testMonth,
+        snowy: sceneId === 'outside' && TIME.xmas,
+        snowflakes: snowFlakes.length,
+        litObjects: lights,
+        seoulHour: (function () {
+          const d = seoulDate();
+          return d.getHours() + Math.round(d.getMinutes() / 6) / 10;
+        })()
+      };
+    },
+    // 검수용 — 12 → 낮, 17 → 노을, 22 → 밤 (null이면 실제 서울 시계)
+    setTestHour: function (h) {
+      testHour = (h == null || h === '') ? null : Number(h);
+      if (testHour != null && !isFinite(testHour)) testHour = null;
+      refreshTime();
+      return TIME.phase;
+    },
+    setTestMonth: function (m) {
+      testMonth = (m == null || m === '') ? null : Math.max(1, Math.min(12, Math.round(Number(m))));
+      if (testMonth != null && !isFinite(testMonth)) testMonth = null;
+      refreshTime();
+      return TIME.xmas;
+    },
+    christmas: function () {
+      return scene.objects.filter(function (o) { return o.season === 'xmas'; }).map(function (o) {
+        return { kind: o.kind, x: o.x, y: o.y, hidden: seasonHidden(o), solid: solidAt(Math.floor(o.x), Math.floor(o.y - 0.6)) };
+      });
+    },
+    fruitTrees: function () {
+      return fruitTrees.map(function (o) {
+        return {
+          id: o.id, fruit: o.fruit, x: o.x, y: o.y,
+          ready: fruitReady(o.id), leftMs: Math.max(0, FRUIT_REGEN_MS - fruitElapsed(o.id))
+        };
+      });
+    },
+    fruitState: function () { return { regenMs: FRUIT_REGEN_MS, picked: S.fruit, bag: bagTotal() }; },
+    pickFruitAt: function (id) {
+      const t = fruitTrees.filter(function (o) { return o.id === id; })[0];
+      return t ? pickFruit(t) : false;
+    },
+    setFruitAge: function (id, ms) { S.fruit[id] = Date.now() - Math.max(0, Number(ms) || 0); persist(); return S.fruit[id]; },
+    farmCrops: function () { return FARM_CROPS.slice(); },
+    treeFruits: function () { return FARM_TREE_FRUITS.slice(); },
     openBag: openBag,
     closeBag: closeBag,
     bagModal: function () {

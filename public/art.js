@@ -75,10 +75,12 @@ window.ART = (function () {
 
   function line(g, x0, y0, x1, y1, color) {
     g.fillStyle = color;
+    // 도트 선 — 좌표는 정수로 맞춥니다(소수 좌표는 끝점에 닿지 못해 멈추지 않습니다)
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
     let dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
     let dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
     let err = dx + dy;
-    for (;;) {
+    for (let guard = 0; guard < 512; guard++) {
       g.fillRect(x0, y0, 1, 1);
       if (x0 === x1 && y0 === y1) break;
       const e2 = 2 * err;
@@ -350,32 +352,76 @@ window.ART = (function () {
   }
 
   /* --- 나무 --- */
+  // 나무 몸통·잎 — fruitTree와 tree가 함께 씁니다(원점은 나무 발밑)
+  function treeShape(g) {
+    shadow(g, 12, 3.4, 0.24);
+    rect(g, -2, -10, 4, 10, '#8a5f43');
+    rect(g, -2, -10, 1, 10, '#734b34');
+    rect(g, 1, -7, 1, 4, '#9c7150');
+    // 가지
+    rect(g, -5, -13, 4, 2, '#7d5539');
+    rect(g, 2, -12, 4, 2, '#7d5539');
+    // 잎 덩어리
+    ellipse(g, 0, -23, 13.4, 11.2, C.leaf);
+    ellipse(g, -7.5, -16, 7.6, 6.2, C.leaf);
+    ellipse(g, 7.5, -16, 7.6, 6.2, C.leaf);
+    ellipse(g, 0, -28, 9.2, 6.2, C.leafLight);
+    ellipse(g, -8.5, -19, 4.6, 3.4, C.leafLight);
+    ellipse(g, 3.5, -12.6, 9.6, 3.4, C.leafDark);
+    ellipse(g, -2, -31.5, 6.4, 2.6, shade(C.leafLight, .12));
+    // 잎 결
+    for (let i = 0; i < 16; i++) {
+      const a = hash2(i, 2, 3) * Math.PI * 2;
+      const r = Math.sqrt(hash2(i, 4, 5)) * 10;
+      rect(g, Math.round(Math.cos(a) * r), Math.round(-22 + Math.sin(a) * r * 0.8), 1, 1, i % 2 ? C.leafDark : C.leafLight);
+    }
+    rect(g, -1, -8, 2, 1, '#6b4630');
+  }
+
   function tree(size) {
     const s = size === 'big' ? 1.28 : 1;
     return sprite('tree:' + size, 40 * s + 10, 46 * s + 10, function (g) {
       g.scale(s, s);
-      shadow(g, 12, 3.4, 0.24);
-      rect(g, -2, -10, 4, 10, '#8a5f43');
-      rect(g, -2, -10, 1, 10, '#734b34');
-      rect(g, 1, -7, 1, 4, '#9c7150');
-      // 가지
-      rect(g, -5, -13, 4, 2, '#7d5539');
-      rect(g, 2, -12, 4, 2, '#7d5539');
-      // 잎 덩어리
-      ellipse(g, 0, -23, 13.4, 11.2, C.leaf);
-      ellipse(g, -7.5, -16, 7.6, 6.2, C.leaf);
-      ellipse(g, 7.5, -16, 7.6, 6.2, C.leaf);
-      ellipse(g, 0, -28, 9.2, 6.2, C.leafLight);
-      ellipse(g, -8.5, -19, 4.6, 3.4, C.leafLight);
-      ellipse(g, 3.5, -12.6, 9.6, 3.4, C.leafDark);
-      ellipse(g, -2, -31.5, 6.4, 2.6, shade(C.leafLight, .12));
-      // 잎 결
-      for (let i = 0; i < 16; i++) {
-        const a = hash2(i, 2, 3) * Math.PI * 2;
-        const r = Math.sqrt(hash2(i, 4, 5)) * 10;
-        rect(g, Math.round(Math.cos(a) * r), Math.round(-22 + Math.sin(a) * r * 0.8), 1, 1, i % 2 ? C.leafDark : C.leafLight);
-      }
-      rect(g, -1, -8, 2, 1, '#6b4630');
+      treeShape(g);
+    });
+  }
+
+  /* --- 🍊 열매 맺은 나무 (귤·사과·배·체리) --- */
+  // 열매 색 — 몸통색/밝은면/그늘
+  const FRUIT_PAL = {
+    tangerine: ['#f08a2a', '#ffbc63', '#c46b18'],
+    apple: ['#e05a56', '#ff9a90', '#b8453f'],
+    pear: ['#c9d86a', '#e6efa0', '#a7b74e'],
+    cherry: ['#cf3b4e', '#f0687a', '#9c2434']
+  };
+  // 잎 덩어리 안쪽 열매 자리 (나무 발밑 기준 좌표)
+  const FRUIT_SPOTS = [
+    [-8, -24], [5.5, -25.5], [-1.5, -19], [8, -18.5], [-11, -17.5], [1.5, -30], [10.5, -24]
+  ];
+
+  function fruitTree(size, fruit) {
+    const s = size === 'big' ? 1.28 : 1;
+    const pal = FRUIT_PAL[fruit] || FRUIT_PAL.apple;
+    return sprite('fruit-tree:' + size + ':' + fruit, 40 * s + 10, 46 * s + 10, function (g) {
+      g.scale(s, s);
+      treeShape(g);
+      FRUIT_SPOTS.forEach(function (p, i) {
+        const x = p[0], y = p[1];
+        if (fruit === 'cherry') {
+          // 체리는 두 알이 줄기 하나에 매달립니다
+          rect(g, x, y - 3, 1, 3, '#6b4630');
+          rect(g, x + 1, y - 2, 1, 2, '#6b4630');
+          ellipse(g, x - 1.2, y + 1.4, 2.1, 2.1, pal[0]);
+          ellipse(g, x + 1.8, y + 1.8, 2, 2, pal[2]);
+          set(g, x - 2, y, pal[1]);
+          set(g, x + 1, y + 1, pal[1]);
+        } else {
+          if (i % 2 === 0) rect(g, x, y - 4, 1, 2, '#6b4630');
+          ellipse(g, x, y, 3, 2.9, pal[0]);
+          ellipse(g, x - 0.8, y - 1, 1.7, 1.4, pal[1]);
+          set(g, x + 1.4, y + 1.2, pal[2]);
+        }
+      });
     });
   }
 
@@ -413,6 +459,211 @@ window.ART = (function () {
       rect(g, -4, -6, 1, 1, '#e86f61');
       rect(g, 3, -4, 1, 1, '#e86f61');
       rect(g, 6, -7, 1, 1, '#f4a0a0');
+    });
+  }
+
+  /* --- 🎄 크리스마스 소품 --- */
+  function star(g, cx, cy, r, color, light) {
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (Math.PI / 5) * i;
+      const rr = i % 2 ? r * 0.44 : r;
+      pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+    }
+    poly(g, pts, color);
+    if (light) {
+      poly(g, pts.map(function (p) { return [cx + (p[0] - cx) * 0.45 - 0.8, cy + (p[1] - cy) * 0.45 - 0.8]; }), light);
+    }
+  }
+
+  // 전구 자리 — 나무 발밑 기준 (게임이 밤에 이 자리에서 반짝입니다)
+  const XMAS_LIGHTS = [
+    [-20, -20, 0], [-9, -26, 1], [3, -22, 2], [15, -24, 0], [-14, -34, 2],
+    [-3, -38, 1], [9, -36, 0], [-18, -44, 1], [-6, -50, 2], [6, -52, 1],
+    [14, -46, 2], [0, -62, 0], [-10, -60, 2], [-3, -74, 1], [8, -70, 0],
+    [2, -84, 2]
+  ];
+  const LIGHT_COLORS = ['#fff0b0', '#ffcf6e', '#ff9a6a'];
+
+  // 마을 광장의 큰 크리스마스 트리 (가로 3 × 세로 3칸 자리)
+  function xmasTree() {
+    return sprite('xmas:tree', 80, 116, function (g) {
+      shadow(g, 24, 6.4, 0.26);
+      // 케이크 받침처럼 낮은 눈 둔덕
+      ellipse(g, 0, -2, 25, 5.6, 'rgba(246,251,255,.85)');
+      ellipse(g, 0, -3, 20, 4, '#fdfeff');
+      // 나무 기둥
+      rect(g, -5, -16, 10, 16, '#6b4630');
+      rect(g, -5, -16, 3, 16, '#7f573a');
+      rect(g, -2, -12, 1, 8, '#8f6544');
+
+      // 잎 — 아래 세 단 + 위 세 단 (전나무)
+      const tiers = [
+        { y: -14, w: 30, h: 22, c: '#2f6b46', c2: '#3c8155' },
+        { y: -28, w: 26, h: 22, c: '#357a4d', c2: '#438d5c' },
+        { y: -42, w: 21, h: 20, c: '#3a8553', c2: '#4a9863' },
+        { y: -55, w: 16, h: 18, c: '#3f8f58', c2: '#52a26a' },
+        { y: -67, w: 11, h: 16, c: '#44995d', c2: '#58ab70' }
+      ];
+      tiers.forEach(function (t, i) {
+        poly(g, [[-t.w, t.y], [t.w, t.y], [0, t.y - t.h]], t.c);
+        poly(g, [[-t.w * 0.6, t.y], [t.w * 0.12, t.y], [0, t.y - t.h * 0.8]], t.c2);
+        // 가지 끝 톱니 — 아래로 살짝 삐져나온 잎
+        for (let k = -t.w + 3; k < t.w - 2; k += 5) {
+          rect(g, k, t.y - 1, 3, 2, t.c);
+          rect(g, k + 1, t.y + 1, 2, 1, shade(t.c, -0.12));
+        }
+        // 잎 결 — 작은 바늘 무늬
+        for (let k = -t.w + 4; k < t.w - 3; k += 4) {
+          const fy = t.y - 3 - (hash2(i, k, 7) * 6);
+          rect(g, k, Math.round(fy), 1, 2, 'rgba(24,64,44,.28)');
+        }
+        // 눈이 소복이 앉은 가장자리 (양쪽 경사면을 따라)
+        for (let k = 0; k < 7; k++) {
+          const f = k / 7;
+          const y = Math.round(t.y - t.h * f);
+          const hw = t.w * (1 - f);
+          rect(g, Math.round(-hw), y, 3, 1, 'rgba(250,254,255,.82)');
+          rect(g, Math.round(hw) - 2, y, 3, 1, 'rgba(250,254,255,.82)');
+        }
+        // 밑단에 맺힌 눈 한 줌
+        for (let k = -t.w + 4; k < t.w - 3; k += 7) {
+          rect(g, k, t.y - 1, 2, 1, 'rgba(248,253,255,.55)');
+        }
+      });
+
+      // 리본·오너먼트·전구는 나무 실루엣 안쪽에만 그립니다(나무 밖으로 튀지 않게)
+      g.save();
+      g.beginPath();
+      tiers.forEach(function (t) {
+        g.moveTo(-t.w, t.y);
+        g.lineTo(t.w, t.y);
+        g.lineTo(0, t.y - t.h);
+        g.closePath();
+      });
+      g.clip();
+
+      // 빨간 리본 — 나무를 감아 내려가는 띠
+      const ribbon = [
+        [[-24, -19], [-8, -23], [-5, -21], [-21, -16]],
+        [[0, -25], [18, -29], [19, -26], [2, -22]],
+        [[-20, -31], [-6, -36], [-3, -33], [-18, -28]],
+        [[1, -39], [15, -43], [16, -40], [3, -36]],
+        [[-14, -46], [-3, -51], [-1, -48], [-12, -43]],
+        [[1, -56], [9, -60], [10, -57], [3, -53]]
+      ];
+      ribbon.forEach(function (r) { poly(g, r, '#c8402f'); });
+      // 리본 매듭 두 개
+      [[-15, -28], [12, -40]].forEach(function (b) {
+        poly(g, [[b[0] - 5, b[1] - 2], [b[0], b[1] - 6], [b[0] + 1, b[1] - 1], [b[0] - 3, b[1] + 2]], '#e0503a');
+        poly(g, [[b[0] + 1, b[1] - 1], [b[0] + 6, b[1] - 4], [b[0] + 5, b[1] + 2], [b[0] + 1, b[1] + 1]], '#e0503a');
+        set(g, b[0], b[1] - 1, '#f6b0a0');
+      });
+
+      // 오너먼트 — 빨강·금색 공
+      const balls = [
+        [-16, -18, '#e0453a'], [-5, -16, '#f2c14e'], [8, -17, '#e0453a'], [15, -21, '#f2c14e'],
+        [-11, -25, '#f2c14e'], [2, -27, '#e0453a'], [12, -28, '#e0453a'], [-6, -35, '#f2c14e'],
+        [5, -39, '#e0453a'], [-9, -47, '#e0453a'], [3, -52, '#f2c14e'], [-4, -61, '#e0453a'],
+        [5, -65, '#f2c14e'], [-2, -75, '#e0453a']
+      ];
+      balls.forEach(function (b) {
+        ellipse(g, b[0], b[1], 2.6, 2.6, b[2]);
+        rect(g, Math.round(b[0] - 1), Math.round(b[1] - 1), 1, 1, 'rgba(255,255,255,.8)');
+        rect(g, Math.round(b[0]), Math.round(b[1] - 4), 1, 2, '#b8933a');
+      });
+
+      // 전구 — 밤에는 게임이 이 위에 따뜻한 불빛을 더합니다
+      XMAS_LIGHTS.forEach(function (l) {
+        const c = LIGHT_COLORS[l[2] || 0];
+        ellipse(g, l[0], l[1], 1.6, 1.6, 'rgba(58,42,26,.30)');
+        rect(g, Math.round(l[0]), Math.round(l[1]), 1, 1, c);
+      });
+      g.restore();
+
+      // 꼭대기 황금 별 + 리본
+      ellipse(g, 0, -86, 5, 3, '#c8402f');
+      poly(g, [[-6, -88], [0, -92], [1, -86], [-5, -86]], '#e0503a');
+      poly(g, [[1, -86], [6, -91], [6, -85], [1, -86]], '#e0503a');
+      star(g, 0, -100, 9.5, '#e8b64c', '#fff2b0');
+      set(g, -1, -102, '#ffffff');
+      set(g, 1, -98, '#fff8d8');
+    });
+  }
+
+  // 눈사람 — 목도리 두른 도트 눈사람
+  function snowman(tint) {
+    const scarf = tint === 'mint' ? ['#79b894', '#a5d4b4'] : tint === 'blue' ? ['#6f9dc9', '#a3c6e4'] : ['#d94b45', '#ef8078'];
+    return sprite('snowman:' + (tint || 'red'), 26, 34, function (g) {
+      shadow(g, 8, 2.6, 0.22);
+      // 아래 몸통
+      ellipse(g, 0, -7, 7.6, 6.8, '#f7fbff');
+      ellipse(g, 2.2, -5, 4.8, 4.6, 'rgba(206,224,240,.5)');
+      // 머리
+      ellipse(g, 0, -17.5, 5.6, 5.2, '#fbfeff');
+      ellipse(g, 1.8, -16, 3.2, 3, 'rgba(206,224,240,.4)');
+      // 단추 세 개
+      rect(g, -0.5, -10, 1, 1, '#4a4a55');
+      rect(g, -0.5, -7.5, 1, 1, '#4a4a55');
+      rect(g, -0.5, -5, 1, 1, '#4a4a55');
+      // 팔 — 나뭇가지
+      rect(g, -11, -16, 5, 1, '#8a5f43');
+      rect(g, -12.5, -19, 1, 3, '#8a5f43');
+      rect(g, 6, -16, 5, 1, '#8a5f43');
+      rect(g, 11, -19, 1, 3, '#8a5f43');
+      // 목도리 (머리와 몸 사이 목)
+      rect(g, -6, -13.5, 12, 2.5, scarf[0]);
+      rect(g, -6, -13.5, 12, 1, scarf[1]);
+      rect(g, 4, -13.5, 3, 6, scarf[0]);
+      rect(g, 4, -8.5, 3, 1, scarf[1]);
+      // 얼굴 — 눈 두 개와 당근 코
+      rect(g, -2.6, -19, 1, 1, '#3a2f28');
+      rect(g, 1.6, -19, 1, 1, '#3a2f28');
+      rect(g, -0.6, -17.4, 3, 1, '#e08a3a');
+      rect(g, 2.2, -17.4, 1, 1, '#f2a860');
+      // 빨간 털모자 — 챙 + 모자통 + 흰 방울
+      rect(g, -5.6, -23, 11.2, 2, scarf[0]);
+      rect(g, -5.6, -23, 11.2, 1, scarf[1]);
+      rect(g, -3.6, -28, 7.2, 5.2, scarf[0]);
+      rect(g, -3.6, -28, 3, 5.2, '#ffffff');
+      ellipse(g, 0, -29, 2.4, 1.8, '#fbfeff');
+    });
+  }
+
+  // 선물상자
+  function giftBox(tint) {
+    const pal = tint === 'gold' ? ['#e8b64c', '#fff0b8', '#c9922f']
+      : tint === 'green' ? ['#3f8f58', '#8fd6a4', '#2f6b46']
+      : ['#d94b45', '#f6a89c', '#a8342f'];
+    return sprite('gift:' + (tint || 'red'), 20, 20, function (g) {
+      shadow(g, 6, 2, 0.2);
+      rect(g, -7, -9, 14, 9, pal[0]);
+      rect(g, -7, -9, 14, 2, pal[1]);
+      rect(g, -7, -3, 14, 3, pal[2]);
+      rect(g, -2, -9, 4, 9, '#fff3c4');
+      rect(g, -2, -9, 1, 9, '#ffe9a0');
+      // 리본 매듭
+      ellipse(g, -2, -11, 3, 2.2, '#fff3c4');
+      ellipse(g, 2, -11, 3, 2.2, '#fff3c4');
+      rect(g, -1, -11, 2, 2, '#ffe9a0');
+    });
+  }
+
+  // 빨간 포인세티아 (크리스마스 꽃)
+  function poinsettia() {
+    return sprite('poinsettia', 20, 20, function (g2) {
+      shadow(g2, 5, 1.8, 0.18);
+      // 잎
+      [-4, 0, 4].forEach(function (x, i) {
+        ellipse(g2, x, -3 - (i === 1 ? 2 : 0), 2.6, 1.6, '#3f8f58');
+      });
+      // 꽃잎 다섯 장
+      [[0, -9], [-5, -7], [5, -7], [-3, -13], [3, -13]].forEach(function (p) {
+        ellipse(g2, p[0], p[1], 3.2, 2.6, '#d6303a');
+        ellipse(g2, p[0], p[1] - 0.6, 2.2, 1.6, '#f2606a');
+      });
+      ellipse(g2, 0, -10, 1.6, 1.4, '#f2c94c');
+      set(g2, -1, -11, '#fff6cf');
     });
   }
 
@@ -3206,6 +3457,34 @@ window.ART = (function () {
       rect(g, -1, 2, 1, 1, '#f7e9a0');
       rect(g, 2, -2, 1, 1, '#fff2b0');
       rect(g, -4, -2, 1, 1, '#f7e9a0');
+    } else if (id === 'tangerine') {
+      // 귤 — 동그랗고 울퉁불퉁한 껍질, 꼭지에 잎 한 장
+      ellipse(g, 0, -1, 5.4, 4.8, '#f08a2a');
+      ellipse(g, -1.6, -2.6, 2.8, 2, '#ffbc63');
+      rect(g, -3, 1, 1, 1, '#d97a20');
+      rect(g, 2, -1, 1, 1, '#c46b18');
+      rect(g, 3, 2, 1, 1, '#d97a20');
+      rect(g, 0, -6, 1, 2, '#7a5138');
+      ellipse(g, 2.4, -6.4, 2.6, 1.4, '#5f9e5a');
+      rect(g, -3, -2, 1, 1, 'rgba(255,255,255,.55)');
+    } else if (id === 'pear') {
+      // 배 — 아래가 둥글고 위가 좁은 모양
+      ellipse(g, 0, 1.5, 4.6, 4.2, '#c9d86a');
+      ellipse(g, 0, -3, 3.2, 3.4, '#b9d47c');
+      ellipse(g, -1.6, -3.4, 1.8, 2, '#e6efa0');
+      rect(g, -0.5, -7, 1, 3, '#7a5138');
+      ellipse(g, 1.8, -7.4, 2.2, 1.2, '#5f9e5a');
+      rect(g, 1, 3, 1, 1, '#a7b74e');
+      rect(g, -3, 0, 1, 1, 'rgba(255,255,255,.5)');
+    } else if (id === 'cherry') {
+      // 체리 — 빨간 두 알과 줄기
+      line(g, 0, -7, -2, -1, '#5f8f4a');
+      line(g, 0, -7, 2, -1, '#5f8f4a');
+      ellipse(g, 0, -7, 2.4, 1.2, '#6cbb6e');
+      ellipse(g, -3, 1.5, 3.2, 3, '#cf3b4e');
+      ellipse(g, 3, 1.5, 3, 2.8, '#b62f42');
+      rect(g, -4, 0, 1, 1, '#f0687a');
+      rect(g, 2, 0, 1, 1, '#f0687a');
     } else if (id === 'apple') {
       ellipse(g, 0, -1, 5.2, 4.6, '#e05a56');
       ellipse(g, -1.6, -2.4, 2.6, 2, '#ff9a90');
@@ -3333,8 +3612,12 @@ window.ART = (function () {
   /* ---------------- 오브젝트 스프라이트 선택 ---------------- */
   function objectSprite(o) {
     switch (o.kind) {
-      case 'tree': return tree(o.size);
+      case 'tree': return o.fruit ? fruitTree(o.size, o.fruit) : tree(o.size);
       case 'cherry': return cherryTree(o.size);
+      case 'xmas_tree': return xmasTree();
+      case 'snowman': return snowman(o.tint);
+      case 'gift': return giftBox(o.tint);
+      case 'poinsettia': return poinsettia();
       case 'bush': return bush();
       case 'house':
       case 'bakery':
@@ -3414,6 +3697,9 @@ window.ART = (function () {
     furnitureSprite: furnitureSprite,
     catSprite: catSprite,
     farmPlot: farmPlot,
+    xmasTree: xmasTree,
+    xmasLights: XMAS_LIGHTS,
+    lightColors: LIGHT_COLORS,
     sprite: sprite
   };
 })();

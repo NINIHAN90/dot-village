@@ -29,6 +29,21 @@
       desc: '솜털까지 복슬복슬. 물면 과즙이 팡 터져요.',
       hint: '마을 오른쪽 나무 밑'
     },
+    tangerine: {
+      name: '새콤한 귤', price: 40,
+      desc: '겨울 햇살에 노랗게 익은 귤. 껍질을 벗기면 상큼한 향이 훅.',
+      hint: '열매 맺은 나무 위'
+    },
+    pear: {
+      name: '달큰한 배', price: 55,
+      desc: '아래가 둥글고 위가 가느다란 모양. 한 입 물면 단물이 흘러요.',
+      hint: '열매 맺은 나무 위'
+    },
+    cherry: {
+      name: '빨간 체리', price: 60,
+      desc: '꼭지에 두 알씩 나란히 달린 체리. 반짝반짝 윤기가 흘러요.',
+      hint: '열매 맺은 나무 위'
+    },
     carrot: {
       name: '싱싱한 당근', price: 30,
       desc: '흙 묻은 잎까지 싱싱해요. 텃밭의 단골 손님.',
@@ -132,7 +147,9 @@
 
   /* ------------------------------------------------------------ 텃밭 작물 */
   // 가방에 있는 채집물을 밭에 심습니다. 한 번 심으면 열 번까지 수확할 수 있어요.
-  window.FARM_CROPS = ['carrot', 'cabbage', 'apple', 'peach', 'herb', 'mushroom'];
+  // 나무에서 따는 과일(귤·사과·배·체리·복숭아)은 밭에 심을 수 없고, 밭에는 야채·식물류만 심습니다.
+  window.FARM_CROPS = ['carrot', 'cabbage', 'herb', 'mushroom'];
+  window.FARM_TREE_FRUITS = ['tangerine', 'apple', 'pear', 'cherry', 'peach'];
   window.FARM_GROW_MS = 60 * 1000;   // 심고 60초마다 다시 자라 수확할 수 있어요
   window.FARM_HARVEST_MAX = 10;      // 한 밭에서 모두 열 번 수확하면 다시 빈 밭
 

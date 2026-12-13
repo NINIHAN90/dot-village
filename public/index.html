@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261214a">
+<link rel="stylesheet" href="./style.css?v=20261214b">
 </head>
 <body>
 <div id="app">
@@ -26,7 +26,7 @@
     </div>
     <div class="hud-group">
       <span id="coinChip" class="chip coin" role="button" tabindex="0" title="보유 코인" aria-label="내 지갑과 변경권 상점 열기">🪙 <b id="coinCount">0</b></span>
-      <button id="bag" class="chip btn bag" type="button" aria-label="내 가방 열기" title="내 가방 열기">🎒 <b id="bagCount">0</b><span class="slash">/10</span></button>
+      <button id="bag" class="chip btn bag" type="button" aria-label="내 가방 열기" title="내 가방 열기">🎒 <b id="bagCount">0</b><span class="slash" id="bagMax">/30</span></button>
       <button id="btnFish" class="chip btn" aria-label="물고기 도감 열기">🐟 <b id="fishHudCount">0</b><span class="slash">/10</span></button>
       <button id="btnBook" class="chip btn" aria-label="도감 열기"><span class="ico">📖</span><span class="lbl">도감</span></button>
       <button id="btnMap" class="chip btn" aria-label="마을 지도 열기"><span class="ico">🗺️</span><span class="lbl">지도</span></button>
@@ -316,7 +316,7 @@
         </div>
         <button class="close" id="bagClose" aria-label="가방 닫기">✕</button>
       </div>
-      <p class="shop-wallet">🎒 가방 아이템 <b id="bagItemCount">0</b><span id="bagItemMax" class="bag-max">/10</span> · 내 지갑 <b id="bagCoins">🪙 0</b></p>
+      <p class="shop-wallet">🎒 가방 아이템 <b id="bagItemCount">0</b><span id="bagItemMax" class="bag-max">/30</span> · 내 지갑 <b id="bagCoins">🪙 0</b></p>
       <p id="bagFullNote" class="bag-full-note" hidden>가방이 가득 찼어요 · 잡화점에서 팔면 비워져요</p>
       <p class="price-title">가방 아이템</p>
       <div id="bagItemList" class="shop-list"></div>
@@ -479,12 +479,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261214a"></script>
-<script src="./avatars.js?v=20261214a"></script>
-<script src="./hats.js?v=20261214a"></script>
-<script src="./world.js?v=20261214a"></script>
-<script src="./items.js?v=20261214a"></script>
-<script src="./shop-data.js?v=20261214a"></script>
-<script src="./game.js?v=20261214a"></script>
+<script src="./art.js?v=20261214b"></script>
+<script src="./avatars.js?v=20261214b"></script>
+<script src="./hats.js?v=20261214b"></script>
+<script src="./world.js?v=20261214b"></script>
+<script src="./items.js?v=20261214b"></script>
+<script src="./shop-data.js?v=20261214b"></script>
+<script src="./game.js?v=20261214b"></script>
 </body>
 </html>

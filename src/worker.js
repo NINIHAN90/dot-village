@@ -113,9 +113,16 @@ const DEFAULT_FURNITURE = [
   { id: 'plant', x: 12, y: 3, rot: 0 }
 ];
 
-// 텃밭 — 여섯 칸. 작물은 가방의 채집물 6종을 심고, 60초마다 한 번씩, 모두 열 번 수확합니다.
-const FARM_PLOTS = ['plot-1', 'plot-2', 'plot-3', 'plot-4', 'plot-5', 'plot-6'];
-const FARM_ITEMS = ['carrot', 'cabbage', 'apple', 'peach', 'herb', 'mushroom'];
+// 텃밭 — 오른쪽 밭 열두 칸(plot-1~plot-12) + 광장 아래 꽃밭 여섯 칸(fplot-1~fplot-6).
+// 밭에는 야채·식물류만 심고(나무 과일은 심을 수 없음), 60초마다 한 번씩 모두 열 번 수확합니다.
+const FARM_PLOTS = [
+  'plot-1', 'plot-2', 'plot-3', 'plot-4', 'plot-5', 'plot-6',
+  'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
+  'fplot-1', 'fplot-2', 'fplot-3', 'fplot-4', 'fplot-5', 'fplot-6'
+];
+const FARM_ITEMS = ['carrot', 'cabbage', 'herb', 'mushroom'];
+// 예전에 사과·복숭아를 심어 둔 밭은 그대로 수확할 수 있게 함께 인정합니다(새로 심는 것은 위 네 가지만).
+const FARM_ITEMS_LEGACY = ['apple', 'peach'];
 const FARM_GROW_MS = 60 * 1000;
 const FARM_HARVEST_MAX = 10;
 
@@ -1555,7 +1562,7 @@ function normalizeFarm(saved) {
     if (FARM_PLOTS.indexOf(plot) === -1) return;
     const p = saved[plot];
     if (!p || typeof p !== 'object') return;
-    if (FARM_ITEMS.indexOf(p.item) === -1) return;
+    if (FARM_ITEMS.indexOf(p.item) === -1 && FARM_ITEMS_LEGACY.indexOf(p.item) === -1) return;
     const left = clampInt(p.left, 0, FARM_HARVEST_MAX, 0);
     if (left <= 0) return;
     out[plot] = { item: p.item, left: left, plantedAt: clampInt(p.plantedAt, 0, Date.now(), 0) };
