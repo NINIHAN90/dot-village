@@ -2566,7 +2566,9 @@
     // 상단 🎒 칩은 가방에 든 물건 수예요. 눌러서 가방을 열어 볼 수 있습니다.
     const n = bagTotal();
     dom.bagCount.textContent = String(n);
-    dom.bag.title = '내 가방 ' + n + '/' + BAG_MAX + ' · 눌러서 가방 열기';
+    dom.bag.title = n >= BAG_MAX
+      ? '가방이 가득 찼어요 (' + n + '/' + BAG_MAX + ') · 잡화점에서 팔면 비워져요'
+      : '내 가방 ' + n + '/' + BAG_MAX + ' · 눌러서 가방 열기';
     dom.bag.classList.toggle('full', n >= BAG_MAX);
     if (dom.btnBook) dom.btnBook.title = '도감 ' + S.collection.size + '/' + TOTAL_ITEMS;
     if (S.bagOpen) renderBag();
@@ -2606,6 +2608,7 @@
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'have', r.count + '개'));
       meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice(r.kind, r.id) + '코인'));
+      if (r.id === hotItemId()) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
       info.appendChild(meta);
       row.appendChild(wrap);
       row.appendChild(info);
@@ -2634,6 +2637,7 @@
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'have', c + '마리'));
       meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice('fish', f.id) + '코인'));
+      if (f.id === hotItemId()) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
       info.appendChild(meta);
       row.appendChild(wrap);
       row.appendChild(info);
