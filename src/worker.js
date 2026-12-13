@@ -21,6 +21,12 @@ const WORLD_H = 704;
 const SCENES = ['outside', 'shop', 'bakery', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 
+// hats.js의 HATS와 같은 모자 id — 서버도 알아야 다른 사람 화면에 그 모자가 보입니다.
+const HAT_IDS = [
+  'cap_red', 'cap_blue', 'flower_crown', 'sunglasses', 'straw_hat',
+  'beanie', 'beret', 'bunny_ears', 'star_pin', 'crown', 'chef_hat'
+];
+
 // 연못에서 낚는 물고기 (shop-data.js와 같은 이름) — 전설어만 마을에 소식이 퍼집니다
 const FISH = {
   crucian: { name: '붕어', rarity: 'common' },
@@ -91,6 +97,7 @@ export default {
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
         fish: Object.keys(FISH).map(function (id) { return { id: id, name: FISH[id].name, rarity: FISH[id].rarity }; }),
         furniture: Object.keys(FURNITURE),
+        hats: HAT_IDS,
         respawnSeconds: RESPAWN_MS / 1000
       });
     }
@@ -148,6 +155,7 @@ export class VillageRoom {
       id: crypto.randomUUID().slice(0, 8),
       nickname: '',
       avatar: 0,
+      hat: '',
       scene: 'outside',
       x: WORLD_W / 2,
       y: WORLD_H / 2,
@@ -222,6 +230,7 @@ export class VillageRoom {
     const spawn = this.spawnPoint(live.length);
     st.nickname = nickname;
     st.avatar = avatar;
+    st.hat = validHat(msg.hat);
     st.scene = 'outside';
     st.joined = true;
     st.joinedAt = Date.now();
@@ -412,6 +421,8 @@ export class VillageRoom {
     const nickname = cleanNickname(msg.nickname);
     if (nickname) st.nickname = nickname;
     st.avatar = clampInt(msg.avatar, 0, 7, st.avatar);
+    // 모자는 보유 목록 중 하나이거나 빈 문자열(벗음)
+    if (typeof msg.hat === 'string') st.hat = validHat(msg.hat);
     ws.serializeAttachment(st);
     // 내가 가진 집의 이름표도 새 닉네임으로 깜빡이지 않고 따라가게 합니다.
     // 재접속하면 st.id가 새로 발급되므로 소켓 id가 아니라 '바꾸기 전 닉네임'도 함께 봅니다.
@@ -518,6 +529,7 @@ function publicPlayer(st) {
     id: st.id,
     nickname: st.nickname,
     avatar: st.avatar,
+    hat: st.hat || '',
     scene: st.scene || 'outside',
     x: st.x,
     y: st.y,
@@ -542,6 +554,10 @@ function clampInt(v, min, max, fallback) {
   const n = Number(v);
   if (!isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
+function validHat(v) {
+  return typeof v === 'string' && HAT_IDS.indexOf(v) !== -1 ? v : '';
 }
 
 // 한글 받침에 따라 조사를 고릅니다: '클로버' → 를, '빵' → 을

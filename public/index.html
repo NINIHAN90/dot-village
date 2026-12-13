@@ -22,7 +22,6 @@
       <span id="questBadge" class="chip quest" hidden>
         <span id="questBadgeIcon">🌾</span><b id="questCount">0</b><span class="slash" id="questMax">/10</span>
       </span>
-      <span id="rewardBadge" class="chip reward" hidden title="제빵사 퀘스트 완료 보상">🥖 <b>바게트</b></span>
     </div>
     <div class="hud-group">
       <span id="coinChip" class="chip coin" role="button" tabindex="0" title="보유 코인" aria-label="내 지갑과 변경권 상점 열기">🪙 <b id="coinCount">0</b></span>
@@ -204,7 +203,7 @@
       </div>
       <div id="shopBuyPane" hidden>
         <div id="buyList" class="shop-list"></div>
-        <p class="shop-tip">가구는 산 만큼 여러 개 놓을 수 있어요. 산 가구는 내 집에서 [🪑 가구 배치]로 꾸며 보세요.</p>
+        <p class="shop-tip">모자는 한 번 사면 계속 가져요. 내 캐릭터 창에서 변경권 없이 언제든 쓰고 벗을 수 있어요.<br>가구는 산 만큼 여러 개 놓을 수 있어요. 산 가구는 내 집에서 [🪑 가구 배치]로 꾸며 보세요.</p>
       </div>
     </div>
   </div>
@@ -264,6 +263,11 @@
         <div id="editAvatarList" class="avatar-list" role="radiogroup" aria-label="캐릭터 선택"></div>
         <small class="field-note" id="avatarNote" hidden></small>
       </div>
+      <div class="field">
+        <span>🎩 모자·액세서리 <em class="free-tag">변경권 없이</em></span>
+        <div id="hatList" class="hat-list" role="radiogroup" aria-label="모자 고르기"></div>
+        <small class="field-note" id="hatNote">가진 모자를 누르면 바로 쓰고, [쓰지 않음]을 누르면 벗어요.</small>
+      </div>
       <button id="avatarSave" class="primary big">저장하기</button>
       <button id="avatarShopBtn" class="ghost big shop-link">🎫 변경권 상점 열기</button>
     </div>
@@ -272,6 +276,7 @@
 
 <script src="./art.js"></script>
 <script src="./avatars.js"></script>
+<script src="./hats.js"></script>
 <script src="./world.js"></script>
 <script src="./items.js"></script>
 <script src="./shop-data.js"></script>

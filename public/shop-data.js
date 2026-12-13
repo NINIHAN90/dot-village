@@ -5,7 +5,8 @@
  *   GATHER  : 마을에서 캐는 과일·야채·식물 (1분마다 다시 자람)
  *   FISH    : 연못에서 낚는 물고기 10종 (희귀도·판매가)
  *   FURNITURE : 내 집에 놓을 수 있는 가구 (w·h는 타일 칸 수)
- *   STOCK   : 잡화점에서 파는 물건 (낚시대 + 가구)
+ *   STOCK   : 잡화점에서 파는 물건 (낚시대 + 변경권 + 모자·액세서리 + 가구)
+ *   BAGUETTE: 빵집 반복 납품 보상 바게트 (1개 250코인 고정 판매가)
  *
  * 판매가는 모두 '1개 기준'이고, 오늘의 고가 매입 품목은 게임이 1.5배로 계산합니다.
  * 물고기는 희귀도마다 기다리는 시간(waitMin~waitMax, ms)이 달라, 드문 물고기일수록 오래 기다립니다.
@@ -97,13 +98,20 @@
   };
 
   /* ------------------------------------------------------------ 잡화점 판매 목록 */
+  // 모자·액세서리 10종은 hats.js의 HATS에서 그대로 가져옵니다(그림도 hats.js).
+  // 요리사 모자(chefOnly)처럼 퀘스트로만 받는 모자는 잡화점에 넣지 않습니다.
+  var HAT_STOCK = (window.HATS || []).filter(function (h) { return !h.chefOnly; }).map(function (h) {
+    return { id: h.id, kind: 'hat', name: h.name, price: h.price, icon: '🎩', desc: h.desc };
+  });
+
   window.STOCK = [
     { id: 'rod', kind: 'rod', name: '낚시대', price: 120, once: true,
       desc: '연못가에서 물고기를 낚을 수 있어요. 한 번 사면 계속 써요.' },
     { id: 'ticket-nick', kind: 'ticket', item: 'nick', icon: '🎫', name: '닉네임 변경권', price: 500,
       desc: '내 캐릭터 창에서 닉네임을 한 번 바꿀 수 있어요. 한 장에 한 번.' },
     { id: 'ticket-avatar', kind: 'ticket', item: 'avatar', icon: '🎫', name: '아바타 변경권', price: 200,
-      desc: '내 캐릭터 창에서 아바타를 한 번 바꿀 수 있어요. 한 장에 한 번.' },
+      desc: '내 캐릭터 창에서 아바타를 한 번 바꿀 수 있어요. 한 장에 한 번.' }
+  ].concat(HAT_STOCK).concat([
     { id: 'bed', kind: 'furniture', name: '아늑한 침대', price: 150,
       desc: '내 집에 놓으면 폭신한 잠자리가 생겨요.' },
     { id: 'sofa', kind: 'furniture', name: '폭신한 소파', price: 180,
@@ -114,5 +122,10 @@
       desc: '방에 초록 한 점. 창가에 두면 잘 자라요.' },
     { id: 'rug', kind: 'furniture', name: '따뜻한 러그', price: 80,
       desc: '바닥에 깔면 방이 한결 따뜻해 보여요. 위로 걸어다닐 수 있어요.' }
-  ];
+  ]);
+
+  /* ------------------------------------------------------------ 빵집 반복 납품 */
+  // 1회 퀘스트를 깬 뒤에는 밀 10개를 가져갈 때마다 바게트 1개를 받고,
+  // 바게트는 잡화점 상인에게 1개 250코인에 팔 수 있습니다(오늘의 1.5배 대상 아님, 고정가).
+  window.BAGUETTE = { id: 'baguette', name: '바게트', price: 250, icon: '🥖' };
 })();

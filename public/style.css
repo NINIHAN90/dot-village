@@ -577,6 +577,50 @@ html, body {
   color: #8a7f72;
   cursor: not-allowed;
 }
+/* ---------- 모자·액세서리 (변경권 없이 자유롭게) ---------- */
+.hat-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.hat-opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 3px 5px;
+  border-radius: 13px;
+  border: 2px solid transparent;
+  background: #fdf3e3;
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+.hat-opt:hover { transform: translateY(-2px); background: #fbead3; }
+.hat-opt[aria-checked="true"] { border-color: var(--green); background: #f1f7ea; }
+.hat-opt canvas { width: 34px; height: 44px; image-rendering: pixelated; }
+.hat-opt small { font-size: 9.5px; line-height: 1.25; font-weight: 700; color: var(--ink-soft); text-align: center; word-break: keep-all; }
+.hat-opt .none-mark { font-size: 15px; line-height: 1; color: #b9ab9b; }
+.hat-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #fdf3e3;
+  font-size: 11.5px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #9b8b7a;
+  word-break: keep-all;
+}
+.free-tag {
+  margin-left: 4px;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--green-deep);
+}
+
 .avatar-list.locked { opacity: .55; }
 .avatar-list.locked .avatar-opt { cursor: not-allowed; }
 .avatar-list.locked .avatar-opt:hover { transform: none; background: #fdf3e3; }
@@ -879,6 +923,8 @@ button.ghost[hidden], button.primary[hidden] { display: none; }
 .shop-row .meta .have { color: var(--green-deep); }
 .shop-row .meta .hot { color: #c9502f; font-weight: 900; }
 .shop-row .meta .desc { color: #9b8b7a; font-weight: 600; }
+.shop-group { margin: 12px 0 4px; }
+.shop-group:first-child { margin-top: 2px; }
 .shop-row .act { flex: none; display: flex; gap: 4px; }
 .shop-row button.mini {
   height: 30px;

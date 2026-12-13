@@ -1,0 +1,360 @@
+/**
+ * 소소한 동네 마을 — 모자·액세서리 도트
+ *
+ * avatars.js와 같은 20x26 격자 위에, 캐릭터의 머리(중심 10, 9.2)에 맞춰 모자를 그립니다.
+ * 모자 그림은 캐릭터 그림과 같은 자리(왼쪽 위 0,0)에 겹쳐 그리면 머리 위에 딱 앉습니다.
+ *   HATS        : 모자 목록 (id·이름·가격·설명) — 잡화점 STOCK과 내 캐릭터 창이 같이 씁니다
+ *   HAT_SPRITES : 모자 도트 캔버스 (down·up·side, left는 side를 좌우로 뒤집어 씁니다)
+ *
+ * 모자를 더할 때는 이 파일의 HATS에 한 줄 넣고, paint()에 그림 한 갈래를 더한 뒤
+ * shop-data.js의 STOCK과 src/worker.js의 HAT_IDS에도 같은 id를 넣으면 됩니다.
+ */
+window.HATS = [
+  { id: 'cap_red', name: '빨간 캡모자', price: 90,
+    desc: '동글동글 챙이 달린 빨간 야구모자. 마을 산책 필수품.' },
+  { id: 'cap_blue', name: '파란 야구모자', price: 90,
+    desc: '연못 물빛을 닮은 파란 야구모자. 어디에나 잘 어울려요.' },
+  { id: 'flower_crown', name: '꽃 화관', price: 140,
+    desc: '들꽃을 한 올 한 올 엮은 화관. 머리 위에 봄이 피어요.' },
+  { id: 'sunglasses', name: '선글라스', price: 160,
+    desc: '햇살이 좋은 날 눈을 지켜 주는 까만 선글라스.' },
+  { id: 'straw_hat', name: '밀짚모자', price: 120,
+    desc: '넓은 챙의 밀짚모자. 텃밭 일할 때도 그늘을 만들어 줘요.' },
+  { id: 'beanie', name: '노란 비니', price: 100,
+    desc: '보들보들 노란 털모자. 방울이 살랑살랑 흔들려요.' },
+  { id: 'beret', name: '베레모', price: 130,
+    desc: '살짝 비스듬히 눌러 쓴 남색 베레모. 왠지 그림이 그리고 싶어져요.' },
+  { id: 'bunny_ears', name: '토끼귀 머리띠', price: 220,
+    desc: '쫑긋 세운 토끼 귀. 오늘은 토끼가 되어 마을을 걸어요.' },
+  { id: 'star_pin', name: '별 머리핀', price: 110,
+    desc: '귀 옆에 반짝 붙인 노란 별. 작지만 눈에 띄어요.' },
+  { id: 'crown', name: '미니 왕관', price: 380,
+    desc: '이 마을에서 제일 반짝이는 작은 왕관. 오늘의 주인공은 나!' },
+  // 빵집 제빵사 퀘스트(1회성) 보상 — 잡화점에서는 팔지 않는 한정 아이템
+  { id: 'chef_hat', name: '요리사 모자', price: 0, chefOnly: true,
+    desc: '빵집 제빵사가 선물한 하얀 요리사 모자. 퀘스트로만 받을 수 있어요.' }
+];
+
+(function () {
+  'use strict';
+
+  const W = 20, H = 26;
+
+  function makeGrid() {
+    const cells = [];
+    for (let y = 0; y < H; y++) {
+      const row = [];
+      for (let x = 0; x < W; x++) row.push(null);
+      cells.push(row);
+    }
+    return cells;
+  }
+
+  function outline(cells, color) {
+    const add = [];
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (cells[y][x]) continue;
+        const near =
+          (x > 0 && cells[y][x - 1]) || (x < W - 1 && cells[y][x + 1]) ||
+          (y > 0 && cells[y - 1][x]) || (y < H - 1 && cells[y + 1][x]);
+        if (near) add.push([x, y]);
+      }
+    }
+    add.forEach(function (p) { cells[p[1]][p[0]] = color; });
+  }
+
+  function toCanvas(cells) {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const col = cells[y][x];
+        if (!col) continue;
+        g.fillStyle = col;
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+    return c;
+  }
+
+  const LINE = 'rgba(45,34,28,.92)';
+
+  // 모자 하나를 view(down·up·side)에 맞춰 20x26 격자에 그립니다.
+  function paint(id, view) {
+    const cells = makeGrid();
+    const set = function (x, y, c) {
+      x = Math.round(x); y = Math.round(y);
+      if (x >= 0 && x < W && y >= 0 && y < H) cells[y][x] = c;
+    };
+    const rect = function (x, y, w, h, c) {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c);
+    };
+
+    switch (id) {
+      /* ---------------- 야구모자 (빨강·파랑) */
+      case 'cap_red':
+      case 'cap_blue': {
+        const red = id === 'cap_red';
+        const main = red ? '#d9514a' : '#4f8ac9';
+        const dark = red ? '#a83a34' : '#35638f';
+        const light = red ? '#f07f74' : '#7fb2e2';
+        // 둥근 모자 위통
+        rect(7, 2, 6, 1, main);
+        rect(6, 3, 8, 1, main);
+        rect(5, 4, 10, 2, main);
+        rect(5, 4, 2, 2, light);
+        rect(5, 5, 10, 1, dark);
+        // 챙 — 정면은 앞으로, 옆은 오른쪽으로, 뒤는 살짝만
+        if (view === 'down') {
+          rect(4, 6, 12, 1, main);
+          rect(5, 7, 10, 1, dark);
+        } else if (view === 'side') {
+          rect(6, 6, 12, 1, main);
+          rect(8, 7, 10, 1, dark);
+        } else {
+          rect(5, 6, 10, 1, dark);
+        }
+        set(10, 1, dark);   // 꼭지 단추
+        break;
+      }
+
+      /* ---------------- 밀짚모자 */
+      case 'straw_hat': {
+        const straw = '#e8c56a';
+        const strawLight = '#f6e0a0';
+        const strawDark = '#b8964a';
+        const ribbon = '#c2543f';
+        // 위통
+        rect(7, 3, 6, 1, straw);
+        rect(6, 4, 8, 1, strawLight);
+        rect(6, 5, 8, 1, straw);
+        rect(6, 5, 8, 1, straw);
+        rect(6, 5, 8, 1, ribbon);
+        // 넓은 챙
+        if (view === 'side') {
+          rect(4, 6, 14, 1, straw);
+          rect(5, 7, 12, 1, strawDark);
+        } else {
+          rect(2, 6, 16, 1, straw);
+          rect(3, 7, 14, 1, strawDark);
+        }
+        set(9, 4, strawLight); set(12, 4, strawLight);
+        break;
+      }
+
+      /* ---------------- 노란 비니 */
+      case 'beanie': {
+        const main = '#f2c94c';
+        const dark = '#d3a52c';
+        const light = '#ffe07a';
+        rect(7, 1, 6, 1, main);
+        rect(6, 2, 8, 1, main);
+        rect(5, 3, 10, 3, main);
+        rect(5, 3, 2, 3, light);
+        rect(5, 5, 10, 1, dark);
+        rect(5, 6, 10, 1, main);   // 접은 시보리
+        for (let x = 6; x < 15; x += 2) set(x, 6, dark);
+        // 방울
+        set(10, 0, '#fff6d8'); set(9, 0, '#fff6d8'); set(11, 0, '#fff6d8');
+        break;
+      }
+
+      /* ---------------- 베레모 */
+      case 'beret': {
+        const main = '#3f4a7a';
+        const dark = '#2b3358';
+        const light = '#5f6d9e';
+        rect(6, 2, 6, 1, main);
+        rect(5, 3, 11, 1, main);
+        rect(4, 4, 12, 1, main);
+        rect(4, 5, 12, 1, dark);
+        rect(5, 4, 3, 1, light);
+        set(12, 1, dark); set(12, 0, dark);   // 꼭지
+        if (view === 'side') { rect(14, 5, 3, 1, main); }
+        break;
+      }
+
+      /* ---------------- 꽃 화관 */
+      case 'flower_crown': {
+        const leaf = '#5f9450';
+        const leafDark = '#46743b';
+        const petals = ['#f28cb0', '#fff4e6', '#f7d060', '#f6a0b8'];
+        const heart = '#e0a02c';
+        const xs = [3, 6, 9, 12, 15];
+        // 머리선을 따라 엮은 줄기
+        for (let x = 3; x <= 16; x++) set(x, 5, x % 3 === 0 ? leafDark : leaf);
+        for (let x = 4; x <= 16; x += 3) set(x, 6, leafDark);
+        xs.forEach(function (x, i) {
+          const c = petals[i % petals.length];
+          set(x, 4, c); set(x + 1, 4, c);
+          set(x, 5, c); set(x + 1, 5, c);
+          set(x, 6, c); set(x + 1, 6, c);
+          set(x, 5, heart); // 가운데
+          if (i % 2) { set(x - 1, 5, leaf); set(x + 2, 5, leaf); }
+        });
+        break;
+      }
+
+      /* ---------------- 선글라스 (눈 위치) */
+      case 'sunglasses': {
+        const frame = '#2c2f3a';
+        const lens = '#3c4658';
+        const glint = '#9fd6e8';
+        if (view === 'up') break;   // 뒤통수에서는 보이지 않아요
+        if (view === 'side') {
+          rect(9, 9, 7, 1, frame);
+          rect(10, 10, 5, 2, lens);
+          rect(11, 10, 1, 1, glint);
+          set(9, 10, frame); set(14, 10, frame);
+          set(9, 11, frame); set(14, 11, frame);
+          rect(15, 9, 2, 1, frame);
+          break;
+        }
+        rect(3, 9, 15, 1, frame);          // 다리
+        rect(5, 10, 5, 2, lens);
+        rect(11, 10, 5, 2, lens);
+        set(10, 10, frame); set(10, 11, frame);
+        set(5, 10, frame); set(9, 10, frame);
+        set(11, 10, frame); set(15, 10, frame);
+        set(5, 11, frame); set(9, 11, frame);
+        set(11, 11, frame); set(15, 11, frame);
+        rect(5, 12, 5, 1, frame);
+        rect(11, 12, 5, 1, frame);
+        set(6, 10, glint); set(7, 10, glint);
+        set(12, 10, glint);
+        break;
+      }
+
+      /* ---------------- 토끼귀 머리띠 */
+      case 'bunny_ears': {
+        const fur = '#f8f2ea';
+        const furDark = '#ddd2c6';
+        const pink = '#f2b2c2';
+        // 왼쪽 귀
+        rect(6, 0, 2, 4, fur);
+        rect(6, 1, 2, 2, pink);
+        set(5, 4, furDark);
+        // 오른쪽 귀
+        rect(12, 0, 2, 4, fur);
+        rect(12, 1, 2, 2, pink);
+        set(14, 4, furDark);
+        // 머리띠
+        rect(5, 5, 10, 1, fur);
+        rect(5, 6, 10, 1, furDark);
+        break;
+      }
+
+      /* ---------------- 별 머리핀 */
+      case 'star_pin': {
+        const gold = '#f7d060';
+        const goldDark = '#d9a92c';
+        const goldLight = '#fff3c4';
+        if (view === 'side') {
+          set(13, 5, gold); set(13, 6, goldLight); set(12, 6, gold);
+          set(14, 6, gold); set(13, 7, goldDark);
+          set(15, 4, goldLight);
+        } else if (view === 'up') {
+          set(7, 5, gold); set(7, 6, goldLight); set(6, 6, gold);
+          set(8, 6, gold); set(7, 7, goldDark);
+        } else {
+          set(13, 5, gold); set(13, 6, goldLight); set(12, 6, gold);
+          set(14, 6, gold); set(13, 7, goldDark);
+          set(15, 4, goldLight);
+        }
+        break;
+      }
+
+      /* ---------------- 미니 왕관 */
+      case 'crown': {
+        const gold = '#f2c44b';
+        const goldDark = '#c9962a';
+        const goldLight = '#ffe58a';
+        // 띠
+        rect(5, 5, 10, 2, gold);
+        rect(5, 6, 10, 1, goldDark);
+        // 세 뿌리
+        set(5, 4, gold); set(5, 3, gold);
+        set(6, 4, gold); set(6, 3, gold); set(6, 2, goldLight);
+        set(9, 4, gold); set(10, 4, gold);
+        set(9, 3, gold); set(10, 3, gold);
+        set(9, 2, goldLight); set(10, 2, goldLight);
+        set(14, 4, gold); set(14, 3, gold);
+        set(13, 4, gold); set(13, 3, gold); set(13, 2, goldLight);
+        // 보석
+        set(10, 5, '#d4514e');
+        set(7, 5, '#5a92d0');
+        set(13, 5, '#7cbb6a');
+        break;
+      }
+
+      /* ---------------- 요리사 모자 (퀘스트 보상) */
+      case 'chef_hat': {
+        const white = '#fbf8f2';
+        const shade = '#e4ded2';
+        const deep = '#cfc7b8';
+        // 부풀어 오른 윗부분
+        rect(7, 0, 6, 1, white);
+        rect(5, 1, 10, 1, white);
+        rect(4, 2, 12, 1, white);
+        rect(5, 3, 10, 1, white);
+        rect(11, 2, 5, 1, shade);
+        rect(5, 2, 2, 2, white);
+        // 띠
+        rect(6, 4, 8, 1, white);
+        rect(6, 5, 8, 1, shade);
+        rect(6, 5, 8, 1, shade);
+        set(7, 5, deep); set(9, 5, deep); set(11, 5, deep); set(13, 5, deep);
+        set(8, 1, shade); set(13, 1, shade); set(4, 3, shade);
+        break;
+      }
+
+      default:
+        return null;
+    }
+
+    outline(cells, LINE);
+    return toCanvas(cells);
+  }
+
+  const cache = new Map();
+
+  function hatCanvas(id, dir) {
+    const view = dir === 'left' || dir === 'right' ? 'side' : dir;
+    const key = id + ':' + view;
+    if (cache.has(key)) return cache.get(key);
+    const c = paint(id, view);
+    if (!c) return null;
+    if (dir === 'left') {
+      const m = document.createElement('canvas');
+      m.width = W; m.height = H;
+      const g = m.getContext('2d');
+      g.translate(W, 0); g.scale(-1, 1);
+      g.drawImage(c, 0, 0);
+      cache.set(key, m);
+      return m;
+    }
+    cache.set(key, c);
+    return c;
+  }
+
+  window.HAT_SPRITES = {
+    width: W,
+    height: H,
+    canvas: hatCanvas,
+    // 캐릭터 그림 위에 모자를 얹은 미리보기 캔버스
+    worn: function (hatId, avatarIndex, dir) {
+      const av = (window.AVATAR_SPRITES ? window.AVATAR_SPRITES.canvas(avatarIndex | 0, dir || 'down', 0) : null);
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      if (av) g.drawImage(av, 0, 0);
+      const hat = hatId ? hatCanvas(hatId, dir || 'down') : null;
+      if (hat) g.drawImage(hat, 0, 0);
+      return c;
+    }
+  };
+})();

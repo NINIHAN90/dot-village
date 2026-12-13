@@ -36,6 +36,12 @@
   const FISH_RARITY = window.FISH_RARITY || {};
   const FURN = window.FURNITURE || {};
   const STOCK = window.STOCK || [];
+  const HATS = window.HATS || [];
+  const HAT_SPRITES = window.HAT_SPRITES;
+  const BAGUETTE = window.BAGUETTE || { id: 'baguette', name: '바게트', price: 250, icon: '🥖' };
+  const HAT_BY_ID = {};
+  HATS.forEach(function (h) { HAT_BY_ID[h.id] = h; });
+  const HAT_IDS = HATS.map(function (h) { return h.id; });
   const GATHER_ITEMS_IDS = Object.keys(GATHER_ITEMS);
   const GATHER_REGEN_MS = 60 * 1000;  // 채집물도 60초 뒤 다시 자랍니다
   const GATHER_RADIUS = 32;
@@ -72,6 +78,9 @@
         wheat: S.wheat,
         wheatCount: S.wheatCount,
         quest: S.quest,
+        hats: Array.from(S.hats),
+        hat: S.hat,
+        baguettes: S.baguettes,
         coins: S.coins,
         inv: S.inv,
         fishBag: S.fishBag,
@@ -103,14 +112,14 @@
     bookCount: $('#bookCount'), bookHintText: $('#bookHintText'), bookTitle: $('#bookTitle'),
     avatarModal: $('#avatarModal'), avatarClose: $('#avatarClose'), editNickInput: $('#editNickInput'),
     editAvatarList: $('#editAvatarList'), avatarSave: $('#avatarSave'),
+    hatList: $('#hatList'), hatNote: $('#hatNote'),
     ticketNick: $('#ticketNick'), ticketAvatar: $('#ticketAvatar'), ticketNote: $('#ticketNote'),
     nickNote: $('#nickNote'), avatarNote: $('#avatarNote'),
     nickLockTag: $('#nickLockTag'), avatarLockTag: $('#avatarLockTag'),
     avatarShopBtn: $('#avatarShopBtn'),
     celebrate: $('#celebrate'), celebrateClose: $('#celebrateClose'),
     avatarTitle: $('#avatarTitle'),
-    questBadge: $('#questBadge'), questCount: $('#questCount'), questMax: $('#questMax'),
-    rewardBadge: $('#rewardBadge'),
+    questBadge: $('#questBadge'), questCount: $('#questCount'), questMax: $('#questMax'), questBadgeIcon: $('#questBadgeIcon'),
     signModal: $('#signModal'), signTitle: $('#signTitle'), signText: $('#signText'),
     signNote: $('#signNote'), signClose: $('#signClose'), signCancel: $('#signCancel'), signClaim: $('#signClaim'),
     questModal: $('#questModal'), questTitle: $('#questTitle'), questText: $('#questText'),
@@ -150,6 +159,13 @@
     wheat: (save.wheat && typeof save.wheat === 'object') ? save.wheat : {},
     wheatCount: Number.isFinite(save.wheatCount) ? save.wheatCount : 0,
     quest: save.quest === 'active' || save.quest === 'done' ? save.quest : 'none',
+    // 산 모자(영구 보유)와 지금 쓰고 있는 모자. hats.js에 없는 id는 버립니다.
+    hats: new Set((Array.isArray(save.hats) ? save.hats : []).filter(function (id) {
+      return typeof id === 'string' && !!HAT_BY_ID[id];
+    })),
+    hat: typeof save.hat === 'string' ? save.hat : '',
+    // 빵집 반복 납품으로 받은 바게트 (잡화점에서 1개 250코인)
+    baguettes: Number.isFinite(save.baguettes) ? Math.max(0, Math.floor(save.baguettes)) : 0,
     claims: {},
     selfId: null,
     connected: false,
@@ -182,6 +198,9 @@
     }
   };
 
+  // 가진 적 없는 모자를 쓰고 있었다면 벗깁니다. (저장 데이터가 지워졌거나 다른 기기에서 들어온 경우)
+  if (!S.hats.has(S.hat)) S.hat = '';
+
   let sceneId = 'outside';
   let scene = SCENES.outside;
   let SOLID = null;
@@ -190,6 +209,7 @@
     id: 'me',
     nickname: S.nickname,
     avatar: S.avatar,
+    hat: S.hat,
     x: scene.spawn.x * TILE,
     y: scene.spawn.y * TILE,
     dir: 'down',
@@ -852,8 +872,10 @@
     sfx.wheat();
     const left = wheatPlots.filter(function (p) { return wheatReady(p.id); }).length;
     toast('🌾 밀 +1 · 내 밀 ' + S.wheatCount + '개' + (left === 0 ? ' (밭이 잠깐 쉬는 중)' : ''));
-    if (S.quest === 'active' && S.wheatCount >= WHEAT_GOAL) {
-      toast('🌾 밀을 다 모았어요! 빵집 제빵사에게 가 보세요');
+    if (S.wheatCount >= WHEAT_GOAL) {
+      toast(S.quest === 'done'
+        ? '🌾 밀 10개가 모였어요! 빵집 제빵사에게 가서 바게트로 구워 보세요'
+        : '🌾 밀을 다 모았어요! 빵집 제빵사에게 가 보세요');
     }
     updateQuestHud();
   }
@@ -876,7 +898,12 @@
 
   function itemName(kind, id) {
     if (kind === 'fish') { const f = fishDef(id); return f ? f.name : '물고기'; }
+    if (kind === 'bread') return BAGUETTE.name;
     return (GATHER_ITEMS[id] || {}).name || '채집물';
+  }
+
+  function breadCount() {
+    return Math.max(0, Math.floor(S.baguettes || 0));
   }
 
   function bagTotal() {
@@ -914,6 +941,7 @@
 
   function basePrice(kind, id) {
     if (kind === 'fish') { const f = fishDef(id); return f ? f.price : 0; }
+    if (kind === 'bread') return BAGUETTE.price;
     return (GATHER_ITEMS[id] || {}).price || 0;
   }
 
@@ -927,10 +955,12 @@
   }
 
   function sellOne(kind, id) {
-    const have = kind === 'fish' ? fishBagCount(id) : gatherCount(id);
+    const have = kind === 'fish' ? fishBagCount(id)
+      : kind === 'bread' ? breadCount() : gatherCount(id);
     if (have <= 0) { toast('가방에 없는 물건이에요'); return 0; }
     const price = sellPrice(kind, id);
     if (kind === 'fish') S.fishBag[id] = have - 1;
+    else if (kind === 'bread') S.baguettes = have - 1;
     else S.inv[id] = have - 1;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -940,10 +970,12 @@
   }
 
   function sellStack(kind, id) {
-    const c = kind === 'fish' ? fishBagCount(id) : gatherCount(id);
+    const c = kind === 'fish' ? fishBagCount(id)
+      : kind === 'bread' ? breadCount() : gatherCount(id);
     if (!c) return 0;
     const price = sellPrice(kind, id) * c;
     if (kind === 'fish') S.fishBag[id] = 0;
+    else if (kind === 'bread') S.baguettes = 0;
     else S.inv[id] = 0;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -980,6 +1012,7 @@
     const row = STOCK.filter(function (s) { return s.id === id; })[0];
     if (!row) return false;
     if (row.kind === 'rod' && S.rod) { toast('낚시대는 이미 가지고 있어요'); return false; }
+    if (row.kind === 'hat' && S.hats.has(row.id)) { toast('이미 가지고 있는 모자예요'); return false; }
     if (S.coins < row.price) {
       toast('코인이 ' + (row.price - S.coins) + '개 모자라요. 채집물이나 물고기를 팔아 보세요');
       return false;
@@ -987,6 +1020,7 @@
     addCoins(-row.price);
     if (row.kind === 'rod') S.rod = true;
     else if (row.kind === 'ticket') S.tickets[row.item] = ticketCount(row.item) + 1;
+    else if (row.kind === 'hat') S.hats.add(row.id);
     else S.owned[id] = (S.owned[id] || 0) + 1;
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
     if (row.kind === 'rod') {
@@ -995,6 +1029,11 @@
     } else if (row.kind === 'ticket') {
       sfx.fanfare();
       toast('🎫 ' + row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 캐릭터 창에서 쓸 수 있어요 (보유 ' + ticketCount(row.item) + '장)');
+    } else if (row.kind === 'hat') {
+      // 산 모자는 바로 써 보고, 내 캐릭터 창에서 언제든 바꿀 수 있게 합니다.
+      equipHat(row.id);
+      sfx.fanfare();
+      toast('🎩 ' + row.name + josa(row.name, '을', '를') + ' 샀어요! 바로 써 봤어요 · 내 캐릭터 창에서 바꿀 수 있어요');
     } else {
       sfx.pickup();
       toast(row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 집에서 놓아 보세요');
@@ -1030,6 +1069,22 @@
     g.imageSmoothingEnabled = false;
     g.drawImage(sp.canvas, 0, 0);
     const k = px / Math.max(cv.width, cv.height, 1);
+    cv.style.width = Math.round(cv.width * k) + 'px';
+    cv.style.height = Math.round(cv.height * k) + 'px';
+    return cv;
+  }
+
+  // 모자 아이콘 — 내 캐릭터가 그 모자를 쓴 모습을 도트로 그립니다.
+  function hatIconCanvas(id, px, avatarIndex) {
+    if (!HAT_SPRITES) return null;
+    const src = HAT_SPRITES.worn(id, avatarIndex | 0, 'down');
+    if (!src) return null;
+    const cv = document.createElement('canvas');
+    cv.width = src.width; cv.height = src.height;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(src, 0, 0);
+    const k = px / Math.max(cv.height, 1);
     cv.style.width = Math.round(cv.width * k) + 'px';
     cv.style.height = Math.round(cv.height * k) + 'px';
     return cv;
@@ -1096,6 +1151,8 @@
       const c = fishBagCount(f.id);
       if (c > 0) rows.push({ kind: 'fish', id: f.id, count: c });
     });
+    // 빵집에서 구운 바게트는 잡화점 상인에게 1개 250코인(고정가)에 팔 수 있어요.
+    if (breadCount() > 0) rows.push({ kind: 'bread', id: BAGUETTE.id, count: breadCount() });
 
     if (!rows.length) {
       dom.sellList.appendChild(el('p', 'shop-empty', '가방이 비어 있어요. 마을의 과일·야채를 캐거나 연못에서 물고기를 낚아 보세요.'));
@@ -1105,12 +1162,18 @@
       const name = itemName(r.kind, r.id);
       const row = el('div', 'shop-row');
       const wrap = el('div', 'icon-wrap');
-      wrap.appendChild(iconCanvas(r.id, 30));
+      if (r.kind === 'bread') {
+        wrap.classList.add('emoji');
+        wrap.textContent = BAGUETTE.icon;
+      } else {
+        wrap.appendChild(iconCanvas(r.id, 30));
+      }
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', name));
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'price', price + '코인'));
       if (r.id === hot) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
+      if (r.kind === 'bread') meta.appendChild(el('span', 'desc', ' · 고정가'));
       meta.appendChild(el('span', 'have', ' · 가방 ' + r.count + '개'));
       info.appendChild(meta);
       const act = el('div', 'act');
@@ -1150,6 +1213,11 @@
     FISH.forEach(function (f) {
       root.appendChild(priceCell(f.name, f.price, f.id === hot));
     });
+    // 빵집 바게트는 날짜와 상관없이 늘 250코인 고정가예요.
+    const bread = el('div', 'price-cell');
+    bread.appendChild(el('span', null, BAGUETTE.icon + ' ' + BAGUETTE.name));
+    bread.appendChild(el('b', null, BAGUETTE.price + '코인'));
+    root.appendChild(bread);
   }
 
   function hotNoteText() {
@@ -1163,13 +1231,29 @@
 
   function renderBuy() {
     dom.buyList.innerHTML = '';
+    const GROUPS = {
+      rod: '🎣 도구',
+      ticket: '🎫 변경권',
+      hat: '🎩 모자·액세서리 · 한 번 사면 계속 써요',
+      furniture: '🪑 가구 · 산 만큼 여러 개 놓을 수 있어요'
+    };
+    let lastGroup = null;
     STOCK.forEach(function (s) {
+      if (GROUPS[s.kind] && lastGroup !== s.kind) {
+        lastGroup = s.kind;
+        dom.buyList.appendChild(el('p', 'price-title shop-group', GROUPS[s.kind]));
+      }
       const row = el('div', 'shop-row');
       const wrap = el('div', 'icon-wrap');
+      const ownedHat = s.kind === 'hat' && S.hats.has(s.id);
       if (s.kind === 'rod') wrap.appendChild(iconCanvas('rod', 30));
       else if (s.kind === 'ticket') {
         wrap.classList.add('emoji');
         wrap.textContent = s.icon || '🎫';
+      } else if (s.kind === 'hat') {
+        const hc = hatIconCanvas(s.id, 34, S.avatar);
+        if (hc) wrap.appendChild(hc);
+        else { wrap.classList.add('emoji'); wrap.textContent = '🎩'; }
       } else {
         const c = furnCanvas(s.id, 32);
         if (c) wrap.appendChild(c);
@@ -1185,10 +1269,13 @@
       if (s.kind === 'ticket') {
         meta.appendChild(el('span', 'have', ' · 보유 ' + ticketCount(s.item) + '장'));
       }
+      if (s.kind === 'hat') {
+        meta.appendChild(el('span', ownedHat ? 'have' : 'desc', ownedHat ? ' · 보유 중' : ' · 한 번 사면 계속 써요'));
+      }
       if (s.desc) meta.appendChild(el('span', 'desc', (meta.childNodes.length ? ' · ' : '') + s.desc));
       info.appendChild(meta);
       const act = el('div', 'act');
-      const bought = s.kind === 'rod' && S.rod;
+      const bought = (s.kind === 'rod' && S.rod) || ownedHat;
       const b = el('button', bought ? 'mini' : 'mini accent', bought ? '보유 중' : '사기');
       b.disabled = bought;
       b.addEventListener('click', function () { buyStock(s.id); });
@@ -2087,7 +2174,7 @@
         S.offline = false;
         S.connected = true;
         setConn('ok', '연결됨');
-        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, scene: sceneId });
+        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hat: S.hat, scene: sceneId });
       };
 
       socket.onmessage = function (ev) {
@@ -2147,6 +2234,10 @@
           if (msg.you) {
             if (typeof msg.you.nickname === 'string' && msg.you.nickname) self.nickname = msg.you.nickname;
             if (typeof msg.you.avatar === 'number') self.avatar = msg.you.avatar;
+            if (typeof msg.you.hat === 'string') {
+              // 서버가 확인해 준 내 모자 (내가 낀 것과 같아야 정상)
+              self.hat = HAT_BY_ID[msg.you.hat] ? msg.you.hat : S.hat;
+            }
             if (typeof msg.you.scene === 'string' && SCENES[msg.you.scene] && msg.you.scene !== sceneId) {
               enterScene(msg.you.scene, { x: msg.you.x / TILE, y: msg.you.y / TILE }, { fade: false });
             }
@@ -2212,6 +2303,7 @@
             if (p) {
               p.nickname = msg.player.nickname || p.nickname;
               p.avatar = typeof msg.player.avatar === 'number' ? msg.player.avatar : p.avatar;
+              if (typeof msg.player.hat === 'string') p.hat = msg.player.hat;
               if (typeof msg.player.scene === 'string') p.scene = msg.player.scene;
             }
           }
@@ -2323,6 +2415,7 @@
         id: p.id,
         nickname: p.nickname || '이웃',
         avatar: typeof p.avatar === 'number' ? p.avatar : 0,
+        hat: typeof p.hat === 'string' && p.hat ? p.hat : '',
         scene: p.scene || 'outside',
         x: p.x || scene.spawn.x * TILE,
         y: p.y || scene.spawn.y * TILE,
@@ -2785,6 +2878,7 @@
     S.avatar = avatar;
     self.nickname = nick;
     self.avatar = avatar;
+    self.hat = S.hat;
     self.x = scene.spawn.x * TILE;
     self.y = scene.spawn.y * TILE;
     self.dir = 'down';
@@ -2859,6 +2953,71 @@
 
     editAvatar = S.avatar;
     buildAvatarList(dom.editAvatarList, editAvatar, function (i) { editAvatar = i; }, avatarLocked);
+    renderHatList();
+  }
+
+  /* ----- 🎩 모자·액세서리 — 변경권 없이 언제든 쓰고 벗기 */
+  function hatName(id) { return (HAT_BY_ID[id] || {}).name || '모자'; }
+
+  // 모자를 쓰거나(보유 중인 것만) 벗깁니다(id를 '' 로). 서버에도 바로 알려 다른 사람 화면에 보이게 합니다.
+  function equipHat(id) {
+    const next = (typeof id === 'string' && S.hats.has(id)) ? id : '';
+    const changed = next !== S.hat;
+    S.hat = next;
+    self.hat = next;
+    persist();
+    net.send({ t: 'update', hat: next });
+    renderHatListIfOpen();
+    return changed;
+  }
+
+  function renderHatList() {
+    if (!dom.hatList) return;
+    dom.hatList.innerHTML = '';
+    const owned = HATS.filter(function (h) { return S.hats.has(h.id); });
+    const opts = [{ id: '', name: '쓰지 않음' }].concat(owned.map(function (h) {
+      return { id: h.id, name: h.name };
+    }));
+    opts.forEach(function (o) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hat-opt';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String((S.hat || '') === o.id));
+      b.setAttribute('aria-label', o.name);
+      b.dataset.hat = o.id;
+      const cv = document.createElement('canvas');
+      const src = HAT_SPRITES ? HAT_SPRITES.worn(o.id || null, S.avatar, 'down') : null;
+      cv.width = src ? src.width : 20;
+      cv.height = src ? src.height : 26;
+      const g = cv.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      if (src) g.drawImage(src, 0, 0);
+      b.appendChild(cv);
+      const label = document.createElement('small');
+      label.textContent = o.name;
+      b.appendChild(label);
+      b.addEventListener('click', function () {
+        const was = S.hat;
+        equipHat(o.id);
+        if (S.hat !== was) {
+          sfx.pickup();
+          toast(S.hat
+            ? '🎩 ' + hatName(S.hat) + josa(hatName(S.hat), '을', '를') + ' 썼어요'
+            : '🎩 모자를 벗었어요');
+        }
+      });
+      dom.hatList.appendChild(b);
+    });
+    if (dom.hatNote) {
+      dom.hatNote.textContent = owned.length
+        ? '가진 모자를 누르면 바로 쓰고, [쓰지 않음]을 누르면 벗어요. 변경권은 들지 않아요.'
+        : '아직 가진 모자가 없어요. 동네 잡화점 "사기" 탭에서 모자를 사거나, 빵집 퀘스트를 깨면 요리사 모자를 받아요.';
+    }
+  }
+
+  function renderHatListIfOpen() {
+    if (S.avatarOpen) renderHatList();
   }
 
   dom.btnAvatar.addEventListener('click', function () {
@@ -3050,23 +3209,21 @@
   });
 
   /* ------------------------------------------------------------------ 제빵사 퀘스트 */
+  // 첫 퀘스트(1회성): 밀 10개 → 👨‍🍳 요리사 모자
+  // 그 뒤로는 밀 10개를 가져갈 때마다 🥖 바게트 1개(잡화점에서 250코인에 판매)
   function updateQuestHud() {
-    const done = S.quest === 'done';
-    dom.rewardBadge.hidden = !done;
-    if (done) {
-      dom.questBadge.hidden = true;
-      syncChatTop();
-      return;
-    }
-    if (S.quest === 'active') {
-      dom.questBadge.hidden = false;
+    const started = S.quest !== 'none';
+    if (dom.questBadgeIcon) dom.questBadgeIcon.textContent = S.quest === 'done' ? '🥖' : '🌾';
+    dom.questBadge.hidden = !started;
+    if (started) {
       dom.questCount.textContent = String(S.wheatCount);
       dom.questMax.textContent = '/' + WHEAT_GOAL;
       dom.questBadge.classList.toggle('ready', S.wheatCount >= WHEAT_GOAL);
+      dom.questBadge.title = (S.quest === 'done' ? '바게트 굽기 · 밀 ' : '제빵사 퀘스트 · 밀 ') +
+        S.wheatCount + '/' + WHEAT_GOAL;
     } else {
-      dom.questBadge.hidden = true;
+      dom.questBadge.classList.remove('ready');
     }
-    dom.questBadge.title = '제빵사 퀘스트 · 밀 ' + S.wheatCount + '/' + WHEAT_GOAL;
     syncChatTop();
   }
 
@@ -3088,12 +3245,22 @@
     dom.questBar.style.width = Math.min(100, (n / WHEAT_GOAL) * 100) + '%';
 
     if (S.quest === 'done') {
-      dom.questTitle.textContent = '또 와 줘서 고마워';
-      dom.questText.textContent = '갓 구운 바게트는 맛있게 먹었니? 심심해지면 언제든 들러.';
-      dom.questProgress.hidden = true;
-      dom.questAccept.textContent = '닫기';
-      dom.questAccept.hidden = false;
-      dom.questLater.hidden = true;
+      // 1회 퀘스트를 깬 뒤에는 밀 10개를 가져올 때마다 바게트 1개로 구워 줍니다.
+      const have = S.baguettes > 0 ? ' (가진 바게트 ' + S.baguettes + '개)' : '';
+      if (S.wheatCount >= WHEAT_GOAL) {
+        dom.questTitle.textContent = '밀을 또 모아 왔구나!';
+        dom.questText.textContent = '밀 10개를 바게트 1개로 구워 줄게. 갓 구운 바게트는 동네 잡화점 상인에게 1개에 250코인을 받을 수 있단다.' + have;
+        dom.questAccept.textContent = '🥖 바게트 굽기';
+        dom.questAccept.hidden = false;
+        dom.questLater.hidden = false;
+        dom.questLater.textContent = '조금 있다가';
+      } else {
+        dom.questTitle.textContent = '또 와 줘서 고마워';
+        dom.questText.textContent = '밀 10개를 모아 오면 바게트 1개로 구워 줄게. 바게트는 잡화점에서 250코인에 팔 수 있단다.' + have;
+        dom.questAccept.textContent = '닫기';
+        dom.questAccept.hidden = false;
+        dom.questLater.hidden = true;
+      }
       return;
     }
     if (S.quest === 'active' && S.wheatCount >= WHEAT_GOAL) {
@@ -3149,11 +3316,30 @@
     if (S.quest !== 'active' || S.wheatCount < WHEAT_GOAL) return false;
     S.wheatCount -= WHEAT_GOAL;
     S.quest = 'done';
+    const newHat = !S.hats.has('chef_hat');
+    S.hats.add('chef_hat');
     persist();
     updateQuestHud();
+    renderHatListIfOpen();
     sfx.fanfare();
     burst(self.x, self.y - 30, '#ffd76e', 22);
-    toast('🥖 갓 구운 바게트를 받았어요!');
+    toast(newHat
+      ? '👨‍🍳 퀘스트 완료! 요리사 모자를 받았어요 · 내 캐릭터 창에서 써 보세요'
+      : '👨‍🍳 퀘스트 완료! 이제 밀 10개마다 바게트를 구워 드려요');
+    return true;
+  }
+
+  // 1회 퀘스트를 깬 뒤: 밀 10개를 바게트 1개로
+  function bakeBaguette() {
+    if (S.quest !== 'done' || S.wheatCount < WHEAT_GOAL) return false;
+    S.wheatCount -= WHEAT_GOAL;
+    S.baguettes += 1;
+    persist();
+    updateQuestHud();
+    renderShopIfOpen();
+    sfx.fanfare();
+    burst(self.x, self.y - 30, '#ffe0a0', 18);
+    toast('🥖 바게트 1개를 받았어요! 가진 바게트 ' + S.baguettes + '개 · 잡화점에서 250코인에 팔 수 있어요');
     return true;
   }
 
@@ -3161,7 +3347,14 @@
   dom.questModal.addEventListener('click', function (e) { if (e.target === dom.questModal) closeQuest(); });
   dom.questLater.addEventListener('click', closeQuest);
   dom.questAccept.addEventListener('click', function () {
-    if (S.quest === 'done') { closeQuest(); return; }
+    if (S.quest === 'done') {
+      if (S.wheatCount >= WHEAT_GOAL) {
+        if (bakeBaguette()) { renderQuestModal(); setTimeout(closeQuest, 900); }
+        return;
+      }
+      closeQuest();
+      return;
+    }
     if (S.quest === 'active' && S.wheatCount >= WHEAT_GOAL) {
       if (turnInQuest()) { renderQuestModal(); setTimeout(closeQuest, 900); }
       return;
@@ -3379,7 +3572,14 @@
     ctx.fillStyle = 'rgba(40,64,36,.24)';
     const sw = 12;
     ctx.fillRect(Math.round(p.x - sw / 2), Math.round(p.y - 2), sw, 3);
-    ctx.drawImage(sp, Math.round(p.x - SPR.width / 2), Math.round(p.y - SPR.height + 4));
+    const ox = Math.round(p.x - SPR.width / 2);
+    const oy = Math.round(p.y - SPR.height + 4);
+    ctx.drawImage(sp, ox, oy);
+    // 머리에 쓴 모자 — 캐릭터 그림과 같은 자리에 겹쳐 그립니다
+    if (p.hat && HAT_SPRITES) {
+      const hs = HAT_SPRITES.canvas(p.hat, p.dir);
+      if (hs) ctx.drawImage(hs, ox, oy);
+    }
   }
 
   function render(t) {
@@ -3817,6 +4017,16 @@
     cam.y = clampCam(self.y - viewH / zoom / 2, size.h, viewH / zoom);
     updateBag();
     updateQuestHud();
+    // 예전 버전에서 빵집 퀘스트를 이미 깼던 분에게는 요리사 모자를 한 번만 챙겨 드립니다.
+    // (보유 목록에 이미 있으면 아무 일도 없으니, 새로고침해서 또 받는 일은 없어요.)
+    if (S.quest === 'done' && !S.hats.has('chef_hat')) {
+      S.hats.add('chef_hat');
+      persist();
+      setTimeout(function () {
+        toast('👨‍🍳 예전에 빵집 퀘스트를 깨 주셔서 요리사 모자를 드렸어요 · 내 캐릭터 창에서 써 보세요');
+        renderHatListIfOpen();
+      }, 1400);
+    }
     // 저장된 캐릭터가 있으면 입장 화면 없이 바로 마을로 들어갑니다.
     if (S.nickname) joinVillage(S.nickname, S.avatar, true);
     requestAnimationFrame(frame);
@@ -3835,18 +4045,22 @@
         selfId: S.selfId,
         scene: sceneId,
         collection: Array.from(S.collection),
-        quest: { state: S.quest, wheat: S.wheatCount, goal: WHEAT_GOAL },
+        quest: { state: S.quest, wheat: S.wheatCount, goal: WHEAT_GOAL, baguettes: S.baguettes },
         claims: S.claims,
-        self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, bubble: self.bubble ? self.bubble.text : null },
+        hat: S.hat,
+        hats: Array.from(S.hats),
+        baguettes: S.baguettes,
+        self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hat: self.hat, bubble: self.bubble ? self.bubble.text : null },
         others: Array.from(players.values()).map(function (p) {
-          return { id: p.id, nickname: p.nickname, avatar: p.avatar, scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
+          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hat: p.hat || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
         }),
         nearItem: nearItem ? nearItem.def.id : null,
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null,
         actionLabel: dom.actionKey ? dom.actionKey.textContent : null,
         bagText: dom.bagCount.textContent,
         questBadge: dom.questBadge.hidden ? null : (dom.questBadge.textContent || '').trim(),
-        rewardBadge: dom.rewardBadge.hidden ? null : '바게트',
+        questBadgeIcon: dom.questBadgeIcon ? dom.questBadgeIcon.textContent : null,
+        rewardBadge: null,
         chatLines: Array.from(dom.chatLog.children).map(function (li) { return li.textContent; }),
         itemsVisible: sceneId === 'outside' ? items.filter(itemAvailable).map(function (i) { return i.def.id; }) : [],
         signs: sceneId === 'outside' ? scene.objects.filter(function (o) { return o.kind === 'sign'; }).map(function (o) {
@@ -3945,6 +4159,23 @@
     closeQuest: closeQuest,
     acceptQuest: function () { acceptQuest(); renderQuestModal(); },
     turnIn: function () { return turnInQuest(); },
+    bakeBaguette: function () { return bakeBaguette(); },
+    baguettes: function () { return S.baguettes; },
+    giveBaguette: function (n) {
+      S.baguettes = Math.max(0, Math.floor(S.baguettes + (n == null ? 1 : Number(n))));
+      persist(); updateQuestHud(); renderShopIfOpen();
+      return S.baguettes;
+    },
+    setQuest: function (v) {
+      S.quest = v === 'active' || v === 'done' ? v : 'none';
+      persist(); updateQuestHud();
+      return S.quest;
+    },
+    setWheat: function (n) {
+      S.wheatCount = Math.max(0, Math.floor(Number(n) || 0));
+      persist(); updateQuestHud();
+      return S.wheatCount;
+    },
     harvest: function (i) { harvestWheat(wheatPlots[i]); },
     harvestNear: function () { harvestWheat(findNearWheat()); },
     wheatTimers: function () { return S.wheat; },
@@ -4026,6 +4257,33 @@
     sell: sellOne,
     sellAll: sellEverything,
     buyStock: buyStock,
+    giveHat: function (id) {
+      if (!HAT_BY_ID[id]) return null;
+      S.hats.add(id);
+      persist(); renderShopIfOpen(); renderHatListIfOpen();
+      return Array.from(S.hats);
+    },
+    wearHat: function (id) { equipHat(id); return S.hat; },
+    hatPanel: function () {
+      return {
+        open: !dom.avatarModal.hidden,
+        current: S.hat,
+        owned: Array.from(S.hats),
+        note: dom.hatNote ? dom.hatNote.textContent : null,
+        options: Array.prototype.map.call(dom.hatList ? dom.hatList.querySelectorAll('.hat-opt') : [], function (b) {
+          return {
+            hat: b.dataset.hat,
+            label: (b.querySelector('small') || {}).textContent || '',
+            checked: b.getAttribute('aria-checked') === 'true'
+          };
+        })
+      };
+    },
+    hatShopRows: function () {
+      return Array.prototype.map.call(dom.buyList.querySelectorAll('.shop-row'), function (r) {
+        return r.textContent.replace(/\s+/g, ' ').trim();
+      });
+    },
     hot: hotItemId,
     shop: function () {
       const rows = function (root) {
