@@ -34,8 +34,9 @@ window.HATS = [
   { id: 'chef_hat', name: '요리사 모자', price: 0, chefOnly: true,
     desc: '빵집 제빵사가 선물한 하얀 요리사 모자. 퀘스트로만 받을 수 있어요.' },
   // 🕵️ 마피아 퀘스트(5판 완주) 보상 — 이것도 잡화점에서는 팔지 않아요
-  { id: 'mafia_hat', name: '마피아 모자', price: 0, questOnly: true,
-    desc: '마을 회관 마피아 게임을 5판 끝까지 마치면 받는 다크 차콜 중절모. 흰 모자 띠가 포인트예요.' }
+  // 🐱 고양이 퀘스트(츄르 10번) 보상 — 잡화점에서는 팔지 않아요
+  { id: 'cat_hat', name: '고양이 모자', price: 0, questOnly: true,
+    desc: '우물가 고양이와 하트 10개를 채우면 받는 치즈태비 고양이 귀 머리띠. 통통한 귀가 쫑긋 서 있어요.' }
 ];
 
 (function () {
@@ -341,6 +342,61 @@ window.HATS = [
         rect(6, 5, 8, 1, shade);
         set(7, 5, deep); set(9, 5, deep); set(11, 5, deep); set(13, 5, deep);
         set(8, 1, shade); set(13, 1, shade); set(4, 3, shade);
+        break;
+      }
+
+      /* ---------------- 고양이 모자 (츄르 퀘스트 보상) */
+      case 'cat_hat': {
+        const cream = '#f6dda8';
+        const light = '#fff3d4';
+        const stripe = '#d19f53';
+        const deep = '#b3823c';
+        const pink = '#f0a0a8';
+        // 머리띠 — 이마를 한 줄로 감싸는 치즈색 띠
+        rect(5, 5, 11, 1, cream);
+        rect(5, 6, 11, 1, stripe);
+        rect(5, 5, 2, 1, light);
+        set(9, 6, deep); set(12, 6, deep);
+        if (view === 'up') {
+          // 뒤에서 본 모습 — 띠와 귀 뒷면만
+          rect(4, 2, 2, 1, cream);
+          rect(4, 3, 3, 2, cream);
+          rect(5, 5, 2, 1, cream);
+          rect(13, 2, 2, 1, cream);
+          rect(12, 3, 3, 2, cream);
+          rect(12, 5, 2, 1, cream);
+          rect(5, 3, 1, 1, stripe);
+          rect(13, 3, 1, 1, stripe);
+          set(4, 5, stripe); set(14, 5, stripe);
+        } else if (view === 'side') {
+          // 옆모습 — 앞쪽 귀 하나가 크게, 반대쪽 귀는 살짝 뒤로
+          rect(4, 2, 2, 1, cream);
+          rect(4, 3, 3, 3, cream);
+          rect(5, 6, 2, 1, cream);
+          rect(4, 3, 1, 2, light);
+          set(5, 4, pink); set(5, 5, pink);
+          rect(12, 4, 2, 1, cream);
+          rect(12, 5, 1, 2, cream);
+          rect(14, 6, 2, 1, stripe);
+          set(12, 5, deep);
+        } else {
+          // 정면 — 쫑긋 선 두 귀와 분홍 안쪽
+          rect(4, 2, 2, 1, cream);
+          rect(3, 3, 3, 2, cream);
+          rect(4, 5, 2, 1, cream);
+          rect(4, 3, 1, 2, light);
+          set(4, 4, pink); set(5, 4, pink); set(5, 3, pink);
+          rect(13, 2, 2, 1, cream);
+          rect(13, 3, 3, 2, cream);
+          rect(13, 5, 2, 1, cream);
+          rect(14, 3, 1, 2, light);
+          set(13, 4, pink); set(13, 3, pink); set(12, 4, pink);
+          // 이마 줄무늬(치즈태비)
+          rect(7, 4, 1, 1, stripe);
+          rect(10, 4, 1, 1, stripe);
+          rect(12, 4, 1, 1, stripe);
+          set(6, 4, stripe);
+        }
         break;
       }
 

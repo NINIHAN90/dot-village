@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261213o">
+<link rel="stylesheet" href="./style.css?v=20261213p">
 </head>
 <body>
 <div id="app">
@@ -42,8 +42,10 @@
       <span id="mfTimer" class="mf-timer" hidden>1:00</span>
       <span id="mfRound" class="mf-round">1판</span>
       <span id="mfRole" class="mf-role" hidden>🔪 마피아</span>
+      <button id="mfRules" class="mf-help" type="button" aria-label="마피아 규칙 보기">❓ 규칙</button>
       <button id="mfFold" class="mf-fold" type="button" aria-label="마피아 안내 접기" aria-expanded="true">▴</button>
     </div>
+    <p id="mfCount" class="mf-count" hidden></p>
     <p id="mfNote" class="mf-note"></p>
     <ul id="mfPlayers" class="mf-players" aria-label="참가자 목록"></ul>
     <div id="mfActions" class="mf-actions">
@@ -53,6 +55,59 @@
     </div>
     <p id="mfQuest" class="mf-quest">🕵️ 마피아 퀘스트: 0/5판 (보상: 마피아 모자)</p>
   </section>
+
+  <div id="mafiaRulesModal" class="overlay" hidden>
+    <div class="panel rules-panel" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">마을 회관</p>
+          <h2 id="rulesTitle">🕵️ 마피아 게임 규칙</h2>
+        </div>
+        <button class="close" id="mafiaRulesClose" aria-label="규칙 닫기">✕</button>
+      </div>
+
+      <p class="price-title">인원별 마피아 수</p>
+      <table class="rules-table">
+        <thead>
+          <tr><th>인원</th><th>마피아</th><th>경찰</th><th>의사</th><th>시민</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>4명</th><td class="bad">🔴 1명</td><td>—</td><td>🩺 1명</td><td>👤 2명</td></tr>
+          <tr><th>5명</th><td class="bad">🔴 1명</td><td>👮 1명</td><td>🩺 1명</td><td>👤 2명</td></tr>
+          <tr><th>6명</th><td class="bad">🔴 2명</td><td>👮 1명</td><td>🩺 1명</td><td>👤 2명</td></tr>
+          <tr><th>7명</th><td class="bad">🔴 2명</td><td>👮 1명</td><td>🩺 1명</td><td>👤 3명</td></tr>
+        </tbody>
+      </table>
+      <p class="rules-tip">4명 이상 모여 <b>모두 [시작(준비)]</b>를 누르면 3초 뒤 시작해요. 정원은 7명이고, 8번째부터는 관전이에요.</p>
+
+      <ol class="rules-list">
+        <li>
+          <b>🌙 밤 (60초)</b>
+          <p>화면이 어두워지면 마피아는 빨간 <em>귓속말</em>로 상의하며 처형할 사람을 지목해요.
+            경찰은 1명을 조사해 마피아인지 바로 확인하고, 의사는 1명을 치료해 밤에 보호해요.
+            모두 고르면 2초 뒤 아침이 와요.</p>
+        </li>
+        <li>
+          <b>☀️ 낮 (토론 3분 + 투표 30초)</b>
+          <p>밤 결과를 발표한 뒤 자유롭게 토론해요. 생존자 과반이 [투표로 넘어가기]를 누르면 바로 투표로,
+            아니면 3분 뒤 투표가 시작돼요. 30초 투표에서 최다 득표 1명이 처형돼요(동점이면 처형 없음).</p>
+        </li>
+        <li>
+          <b>👻 유령</b>
+          <p>사망한 사람은 하얗고 반투명한 유령이 되어 방 안을 둘러볼 수 있어요.
+            스포일러를 막기 위해 채팅은 잠기고, 살아있는 사람과는 말을 나눌 수 없어요.</p>
+        </li>
+        <li>
+          <b>🕵️ 퀘스트</b>
+          <p>마피아 게임을 <em>5판 끝까지</em> 마치면 한정판 <b>마피아 모자(중절모)</b>를 받아요.
+            대기실에서 진행도를 확인할 수 있어요.</p>
+        </li>
+      </ol>
+      <div class="modal-actions">
+        <button id="mafiaRulesOk" class="primary">알겠어요!</button>
+      </div>
+    </div>
+  </div>
 
   <section id="chatPanel" class="collapsed" aria-label="대화 기록">
     <div class="chat-head">
@@ -225,8 +280,10 @@
         <div id="priceTable" class="price-table"></div>
       </div>
       <div id="shopBuyPane" hidden>
+        <div id="shopCats" class="shop-cats" role="tablist" aria-label="사기 카테고리"></div>
+        <p id="buyCatNote" class="buy-cat-note"></p>
         <div id="buyList" class="shop-list"></div>
-        <p class="shop-tip">모자는 한 번 사면 계속 가져요. 내 캐릭터 창에서 변경권 없이 언제든 쓰고 벗을 수 있어요.<br>가구는 산 만큼 여러 개 놓을 수 있어요. 산 가구는 내 집에서 [🪑 가구 배치]로 꾸며 보세요.</p>
+        <p class="shop-tip">모자는 한 번 사면 계속 가져요. 내 캐릭터 창에서 변경권 없이 언제든 쓰고 벗을 수 있어요.<br>가구는 산 만큼 여러 개 놓을 수 있어요. 산 가구는 내 집에서 [🪑 가구 배치]로 꾸며 보세요.<br>텃밭은 호미가 있어야 갈 수 있어요. 우물가 고양이에게 츄르를 주면 고양이 모자를 받아요.</p>
       </div>
     </div>
   </div>
@@ -314,6 +371,46 @@
     </div>
   </div>
 
+  <div id="catModal" class="overlay" hidden>
+    <div class="panel cat-panel" role="dialog" aria-modal="true" aria-labelledby="catTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">우물가 고양이</p>
+          <h2 id="catTitle">야옹~ 🐱</h2>
+        </div>
+        <button class="close" id="catClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="cat-top">
+        <canvas id="catArt" width="84" height="96" aria-hidden="true"></canvas>
+        <div class="cat-info">
+          <p class="cat-name">치즈태비 · 우물가 고양이</p>
+          <p id="catHearts" class="cat-hearts" aria-label="호감도 하트">♡♡♡♡♡♡♡♡♡♡</p>
+          <p id="catLoveText" class="cat-love-text">호감도 0 / 10</p>
+          <p id="catNote" class="cat-note">머리를 쓰다듬어 주면 야옹~ 하고 울어요.</p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="catPet" class="ghost">🤲 쓰다듬기</button>
+        <button id="catFeed" class="primary">🍬 츄르 먹이기 (0)</button>
+      </div>
+      <p class="shop-tip">츄르는 동네 잡화점 <b>🍬 잡화</b>에서 70코인에 팔아요. 하트 10개를 모두 채우면 <b>🐱 고양이 모자</b>를 받아요.</p>
+    </div>
+  </div>
+
+  <div id="seedModal" class="overlay" hidden>
+    <div class="panel seed-panel" role="dialog" aria-modal="true" aria-labelledby="seedTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">텃밭에 심기</p>
+          <h2 id="seedTitle">무엇을 심을까요?</h2>
+        </div>
+        <button class="close" id="seedClose" aria-label="닫기">✕</button>
+      </div>
+      <p id="seedNote" class="lede seed-note">가방에 있는 채집물 하나를 심어요. 60초마다 다시 자라 모두 열 번 수확할 수 있어요.</p>
+      <div id="seedList" class="shop-list"></div>
+    </div>
+  </div>
+
   <div id="mapModal" class="overlay" hidden>
     <div class="panel map-panel" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
       <div class="panel-head">
@@ -363,12 +460,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261213o"></script>
-<script src="./avatars.js?v=20261213o"></script>
-<script src="./hats.js?v=20261213o"></script>
-<script src="./world.js?v=20261213o"></script>
-<script src="./items.js?v=20261213o"></script>
-<script src="./shop-data.js?v=20261213o"></script>
-<script src="./game.js?v=20261213o"></script>
+<script src="./art.js?v=20261213p"></script>
+<script src="./avatars.js?v=20261213p"></script>
+<script src="./hats.js?v=20261213p"></script>
+<script src="./world.js?v=20261213p"></script>
+<script src="./items.js?v=20261213p"></script>
+<script src="./shop-data.js?v=20261213p"></script>
+<script src="./game.js?v=20261213p"></script>
 </body>
 </html>

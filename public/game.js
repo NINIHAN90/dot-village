@@ -60,6 +60,16 @@
   const HATS = window.HATS || [];
   const HAT_SPRITES = window.HAT_SPRITES;
   const BAGUETTE = window.BAGUETTE || { id: 'baguette', name: '바게트', price: 250, icon: '🥖' };
+
+  // 🌱 텃밭 농사 — 호미로 갈아 가방의 채집물을 심고, 60초마다 한 번씩 모두 열 번 수확합니다.
+  const FARM_CROPS = window.FARM_CROPS || [];
+  const FARM_GROW_MS = window.FARM_GROW_MS || 60 * 1000;
+  const FARM_MAX = window.FARM_HARVEST_MAX || 10;
+  const PLOT_RADIUS = 36;
+  // 🐱 우물가 고양이 — 츄르를 먹여 하트를 채우면 고양이 모자를 받아요.
+  const CAT_FEED_MAX = 10;
+  const CHURU = 'churu';
+  const SHOP_CATS = window.SHOP_CATS || [{ id: 'tool', name: '🔧 도구' }];
   // 가방은 채집물 6종·물고기·🥖 바게트를 모두 합쳐 10칸까지 담습니다. (상단 🎒 n/10)
   const BAG_MAX = 10;
   const HAT_BY_ID = {};
@@ -132,9 +142,15 @@
         fishBag: S.fishBag,
         fishDex: Array.from(S.fishDex),
         rod: S.rod,
+        hoe: S.hoe,
+        catLove: S.catLove,
+        catHatGiven: S.catHatGiven,
+        farm: S.farm,
+        shopCat: S.shopCat,
         gather: S.gather,
         owned: S.owned,
         placed: S.placed,
+        furnMigrated: S.furnMigrated,
         tickets: S.tickets,
         // 내가 가진 집과 예전 닉네임들 — 닉네임을 바꾸거나 기기를 바꿔도
         // 서버가 이 집을 찾아 줄 수 있게 함께 보관합니다(서버 승계용).
@@ -194,6 +210,11 @@
     shopTabSell: $('#shopTabSell'), shopTabBuy: $('#shopTabBuy'),
     shopSellPane: $('#shopSellPane'), shopBuyPane: $('#shopBuyPane'),
     sellList: $('#sellList'), priceTable: $('#priceTable'), sellAllBtn: $('#sellAllBtn'), buyList: $('#buyList'),
+    shopCats: $('#shopCats'), buyCatNote: $('#buyCatNote'),
+    catModal: $('#catModal'), catClose: $('#catClose'), catPet: $('#catPet'), catFeed: $('#catFeed'),
+    catHearts: $('#catHearts'), catLoveText: $('#catLoveText'), catNote: $('#catNote'), catArt: $('#catArt'),
+    seedModal: $('#seedModal'), seedClose: $('#seedClose'), seedList: $('#seedList'), seedNote: $('#seedNote'),
+    seedTitle: $('#seedTitle'),
     furnishModal: $('#furnishModal'), furnishClose: $('#furnishClose'),
     ownList: $('#ownList'), placedList: $('#placedList'), hotNote: $('#hotNote'),
     placeBanner: $('#placeBanner'), placeBannerName: $('#placeBannerName'),
@@ -206,6 +227,8 @@
     mailTotal: $('#mailTotal'), mailClear: $('#mailClear'),
     mafiaHud: $('#mafiaHud'), mfPhase: $('#mfPhase'), mfTimer: $('#mfTimer'), mfRound: $('#mfRound'),
     mfRole: $('#mfRole'), mfFold: $('#mfFold'), mfNote: $('#mfNote'), mfPlayers: $('#mfPlayers'),
+    mfCount: $('#mfCount'), mfRules: $('#mfRules'),
+    mafiaRulesModal: $('#mafiaRulesModal'), mafiaRulesClose: $('#mafiaRulesClose'), mafiaRulesOk: $('#mafiaRulesOk'),
     mfActions: $('#mfActions'), mfReady: $('#mfReady'), mfAdvance: $('#mfAdvance'),
     mfSkip: $('#mfSkip'), mfQuest: $('#mfQuest'), app: $('#app')
   };
@@ -249,6 +272,8 @@
     walletOpen: false,
     furnishOpen: false,
     mapOpen: false,
+    catOpen: false,
+    seedOpen: false,
     // 집 앞 우편함 — houseId -> [{ id, from, text, at, read }]
     mailboxes: {},
     mailOpen: false,
@@ -258,9 +283,18 @@
     fishBag: (save.fishBag && typeof save.fishBag === 'object') ? save.fishBag : {},
     fishDex: new Set(Array.isArray(save.fishDex) ? save.fishDex : []),
     rod: !!save.rod,
+    hoe: !!save.hoe,
+    // 🐱 우물가 고양이 호감도(츄르를 먹인 횟수)와 고양이 모자 지급 여부
+    catLove: Number.isFinite(save.catLove) ? Math.max(0, Math.min(CAT_FEED_MAX, Math.floor(save.catLove))) : 0,
+    catHatGiven: !!save.catHatGiven,
+    // 🌱 텃밭 상태 — 서버(VillageRoom SQLite)가 진짜이고, 화면은 이걸 그립니다
+    farm: (save.farm && typeof save.farm === 'object') ? save.farm : {},
+    shopCat: typeof save.shopCat === 'string' ? save.shopCat : 'tool',
     gather: (save.gather && typeof save.gather === 'object') ? save.gather : {},
     owned: (save.owned && typeof save.owned === 'object') ? save.owned : {},
     placed: (save.placed && typeof save.placed === 'object') ? save.placed : {},
+    // 책장·화분을 가구로 옮긴 집 목록(집마다 1회)
+    furnMigrated: Array.isArray(save.furnMigrated) ? save.furnMigrated : [],
     // 상점에서 산 변경권. 처음 쓰는 저장 데이터에는 없으므로 0장으로 채웁니다.
     tickets: {
       nick: (save.tickets && Number.isFinite(save.tickets.nick)) ? Math.max(0, Math.floor(save.tickets.nick)) : 0,
@@ -314,6 +348,71 @@
 
   Object.keys(S.placed).forEach(function (h) { S.placed[h] = normalizePlaced(S.placed[h]); });
 
+  /* ---- 집마다 책장·화분을 가구로 한 번만 넣어 주기 ---- */
+  // 예전엔 집 벽에 고정돼 있던 책장·화분을 가구 목록으로 옮깁니다(집마다 1회).
+  // 서버도 같은 일을 하므로, 연결되면 서버가 보낸 목록이 우선입니다(혼자 모드에서도 똑같이 보이도록 여기서도).
+  const DEFAULT_HOUSE_FURN = [{ id: 'bookshelf', x: 1, y: 3, rot: 0 }, { id: 'plant', x: 12, y: 3, rot: 0 }];
+
+  function freeSpotFor(list, id, rot, pref) {
+    const def = FURN[id];
+    if (!def) return null;
+    const r = furnRot(rot);
+    const w = r % 2 ? def.h : def.w;
+    const h = r % 2 ? def.w : def.h;
+    const occ = new Set();
+    list.forEach(function (it) {
+      const d = FURN[it.id];
+      if (!d) return;
+      const ir = furnRot(it.rot);
+      const iw = ir % 2 ? d.h : d.w;
+      const ih = ir % 2 ? d.w : d.h;
+      for (let dy = 0; dy < ih; dy++) for (let dx = 0; dx < iw; dx++) occ.add((it.y + dy) * HOUSE_ROOM.w + (it.x + dx));
+    });
+    const ax = pref ? pref.x : HOUSE_ROOM.w / 2 - 0.5;
+    const ay = pref ? pref.y : 6;
+    const spots = [];
+    for (let y = HOUSE_ROOM.wall; y + h <= HOUSE_ROOM.h; y++) {
+      for (let x = 0; x + w <= HOUSE_ROOM.w; x++) {
+        let ok = true;
+        for (let dy = 0; dy < h && ok; dy++) {
+          for (let dx = 0; dx < w && ok; dx++) if (occ.has((y + dy) * HOUSE_ROOM.w + (x + dx))) ok = false;
+        }
+        if (ok) spots.push({ x: x, y: y, d: Math.hypot(x - ax, y - ay) });
+      }
+    }
+    spots.sort(function (a, b) { return a.d - b.d; });
+    return spots.length ? { x: spots[0].x, y: spots[0].y } : null;
+  }
+
+  function ensureDefaultHouseFurniture() {
+    const done = Array.isArray(S.furnMigrated) ? S.furnMigrated : [];
+    let changed = false;
+    HOUSE_IDS.forEach(function (h) {
+      if (done.indexOf(h) !== -1) return;
+      done.push(h);
+      changed = true;
+      const list = Array.isArray(S.placed[h]) ? S.placed[h].slice() : [];
+      DEFAULT_HOUSE_FURN.forEach(function (d) {
+        if (list.some(function (it) { return it.id === d.id; })) return;
+        const spot = freeSpotFor(list, d.id, d.rot, { x: d.x, y: d.y });
+        if (!spot) return;
+        list.push({ id: d.id, x: spot.x, y: spot.y, rot: d.rot });
+      });
+      S.placed[h] = list;
+    });
+    if (changed) {
+      S.furnMigrated = done;
+      persist();
+      sendOwnDefaults();
+    }
+  }
+
+  // 내 집 목록을 서버에 올립니다(집 주인일 때만 서버가 받아 줍니다)
+  function sendOwnDefaults() {
+    const mine = myHouse();
+    if (mine && net.send && S.connected) sendFurniture(mine);
+  }
+
   // 가진 적 없는 모자를 쓰고 있었다면 벗깁니다. (저장 데이터가 지워졌거나 다른 기기에서 들어온 경우)
   if (!S.hats.has(S.hat)) S.hat = '';
 
@@ -350,6 +449,7 @@
   let interaction = null;         // 지금 할 수 있는 행동 (줍기/들어가기/수확/표지판/대화/나가기)
   let pendingSign = null;         // 표지판까지 걸어가면 열어 줄 표지판
   let pendingMail = null;         // 우편함까지 걸어가면 열어 줄 우편함
+  let catWalk = false;            // 고양이까지 걸어가면 고양이 창을 열어 줍니다
 
   const items = ITEMS.map(function (def, i) {
     return { def: def, x: def.x * TILE, y: def.y * TILE, phase: i * 1.73 };
@@ -591,6 +691,7 @@
     walkMark = null;
     pendingSign = null;
     pendingMail = null;
+    catWalk = false;
     nearItem = null;
     interaction = null;
     fishing = null;
@@ -656,6 +757,9 @@
 
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      if (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) { closeMafiaRules(); return; }
+      if (dom.catModal && !dom.catModal.hidden) { closeCat(); return; }
+      if (dom.seedModal && !dom.seedModal.hidden) { closeSeed(); return; }
       if (placing) { cancelPlace(false); return; }
       if (S.shopOpen) { closeShop(); return; }
       if (S.bagOpen) { closeBag(); return; }
@@ -789,6 +893,44 @@
       return;
     }
 
+    // 고양이를 누르면 다가가서 고양이 창(하트·츄르)을 엽니다
+    const catHit = (function () {
+      if (sceneId !== 'outside') return null;
+      const o = catObject();
+      if (!o) return null;
+      const cx = o.x * TILE, cy = o.y * TILE;
+      if (wx > cx - 14 && wx < cx + 14 && wy > cy - 30 && wy < cy + 8) return o;
+      return null;
+    })();
+    if (catHit) {
+      if (catDist() < 44) { openCat(); return; }
+      const path = findPath(self.x, self.y, catHit.x * TILE, (catHit.y + 0.8) * TILE);
+      if (path && path.length) {
+        walkPath = path;
+        catWalk = true;
+        walkMark = { x: path[path.length - 1].x, y: path[path.length - 1].y, until: performance.now() + 900 };
+        return;
+      }
+      openCat();
+      return;
+    }
+
+    // 텃밭 밭칸을 누르면 심기·수확·남은 시간 안내
+    const plotHit = plotAtPoint(wx, wy);
+    if (plotHit) {
+      const p = farmOf(plotHit.id);
+      const d = Math.hypot(plotHit.x * TILE - self.x, plotHit.y * TILE - (self.y - 2));
+      if (d < PLOT_RADIUS) {
+        if (!p) openSeed(plotHit);
+        else if (farmReady(p)) harvestFarm(plotHit);
+        else toast('🌱 아직 자라는 중이에요 · ' + Math.ceil(farmLeftMs(p) / 1000) + '초 뒤에 수확할 수 있어요');
+      } else {
+        const path = findPath(self.x, self.y, plotHit.x * TILE, (plotHit.y + 0.7) * TILE);
+        if (path && path.length) walkPath = path;
+      }
+      return;
+    }
+
     const sign = signAtPoint(wx, wy);
     if (sign) {
       const p = signFront(sign);
@@ -892,6 +1034,7 @@
       walkPath = null;
       pendingSign = null;
       pendingMail = null;
+      catWalk = false;
       const len = Math.hypot(dx, dy) || 1;
       const step = SPEED * dt * Math.min(1, len);
       moveAxis((dx / len) * step, (dy / len) * step);
@@ -926,6 +1069,11 @@
     if (pendingMail && (!walkPath || !walkPath.length)) {
       if (distToMailbox(pendingMail) < MAILBOX_RADIUS) openMailbox(pendingMail);
       pendingMail = null;
+    }
+    // 고양이 앞까지 걸어오면 고양이 창을 열어 줍니다
+    if (catWalk && (!walkPath || !walkPath.length)) {
+      catWalk = false;
+      if (nearCat()) openCat();
     }
 
     if (moving) {
@@ -1092,6 +1240,7 @@
   function itemName(kind, id) {
     if (kind === 'fish') { const f = fishDef(id); return f ? f.name : '물고기'; }
     if (kind === 'bread') return BAGUETTE.name;
+    if (id === CHURU) return '고양이 간식 츄르';
     return (GATHER_ITEMS[id] || {}).name || '채집물';
   }
 
@@ -1216,13 +1365,20 @@
     const row = STOCK.filter(function (s) { return s.id === id; })[0];
     if (!row) return false;
     if (row.kind === 'rod' && S.rod) { toast('낚시대는 이미 가지고 있어요'); return false; }
+    if (row.kind === 'hoe' && S.hoe) { toast('호미는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hat' && S.hats.has(row.id)) { toast('이미 가지고 있는 모자예요'); return false; }
+    if (row.kind === 'churu' && gatherCount(CHURU) >= 20) {
+      toast('츄르는 20개까지 챙길 수 있어요 · 고양이에게 먼저 먹여 주세요');
+      return false;
+    }
     if (S.coins < row.price) {
       toast('코인이 ' + (row.price - S.coins) + '개 모자라요. 채집물이나 물고기를 팔아 보세요');
       return false;
     }
     addCoins(-row.price);
     if (row.kind === 'rod') S.rod = true;
+    else if (row.kind === 'hoe') S.hoe = true;
+    else if (row.kind === 'churu') S.inv[CHURU] = gatherCount(CHURU) + 1;
     else if (row.kind === 'ticket') S.tickets[row.item] = ticketCount(row.item) + 1;
     else if (row.kind === 'hat') S.hats.add(row.id);
     else S.owned[id] = (S.owned[id] || 0) + 1;
@@ -1230,6 +1386,12 @@
     if (row.kind === 'rod') {
       sfx.fanfare();
       toast('🎣 낚시대를 샀어요! 연못가에서 낚시해 보세요');
+    } else if (row.kind === 'hoe') {
+      sfx.fanfare();
+      toast('🌱 호미를 샀어요! 오른쪽 텃밭 빈 밭에서 [심기]를 눌러 보세요');
+    } else if (row.kind === 'churu') {
+      sfx.pickup();
+      toast('🐱 츄르를 샀어요 (가방 ' + gatherCount(CHURU) + '개) · 우물가 고양이에게 줘 보세요');
     } else if (row.kind === 'ticket') {
       sfx.fanfare();
       toast('🎫 ' + row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 캐릭터 창에서 쓸 수 있어요 (보유 ' + ticketCount(row.item) + '장)');
@@ -1295,10 +1457,12 @@
   }
 
   let shopTab = 'sell';
+  let shopCat = SHOP_CATS.some(function (c) { return c.id === S.shopCat; }) ? S.shopCat : SHOP_CATS[0].id;
 
-  function openShop(tab) {
+  function openShop(tab, cat) {
     if (!S.joined) return;
     shopTab = tab === 'buy' ? 'buy' : 'sell';
+    if (cat && SHOP_CATS.some(function (c) { return c.id === cat; })) shopCat = cat;
     renderShop();
     dom.shopModal.hidden = false;
     S.shopOpen = true;
@@ -1313,6 +1477,14 @@
 
   function setShopTab(tab) {
     shopTab = tab === 'buy' ? 'buy' : 'sell';
+    renderShop();
+  }
+
+  function setShopCat(cat) {
+    if (!SHOP_CATS.some(function (c) { return c.id === cat; })) return;
+    shopCat = cat;
+    S.shopCat = cat;
+    persist();
     renderShop();
   }
 
@@ -1435,22 +1607,41 @@
 
   function renderBuy() {
     dom.buyList.innerHTML = '';
-    const GROUPS = {
-      rod: '🎣 도구',
-      ticket: '🎫 변경권',
-      hat: '🎩 모자·액세서리 · 한 번 사면 계속 써요',
-      furniture: '🪑 가구 · 산 만큼 여러 개 놓을 수 있어요'
-    };
-    let lastGroup = null;
-    STOCK.forEach(function (s) {
-      if (GROUPS[s.kind] && lastGroup !== s.kind) {
-        lastGroup = s.kind;
-        dom.buyList.appendChild(el('p', 'price-title shop-group', GROUPS[s.kind]));
-      }
+    // 사기 — 도구 / 가구 / 액세서리 / 잡화 네 칸으로 나눠서 보여 줍니다
+    if (dom.shopCats) {
+      dom.shopCats.innerHTML = '';
+      SHOP_CATS.forEach(function (c) {
+        const b = el('button', 'shop-cat' + (shopCat === c.id ? ' active' : ''), c.name);
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(shopCat === c.id));
+        b.addEventListener('click', function () { setShopCat(c.id); });
+        dom.shopCats.appendChild(b);
+      });
+    }
+    const catDef = SHOP_CATS.filter(function (c) { return c.id === shopCat; })[0] || {};
+    if (dom.buyCatNote) {
+      const extra = shopCat === 'furniture'
+        ? ' · 보유한 만큼 여러 개를 놓을 수 있어요'
+        : shopCat === 'hat' ? ' · 쓰고 벗는 건 언제든 무료'
+        : shopCat === 'goods' ? ' · 쓰면 줄어드는 물건이에요'
+        : '';
+      dom.buyCatNote.textContent = (catDef.desc || '') + extra;
+    }
+
+    const rows = STOCK.filter(function (s) { return (s.cat || 'goods') === shopCat; });
+    if (!rows.length) {
+      dom.buyList.appendChild(el('p', 'shop-empty', '지금은 이 칸에 파는 물건이 없어요.'));
+      return;
+    }
+
+    rows.forEach(function (s) {
       const row = el('div', 'shop-row');
       const wrap = el('div', 'icon-wrap');
       const ownedHat = s.kind === 'hat' && S.hats.has(s.id);
-      if (s.kind === 'rod') wrap.appendChild(iconCanvas('rod', 30));
+      const ownedTool = (s.kind === 'rod' && S.rod) || (s.kind === 'hoe' && S.hoe);
+      if (s.kind === 'rod' || s.kind === 'hoe') wrap.appendChild(iconCanvas(s.id, 30));
+      else if (s.kind === 'churu') wrap.appendChild(iconCanvas('churu', 30));
       else if (s.kind === 'ticket') {
         wrap.classList.add('emoji');
         wrap.textContent = s.icon || '🎫';
@@ -1463,12 +1654,17 @@
         if (c) wrap.appendChild(c);
       }
       const info = el('div', 'info');
-      info.appendChild(el('div', 'name', s.name));
+      info.appendChild(el('div', 'name', s.name + (s.kind === 'furniture' ? ' · ' + FURN[s.id].w + '×' + FURN[s.id].h + '칸' : '')));
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'price', s.price + '코인'));
       if (s.kind === 'furniture') {
         const n = S.owned[s.id] || 0;
-        if (n) meta.appendChild(el('span', 'have', ' · 보유 ' + n + '개'));
+        const placed = placedFor(myHouse() || '').filter(function (f) { return f.id === s.id; }).length;
+        meta.appendChild(el('span', 'have', ' · 보유 ' + n + '개' + (placed ? ' (놓은 ' + placed + '개)' : '')));
+        meta.appendChild(el('span', 'desc', ' · 산 만큼 여러 개 놓기'));
+      }
+      if (s.kind === 'churu') {
+        meta.appendChild(el('span', 'have', ' · 가방 ' + gatherCount(CHURU) + '개'));
       }
       if (s.kind === 'ticket') {
         meta.appendChild(el('span', 'have', ' · 보유 ' + ticketCount(s.item) + '장'));
@@ -1476,11 +1672,13 @@
       if (s.kind === 'hat') {
         meta.appendChild(el('span', ownedHat ? 'have' : 'desc', ownedHat ? ' · 보유 중' : ' · 한 번 사면 계속 써요'));
       }
-      if (s.desc) meta.appendChild(el('span', 'desc', (meta.childNodes.length ? ' · ' : '') + s.desc));
+      if (s.desc && s.kind !== 'furniture' && s.kind !== 'hat') {
+        meta.appendChild(el('span', 'desc', (meta.childNodes.length ? ' · ' : '') + s.desc));
+      }
       info.appendChild(meta);
       const act = el('div', 'act');
-      const bought = (s.kind === 'rod' && S.rod) || ownedHat;
-      const b = el('button', bought ? 'mini' : 'mini accent', bought ? '보유 중' : '사기');
+      const bought = ownedHat || ownedTool;
+      const b = el('button', bought ? 'mini' : 'mini accent', bought ? (s.kind === 'hat' ? '보유 중' : '가지고 있어요') : '사기');
       b.disabled = bought;
       b.addEventListener('click', function () { buyStock(s.id); });
       act.appendChild(b);
@@ -1835,6 +2033,25 @@
         }
       }
     });
+    // 방에 놓인 가구는 보유 수량에도 반영 (기본 책장·화분 포함)
+    syncOwnedFromPlaced();
+  }
+
+  // 내 집에 이미 놓여 있는 가구는 보유 수량에도 들어 있게 맞춥니다.
+  // (예전에 벽에 고정돼 있던 책장·화분처럼 서버가 기본으로 넣어 준 가구도 다시 꺼내 쓸 수 있도록)
+  function syncOwnedFromPlaced() {
+    const mine = myHouse();
+    if (!mine) return;
+    const counts = {};
+    placedFor(mine).forEach(function (f) {
+      if (!FURN[f.id]) return;
+      counts[f.id] = (counts[f.id] || 0) + 1;
+    });
+    let changed = false;
+    Object.keys(counts).forEach(function (id) {
+      if ((S.owned[id] || 0) < counts[id]) { S.owned[id] = counts[id]; changed = true; }
+    });
+    if (changed) persist();
   }
 
   function canDecorate() {
@@ -1881,7 +2098,8 @@
       if (c) wrap.appendChild(c);
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', def.name));
-      info.appendChild(el('div', 'meta', def.w + '×' + def.h + '칸 · 보유 ' + total + '개 · 놓인 ' + used + '개'));
+      const remain = Math.max(0, total - used);
+      info.appendChild(el('div', 'meta', def.w + '×' + def.h + '칸 · 보유 ' + total + '개 · 놓인 ' + used + '개 · 남은 ' + remain + '개'));
       const act = el('div', 'act');
       const b = el('button', 'mini accent', '놓기');
       b.disabled = used >= total;
@@ -2193,6 +2411,278 @@
   if (dom.placeRotate) dom.placeRotate.addEventListener('click', function (e) { e.stopPropagation(); rotatePlace(); });
   if (dom.placeCancel) dom.placeCancel.addEventListener('click', function (e) { e.stopPropagation(); cancelPlace(false); });
 
+  /* ------------------------------------------------------------------ 🐱 우물가 고양이 */
+  // 우물 바로 옆에 앉은 통통한 치즈태비. 쓰다듬으면 야옹~ 하고 울고, 츄르를 먹이면 하트가 하나씩 차요.
+  // 하트 10개를 채우면 🐱 고양이 모자를 받아 내 캐릭터 창에서 쓸 수 있습니다.
+  let catTalk = null;          // { text, until } — 고양이 머리 위 말풍선
+  let catHeartPop = 0;         // 하트가 통통 튀는 효과 시간
+
+  function catObject() {
+    return SCENES.outside.objects.filter(function (o) { return o.kind === 'cat'; })[0] || null;
+  }
+
+  function catDist() {
+    const o = catObject();
+    if (!o) return Infinity;
+    return Math.hypot(o.x * TILE - self.x, (o.y * TILE - 4) - (self.y - 2));
+  }
+
+  function nearCat() {
+    if (sceneId !== 'outside') return null;
+    const o = catObject();
+    if (!o) return null;
+    return catDist() < 34 ? o : null;
+  }
+
+  function heartsText(n, max) {
+    const full = Math.max(0, Math.min(max, Math.round(n)));
+    return '♥'.repeat(full) + '♡'.repeat(max - full);
+  }
+
+  function catSay(text, ms) {
+    catTalk = { text: text, until: performance.now() + (ms || 2600) };
+  }
+
+  function petCat(silent) {
+    const o = catObject();
+    if (!o) return false;
+    const love = S.catLove;
+    catSay(love >= CAT_FEED_MAX ? '야옹~ 🐱 (골골골)' : '야옹~ 🐱');
+    catHeartPop = performance.now() + 900;
+    sfx.meow();
+    if (o) burst(o.x * TILE, o.y * TILE - 10, '#ffd0e2', 8);
+    if (!silent) toast('🐱 고양이가 야옹~ 하고 울어요 · 호감도 ' + heartsText(S.catLove, CAT_FEED_MAX) + ' ' + S.catLove + '/' + CAT_FEED_MAX);
+    renderCatIfOpen();
+    return true;
+  }
+
+  function giveCatHat() {
+    if (S.hats.has('cat_hat')) return false;
+    S.hats.add('cat_hat');
+    S.catHatGiven = true;
+    persist();
+    celebrate();
+    sfx.fanfare();
+    toast('🎉 고양이와 하트 10개를 채웠어요! 🐱 고양이 모자를 받았어요 · 내 캐릭터 창에서 써 보세요');
+    appendChat({ system: true, text: '🐱 ' + S.nickname + '님이 츄르 10개로 고양이 모자를 받았어요!' });
+    renderHatListIfOpen();
+    return true;
+  }
+
+  function feedCat() {
+    if (S.catLove >= CAT_FEED_MAX) {
+      toast('고양이는 이미 마음이 가득해요 · ' + heartsText(CAT_FEED_MAX, CAT_FEED_MAX) + ' ' + CAT_FEED_MAX + '/' + CAT_FEED_MAX);
+      return false;
+    }
+    if (gatherCount(CHURU) <= 0) {
+      toast('가방에 츄르가 없어요 · 동네 잡화점 🍬 잡화에서 70코인에 살 수 있어요');
+      return false;
+    }
+    S.inv[CHURU] = gatherCount(CHURU) - 1;
+    S.catLove = Math.min(CAT_FEED_MAX, S.catLove + 1);
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    const o = catObject();
+    if (o) burst(o.x * TILE, o.y * TILE - 12, '#f2c94c', 12);
+    catSay('냠냠… 야옹~ 🐱');
+    catHeartPop = performance.now() + 1200;
+    sfx.meow();
+    toast('🍬 츄르를 먹였어요 · ' + heartsText(S.catLove, CAT_FEED_MAX) + ' ' + S.catLove + '/' + CAT_FEED_MAX);
+    if (S.catLove >= CAT_FEED_MAX) giveCatHat();
+    renderCatIfOpen();
+    return true;
+  }
+
+  function renderCatModal() {
+    if (!dom.catModal) return;
+    if (dom.catHearts) dom.catHearts.textContent = heartsText(S.catLove, CAT_FEED_MAX);
+    if (dom.catLoveText) dom.catLoveText.textContent = '호감도 ' + S.catLove + ' / ' + CAT_FEED_MAX;
+    const n = gatherCount(CHURU);
+    if (dom.catFeed) {
+      dom.catFeed.textContent = '🍬 츄르 먹이기 (' + n + ')';
+      dom.catFeed.disabled = S.catLove >= CAT_FEED_MAX || n <= 0;
+    }
+    if (dom.catNote) {
+      dom.catNote.textContent = S.catLove >= CAT_FEED_MAX
+        ? '고양이가 내 손끝에 얼굴을 부벼요. 골골골… 🐱'
+        : '머리를 쓰다듬어 주면 야옹~ 하고 울어요. 츄르를 주면 하트가 하나씩 차요.';
+    }
+    if (dom.catArt) {
+      const src = ART.catSprite(0).canvas;
+      const g = dom.catArt.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.clearRect(0, 0, dom.catArt.width, dom.catArt.height);
+      g.drawImage(src, 0, 0, dom.catArt.width, dom.catArt.height);
+    }
+  }
+
+  function renderCatIfOpen() {
+    if (dom.catModal && !dom.catModal.hidden) renderCatModal();
+  }
+
+  function openCat() {
+    if (!S.joined) return;
+    renderCatModal();
+    dom.catModal.hidden = false;
+    S.catOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+  }
+
+  function closeCat() {
+    dom.catModal.hidden = true;
+    S.catOpen = false;
+  }
+
+  if (dom.catClose) dom.catClose.addEventListener('click', closeCat);
+  if (dom.catModal) dom.catModal.addEventListener('click', function (e) { if (e.target === dom.catModal) closeCat(); });
+  if (dom.catPet) dom.catPet.addEventListener('click', function () { petCat(false); });
+  if (dom.catFeed) dom.catFeed.addEventListener('click', function () { feedCat(); });
+
+  /* ------------------------------------------------------------------ 🌱 텃밭 농사 */
+  // 오른쪽 텃밭의 빈 밭 여섯 칸. 호미가 있으면 가방의 채집물을 심고, 60초마다 다시 자라 모두 열 번 수확해요.
+  // 밭 상태는 서버(VillageRoom SQLite farmPlots)에 저장되어 다른 사람 화면에도 그대로 보입니다.
+  let seedPlot = null;         // 지금 씨앗을 고르는 밭
+
+  function farmPlotsOf() {
+    return scene.objects.filter(function (o) { return o.kind === 'plot'; });
+  }
+
+  function farmOf(plotId) {
+    const p = S.farm && S.farm[plotId];
+    if (!p || typeof p !== 'object') return null;
+    if (FARM_CROPS.indexOf(p.item) === -1) return null;
+    return p;
+  }
+
+  function farmLeftMs(p) {
+    if (!p) return 0;
+    const at = Number(p.plantedAt) || 0;
+    return Math.max(0, FARM_GROW_MS - (Date.now() - at));
+  }
+
+  function farmReady(p) { return !!p && farmLeftMs(p) <= 0; }
+
+  function findNearPlot() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = PLOT_RADIUS;
+    farmPlotsOf().forEach(function (o) {
+      const d = Math.hypot(o.x * TILE - self.x, (o.y * TILE) - (self.y - 2));
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+
+  function distToPlot(o) {
+    if (!o) return Infinity;
+    return Math.hypot(o.x * TILE - self.x, (o.y * TILE) - (self.y - 2));
+  }
+
+  function plotAtPoint(wx, wy) {
+    if (sceneId !== 'outside') return null;
+    for (let i = 0; i < scene.objects.length; i++) {
+      const o = scene.objects[i];
+      if (o.kind !== 'plot') continue;
+      const x = o.x * TILE, y = o.y * TILE;
+      if (wx > x - 14 && wx < x + 14 && wy > y - 26 && wy < y + 8) return o;
+    }
+    return null;
+  }
+
+  function openSeed(plot) {
+    if (!plot) return;
+    if (!S.hoe) { toast('잡화점에서 호미를 먼저 사 오세요!'); return; }
+    seedPlot = plot;
+    renderSeedModal();
+    dom.seedModal.hidden = false;
+    S.seedOpen = true;
+    walkPath = null;
+  }
+
+  function closeSeed() {
+    dom.seedModal.hidden = true;
+    S.seedOpen = false;
+    seedPlot = null;
+  }
+
+  function renderSeedModal() {
+    if (!dom.seedList) return;
+    dom.seedList.innerHTML = '';
+    const have = FARM_CROPS.filter(function (id) { return gatherCount(id) > 0; });
+    if (dom.seedTitle) dom.seedTitle.textContent = '무엇을 심을까요?';
+    if (dom.seedNote) {
+      dom.seedNote.textContent = have.length
+        ? '가방에 있는 채집물 하나를 심어요. 60초마다 다시 자라 모두 ' + FARM_MAX + '번 수확할 수 있어요.'
+        : '가방에 심을 채집물이 없어요. 마을에서 과일·야채를 캐 보세요!';
+    }
+    if (!have.length) {
+      dom.seedList.appendChild(el('p', 'shop-empty', '가방이 비어 있어요 · 마을의 과일·야채를 캐면 여기서 심을 수 있어요.'));
+      return;
+    }
+    have.forEach(function (id) {
+      const row = el('div', 'shop-row seed-row');
+      const wrap = el('div', 'icon-wrap');
+      wrap.appendChild(iconCanvas(id, 30));
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', itemName('gather', id)));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'have', '가방 ' + gatherCount(id) + '개'));
+      meta.appendChild(el('span', 'desc', ' · 1개를 심어요'));
+      info.appendChild(meta);
+      const act = el('div', 'act');
+      const b = el('button', 'mini accent', '심기');
+      b.addEventListener('click', function () { plantCrop(id); });
+      act.appendChild(b);
+      row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
+      dom.seedList.appendChild(row);
+    });
+  }
+
+  function plantCrop(item) {
+    if (!seedPlot) return false;
+    if (!S.hoe) { toast('잡화점에서 호미를 먼저 사 오세요!'); return false; }
+    if (gatherCount(item) <= 0) { toast('가방에 그 작물이 없어요'); return false; }
+    const plot = seedPlot;
+    S.inv[item] = gatherCount(item) - 1;
+    S.farm[plot.id] = { item: item, left: FARM_MAX, plantedAt: Date.now() };
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    net.send({ t: 'farm_plant', plot: plot.id, item: item });
+    closeSeed();
+    burst(plot.x * TILE, plot.y * TILE - 4, '#a8d890', 10);
+    sfx.wheat();
+    toast('🌱 ' + itemName('gather', item) + josa(itemName('gather', item), '을', '를') + ' 심었어요 · 60초 뒤부터 수확할 수 있어요');
+    return true;
+  }
+
+  function harvestFarm(plot) {
+    if (!plot) return false;
+    const p = farmOf(plot.id);
+    if (!p) { toast('빈 밭이에요 · [심기]로 작물을 심어 보세요'); return false; }
+    if (!farmReady(p)) {
+      const left = Math.ceil(farmLeftMs(p) / 1000);
+      toast('🌱 아직 자라는 중이에요 · ' + left + '초 뒤에 수확할 수 있어요');
+      return false;
+    }
+    const sent = net.send({ t: 'farm_harvest', plot: plot.id });
+    if (!sent) {
+      // 혼자 둘러보는(오프라인) 중에도 밭이 그대로 동작하게
+      const left = Math.max(0, p.left - 1);
+      if (left <= 0) delete S.farm[plot.id];
+      else S.farm[plot.id] = { item: p.item, left: left, plantedAt: Date.now() };
+      S.inv[p.item] = gatherCount(p.item) + 1;
+      persist(); updateBag(); renderShopIfOpen();
+      const nm = itemName('gather', p.item);
+      sfx.pickup();
+      toast('🧺 ' + nm + josa(nm, '을', '를') + ' 수확했어요 · 남은 수확 ' + left + '/' + FARM_MAX + (left ? '' : ' · 밭이 다시 비었어요'));
+    }
+    return true;
+  }
+  if (dom.seedClose) dom.seedClose.addEventListener('click', closeSeed);
+  if (dom.seedModal) dom.seedModal.addEventListener('click', function (e) { if (e.target === dom.seedModal) closeSeed(); });
+
   /* ------------------------------------------------------------------ 상호작용 */
   function signFront(sign) {
     return { x: sign.x * TILE, y: (sign.y + 0.55) * TILE };
@@ -2298,6 +2788,16 @@
       // 우편함 바로 앞 한 칸 안쪽에 서면, 옆에 다른 것이 있어도 편지함이 먼저 잡힙니다.
       const box = nearMailbox();
       if (box && box.dist <= 18) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
+      // 고양이·밭 바로 앞(아주 가까이)에 서 있으면 그쪽 행동이 먼저예요 ( 옆에 떨어진 물건보다 )
+      const catClose = nearCat();
+      if (catClose && catDist() <= 22) return { kind: 'cat', label: '🐱 쓰다듬기', cat: catClose };
+      const plotClose = findNearPlot();
+      if (plotClose && distToPlot(plotClose) <= 26) {
+        const pc = farmOf(plotClose.id);
+        if (!pc) return { kind: 'plot', label: S.hoe ? '🌱 심기' : '호미가 필요해요', plot: plotClose };
+        if (farmReady(pc)) return { kind: 'plot', label: '수확하기', plot: plotClose };
+        return { kind: 'plot', label: '🌱 자라는 중', plot: plotClose };
+      }
       const it = findNearItem();
       if (it) return { kind: 'item', label: '줍기!', item: it };
       const g = findNearGather();
@@ -2306,6 +2806,15 @@
       if (fs) return { kind: 'fish', label: '🎣 낚시하기', spot: fs };
       const w = findNearWheat();
       if (w) return { kind: 'wheat', label: '밀 수확', plot: w };
+      const cat = nearCat();
+      if (cat) return { kind: 'cat', label: '🐱 쓰다듬기', cat: cat };
+      const plot = findNearPlot();
+      if (plot) {
+        const p = farmOf(plot.id);
+        if (!p) return { kind: 'plot', label: S.hoe ? '🌱 심기' : '호미가 필요해요', plot: plot };
+        if (farmReady(p)) return { kind: 'plot', label: '수확하기', plot: plot };
+        return { kind: 'plot', label: '🌱 자라는 중', plot: plot };
+      }
       // 우편함과 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다.
       const dr = nearDoor();
       if (box && dr) {
@@ -2359,6 +2868,14 @@
       case 'gather': harvestGather(it.plot); break;
       case 'fish': startFishing(); break;
       case 'wheat': harvestWheat(it.plot); break;
+      case 'cat': petCat(false); break;
+      case 'plot': {
+        const p = farmOf(it.plot.id);
+        if (!p) openSeed(it.plot);
+        else if (farmReady(p)) harvestFarm(it.plot);
+        else toast('🌱 아직 자라는 중이에요 · ' + Math.ceil(farmLeftMs(p) / 1000) + '초 뒤에 수확할 수 있어요');
+        break;
+      }
       case 'mailbox': openMailbox(it.box); break;
       case 'sign': openSign(it.sign); break;
       case 'door': enterBuilding(it.door); break;
@@ -2499,7 +3016,14 @@
       door: function () { tone(300, 0.07, 'square', 0.03); tone(420, 0.09, 'sine', 0.03, 0.06); },
       mail: function () { tone(880, 0.08, 'triangle', 0.045); tone(1180, 0.1, 'triangle', 0.04, 0.08); tone(1560, 0.12, 'sine', 0.03, 0.17); },
       fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.045, i * 0.12); }); },
-      rotate: function () { tone(520, 0.05, 'triangle', 0.03); tone(700, 0.07, 'triangle', 0.025, 0.04); }
+      rotate: function () { tone(520, 0.05, 'triangle', 0.03); tone(700, 0.07, 'triangle', 0.025, 0.04); },
+      // 🐱 야옹~ — 올라갔다 내려오는 두 음과 살짝 떨리는 꼬리
+      meow: function () {
+        tone(720, 0.1, 'sine', 0.05);
+        tone(980, 0.14, 'sine', 0.045, 0.09);
+        tone(620, 0.16, 'sine', 0.04, 0.2);
+        tone(1240, 0.06, 'triangle', 0.02, 0.3);
+      }
     };
   })();
 
@@ -2540,6 +3064,8 @@
   };
 
   function mafiaRoleOf(role) { return MAFIA_ROLE[role] || MAFIA_ROLE['']; }
+  // 인원별 마피아 수 — 4·5명 1명, 6·7명 2명 (규칙 표와 같은 값)
+  function mafiaCountFor(n) { return Number(n) >= 6 ? 2 : 1; }
   function inMafiaRoom() { return sceneId === 'mafia'; }
 
   // 지금 채팅이 어떤 모드인지 — public(그냥 대화) · whisper(마피아 귓속말) · muted(잠김)
@@ -2834,6 +3360,14 @@
     dom.mfRole.textContent = M.spectating ? '👀 관전' : (role.ico + ' ' + role.name + (M.alive ? '' : ' · 유령'));
     dom.mfRole.className = 'mf-role' + (M.spectating ? ' ghost' : (M.role ? ' ' + M.role : ''));
 
+    // 이번 판 전체 인원과 마피아 수 — 누구나 아는 공개 정보(인원별 직업표)
+    if (dom.mfCount) {
+      const total = M.members.length;
+      const showCount = M.on && M.phase !== 'lobby' && total > 0;
+      dom.mfCount.hidden = !showCount;
+      if (showCount) dom.mfCount.textContent = '총 ' + total + '명 · 🔴 마피아 ' + mafiaCountFor(total) + '명';
+    }
+
     dom.mfNote.innerHTML = mafiaNoteText();
 
     dom.mfPlayers.innerHTML = '';
@@ -2900,6 +3434,22 @@
     dom.mfFold.setAttribute('aria-expanded', String(!M.folded));
     renderMafia();
   });
+
+  // ❓ 규칙 — 누구나 언제든 인원별 직업·밤낮 규칙을 볼 수 있는 팝업
+  function openMafiaRules() {
+    if (!dom.mafiaRulesModal) return false;
+    dom.mafiaRulesModal.hidden = false;
+    return true;
+  }
+  function closeMafiaRules() {
+    if (!dom.mafiaRulesModal) return;
+    dom.mafiaRulesModal.hidden = true;
+  }
+  if (dom.mfRules) dom.mfRules.addEventListener('click', function (e) { e.stopPropagation(); openMafiaRules(); });
+  if (dom.mafiaRulesClose) dom.mafiaRulesClose.addEventListener('click', closeMafiaRules);
+  if (dom.mafiaRulesOk) dom.mafiaRulesOk.addEventListener('click', closeMafiaRules);
+  if (dom.mafiaRulesModal) dom.mafiaRulesModal.addEventListener('click', function (e) { if (e.target === dom.mafiaRulesModal) closeMafiaRules(); });
+
   dom.mfReady.addEventListener('click', mafiaToggleReady);
   dom.mfAdvance.addEventListener('click', mafiaAdvance);
   dom.mfSkip.addEventListener('click', mafiaSkipVote);
@@ -3128,6 +3678,7 @@
           }
           applyClaims(msg.houses);
           S.mailboxes = (msg.mailboxes && typeof msg.mailboxes === 'object') ? msg.mailboxes : {};
+          if (msg.farm && typeof msg.farm === 'object') { S.farm = msg.farm; persist(); }
           if (S.mailOpen) renderMailbox();
           const localPlaced = S.placed;
           if (msg.furniture && typeof msg.furniture === 'object') {
@@ -3302,6 +3853,27 @@
             if (msg.house === sceneId) rebuildFurnSolid();
             if (S.furnishOpen) renderFurnish();
           }
+          break;
+        }
+        case 'farm': {
+          S.farm = (msg.plots && typeof msg.plots === 'object') ? msg.plots : {};
+          persist();
+          break;
+        }
+        case 'farm_ok': {
+          if (msg.action === 'harvest' && msg.item) {
+            S.inv[msg.item] = gatherCount(msg.item) + 1;
+            persist(); updateBag(); renderShopIfOpen();
+            const nm = itemName('gather', msg.item);
+            sfx.pickup();
+            toast('🧺 ' + nm + josa(nm, '을', '를') + ' 수확했어요 · 남은 수확 ' + msg.left + '/' + FARM_MAX + (msg.left ? '' : ' · 밭이 다시 비었어요'));
+          }
+          break;
+        }
+        case 'farm_fail': {
+          if (msg.reason === 'taken') toast('이미 다른 분이 작물을 심은 밭이에요');
+          else if (msg.reason === 'growing') toast('🌱 아직 자라는 중이에요 · ' + Math.ceil((msg.leftMs || 0) / 1000) + '초 뒤에 수확할 수 있어요');
+          else if (msg.reason === 'empty') toast('빈 밭이에요 · [심기]로 작물을 심어 보세요');
           break;
         }
         case 'mailbox_update': {
@@ -3528,6 +4100,8 @@
     });
     const bread = breadCount();
     if (bread > 0) rows.push({ id: BAGUETTE.id, kind: 'bread', count: bread });
+    const churu = gatherCount(CHURU);
+    if (churu > 0) rows.push({ id: CHURU, kind: 'churu', count: churu });
 
     if (!rows.length) {
       dom.bagItemList.appendChild(el('p', 'shop-empty', '아직 가방이 비어 있어요. 마을에서 과일·야채를 캐 보세요!'));
@@ -3545,8 +4119,12 @@
       info.appendChild(el('div', 'name', itemName(r.kind, r.id)));
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'have', r.count + '개'));
-      meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice(r.kind, r.id) + '코인'));
-      if (r.id === hotItemId()) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
+      if (r.kind === 'churu') {
+        meta.appendChild(el('span', 'desc', ' · 우물가 고양이 간식 (가방 칸을 쓰지 않아요)'));
+      } else {
+        meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice(r.kind, r.id) + '코인'));
+        if (r.id === hotItemId()) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
+      }
       info.appendChild(meta);
       row.appendChild(wrap);
       row.appendChild(info);
@@ -5004,6 +5582,12 @@
         const p = gatherPlots[i];
         drawables.push({ sortY: p.y * TILE, type: 'gather', plot: p });
       }
+      // 텃밭 밭칸과 우물가 고양이
+      farmPlotsOf().forEach(function (p) {
+        drawables.push({ sortY: p.y * TILE, type: 'plot', plot: p });
+      });
+      const cat = catObject();
+      if (cat) drawables.push({ sortY: cat.y * TILE, type: 'cat', o: cat });
     }
     placedFor(sceneId).forEach(function (f) {
       const def = FURN[f.id];
@@ -5032,6 +5616,13 @@
         drawWheatPlot(d.plot, t);
       } else if (d.type === 'gather') {
         drawGatherPlot(d.plot, t);
+      } else if (d.type === 'plot') {
+        const st = farmOf(d.plot.id);
+        const stage = !st ? 0 : (farmReady(st) ? 2 : 1);
+        const sp = ART.farmPlot(st ? st.item : null, stage);
+        if (sp) ctx.drawImage(sp.canvas, Math.round(d.plot.x * TILE - sp.ax), Math.round(d.plot.y * TILE - sp.ay));
+      } else if (d.type === 'cat') {
+        drawCat(d.o, t);
       } else if (d.type === 'furn') {
         const sp = ART.furnitureSprite(d.f.id, furnRot(d.f.rot));
         if (sp) {
@@ -5103,11 +5694,13 @@
     bubbleRects = [];
     drawBubble(self);
     players.forEach(function (p) { if (p.scene === sceneId) drawBubble(p); });
+    if (sceneId === 'outside') drawCatBubble(t);
     drawInteractHint();
 
     if (sceneId === 'outside') drawSignLabels();
     if (sceneId === 'outside') drawWheatTimers();
     if (sceneId === 'outside') drawGatherTimers();
+    if (sceneId === 'outside') drawFarmLabels(t);
 
     updateActionButton();
 
@@ -5198,6 +5791,102 @@
       ctx.fillStyle = '#ffeeb8';
       ctx.fillText(label, pt.x, y + 9.5);
     }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // 우물가 고양이 — 숨쉬기·꼬리 흔들기 4프레임
+  function drawCat(o, t) {
+    const f = Math.floor(t * 2.4) % 4;
+    const sp = ART.catSprite(f);
+    if (!sp) return;
+    // 하트가 차오르는 동안 살짝 둥실
+    const hop = performance.now() < catHeartPop ? Math.round(Math.sin(t * 14) * 1.5) : 0;
+    ctx.drawImage(sp.canvas, Math.round(o.x * TILE - sp.ax), Math.round(o.y * TILE - sp.ay + hop));
+  }
+
+  // 고양이 머리 위 말풍선 — 쓰다듬으면 '야옹~ 🐱', 하트가 차면 하트 줄
+  function drawCatBubble(t) {
+    const o = catObject();
+    if (!o) return;
+    const now = performance.now();
+    const talking = catTalk && catTalk.until > now;
+    const popping = now < catHeartPop;
+    const near = nearCat();
+    if (!talking && !popping && !near) return;
+    const head = project(o.x * TILE, o.y * TILE - 26);
+    if (head.x < -60 || head.x > viewW + 60 || head.y < -40 || head.y > viewH + 40) return;
+    const lines = [];
+    if (talking) lines.push(catTalk.text);
+    if ((popping || near) && S.catLove > 0) lines.push(heartsText(S.catLove, CAT_FEED_MAX));
+    if (popping) lines.push(S.catLove + ' / ' + CAT_FEED_MAX);
+    if (!lines.length) return;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let maxW = 0;
+    lines.forEach(function (l, i) {
+      ctx.font = i === 0 && talking ? FONT_115 : FONT_11B;
+      maxW = Math.max(maxW, ctx.measureText(l).width);
+    });
+    const padX = 9, lineH = 15;
+    const w = maxW + padX * 2, h = lines.length * lineH + 8;
+    const x = head.x - w / 2;
+    const y = head.y - 20 - h;
+    ctx.fillStyle = 'rgba(255,252,244,.97)';
+    ctx.strokeStyle = 'rgba(74,58,45,.18)';
+    ctx.lineWidth = 1;
+    roundRect(x, y, w, h, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(head.x - 5, y + h);
+    ctx.lineTo(head.x, y + h + 6);
+    ctx.lineTo(head.x + 5, y + h);
+    ctx.closePath();
+    ctx.fill();
+    lines.forEach(function (l, i) {
+      const isHearts = l.indexOf('♥') !== -1 || l.indexOf('♡') !== -1;
+      ctx.font = i === 0 && talking && !isHearts ? FONT_115 : FONT_11B;
+      ctx.fillStyle = isHearts ? '#e0656a' : '#3a2f28';
+      ctx.fillText(l, head.x, y + 4 + lineH * i + lineH / 2);
+    });
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // 텃밭 밭칸 위 — 자라는 중이면 남은 초, 다 자랐으면 남은 수확 횟수
+  function drawFarmLabels(t) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const near = findNearPlot();
+    farmPlotsOf().forEach(function (o) {
+      const p = farmOf(o.id);
+      const pt = project(o.x * TILE, o.y * TILE - 26);
+      if (pt.x < -50 || pt.x > viewW + 50 || pt.y < -30 || pt.y > viewH + 30) return;
+      let label = '';
+      let bg = 'rgba(58,47,35,.72)';
+      let fg = '#ffeeb8';
+      if (!p) {
+        // 빈 밭은 지금 가까이 선 밭 하나만 안내합니다
+        if (!near || near.id !== o.id) return;
+        label = S.hoe ? '🌱 심기' : '호미 필요';
+        bg = S.hoe ? 'rgba(79,140,86,.8)' : 'rgba(150,90,70,.8)';
+        fg = '#f4ffe8';
+      } else if (farmReady(p)) {
+        label = '🧺 ' + p.left + '/' + FARM_MAX;
+        bg = 'rgba(64,124,70,.85)';
+      } else {
+        label = '🌱 ' + Math.max(1, Math.ceil(farmLeftMs(p) / 1000)) + '초';
+      }
+      ctx.font = FONT_11B;
+      const w = ctx.measureText(label).width + 12;
+      const x = pt.x - w / 2, y = pt.y - 9;
+      ctx.fillStyle = bg;
+      roundRect(x, y, w, 18, 9);
+      ctx.fill();
+      ctx.fillStyle = fg;
+      ctx.fillText(label, pt.x, y + 9.5);
+    });
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }
@@ -5367,7 +6056,9 @@
   function anyOverlayOpen() {
     return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden ||
       !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
-      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden || isTyping());
+      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden ||
+      (dom.catModal && !dom.catModal.hidden) || (dom.seedModal && !dom.seedModal.hidden) ||
+      (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) || isTyping());
   }
 
   function boot() {
@@ -5382,6 +6073,8 @@
     updateQuestHud();
     updateMafiaQuest();
     renderMafia();
+    // 예전에 벽에 고정돼 있던 책장·화분을 가구로 옮겨 둡니다(집마다 1회)
+    ensureDefaultHouseFurniture();
     // 예전 세이브의 바게트를 가방으로 옮겼다면 한 번만 알려 드립니다.
     if (movedBaguettes > 0) {
       const moved = movedBaguettes;
@@ -5429,6 +6122,12 @@
           return { id: p.id, nickname: p.nickname, avatar: p.avatar, hat: p.hat || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
         }),
         nearItem: nearItem ? nearItem.def.id : null,
+        hoe: S.hoe,
+        catLove: S.catLove,
+        catHat: S.hats.has('cat_hat'),
+        catNear: !!nearCat(),
+        farm: S.farm,
+        shopCat: shopCat,
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null,
         mail: { open: !dom.mailboxModal.hidden, house: S.mailHouse, unread: S.mailHouse ? unreadLetters(S.mailHouse) : 0 },
         connectedMail: S.mailboxes,
@@ -5857,6 +6556,71 @@
     },
     openFurnish: openFurnish,
     closeFurnish: closeFurnish,
+    /* ----- 🐱 고양이·🌱 텃밭 (검수용) ----- */
+    cat: function () {
+      return {
+        love: S.catLove, max: CAT_FEED_MAX, hearts: heartsText(S.catLove, CAT_FEED_MAX),
+        chat: gatherCount(CHURU), hat: S.hats.has('cat_hat'), hatGiven: S.catHatGiven,
+        near: !!nearCat(), talk: (catTalk && catTalk.until > performance.now()) ? catTalk.text : null,
+        modalOpen: !!(dom.catModal && !dom.catModal.hidden),
+        feedLabel: dom.catFeed ? dom.catFeed.textContent : '',
+        feedDisabled: dom.catFeed ? dom.catFeed.disabled : null,
+        heartsText: dom.catHearts ? dom.catHearts.textContent : ''
+      };
+    },
+    petCat: function () { return petCat(true); },
+    feedCat: feedCat,
+    openCat: openCat,
+    closeCat: closeCat,
+    setCatLove: function (n) { S.catLove = Math.max(0, Math.min(CAT_FEED_MAX, Math.floor(Number(n) || 0))); persist(); renderCatIfOpen(); return S.catLove; },
+    farm: function () {
+      return {
+        hoe: S.hoe,
+        plots: farmPlotsOf().map(function (o) {
+          const p = farmOf(o.id);
+          return {
+            id: o.id, x: o.x, y: o.y,
+            item: p ? p.item : null, left: p ? p.left : 0,
+            ready: farmReady(p), leftMs: p ? Math.round(farmLeftMs(p)) : 0
+          };
+        }),
+        seedModalOpen: !!(dom.seedModal && !dom.seedModal.hidden),
+        seedRows: dom.seedList ? Array.prototype.map.call(dom.seedList.querySelectorAll('.shop-row'), function (r) { return r.textContent.replace(/\s+/g, ' ').trim(); }) : []
+      };
+    },
+    plant: function (plotId, item) {
+      const o = farmPlotsOf().filter(function (p) { return p.id === plotId; })[0];
+      if (!o) return false;
+      seedPlot = o;
+      const ok = plantCrop(item);
+      return ok;
+    },
+    harvestPlot: function (plotId) {
+      const o = farmPlotsOf().filter(function (p) { return p.id === plotId; })[0];
+      return o ? harvestFarm(o) : false;
+    },
+    openSeed: function (plotId) {
+      const o = farmPlotsOf().filter(function (p) { return p.id === plotId; })[0];
+      if (!o) return false;
+      openSeed(o);
+      return !!(dom.seedModal && !dom.seedModal.hidden);
+    },
+    closeSeed: closeSeed,
+    setFarmAge: function (plotId, ms) {
+      const p = farmOf(plotId);
+      if (!p) return null;
+      p.plantedAt = Date.now() - Math.max(0, Number(ms) || 0);
+      persist();
+      return p;
+    },
+    setHoe: function (v) { S.hoe = v !== false; persist(); renderShopIfOpen(); return S.hoe; },
+    setShopCat: setShopCat,
+    shopCat: function () { return shopCat; },
+    shopCats: function () {
+      return dom.shopCats ? Array.prototype.map.call(dom.shopCats.querySelectorAll('.shop-cat'), function (b) {
+        return { label: b.textContent.trim(), active: b.classList.contains('active') };
+      }) : [];
+    },
     furnish: function () {
       const rows = function (root) {
         return Array.prototype.map.call(root.querySelectorAll('.shop-row'), function (r) {
@@ -5975,6 +6739,8 @@
         hudRoleText: dom.mfRole ? dom.mfRole.textContent : '',
         hud: rect(dom.mafiaHud),
         timer: dom.mfTimer && !dom.mfTimer.hidden ? dom.mfTimer.textContent : '',
+        countText: dom.mfCount && !dom.mfCount.hidden ? dom.mfCount.textContent : '',
+        rulesOpen: !!(dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden),
         readyVisible: dom.mfReady ? !dom.mfReady.hidden : false,
         advanceVisible: dom.mfAdvance ? !dom.mfAdvance.hidden : false,
         advanceText: dom.mfAdvance ? dom.mfAdvance.textContent : '',
@@ -6008,6 +6774,18 @@
     mafiaAdvance: mafiaAdvance,
     mafiaChatMode: mafiaChatMode,
     mafiaQuest: function () { return { games: S.mafiaGames, goal: MAFIA_GOAL, text: dom.mfQuest ? dom.mfQuest.textContent : '' }; },
+    openMafiaRules: openMafiaRules,
+    closeMafiaRules: closeMafiaRules,
+    mafiaRules: function () {
+      return {
+        open: !!(dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden),
+        title: dom.mafiaRulesModal ? (dom.mafiaRulesModal.querySelector('#rulesTitle') || {}).textContent : null,
+        rows: dom.mafiaRulesModal ? Array.prototype.map.call(dom.mafiaRulesModal.querySelectorAll('.rules-table tbody tr'), function (tr) {
+          return tr.textContent.replace(/\s+/g, ' ').trim();
+        }) : [],
+        countText: dom.mfCount && !dom.mfCount.hidden ? dom.mfCount.textContent : ''
+      };
+    },
     reachability: function () {
       const sx = Math.floor(scene.spawn.x), sy = Math.floor(scene.spawn.y);
       const seen = new Uint8Array(scene.width * scene.height);

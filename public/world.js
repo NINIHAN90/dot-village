@@ -136,6 +136,17 @@
       { kind: 'crate', x: 43.6, y: 30.0 },
       { kind: 'pot', x: 48.4, y: 30.0 },
 
+      // 우물가 고양이 — 우물 바로 옆, 걷는 길을 막지 않는 자리
+      { kind: 'cat', id: 'cat-1', x: 33.9, y: 21.4 },
+
+      // 텃밭 농사 — 호미로 갈아 작물을 심는 빈 밭 여섯 칸 (기존 당근·양배추 자리와 겹치지 않게)
+      { kind: 'plot', id: 'plot-1', x: 47.0, y: 17.2 },
+      { kind: 'plot', id: 'plot-2', x: 49.2, y: 17.2 },
+      { kind: 'plot', id: 'plot-3', x: 51.4, y: 17.2 },
+      { kind: 'plot', id: 'plot-4', x: 47.0, y: 19.2 },
+      { kind: 'plot', id: 'plot-5', x: 49.2, y: 19.2 },
+      { kind: 'plot', id: 'plot-6', x: 51.4, y: 19.2 },
+
       { kind: 'well', x: 32.0, y: 20.6 },
       { kind: 'postbox', x: 30.0, y: 14.0 },
       { kind: 'bench', x: 14.0, y: 29.4, facing: 'down' },
@@ -281,8 +292,6 @@
       theme: { wall: '#f2e1c6', wall2: '#e8d5b6', trim: '#a0784f', floor: 'wood', floorBase: '#c99b6c' },
       objects: [
         { kind: 'window', x: 4.0, y: 2.0 }, { kind: 'window', x: 9.4, y: 2.0 },
-        { kind: 'shelf', x: 4.9, y: 4.2 },
-        { kind: 'plant', x: 11.8, y: 4.2 },
         { kind: 'lamp_floor', x: 12.2, y: 7.6 },
         { kind: 'exitmat', x: 7.0, y: 9.5 }
       ]
@@ -292,8 +301,6 @@
       theme: { wall: '#efe4c8', wall2: '#e4d6b4', trim: '#9d7a55', floor: 'wood', floorBase: '#d0a878' },
       objects: [
         { kind: 'window', x: 3.4, y: 2.0 }, { kind: 'window', x: 10.4, y: 2.0 },
-        { kind: 'shelf', x: 2.2, y: 4.2 },
-        { kind: 'plant', x: 12.4, y: 8.4 },
         { kind: 'lamp_floor', x: 3.0, y: 7.8 },
         { kind: 'exitmat', x: 7.0, y: 9.5 }
       ]
@@ -303,8 +310,6 @@
       theme: { wall: '#dde8d7', wall2: '#cfdcc8', trim: '#8f7a5c', floor: 'wood', floorBase: '#c89a6b' },
       objects: [
         { kind: 'window', x: 4.4, y: 2.0 }, { kind: 'window', x: 9.8, y: 2.0 },
-        { kind: 'shelf', x: 11.2, y: 4.2 },
-        { kind: 'plant', x: 12.4, y: 8.4 },
         { kind: 'exitmat', x: 7.0, y: 9.5 }
       ]
     },
@@ -313,8 +318,6 @@
       theme: { wall: '#f2dbd4', wall2: '#e7c9c1', trim: '#9c6f5a', floor: 'wood', floorBase: '#cfa071' },
       objects: [
         { kind: 'window', x: 3.2, y: 2.0 }, { kind: 'window', x: 10.6, y: 2.0 },
-        { kind: 'shelf', x: 10.8, y: 4.2 },
-        { kind: 'plant', x: 12.4, y: 4.4 },
         { kind: 'exitmat', x: 7.0, y: 9.5 }
       ]
     },
@@ -323,8 +326,6 @@
       theme: { wall: '#e8dcee', wall2: '#dccce4', trim: '#8b7395', floor: 'wood', floorBase: '#c4976e' },
       objects: [
         { kind: 'window', x: 4.6, y: 2.0 }, { kind: 'window', x: 10.2, y: 2.0 },
-        { kind: 'shelf', x: 2.4, y: 4.2 },
-        { kind: 'plant', x: 12.4, y: 8.4 },
         { kind: 'exitmat', x: 7.0, y: 9.5 }
       ]
     }

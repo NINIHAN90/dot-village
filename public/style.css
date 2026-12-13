@@ -1179,6 +1179,106 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 }
 .furnish-panel { max-width: 480px; }
 
+/* ---------- 🕵️ 마피아 규칙 팝업 ---------- */
+.rules-panel { max-width: 480px; max-height: min(86vh, 720px); overflow-y: auto; }
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.rules-table th, .rules-table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid rgba(120, 100, 80, .16);
+  text-align: center;
+  white-space: nowrap;
+}
+.rules-table thead th {
+  background: #f4ece0;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+}
+.rules-table tbody th { color: #8a6416; }
+.rules-table td.bad { color: #b0492f; font-weight: 900; }
+.rules-tip { margin: 0 0 10px; font-size: 11px; font-weight: 700; color: var(--ink-soft); line-height: 1.45; }
+.rules-list { margin: 0 0 12px; padding-left: 18px; }
+.rules-list li { margin-bottom: 9px; }
+.rules-list b { display: block; margin-bottom: 2px; font-size: 12.5px; color: var(--ink); }
+.rules-list p { margin: 0; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); line-height: 1.5; word-break: keep-all; }
+.rules-list em { font-style: normal; color: #b0492f; font-weight: 800; }
+
+/* ---------- 잡화점 사기 — 네 카테고리 ---------- */
+.shop-cats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 4px;
+  margin: 2px 0 6px;
+  border-radius: 12px;
+  background: #f4ece0;
+}
+.shop-cat {
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: background .12s ease, color .12s ease, transform .1s ease;
+}
+.shop-cat:hover { background: #fbf3e5; }
+.shop-cat.active {
+  background: #fffaf1;
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(52, 40, 28, .10);
+}
+.shop-cat:active { transform: scale(.97); }
+.buy-cat-note {
+  margin: 0 2px 8px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+/* ---------- 우물가 고양이 ---------- */
+.cat-panel { max-width: 460px; }
+.cat-top { display: flex; align-items: center; gap: 14px; margin: 2px 0 12px; }
+.cat-top canvas {
+  width: 84px;
+  height: 96px;
+  image-rendering: pixelated;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 70%, #fff6e4, #f2e2c6);
+  border: 1.5px solid var(--panel-line);
+  flex: none;
+}
+.cat-info { flex: 1; min-width: 0; }
+.cat-name { margin: 0 0 4px; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+.cat-hearts {
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #e0656a;
+  text-shadow: 0 1px 0 rgba(255,255,255,.7);
+}
+.cat-love-text { margin: 0 0 6px; font-size: 12px; font-weight: 800; color: #b0492f; }
+.cat-note { margin: 0; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); line-height: 1.45; }
+#catFeed:disabled { opacity: .55; cursor: default; }
+
+/* ---------- 텃밭: 씨앗 고르기 ---------- */
+.seed-panel { max-width: 460px; }
+.seed-note { margin: 2px 0 10px; }
+.seed-row .icon-wrap { background: #f6ecd9; }
+
+
 /* ---------- 내 가방 ---------- */
 .chip.bag {
   cursor: pointer;
@@ -1411,7 +1511,7 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 }
 .mf-timer.urgent { color: #ff9c8f; animation: pulse 1s ease-in-out infinite; }
 .mf-timer[hidden] { display: none; }
-.mf-round { color: #b3a594; font-weight: 700; font-size: 11px; }
+.mf-round { color: #b3a594; font-weight: 700; font-size: 11px; white-space: nowrap; }
 .mf-role {
   margin-left: auto;
   padding: 3px 9px;
@@ -1441,6 +1541,33 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   padding: 0;
 }
 .mf-fold[hidden] { display: none; }
+.mf-help {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 182, 76, .45);
+  background: rgba(232, 182, 76, .14);
+  color: #ffe6a8;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mf-help:hover { background: rgba(232, 182, 76, .26); }
+.mf-count {
+  display: inline-block;
+  margin: 5px 0 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(224, 90, 86, .16);
+  border: 1px solid rgba(224, 90, 86, .4);
+  color: #ffc8c4;
+  font-weight: 900;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.mf-count[hidden] { display: none; }
 .mf-note {
   margin: 6px 0 0;
   color: #cfc2ae;

@@ -38,7 +38,7 @@ const NICK_HISTORY_MAX = 10;
 // hats.js의 HATS와 같은 모자 id — 서버도 알아야 다른 사람 화면에 그 모자가 보입니다.
 const HAT_IDS = [
   'cap_red', 'cap_blue', 'flower_crown', 'sunglasses', 'straw_hat',
-  'beanie', 'beret', 'bunny_ears', 'star_pin', 'crown', 'chef_hat', 'mafia_hat'
+  'beanie', 'beret', 'bunny_ears', 'star_pin', 'crown', 'chef_hat', 'mafia_hat', 'cat_hat'
 ];
 
 /* ------------------------------ 🕵️ 마피아 게임 규칙 ------------------------------ */
@@ -85,15 +85,39 @@ const FISH = {
 };
 
 // 집에 놓을 수 있는 가구 — w·h는 방(14×10칸)에서 차지하는 칸 수
+// (shop-data.js의 FURNITURE와 같은 칸 수여야 합니다. 산 만큼 여러 개 놓을 수 있어요.)
 const FURNITURE = {
   bed: { w: 2, h: 2 },
   sofa: { w: 2, h: 1 },
   table: { w: 2, h: 1 },
   plant: { w: 1, h: 1 },
-  rug: { w: 2, h: 2 }
+  rug: { w: 2, h: 2 },
+  fridge: { w: 1, h: 1 },
+  sink: { w: 2, h: 1 },
+  coffee: { w: 1, h: 1 },
+  vanity: { w: 1, h: 1 },
+  wardrobe: { w: 2, h: 1 },
+  hanger: { w: 1, h: 1 },
+  tv: { w: 2, h: 1 },
+  chair: { w: 1, h: 1 },
+  desk: { w: 2, h: 1 },
+  round_table: { w: 2, h: 2 },
+  bookshelf: { w: 2, h: 1 }
 };
 const ROOM_W = 14, ROOM_H = 10;
-const MAX_FURNITURE = 16;
+// 한 집에 놓을 수 있는 가구 수 — 종류별로 여러 개를 쌓아도 넉넉하게
+const MAX_FURNITURE = 48;
+// 집마다 처음 한 번 기본으로 넣어 주는 가구 (예전엔 벽에 고정돼 있던 책장·화분)
+const DEFAULT_FURNITURE = [
+  { id: 'bookshelf', x: 1, y: 3, rot: 0 },
+  { id: 'plant', x: 12, y: 3, rot: 0 }
+];
+
+// 텃밭 — 여섯 칸. 작물은 가방의 채집물 6종을 심고, 60초마다 한 번씩, 모두 열 번 수확합니다.
+const FARM_PLOTS = ['plot-1', 'plot-2', 'plot-3', 'plot-4', 'plot-5', 'plot-6'];
+const FARM_ITEMS = ['carrot', 'cabbage', 'apple', 'peach', 'herb', 'mushroom'];
+const FARM_GROW_MS = 60 * 1000;
+const FARM_HARVEST_MAX = 10;
 
 const ITEMS = {
   clover: '네잎클로버',
@@ -167,6 +191,7 @@ export class VillageRoom {
     this.items = {};
     this.claims = {};
     this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
+    this.farmPlots = {};   // plot-1~6 -> { item, left, plantedAt }
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).
     this.mafia = {
@@ -183,6 +208,8 @@ export class VillageRoom {
       if (claims && typeof claims === 'object') this.claims = claims;
       const furniture = await ctx.storage.get('houseFurniture');
       if (furniture && typeof furniture === 'object') this.furniture = normalizeFurniture(furniture);
+      const farm = await ctx.storage.get('farmPlots');
+      if (farm && typeof farm === 'object') this.farmPlots = normalizeFarm(farm);
       const mailboxes = await ctx.storage.get('mailboxes');
       if (mailboxes && typeof mailboxes === 'object') this.mailboxes = mailboxes;
       this.pruneItems(null);
@@ -190,6 +217,10 @@ export class VillageRoom {
       if (this.migrateLegacyClaims()) {
         await this.ctx.storage.put('claims', this.claims);
       }
+      // 예전엔 벽에 고정돼 있던 책장·화분을 가구로 한 번만 옮겨 담습니다(집마다 1회).
+      if (await this.migrateDefaultFurniture()) { /* 안에서 저장합니다 */ }
+      // 소유권 기록이 통째로 비었는데 집 안에 살림(가구)이 남아 있으면, 그 집을 원래 주인에게 한 번만 돌려 줍니다.
+      if (await this.repairEmptyClaims()) { /* 안에서 저장합니다 */ }
     });
   }
 
@@ -229,7 +260,8 @@ export class VillageRoom {
 
   async webSocketMessage(ws, message) {
     await this.ready;
-    if (typeof message !== 'string' || message.length > 700) return;
+    // 가구 저장은 방에 놓은 가구가 많아지면 메시지가 길어집니다 — 넉넉히 받습니다.
+    if (typeof message !== 'string' || message.length > 8000) return;
 
     let msg;
     try { msg = JSON.parse(message); } catch (e) { return; }
@@ -254,6 +286,8 @@ export class VillageRoom {
       case 'scene': return this.onScene(ws, st, msg);
       case 'claim': return this.onClaim(ws, st, msg);
       case 'house_furniture': return this.onFurniture(ws, st, msg);
+      case 'farm_plant': return this.onFarmPlant(ws, st, msg);
+      case 'farm_harvest': return this.onFarmHarvest(ws, st, msg);
       case 'rare_fish': return this.onRareFish(ws, st, msg);
       case 'leave_mail': return this.onLeaveMail(ws, st, msg);
       case 'read_mail': return this.onReadMail(ws, st, msg);
@@ -304,6 +338,98 @@ export class VillageRoom {
       changed = true;
     });
     return changed;
+  }
+
+  // 예전엔 집 벽에 고정돼 있던 책장·화분을 가구 목록으로 한 번만 옮겨 담습니다.
+  // 옮긴 뒤에는 주인이 다른 가구처럼 옮기거나 치울 수 있습니다(집마다 1회).
+  async migrateDefaultFurniture() {
+    const done = await this.ctx.storage.get('furnDefaultDone');
+    const seen = Array.isArray(done) ? done.slice() : [];
+    let changed = false;
+    let listChanged = false;
+    HOUSE_IDS.forEach((houseId) => {
+      if (seen.indexOf(houseId) !== -1) return;
+      seen.push(houseId);
+      changed = true;
+      const list = Array.isArray(this.furniture[houseId]) ? this.furniture[houseId].slice() : [];
+      DEFAULT_FURNITURE.forEach((d) => {
+        if (list.some((it) => it.id === d.id)) return;   // 이미 있으면(주인이 놓아 둔 책장·화분) 건드리지 않습니다
+        const spot = freeFurnitureSpot(list, d.id, d.rot, { x: d.x, y: d.y });
+        if (!spot) return;
+        list.push({ id: d.id, x: spot.x, y: spot.y, rot: d.rot });
+        listChanged = true;
+      });
+      this.furniture[houseId] = list;
+    });
+    if (changed) await this.ctx.storage.put('furnDefaultDone', seen);
+    if (listChanged) await this.ctx.storage.put('houseFurniture', this.furniture);
+    return changed || listChanged;
+  }
+
+  /* ------------------------------ 🌱 텃밭 농사 ------------------------------ */
+
+  // 2026-12-13 한 번만: 집 소유권 기록이 통째로 비었는데 house-2에 살림(가구)이 남아 있으면
+  // 원래 주인('한가인을구속하라')의 집으로 되돌립니다. 이미 누가 소유했으면 손대지 않습니다.
+  async repairEmptyClaims() {
+    const done = await this.ctx.storage.get('claimsRepairV1');
+    if (done) return false;
+    const anyOwned = Object.keys(this.claims).some((k) => this.claims[k] && this.claims[k].nick);
+    let changed = false;
+    if (!anyOwned) {
+      const furn = Array.isArray(this.furniture['house-2']) ? this.furniture['house-2'] : [];
+      if (furn.length) {
+        this.claims['house-2'] = { nick: '한가인을구속하라', id: '', at: Date.now() };
+        changed = true;
+      }
+    }
+    await this.ctx.storage.put('claimsRepairV1', true);
+    if (changed) await this.ctx.storage.put('claims', this.claims);
+    return changed;
+  }
+  onFarmPlant(ws, st, msg) {
+    if (!st.joined) return;
+    const plot = String(msg.plot || '');
+    if (FARM_PLOTS.indexOf(plot) === -1) return;
+    const item = String(msg.item || '');
+    if (FARM_ITEMS.indexOf(item) === -1) return;
+    const now = Date.now();
+    if (now - (st.lastFarm || 0) < 250) return;
+    st.lastFarm = now;
+    ws.serializeAttachment(st);
+    if (this.farmPlots[plot]) {
+      this.sendTo(ws, { t: 'farm_fail', plot: plot, reason: 'taken' });
+      return;
+    }
+    this.farmPlots[plot] = { item: item, left: FARM_HARVEST_MAX, plantedAt: now };
+    this.ctx.storage.put('farmPlots', this.farmPlots).catch(function () {});
+    this.broadcastAll({ t: 'farm', plots: this.farmPlots, by: st.id });
+    this.sendTo(ws, { t: 'farm_ok', action: 'plant', plot: plot, item: item, left: FARM_HARVEST_MAX });
+  }
+
+  onFarmHarvest(ws, st, msg) {
+    if (!st.joined) return;
+    const plot = String(msg.plot || '');
+    if (FARM_PLOTS.indexOf(plot) === -1) return;
+    const now = Date.now();
+    if (now - (st.lastFarm || 0) < 120) { this.sendTo(ws, { t: 'farm_fail', plot: plot, reason: 'slow' }); return; }
+    st.lastFarm = now;
+    ws.serializeAttachment(st);
+    const p = this.farmPlots[plot];
+    if (!p) { this.sendTo(ws, { t: 'farm_fail', plot: plot, reason: 'empty' }); return; }
+    if (now - p.plantedAt < FARM_GROW_MS) {
+      this.sendTo(ws, { t: 'farm_fail', plot: plot, reason: 'growing', leftMs: FARM_GROW_MS - (now - p.plantedAt) });
+      return;
+    }
+    const left = Math.max(0, Math.floor(p.left) - 1);
+    if (left <= 0) delete this.farmPlots[plot];
+    else this.farmPlots[plot] = { item: p.item, left: left, plantedAt: now };
+    this.ctx.storage.put('farmPlots', this.farmPlots).catch(function () {});
+    this.broadcastAll({ t: 'farm', plots: this.farmPlots, by: st.id });
+    this.sendTo(ws, { t: 'farm_ok', action: 'harvest', plot: plot, item: p.item, left: left });
+  }
+
+  sendTo(ws, obj) {
+    try { ws.send(JSON.stringify(obj)); } catch (e) {}
   }
 
   // 닉네임을 바꾼 사람이 보낸 예전 이름들(prevNicks)로 남아 있는 집을 새 닉네임으로 승계합니다.
@@ -388,6 +514,7 @@ export class VillageRoom {
         items: taken,
         houses: this.claims,
         furniture: this.furniture,
+        farm: this.farmPlots,
         mailboxes: this.mailboxes
       }));
     } catch (e) { return; }
@@ -485,7 +612,7 @@ export class VillageRoom {
       return;
     }
     const now = Date.now();
-    if (now - (st.lastFurniture || 0) < 100) return;
+    // 아주 짧은 간격으로 연달아 저장해도 버리지 않습니다(예전엔 조용히 무시해 두 번째 가구가 사라졌습니다).
     st.lastFurniture = now;
     ws.serializeAttachment(st);
 
@@ -1439,6 +1566,57 @@ function normalizeFurniture(saved) {
       });
   });
   return out;
+}
+
+// 텃밭 상태 — 앱을 껐다 켜도 밭에 심은 작물이 그대로 남도록 맞춰 둡니다.
+function normalizeFarm(saved) {
+  const out = {};
+  Object.keys(saved || {}).forEach((plot) => {
+    if (FARM_PLOTS.indexOf(plot) === -1) return;
+    const p = saved[plot];
+    if (!p || typeof p !== 'object') return;
+    if (FARM_ITEMS.indexOf(p.item) === -1) return;
+    const left = clampInt(p.left, 0, FARM_HARVEST_MAX, 0);
+    if (left <= 0) return;
+    out[plot] = { item: p.item, left: left, plantedAt: clampInt(p.plantedAt, 0, Date.now(), 0) };
+  });
+  return out;
+}
+
+// 방 안에서 그 가구가 들어갈 빈 자리를 찾습니다 (벽·이미 놓인 가구 피하기).
+function freeFurnitureSpot(list, id, rot, pref) {
+  const def = FURNITURE[id];
+  if (!def) return null;
+  const r = clampInt(rot, 0, 3, 0);
+  const w = r % 2 ? def.h : def.w;
+  const h = r % 2 ? def.w : def.h;
+  const occ = new Set();
+  list.forEach((it) => {
+    const d = FURNITURE[it.id];
+    if (!d) return;
+    const ir = clampInt(it.rot, 0, 3, 0);
+    const iw = ir % 2 ? d.h : d.w;
+    const ih = ir % 2 ? d.w : d.h;
+    for (let dy = 0; dy < ih; dy++) for (let dx = 0; dx < iw; dx++) occ.add((it.y + dy) * ROOM_W + (it.x + dx));
+  });
+  // 지정한 자리(없으면 방 가운데)에서 가까운 순서로 훑습니다
+  const ax = pref ? pref.x : ROOM_W / 2 - 0.5;
+  const ay = pref ? pref.y : 6;
+  const spots = [];
+  for (let y = 3; y + h <= ROOM_H; y++) {
+    for (let x = 0; x + w <= ROOM_W; x++) {
+      let ok = true;
+      for (let dy = 0; dy < h && ok; dy++) {
+        for (let dx = 0; dx < w && ok; dx++) {
+          if (occ.has((y + dy) * ROOM_W + (x + dx))) ok = false;
+        }
+      }
+      if (!ok) continue;
+      spots.push({ x: x, y: y, d: Math.hypot(x - ax, y - ay) });
+    }
+  }
+  spots.sort((a, b) => a.d - b.d);
+  return spots.length ? { x: spots[0].x, y: spots[0].y } : null;
 }
 
 function validHat(v) {

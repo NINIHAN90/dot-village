@@ -1,11 +1,13 @@
 /**
- * 소소한 동네 마을 — 잡화점·채집·낚시·가구 데이터
+ * 소소한 동네 마을 — 잡화점·채집·낚시·가구·텃밭 데이터
  *
  * 값을 더하거나 바꿀 때는 이 파일의 배열만 고치면 됩니다.
  *   GATHER  : 마을에서 캐는 과일·야채·식물 (1분마다 다시 자람)
  *   FISH    : 연못에서 낚는 물고기 10종 (희귀도·판매가)
  *   FURNITURE : 내 집에 놓을 수 있는 가구 (w·h는 타일 칸 수)
- *   STOCK   : 잡화점에서 파는 물건 (낚시대 + 변경권 + 모자·액세서리 + 가구)
+ *   SHOP_CATS : 잡화점 '사기' 탭의 4가지 카테고리
+ *   STOCK   : 잡화점에서 파는 물건 (도구 + 가구 + 모자·액세서리 + 잡화)
+ *   FARM_CROPS : 텃밭에 심을 수 있는 작물 (가방의 채집물을 심습니다)
  *   BAGUETTE: 빵집 반복 납품 보상 바게트 (1개 250코인 고정 판매가)
  *
  * 판매가는 모두 '1개 기준'이고, 오늘의 고가 매입 품목은 게임이 1.5배로 계산합니다.
@@ -82,8 +84,9 @@
       desc: '어떤 날에만 모습을 드러낸다는 황금빛 잉어. 만나면 행운이 온대요.' }
   ];
 
-  /* ------------------------------------------------------------ 가구 5종 */
+  /* ------------------------------------------------------------ 가구 16종 */
   // w, h : 방에서 차지하는 타일 칸 수 (flat 이면 그 위를 걸어다닐 수 있음)
+  // 어느 가구든 네 방향(rot 0~3)으로 돌려 놓을 수 있고, 산 만큼 여러 개 놓을 수 있습니다.
   window.FURNITURE = {
     bed: { id: 'bed', name: '아늑한 침대', price: 150, w: 2, h: 2, flat: false,
       desc: '폭신한 이불과 베개 두 개. 두 사람이 나란히 누워도 넉넉한 더블 침대.' },
@@ -94,35 +97,71 @@
     plant: { id: 'plant', name: '초록 화분', price: 60, w: 1, h: 1, flat: false,
       desc: '방 구석에 두면 초록 기운이 돌아요.' },
     rug: { id: 'rug', name: '따뜻한 러그', price: 80, w: 2, h: 2, flat: true,
-      desc: '맨발로 딛고 싶은 보들보들한 러그.' }
+      desc: '맨발로 딛고 싶은 보들보들한 러그.' },
+    fridge: { id: 'fridge', name: '하얀 냉장고', price: 160, w: 1, h: 1, flat: false,
+      desc: '위아래 두 짜리 문과 은색 손잡이. 문을 열면 반찬이 가득할 것 같은 냉장고.' },
+    sink: { id: 'sink', name: '주방 싱크대', price: 180, w: 2, h: 1, flat: false,
+      desc: '수납장 위에 스테인리스 개수대와 수도꼭지. 설거지하기 딱 좋은 높이.' },
+    coffee: { id: 'coffee', name: '커피머신 홈카페', price: 140, w: 1, h: 1, flat: false,
+      desc: '작은 수납장 위 에스프레소 머신. 아침마다 집이 카페가 돼요.' },
+    vanity: { id: 'vanity', name: '화장대', price: 150, w: 1, h: 1, flat: false,
+      desc: '동그란 거울과 작은 서랍. 앉아서 머리를 고르기 좋아요.' },
+    wardrobe: { id: 'wardrobe', name: '원목 옷장', price: 200, w: 2, h: 1, flat: false,
+      desc: '두 짝 여닫이 문에 나뭇결이 살아 있는 옷장. 겨울 코트도 넉넉해요.' },
+    hanger: { id: 'hanger', name: '스탠드 옷걸이', price: 100, w: 1, h: 1, flat: false,
+      desc: '가느다란 봉에 옷 몇 벌을 걸어 둔 스탠드. 방 한쪽에 두면 옷방이 돼요.' },
+    tv: { id: 'tv', name: 'TV장', price: 220, w: 2, h: 1, flat: false,
+      desc: '낮은 서랍장 위에 올린 텔레비전. 소파 맞은편에 두면 딱이에요.' },
+    chair: { id: 'chair', name: '원목 의자', price: 60, w: 1, h: 1, flat: false,
+      desc: '등받이가 살짝 기운 나무 의자. 식탁·책상 주변에 여러 개 놓기 좋아요.' },
+    desk: { id: 'desk', name: '원목 책상', price: 150, w: 2, h: 1, flat: false,
+      desc: '넓은 상판과 서랍 두 칸. 책과 노트를 펼쳐 두기 좋은 책상.' },
+    round_table: { id: 'round_table', name: '동그란 식탁', price: 180, w: 2, h: 2, flat: false,
+      desc: '둥근 상판에 꽃병 하나. 가운데에 놓으면 온 가족이 둘러앉기 좋아요.' },
+    bookshelf: { id: 'bookshelf', name: '원목 책장', price: 160, w: 2, h: 1, flat: false,
+      desc: '네 칸 선반에 책이 빼곡한 책장. 집마다 하나씩 있는 기본 가구예요.' }
   };
+
+  /* ------------------------------------------------------------ 잡화점 '사기' 카테고리 */
+  window.SHOP_CATS = [
+    { id: 'tool', name: '🔧 도구', desc: '한 번 사면 평생 써요' },
+    { id: 'furniture', name: '🪑 가구', desc: '산 만큼 여러 개 놓아요 · 네 방향 회전' },
+    { id: 'hat', name: '🎩 액세서리', desc: '한 번 사면 영구 보유 · 중복 구매 없음' },
+    { id: 'goods', name: '🍬 잡화', desc: '쓰면 줄어드는 소모품' }
+  ];
+
+  /* ------------------------------------------------------------ 텃밭 작물 */
+  // 가방에 있는 채집물을 밭에 심습니다. 한 번 심으면 열 번까지 수확할 수 있어요.
+  window.FARM_CROPS = ['carrot', 'cabbage', 'apple', 'peach', 'herb', 'mushroom'];
+  window.FARM_GROW_MS = 60 * 1000;   // 심고 60초마다 다시 자라 수확할 수 있어요
+  window.FARM_HARVEST_MAX = 10;      // 한 밭에서 모두 열 번 수확하면 다시 빈 밭
 
   /* ------------------------------------------------------------ 잡화점 판매 목록 */
   // 모자·액세서리 10종은 hats.js의 HATS에서 그대로 가져옵니다(그림도 hats.js).
-  // 요리사 모자(chefOnly)처럼 퀘스트로만 받는 모자는 잡화점에 넣지 않습니다.
-  var HAT_STOCK = (window.HATS || []).filter(function (h) { return !h.chefOnly && !h.questOnly; }).map(function (h) {
-    return { id: h.id, kind: 'hat', name: h.name, price: h.price, icon: '🎩', desc: h.desc };
+  // 요리사·마피아·고양이 모자처럼 퀘스트로만 받는 모자는 잡화점에 넣지 않습니다.
+  var HAT_STOCK = (window.HATS || []).filter(function (h) {
+    return !h.chefOnly && !h.questOnly;
+  }).map(function (h) {
+    return { id: h.id, kind: 'hat', cat: 'hat', name: h.name, price: h.price, icon: '🎩', desc: h.desc };
   });
 
   window.STOCK = [
-    { id: 'rod', kind: 'rod', name: '낚시대', price: 120, once: true,
+    // 🔧 도구
+    { id: 'rod', kind: 'rod', cat: 'tool', name: '낚시대', price: 120, once: true,
       desc: '연못가에서 물고기를 낚을 수 있어요. 한 번 사면 계속 써요.' },
-    { id: 'ticket-nick', kind: 'ticket', item: 'nick', icon: '🎫', name: '닉네임 변경권', price: 500,
+    { id: 'hoe', kind: 'hoe', cat: 'tool', name: '호미', price: 120, once: true,
+      desc: '텃밭을 갈아 작물을 심고 수확할 수 있어요. 한 번 사면 계속 써요.' },
+    // 🍬 잡화
+    { id: 'churu', kind: 'churu', cat: 'goods', name: '고양이 간식 츄르', price: 70,
+      desc: '우물가 고양이에게 주면 호감도가 올라요. 하트 10개를 채우면 고양이 모자!' },
+    { id: 'ticket-nick', kind: 'ticket', cat: 'goods', item: 'nick', icon: '🎫', name: '닉네임 변경권', price: 500,
       desc: '내 캐릭터 창에서 닉네임을 한 번 바꿀 수 있어요. 한 장에 한 번.' },
-    { id: 'ticket-avatar', kind: 'ticket', item: 'avatar', icon: '🎫', name: '아바타 변경권', price: 200,
+    { id: 'ticket-avatar', kind: 'ticket', cat: 'goods', item: 'avatar', icon: '🎫', name: '아바타 변경권', price: 200,
       desc: '내 캐릭터 창에서 아바타를 한 번 바꿀 수 있어요. 한 장에 한 번.' }
-  ].concat(HAT_STOCK).concat([
-    { id: 'bed', kind: 'furniture', name: '아늑한 침대', price: 150,
-      desc: '내 집에 놓으면 폭신한 잠자리가 생겨요.' },
-    { id: 'sofa', kind: 'furniture', name: '폭신한 소파', price: 180,
-      desc: '거실 한쪽에 놓기 좋은 두 사람용 소파.' },
-    { id: 'table', kind: 'furniture', name: '원목 테이블', price: 100,
-      desc: '작은 탁자. 러그 위에 놓으면 더 아늑해요.' },
-    { id: 'plant', kind: 'furniture', name: '초록 화분', price: 60,
-      desc: '방에 초록 한 점. 창가에 두면 잘 자라요.' },
-    { id: 'rug', kind: 'furniture', name: '따뜻한 러그', price: 80,
-      desc: '바닥에 깔면 방이 한결 따뜻해 보여요. 위로 걸어다닐 수 있어요.' }
-  ]);
+  ].concat(HAT_STOCK).concat(Object.keys(window.FURNITURE).map(function (id) {
+    var f = window.FURNITURE[id];
+    return { id: id, kind: 'furniture', cat: 'furniture', name: f.name, price: f.price, desc: f.desc };
+  }));
 
   /* ------------------------------------------------------------ 빵집 반복 납품 */
   // 1회 퀘스트를 깬 뒤에는 밀 10개를 가져갈 때마다 바게트 1개를 받고,
