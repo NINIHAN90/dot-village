@@ -41,6 +41,13 @@ const HAT_IDS = [
   'beanie', 'beret', 'bunny_ears', 'star_pin', 'crown', 'chef_hat', 'mafia_hat', 'cat_hat'
 ];
 
+// avatars.js의 OUTFITS와 같은 의상 id — 서버도 알아야 다른 사람 화면에 그 옷이 보입니다.
+const OUTFIT_IDS = [
+  'knit_denim', 'overall_denim', 'cardi_skirt', 'mint_hoodie', 'sailor_look',
+  'rain_coat', 'bear_pajama', 'santa_coat', 'trench_coat', 'black_suit',
+  'hanbok', 'blouse_skirt', 'track_suit'
+];
+
 /* ------------------------------ 🕵️ 마피아 게임 규칙 ------------------------------ */
 const MAFIA_SCENE = 'mafia';
 const MAFIA_MIN = 4;               // 이만큼 모이면 시작할 수 있음
@@ -172,6 +179,7 @@ export default {
         fish: Object.keys(FISH).map(function (id) { return { id: id, name: FISH[id].name, rarity: FISH[id].rarity }; }),
         furniture: Object.keys(FURNITURE),
         hats: HAT_IDS,
+        outfits: OUTFIT_IDS,
         respawnSeconds: RESPAWN_MS / 1000
       });
     }
@@ -249,6 +257,7 @@ export class VillageRoom {
       nickname: '',
       avatar: 0,
       hat: '',
+      outfit: '',
       scene: 'outside',
       x: WORLD_W / 2,
       y: WORLD_H / 2,
@@ -470,6 +479,7 @@ export class VillageRoom {
     st.nickname = nickname;
     st.avatar = avatar;
     st.hat = validHat(msg.hat);
+    st.outfit = validOutfit(msg.outfit);
     st.scene = 'outside';
     st.joined = true;
     st.joinedAt = Date.now();
@@ -780,6 +790,7 @@ export class VillageRoom {
     st.avatar = clampInt(msg.avatar, 0, 7, st.avatar);
     // 모자는 보유 목록 중 하나이거나 빈 문자열(벗음)
     if (typeof msg.hat === 'string') st.hat = validHat(msg.hat);
+    if (typeof msg.outfit === 'string') st.outfit = validOutfit(msg.outfit);
     ws.serializeAttachment(st);
     // 내가 가진 집의 이름표도 새 닉네임으로 깜빡이지 않고 따라가게 합니다.
     // 재접속하면 st.id가 새로 발급되므로 소켓 id가 아니라 '바꾸기 전 닉네임'도 함께 봅니다.
@@ -1483,6 +1494,7 @@ function publicPlayer(st) {
     nickname: st.nickname,
     avatar: st.avatar,
     hat: st.hat || '',
+    outfit: st.outfit || '',
     scene: st.scene || 'outside',
     x: st.x,
     y: st.y,
@@ -1608,6 +1620,10 @@ function freeFurnitureSpot(list, id, rot, pref) {
 
 function validHat(v) {
   return typeof v === 'string' && HAT_IDS.indexOf(v) !== -1 ? v : '';
+}
+
+function validOutfit(v) {
+  return typeof v === 'string' && OUTFIT_IDS.indexOf(v) !== -1 ? v : '';
 }
 
 // 한글 받침에 따라 조사를 고릅니다: '클로버' → 를, '빵' → 을

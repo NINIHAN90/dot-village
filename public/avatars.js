@@ -67,11 +67,130 @@ window.AVATARS = [
   }
 ];
 
+/* ------------------------------------------------------------------ 👕 의상(코디)
+ * avatars.js의 20x26 격자 위에 그대로 그려지도록, 색만 갈아 끼우는 게 아니라
+ * cut(바지·치마·멜빵·코트)과 collar(티·카라·후드·수트 등)까지 의상마다 바꿔 입습니다.
+ *   pal    : top·topDark·topLight(상의), pants·pantsDark(하의·치마), shoe(신발),
+ *            inner(셔츠·속옷), accent(리본·벨트·넥타이 같은 포인트)
+ *   cut    : pants | skirt | overalls | coat
+ *   collar : tee | cara | knit | round | cardi | blouse |
+ *            hood | sailor | suit | santa | trench | raincoat | hanbok | zip
+ * 의상은 잡화점에서 사서 내 캐릭터 창에서 언제든 갈아입고, 기본 복장('')으로 되돌릴 수 있어요.
+ */
+window.OUTFITS = [
+  {
+    id: 'knit_denim', name: '코지 크림 니트&데님', price: 120,
+    desc: '보들보들 크림 니트에 청바지를 맞춰 입은 편안한 코디. 어디에나 무난해요.',
+    cut: 'pants', collar: 'knit',
+    pal: { top: '#e8cfa2', topDark: '#c6a678', topLight: '#f7e7c8',
+           pants: '#5b7fae', pantsDark: '#456490', shoe: '#4a3a2e',
+           inner: '#fdf7ea', accent: '#dcc59b' }
+  },
+  {
+    id: 'overall_denim', name: '데님 멜빵바지', price: 150,
+    desc: '흰 티셔츠 위에 청 멜빵을 걸친 산뜻한 멜빵바지. 가슴 주머니까지 달았어요.',
+    cut: 'overalls', collar: 'round',
+    pal: { top: '#fbf6ec', topDark: '#ded4c2', topLight: '#ffffff',
+           pants: '#6f93bd', pantsDark: '#557aab', shoe: '#3f5a7d',
+           inner: '#fbf6ec', accent: '#557aab' }
+  },
+  {
+    id: 'cardi_skirt', name: '핑크 카디건&치마', price: 180,
+    desc: '살구빛 핑크 가디건에 크림색 주름치마를 맞춰 입은 산봄 코디.',
+    cut: 'skirt', collar: 'cardi',
+    pal: { top: '#f4a8b8', topDark: '#d9879b', topLight: '#ffc9d5',
+           pants: '#f0e0ca', pantsDark: '#d3c0a4', shoe: '#9c6b56',
+           inner: '#fdf3e8', accent: '#f6e3c8' }
+  },
+  {
+    id: 'mint_hoodie', name: '민트 후드티', price: 160,
+    desc: '머리 뒤로 툭 내려온 민트 후드에 끈까지 달린 편한 후드티.',
+    cut: 'pants', collar: 'hood',
+    pal: { top: '#9fd8c4', topDark: '#79b8a3', topLight: '#c6efdf',
+           pants: '#4f6274', pantsDark: '#3d4d5c', shoe: '#333a41',
+           inner: '#eef8f3', accent: '#f5f1e4' }
+  },
+  {
+    id: 'sailor_look', name: '세일러 카라룩', price: 170,
+    desc: '남색 네모 깃에 흰 줄과 빨간 리본. 바다가 생각나는 세일러 코디.',
+    cut: 'skirt', collar: 'sailor',
+    pal: { top: '#f7f4ec', topDark: '#2f4877', topLight: '#ffffff',
+           pants: '#2f4877', pantsDark: '#22345a', shoe: '#43302a',
+           inner: '#ffffff', accent: '#d4514e' }
+  },
+  {
+    id: 'rain_coat', name: '노란 우비&장화', price: 200,
+    desc: '비 오는 날 딱 좋은 노란 우비와 장화. 밑단에 반사 줄까지 있어요.',
+    cut: 'coat', collar: 'raincoat',
+    pal: { top: '#f3c93e', topDark: '#d3a62a', topLight: '#ffe27a',
+           pants: '#f3c93e', pantsDark: '#d3a62a', shoe: '#e0a92b',
+           inner: '#ffe27a', accent: '#f4f1e2' }
+  },
+  {
+    id: 'bear_pajama', name: '포근 곰돌이 잠옷', price: 140,
+    desc: '곰발바닥 무늬가 콕콕 박힌 베이지 잠옷. 흰 시보리로 소매·발목을 조았어요.',
+    cut: 'pants', collar: 'round',
+    pal: { top: '#dcc09a', topDark: '#b99a74', topLight: '#f0dcc0',
+           pants: '#dcc09a', pantsDark: '#b99a74', shoe: '#8f7458',
+           inner: '#f0dcc0', accent: '#6f5238' }
+  },
+  {
+    id: 'santa_coat', name: '산타 코트', price: 350,
+    desc: '흰 털 깃과 밑단, 반짝 버클 벨트를 두른 빨간 산타 코트. 12월 한정 기분!',
+    cut: 'coat', collar: 'santa',
+    pal: { top: '#c94a45', topDark: '#a13330', topLight: '#e8706a',
+           pants: '#c94a45', pantsDark: '#a13330', shoe: '#2b2b33',
+           inner: '#f7f3ea', accent: '#fbf7ee' }
+  },
+  {
+    id: 'trench_coat', name: '트렌치 코트', price: 280,
+    desc: '어깨 라펠과 허리 벨트가 멋스러운 카멜빛 트렌치 코트.',
+    cut: 'coat', collar: 'trench',
+    pal: { top: '#c9a97c', topDark: '#a98a5f', topLight: '#e3c9a4',
+           pants: '#4a4238', pantsDark: '#38312a', shoe: '#33291f',
+           inner: '#f3e7d3', accent: '#8a6a45' }
+  },
+  {
+    id: 'black_suit', name: '블랙 정장 수트', price: 300,
+    desc: '단정한 검정 수트에 흰 셔츠와 붉은 넥타이. 오늘은 멋 부리는 날.',
+    cut: 'pants', collar: 'suit',
+    pal: { top: '#31353f', topDark: '#232630', topLight: '#4b5160',
+           pants: '#2a2d36', pantsDark: '#20232a', shoe: '#1c1c22',
+           inner: '#f6f4ee', accent: '#a8404c' }
+  },
+  {
+    id: 'hanbok', name: '분홍 저고리 한복', price: 350,
+    desc: '흰 동정 깃과 고름을 단 분홍 저고리에 남색 치마. 명절에 입고 싶은 한복.',
+    cut: 'skirt', collar: 'hanbok',
+    pal: { top: '#f3a7b6', topDark: '#d9879b', topLight: '#ffd0da',
+           pants: '#3f5187', pantsDark: '#2e3d69', shoe: '#f2ebdc',
+           inner: '#ffffff', accent: '#d4514e' }
+  },
+  {
+    id: 'blouse_skirt', name: '라벤더 블라우스&치마', price: 190,
+    desc: '보랏빛 블라우스에 자줏빛 치마를 맞춘 차분한 코디. 목엔 작은 리본.',
+    cut: 'skirt', collar: 'blouse',
+    pal: { top: '#cfc6ec', topDark: '#aaa0d0', topLight: '#e7e1fa',
+           pants: '#6d5a86', pantsDark: '#55446b', shoe: '#6e4a6a',
+           inner: '#fdf8ff', accent: '#b26b8a' }
+  },
+  {
+    id: 'track_suit', name: '스포티 트랙복', price: 130,
+    desc: '몸에 붙는 지퍼 재킷에 옆줄 트랙팬츠. 가볍게 뛰어놀기 좋은 옷.',
+    cut: 'pants', collar: 'zip',
+    pal: { top: '#4f7bb5', topDark: '#3a5c8e', topLight: '#7aa3d4',
+           pants: '#3a4a63', pantsDark: '#2c3a4f', shoe: '#f2f2f2',
+           inner: '#f2f2f2', accent: '#ffffff' }
+  }
+];
+
 (function () {
   'use strict';
 
   const W = 20, H = 26;
   const LINE = '#3a2a24';
+  const OUTFIT_BY_ID = {};
+  (window.OUTFITS || []).forEach(function (o) { OUTFIT_BY_ID[o.id] = o; });
   const EYE = '#33251f';
 
   const HEAD_ROWS = {
@@ -189,6 +308,24 @@ window.AVATARS = [
           g.row(22, 8, 10, SH);
           g.row(22, 11, 14, SH);
         }
+      } else if (cut === 'coat') {
+        // 코트 — 밑단이 발목까지 내려와 다리는 가리고, 발목과 신발만 보인다
+        if (f1) {
+          g.row(21, 8, 9, SK);
+          g.row(22, 7, 9, SH);
+          g.row(21, 11, 12, SK);
+          g.row(22, 12, 15, SH);
+        } else if (f2) {
+          g.row(21, 9, 10, SK);
+          g.row(22, 8, 10, SH);
+          g.row(21, 11, 12, SK);
+          g.row(22, 10, 13, SH);
+        } else {
+          g.row(21, 9, 10, SK);
+          g.row(21, 11, 12, SK);
+          g.row(22, 8, 10, SH);
+          g.row(22, 11, 14, SH);
+        }
       } else {
         // 뒷다리 — frame 1에서 뒤로, frame 2에서 앞으로
         g.rect(8, 20, 2, 2, P);
@@ -205,6 +342,13 @@ window.AVATARS = [
       g.rect(8, 16, 6, 2, B);
       g.row(18, 8, 13, B);
       g.row(19, 8, 13, D);
+      if (cut === 'coat') {
+        // 코트 밑단 — 다리는 가리고 몸통과 같은 폭으로 곱게 떨어집니다
+        g.row(19, 7, 14, B);
+        g.row(20, 7, 14, B);
+        g.set(7, 19, D); g.set(14, 19, D);
+        g.row(20, 8, 14, D);
+      }
       g.set(8, 16, L);
       g.set(8, 17, L);
 
@@ -224,6 +368,7 @@ window.AVATARS = [
         g.set(12, 18, SK);
         g.set(11, 18, D);
       }
+      if (p.outfit) drawOutfitDetail(g, p, view, frame);
       return;
     }
 
@@ -250,6 +395,22 @@ window.AVATARS = [
         g.row(22, 12, 13, SH);
       }
       g.row(18, 7, 13, PD);
+    } else if (cut === 'coat') {
+      // 코트 — 밑단에 가려 발목·신발만 보인다
+      if (f1) {
+        g.row(21, 5, 7, SK);
+        g.row(22, 5, 7, SH);
+      } else {
+        g.row(21, 6, 8, SK);
+        g.row(22, 6, 8, SH);
+      }
+      if (f2) {
+        g.row(21, 12, 14, SK);
+        g.row(22, 12, 14, SH);
+      } else {
+        g.row(21, 11, 13, SK);
+        g.row(22, 11, 13, SH);
+      }
     } else {
       // 왼다리(x6~8) · 오른다리(x11~13)
       // 걷기: 디딘 발은 한 칸 바깥으로 내딛고, 반대쪽은 그 자리에 선다
@@ -282,6 +443,14 @@ window.AVATARS = [
     g.rect(6, 16, 8, 2, B);
     g.row(18, 6, 13, B);
     g.row(19, 7, 12, D);
+    if (cut === 'coat') {
+      // 코트 밑단 — 다리는 가리고 몸통과 같은 폭으로 곱게 떨어집니다
+      g.row(19, 6, 13, B);
+      g.row(20, 6, 13, B);
+      g.set(6, 19, D); g.set(13, 19, D);
+      g.set(6, 20, D); g.set(13, 20, D);
+      g.row(20, 7, 12, D);
+    }
 
     // 소매·손 — 걷기에서는 한 팔은 들고 한 팔은 내린다
     const offL = f2 ? -1 : (f1 ? 1 : 0);   // 왼팔(화면 왼쪽)
@@ -309,6 +478,7 @@ window.AVATARS = [
       g.set(12, 15, D);
       g.set(9, 15, B);
       g.set(10, 15, B);
+      if (p.outfit) drawOutfitDetail(g, p, view, frame);
       return;
     }
     if (collar === 'tee') {
@@ -356,6 +526,331 @@ window.AVATARS = [
       g.set(9, 16, D);
       g.set(10, 16, D);
       g.set(12, 16, D);
+    } else if (collar === 'hood') {
+      // 후드 — 목 뒤로 둘러 내려온 두툼한 깃과 앞으로 늘어진 끈
+      g.rect(7, 14, 6, 1, B);
+      g.set(9, 15, D);
+      g.set(10, 15, D);
+      g.set(9, 16, p.accent); g.set(11, 16, p.accent);
+      g.set(9, 17, p.accent); g.set(11, 17, p.accent);
+      g.set(9, 18, D); g.set(11, 18, D);
+    } else if (collar === 'zip') {
+      // 지퍼 재킷 — 목까지 올라온 깃과 가운데 지퍼
+      g.set(8, 14, D); g.set(11, 14, D);
+      g.set(9, 15, D); g.set(10, 15, D);
+      g.set(10, 16, p.accent); g.set(10, 17, p.accent); g.set(10, 18, p.accent);
+    } else if (collar === 'suit') {
+      // 수트 — 흰 셔츠 깃 사이로 내려오는 넥타이와 어깨 라펠
+      g.set(7, 15, L); g.set(12, 15, D);
+      g.set(9, 15, p.inner); g.set(10, 15, p.inner);
+      g.set(8, 15, D); g.set(11, 15, D);
+      g.set(9, 16, p.inner); g.set(10, 16, p.inner);
+      g.set(8, 16, D); g.set(11, 16, D);
+      g.set(9, 17, p.accent); g.set(10, 17, p.accent);
+      g.set(9, 18, p.accent); g.set(10, 18, p.accent);
+      g.set(9, 19, p.accent);
+    } else if (collar === 'santa') {
+      // 산타 — 목을 감싸는 흰 털 깃
+      g.rect(7, 14, 6, 1, p.accent);
+      g.set(8, 15, p.accent); g.set(11, 15, p.accent);
+      g.set(9, 15, D); g.set(10, 15, D);
+    } else if (collar === 'trench') {
+      // 트렌치 — 벌어진 라펠과 안쪽 셔츠
+      g.set(8, 14, L); g.set(11, 14, L);
+      g.set(9, 15, p.inner); g.set(10, 15, p.inner);
+      g.set(8, 15, D); g.set(11, 15, D);
+      g.set(9, 16, p.inner); g.set(10, 16, p.inner);
+      g.set(8, 16, D); g.set(11, 16, D);
+      g.set(9, 17, D); g.set(10, 17, D);
+    } else if (collar === 'raincoat') {
+      // 우비 — 목까지 올라온 깃과 단추 여밈
+      g.rect(7, 14, 6, 1, B);
+      g.set(9, 14, D); g.set(10, 14, D);
+      g.set(9, 16, D); g.set(10, 17, D); g.set(9, 18, D);
+    } else if (collar === 'hanbok') {
+      // 한복 저고리 — 흰 동정 깃이 V로 내려오고 고름이 늘어진다
+      g.set(8, 14, p.inner); g.set(11, 14, p.inner);
+      g.set(9, 15, p.inner); g.set(10, 15, p.inner);
+      g.set(9, 16, p.inner); g.set(10, 16, p.inner);
+      g.set(11, 16, p.accent); g.set(12, 16, p.accent);
+      g.set(12, 17, p.accent); g.set(12, 18, p.accent);
+    } else if (collar === 'sailor') {
+      // 세일러 — 어깨를 덮는 남색 네모 깃과 흰 셔츠, 빨간 리본
+      g.set(8, 14, D); g.set(11, 14, D);
+      g.set(7, 15, D); g.set(8, 15, D);
+      g.set(11, 15, D); g.set(12, 15, D);
+      g.set(9, 15, SKD); g.set(10, 15, SKD);
+      g.set(8, 16, D); g.set(11, 16, D);
+      g.set(9, 16, p.inner); g.set(10, 16, p.inner);
+      g.set(9, 17, p.accent); g.set(10, 17, p.accent); g.set(11, 17, p.accent);
+      g.set(10, 18, p.accent);
+    }
+    if (p.outfit) drawOutfitDetail(g, p, view, frame);
+  }
+
+  /* ------------------------------------------------ 👕 의상 디테일 (cut·collar 별 소품)
+   * 의상마다 cut(바지·치마·멜빵·코트)과 collar(티·후드·수트…)가 달라 몸통·깃 모양은
+   * drawBody가 그리고, 여기서는 멜빵 끈·벨트·흰 털·주름·옆줄 같은 소품을 덧그립니다. */
+  function drawOutfitDetail(g, p, view, frame) {
+    const id = p.outfit;
+    if (!id) return;
+    const B = p.top, D = p.topDark, L = p.topLight;
+    const P = p.pants, PD = p.pantsDark, SH = p.shoe;
+    const A = p.accent || L;
+    const IN = p.inner || L;
+    const down = view === 'down', up = view === 'up';
+    const f1 = frame === 1, f2 = frame === 2;
+
+    switch (id) {
+      /* ---------------- 멜빵바지 — 어깨 끈과 가슴 받침 */
+      case 'overall_denim': {
+        if (down) {
+          g.set(8, 14, P); g.set(11, 14, P);
+          g.rect(8, 15, 4, 3, P);
+          g.set(8, 15, PD); g.set(11, 15, PD);
+          g.set(9, 16, PD); g.set(10, 16, PD);
+          g.set(8, 17, PD); g.set(11, 17, PD);
+        } else if (up) {
+          g.set(8, 14, P); g.set(11, 14, P);
+          g.row(15, 8, 11, P);
+          g.set(8, 16, P); g.set(11, 16, P);
+          g.row(16, 8, 11, PD);
+          g.set(8, 17, PD); g.set(11, 17, PD);
+        } else {
+          g.set(10, 14, P); g.set(11, 14, P);
+          g.set(12, 15, P); g.set(12, 16, P);
+          g.set(12, 17, PD);
+        }
+        break;
+      }
+
+      /* ---------------- 니트 — 밑단·소매의 골 */
+      case 'knit_denim': {
+        if (down || up) {
+          g.set(7, 18, D); g.set(10, 18, D); g.set(13, 18, D);
+        } else {
+          g.set(9, 18, D); g.set(12, 18, D);
+        }
+        break;
+      }
+
+      /* ---------------- 카디건&치마 — 치마 주름과 단추 */
+      case 'cardi_skirt': {
+        if (down) {
+          g.set(10, 16, A); g.set(10, 17, A);
+          g.set(8, 19, PD); g.set(8, 20, PD);
+          g.set(11, 19, PD); g.set(11, 20, PD);
+        } else if (up) {
+          g.set(8, 19, PD); g.set(8, 20, PD);
+          g.set(11, 19, PD); g.set(11, 20, PD);
+          g.set(9, 16, D);
+        } else {
+          g.set(9, 19, PD); g.set(9, 20, PD);
+          g.set(12, 19, PD); g.set(12, 20, PD);
+        }
+        break;
+      }
+
+      /* ---------------- 후드티 — 등 뒤로 내려온 후드 */
+      case 'mint_hoodie': {
+        if (up) {
+          g.row(14, 7, 12, B);
+          g.row(15, 8, 11, B);
+          g.set(7, 14, L); g.set(12, 14, D);
+          g.row(16, 9, 10, D);
+        } else if (down) {
+          g.set(6, 17, D); g.set(13, 17, D);   // 소매 시보리
+        } else {
+          g.set(7, 14, B); g.set(7, 15, B); g.set(8, 14, B);
+          g.set(6, 15, D);
+          g.set(9, 18, D);
+        }
+        break;
+      }
+
+      /* ---------------- 세일러 — 등판의 네모 깃과 치마 주름 */
+      case 'sailor_look': {
+        if (up) {
+          g.row(15, 7, 12, D);
+          g.row(16, 7, 12, D);
+          g.row(17, 7, 12, D);
+          g.row(17, 8, 11, IN);
+        } else if (down) {
+          g.set(8, 19, PD); g.set(8, 20, PD);
+          g.set(11, 19, PD); g.set(11, 20, PD);
+        } else {
+          g.set(10, 14, D); g.set(11, 14, D);
+          g.set(12, 15, D);
+          g.set(11, 16, IN);
+          g.set(11, 17, A);
+          g.set(9, 19, PD); g.set(12, 19, PD);
+        }
+        break;
+      }
+
+      /* ---------------- 우비 — 밑단 반사 줄과 노란 장화 */
+      case 'rain_coat': {
+        if (down) {
+          g.row(20, 6, 13, A);
+          g.set(8, 18, PD); g.set(11, 18, PD);
+          if (f1) g.row(21, 5, 7, SH); else g.row(21, 6, 8, SH);
+          if (f2) g.row(21, 12, 14, SH); else g.row(21, 11, 13, SH);
+        } else if (up) {
+          g.row(20, 6, 13, A);
+        } else {
+          g.row(20, 7, 14, A);
+          if (f1) { g.row(21, 8, 9, SH); g.row(21, 11, 12, SH); }
+          else { g.row(21, 9, 10, SH); g.row(21, 11, 12, SH); }
+        }
+        break;
+      }
+
+      /* ---------------- 곰돌이 잠옷 — 콕콕 박힌 곰발바닥 무늬와 흰 시보리 */
+      case 'bear_pajama': {
+        const CW = '#fdf4e2';
+        if (down) {
+          g.set(7, 16, A); g.set(8, 16, A);     // 곰발바닥
+          g.set(7, 17, A); g.set(8, 17, A);
+          g.set(11, 18, A); g.set(12, 18, A);
+          g.set(9, 15, CW); g.set(10, 15, CW);   // 동그란 깃
+          g.set(6, 17, CW); g.set(13, 17, CW);   // 소매 시보리
+          g.set(8, 20, CW); g.set(11, 20, CW);   // 발목 시보리
+        } else if (up) {
+          g.set(7, 16, A); g.set(8, 16, A);
+          g.set(11, 17, A); g.set(12, 17, A);
+          g.set(6, 17, CW); g.set(13, 17, CW);
+          g.set(8, 20, CW); g.set(11, 20, CW);
+        } else {
+          g.set(8, 16, A); g.set(8, 17, A);
+          g.set(11, 18, A);
+          g.set(13, 17, CW);
+          g.set(9, 20, CW);
+        }
+        break;
+      }
+
+      /* ---------------- 산타 코트 — 흰 털 밑단·소매와 벨트 */
+      case 'santa_coat': {
+        const belt = '#2f2b2f', buckle = '#e8c14e';
+        if (down) {
+          g.set(7, 16, A); g.set(12, 16, A);   // 흰 털 깃이 어깨까지
+          g.set(6, 17, A); g.set(13, 17, A);   // 소매 털
+          g.row(18, 7, 12, belt);
+          g.set(9, 18, buckle); g.set(10, 18, buckle);
+          g.row(20, 6, 13, A);                 // 밑단 털
+        } else if (up) {
+          g.set(7, 16, A); g.set(12, 16, A);
+          g.set(6, 17, A); g.set(13, 17, A);
+          g.row(18, 7, 12, belt);
+          g.row(20, 6, 13, A);
+        } else {
+          g.set(13, 17, A);
+          g.row(18, 7, 13, belt);
+          g.set(8, 18, buckle);
+          g.row(20, 7, 14, A);
+        }
+        break;
+      }
+
+      /* ---------------- 트렌치 코트 — 어깨 견장과 허리 벨트 */
+      case 'trench_coat': {
+        const belt = A, buckle = '#f0dcae';
+        if (down) {
+          g.set(7, 15, L); g.set(12, 15, D);
+          g.set(7, 16, D); g.set(12, 16, D);
+          g.row(18, 7, 12, belt);
+          g.set(9, 18, buckle); g.set(10, 18, buckle);
+          g.set(9, 17, D); g.set(10, 17, D);
+          g.set(8, 19, D); g.set(11, 19, D);
+        } else if (up) {
+          g.set(7, 15, D); g.set(12, 15, D);
+          g.row(18, 7, 12, belt);
+          g.set(9, 17, D);
+        } else {
+          g.set(11, 15, L);
+          g.row(18, 8, 11, belt);
+          g.set(9, 18, buckle);
+          g.set(11, 17, D);
+        }
+        break;
+      }
+
+      /* ---------------- 블랙 수트 — 단추와 등판 솔기 */
+      case 'black_suit': {
+        if (down) {
+          g.set(12, 17, L);
+          g.set(12, 18, L);
+        } else if (up) {
+          g.row(17, 9, 10, D);
+          g.set(12, 16, D);
+        } else {
+          g.set(11, 18, L);
+        }
+        break;
+      }
+
+      /* ---------------- 한복 — 허리부터 올라온 치마와 주름 */
+      case 'hanbok': {
+        if (down) {
+          g.row(17, 6, 13, P);
+          g.row(18, 5, 14, P);
+          g.row(19, 5, 14, P);
+          g.row(20, 5, 14, PD);
+          g.set(8, 18, PD); g.set(11, 18, PD);
+          g.set(8, 19, PD); g.set(11, 19, PD);
+        } else if (up) {
+          g.row(17, 6, 13, P);
+          g.row(18, 5, 14, P);
+          g.row(19, 5, 14, P);
+          g.row(20, 5, 14, PD);
+          g.row(17, 7, 12, PD);
+        } else {
+          g.row(17, 7, 13, P);
+          g.row(18, 6, 14, P);
+          g.row(19, 6, 14, P);
+          g.row(20, 6, 14, PD);
+          g.set(10, 18, PD);
+        }
+        break;
+      }
+
+      /* ---------------- 블라우스&치마 — 목 리본과 주름 */
+      case 'blouse_skirt': {
+        if (down) {
+          g.set(11, 16, A); g.set(11, 17, A);
+          g.set(8, 19, PD); g.set(8, 20, PD);
+          g.set(11, 19, PD); g.set(11, 20, PD);
+        } else if (up) {
+          g.set(8, 19, PD); g.set(8, 20, PD);
+          g.set(11, 19, PD); g.set(11, 20, PD);
+          g.set(9, 16, D);
+        } else {
+          g.set(9, 19, PD); g.set(9, 20, PD);
+          g.set(12, 19, PD); g.set(12, 20, PD);
+          g.set(11, 16, A);
+        }
+        break;
+      }
+
+      /* ---------------- 트랙복 — 소매·바지 옆줄 */
+      case 'track_suit': {
+        const ST = '#a9c0d8';
+        if (down) {
+          g.set(6, 16, ST); g.set(6, 17, ST);
+          g.set(13, 16, ST); g.set(13, 17, ST);
+          g.set(6, 20, ST); g.set(6, 21, ST);
+          g.set(13, 20, ST); g.set(13, 21, ST);
+        } else if (up) {
+          g.set(6, 16, ST); g.set(6, 17, ST);
+          g.set(13, 16, ST); g.set(13, 17, ST);
+          g.set(6, 20, ST); g.set(6, 21, ST);
+          g.set(13, 20, ST); g.set(13, 21, ST);
+        } else {
+          g.set(13, 16, ST); g.set(13, 17, ST);
+          g.set(8, 20, ST); g.set(8, 21, ST);
+        }
+        break;
+      }
     }
   }
 
@@ -845,20 +1340,37 @@ window.AVATARS = [
 
   const cache = new Map();
 
-  function avatarCanvas(index, dir, frame) {
+  // 기본 팔레트(아바타)에 의상 팔레트를 덮어쓰고 cut·collar 를 의상 것으로 바꿉니다.
+  function buildPalette(i, oid) {
+    const base = window.AVATARS[i];
+    const p = Object.assign({}, base.pal, {
+      style: base.hair,
+      cut: base.cut,
+      collar: base.collar,
+      inner: base.inner,
+      outfit: '',
+      accent: ''
+    });
+    const o = oid ? OUTFIT_BY_ID[oid] : null;
+    if (o) {
+      if (o.pal) Object.keys(o.pal).forEach(function (k) { p[k] = o.pal[k]; });
+      if (o.cut) p.cut = o.cut;
+      if (o.collar) p.collar = o.collar;
+      p.outfit = o.id;
+    }
+    return p;
+  }
+
+  // outfitId 가 없으면 기본 복장. 캐시 키에 의상을 넣어 옷을 갈아입혀도 섞이지 않습니다.
+  function avatarCanvas(index, dir, frame, outfitId) {
     const i = Math.max(0, Math.min(window.AVATARS.length - 1, index | 0));
     const f = frame === 1 || frame === 2 ? frame : 0;
     const d = dir === 'left' || dir === 'right' || dir === 'up' ? dir : 'down';
-    const key = i + ':' + d + ':' + f;
+    const oid = (typeof outfitId === 'string' && OUTFIT_BY_ID[outfitId]) ? outfitId : '';
+    const key = i + ':' + oid + ':' + d + ':' + f;
     if (cache.has(key)) return cache.get(key);
     const view = d === 'left' || d === 'right' ? 'side' : d;
-    const av = Object.assign({}, window.AVATARS[i].pal, {
-      style: window.AVATARS[i].hair,
-      cut: window.AVATARS[i].cut,
-      collar: window.AVATARS[i].collar,
-      inner: window.AVATARS[i].inner
-    });
-    let c = toCanvas(build(av, view, f));
+    let c = toCanvas(build(buildPalette(i, oid), view, f));
     if (d === 'left') c = flip(c);
     cache.set(key, c);
     return c;
@@ -868,6 +1380,11 @@ window.AVATARS = [
     width: W,
     height: H,
     canvas: avatarCanvas,
-    preview: function (index) { return avatarCanvas(index, 'down', 0); }
+    preview: function (index) { return avatarCanvas(index, 'down', 0); },
+    // 옷 미리보기 — 그 의상을 입은 내 캐릭터(모자 없이)
+    outfitPreview: function (index, outfitId, dir) {
+      return avatarCanvas(index, dir || 'down', 0, outfitId);
+    },
+    outfits: window.OUTFITS || []
   };
 })();

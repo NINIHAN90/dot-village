@@ -59,6 +59,8 @@
   const STOCK = window.STOCK || [];
   const HATS = window.HATS || [];
   const HAT_SPRITES = window.HAT_SPRITES;
+  // 👕 의상(코디) — avatars.js의 OUTFITS, 잡화점 STOCK의 kind 'outfit'
+  const OUTFITS = window.OUTFITS || [];
   const BAGUETTE = window.BAGUETTE || { id: 'baguette', name: '바게트', price: 250, icon: '🥖' };
 
   // 🌱 텃밭 농사 — 호미로 갈아 가방의 채집물을 심고, 60초마다 한 번씩 모두 열 번 수확합니다.
@@ -82,6 +84,8 @@
   const HAT_BY_ID = {};
   HATS.forEach(function (h) { HAT_BY_ID[h.id] = h; });
   const HAT_IDS = HATS.map(function (h) { return h.id; });
+  const OUTFIT_BY_ID = {};
+  OUTFITS.forEach(function (o) { OUTFIT_BY_ID[o.id] = o; });
   const GATHER_ITEMS_IDS = Object.keys(GATHER_ITEMS);
   const GATHER_REGEN_MS = 60 * 1000;  // 채집물도 60초 뒤 다시 자랍니다
   const GATHER_RADIUS = 32;
@@ -174,6 +178,8 @@
         quest: S.quest,
         hats: Array.from(S.hats),
         hat: S.hat,
+        ownedOutfits: Array.from(S.outfits),
+        outfit: S.outfit,
         coins: S.coins,
         inv: S.inv,
         fishBag: S.fishBag,
@@ -227,6 +233,7 @@
     avatarModal: $('#avatarModal'), avatarClose: $('#avatarClose'), editNickInput: $('#editNickInput'),
     editAvatarList: $('#editAvatarList'), avatarSave: $('#avatarSave'),
     hatList: $('#hatList'), hatNote: $('#hatNote'),
+    outfitList: $('#outfitList'), outfitNote: $('#outfitNote'),
     ticketNick: $('#ticketNick'), ticketAvatar: $('#ticketAvatar'), ticketNote: $('#ticketNote'),
     nickNote: $('#nickNote'), avatarNote: $('#avatarNote'),
     nickLockTag: $('#nickLockTag'), avatarLockTag: $('#avatarLockTag'),
@@ -296,6 +303,11 @@
       return typeof id === 'string' && !!HAT_BY_ID[id];
     })),
     hat: typeof save.hat === 'string' ? save.hat : '',
+    // 👕 산 의상(영구 보유)과 지금 입고 있는 의상. avatars.js에 없는 id는 버립니다.
+    outfits: new Set((Array.isArray(save.ownedOutfits) ? save.ownedOutfits : []).filter(function (id) {
+      return typeof id === 'string' && !!OUTFIT_BY_ID[id];
+    })),
+    outfit: typeof save.outfit === 'string' ? save.outfit : '',
     claims: {},
     selfId: null,
     connected: false,
@@ -460,6 +472,8 @@
 
   // 가진 적 없는 모자를 쓰고 있었다면 벗깁니다. (저장 데이터가 지워졌거나 다른 기기에서 들어온 경우)
   if (!S.hats.has(S.hat)) S.hat = '';
+  // 의상도 같아요 — 가지고 있지 않은 옷을 입고 있었으면 기본 복장으로 돌립니다.
+  if (!S.outfits.has(S.outfit)) S.outfit = '';
 
   // 예전 세이브의 따로 세던 바게트(save.baguettes)는 가방 아이템 S.inv.baguette로 옮깁니다.
   // 옮긴 뒤에는 save.baguettes를 0으로 정리해 다시 세지 않습니다.
@@ -482,6 +496,7 @@
     nickname: S.nickname,
     avatar: S.avatar,
     hat: S.hat,
+    outfit: S.outfit,
     x: scene.spawn.x * TILE,
     y: scene.spawn.y * TILE,
     dir: 'down',
@@ -1427,6 +1442,7 @@
     if (row.kind === 'rod' && S.rod) { toast('낚시대는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hoe' && S.hoe) { toast('호미는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hat' && S.hats.has(row.id)) { toast('이미 가지고 있는 모자예요'); return false; }
+    if (row.kind === 'outfit' && S.outfits.has(row.id)) { toast('이미 가지고 있는 의상이에요'); return false; }
     if (row.kind === 'churu' && gatherCount(CHURU) >= 20) {
       toast('츄르는 20개까지 챙길 수 있어요 · 고양이에게 먼저 먹여 주세요');
       return false;
@@ -1441,6 +1457,7 @@
     else if (row.kind === 'churu') S.inv[CHURU] = gatherCount(CHURU) + 1;
     else if (row.kind === 'ticket') S.tickets[row.item] = ticketCount(row.item) + 1;
     else if (row.kind === 'hat') S.hats.add(row.id);
+    else if (row.kind === 'outfit') S.outfits.add(row.id);
     else S.owned[id] = (S.owned[id] || 0) + 1;
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
     if (row.kind === 'rod') {
@@ -1460,6 +1477,11 @@
       equipHat(row.id);
       sfx.fanfare();
       toast('🎩 ' + row.name + josa(row.name, '을', '를') + ' 샀어요! 바로 써 봤어요 · 내 캐릭터 창에서 바꿀 수 있어요');
+    } else if (row.kind === 'outfit') {
+      // 산 의상은 바로 입어 보고, 내 캐릭터 창 옷장에서 언제든 갈아입을 수 있게 합니다.
+      equipOutfit(row.id);
+      sfx.fanfare();
+      toast('👕 ' + row.name + josa(row.name, '을', '를') + ' 샀어요! 바로 입어 봤어요 · 내 캐릭터 창에서 바꿀 수 있어요');
     } else {
       sfx.pickup();
       toast(row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 집에서 놓아 보세요');
@@ -1501,15 +1523,34 @@
   }
 
   // 모자 아이콘 — 내 캐릭터가 그 모자를 쓴 모습을 도트로 그립니다.
-  function hatIconCanvas(id, px, avatarIndex) {
+  function hatIconCanvas(id, px, avatarIndex, outfitId) {
     if (!HAT_SPRITES) return null;
-    const src = HAT_SPRITES.worn(id, avatarIndex | 0, 'down');
+    const src = HAT_SPRITES.worn(id, avatarIndex | 0, 'down', outfitId || '');
     if (!src) return null;
     const cv = document.createElement('canvas');
     cv.width = src.width; cv.height = src.height;
     const g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
     g.drawImage(src, 0, 0);
+    const k = px / Math.max(cv.height, 1);
+    cv.style.width = Math.round(cv.width * k) + 'px';
+    cv.style.height = Math.round(cv.height * k) + 'px';
+    return cv;
+  }
+
+  // 👕 의상 아이콘 — 내 캐릭터가 그 옷을 입은 모습(지금 쓴 모자까지)을 도트로 그립니다.
+  function outfitIconCanvas(id, px, avatarIndex) {
+    const src = SPR.outfitPreview(avatarIndex | 0, id, 'down');
+    if (!src) return null;
+    const cv = document.createElement('canvas');
+    cv.width = src.width; cv.height = src.height;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(src, 0, 0);
+    if (S.hat && HAT_SPRITES) {
+      const hs = HAT_SPRITES.canvas(S.hat, 'down');
+      if (hs) g.drawImage(hs, 0, 0);
+    }
     const k = px / Math.max(cv.height, 1);
     cv.style.width = Math.round(cv.width * k) + 'px';
     cv.style.height = Math.round(cv.height * k) + 'px';
@@ -1684,6 +1725,7 @@
       const extra = shopCat === 'furniture'
         ? ' · 보유한 만큼 여러 개를 놓을 수 있어요'
         : shopCat === 'hat' ? ' · 쓰고 벗는 건 언제든 무료'
+        : shopCat === 'outfit' ? ' · 갈아입는 건 언제든 무료'
         : shopCat === 'goods' ? ' · 쓰면 줄어드는 물건이에요'
         : '';
       dom.buyCatNote.textContent = (catDef.desc || '') + extra;
@@ -1699,6 +1741,7 @@
       const row = el('div', 'shop-row');
       const wrap = el('div', 'icon-wrap');
       const ownedHat = s.kind === 'hat' && S.hats.has(s.id);
+      const ownedOutfit = s.kind === 'outfit' && S.outfits.has(s.id);
       const ownedTool = (s.kind === 'rod' && S.rod) || (s.kind === 'hoe' && S.hoe);
       if (s.kind === 'rod' || s.kind === 'hoe') wrap.appendChild(iconCanvas(s.id, 30));
       else if (s.kind === 'churu') wrap.appendChild(iconCanvas('churu', 30));
@@ -1706,9 +1749,13 @@
         wrap.classList.add('emoji');
         wrap.textContent = s.icon || '🎫';
       } else if (s.kind === 'hat') {
-        const hc = hatIconCanvas(s.id, 34, S.avatar);
+        const hc = hatIconCanvas(s.id, 34, S.avatar, S.outfit);
         if (hc) wrap.appendChild(hc);
         else { wrap.classList.add('emoji'); wrap.textContent = '🎩'; }
+      } else if (s.kind === 'outfit') {
+        const oc = outfitIconCanvas(s.id, 34, S.avatar);
+        if (oc) wrap.appendChild(oc);
+        else { wrap.classList.add('emoji'); wrap.textContent = '👕'; }
       } else {
         const c = furnCanvas(s.id, 32);
         if (c) wrap.appendChild(c);
@@ -1732,13 +1779,17 @@
       if (s.kind === 'hat') {
         meta.appendChild(el('span', ownedHat ? 'have' : 'desc', ownedHat ? ' · 보유 중' : ' · 한 번 사면 계속 써요'));
       }
-      if (s.desc && s.kind !== 'furniture' && s.kind !== 'hat') {
+      if (s.kind === 'outfit') {
+        meta.appendChild(el('span', ownedOutfit ? 'have' : 'desc', ownedOutfit ? ' · 보유 중' : ' · 한 번 사면 계속 입어요'));
+      }
+      if (s.desc && s.kind !== 'furniture' && s.kind !== 'hat' && s.kind !== 'outfit') {
         meta.appendChild(el('span', 'desc', (meta.childNodes.length ? ' · ' : '') + s.desc));
       }
       info.appendChild(meta);
       const act = el('div', 'act');
-      const bought = ownedHat || ownedTool;
-      const b = el('button', bought ? 'mini' : 'mini accent', bought ? (s.kind === 'hat' ? '보유 중' : '가지고 있어요') : '사기');
+      const bought = ownedHat || ownedOutfit || ownedTool;
+      const b = el('button', bought ? 'mini' : 'mini accent',
+        bought ? ((s.kind === 'hat' || s.kind === 'outfit') ? '보유 중' : '가지고 있어요') : '사기');
       b.disabled = bought;
       b.addEventListener('click', function () { buyStock(s.id); });
       act.appendChild(b);
@@ -4215,7 +4266,7 @@
         S.offline = false;
         S.connected = true;
         setConn('ok', '연결됨');
-        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hat: S.hat, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID });
+        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hat: S.hat, outfit: S.outfit, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID });
       };
 
       socket.onmessage = function (ev) {
@@ -4312,6 +4363,10 @@
               // 서버가 확인해 준 내 모자 (내가 낀 것과 같아야 정상)
               self.hat = HAT_BY_ID[msg.you.hat] ? msg.you.hat : S.hat;
             }
+            if (typeof msg.you.outfit === 'string') {
+              // 서버가 확인해 준 내 의상
+              self.outfit = OUTFIT_BY_ID[msg.you.outfit] ? msg.you.outfit : S.outfit;
+            }
             if (typeof msg.you.scene === 'string' && SCENES[msg.you.scene] && msg.you.scene !== sceneId) {
               enterScene(msg.you.scene, { x: msg.you.x / TILE, y: msg.you.y / TILE }, { fade: false });
             }
@@ -4383,6 +4438,7 @@
               p.nickname = msg.player.nickname || p.nickname;
               p.avatar = typeof msg.player.avatar === 'number' ? msg.player.avatar : p.avatar;
               if (typeof msg.player.hat === 'string') p.hat = msg.player.hat;
+              if (typeof msg.player.outfit === 'string') p.outfit = msg.player.outfit;
               if (typeof msg.player.scene === 'string') p.scene = msg.player.scene;
             }
           }
@@ -4580,6 +4636,7 @@
         nickname: p.nickname || '이웃',
         avatar: typeof p.avatar === 'number' ? p.avatar : 0,
         hat: typeof p.hat === 'string' && p.hat ? p.hat : '',
+        outfit: typeof p.outfit === 'string' && p.outfit ? p.outfit : '',
         scene: p.scene || 'outside',
         x: p.x || scene.spawn.x * TILE,
         y: p.y || scene.spawn.y * TILE,
@@ -5172,6 +5229,7 @@
     self.nickname = nick;
     self.avatar = avatar;
     self.hat = S.hat;
+    self.outfit = S.outfit;
     self.x = scene.spawn.x * TILE;
     self.y = scene.spawn.y * TILE;
     self.dir = 'down';
@@ -5247,6 +5305,7 @@
     editAvatar = S.avatar;
     buildAvatarList(dom.editAvatarList, editAvatar, function (i) { editAvatar = i; }, avatarLocked);
     renderHatList();
+    renderOutfitList();
   }
 
   /* ----- 🎩 모자·액세서리 — 변경권 없이 언제든 쓰고 벗기 */
@@ -5280,7 +5339,7 @@
       b.setAttribute('aria-label', o.name);
       b.dataset.hat = o.id;
       const cv = document.createElement('canvas');
-      const src = HAT_SPRITES ? HAT_SPRITES.worn(o.id || null, S.avatar, 'down') : null;
+      const src = HAT_SPRITES ? HAT_SPRITES.worn(o.id || null, S.avatar, 'down', S.outfit) : null;
       cv.width = src ? src.width : 20;
       cv.height = src ? src.height : 26;
       const g = cv.getContext('2d');
@@ -5311,6 +5370,76 @@
 
   function renderHatListIfOpen() {
     if (S.avatarOpen) renderHatList();
+  }
+
+  /* ----- 👕 의상(옷장) — 변경권 없이 언제든 갈아입기 */
+  function outfitName(id) { return (OUTFIT_BY_ID[id] || {}).name || '의상'; }
+
+  // 의상을 입거나(보유 중인 것만) 기본 복장(id '')으로 돌립니다. 서버에도 바로 알려 다른 사람 화면에 보이게 합니다.
+  function equipOutfit(id) {
+    const next = (typeof id === 'string' && S.outfits.has(id)) ? id : '';
+    const changed = next !== S.outfit;
+    S.outfit = next;
+    self.outfit = next;
+    persist();
+    net.send({ t: 'update', outfit: next, prevNicks: S.nickHistory });
+    renderOutfitListIfOpen();
+    renderHatListIfOpen();   // 모자 미리보기도 지금 옷을 입은 모습으로 다시 그립니다
+    return changed;
+  }
+
+  function renderOutfitList() {
+    if (!dom.outfitList) return;
+    dom.outfitList.innerHTML = '';
+    const owned = OUTFITS.filter(function (o) { return S.outfits.has(o.id); });
+    const opts = [{ id: '', name: '기본 복장' }].concat(owned.map(function (o) {
+      return { id: o.id, name: o.name };
+    }));
+    opts.forEach(function (o) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hat-opt outfit-opt';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String((S.outfit || '') === o.id));
+      b.setAttribute('aria-label', o.name);
+      b.dataset.outfit = o.id;
+      const cv = document.createElement('canvas');
+      const src = SPR.outfitPreview(S.avatar, o.id, 'down');
+      cv.width = src ? src.width : 20;
+      cv.height = src ? src.height : 26;
+      const g = cv.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      if (src) g.drawImage(src, 0, 0);
+      // 지금 쓴 모자까지 함께 보여 줍니다
+      if (S.hat && HAT_SPRITES) {
+        const hs = HAT_SPRITES.canvas(S.hat, 'down');
+        if (hs) g.drawImage(hs, 0, 0);
+      }
+      b.appendChild(cv);
+      const label = document.createElement('small');
+      label.textContent = o.name;
+      b.appendChild(label);
+      b.addEventListener('click', function () {
+        const was = S.outfit;
+        equipOutfit(o.id);
+        if (S.outfit !== was) {
+          sfx.pickup();
+          toast(S.outfit
+            ? '👕 ' + outfitName(S.outfit) + josa(outfitName(S.outfit), '을', '를') + ' 입었어요'
+            : '👕 기본 복장으로 돌아갔어요');
+        }
+      });
+      dom.outfitList.appendChild(b);
+    });
+    if (dom.outfitNote) {
+      dom.outfitNote.textContent = owned.length
+        ? '가진 의상을 누르면 바로 갈아입고, [기본 복장]을 누르면 원래 옷으로 돌아가요. 변경권은 들지 않아요.'
+        : '아직 가진 의상이 없어요. 동네 잡화점 "사기" 탭의 👕 의상에서 사면 여기서 갈아입을 수 있어요.';
+    }
+  }
+
+  function renderOutfitListIfOpen() {
+    if (S.avatarOpen) renderOutfitList();
   }
 
   dom.btnAvatar.addEventListener('click', function () {
@@ -6185,7 +6314,7 @@
       drawGhost(p.x, p.y, p.dir, t, (p.x * 0.021 + p.y * 0.013) % 6.28);
       return;
     }
-    const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p));
+    const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '');
     // 그림자
     ctx.fillStyle = 'rgba(40,64,36,.24)';
     const sw = 12;
@@ -6984,12 +7113,16 @@
         claims: S.claims,
         hat: S.hat,
         hats: Array.from(S.hats),
+        coins: S.coins,
+        outfit: S.outfit,
+        outfits: Array.from(S.outfits),
+        outfitOptions: OUTFITS.map(function (o) { return { id: o.id, name: o.name, price: o.price, cut: o.cut, collar: o.collar }; }),
         baguettes: breadCount(),
         bag: { total: bagTotal(), max: BAG_MAX, inv: S.inv, fish: S.fishBag, wheat: S.wheatCount },
         bagModalOpen: !dom.bagModal.hidden,
-        self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hat: self.hat, bubble: self.bubble ? self.bubble.text : null },
+        self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hat: self.hat, outfit: self.outfit, bubble: self.bubble ? self.bubble.text : null },
         others: Array.from(players.values()).map(function (p) {
-          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hat: p.hat || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
+          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hat: p.hat || '', outfit: p.outfit || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
         }),
         nearItem: nearItem ? nearItem.def.id : null,
         hoe: S.hoe,
@@ -7351,6 +7484,28 @@
       return Array.from(S.hats);
     },
     wearHat: function (id) { equipHat(id); return S.hat; },
+    giveOutfit: function (id) {
+      if (!OUTFIT_BY_ID[id]) return null;
+      S.outfits.add(id);
+      persist(); renderShopIfOpen(); renderOutfitListIfOpen();
+      return Array.from(S.outfits);
+    },
+    wearOutfit: function (id) { equipOutfit(id); return S.outfit; },
+    outfitPanel: function () {
+      return {
+        open: !dom.avatarModal.hidden,
+        current: S.outfit,
+        owned: Array.from(S.outfits),
+        note: dom.outfitNote ? dom.outfitNote.textContent : null,
+        options: Array.prototype.map.call(dom.outfitList ? dom.outfitList.querySelectorAll('.outfit-opt') : [], function (b) {
+          return {
+            outfit: b.dataset.outfit,
+            label: (b.querySelector('small') || {}).textContent || '',
+            checked: b.getAttribute('aria-checked') === 'true'
+          };
+        })
+      };
+    },
     hatPanel: function () {
       return {
         open: !dom.avatarModal.hidden,

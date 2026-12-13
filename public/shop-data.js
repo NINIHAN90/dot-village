@@ -140,6 +140,7 @@
   /* ------------------------------------------------------------ 잡화점 '사기' 카테고리 */
   window.SHOP_CATS = [
     { id: 'tool', name: '🔧 도구', desc: '한 번 사면 평생 써요' },
+    { id: 'outfit', name: '👕 의상', desc: '한 번 사면 영구 보유 · 언제든 갈아입어요' },
     { id: 'furniture', name: '🪑 가구', desc: '산 만큼 여러 개 놓아요 · 네 방향 회전' },
     { id: 'hat', name: '🎩 액세서리', desc: '한 번 사면 영구 보유 · 중복 구매 없음' },
     { id: 'goods', name: '🍬 잡화', desc: '쓰면 줄어드는 소모품' }
@@ -162,6 +163,11 @@
     return { id: h.id, kind: 'hat', cat: 'hat', name: h.name, price: h.price, icon: '🎩', desc: h.desc };
   });
 
+  // 👕 의상(코디)은 avatars.js의 OUTFITS에서 그대로 가져옵니다(그림도 avatars.js).
+  var OUTFIT_STOCK = (window.OUTFITS || []).map(function (o) {
+    return { id: o.id, kind: 'outfit', cat: 'outfit', name: o.name, price: o.price, icon: '👕', desc: o.desc };
+  });
+
   window.STOCK = [
     // 🔧 도구
     { id: 'rod', kind: 'rod', cat: 'tool', name: '낚시대', price: 120, once: true,
@@ -175,7 +181,7 @@
       desc: '내 캐릭터 창에서 닉네임을 한 번 바꿀 수 있어요. 한 장에 한 번.' },
     { id: 'ticket-avatar', kind: 'ticket', cat: 'goods', item: 'avatar', icon: '🎫', name: '아바타 변경권', price: 200,
       desc: '내 캐릭터 창에서 아바타를 한 번 바꿀 수 있어요. 한 장에 한 번.' }
-  ].concat(HAT_STOCK).concat(Object.keys(window.FURNITURE).map(function (id) {
+  ].concat(OUTFIT_STOCK).concat(HAT_STOCK).concat(Object.keys(window.FURNITURE).map(function (id) {
     var f = window.FURNITURE[id];
     return { id: id, kind: 'furniture', cat: 'furniture', name: f.name, price: f.price, desc: f.desc };
   }));
