@@ -1027,6 +1027,23 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 }
 .furnish-panel { max-width: 480px; }
 
+/* ---------- 내 가방 ---------- */
+.chip.bag {
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform .12s ease, background .12s ease;
+}
+.chip.bag:hover { background: #fff; }
+.chip.bag:active { transform: scale(.95); }
+.chip.bag:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.chip.bag.full { background: linear-gradient(180deg, #fdece7, #f9ddd4); border-color: #e6b3a4; }
+.chip.bag.full b { color: #b0492f; }
+.bag-panel { max-width: 520px; }
+.bag-max { margin-left: 1px; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.shop-row .name b { margin-left: 2px; font-size: 12.5px; font-weight: 900; color: var(--green-deep); }
+.bag-fish { margin-top: 7px; }
+.bag-fish:empty { display: none; }
+
 /* ---------- 가구 놓기 안내 버튼 ---------- */
 #placeBanner {
   position: absolute;

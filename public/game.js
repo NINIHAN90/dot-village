@@ -39,6 +39,8 @@
   const HATS = window.HATS || [];
   const HAT_SPRITES = window.HAT_SPRITES;
   const BAGUETTE = window.BAGUETTE || { id: 'baguette', name: '바게트', price: 250, icon: '🥖' };
+  // 가방은 채집물 6종·물고기·🥖 바게트를 모두 합쳐 10칸까지 담습니다. (상단 🎒 n/10)
+  const BAG_MAX = 10;
   const HAT_BY_ID = {};
   HATS.forEach(function (h) { HAT_BY_ID[h.id] = h; });
   const HAT_IDS = HATS.map(function (h) { return h.id; });
@@ -80,7 +82,6 @@
         quest: S.quest,
         hats: Array.from(S.hats),
         hat: S.hat,
-        baguettes: S.baguettes,
         coins: S.coins,
         inv: S.inv,
         fishBag: S.fishBag,
@@ -100,6 +101,10 @@
     canvas: $('#world'),
     conn: $('#conn'), connText: $('#connText'),
     bag: $('#bag'), bagCount: $('#bagCount'),
+    bagModal: $('#bagModal'), bagClose: $('#bagClose'), bagCoins: $('#bagCoins'),
+    bagItemCount: $('#bagItemCount'), bagItemMax: $('#bagItemMax'), bagItemList: $('#bagItemList'),
+    bagWheat: $('#bagWheat'), bagWheatNote: $('#bagWheatNote'),
+    bagFishCount: $('#bagFishCount'), bagFishNote: $('#bagFishNote'), bagFishList: $('#bagFishList'),
     btnBook: $('#btnBook'), btnAvatar: $('#btnAvatar'), btnSound: $('#btnSound'),
     chatPanel: $('#chatPanel'), chatToggle: $('#chatToggle'), chatLog: $('#chatLog'),
     chatBar: $('#chatBar'), chatInput: $('#chatInput'), chatSend: $('#chatSend'),
@@ -164,8 +169,6 @@
       return typeof id === 'string' && !!HAT_BY_ID[id];
     })),
     hat: typeof save.hat === 'string' ? save.hat : '',
-    // 빵집 반복 납품으로 받은 바게트 (잡화점에서 1개 250코인)
-    baguettes: Number.isFinite(save.baguettes) ? Math.max(0, Math.floor(save.baguettes)) : 0,
     claims: {},
     selfId: null,
     connected: false,
@@ -180,6 +183,7 @@
     signOpen: false,
     questOpen: false,
     shopOpen: false,
+    bagOpen: false,
     walletOpen: false,
     furnishOpen: false,
     mapOpen: false,
@@ -200,6 +204,16 @@
 
   // 가진 적 없는 모자를 쓰고 있었다면 벗깁니다. (저장 데이터가 지워졌거나 다른 기기에서 들어온 경우)
   if (!S.hats.has(S.hat)) S.hat = '';
+
+  // 예전 세이브의 따로 세던 바게트(save.baguettes)는 가방 아이템 S.inv.baguette로 옮깁니다.
+  // 옮긴 뒤에는 save.baguettes를 0으로 정리해 다시 세지 않습니다.
+  let movedBaguettes = 0;
+  if (Number.isFinite(save.baguettes) && save.baguettes > 0) {
+    movedBaguettes = Math.max(0, Math.floor(save.baguettes));
+    S.inv[BAGUETTE.id] = gatherCount(BAGUETTE.id) + movedBaguettes;
+  }
+  save.baguettes = 0;
+  if (movedBaguettes > 0) persist();
 
   let sceneId = 'outside';
   let scene = SCENES.outside;
@@ -516,6 +530,7 @@
     if (e.key === 'Escape') {
       if (placing) { cancelPlace(false); return; }
       if (S.shopOpen) { closeShop(); return; }
+      if (S.bagOpen) { closeBag(); return; }
       if (S.walletOpen) { closeWallet(); return; }
       if (S.mapOpen) { closeMap(); return; }
       if (S.furnishOpen) { closeFurnish(); return; }
@@ -903,13 +918,15 @@
   }
 
   function breadCount() {
-    return Math.max(0, Math.floor(S.baguettes || 0));
+    // 🥖 바게트는 S.inv.baguette에 담기는 가방 아이템입니다(1개 250코인 고정가).
+    return gatherCount(BAGUETTE.id);
   }
 
   function bagTotal() {
     let n = 0;
     GATHER_ITEMS_IDS.forEach(function (id) { n += gatherCount(id); });
     FISH.forEach(function (f) { n += fishBagCount(f.id); });
+    n += breadCount();
     return n;
   }
 
@@ -951,7 +968,9 @@
   }
 
   function kindOf(id) {
-    return GATHER_ITEMS[id] ? 'gather' : 'fish';
+    if (GATHER_ITEMS[id]) return 'gather';
+    if (id === BAGUETTE.id) return 'bread';
+    return 'fish';
   }
 
   function sellOne(kind, id) {
@@ -960,7 +979,7 @@
     if (have <= 0) { toast('가방에 없는 물건이에요'); return 0; }
     const price = sellPrice(kind, id);
     if (kind === 'fish') S.fishBag[id] = have - 1;
-    else if (kind === 'bread') S.baguettes = have - 1;
+    else if (kind === 'bread') S.inv[BAGUETTE.id] = have - 1;
     else S.inv[id] = have - 1;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -975,7 +994,7 @@
     if (!c) return 0;
     const price = sellPrice(kind, id) * c;
     if (kind === 'fish') S.fishBag[id] = 0;
-    else if (kind === 'bread') S.baguettes = 0;
+    else if (kind === 'bread') S.inv[BAGUETTE.id] = 0;
     else S.inv[id] = 0;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -1000,6 +1019,13 @@
       n += c;
       S.fishBag[f.id] = 0;
     });
+    // 🥖 바게트도 가방에 든 물건이라 '가방 전부 팔기'에 함께 포함합니다.
+    const bread = breadCount();
+    if (bread) {
+      total += sellPrice('bread', BAGUETTE.id) * bread;
+      n += bread;
+      S.inv[BAGUETTE.id] = 0;
+    }
     if (!total) { toast('팔 것이 없어요'); return 0; }
     addCoins(total);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -1174,7 +1200,7 @@
       meta.appendChild(el('span', 'price', price + '코인'));
       if (r.id === hot) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
       if (r.kind === 'bread') meta.appendChild(el('span', 'desc', ' · 고정가'));
-      meta.appendChild(el('span', 'have', (r.kind === 'bread' ? ' · 보유 ' : ' · 가방 ') + r.count + '개'));
+      meta.appendChild(el('span', 'have', ' · 가방 ' + r.count + '개'));
       info.appendChild(meta);
       const act = el('div', 'act');
       const one = el('button', 'mini', '1개');
@@ -2535,14 +2561,108 @@
     toastTimer = setTimeout(function () { dom.toast.classList.remove('show'); }, 2400);
   }
 
-  /* ------------------------------------------------------------------ 도감 */
+  /* ------------------------------------------------------------------ 가방 */
   function updateBag() {
-    const n = S.collection.size;
+    // 상단 🎒 칩은 가방에 든 물건 수예요. 눌러서 가방을 열어 볼 수 있습니다.
+    const n = bagTotal();
     dom.bagCount.textContent = String(n);
-    dom.bag.title = '모은 물건 ' + n + '/' + TOTAL_ITEMS + ' · 가방 ' + bagTotal() + '개';
-    if (n >= TOTAL_ITEMS) dom.bag.classList.add('full');
+    dom.bag.title = '내 가방 ' + n + '/' + BAG_MAX + ' · 눌러서 가방 열기';
+    dom.bag.classList.toggle('full', n >= BAG_MAX);
+    if (dom.btnBook) dom.btnBook.title = '도감 ' + S.collection.size + '/' + TOTAL_ITEMS;
+    if (S.bagOpen) renderBag();
     updateWallet();
   }
+
+  // 내 가방 창 — 채집물·바게트·밀·어망(물고기)에 든 것을 한눈에 보여 줍니다.
+  function renderBag() {
+    dom.bagItemCount.textContent = String(bagTotal());
+    dom.bagItemMax.textContent = '/' + BAG_MAX;
+    dom.bagCoins.textContent = '🪙 ' + S.coins;
+    dom.bagItemList.innerHTML = '';
+    dom.bagFishList.innerHTML = '';
+
+    const rows = [];
+    GATHER_ITEMS_IDS.forEach(function (id) {
+      const c = gatherCount(id);
+      if (c > 0) rows.push({ id: id, kind: 'gather', count: c });
+    });
+    const bread = breadCount();
+    if (bread > 0) rows.push({ id: BAGUETTE.id, kind: 'bread', count: bread });
+
+    if (!rows.length) {
+      dom.bagItemList.appendChild(el('p', 'shop-empty', '아직 가방이 비어 있어요. 마을에서 과일·야채를 캐 보세요!'));
+    }
+    rows.forEach(function (r) {
+      const row = el('div', 'shop-row');
+      const wrap = el('div', 'icon-wrap');
+      if (r.kind === 'bread') {
+        wrap.classList.add('emoji');
+        wrap.textContent = BAGUETTE.icon;
+      } else {
+        wrap.appendChild(iconCanvas(r.id, 30));
+      }
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', itemName(r.kind, r.id)));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'have', r.count + '개'));
+      meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice(r.kind, r.id) + '코인'));
+      info.appendChild(meta);
+      row.appendChild(wrap);
+      row.appendChild(info);
+      dom.bagItemList.appendChild(row);
+    });
+
+    // 🌾 밀 — 가방이 아니라 빵집 재료라 따로 셉니다.
+    dom.bagWheat.textContent = S.wheatCount + '개';
+    dom.bagWheatNote.textContent = S.quest === 'active'
+      ? '빵집 제빵사에게 10개를 가져가면 요리사 모자를 받아요'
+      : (S.quest === 'done'
+        ? '빵집 제빵사에게 10개를 가져가면 🥖 바게트 1개로 구워 줘요'
+        : '빵집 제빵사에게 10개를 가져가면 퀘스트를 받을 수 있어요');
+
+    // 🐟 어망 — 물고기 종류별 개수와 도감 진행도
+    let fishCount = 0;
+    FISH.forEach(function (f) {
+      const c = fishBagCount(f.id);
+      if (!c) return;
+      fishCount += c;
+      const row = el('div', 'shop-row');
+      const wrap = el('div', 'icon-wrap');
+      wrap.appendChild(iconCanvas(f.id, 30));
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', f.name));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'have', c + '마리'));
+      meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice('fish', f.id) + '코인'));
+      info.appendChild(meta);
+      row.appendChild(wrap);
+      row.appendChild(info);
+      dom.bagFishList.appendChild(row);
+    });
+    dom.bagFishCount.textContent = fishCount + '마리';
+    dom.bagFishNote.textContent = '물고기 도감 ' + S.fishDex.size + '/' + FISH.length;
+    if (!fishCount) {
+      dom.bagFishList.appendChild(el('p', 'shop-empty', '어망이 비어 있어요. 연못에서 낚시해 보세요!'));
+    }
+  }
+
+  function openBag() {
+    if (!S.joined) return;
+    renderBag();
+    dom.bagModal.hidden = false;
+    S.bagOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+  }
+
+  function closeBag() {
+    dom.bagModal.hidden = true;
+    S.bagOpen = false;
+  }
+
+  dom.bag.addEventListener('click', openBag);
+  dom.bagClose.addEventListener('click', closeBag);
+  dom.bagModal.addEventListener('click', function (e) { if (e.target === dom.bagModal) closeBag(); });
 
   function renderBook() {
     dom.bookGrid.innerHTML = '';
@@ -3212,15 +3332,17 @@
   // 첫 퀘스트(1회성): 밀 10개 → 👨‍🍳 요리사 모자
   // 그 뒤로는 밀 10개를 가져갈 때마다 🥖 바게트 1개(잡화점에서 250코인에 판매)
   function updateQuestHud() {
-    const started = S.quest !== 'none';
-    if (dom.questBadgeIcon) dom.questBadgeIcon.textContent = S.quest === 'done' ? '🥖' : '🌾';
+    // 첫 퀘스트를 진행하는 동안(S.quest === 'active')에만 🌾 n/10을 보여 주고,
+    // 퀘스트를 마친 뒤에는 상단 HUD를 한 줄로 깔끔하게 유지하려고 배지를 숨깁니다.
+    // (완료 후에도 모은 밀 개수는 빵집 제빵사 창에서 확인할 수 있어요.)
+    const started = S.quest === 'active';
+    if (dom.questBadgeIcon) dom.questBadgeIcon.textContent = '🌾';
     dom.questBadge.hidden = !started;
     if (started) {
       dom.questCount.textContent = String(S.wheatCount);
       dom.questMax.textContent = '/' + WHEAT_GOAL;
       dom.questBadge.classList.toggle('ready', S.wheatCount >= WHEAT_GOAL);
-      dom.questBadge.title = (S.quest === 'done' ? '바게트 굽기 · 밀 ' : '제빵사 퀘스트 · 밀 ') +
-        S.wheatCount + '/' + WHEAT_GOAL;
+      dom.questBadge.title = '제빵사 퀘스트 · 밀 ' + S.wheatCount + '/' + WHEAT_GOAL;
     } else {
       dom.questBadge.classList.remove('ready');
     }
@@ -3246,7 +3368,7 @@
 
     if (S.quest === 'done') {
       // 1회 퀘스트를 깬 뒤에는 밀 10개를 가져올 때마다 바게트 1개로 구워 줍니다.
-      const have = S.baguettes > 0 ? ' (가진 바게트 ' + S.baguettes + '개)' : '';
+      const have = breadCount() > 0 ? ' (가방에 든 바게트 ' + breadCount() + '개)' : '';
       if (S.wheatCount >= WHEAT_GOAL) {
         dom.questTitle.textContent = '밀을 또 모아 왔구나!';
         dom.questText.textContent = '밀 10개를 바게트 1개로 구워 줄게. 갓 구운 바게트는 동네 잡화점 상인에게 1개에 250코인을 받을 수 있단다.' + have;
@@ -3332,14 +3454,20 @@
   // 1회 퀘스트를 깬 뒤: 밀 10개를 바게트 1개로
   function bakeBaguette() {
     if (S.quest !== 'done' || S.wheatCount < WHEAT_GOAL) return false;
+    // 바게트도 가방 아이템이라 가방에 자리가 있어야 받을 수 있습니다.
+    if (bagTotal() >= BAG_MAX) {
+      toast('가방이 가득 찼어요. 잡화점에서 비우고 오세요');
+      return false;
+    }
     S.wheatCount -= WHEAT_GOAL;
-    S.baguettes += 1;
+    S.inv[BAGUETTE.id] = breadCount() + 1;
     persist();
     updateQuestHud();
+    updateBag();
     renderShopIfOpen();
     sfx.fanfare();
     burst(self.x, self.y - 30, '#ffe0a0', 18);
-    toast('🥖 바게트 1개를 받았어요! 가진 바게트 ' + S.baguettes + '개 · 잡화점에서 250코인에 팔 수 있어요');
+    toast('🥖 바게트 1개를 받았어요! 가방 ' + bagTotal() + '/' + BAG_MAX + ' · 잡화점에서 250코인에 팔 수 있어요');
     return true;
   }
 
@@ -4004,7 +4132,7 @@
   function anyOverlayOpen() {
     return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden ||
       !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
-      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || isTyping());
+      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || isTyping());
   }
 
   function boot() {
@@ -4017,6 +4145,13 @@
     cam.y = clampCam(self.y - viewH / zoom / 2, size.h, viewH / zoom);
     updateBag();
     updateQuestHud();
+    // 예전 세이브의 바게트를 가방으로 옮겼다면 한 번만 알려 드립니다.
+    if (movedBaguettes > 0) {
+      const moved = movedBaguettes;
+      setTimeout(function () {
+        toast('🥖 예전에 받은 바게트 ' + moved + '개를 가방으로 옮겨 두었어요 · 잡화점에서 250코인에 팔 수 있어요');
+      }, 1600);
+    }
     // 예전 버전에서 빵집 퀘스트를 이미 깼던 분에게는 요리사 모자를 한 번만 챙겨 드립니다.
     // (보유 목록에 이미 있으면 아무 일도 없으니, 새로고침해서 또 받는 일은 없어요.)
     if (S.quest === 'done' && !S.hats.has('chef_hat')) {
@@ -4045,11 +4180,13 @@
         selfId: S.selfId,
         scene: sceneId,
         collection: Array.from(S.collection),
-        quest: { state: S.quest, wheat: S.wheatCount, goal: WHEAT_GOAL, baguettes: S.baguettes },
+        quest: { state: S.quest, wheat: S.wheatCount, goal: WHEAT_GOAL, baguettes: breadCount() },
         claims: S.claims,
         hat: S.hat,
         hats: Array.from(S.hats),
-        baguettes: S.baguettes,
+        baguettes: breadCount(),
+        bag: { total: bagTotal(), max: BAG_MAX, inv: S.inv, fish: S.fishBag, wheat: S.wheatCount },
+        bagModalOpen: !dom.bagModal.hidden,
         self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hat: self.hat, bubble: self.bubble ? self.bubble.text : null },
         others: Array.from(players.values()).map(function (p) {
           return { id: p.id, nickname: p.nickname, avatar: p.avatar, hat: p.hat || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
@@ -4160,11 +4297,34 @@
     acceptQuest: function () { acceptQuest(); renderQuestModal(); },
     turnIn: function () { return turnInQuest(); },
     bakeBaguette: function () { return bakeBaguette(); },
-    baguettes: function () { return S.baguettes; },
+    baguettes: function () { return breadCount(); },
     giveBaguette: function (n) {
-      S.baguettes = Math.max(0, Math.floor(S.baguettes + (n == null ? 1 : Number(n))));
-      persist(); updateQuestHud(); renderShopIfOpen();
-      return S.baguettes;
+      S.inv[BAGUETTE.id] = breadCount() + Math.max(0, Math.floor(n == null ? 1 : Number(n)));
+      persist(); updateQuestHud(); updateBag(); renderShopIfOpen();
+      return breadCount();
+    },
+    bagTotal: function () { return bagTotal(); },
+    openBag: openBag,
+    closeBag: closeBag,
+    bagModal: function () {
+      const rows = function (root) {
+        return Array.prototype.map.call(root.querySelectorAll('.shop-row'), function (r) {
+          return r.textContent.replace(/\s+/g, ' ').trim();
+        });
+      };
+      return {
+        open: !dom.bagModal.hidden,
+        count: dom.bagItemCount.textContent + dom.bagItemMax.textContent,
+        coins: dom.bagCoins.textContent,
+        items: rows(dom.bagItemList),
+        emptyNote: (dom.bagItemList.querySelector('.shop-empty') || {}).textContent || null,
+        wheat: dom.bagWheat.textContent,
+        wheatNote: dom.bagWheatNote.textContent,
+        fish: dom.bagFishCount.textContent,
+        fishNote: dom.bagFishNote.textContent,
+        fishRows: rows(dom.bagFishList),
+        tip: (dom.bagModal.querySelector('.shop-tip') || {}).textContent || null
+      };
     },
     setQuest: function (v) {
       S.quest = v === 'active' || v === 'done' ? v : 'none';

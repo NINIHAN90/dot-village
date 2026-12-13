@@ -25,7 +25,7 @@
     </div>
     <div class="hud-group">
       <span id="coinChip" class="chip coin" role="button" tabindex="0" title="보유 코인" aria-label="내 지갑과 변경권 상점 열기">🪙 <b id="coinCount">0</b></span>
-      <span id="bag" class="chip">🎒 <b id="bagCount">0</b><span class="slash">/10</span></span>
+      <button id="bag" class="chip btn bag" type="button" aria-label="내 가방 열기" title="내 가방 열기">🎒 <b id="bagCount">0</b><span class="slash">/10</span></button>
       <button id="btnFish" class="chip btn" aria-label="물고기 도감 열기">🐟 <b id="fishHudCount">0</b><span class="slash">/10</span></button>
       <button id="btnBook" class="chip btn" aria-label="도감 열기"><span class="ico">📖</span><span class="lbl">도감</span></button>
       <button id="btnMap" class="chip btn" aria-label="마을 지도 열기"><span class="ico">🗺️</span><span class="lbl">지도</span></button>
@@ -205,6 +205,40 @@
         <div id="buyList" class="shop-list"></div>
         <p class="shop-tip">모자는 한 번 사면 계속 가져요. 내 캐릭터 창에서 변경권 없이 언제든 쓰고 벗을 수 있어요.<br>가구는 산 만큼 여러 개 놓을 수 있어요. 산 가구는 내 집에서 [🪑 가구 배치]로 꾸며 보세요.</p>
       </div>
+    </div>
+  </div>
+
+  <div id="bagModal" class="overlay" hidden>
+    <div class="panel bag-panel" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">내 가방</p>
+          <h2 id="bagTitle">가방 속 물건</h2>
+        </div>
+        <button class="close" id="bagClose" aria-label="가방 닫기">✕</button>
+      </div>
+      <p class="shop-wallet">🎒 가방 아이템 <b id="bagItemCount">0</b><span id="bagItemMax" class="bag-max">/10</span> · 내 지갑 <b id="bagCoins">🪙 0</b></p>
+      <p class="price-title">가방 아이템</p>
+      <div id="bagItemList" class="shop-list"></div>
+      <p class="price-title">🌾 밀 · 🐟 어망</p>
+      <div class="shop-list">
+        <div class="shop-row">
+          <div class="icon-wrap emoji">🌾</div>
+          <div class="info">
+            <div class="name">밀 <b id="bagWheat">0개</b></div>
+            <div class="meta"><span id="bagWheatNote" class="desc">빵집 제빵사에게 10개를 가져가면 퀘스트를 받을 수 있어요</span></div>
+          </div>
+        </div>
+        <div class="shop-row">
+          <div class="icon-wrap emoji">🐟</div>
+          <div class="info">
+            <div class="name">어망 <b id="bagFishCount">0마리</b></div>
+            <div class="meta"><span id="bagFishNote" class="desc">물고기 도감 0/10</span></div>
+          </div>
+        </div>
+      </div>
+      <div id="bagFishList" class="shop-list bag-fish"></div>
+      <p class="shop-tip">가방에 든 물건은 마을 오른쪽 <b>동네 잡화점</b> 안 상인에게 팔 수 있어요.</p>
     </div>
   </div>
 
