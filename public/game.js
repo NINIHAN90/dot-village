@@ -3770,13 +3770,13 @@
 
   function drawNameTag(p, isSelf) {
     if (!S.joined) return;
-    const head = project(p.x, p.y - SPR.height + 4);
-    if (head.y < -40 || head.y > viewH + 40 || head.x < -60 || head.x > viewW + 60) return;
+    const foot = project(p.x, p.y);
+    if (foot.y < -40 || foot.y > viewH + 40 || foot.x < -60 || foot.x > viewW + 60) return;
     const label = (isSelf ? p.nickname + ' (나)' : p.nickname) || '이웃';
     ctx.font = FONT_11;
     const tw = ctx.measureText(label).width;
     const w = tw + 12, h = 17;
-    const x = head.x - w / 2, y = head.y - 8;
+    const x = foot.x - w / 2, y = foot.y + 5;
     ctx.fillStyle = isSelf ? 'rgba(95,158,90,.92)' : 'rgba(48,39,31,.68)';
     roundRect(x, y, w, h, 8);
     ctx.fill();
@@ -3788,7 +3788,7 @@
     ctx.fillStyle = '#fff8ec';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, head.x, y + h / 2 + 0.5);
+    ctx.fillText(label, foot.x, y + h / 2 + 0.5);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }
