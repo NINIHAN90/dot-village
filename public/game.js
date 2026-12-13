@@ -2352,7 +2352,7 @@
   dom.bookModal.addEventListener('click', function (e) { if (e.target === dom.bookModal) closeBook(); });
 
   /* ------------------------------------------------------------------ 마을 지도(미니맵) */
-  const MAP_W = 64, MAP_H = 44;
+  const MAP_W = SCENES.outside.width, MAP_H = SCENES.outside.height;
   const MAP_TILE_COLOR = {
     '.': '#8fca7c', '#': '#c9a97a', '=': '#d2cab6', '~': '#93cbe9', 'b': '#b58a5a',
     ':': '#e9daa9', 'v': '#a87f4f', 'V': '#e2c766'
