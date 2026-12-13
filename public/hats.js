@@ -205,12 +205,12 @@ window.HATS = [
         const glint = '#9fd6e8';
         if (view === 'up') break;   // 뒤통수에서는 보이지 않아요
         if (view === 'side') {
-          rect(9, 9, 7, 1, frame);
-          rect(10, 10, 5, 2, lens);
-          rect(11, 10, 1, 1, glint);
-          set(9, 10, frame); set(14, 10, frame);
-          set(9, 11, frame); set(14, 11, frame);
-          rect(15, 9, 2, 1, frame);
+          // 옆모습은 오른쪽을 보고 있고 눈은 (12, 10~11) — 렌즈를 얼굴 앞쪽 눈 위에 올린다
+          rect(9, 10, 3, 1, frame);        // 안경다리 — 귀 쪽(x9~11)에서 렌즈 뒤테까지
+          rect(12, 9, 4, 1, frame);        // 위테 x12~15
+          rect(12, 10, 4, 2, lens);        // 렌즈 x12~15 (눈 12, 10~11을 덮음)
+          set(12, 10, frame); set(12, 11, frame);   // 뒤테
+          set(14, 10, glint);                        // 반짝임
           break;
         }
         rect(3, 9, 15, 1, frame);          // 다리
@@ -323,7 +323,9 @@ window.HATS = [
 
   function hatCanvas(id, dir) {
     const view = dir === 'left' || dir === 'right' ? 'side' : dir;
-    const key = id + ':' + view;
+    // 왼쪽은 오른쪽 그림을 뒤집어 씁니다 — 캐시 키에 방향을 넣지 않으면
+    // 먼저 만든 쪽(보통 right)을 left가 그대로 받아 모자가 뒤통수로 갑니다.
+    const key = id + ':' + view + (dir === 'left' ? ':left' : '');
     if (cache.has(key)) return cache.get(key);
     const c = paint(id, view);
     if (!c) return null;
