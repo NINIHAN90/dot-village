@@ -230,7 +230,9 @@
     mfCount: $('#mfCount'), mfRules: $('#mfRules'),
     mafiaRulesModal: $('#mafiaRulesModal'), mafiaRulesClose: $('#mafiaRulesClose'), mafiaRulesOk: $('#mafiaRulesOk'),
     mfActions: $('#mfActions'), mfReady: $('#mfReady'), mfAdvance: $('#mfAdvance'),
-    mfSkip: $('#mfSkip'), mfQuest: $('#mfQuest'), app: $('#app')
+    mfSkip: $('#mfSkip'), mfQuest: $('#mfQuest'), app: $('#app'),
+    mfStartModal: $('#mfStartModal'), mfStartTitle: $('#mfStartTitle'), mfStartRoster: $('#mfStartRoster'),
+    mfStartRole: $('#mfStartRole'), mfStartOk: $('#mfStartOk'), mfStartClose: $('#mfStartClose')
   };
 
   const ctx = dom.canvas.getContext('2d');
@@ -2202,6 +2204,7 @@
     closeFurnish();
     updatePlaceBanner();
     dom.placeBanner.hidden = false;
+    syncPlaceUi();
     resetGhost();   // 바닥을 누르기 전에도 회전 모습을 볼 수 있게 바로 미리보기를 띄웁니다
     toast('바닥을 눌러 자리를 골라요 · 🔄 돌리기(R)');
   }
@@ -2272,11 +2275,19 @@
     }
   }
 
+  // 가구를 놓는 동안에는 조이스틱·행동 버튼을 숨겨 방 바닥을 가리지 않게 합니다
+  function syncPlaceUi() {
+    const on = !!placing;
+    if (dom.app) dom.app.classList.toggle('placing-mode', on);
+    if (dom.placeBanner) dom.placeBanner.hidden = !on;
+  }
+
   function cancelPlace(silent) {
-    if (!placing) { dom.placeBanner.hidden = true; return; }
+    if (!placing) { dom.placeBanner.hidden = true; syncPlaceUi(); return; }
     placing = null;
     placeGhost = null;
     dom.placeBanner.hidden = true;
+    syncPlaceUi();
     if (!silent) toast('가구 놓기를 그만둘게요');
   }
 
@@ -2376,6 +2387,7 @@
     placing = null;
     placeGhost = null;
     dom.placeBanner.hidden = true;
+    syncPlaceUi();
     persist();
     sendFurniture(sceneId);
     burst((tx + span.w / 2) * TILE, (ty + span.h) * TILE - 8, '#ffe9a8', 14);
@@ -2978,34 +2990,114 @@
   }
 
   /* ------------------------------------------------------------------ 소리 */
+  // 모바일 브라우저는 "사용자가 누른 그 순간"에만 오디오를 열어 줍니다.
+  //   · 손가락이 닿는 즉시 unlock()으로 AudioContext를 깨워 두고
+  //   · 효과음은 resume()이 끝난 뒤 예약해서, 첫 야옹~도 묵음이 되지 않게 합니다
   const sfx = (function () {
     let ac = null;
-    function audio() {
-      if (!S.sound) return null;
+    let meowCount = 0;
+    let meowLast = 0;
+
+    function ctx() {
       if (!ac) {
         const C = window.AudioContext || window.webkitAudioContext;
         if (!C) return null;
-        ac = new C();
+        try { ac = new C(); } catch (e) { return null; }
       }
-      if (ac.state === 'suspended') ac.resume();
       return ac;
     }
-    function tone(freq, dur, type, gain, delay) {
-      const a = audio();
-      if (!a) return;
-      const t0 = a.currentTime + (delay || 0);
-      const osc = a.createOscillator();
-      const g = a.createGain();
-      osc.type = type || 'square';
-      osc.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(gain || 0.06, t0 + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      osc.connect(g).connect(a.destination);
-      osc.start(t0);
-      osc.stop(t0 + dur + 0.02);
+
+    function unlock() {
+      const a = ctx();
+      if (!a) return null;
+      if (a.state === 'suspended' && a.resume) {
+        try { a.resume().catch(function () {}); } catch (e) {}
+      }
+      return a;
     }
+
+    // 효과음 하나를 예약합니다 — 컨텍스트가 잠들어 있으면 깨운 뒤에 울려요
+    function play(build) {
+      if (!S.sound) return false;
+      const a = ctx();
+      if (!a) return false;
+      if (a.state === 'running') { build(a, a.currentTime); return true; }
+      const start = function () { build(a, a.currentTime); };
+      if (a.resume) {
+        try { a.resume().then(start).catch(start); return true; } catch (e) { start(); return true; }
+      }
+      start();
+      return true;
+    }
+
+    function tone(freq, dur, type, gain, delay) {
+      play(function (a, now) {
+        const t0 = now + (delay || 0);
+        const osc = a.createOscillator();
+        const g = a.createGain();
+        osc.type = type || 'square';
+        osc.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gain || 0.06, t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(g).connect(a.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      });
+    }
+
+    // 🐱 "야-옹~" — 620 → 880 → 520Hz로 미끄러지는 두 음절 신스.
+    //    triangle(부드러운 울림) + sine 배음(밝은 결) + 살짝 떨리는 꼬리(비브라토)
+    function meowNodes(a, t0) {
+      const dur = 0.62;
+      // 1) 야- : 620 → 880Hz  ·  2) 옹~ : 760 → 520Hz
+      const osc = a.createOscillator();
+      osc.type = 'triangle';
+      const f = osc.frequency;
+      f.setValueAtTime(620, t0);
+      f.exponentialRampToValueAtTime(880, t0 + 0.13);
+      f.exponentialRampToValueAtTime(780, t0 + 0.30);
+      f.exponentialRampToValueAtTime(520, t0 + 0.58);
+      // 살짝 떨리는 꼬리
+      const lfo = a.createOscillator();
+      const lfoGain = a.createGain();
+      lfo.frequency.setValueAtTime(5.8, t0);
+      lfo.frequency.linearRampToValueAtTime(7.4, t0 + 0.5);
+      lfoGain.gain.setValueAtTime(2, t0);
+      lfoGain.gain.linearRampToValueAtTime(8, t0 + 0.45);
+      lfo.connect(lfoGain).connect(f);
+      // 한 옥타브 위 배음 — 고양이 울음의 밝은 결
+      const harm = a.createOscillator();
+      harm.type = 'sine';
+      harm.frequency.setValueAtTime(1240, t0);
+      harm.frequency.exponentialRampToValueAtTime(1760, t0 + 0.13);
+      harm.frequency.exponentialRampToValueAtTime(1040, t0 + 0.58);
+      const harmGain = a.createGain();
+      harmGain.gain.setValueAtTime(0.0001, t0);
+      harmGain.gain.exponentialRampToValueAtTime(0.03, t0 + 0.05);
+      harmGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      // 전체 볼륨 — 첫 음절과 둘째 음절 사이에 살짝 숨을 고릅니다
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.085, t0 + 0.045);
+      g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.24);
+      g.gain.exponentialRampToValueAtTime(0.08, t0 + 0.31);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      // 부드러운 저역 통과로 사각거림을 덜어 냅니다
+      const lp = a.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2400, t0);
+      lp.frequency.linearRampToValueAtTime(1700, t0 + dur);
+      osc.connect(g);
+      harm.connect(harmGain).connect(g);
+      g.connect(lp).connect(a.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.04);
+      harm.start(t0); harm.stop(t0 + dur + 0.04);
+      lfo.start(t0); lfo.stop(t0 + dur + 0.04);
+    }
+
     return {
+      unlock: unlock,
       pickup: function () { tone(660, 0.09, 'square', 0.05); tone(990, 0.12, 'square', 0.045, 0.07); tone(1320, 0.16, 'triangle', 0.035, 0.15); },
       wheat: function () { tone(520, 0.08, 'triangle', 0.05); tone(780, 0.1, 'triangle', 0.04, 0.06); },
       chat: function () { tone(520, 0.06, 'sine', 0.035); },
@@ -3017,15 +3109,46 @@
       mail: function () { tone(880, 0.08, 'triangle', 0.045); tone(1180, 0.1, 'triangle', 0.04, 0.08); tone(1560, 0.12, 'sine', 0.03, 0.17); },
       fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.045, i * 0.12); }); },
       rotate: function () { tone(520, 0.05, 'triangle', 0.03); tone(700, 0.07, 'triangle', 0.025, 0.04); },
-      // 🐱 야옹~ — 올라갔다 내려오는 두 음과 살짝 떨리는 꼬리
+      // 🐱 야옹~ — 쓰다듬을 때도 츄르를 먹일 때도 이 소리를 씁니다
       meow: function () {
-        tone(720, 0.1, 'sine', 0.05);
-        tone(980, 0.14, 'sine', 0.045, 0.09);
-        tone(620, 0.16, 'sine', 0.04, 0.2);
-        tone(1240, 0.06, 'triangle', 0.02, 0.3);
+        const ok = play(function (a, now) { meowNodes(a, now); });
+        if (ok) { meowCount += 1; meowLast = performance.now(); }
+        return ok;
+      },
+      // 검수용 — 지금 소리 상태와 야옹~ 횟수
+      status: function () {
+        return {
+          on: !!S.sound,
+          state: ac ? ac.state : 'none',
+          meows: meowCount,
+          lastMeowAt: Math.round(meowLast)
+        };
+      },
+      // 검수용 — 야옹~ 소리를 오프라인으로 렌더해 실제로 소리가 나는지(진폭) 확인
+      renderMeow: function () {
+        const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!O) return Promise.resolve(null);
+        const sr = 44100;
+        const o = new O(1, Math.round(sr * 0.9), sr);
+        meowNodes(o, 0.02);
+        return o.startRendering().then(function (buf) {
+          const d = buf.getChannelData(0);
+          let peak = 0, sum = 0;
+          for (let i = 0; i < d.length; i++) {
+            const v = Math.abs(d[i]);
+            if (v > peak) peak = v;
+            sum += d[i] * d[i];
+          }
+          return { peak: peak, rms: Math.sqrt(sum / d.length), seconds: d.length / sr };
+        });
       }
     };
   })();
+
+  // 첫 터치·클릭·키 입력에서 오디오를 미리 열어 둡니다 (모바일 자동재생 정책)
+  ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, function () { sfx.unlock(); }, { once: true, passive: true });
+  });
 
   /* ------------------------------------------------------------------ 마피아 게임방 */
   // 서버(src/worker.js)가 판을 진행하고, 여기서는 그 상태를 그리고 내 선택을 보냅니다.
@@ -3171,6 +3294,7 @@
     M.lastEvent = msg.event || '';
     mafiaSyncGhosts();
     renderMafia();
+    maybeMafiaStartNotice();
   }
 
   // 유령·생존 표시를 캐릭터 목록에 옮겨 붙입니다
@@ -3414,6 +3538,70 @@
     // 안내판이 대화 토글을 가리지 않게 실제 높이를 CSS에 넘깁니다
     const h = dom.mafiaHud.classList.contains('folded') ? 0 : Math.ceil(dom.mafiaHud.getBoundingClientRect().height);
     document.documentElement.style.setProperty('--mafia-h', (h + 6) + 'px');
+  }
+
+  /* ------------------------------------------------------------------ 🕵️ 시작 안내창 */
+  // 게임이 시작돼 역할이 배정되면, 인원 구성(마피아·경찰·의사·시민)과 내 역할을
+  // 크게 한 번 보여 줍니다. 4초 뒤 스스로 닫히고, [확인]이나 바깥을 눌러도 바로 닫혀요.
+  const MF_START_MS = 4000;
+  let mfStartTimer = null;
+  let mfPrevPhase = '';
+
+  // 서버(src/worker.js)의 mafiaRolePlan과 같은 표 — 인원별 직업 구성
+  function mafiaRolePlanCount(n) {
+    const c = { mafia: 0, police: 0, doctor: 0, citizen: 0 };
+    const total = Math.max(0, n | 0);
+    if (total <= 4) { c.mafia = 1; c.doctor = 1; c.citizen = Math.max(0, total - 2); }
+    else if (total === 5) { c.mafia = 1; c.police = 1; c.doctor = 1; c.citizen = 2; }
+    else if (total === 6) { c.mafia = 2; c.police = 1; c.doctor = 1; c.citizen = 2; }
+    else { c.mafia = 2; c.police = 1; c.doctor = 1; c.citizen = Math.max(0, total - 4); }
+    return c;
+  }
+
+  function mafiaRosterText(n) {
+    const c = mafiaRolePlanCount(n);
+    const parts = [];
+    if (c.mafia) parts.push('🔴 마피아 ' + c.mafia + '명');
+    if (c.police) parts.push('👮 경찰 ' + c.police + '명');
+    if (c.doctor) parts.push('🩺 의사 ' + c.doctor + '명');
+    if (c.citizen) parts.push('👤 시민 ' + c.citizen + '명');
+    return parts.join(' · ');
+  }
+
+  function closeMafiaStart() {
+    if (mfStartTimer) { clearTimeout(mfStartTimer); mfStartTimer = null; }
+    if (dom.mfStartModal) dom.mfStartModal.hidden = true;
+  }
+
+  function showMafiaStartNotice() {
+    if (!dom.mfStartModal) return false;
+    const total = M.members.length;
+    const role = mafiaRoleOf(M.role);
+    const myRole = M.spectating ? '👀 관전' : (M.role ? role.ico + ' ' + role.name : '—');
+    if (dom.mfStartTitle) dom.mfStartTitle.textContent = '🕵️ 마피아 게임 시작! (총 ' + total + '명)';
+    if (dom.mfStartRoster) dom.mfStartRoster.textContent = mafiaRosterText(total);
+    if (dom.mfStartRole) dom.mfStartRole.textContent = M.spectating ? '당신은 관전이에요' : ('당신의 역할: ' + myRole);
+    dom.mfStartModal.hidden = false;
+    if (mfStartTimer) clearTimeout(mfStartTimer);
+    mfStartTimer = setTimeout(closeMafiaStart, MF_START_MS);
+    return true;
+  }
+
+  // 밤(1판)로 넘어가는 순간에만 — 판이 바뀌거나 대기실로 돌아가면 다시 준비
+  function maybeMafiaStartNotice() {
+    if (!dom.mfStartModal) return;
+    const started = M.on && M.phase === 'night' && M.round === 1 && mfPrevPhase !== 'night';
+    if (started) showMafiaStartNotice();
+    if (M.phase === 'lobby') closeMafiaStart();
+    mfPrevPhase = M.phase;
+  }
+
+  if (dom.mfStartOk) dom.mfStartOk.addEventListener('click', closeMafiaStart);
+  if (dom.mfStartClose) dom.mfStartClose.addEventListener('click', closeMafiaStart);
+  if (dom.mfStartModal) {
+    dom.mfStartModal.addEventListener('click', function (e) {
+      if (e.target === dom.mfStartModal) closeMafiaStart();
+    });
   }
 
   function mafiaTick() {
@@ -6177,6 +6365,7 @@
     chat: function (text) { dom.chatInput.value = text; sendChat(); },
     openBook: openBook,
     scene: function () { return sceneId; },
+    roomSize: function () { return { id: sceneId, w: scene.width, h: scene.height, wallRows: scene.wallRows }; },
     screenOf: function (wx, wy) {
       return { x: (wx - cam.x) * zoom, y: (wy - cam.y) * zoom, zoom: zoom };
     },
@@ -6663,6 +6852,37 @@
     cancelPlace: function () { cancelPlace(true); },
     removeAt: function (i) { removePlaced(i); },
     furnSolidTiles: function () { return Array.from(furnSolid); },
+    /* ----- 🔊 소리 · 🕵️ 시작 안내창 · 🪑 배치 모드 (검수용) ----- */
+    audio: function () { return sfx.status(); },
+    renderMeow: function () { return sfx.renderMeow(); },
+    mafiaStartNotice: function () {
+      return {
+        open: !!(dom.mfStartModal && !dom.mfStartModal.hidden),
+        title: dom.mfStartTitle ? dom.mfStartTitle.textContent : '',
+        roster: dom.mfStartRoster ? dom.mfStartRoster.textContent : '',
+        role: dom.mfStartRole ? dom.mfStartRole.textContent : '',
+        counts: mafiaRolePlanCount(M.members.length)
+      };
+    },
+    closeMafiaStart: function () { closeMafiaStart(); return !dom.mfStartModal.hidden; },
+    placeUi: function () {
+      const vis = function (el) {
+        if (!el) return false;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      };
+      const stick = vis(dom.stick);
+      return {
+        placing: !!placing,
+        banner: !dom.placeBanner.hidden,
+        dpadVisible: stick,      // 조이스틱(#stick)
+        stickVisible: stick,
+        actionVisible: vis(dom.actionBtn),
+        placingClass: !!(dom.app && dom.app.classList.contains('placing-mode'))
+      };
+    },
     hud: function () {
       const r = function (sel) {
         const e = document.querySelector(sel);

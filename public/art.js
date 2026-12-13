@@ -1987,6 +1987,24 @@ window.ART = (function () {
     }
   }
 
+  // 옆으로 선 책장용 — 책등이 비스듬히 기울어 보이는 줄
+  function bookShelfRow(g, x, w, baseY, h, seed) {
+    let cx = x;
+    let i = 0;
+    while (cx < x + w - 1) {
+      const bw = 1 + Math.floor(hash2(seed + i, 7, 31) * 2);
+      const bh = Math.max(4, Math.round(h - hash2(seed + i, 3, 17) * 2));
+      const c = BOOK_COLORS[Math.floor(hash2(seed + i, 11, 23) * BOOK_COLORS.length)];
+      const lean = hash2(seed + i, 13, 5) > 0.6 ? 1 : 0;   // 위로 갈수록 한 칸 오른쪽
+      for (let k = 0; k < bh; k++) {
+        const off = lean ? Math.floor(k / 3) : 0;
+        rect(g, cx + off, baseY - 1 - k, bw, 1, k === bh - 1 ? shade(c, 0.3) : c);
+      }
+      if (bh > 4) rect(g, cx + (lean ? Math.floor(bh / 4) : 0), baseY - 3, bw, 1, 'rgba(255,255,255,.5)');
+      cx += bw; i++;
+    }
+  }
+
   // ---------------- 냉장고 (1×1) ----------------
   function furnFridge(rot) {
     if (rot === 2) {
@@ -2541,62 +2559,93 @@ window.ART = (function () {
   }
 
   // ---------------- 원목 의자 (1×1) ----------------
+  // 집 마루(#c99b6c)와 색이 붙지 않도록 몸통은 WOOD.dark/deep으로 잡고
+  // 윗면 모서리에만 밝은 원목 빛을 올립니다.
   function furnChair(rot) {
+    const SEAT_TOP = -11, SEAT_BOT = -6, BACK_TOP = -20;
     if (rot === 2) {
       return sprite('furn:chair:2', 24, 34, function (g) {
-        shadow(g, 7, 1.8, 0.18);
-        // 뒤에서 본 의자 — 등받이가 앞(아래)에 가깝게
-        rect(g, -6, -24, 2, 22, WOOD.dark);
-        rect(g, 4, -24, 2, 22, WOOD.dark);
-        rect(g, -6, -24, 12, 2, WOOD.mid);
-        rect(g, -6, -16, 12, 2, WOOD.mid);
-        rect(g, -6, -10, 12, 2, WOOD.light);      // 좌판 뒤쪽
-        rect(g, -6, -10, 12, 1, WOOD.hi);
-        rect(g, -5, -8, 2, 7, WOOD.deep);
-        rect(g, 3, -8, 2, 7, WOOD.deep);
-        rect(g, -6, -13, 2, 3, WOOD.deep);
-        rect(g, 4, -13, 2, 3, WOOD.deep);
+        shadow(g, 7.4, 2, 0.24);
+        // 뒤에서 본 의자 — 등받이 뒷면이 크게, 좌판 끝과 다리가 아래로 살짝
+        rect(g, -7, BACK_TOP, 14, 14, WOOD.dark);
+        rect(g, -7, BACK_TOP, 14, 3, WOOD.mid);          // 윗살
+        rect(g, -7, BACK_TOP, 14, 1, WOOD.light);
+        rect(g, -7, BACK_TOP, 1, 14, WOOD.deep);
+        rect(g, 6, BACK_TOP, 1, 14, WOOD.line);
+        rect(g, -6, BACK_TOP + 3, 12, 11, '#8f6440');    // 뒷판 안쪽 면
+        for (let i = 0; i < 4; i++) rect(g, -5 + i * 3, BACK_TOP + 3, 1, 11, 'rgba(60,40,26,.22)');
+        rect(g, -6, BACK_TOP + 7, 12, 1, 'rgba(255,240,215,.16)');
+        // 등받이 아래 좌판 뒤 끝
+        rect(g, -8, -9, 16, 3, WOOD.dark);
+        rect(g, -8, -9, 16, 1, WOOD.mid);
+        rect(g, -8, -6, 16, 1, WOOD.deep);
+        // 다리 네 개
+        rect(g, -7, -6, 2, 6, WOOD.deep);
+        rect(g, 5, -6, 2, 6, WOOD.deep);
+        rect(g, -6, -6, 2, 7, WOOD.line);
+        rect(g, 4, -6, 2, 7, WOOD.line);
       });
     }
     if (rot === 1 || rot === 3) {
       return sprite('furn:chair:' + rot, 24, 34, function (g) {
-        shadow(g, 6.4, 1.8, 0.18);
+        shadow(g, 7.2, 2, 0.24);
         if (rot === 3) g.scale(-1, 1);
-        // 옆에서 본 의자 — 등받이가 왼쪽(뒤), 좌판이 오른쪽
-        rect(g, -6, -26, 2, 24, WOOD.dark);
-        rect(g, -6, -26, 1, 24, WOOD.light);
-        rect(g, -6, -26, 3, 2, WOOD.mid);
-        rect(g, -6, -18, 12, 2, WOOD.light);       // 좌판
-        rect(g, -6, -18, 12, 1, WOOD.hi);
-        rect(g, -6, -16, 12, 1, WOOD.dark);
-        rect(g, -5, -16, 2, 15, WOOD.deep);
-        rect(g, 4, -16, 2, 15, WOOD.deep);
-        rect(g, 4, -24, 2, 8, WOOD.deep);          // 앞 기둥
-        rect(g, -6, -21, 3, 1, WOOD.mid);
+        // 옆에서 본 의자 — 왼쪽에 세로 등받이 기둥, 오른쪽으로 뻗은 좌판(앉는 쪽 = 오른쪽)
+        rect(g, -8, BACK_TOP, 4, 14, WOOD.dark);
+        rect(g, -8, BACK_TOP, 1, 14, WOOD.mid);          // 기둥 왼쪽 빛
+        rect(g, -5, BACK_TOP, 1, 14, WOOD.line);
+        rect(g, -9, BACK_TOP - 1, 5, 2, WOOD.mid);       // 기둥 꼭대기 cap
+        rect(g, -9, BACK_TOP - 1, 5, 1, WOOD.light);
+        rect(g, -9, BACK_TOP + 1, 5, 1, WOOD.deep);
+        // 등받이 가로살 두 줄 — 기둥에서 오른쪽(방 안쪽)으로
+        rect(g, -4, BACK_TOP + 3, 6, 2, WOOD.dark);
+        rect(g, -4, BACK_TOP + 3, 6, 1, WOOD.mid);
+        rect(g, -4, BACK_TOP + 8, 5, 2, WOOD.dark);
+        rect(g, -4, BACK_TOP + 8, 5, 1, WOOD.mid);
+        // 좌판 — 오른쪽으로 길게 뻗은 두툼한 상판
+        rect(g, -7, SEAT_TOP, 15, 2, WOOD.mid);
+        rect(g, -7, SEAT_TOP, 15, 1, WOOD.light);
+        rect(g, -7, SEAT_TOP + 2, 15, 3, WOOD.dark);
+        rect(g, -7, SEAT_BOT, 15, 1, WOOD.deep);
+        rect(g, 7, SEAT_TOP, 1, 3, WOOD.line);
+        rect(g, -5, SEAT_TOP + 3, 11, 1, 'rgba(255,240,215,.14)');
+        // 다리 — 뒤(왼)는 어둡게, 앞(오른)은 한 톤 밝게
+        rect(g, -7, SEAT_BOT + 1, 3, 5, WOOD.deep);
+        rect(g, 5, SEAT_BOT + 1, 3, 5, WOOD.dark);
+        rect(g, 5, SEAT_BOT + 1, 1, 5, WOOD.mid);
+        // 앞뒤 다리를 잇는 가로대
+        rect(g, -6, -3, 11, 1, WOOD.dark);
+        rect(g, -6, -2, 11, 1, 'rgba(60,40,26,.28)');
       });
     }
     return sprite('furn:chair:0', 24, 34, function (g) {
-      shadow(g, 7, 1.8, 0.18);
-      // 등받이 (뒤쪽 위)
-      rect(g, -6, -27, 2, 20, WOOD.dark);
-      rect(g, 4, -27, 2, 20, WOOD.dark);
-      rect(g, -6, -27, 1, 20, WOOD.light);
-      rect(g, 4, -27, 1, 20, WOOD.light);
-      rect(g, -6, -27, 12, 2, WOOD.mid);
-      rect(g, -6, -27, 12, 1, WOOD.hi);
-      rect(g, -6, -20, 12, 2, WOOD.mid);
-      rect(g, -6, -20, 12, 1, WOOD.light);
-      // 좌판
-      rect(g, -7, -13, 14, 3, WOOD.light);
-      rect(g, -7, -13, 14, 1, WOOD.hi);
-      rect(g, -7, -10, 14, 1, WOOD.dark);
-      // 다리
-      rect(g, -6, -9, 2, 8, WOOD.deep);
-      rect(g, 4, -9, 2, 8, WOOD.deep);
-      rect(g, -6, -9, 1, 8, WOOD.dark);
-      rect(g, 4, -9, 1, 8, WOOD.dark);
+      shadow(g, 7.6, 2, 0.24);
+      // 정면 — 등받이 판 + 가로살, 두툼한 좌판, 앞다리 둘
+      rect(g, -6, SEAT_BOT + 1, 2, 6, WOOD.line);        // 뒤쪽 다리(그림자처럼 뒤에)
+      rect(g, 5, SEAT_BOT + 1, 2, 6, WOOD.line);
+      // 등받이 판
+      rect(g, -6, BACK_TOP, 12, 11, WOOD.dark);
+      rect(g, -6, BACK_TOP, 12, 2, WOOD.mid);            // 윗살
+      rect(g, -6, BACK_TOP, 12, 1, WOOD.light);
+      rect(g, -6, BACK_TOP, 1, 11, WOOD.deep);
+      rect(g, 5, BACK_TOP, 1, 11, WOOD.line);
+      rect(g, -5, BACK_TOP + 3, 10, 8, '#8f6440');       // 안쪽 판
+      rect(g, -5, BACK_TOP + 6, 10, 1, WOOD.dark);       // 가로살
+      rect(g, -5, BACK_TOP + 6, 10, 1, 'rgba(255,240,215,.18)');
+      // 좌판 — 따뜻한 원목 상판
+      rect(g, -8, SEAT_TOP, 16, 2, WOOD.mid);
+      rect(g, -8, SEAT_TOP, 16, 1, WOOD.light);
+      rect(g, -8, SEAT_TOP + 2, 16, 3, WOOD.dark);
+      rect(g, -8, SEAT_BOT, 16, 1, WOOD.deep);
+      rect(g, -8, SEAT_TOP + 3, 16, 1, 'rgba(255,240,215,.14)');
+      // 앞다리 두 개
+      rect(g, -8, SEAT_BOT + 1, 3, 5, WOOD.deep);
+      rect(g, -8, SEAT_BOT + 1, 1, 5, WOOD.dark);
+      rect(g, 5, SEAT_BOT + 1, 3, 5, WOOD.dark);
+      rect(g, 7, SEAT_BOT + 1, 1, 5, WOOD.line);
       // 다리 사이 가로대
-      rect(g, -5, -5, 10, 1, WOOD.mid);
+      rect(g, -5, -3, 10, 1, WOOD.dark);
+      rect(g, -5, -2, 10, 1, 'rgba(60,40,26,.28)');
     });
   }
 
@@ -2764,22 +2813,44 @@ window.ART = (function () {
     }
     if (rot === 1 || rot === 3) {
       return sprite('furn:bookshelf:' + rot, 30, 46, function (g) {
-        shadow(g, 9, 2.4, 0.2);
+        shadow(g, 9.5, 2.6, 0.24);
         if (rot === 3) g.scale(-1, 1);
-        // 세로로 선 책장(1×2칸) — 책등이 앞(오른쪽)을 봄
-        rect(g, -9, -41, 18, 40, WOOD.mid);
-        rect(g, -9, -41, 1, 40, WOOD.light);
-        rect(g, 8, -41, 1, 40, WOOD.deep);
-        rect(g, -9, -43, 18, 2, WOOD.hi);
-        rect(g, -8, -40, 16, 37, WOOD.deep);
+        // 세로로 선 책장(1×2칸) — 3/4 탑다운이라 왼쪽에 나무 옆판(깊이)이 보이고,
+        // 오른쪽 방 안쪽으로 선반과 책등이 비스듬히 이어집니다.
+        // 집 마루와 색이 붙지 않도록 몸통은 WOOD.dark, 안쪽은 WOOD.deep으로 잡습니다.
+        // ── 윗판 — 오른쪽 끝이 살짝 내려앉은 상판
+        rect(g, -9, -41, 18, 3, WOOD.mid);
+        rect(g, -9, -41, 18, 1, WOOD.light);
+        rect(g, 8, -41, 1, 4, WOOD.dark);
+        rect(g, 8, -38, 1, 1, WOOD.deep);
+        rect(g, 7, -39, 2, 1, WOOD.dark);             // 오른쪽 모서리 비스듬
+        rect(g, -9, -39, 18, 1, WOOD.deep);
+        // ── 뒤쪽 옆판(왼쪽) — 세로 나무 결
+        rect(g, -9, -38, 6, 36, WOOD.dark);
+        rect(g, -9, -38, 1, 36, WOOD.mid);
+        rect(g, -4, -38, 1, 36, WOOD.line);
+        for (let i = 0; i < 5; i++) rect(g, -8 + (i % 2), -34 + i * 7, 1, 5, 'rgba(60,40,26,.22)');
+        rect(g, -8, -36, 3, 1, 'rgba(255,240,215,.18)');
+        // ── 앞면 틀(오른쪽)
+        rect(g, -3, -38, 12, 36, WOOD.dark);
+        rect(g, 8, -38, 1, 36, WOOD.line);
+        rect(g, -3, -38, 1, 36, WOOD.deep);
+        rect(g, -2, -37, 10, 33, WOOD.deep);          // 안쪽 어두운 면
+        for (let i = 0; i < 4; i++) rect(g, -1 + i * 3, -36, 1, 31, 'rgba(60,40,26,.22)');
+        // ── 선반 네 칸 — 책등이 오른쪽을 향해 살짝 기울어요
         for (let s = 0; s < 4; s++) {
-          const sy = -38 + s * 9;
-          rect(g, -8, sy + 7, 16, 2, WOOD.light);       // 선반
-          rect(g, -8, sy + 7, 16, 1, WOOD.hi);
-          bookRow(g, -7, sy, 14, 7, s * 13 + 3);
+          const boardY = -30 + s * 8;
+          bookShelfRow(g, -1, 6, boardY, 6, s * 13 + 3);
+          rect(g, -2, boardY, 10, 2, WOOD.mid);       // 선반 앞판
+          rect(g, -2, boardY, 10, 1, WOOD.light);
+          rect(g, -2, boardY + 2, 9, 1, WOOD.deep);
         }
-        rect(g, -7, -1, 4, 2, WOOD.deep);
-        rect(g, 3, -1, 4, 2, WOOD.deep);
+        // ── 아래 받침과 작은 서랍 손잡이
+        rect(g, -9, -3, 18, 3, WOOD.dark);
+        rect(g, -9, -3, 18, 1, WOOD.mid);
+        rect(g, -9, -1, 18, 1, WOOD.line);
+        rect(g, -8, -2, 4, 1, WOOD.line);
+        rect(g, 3, -2, 4, 1, WOOD.line);
       });
     }
     return sprite('furn:bookshelf:0', 44, 46, function (g) {

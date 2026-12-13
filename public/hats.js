@@ -36,7 +36,7 @@ window.HATS = [
   // 🕵️ 마피아 퀘스트(5판 완주) 보상 — 이것도 잡화점에서는 팔지 않아요
   // 🐱 고양이 퀘스트(츄르 10번) 보상 — 잡화점에서는 팔지 않아요
   { id: 'cat_hat', name: '고양이 모자', price: 0, questOnly: true,
-    desc: '우물가 고양이와 하트 10개를 채우면 받는 치즈태비 고양이 귀 머리띠. 통통한 귀가 쫑긋 서 있어요.' }
+    desc: '우물가 고양이와 하트 10개를 채우면 받는 치즈태비 고양이 니트 모자. 포근한 크림빛 모자에 연분홍 귀와 시보리가 있어요.' }
 ];
 
 (function () {
@@ -345,58 +345,72 @@ window.HATS = [
         break;
       }
 
-      /* ---------------- 고양이 모자 (츄르 퀘스트 보상) */
+      /* ---------------- 🐱 고양이 모자 (츄르 퀘스트 보상) */
+      // 우물가 치즈태비를 닮은 포근한 고양이 니트 모자.
+      //   · 머리 위에 쏙 얹히는 크림 니트 모자통 + 쫑긋한 삼각 귀 두 개(안쪽은 연분홍)
+      //   · 아래는 연분홍으로 감친 보송한 시보리, 목 뒤로도 같은 니트 결이 이어져요
+      //   · 정면·뒷면·옆모습 모두 머리 폭(4~15) 안에 얹혀서 어색하게 뜨지 않습니다
       case 'cat_hat': {
-        const cream = '#f6dda8';
-        const light = '#fff3d4';
-        const stripe = '#d19f53';
-        const deep = '#b3823c';
-        const pink = '#f0a0a8';
-        // 머리띠 — 이마를 한 줄로 감싸는 치즈색 띠
-        rect(5, 5, 11, 1, cream);
-        rect(5, 6, 11, 1, stripe);
-        rect(5, 5, 2, 1, light);
-        set(9, 6, deep); set(12, 6, deep);
-        if (view === 'up') {
-          // 뒤에서 본 모습 — 띠와 귀 뒷면만
-          rect(4, 2, 2, 1, cream);
-          rect(4, 3, 3, 2, cream);
-          rect(5, 5, 2, 1, cream);
-          rect(13, 2, 2, 1, cream);
-          rect(12, 3, 3, 2, cream);
-          rect(12, 5, 2, 1, cream);
-          rect(5, 3, 1, 1, stripe);
-          rect(13, 3, 1, 1, stripe);
-          set(4, 5, stripe); set(14, 5, stripe);
-        } else if (view === 'side') {
-          // 옆모습 — 앞쪽 귀 하나가 크게, 반대쪽 귀는 살짝 뒤로
-          rect(4, 2, 2, 1, cream);
-          rect(4, 3, 3, 3, cream);
-          rect(5, 6, 2, 1, cream);
-          rect(4, 3, 1, 2, light);
-          set(5, 4, pink); set(5, 5, pink);
-          rect(12, 4, 2, 1, cream);
-          rect(12, 5, 1, 2, cream);
-          rect(14, 6, 2, 1, stripe);
-          set(12, 5, deep);
-        } else {
-          // 정면 — 쫑긋 선 두 귀와 분홍 안쪽
-          rect(4, 2, 2, 1, cream);
-          rect(3, 3, 3, 2, cream);
-          rect(4, 5, 2, 1, cream);
-          rect(4, 3, 1, 2, light);
-          set(4, 4, pink); set(5, 4, pink); set(5, 3, pink);
-          rect(13, 2, 2, 1, cream);
-          rect(13, 3, 3, 2, cream);
-          rect(13, 5, 2, 1, cream);
-          rect(14, 3, 1, 2, light);
-          set(13, 4, pink); set(13, 3, pink); set(12, 4, pink);
-          // 이마 줄무늬(치즈태비)
-          rect(7, 4, 1, 1, stripe);
-          rect(10, 4, 1, 1, stripe);
-          rect(12, 4, 1, 1, stripe);
-          set(6, 4, stripe);
+        const PAL = {
+          f: '#f6e4c4',   // 포근한 크림
+          F: '#fffaf1',   // 빛 받는 부분
+          m: '#e2c9a2',   // 꺼진 결·그늘
+          b: '#d3b58c',   // 니트 결
+          s: '#d8ab70',   // 치즈태비 줄무늬
+          d: '#b98a4e',
+          p: '#f8bcc4',   // 연분홍 시보리
+          q: '#e999a7',   // 시보리 니트 결
+          r: '#f5a3ae'    // 귀 안쪽
+        };
+        // 한 줄씩 찍은 도트 지도 — '.'은 비어 있는 칸
+        const MAP = {
+          down: [
+            '......ff....ff......',
+            '.....frrf..frrf.....',
+            '.....frrf..frrf.....',
+            '.....ffffffffff.....',
+            '.....Ffffffffmf.....',
+            '....ffffffffffff....',
+            '....qppqqppqqppq....'
+          ],
+          up: [
+            '......ff....ff......',
+            '.....ffff..ffff.....',
+            '.....ffff..ffff.....',
+            '.....ffffffffff.....',
+            '.....Fffffffsfm.....',
+            '....ffffffffffff....',
+            '....qppqqppqqppq....'
+          ],
+          side: [
+            '........ff..........',
+            '.......ffff.........',
+            '.......frrf.........',
+            '.....ffffffffff.....',
+            '.....Ffffffffmf.....',
+            '....ffffffffffff....',
+            '....qppqqppqqppq....'
+          ]
+        };
+        const rows = MAP[view] || MAP.down;
+        for (let y = 0; y < rows.length; y++) {
+          const line = rows[y];
+          for (let x = 0; x < line.length && x < W; x++) {
+            const ch = line[x];
+            if (ch === '.') continue;
+            if (PAL[ch]) set(x, y, PAL[ch]);
+          }
         }
+        if (view === 'up') {
+          // 뒤통수 가운데 솔기와 치즈태비 줄무늬
+          rect(9, 3, 2, 2, PAL.s);
+          set(6, 4, PAL.s); set(13, 4, PAL.s);
+        } else if (view === 'side') {
+          // 이마 쪽으로 비스듬히 흐르는 줄무늬
+          set(6, 4, PAL.s);
+          set(12, 3, PAL.d);
+        }
+
         break;
       }
 
