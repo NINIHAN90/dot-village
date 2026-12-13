@@ -8,6 +8,8 @@
  *   STOCK   : 잡화점에서 파는 물건 (낚시대 + 가구)
  *
  * 판매가는 모두 '1개 기준'이고, 오늘의 고가 매입 품목은 게임이 1.5배로 계산합니다.
+ * 물고기는 희귀도마다 기다리는 시간(waitMin~waitMax, ms)이 달라, 드문 물고기일수록 오래 기다립니다.
+ *   일반 10~13초 · 고급 14~18초 · 희귀 19~24초 · 전설 26~32초 (2026-12-13 조정)
  */
 (function () {
   'use strict';
@@ -47,33 +49,35 @@
   };
 
   /* ------------------------------------------------------------ 물고기 10종 */
+  // weight : 잡힐 빈도(합 100 기준) — 일반이 흔하고 전설은 아주 드물게
+  // waitMin·waitMax : 찌를 던진 뒤 물고기가 물기까지 기다리는 시간(ms)
   window.FISH_RARITY = {
-    common: { label: '일반', color: '#6f8a9a', weight: 55 },
-    uncommon: { label: '고급', color: '#4f8f56', weight: 33 },
-    rare: { label: '희귀', color: '#8a5fc0', weight: 10 },
-    legend: { label: '전설', color: '#c9922f', weight: 2 }
+    common: { label: '일반', color: '#6f8a9a', weight: 68, waitMin: 10000, waitMax: 13000 },
+    uncommon: { label: '고급', color: '#4f8f56', weight: 23, waitMin: 14000, waitMax: 18000 },
+    rare: { label: '희귀', color: '#8a5fc0', weight: 7.5, waitMin: 19000, waitMax: 24000 },
+    legend: { label: '전설', color: '#c9922f', weight: 1.5, waitMin: 26000, waitMax: 32000 }
   };
 
   window.FISH = [
-    { id: 'crucian', name: '붕어', rarity: 'common', price: 30,
+    { id: 'crucian', name: '붕어', rarity: 'common', price: 22,
       desc: '동네 연못에서 가장 흔한 얼굴. 통통하고 얌전해요.' },
-    { id: 'minnow', name: '피라미', rarity: 'common', price: 35,
+    { id: 'minnow', name: '피라미', rarity: 'common', price: 25,
       desc: '손바닥만 한 은빛 몸. 물결이 일면 쏜살같이 사라져요.' },
-    { id: 'carp', name: '잉어', rarity: 'common', price: 45,
+    { id: 'carp', name: '잉어', rarity: 'common', price: 28,
       desc: '수염이 있는 큰 잉어. 연못 바닥을 느긋하게 지나요.' },
-    { id: 'loach', name: '미꾸라지', rarity: 'common', price: 40,
+    { id: 'loach', name: '미꾸라지', rarity: 'common', price: 32,
       desc: '미끌미끌, 손에서 빠져나가기 일쑤. 뻘 속을 좋아해요.' },
-    { id: 'trout', name: '송어', rarity: 'uncommon', price: 80,
+    { id: 'trout', name: '송어', rarity: 'uncommon', price: 42,
       desc: '등에 점이 콕콕. 맑고 차가운 물에서만 자라요.' },
-    { id: 'catfish', name: '메기', rarity: 'uncommon', price: 95,
+    { id: 'catfish', name: '메기', rarity: 'uncommon', price: 48,
       desc: '긴 수염과 넓은 입. 밤이 되면 연못가로 올라와요.' },
-    { id: 'sweetfish', name: '은어', rarity: 'uncommon', price: 110,
+    { id: 'sweetfish', name: '은어', rarity: 'uncommon', price: 55,
       desc: '수박 향이 난다는 물고기. 은빛 몸이 물속에서 반짝여요.' },
-    { id: 'brocade', name: '비단잉어', rarity: 'rare', price: 200,
+    { id: 'brocade', name: '비단잉어', rarity: 'rare', price: 80,
       desc: '비단 같은 무늬를 가진 잉어. 연못의 주인처럼 유유히 헤엄쳐요.' },
-    { id: 'rainbow', name: '무지개송어', rarity: 'rare', price: 240,
+    { id: 'rainbow', name: '무지개송어', rarity: 'rare', price: 95,
       desc: '비 오는 날 물보라 속에서 무지갯빛이 번뜩여요.' },
-    { id: 'golden', name: '황금잉어', rarity: 'legend', price: 500,
+    { id: 'golden', name: '황금잉어', rarity: 'legend', price: 150,
       desc: '어떤 날에만 모습을 드러낸다는 황금빛 잉어. 만나면 행운이 온대요.' }
   ];
 
@@ -96,7 +100,7 @@
   window.STOCK = [
     { id: 'rod', kind: 'rod', name: '낚시대', price: 120, once: true,
       desc: '연못가에서 물고기를 낚을 수 있어요. 한 번 사면 계속 써요.' },
-    { id: 'ticket-nick', kind: 'ticket', item: 'nick', icon: '🎫', name: '닉네임 변경권', price: 250,
+    { id: 'ticket-nick', kind: 'ticket', item: 'nick', icon: '🎫', name: '닉네임 변경권', price: 500,
       desc: '내 캐릭터 창에서 닉네임을 한 번 바꿀 수 있어요. 한 장에 한 번.' },
     { id: 'ticket-avatar', kind: 'ticket', item: 'avatar', icon: '🎫', name: '아바타 변경권', price: 200,
       desc: '내 캐릭터 창에서 아바타를 한 번 바꿀 수 있어요. 한 장에 한 번.' },

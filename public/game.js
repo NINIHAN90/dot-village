@@ -41,7 +41,12 @@
   const GATHER_RADIUS = 32;
   const FISH_RADIUS = 36;
   const MERCHANT_RADIUS = 44;
-  const FISH_WAIT_MIN = 1500, FISH_WAIT_MAX = 2500;
+  // 희귀도별 대기시간 기본값 (shop-data.js의 FISH_RARITY.waitMin/waitMax가 있으면 그쪽을 씁니다)
+  // 일반 물고기도 최소 10초는 기다려야 물립니다.
+  const FISH_WAIT_MIN = 10000;
+  const FISH_WAIT_FALLBACK = {
+    common: [10000, 13000], uncommon: [14000, 18000], rare: [19000, 24000], legend: [26000, 32000]
+  };
   const GATHER_ICON = {
     apple: '🍎', peach: '🍑', carrot: '🥕', cabbage: '🥬', herb: '🌿', mushroom: '🍄'
   };
@@ -121,7 +126,9 @@
     sellList: $('#sellList'), priceTable: $('#priceTable'), sellAllBtn: $('#sellAllBtn'), buyList: $('#buyList'),
     furnishModal: $('#furnishModal'), furnishClose: $('#furnishClose'),
     ownList: $('#ownList'), placedList: $('#placedList'), hotNote: $('#hotNote'),
-    placeBanner: $('#placeBanner'), placeBannerName: $('#placeBannerName')
+    placeBanner: $('#placeBanner'), placeBannerName: $('#placeBannerName'),
+    btnMap: $('#btnMap'), mapModal: $('#mapModal'), mapClose: $('#mapClose'),
+    mapWhere: $('#mapWhere'), mapCanvas: $('#mapCanvas')
   };
 
   const ctx = dom.canvas.getContext('2d');
@@ -154,6 +161,7 @@
     questOpen: false,
     shopOpen: false,
     furnishOpen: false,
+    mapOpen: false,
     coins: Number.isFinite(save.coins) ? Math.max(0, Math.floor(save.coins)) : 0,
     inv: (save.inv && typeof save.inv === 'object') ? save.inv : {},
     fishBag: (save.fishBag && typeof save.fishBag === 'object') ? save.fishBag : {},
@@ -483,6 +491,7 @@
     if (e.key === 'Escape') {
       if (placing) { cancelPlace(false); return; }
       if (S.shopOpen) { closeShop(); return; }
+      if (S.mapOpen) { closeMap(); return; }
       if (S.furnishOpen) { closeFurnish(); return; }
       if (S.signOpen) { closeSign(); return; }
       if (S.questOpen) { closeQuest(); return; }
@@ -1262,6 +1271,7 @@
     return best;
   }
 
+  // 잡힐 물고기를 먼저 정합니다 — 희귀도 가중치로 뽑은 뒤, 그 희귀도의 대기시간을 씁니다.
   function pickFish() {
     const order = ['common', 'uncommon', 'rare', 'legend'].filter(function (r) {
       return FISH.some(function (f) { return f.rarity === r; }) && FISH_RARITY[r];
@@ -1277,6 +1287,19 @@
     }
     const pool = FISH.filter(function (f) { return f.rarity === rarity; });
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : FISH[0];
+  }
+
+  function fishWaitRange(rarity) {
+    const def = FISH_RARITY[rarity];
+    const lo = def ? Number(def.waitMin) : NaN;
+    const hi = def ? Number(def.waitMax) : NaN;
+    if (isFinite(lo) && isFinite(hi) && lo > 0 && hi >= lo) return [lo, hi];
+    return FISH_WAIT_FALLBACK[rarity] || FISH_WAIT_FALLBACK.common;
+  }
+
+  function fishWaitMs(fish) {
+    const r = fishWaitRange(fish && fish.rarity);
+    return Math.round(r[0] + Math.random() * (r[1] - r[0]));
   }
 
   // 낚시터에서 물이 있는 쪽 (찌를 던질 방향)
@@ -1302,19 +1325,34 @@
       self.dir = spot.x * TILE > self.x ? 'right' : 'left';
     }
     const off = waterOffset(spot);
-    const wait = FISH_WAIT_MIN + Math.random() * (FISH_WAIT_MAX - FISH_WAIT_MIN);
+    // 먼저 잡힐 물고기를 정하고, 그 희귀도에 맞는 만큼 기다립니다(일반도 최소 10초).
+    const fish = pickFish();
+    const wait = Math.max(FISH_WAIT_MIN, fishWaitMs(fish));
     const now = performance.now();
     fishing = {
       spot: spot,
+      fish: fish,
+      wait: wait,
       bob: { x: spot.x * TILE + off[0] * 15, y: spot.y * TILE + off[1] * 12 },
-      t0: now, biteAt: now + wait - 450, end: now + wait, bit: false
+      t0: now, biteAt: now + wait - 450, end: now + wait, bit: false, hints: 0
     };
-    toast('찌를 던졌어요… 가만히 기다려 보세요');
+    toast('찌를 던졌어요… 물고기가 올 때까지 천천히 기다려 보세요');
     sfx.cast();
   }
 
   function updateFishing(now) {
     if (!fishing) return;
+    // 기다리는 동안 잔잔한 안내 (남은 시간이 느껴지도록 두 번만)
+    if (!fishing.bit) {
+      const k = (now - fishing.t0) / Math.max(1, fishing.wait || (fishing.end - fishing.t0));
+      if (fishing.hints === 0 && k >= 0.32) {
+        fishing.hints = 1;
+        toast('물결이 잔잔해요… 조금만 더 기다려 봐요');
+      } else if (fishing.hints === 1 && k >= 0.7) {
+        fishing.hints = 2;
+        toast('찌가 살짝 흔들려요… 곧 올 것 같아요');
+      }
+    }
     if (!fishing.bit && now >= fishing.biteAt) {
       fishing.bit = true;
       toast('입질이 왔다!');
@@ -1322,7 +1360,7 @@
       burst(fishing.bob.x, fishing.bob.y, '#bfe8f4', 8);
     }
     if (now >= fishing.end) {
-      const f = pickFish();
+      const f = fishing.fish || pickFish();
       fishing = null;
       if (f) awardFish(f);
     }
@@ -2313,6 +2351,218 @@
   dom.bookClose.addEventListener('click', closeBook);
   dom.bookModal.addEventListener('click', function (e) { if (e.target === dom.bookModal) closeBook(); });
 
+  /* ------------------------------------------------------------------ 마을 지도(미니맵) */
+  const MAP_W = 64, MAP_H = 44;
+  const MAP_TILE_COLOR = {
+    '.': '#8fca7c', '#': '#c9a97a', '=': '#d2cab6', '~': '#93cbe9', 'b': '#b58a5a',
+    ':': '#e9daa9', 'v': '#a87f4f', 'V': '#e2c766'
+  };
+  const MAP_WALL = { cream: '#f6e9cf', butter: '#f7e3b4', mint: '#d5e8d3', rose: '#f3dcd6' };
+  const MAP_ROOF = { terracotta: '#d4785c', slate: '#8b98a6', moss: '#9cbb85' };
+  let mapOpen = false;
+  let mapRaf = 0;
+
+  function mapRR(g, x, y, w, h, r) {
+    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+    g.beginPath();
+    g.moveTo(x + rr, y);
+    g.arcTo(x + w, y, x + w, y + h, rr);
+    g.arcTo(x + w, y + h, x, y + h, rr);
+    g.arcTo(x, y + h, x, y, rr);
+    g.arcTo(x, y, x + w, y, rr);
+    g.closePath();
+  }
+
+  function mapBuildingText(o) {
+    if (o.kind === 'bakery') return '빵집';
+    if (o.kind === 'shop') return '잡화점';
+    const n = HOUSE_IDS.indexOf(o.id) + 1;
+    const c = S.claims[o.id];
+    const owner = (c && c.nick) ? String(c.nick).slice(0, 6) : '빈집';
+    return '집' + n + ' · ' + owner;
+  }
+
+  function mapIndoorAnchor(id) {
+    const o = SCENES.outside.objects.filter(function (x) { return x.scene === id; })[0];
+    if (!o) return null;
+    const at = o.doorAt || o;
+    return { x: at.x, y: at.y };
+  }
+
+  // 야외면 내 좌표에, 실내면 그 건물 문 앞에 마커를 둡니다.
+  function mapMarker() {
+    if (sceneId === 'outside') return { x: self.x / TILE, y: self.y / TILE, inside: false };
+    const at = mapIndoorAnchor(sceneId);
+    if (at) return { x: at.x, y: at.y, inside: true };
+    return { x: SCENES.outside.spawn.x, y: SCENES.outside.spawn.y, inside: false };
+  }
+
+  function mapWhereText() {
+    if (sceneId === 'outside') {
+      const tx = self.x / TILE, ty = self.y / TILE;
+      if (tx < 22 && ty > 28) return '현재 위치: 연못가';
+      if (tx >= 21 && tx <= 31 && ty >= 29 && ty <= 37) return '현재 위치: 밀밭 앞';
+      if (tx >= 23 && tx <= 41 && ty >= 13 && ty <= 26) return '현재 위치: 마을 광장';
+      if (ty < 13) return '현재 위치: 마을 북쪽 길';
+      return '현재 위치: 마을 길';
+    }
+    const sc = SCENES[sceneId];
+    return '현재 위치: ' + (sc && sc.name ? sc.name : '건물') + ' 안';
+  }
+
+  function drawMapFrame() {
+    const cv = dom.mapCanvas;
+    if (!cv || !mapOpen) return;
+    const g = cv.getContext('2d');
+    const cssW = cv.clientWidth || 320;
+    const cssH = cv.clientHeight || Math.round(cssW * MAP_H / MAP_W);
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const bw = Math.round(cssW * ratio), bh = Math.round(cssH * ratio);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.clearRect(0, 0, cssW, cssH);
+
+    const sc = Math.min(cssW / MAP_W, cssH / MAP_H);
+    const ox = (cssW - MAP_W * sc) / 2, oy = (cssH - MAP_H * sc) / 2;
+    const outside = SCENES.outside;
+
+    g.fillStyle = '#7bb56c';
+    g.fillRect(0, 0, cssW, cssH);
+
+    // 땅 — 길·광장·연못·밭을 타일 그대로 옮깁니다
+    for (let y = 0; y < MAP_H; y++) {
+      const row = outside.map[y] || '';
+      for (let x = 0; x < MAP_W; x++) {
+        const ch = row[x] || '.';
+        g.fillStyle = MAP_TILE_COLOR[ch] || MAP_TILE_COLOR['.'];
+        g.fillRect(ox + x * sc - 0.35, oy + y * sc - 0.35, sc + 0.7, sc + 0.7);
+      }
+    }
+
+    // 나무·벚꽃나무는 작은 점으로
+    outside.objects.forEach(function (o) {
+      if (o.kind !== 'tree' && o.kind !== 'cherry') return;
+      const cx = ox + o.x * sc, cy = oy + (o.y - 0.5) * sc;
+      g.fillStyle = o.kind === 'cherry' ? '#e6a8bd' : (o.size === 'big' ? '#5f9a56' : '#6fae62');
+      g.beginPath();
+      g.arc(cx, cy, Math.max(1.3, sc * (o.size === 'big' ? 0.95 : 0.68)), 0, Math.PI * 2);
+      g.fill();
+    });
+
+    // 우물·우체통
+    outside.objects.forEach(function (o) {
+      if (o.kind === 'well') {
+        g.fillStyle = '#b9b3a6';
+        g.beginPath(); g.arc(ox + o.x * sc, oy + (o.y - 0.3) * sc, Math.max(1.6, sc * 0.8), 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#7fb3d4';
+        g.beginPath(); g.arc(ox + o.x * sc, oy + (o.y - 0.3) * sc, Math.max(0.9, sc * 0.45), 0, Math.PI * 2); g.fill();
+      } else if (o.kind === 'postbox') {
+        g.fillStyle = '#d4544a';
+        g.fillRect(ox + o.x * sc - Math.max(1, sc * 0.4), oy + (o.y - 1) * sc, Math.max(2, sc * 0.8), Math.max(2, sc * 0.8));
+      }
+    });
+
+    const labels = [];
+    // 건물 — 지붕·벽·문을 작게 그립니다
+    outside.objects.forEach(function (o) {
+      if (o.kind !== 'house' && o.kind !== 'bakery' && o.kind !== 'shop') return;
+      const big = o.kind !== 'house';
+      const w = big ? 7.6 : 6.2;
+      const h = big ? 4.6 : 3.8;
+      const x0 = ox + (o.x - w / 2) * sc, y0 = oy + (o.y - h) * sc;
+      const ww = w * sc, hh = h * sc;
+      g.fillStyle = 'rgba(40,32,22,.18)';
+      mapRR(g, x0 + 1, y0 + 1.6, ww, hh, Math.max(2, sc * 0.55));
+      g.fill();
+      g.fillStyle = MAP_WALL[o.wall] || '#f6e9cf';
+      mapRR(g, x0, y0, ww, hh, Math.max(2, sc * 0.55));
+      g.fill();
+      g.fillStyle = o.kind === 'bakery' ? '#d4785c' : (MAP_ROOF[o.roof] || '#d4785c');
+      g.beginPath();
+      g.moveTo(x0 - sc * 0.5, y0 + hh * 0.44);
+      g.lineTo(x0 + ww / 2, y0 - sc * 0.7);
+      g.lineTo(x0 + ww + sc * 0.5, y0 + hh * 0.44);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#8a6a48';
+      g.fillRect(x0 + ww / 2 - sc * 0.45, y0 + hh - sc * 1.25, sc * 0.9, sc * 1.25);
+      labels.push({ x: o.x, y: o.y + (big ? 1.6 : 1.35), text: mapBuildingText(o), mine: !!S.claims[o.id] && S.claims[o.id].nick === S.nickname });
+    });
+
+    // 밀밭·연못 라벨
+    labels.push({ x: 26.6, y: 33.4, text: '밀밭', kind: 'field' });
+    labels.push({ x: 9.8, y: 35.2, text: '연못 · 낚시터', kind: 'pond' });
+
+    const fs = Math.max(8, Math.min(10.5, Math.round(sc * 1.6)));
+    g.font = '800 ' + fs + 'px ' + FONT_STACK;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    labels.forEach(function (lb) {
+      const cx = ox + lb.x * sc, cy = oy + lb.y * sc;
+      const tw = g.measureText(lb.text).width;
+      const pw = tw + fs * 0.9, ph = fs + 5;
+      g.fillStyle = lb.mine ? 'rgba(255,244,214,.96)' : 'rgba(255,250,241,.92)';
+      mapRR(g, cx - pw / 2, cy - ph / 2, pw, ph, ph / 2);
+      g.fill();
+      g.fillStyle = lb.mine ? '#a05a1e' : '#4a4034';
+      g.fillText(lb.text, cx, cy + 0.5);
+    });
+
+    // 현재 내 위치 — 반짝이는 마커
+    const mk = mapMarker();
+    const mx = ox + mk.x * sc, my = oy + mk.y * sc;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 360);
+    g.fillStyle = 'rgba(224,90,86,' + (0.14 + 0.2 * pulse).toFixed(2) + ')';
+    g.beginPath(); g.arc(mx, my, sc * 1.4 + pulse * sc * 0.8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e05a56';
+    g.strokeStyle = '#fffaf0';
+    g.lineWidth = Math.max(1, sc * 0.28);
+    g.beginPath(); g.arc(mx, my, Math.max(2.2, sc * 0.8), 0, Math.PI * 2); g.fill(); g.stroke();
+    const lbl = '나';
+    g.font = '900 ' + fs + 'px ' + FONT_STACK;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const nw = g.measureText(lbl).width + fs * 0.9, nh = fs + 5;
+    // 야외면 점 위에, 실내면 점 오른쪽에 "나"를 붙여 건물 라벨과 겹치지 않게 합니다.
+    const nx = mk.inside ? mx + sc * 1.6 + nw / 2 : mx;
+    const ny = mk.inside ? my - sc * 0.1 : my - sc * 2.6 - nh / 2;
+    g.fillStyle = '#e05a56';
+    mapRR(g, nx - nw / 2, ny - nh / 2, nw, nh, nh / 2);
+    g.fill();
+    g.fillStyle = '#fffaf0';
+    g.fillText(lbl, nx, ny + 0.5);
+
+    const where = mapWhereText();
+    if (dom.mapWhere.textContent !== where) dom.mapWhere.textContent = where;
+  }
+
+  function mapLoop() {
+    if (!mapOpen) return;
+    drawMapFrame();
+    mapRaf = requestAnimationFrame(mapLoop);
+  }
+
+  function openMap() {
+    if (!S.joined) { toast('마을에 들어가면 지도를 볼 수 있어요'); return; }
+    mapOpen = true;
+    S.mapOpen = true;
+    dom.mapModal.hidden = false;
+    walkPath = null;
+    drawMapFrame();
+    if (!mapRaf) mapRaf = requestAnimationFrame(mapLoop);
+  }
+
+  function closeMap() {
+    mapOpen = false;
+    S.mapOpen = false;
+    dom.mapModal.hidden = true;
+    if (mapRaf) { cancelAnimationFrame(mapRaf); mapRaf = 0; }
+  }
+
+  dom.btnMap.addEventListener('click', openMap);
+  dom.mapClose.addEventListener('click', closeMap);
+  dom.mapModal.addEventListener('click', function (e) { if (e.target === dom.mapModal) closeMap(); });
+
   /* ------------------------------------------------------------------ 축하 */
   let confetti = [];
 
@@ -2915,7 +3165,17 @@
   function drawFishingLine(t) {
     if (!fishing) return;
     const bx = fishing.bob.x, by = fishing.bob.y;
-    const bob = Math.sin(t * 7) * (fishing.bit ? 2.2 : 1);
+    const bob = Math.sin(t * 2.6) * (fishing.bit ? 2.4 : 0.9);
+    const now = performance.now();
+    const span = Math.max(1, (fishing.wait || (fishing.end - fishing.t0)));
+    const k = Math.max(0, Math.min(1, (now - fishing.t0) / span));
+    // 물 위에 잔잔한 물결 — 기다리는 동안 천천히 퍼집니다
+    const ripple = ((now - fishing.t0) % 2600) / 2600;
+    ctx.strokeStyle = 'rgba(235,250,255,' + (0.30 * (1 - ripple)).toFixed(2) + ')';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.ellipse(bx, by + bob + 1, 3 + ripple * 11, (3 + ripple * 11) * 0.55, 0, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.55)';
     ctx.lineWidth = 0.7;
     ctx.beginPath();
@@ -2926,6 +3186,19 @@
     ctx.fillRect(Math.round(bx - 1), Math.round(by + bob), 3, 2);
     ctx.fillStyle = '#fff6ea';
     ctx.fillRect(Math.round(bx - 1), Math.round(by + bob) - 1, 1, 1);
+    if (!fishing.bit) {
+      // 기다린 만큼 채워지는 작은 진행 고리 (찌를 둘러쌈)
+      ctx.strokeStyle = 'rgba(255,255,255,.42)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(bx, by + bob, 5.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,226,120,.98)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(bx, by + bob, 5.2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
+      ctx.stroke();
+    }
     if (fishing.bit) {
       const k = Math.max(0, Math.min(1, (performance.now() - (fishing.end - 450)) / 450));
       ctx.strokeStyle = 'rgba(230,250,255,' + (0.6 * (1 - k)).toFixed(2) + ')';
@@ -3367,7 +3640,7 @@
   function anyOverlayOpen() {
     return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden ||
       !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
-      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.furnishModal.hidden || isTyping());
+      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || isTyping());
   }
 
   function boot() {
@@ -3602,6 +3875,11 @@
         wallet: dom.shopCoins.textContent
       };
     },
+    stock: function () {
+      return STOCK.map(function (s) { return { id: s.id, kind: s.kind, name: s.name, price: s.price }; });
+    },
+    openShop: openShop,
+    closeShop: closeShop,
     gatherState: function () {
       return {
         plots: gatherPlots.map(function (p) {
@@ -3620,7 +3898,47 @@
     },
     startFishing: startFishing,
     fishing: function () {
-      return fishing ? { spot: fishing.spot.id, leftMs: Math.max(0, fishing.end - performance.now()), bit: fishing.bit } : null;
+      if (!fishing) return null;
+      const now = performance.now();
+      const span = Math.max(1, fishing.wait || (fishing.end - fishing.t0));
+      return {
+        spot: fishing.spot.id,
+        fish: fishing.fish ? fishing.fish.id : null,
+        rarity: fishing.fish ? fishing.fish.rarity : null,
+        waitMs: span,
+        elapsedMs: Math.round(now - fishing.t0),
+        progress: Math.max(0, Math.min(1, (now - fishing.t0) / span)),
+        leftMs: Math.max(0, fishing.end - now),
+        bit: fishing.bit
+      };
+    },
+    // 희귀도별 빈도·대기시간 (검수용)
+    fishTiming: function () {
+      const out = {};
+      Object.keys(FISH_RARITY).forEach(function (r) {
+        const range = fishWaitRange(r);
+        out[r] = { weight: FISH_RARITY[r].weight, waitMinMs: range[0], waitMaxMs: range[1] };
+      });
+      return out;
+    },
+    // 물고기를 n번 뽑아 희귀도 분포·대기시간 범위를 확인 (검수용)
+    sampleFish: function (n) {
+      const count = {};
+      const mins = {}, maxs = {};
+      let minWait = Infinity, maxWait = 0;
+      const rounds = Math.max(1, Math.min(20000, Number(n) || 2000));
+      for (let i = 0; i < rounds; i++) {
+        const f = pickFish();
+        if (!f) continue;
+        count[f.rarity] = (count[f.rarity] || 0) + 1;
+        const w = Math.max(FISH_WAIT_MIN, fishWaitMs(f));
+        if (w < minWait) minWait = w;
+        if (w > maxWait) maxWait = w;
+        const range = fishWaitRange(f.rarity);
+        if (!mins[f.rarity] || range[0] < mins[f.rarity]) mins[f.rarity] = range[0];
+        if (!maxs[f.rarity] || range[1] > maxs[f.rarity]) maxs[f.rarity] = range[1];
+      }
+      return { rounds: rounds, count: count, minWaitMs: minWait === Infinity ? null : minWait, maxWaitMs: maxWait, ranges: mins };
     },
     forceBite: function (holdMs) {
       if (!fishing) return false;
@@ -3683,8 +4001,23 @@
         return { text: e.textContent.replace(/\s+/g, ' ').trim(), hidden: e.hidden, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
       };
       return {
-        coins: r('#coinChip'), fish: r('#btnFish'), bag: r('#bag'), book: r('#btnBook'),
+        coins: r('#coinChip'), fish: r('#btnFish'), bag: r('#bag'), book: r('#btnBook'), map: r('#btnMap'),
         avatar: r('#btnAvatar'), sound: r('#btnSound'), furnish: r('#furnishBtn'), placeBanner: r('#placeBanner')
+      };
+    },
+    openMap: openMap,
+    closeMap: closeMap,
+    setClaims: function (obj) { applyClaims(obj || {}); return S.claims; },
+    map: function () {
+      const mk = mapMarker();
+      return {
+        open: mapOpen,
+        where: dom.mapWhere.textContent,
+        scene: sceneId,
+        marker: { x: Math.round(mk.x * 100) / 100, y: Math.round(mk.y * 100) / 100, inside: mk.inside },
+        labels: SCENES.outside.objects.filter(function (o) {
+          return o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop';
+        }).map(function (o) { return { kind: o.kind, id: o.id || null, text: mapBuildingText(o) }; })
       };
     },
     reachability: function () {
