@@ -21,6 +21,11 @@ const WORLD_H = 704;
 const SCENES = ['outside', 'shop', 'bakery', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 
+// 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
+const MAIL_MAX = 30;
+const MAIL_TEXT_MAX = 120;
+const MAIL_GAP_MS = 1000;
+
 // 2026-12-13 한 번만 하는 소유권 복구 — house-2가 옛 닉네임('코주부')으로 남아 있으면
 // 지금 쓰는 닉네임('한가인을구속하라')으로 바로잡습니다. 이미 다른 이름이거나 비어 있으면
 // 손대지 않으므로 여러 번 기동해도 안전합니다.
@@ -132,7 +137,8 @@ export class VillageRoom {
     this.items = {};
     this.claims = {};
     this.furniture = {};   // houseId -> [{ id, x, y }]
-    // 잠들었다 깨어나도 마을에 떨어진 물건과 집 소유권, 집 안 가구가 남아 있도록
+    this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
+    // 잠들었다 깨어나도 마을에 떨어진 물건과 집 소유권, 집 안 가구, 우편함 편지가 남아 있도록
     this.ready = ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get('items');
       if (saved && typeof saved === 'object') this.items = saved;
@@ -140,6 +146,8 @@ export class VillageRoom {
       if (claims && typeof claims === 'object') this.claims = claims;
       const furniture = await ctx.storage.get('houseFurniture');
       if (furniture && typeof furniture === 'object') this.furniture = furniture;
+      const mailboxes = await ctx.storage.get('mailboxes');
+      if (mailboxes && typeof mailboxes === 'object') this.mailboxes = mailboxes;
       this.pruneItems(null);
       // 옛 닉네임으로 남은 집 소유권을 지금 닉네임으로 옮겨 저장합니다(바뀐 게 있을 때만).
       if (this.migrateLegacyClaims()) {
@@ -177,7 +185,8 @@ export class VillageRoom {
       collected: [],
       lastChat: 0,
       lastCollect: 0,
-      lastMove: 0
+      lastMove: 0,
+      lastMail: 0
     });
   }
 
@@ -202,6 +211,9 @@ export class VillageRoom {
       case 'claim': return this.onClaim(ws, st, msg);
       case 'house_furniture': return this.onFurniture(ws, st, msg);
       case 'rare_fish': return this.onRareFish(ws, st, msg);
+      case 'leave_mail': return this.onLeaveMail(ws, st, msg);
+      case 'read_mail': return this.onReadMail(ws, st, msg);
+      case 'delete_mail': return this.onDeleteMail(ws, st, msg);
       case 'ping': {
         try { ws.send(JSON.stringify({ t: 'pong', t0: msg.t0 || 0 })); } catch (e) {}
         return;
@@ -313,7 +325,8 @@ export class VillageRoom {
         players: others,
         items: taken,
         houses: this.claims,
-        furniture: this.furniture
+        furniture: this.furniture,
+        mailboxes: this.mailboxes
       }));
     } catch (e) { return; }
 
@@ -439,6 +452,107 @@ export class VillageRoom {
       t: 'system',
       text: st.nickname + '님이 전설의 ' + fish.name + josa(fish.name, '을', '를') + ' 낚았어요! 🎣'
     }, st.scene);
+  }
+
+  /* ------------------------------ 집 앞 우편함 ------------------------------ */
+
+  // 그 집 주인인지 — 닉네임이 같거나(이름표가 따라가는 기준), 소켓 id가 같을 때
+  isHouseOwner(houseId, st) {
+    const claim = this.claims[houseId];
+    if (!claim || !st) return false;
+    return (!!claim.nick && claim.nick === st.nickname) || (!!claim.id && claim.id === st.id);
+  }
+
+  sendMailbox(houseId) {
+    const list = this.mailboxes[houseId] || [];
+    this.broadcastAll({
+      t: 'mailbox_update',
+      house: houseId,
+      letters: list,
+      owner: this.claims[houseId] ? (this.claims[houseId].nick || '') : ''
+    });
+    return list;
+  }
+
+  // 방문자도 주인도 집 앞 우편함에 편지를 남길 수 있습니다.
+  // (주인이 아직 없는 빈집에도 남길 수 있고, 그 집 주인이 생기면 읽게 됩니다.)
+  async onLeaveMail(ws, st, msg) {
+    if (!st.joined) return;
+    const houseId = String(msg.house || '');
+    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+
+    const text = cleanMailText(msg.text);
+    if (!text) {
+      try { ws.send(JSON.stringify({ t: 'mail_fail', house: houseId, reason: 'empty' })); } catch (e) {}
+      return;
+    }
+    const now = Date.now();
+    if (now - (st.lastMail || 0) < MAIL_GAP_MS) {
+      try { ws.send(JSON.stringify({ t: 'mail_fail', house: houseId, reason: 'slow' })); } catch (e) {}
+      return;
+    }
+    st.lastMail = now;
+    ws.serializeAttachment(st);
+
+    const list = Array.isArray(this.mailboxes[houseId]) ? this.mailboxes[houseId] : [];
+    const letter = {
+      id: crypto.randomUUID().slice(0, 8),
+      from: st.nickname || '이웃',
+      text: text,
+      at: now,
+      // 내 집 우편함에 내가 쓴 편지는 바로 읽은 것으로 둡니다.
+      read: this.isHouseOwner(houseId, st)
+    };
+    list.push(letter);
+    this.mailboxes[houseId] = list.slice(-MAIL_MAX);
+    await this.ctx.storage.put('mailboxes', this.mailboxes);
+
+    try { ws.send(JSON.stringify({ t: 'mail_ok', house: houseId, letter: letter })); } catch (e) {}
+    this.sendMailbox(houseId);
+  }
+
+  // 우편함을 연 집 주인만 — 그 집 편지를 모두 읽음으로 바꿉니다(깃발 내려감).
+  async onReadMail(ws, st, msg) {
+    if (!st.joined) return;
+    const houseId = String(msg.house || '');
+    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+    if (!this.isHouseOwner(houseId, st)) {
+      try { ws.send(JSON.stringify({ t: 'mail_fail', house: houseId, reason: 'owner' })); } catch (e) {}
+      return;
+    }
+    const list = Array.isArray(this.mailboxes[houseId]) ? this.mailboxes[houseId] : [];
+    let changed = false;
+    list.forEach(function (l) {
+      if (l && !l.read) { l.read = true; changed = true; }
+    });
+    try { ws.send(JSON.stringify({ t: 'mail_read_ok', house: houseId, count: list.length })); } catch (e) {}
+    if (changed) {
+      await this.ctx.storage.put('mailboxes', this.mailboxes);
+      this.sendMailbox(houseId);
+    }
+  }
+
+  // 집 주인만 — 편지 한 통(id) 또는 우편함 전체(clear)를 지웁니다.
+  async onDeleteMail(ws, st, msg) {
+    if (!st.joined) return;
+    const houseId = String(msg.house || '');
+    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+    if (!this.isHouseOwner(houseId, st)) {
+      try { ws.send(JSON.stringify({ t: 'mail_fail', house: houseId, reason: 'owner' })); } catch (e) {}
+      return;
+    }
+    const list = Array.isArray(this.mailboxes[houseId]) ? this.mailboxes[houseId] : [];
+    let next;
+    if (msg.clear === true) {
+      next = [];
+    } else {
+      const mailId = String(msg.mailId || '');
+      next = list.filter(function (l) { return !l || l.id !== mailId; });
+    }
+    this.mailboxes[houseId] = next;
+    await this.ctx.storage.put('mailboxes', this.mailboxes);
+    try { ws.send(JSON.stringify({ t: 'mail_deleted', house: houseId, left: next.length })); } catch (e) {}
+    this.sendMailbox(houseId);
   }
 
   async onCollect(ws, st, msg) {
@@ -624,6 +738,18 @@ function safePrevNicks(v, current) {
 function cleanNickname(v) {
   if (typeof v !== 'string') return '';
   return v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10);
+}
+
+// 우편함 편지 — 제어문자·꺾쇠를 지우고, 줄바꿈은 공백으로 바꾸지 않고 살립니다.
+// 앞뒤 공백을 정리한 뒤 120자까지.
+function cleanMailText(v) {
+  if (typeof v !== 'string') return '';
+  return v
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f<>]/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, MAIL_TEXT_MAX);
 }
 
 function clampInt(v, min, max, fallback) {

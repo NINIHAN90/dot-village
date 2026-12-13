@@ -22,6 +22,8 @@
   const PICK_RADIUS = 28;
   const WHEAT_RADIUS = 34;
   const SIGN_RADIUS = 38;
+  const MAILBOX_RADIUS = 30;
+  const MAIL_TEXT_MAX = 120;
   const DOOR_RADIUS = 30;
   const BAKER_RADIUS = 40;
   const EXIT_RADIUS = 30;
@@ -174,7 +176,11 @@
     ownList: $('#ownList'), placedList: $('#placedList'), hotNote: $('#hotNote'),
     placeBanner: $('#placeBanner'), placeBannerName: $('#placeBannerName'),
     btnMap: $('#btnMap'), mapModal: $('#mapModal'), mapClose: $('#mapClose'),
-    mapWhere: $('#mapWhere'), mapCanvas: $('#mapCanvas')
+    mapWhere: $('#mapWhere'), mapCanvas: $('#mapCanvas'),
+    mailboxModal: $('#mailboxModal'), mailboxClose: $('#mailboxClose'), mailboxTitle: $('#mailboxTitle'),
+    mailboxSub: $('#mailboxSub'), mailForm: $('#mailForm'), mailText: $('#mailText'),
+    mailSend: $('#mailSend'), mailCount: $('#mailCount'), mailList: $('#mailList'),
+    mailTotal: $('#mailTotal'), mailClear: $('#mailClear')
   };
 
   const ctx = dom.canvas.getContext('2d');
@@ -215,6 +221,10 @@
     walletOpen: false,
     furnishOpen: false,
     mapOpen: false,
+    // 집 앞 우편함 — houseId -> [{ id, from, text, at, read }]
+    mailboxes: {},
+    mailOpen: false,
+    mailHouse: '',
     coins: Number.isFinite(save.coins) ? Math.max(0, Math.floor(save.coins)) : 0,
     inv: (save.inv && typeof save.inv === 'object') ? save.inv : {},
     fishBag: (save.fishBag && typeof save.fishBag === 'object') ? save.fishBag : {},
@@ -268,6 +278,7 @@
   let nearItem = null;            // 지금 가까이 있는 물건
   let interaction = null;         // 지금 할 수 있는 행동 (줍기/들어가기/수확/표지판/대화/나가기)
   let pendingSign = null;         // 표지판까지 걸어가면 열어 줄 표지판
+  let pendingMail = null;         // 우편함까지 걸어가면 열어 줄 우편함
 
   const items = ITEMS.map(function (def, i) {
     return { def: def, x: def.x * TILE, y: def.y * TILE, phase: i * 1.73 };
@@ -325,6 +336,7 @@
       case 'pot': case 'plant': return { x0: x - 6, x1: x + 6, y0: y - 7, y1: y };
       case 'signpost': return { x0: x - 5, x1: x + 5, y0: y - 8, y1: y };
       case 'sign': return { x0: x - 8, x1: x + 8, y0: y - 7, y1: y };
+      case 'mailbox': return { x0: x - 5, x1: x + 5, y0: y - 6, y1: y };
       case 'bed': return { x0: x - 17, x1: x + 17, y0: y - 33, y1: y - 6 };
       case 'table': return { x0: x - 15, x1: x + 15, y0: y - 16, y1: y - 4 };
       case 'chair': return { x0: x - 7, x1: x + 7, y0: y - 8, y1: y };
@@ -504,6 +516,7 @@
     walkPath = null;
     walkMark = null;
     pendingSign = null;
+    pendingMail = null;
     nearItem = null;
     interaction = null;
     fishing = null;
@@ -566,6 +579,7 @@
       if (S.mapOpen) { closeMap(); return; }
       if (S.furnishOpen) { closeFurnish(); return; }
       if (S.signOpen) { closeSign(); return; }
+      if (S.mailOpen) { closeMailbox(); return; }
       if (S.questOpen) { closeQuest(); return; }
     }
     if (anyOverlayOpen()) return;
@@ -694,6 +708,21 @@
       return;
     }
 
+    // 우편함을 누르면 앞까지 걸어가 바로 열어 줍니다
+    const mb = mailboxAtPoint(wx, wy);
+    if (mb) {
+      const p = mailboxFront(mb);
+      const path = findPath(self.x, self.y, p.x, p.y);
+      if (path && path.length) {
+        walkPath = path;
+        pendingMail = mb;
+        walkMark = { x: p.x, y: p.y, until: performance.now() + 900 };
+      } else {
+        openMailbox(mb);
+      }
+      return;
+    }
+
     const path = findPath(self.x, self.y, wx, wy);
     if (path && path.length) {
       walkPath = path;
@@ -750,6 +779,7 @@
     if (dx || dy) {
       walkPath = null;
       pendingSign = null;
+      pendingMail = null;
       const len = Math.hypot(dx, dy) || 1;
       const step = SPEED * dt * Math.min(1, len);
       moveAxis((dx / len) * step, (dy / len) * step);
@@ -779,6 +809,11 @@
     if (pendingSign && (!walkPath || !walkPath.length)) {
       if (distToSign(pendingSign) < SIGN_RADIUS) openSign(pendingSign);
       pendingSign = null;
+    }
+    // 우편함 앞까지 걸어오면 편지함을 열어 줍니다
+    if (pendingMail && (!walkPath || !walkPath.length)) {
+      if (distToMailbox(pendingMail) < MAILBOX_RADIUS) openMailbox(pendingMail);
+      pendingMail = null;
     }
 
     if (moving) {
@@ -1933,6 +1968,35 @@
     return null;
   }
 
+  // 집 앞 우편함 앞 자리(아래쪽 한 칸 반) — 우편함에 가까이 서면 [편지함]이 됩니다
+  function mailboxFront(o) {
+    return { x: o.x * TILE, y: (o.y + 0.75) * TILE };
+  }
+  function distToMailbox(o) {
+    const p = mailboxFront(o);
+    return Math.hypot(p.x - self.x, p.y - (self.y - 2));
+  }
+  function nearMailbox() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = MAILBOX_RADIUS;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'mailbox') return;
+      const d = distToMailbox(o);
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best ? { o: best, dist: bestD } : null;
+  }
+  function mailboxAtPoint(wx, wy) {
+    if (sceneId !== 'outside') return null;
+    for (let i = 0; i < scene.objects.length; i++) {
+      const o = scene.objects[i];
+      if (o.kind !== 'mailbox') continue;
+      const x = o.x * TILE, y = o.y * TILE;
+      if (wx > x - 12 && wx < x + 12 && wy > y - 32 && wy < y + 6) return o;
+    }
+    return null;
+  }
+
   function nearDoor() {
     if (sceneId !== 'outside') return null;
     let best = null, bestD = DOOR_RADIUS;
@@ -1968,6 +2032,12 @@
     return d < EXIT_RADIUS ? scene.exit : null;
   }
 
+  function distToDoor(o) {
+    const dx = (o.doorAt ? o.doorAt.x : o.x) * TILE;
+    const dy = (o.doorAt ? o.doorAt.y : o.y) * TILE;
+    return Math.hypot(dx - self.x, dy - (self.y - 2));
+  }
+
   function findInteraction() {
     if (!S.joined) return null;
     if (sceneId === 'outside') {
@@ -1979,7 +2049,14 @@
       if (fs) return { kind: 'fish', label: '🎣 낚시하기', spot: fs };
       const w = findNearWheat();
       if (w) return { kind: 'wheat', label: '밀 수확', plot: w };
+      // 우편함과 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다.
+      const mb = nearMailbox();
       const dr = nearDoor();
+      if (mb && dr) {
+        if (mb.dist <= distToDoor(dr)) return { kind: 'mailbox', label: '✉️ 편지함', box: mb.o };
+        return { kind: 'door', label: '들어가기', door: dr };
+      }
+      if (mb) return { kind: 'mailbox', label: '✉️ 편지함', box: mb.o };
       if (dr) return { kind: 'door', label: '들어가기', door: dr };
       const sg = nearSign();
       if (sg) return { kind: 'sign', label: '표지판 보기', sign: sg };
@@ -2026,6 +2103,7 @@
       case 'gather': harvestGather(it.plot); break;
       case 'fish': startFishing(); break;
       case 'wheat': harvestWheat(it.plot); break;
+      case 'mailbox': openMailbox(it.box); break;
       case 'sign': openSign(it.sign); break;
       case 'door': enterBuilding(it.door); break;
       case 'baker': openQuest(); break;
@@ -2161,6 +2239,7 @@
       fish: function () { tone(620, 0.08, 'triangle', 0.045); tone(880, 0.1, 'triangle', 0.04, 0.07); tone(1180, 0.14, 'sine', 0.035, 0.15); },
       join: function () { tone(440, 0.08, 'sine', 0.03); tone(660, 0.1, 'sine', 0.03, 0.08); },
       door: function () { tone(300, 0.07, 'square', 0.03); tone(420, 0.09, 'sine', 0.03, 0.06); },
+      mail: function () { tone(880, 0.08, 'triangle', 0.045); tone(1180, 0.1, 'triangle', 0.04, 0.08); tone(1560, 0.12, 'sine', 0.03, 0.17); },
       fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.045, i * 0.12); }); }
     };
   })();
@@ -2306,6 +2385,8 @@
             }
           }
           applyClaims(msg.houses);
+          S.mailboxes = (msg.mailboxes && typeof msg.mailboxes === 'object') ? msg.mailboxes : {};
+          if (S.mailOpen) renderMailbox();
           const localPlaced = S.placed;
           if (msg.furniture && typeof msg.furniture === 'object') {
             S.placed = msg.furniture;
@@ -2419,8 +2500,9 @@
         }
         case 'houses': {
           applyClaims(msg.houses);
-          // 닉네임이 바뀌면 열려 있던 표지판도 바로 새 이름으로
+          // 닉네임이 바뀌면 열려 있던 표지판·편지함도 바로 새 이름으로
           refreshSignModalIfOpen();
+          refreshMailboxIfOpen();
           break;
         }
         case 'house_claimed': {
@@ -2430,6 +2512,7 @@
             toast(msg.nick + '님이 ' + houseName(msg.houseId) + '을(를) 가졌어요');
           }
           refreshSignModalIfOpen();
+          refreshMailboxIfOpen();
           break;
         }
         case 'claim_ok': {
@@ -2439,6 +2522,7 @@
           updateFurnishButton();
           setSignNote('', false);
           renderSignModal();
+          refreshMailboxIfOpen();
           toast('🎉 이제 ' + msg.nick + '님의 집이에요!');
           sfx.fanfare();
           break;
@@ -2453,6 +2537,44 @@
             if (msg.house === sceneId) rebuildFurnSolid();
             if (S.furnishOpen) renderFurnish();
           }
+          break;
+        }
+        case 'mailbox_update': {
+          const house = String(msg.house || '');
+          if (!house) break;
+          const before = unreadLetters(house);
+          S.mailboxes[house] = Array.isArray(msg.letters) ? msg.letters : [];
+          if (msg.owner) {
+            if (!S.claims[house]) S.claims[house] = {};
+            if (!S.claims[house].nick) S.claims[house].nick = msg.owner;
+          }
+          if (S.mailOpen && S.mailHouse === house) renderMailbox();
+          // 내 집 우편함에 새 편지가 쌓이면 알려 드립니다 (깃발이 올라갑니다)
+          if (isMyHouse(house) && unreadLetters(house) > before) {
+            toast('📬 집 앞 편지함에 새 편지가 도착했어요!');
+            sfx.mail();
+          }
+          break;
+        }
+        case 'mail_ok': {
+          // 보낸 편지는 곧이어 오는 mailbox_update가 목록에 넣어 줍니다.
+          toast('✉️ 편지를 남겼어요');
+          sfx.chat();
+          break;
+        }
+        case 'mail_read_ok': {
+          break;
+        }
+        case 'mail_deleted': {
+          if (S.mailOpen) renderMailbox();
+          break;
+        }
+        case 'mail_fail': {
+          if (msg.reason === 'owner') toast('내 집 우편함만 정리할 수 있어요');
+          else if (msg.reason === 'slow') toast('조금 천천히 남겨 주세요');
+          else if (msg.reason === 'empty') toast('편지 내용을 적어 주세요');
+          else toast('편지를 남기지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+          if (S.mailOpen) { dom.mailSend.disabled = false; renderMailbox(); }
           break;
         }
         case 'error': {
@@ -3382,6 +3504,195 @@
     net.send({ t: 'claim', house: house });
   });
 
+  /* ------------------------------------------------------------------ 집 앞 우편함 */
+  function mailOwner(house) {
+    const c = S.claims[house];
+    return c && c.nick ? c.nick : '';
+  }
+
+  function isMyHouse(house) {
+    const c = S.claims[house];
+    if (!c) return false;
+    return (!!c.nick && c.nick === S.nickname) || (!!c.id && !!S.selfId && c.id === S.selfId);
+  }
+
+  function mailboxLetters(house) {
+    const list = S.mailboxes[house];
+    return Array.isArray(list) ? list : [];
+  }
+
+  function unreadLetters(house) {
+    return mailboxLetters(house).filter(function (l) { return l && !l.read; }).length;
+  }
+
+  // 편지 도착 시각을 "방금 전 / 3분 전 / 2시간 전 / 3일 전 / 12. 3."로
+  function timeAgo(ms) {
+    const at = Number(ms);
+    if (!isFinite(at) || at <= 0) return '';
+    const d = Math.max(0, Date.now() - at);
+    if (d < 60 * 1000) return '방금 전';
+    const m = Math.floor(d / 60000);
+    if (m < 60) return m + '분 전';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + '시간 전';
+    const days = Math.floor(h / 24);
+    if (days < 7) return days + '일 전';
+    const dt = new Date(at);
+    return (dt.getMonth() + 1) + '. ' + dt.getDate() + '.';
+  }
+
+  function updateMailCount() {
+    if (!dom.mailCount) return;
+    const n = dom.mailText.value.length;
+    dom.mailCount.textContent = n + ' / ' + MAIL_TEXT_MAX;
+    dom.mailCount.classList.toggle('full', n >= MAIL_TEXT_MAX);
+  }
+
+  function renderMailbox() {
+    const house = S.mailHouse;
+    if (!house || !dom.mailboxModal) return;
+    const owner = mailOwner(house);
+    const mine = isMyHouse(house);
+    const letters = mailboxLetters(house);
+
+    dom.mailboxTitle.textContent = owner ? owner + '의 편지함' : '빈집 편지함';
+    if (owner) {
+      dom.mailboxSub.textContent = (mine ? '내가 관리하는 우편함 · ' : houseName(house) + ' 앞 우편함 · ')
+        + '받은 편지 ' + letters.length + '통';
+    } else {
+      dom.mailboxSub.textContent = '빈집 편지함 — 아직 주인이 없어요.'
+        + (letters.length ? ' 주인이 생기면 남긴 편지가 전해져요.' : ' 편지를 남겨 두면 주인이 생겼을 때 전해져요.');
+    }
+
+    dom.mailTotal.textContent = String(letters.length);
+    dom.mailClear.hidden = !mine || letters.length === 0;
+    resetClearArm();
+
+    dom.mailList.textContent = '';
+    if (!letters.length) {
+      dom.mailList.appendChild(el('div', 'mail-empty',
+        mine ? '아직 편지가 없어요 · 이웃이 남긴 인사가 여기에 모여요'
+             : '아직 편지가 없어요 · 첫 번째 인사를 남겨 보세요'));
+      return;
+    }
+
+    // 최근 편지가 맨 위로
+    letters.slice().reverse().forEach(function (l) {
+      if (!l) return;
+      const row = el('div', 'mail-row' + (!l.read ? ' unread' : ''));
+      const top = el('div', 'mail-top');
+      const from = el('span', 'mail-from');
+      if (!l.read && mine) from.appendChild(el('span', 'new-dot'));
+      from.appendChild(document.createTextNode(l.from || '이웃'));
+      top.appendChild(from);
+      top.appendChild(el('span', 'mail-time', timeAgo(l.at)));
+      row.appendChild(top);
+      row.appendChild(el('p', 'mail-text', String(l.text || '')));
+      if (mine) {
+        const del = el('button', 'mail-del', '삭제');
+        del.type = 'button';
+        del.setAttribute('aria-label', (l.from || '이웃') + '님의 편지 삭제');
+        del.addEventListener('click', function () { deleteLetter(l.id); });
+        row.appendChild(del);
+      }
+      dom.mailList.appendChild(row);
+    });
+  }
+
+  function openMailbox(box) {
+    if (!box || !box.house) return;
+    S.mailHouse = box.house;
+    S.mailOpen = true;
+    dom.mailboxModal.hidden = false;
+    walkPath = null;
+    pendingMail = null;
+    // 주인이 열면 바로 읽음 처리 — 우편함 깃발이 내려갑니다.
+    if (isMyHouse(box.house) && unreadLetters(box.house) > 0) {
+      net.send({ t: 'read_mail', house: box.house });
+    }
+    renderMailbox();
+    updateMailCount();
+  }
+
+  function closeMailbox() {
+    if (!dom.mailboxModal) return;
+    dom.mailboxModal.hidden = true;
+    S.mailOpen = false;
+    S.mailHouse = '';
+    resetClearArm();
+  }
+
+  function refreshMailboxIfOpen(house) {
+    if (!S.mailOpen) return;
+    if (house && house !== S.mailHouse) return;
+    renderMailbox();
+  }
+
+  function sendMail() {
+    const house = S.mailHouse;
+    if (!house) return;
+    const text = String(dom.mailText.value || '').trim().slice(0, MAIL_TEXT_MAX);
+    if (!text) {
+      toast('편지 내용을 적어 주세요');
+      try { dom.mailText.focus(); } catch (e) {}
+      return;
+    }
+    if (!S.connected) {
+      toast('마을 서버에 연결되면 편지를 남길 수 있어요');
+      return;
+    }
+    if (!net.send({ t: 'leave_mail', house: house, text: text })) {
+      toast('잠시 뒤 다시 시도해 주세요');
+      return;
+    }
+    dom.mailText.value = '';
+    updateMailCount();
+    // 도배 방지 — 서버도 1초에 한 통만 받습니다.
+    dom.mailSend.disabled = true;
+    setTimeout(function () { dom.mailSend.disabled = false; }, 1100);
+  }
+
+  function deleteLetter(id) {
+    const house = S.mailHouse;
+    if (!house || !id) return;
+    if (!isMyHouse(house)) return;
+    if (!S.connected) { toast('마을 서버에 연결되면 정리할 수 있어요'); return; }
+    net.send({ t: 'delete_mail', house: house, mailId: id });
+  }
+
+  // 모두 비우기는 두 번 눌러야 지워집니다 (실수로 통째로 지우지 않게)
+  let clearArmTimer = null;
+  function resetClearArm() {
+    if (clearArmTimer) { clearTimeout(clearArmTimer); clearArmTimer = null; }
+    if (!dom.mailClear) return;
+    dom.mailClear.dataset.armed = '';
+    dom.mailClear.textContent = '모두 비우기';
+    dom.mailClear.classList.remove('armed');
+  }
+  function clearAllMail() {
+    const house = S.mailHouse;
+    if (!house || !isMyHouse(house)) return;
+    if (!S.connected) { toast('마을 서버에 연결되면 정리할 수 있어요'); return; }
+    if (dom.mailClear.dataset.armed !== '1') {
+      dom.mailClear.dataset.armed = '1';
+      dom.mailClear.textContent = '정말 모두 지울까요?';
+      dom.mailClear.classList.add('armed');
+      if (clearArmTimer) clearTimeout(clearArmTimer);
+      clearArmTimer = setTimeout(resetClearArm, 3000);
+      return;
+    }
+    resetClearArm();
+    net.send({ t: 'delete_mail', house: house, clear: true });
+  }
+
+  if (dom.mailForm) {
+    dom.mailForm.addEventListener('submit', function (e) { e.preventDefault(); sendMail(); });
+    dom.mailText.addEventListener('input', updateMailCount);
+    dom.mailboxClose.addEventListener('click', closeMailbox);
+    dom.mailClear.addEventListener('click', clearAllMail);
+    dom.mailboxModal.addEventListener('click', function (e) { if (e.target === dom.mailboxModal) closeMailbox(); });
+  }
+
   /* ------------------------------------------------------------------ 제빵사 퀘스트 */
   // 첫 퀘스트(1회성): 밀 10개 → 👨‍🍳 요리사 모자
   // 그 뒤로는 밀 10개를 가져갈 때마다 🥖 바게트 1개(잡화점에서 250코인에 판매)
@@ -3637,6 +3948,58 @@
     }
   }
 
+  // 집 앞 우편함 위에 새 편지 깃발과 둥실거리는 편지 봉투 배지를 그립니다.
+  // (집 주인에게는 읽지 않은 편지가 있다는 표시, 방문자에게는 남긴 편지가 있다는 표시)
+  function drawMailFlags(t) {
+    if (sceneId !== 'outside') return;
+    for (let i = 0; i < scene.objects.length; i++) {
+      const o = scene.objects[i];
+      if (o.kind !== 'mailbox') continue;
+      if (!unreadLetters(o.house)) continue;
+      const bx = o.x * TILE, by = o.y * TILE;
+      const p = project(bx, by - 20);
+      if (p.x < -60 || p.x > viewW + 60 || p.y < -60 || p.y > viewH + 60) continue;
+
+      // 1) 깃대 위로 올라간 빨간 깃발 (살짝 펄럭임)
+      const fTop = by - 28;
+      const wave = Math.sin(t * 4.2 + i * 1.7) * 1.4;
+      ctx.fillStyle = '#d9534b';
+      ctx.beginPath();
+      ctx.moveTo(bx + 8, fTop);
+      ctx.lineTo(bx + 16 + wave, fTop + 1);
+      ctx.lineTo(bx + 16 + wave * 0.5, fTop + 5);
+      ctx.lineTo(bx + 8, fTop + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f2907f';
+      ctx.fillRect(bx + 9, fTop + 1, 3, 1);
+
+      // 2) 머리 위에서 둥실거리는 편지 봉투
+      const bob = Math.sin(t * 2.4 + i * 1.1) * 1.8;
+      const ex = Math.round(bx), ey = Math.round(by - 38 + bob);
+      ctx.fillStyle = 'rgba(58,47,35,.16)';
+      ctx.fillRect(ex - 5, ey + 1, 12, 9);
+      ctx.fillStyle = '#fffaf0';
+      ctx.fillRect(ex - 6, ey - 2, 12, 9);
+      ctx.fillStyle = '#f2dfc2';
+      ctx.fillRect(ex - 6, ey - 2, 12, 1);
+      ctx.strokeStyle = '#cbb08c';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(ex - 5.5, ey - 1.5);
+      ctx.lineTo(ex, ey + 3);
+      ctx.lineTo(ex + 5.5, ey - 1.5);
+      ctx.stroke();
+      ctx.fillStyle = '#e4715a';
+      ctx.fillRect(ex + 1, ey + 1, 2, 2);
+      // 반짝임
+      const sp = (Math.sin(t * 3 + i) + 1) * 0.5;
+      ctx.fillStyle = 'rgba(255,245,200,' + (0.35 + sp * 0.55).toFixed(2) + ')';
+      ctx.fillRect(ex + 8, ey - 4, 1, 1);
+      ctx.fillRect(ex - 9, ey + 3, 1, 1);
+    }
+  }
+
   function drawItem(it, t) {
     if (!itemAvailable(it)) return;
     const bob = Math.sin(t * 2 + it.phase) * 1.6;
@@ -3887,6 +4250,9 @@
       }
     }
 
+    // 집 앞 우편함 새 편지 표시(깃발·봉투 배지)
+    drawMailFlags(t);
+
     // 가구 놓는 중: 반투명 미리보기
     if (placing && placeGhost && FURN[placing.id]) {
       const def = FURN[placing.id];
@@ -4111,6 +4477,8 @@
       px = interaction.spot.x * TILE; py = interaction.spot.y * TILE - 34;
     } else if (interaction.kind === 'sign') {
       px = interaction.sign.x * TILE; py = interaction.sign.y * TILE - 40;
+    } else if (interaction.kind === 'mailbox') {
+      px = interaction.box.x * TILE; py = interaction.box.y * TILE - 54;
     } else if (interaction.kind === 'door') {
       const d = interaction.door.doorAt || interaction.door;
       px = d.x * TILE; py = d.y * TILE - 40;
@@ -4186,7 +4554,7 @@
   function anyOverlayOpen() {
     return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden ||
       !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
-      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || isTyping());
+      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden || isTyping());
   }
 
   function boot() {
@@ -4247,6 +4615,8 @@
         }),
         nearItem: nearItem ? nearItem.def.id : null,
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null,
+        mail: { open: !dom.mailboxModal.hidden, house: S.mailHouse, unread: S.mailHouse ? unreadLetters(S.mailHouse) : 0 },
+        connectedMail: S.mailboxes,
         actionLabel: dom.actionKey ? dom.actionKey.textContent : null,
         bagText: dom.bagCount.textContent,
         questBadge: dom.questBadge.hidden ? null : (dom.questBadge.textContent || '').trim(),
@@ -4307,6 +4677,68 @@
       return scene.objects.filter(function (o) { return o.kind === 'sign'; }).map(function (o) {
         return { house: o.house, label: signLabel(o.house), x: o.x, y: o.y };
       });
+    },
+    /* ----- 집 앞 우편함 (검수용) ----- */
+    mailboxes: function () { return S.mailboxes; },
+    mailboxesAt: function () {
+      return scene.objects.filter(function (o) { return o.kind === 'mailbox'; }).map(function (o) {
+        return { house: o.house, x: o.x, y: o.y, unread: unreadLetters(o.house), letters: mailboxLetters(o.house).length };
+      });
+    },
+    mailbox: function (house) {
+      const h = house || S.mailHouse;
+      return {
+        open: !dom.mailboxModal.hidden,
+        house: S.mailHouse,
+        title: dom.mailboxTitle.textContent,
+        sub: dom.mailboxSub.textContent,
+        total: dom.mailTotal.textContent,
+        clearVisible: !dom.mailClear.hidden,
+        clearLabel: dom.mailClear.textContent,
+        unread: h ? unreadLetters(h) : 0,
+        letters: h ? mailboxLetters(h).map(function (l) {
+          return { id: l.id, from: l.from, text: l.text, at: l.at, read: !!l.read };
+        }) : [],
+        rows: Array.prototype.map.call(dom.mailList.querySelectorAll('.mail-row'), function (r) {
+          return r.textContent.replace(/\s+/g, ' ').trim();
+        }),
+        empty: (dom.mailList.querySelector('.mail-empty') || {}).textContent || null,
+        deleteButtons: dom.mailList.querySelectorAll('.mail-del').length,
+        input: dom.mailText.value,
+        count: dom.mailCount.textContent
+      };
+    },
+    openMailbox: function (house) {
+      const o = scene.objects.filter(function (x) { return x.kind === 'mailbox' && x.house === house; })[0];
+      if (!o) return false;
+      openMailbox(o);
+      return !dom.mailboxModal.hidden;
+    },
+    closeMailbox: closeMailbox,
+    typeMail: function (text) {
+      dom.mailText.value = text;
+      dom.mailText.dispatchEvent(new Event('input'));
+      return dom.mailText.value;
+    },
+    sendMail: function (text) {
+      if (text != null) dom.mailText.value = String(text).slice(0, MAIL_TEXT_MAX);
+      sendMail();
+      return true;
+    },
+    deleteMail: function (id) { deleteLetter(id); },
+    deleteMailAt: function (i) {
+      const btns = dom.mailList.querySelectorAll('.mail-del');
+      if (!btns[i]) return false;
+      btns[i].click();
+      return true;
+    },
+    clearMailbox: function () { clearAllMail(); clearAllMail(); },
+    mailboxFlags: function () {
+      const out = {};
+      scene.objects.forEach(function (o) {
+        if (o.kind === 'mailbox') out[o.house] = unreadLetters(o.house);
+      });
+      return out;
     },
     doors: function () {
       return scene.objects.filter(function (o) { return !!o.scene; }).map(function (o) {

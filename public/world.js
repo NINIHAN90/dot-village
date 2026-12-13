@@ -100,6 +100,14 @@
       { kind: 'sign', house: 'house-4', x: 43.7, y: 36.9 },
       { kind: 'sign', house: 'house-5', x: 55.6, y: 36.9 },
 
+      // 집 앞 작은 우편함 — 표지판 반대쪽, 문에서 두 칸쯤 떨어뜨려
+      // [들어가기]와 [편지함]이 서로 겹치지 않게 두었습니다. (칸 한가운데에 세워 둡니다)
+      { kind: 'mailbox', house: 'house-1', tint: 'cream', x: 50.5, y: 13.5 },
+      { kind: 'mailbox', house: 'house-2', tint: 'butter', x: 11.5, y: 27.5 },
+      { kind: 'mailbox', house: 'house-3', tint: 'mint', x: 53.5, y: 29.5 },
+      { kind: 'mailbox', house: 'house-4', tint: 'rose', x: 39.5, y: 38.5 },
+      { kind: 'mailbox', house: 'house-5', tint: 'lilac', x: 60.5, y: 38.5 },
+
       // 밀밭 (1분마다 다시 자라는 밀 6포기)
       { kind: 'wheat', id: 'w1', x: 24.2, y: 32.3 },
       { kind: 'wheat', id: 'w2', x: 26.2, y: 32.3 },
@@ -204,7 +212,7 @@
       { kind: 'tree', x: 61.5, y: 13.0, size: 'big' },
       { kind: 'tree', x: 58.5, y: 17.0, size: 'small' },
       { kind: 'tree', x: 61.5, y: 23.0, size: 'small' },
-      { kind: 'tree', x: 61.5, y: 40.0, size: 'big' },
+      { kind: 'tree', x: 61.5, y: 42.5, size: 'big' },
       { kind: 'tree', x: 57.5, y: 42.0, size: 'small' },
       { kind: 'tree', x: 52.5, y: 39.0, size: 'small' },
       { kind: 'tree', x: 48.5, y: 41.0, size: 'small' },

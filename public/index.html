@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261213h">
+<link rel="stylesheet" href="./style.css?v=20261213i">
 </head>
 <body>
 <div id="app">
@@ -261,6 +261,37 @@
     </div>
   </div>
 
+  <div id="mailboxModal" class="overlay" hidden>
+    <div class="panel mailbox-panel" role="dialog" aria-modal="true" aria-labelledby="mailboxTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">집 앞 우편함</p>
+          <h2 id="mailboxTitle">빈집 편지함</h2>
+        </div>
+        <button class="close" id="mailboxClose" aria-label="편지함 닫기">✕</button>
+      </div>
+      <p id="mailboxSub" class="mailbox-sub">아직 주인이 없어요</p>
+
+      <form id="mailForm" autocomplete="off">
+        <label class="field mail-field">
+          <span>편지 남기기</span>
+          <input id="mailText" maxlength="120" placeholder="짧은 인사를 남겨 보세요 (최대 120자)" aria-label="편지 내용" enterkeyhint="send">
+        </label>
+        <div class="mail-send-row">
+          <span id="mailCount" class="mail-count">0 / 120</span>
+          <button id="mailSend" class="primary" type="submit">보내기</button>
+        </div>
+      </form>
+
+      <div class="mail-head">
+        <span>받은 편지 <b id="mailTotal">0</b>통</span>
+        <button id="mailClear" class="mini accent" type="button" hidden>모두 비우기</button>
+      </div>
+      <div id="mailList" class="mail-list"></div>
+      <p class="shop-tip mail-tip">집 앞 우편함에는 누구나 인사를 남길 수 있어요. 새 편지가 도착하면 우편함 깃발이 올라가요.</p>
+    </div>
+  </div>
+
   <div id="mapModal" class="overlay" hidden>
     <div class="panel map-panel" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
       <div class="panel-head">
@@ -310,12 +341,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261213h"></script>
-<script src="./avatars.js?v=20261213h"></script>
-<script src="./hats.js?v=20261213h"></script>
-<script src="./world.js?v=20261213h"></script>
-<script src="./items.js?v=20261213h"></script>
-<script src="./shop-data.js?v=20261213h"></script>
-<script src="./game.js?v=20261213h"></script>
+<script src="./art.js?v=20261213i"></script>
+<script src="./avatars.js?v=20261213i"></script>
+<script src="./hats.js?v=20261213i"></script>
+<script src="./world.js?v=20261213i"></script>
+<script src="./items.js?v=20261213i"></script>
+<script src="./shop-data.js?v=20261213i"></script>
+<script src="./game.js?v=20261213i"></script>
 </body>
 </html>

@@ -666,6 +666,47 @@ window.ART = (function () {
     });
   }
 
+  /* --- 집 앞 작은 우편함 (집 색에 맞춰 살짝 다르게) --- */
+  const MAILBOX_BODY = {
+    cream: ['#f8e7c9', '#e8cea6', '#b78d61'],
+    butter: ['#f9e1a9', '#ecca82', '#ab8548'],
+    mint: ['#cde7c5', '#abd2a1', '#799c72'],
+    rose: ['#f7d4cb', '#e8b4a7', '#b58679'],
+    lilac: ['#e4d6ef', '#cebade', '#9883ab']
+  };
+
+  function mailbox(tint) {
+    const key = MAILBOX_BODY[tint] ? tint : 'cream';
+    const t = MAILBOX_BODY[key];
+    return sprite('mailbox:' + key, 24, 34, function (g) {
+      shadow(g, 6, 2.2, 0.22);
+      // 기둥
+      rect(g, -1.5, -10, 3, 10, '#8a5f3f');
+      rect(g, -1.5, -10, 1, 10, '#a3744d');
+      // 몸통 (둥근 윗면)
+      rect(g, -7, -22, 14, 13, t[1]);
+      ellipse(g, 0, -22, 7, 3, t[1]);
+      ellipse(g, -1.5, -23, 5.5, 1.8, t[0]);
+      // 밑동
+      rect(g, -7, -10, 14, 2, t[2]);
+      // 앞면 · 투입구 · 하트
+      rect(g, -5, -20, 10, 8, t[0]);
+      rect(g, -5, -20, 10, 1, '#fffdf6');
+      rect(g, -6, -15, 1, 3, t[2]);
+      rect(g, 5, -15, 1, 3, t[2]);
+      rect(g, -3.5, -17, 7, 1, '#6b4a33');
+      rect(g, -3.5, -16, 1, 1, '#6b4a33');
+      rect(g, -1, -14, 2, 2, '#e4715a');
+      set(g, 0, -14, '#f7a89a');
+      // 지붕 턱
+      rect(g, -8, -23, 16, 2, t[2]);
+      rect(g, -8, -24, 16, 1, t[0]);
+      // 깃대 (새 편지가 있으면 game.js가 이 위에 깃발을 그립니다)
+      rect(g, 7, -29, 1, 7, '#8f6a48');
+      set(g, 7, -29, '#c9a469');
+    }, 4);
+  }
+
   /* --- 울타리 --- */
   function fenceH() {
     return sprite('fence_h', 18, 18, function (g) {
@@ -1628,6 +1669,7 @@ window.ART = (function () {
       case 'bench': return bench(o.facing === 'left');
       case 'lamp': return lamp();
       case 'postbox': return postbox();
+      case 'mailbox': return mailbox(o.tint);
       case 'fence_h': return fenceH();
       case 'fence_v': return fenceV();
       case 'flower': return flower(o.tint);
