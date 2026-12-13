@@ -2041,6 +2041,9 @@
   function findInteraction() {
     if (!S.joined) return null;
     if (sceneId === 'outside') {
+      // 우편함 바로 앞 한 칸 안쪽에 서면, 옆에 다른 것이 있어도 편지함이 먼저 잡힙니다.
+      const box = nearMailbox();
+      if (box && box.dist <= 18) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
       const it = findNearItem();
       if (it) return { kind: 'item', label: '줍기!', item: it };
       const g = findNearGather();
@@ -2050,13 +2053,12 @@
       const w = findNearWheat();
       if (w) return { kind: 'wheat', label: '밀 수확', plot: w };
       // 우편함과 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다.
-      const mb = nearMailbox();
       const dr = nearDoor();
-      if (mb && dr) {
-        if (mb.dist <= distToDoor(dr)) return { kind: 'mailbox', label: '✉️ 편지함', box: mb.o };
+      if (box && dr) {
+        if (box.dist <= distToDoor(dr)) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
         return { kind: 'door', label: '들어가기', door: dr };
       }
-      if (mb) return { kind: 'mailbox', label: '✉️ 편지함', box: mb.o };
+      if (box) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
       if (dr) return { kind: 'door', label: '들어가기', door: dr };
       const sg = nearSign();
       if (sg) return { kind: 'sign', label: '표지판 보기', sign: sg };
