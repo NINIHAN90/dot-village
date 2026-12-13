@@ -71,6 +71,30 @@
 
   const save = loadSave();
 
+  // 예전 닉네임 목록을 정리합니다 — 문자열만, 빈 값·중복은 빼고, 최근 것부터 10개까지
+  function cleanNickHistory(list) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    list.forEach(function (n) {
+      if (typeof n !== 'string') return;
+      const clean = n.trim().slice(0, 10);
+      if (!clean || out.indexOf(clean) !== -1) return;
+      out.push(clean);
+    });
+    return out.slice(0, 10);
+  }
+
+  // 닉네임을 바꾼 직후(S.nickname은 이미 새 이름)에 불러, 바꾸기 전 이름을 기록합니다.
+  // 기록은 join·update 메시지의 prevNicks로 서버에 전해지고, 서버가 옛 이름으로 남은 집을 새 이름으로 승계합니다.
+  function pushNickHistory(prev) {
+    const clean = typeof prev === 'string' ? prev.trim().slice(0, 10) : '';
+    if (!clean || clean === S.nickname) return S.nickHistory;
+    S.nickHistory = [clean].concat(S.nickHistory.filter(function (n) {
+      return n !== clean && n !== S.nickname;
+    })).slice(0, 10);
+    return S.nickHistory;
+  }
+
   function persist() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
@@ -90,7 +114,11 @@
         gather: S.gather,
         owned: S.owned,
         placed: S.placed,
-        tickets: S.tickets
+        tickets: S.tickets,
+        // 내가 가진 집과 예전 닉네임들 — 닉네임을 바꾸거나 기기를 바꿔도
+        // 서버가 이 집을 찾아 줄 수 있게 함께 보관합니다(서버 승계용).
+        ownedHouse: S.ownedHouse,
+        nickHistory: S.nickHistory
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
   }
@@ -199,7 +227,10 @@
     tickets: {
       nick: (save.tickets && Number.isFinite(save.tickets.nick)) ? Math.max(0, Math.floor(save.tickets.nick)) : 0,
       avatar: (save.tickets && Number.isFinite(save.tickets.avatar)) ? Math.max(0, Math.floor(save.tickets.avatar)) : 0
-    }
+    },
+    // 내가 가진 집(서버 승계 안전장치)과 지금까지 썼던 예전 닉네임들(최신이 앞, 최대 10개)
+    ownedHouse: (typeof save.ownedHouse === 'string' && HOUSE_IDS.indexOf(save.ownedHouse) !== -1) ? save.ownedHouse : '',
+    nickHistory: cleanNickHistory(save.nickHistory)
   };
 
   // 가진 적 없는 모자를 쓰고 있었다면 벗깁니다. (저장 데이터가 지워졌거나 다른 기기에서 들어온 경우)
@@ -2200,7 +2231,7 @@
         S.offline = false;
         S.connected = true;
         setConn('ok', '연결됨');
-        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hat: S.hat, scene: sceneId });
+        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hat: S.hat, scene: sceneId, prevNicks: S.nickHistory });
       };
 
       socket.onmessage = function (ev) {
@@ -2404,6 +2435,8 @@
         case 'claim_ok': {
           if (!S.claims) S.claims = {};
           S.claims[msg.houseId] = { nick: msg.nick };
+          rememberOwnedHouse();
+          updateFurnishButton();
           setSignNote('', false);
           renderSignModal();
           toast('🎉 이제 ' + msg.nick + '님의 집이에요!');
@@ -2999,7 +3032,10 @@
 
   // 마을에 들어가기 — 처음 입장과 저장된 캐릭터로 들어오는 재접속이 같은 길을 씁니다.
   function joinVillage(nick, avatar, again) {
+    const beforeNick = S.nickname;
     S.nickname = nick;
+    // 입장 화면에서 다른 이름으로 들어와도 예전 이름을 기억해 둡니다(집 승계용).
+    if (beforeNick && beforeNick !== nick) pushNickHistory(beforeNick);
     S.avatar = avatar;
     self.nickname = nick;
     self.avatar = avatar;
@@ -3091,7 +3127,7 @@
     S.hat = next;
     self.hat = next;
     persist();
-    net.send({ t: 'update', hat: next });
+    net.send({ t: 'update', hat: next, prevNicks: S.nickHistory });
     renderHatListIfOpen();
     return changed;
   }
@@ -3192,6 +3228,7 @@
     // 서버가 새 이름을 확인해 줄 때까지도 내 집 표지판·지도·가구 배치 버튼이
     // 바로 새 닉네임으로 보이도록 로컬 사본(claims)도 함께 고칩니다.
     if (nickChanged) {
+      pushNickHistory(prevNick);
       HOUSE_IDS.forEach(function (id) {
         const c = S.claims[id];
         if (c && c.nick === prevNick) c.nick = nick;
@@ -3200,7 +3237,7 @@
       refreshSignModalIfOpen();
     }
     persist();
-    net.send({ t: 'update', nickname: nick, avatar: editAvatar });
+    net.send({ t: 'update', nickname: nick, avatar: editAvatar, prevNicks: S.nickHistory });
     closeAvatarModal();
     const used = [];
     if (nickChanged) used.push('닉네임');
@@ -3233,6 +3270,17 @@
     return null;
   }
 
+  // 내가 가진 집을 저장해 둡니다 — 닉네임을 바꾸거나 기기를 바꿔도 서버가 이 집을 찾아 줄 수 있게요.
+  // (집이 바뀌었을 때만 씀)
+  function rememberOwnedHouse() {
+    const mine = myHouse();
+    if (mine && S.ownedHouse !== mine) {
+      S.ownedHouse = mine;
+      persist();
+    }
+    return S.ownedHouse;
+  }
+
   function signLabel(houseId) {
     const c = S.claims[houseId];
     if (c && c.nick) return c.nick + '의 집';
@@ -3241,6 +3289,7 @@
 
   function applyClaims(houses) {
     if (houses && typeof houses === 'object') S.claims = houses;
+    rememberOwnedHouse();
     updateFurnishButton();
   }
 

@@ -21,6 +21,14 @@ const WORLD_H = 704;
 const SCENES = ['outside', 'shop', 'bakery', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 
+// 2026-12-13 한 번만 하는 소유권 복구 — house-2가 옛 닉네임('코주부')으로 남아 있으면
+// 지금 쓰는 닉네임('한가인을구속하라')으로 바로잡습니다. 이미 다른 이름이거나 비어 있으면
+// 손대지 않으므로 여러 번 기동해도 안전합니다.
+const LEGACY_NICKS = {
+  'house-2': { from: '코주부', to: '한가인을구속하라' }
+};
+const NICK_HISTORY_MAX = 10;
+
 // hats.js의 HATS와 같은 모자 id — 서버도 알아야 다른 사람 화면에 그 모자가 보입니다.
 const HAT_IDS = [
   'cap_red', 'cap_blue', 'flower_crown', 'sunglasses', 'straw_hat',
@@ -133,6 +141,10 @@ export class VillageRoom {
       const furniture = await ctx.storage.get('houseFurniture');
       if (furniture && typeof furniture === 'object') this.furniture = furniture;
       this.pruneItems(null);
+      // 옛 닉네임으로 남은 집 소유권을 지금 닉네임으로 옮겨 저장합니다(바뀐 게 있을 때만).
+      if (this.migrateLegacyClaims()) {
+        await this.ctx.storage.put('claims', this.claims);
+      }
     });
   }
 
@@ -213,9 +225,49 @@ export class VillageRoom {
     }
   }
 
+  /* ------------------------------ 소유권 복구 ------------------------------ */
+
+  // 잠들었다 깨어날 때 한 번: LEGACY_NICKS에 적힌 옛 이름이 그대로면 새 이름으로 바꿉니다.
+  // (이미 새 이름이거나 다른 사람 이름이면 건드리지 않는 1회성 복구)
+  migrateLegacyClaims() {
+    let changed = false;
+    Object.keys(LEGACY_NICKS).forEach((houseId) => {
+      const rule = LEGACY_NICKS[houseId];
+      const c = this.claims[houseId];
+      if (!c || c.nick !== rule.from) return;
+      c.nick = rule.to;
+      changed = true;
+    });
+    return changed;
+  }
+
+  // 닉네임을 바꾼 사람이 보낸 예전 이름들(prevNicks)로 남아 있는 집을 새 닉네임으로 승계합니다.
+  // 한 사람 한 채 규칙은 그대로 — 새 닉네임이 이미 집을 가졌으면 아무것도 바꾸지 않고,
+  // 예전 이름이 여러 집에 남아 있어도 가장 최근에 가진 한 채만 넘겨줍니다.
+  adoptClaimsByPrevNicks(st, prevNicks) {
+    const list = safePrevNicks(prevNicks, st.nickname);
+    if (!list.length) return false;
+    const already = HOUSE_IDS.some((id) => {
+      const c = this.claims[id];
+      return !!c && (c.id === st.id || c.nick === st.nickname);
+    });
+    if (already) return false;
+    let target = '';
+    HOUSE_IDS.forEach((id) => {
+      const c = this.claims[id];
+      if (!c || !c.nick || c.nick === st.nickname) return;
+      if (list.indexOf(c.nick) === -1) return;
+      if (!target || (c.at || 0) > (this.claims[target].at || 0)) target = id;
+    });
+    if (!target) return false;
+    this.claims[target].nick = st.nickname;
+    this.claims[target].id = st.id;
+    return true;
+  }
+
   /* ------------------------------ 메시지 처리 ------------------------------ */
 
-  onJoin(ws, st, msg) {
+  async onJoin(ws, st, msg) {
     if (st.joined) return;
     const nickname = cleanNickname(msg.nickname) || '이웃';
     const avatar = clampInt(msg.avatar, 0, 7, 0);
@@ -238,6 +290,12 @@ export class VillageRoom {
     st.y = spawn.y;
     st.dir = 'down';
     ws.serializeAttachment(st);
+
+    // 닉네임을 바꾼 사람이 예전 이름으로 남은 집을 그대로 찾을 수 있게 승계합니다.
+    if (this.adoptClaimsByPrevNicks(st, msg.prevNicks)) {
+      await this.ctx.storage.put('claims', this.claims);
+      this.broadcastAll({ t: 'houses', houses: this.claims });
+    }
 
     const player = publicPlayer(st);
     // 같은 장면(여기서는 마을)에 있는 사람만 보냅니다
@@ -436,6 +494,12 @@ export class VillageRoom {
       c.id = st.id;
       changed = true;
     });
+    // 재접속으로 소켓 id가 새로 발급된 뒤에 이름을 바꾼 경우에도, 예전 이름들로 남은 집을 찾아 승계합니다.
+    const adopted = this.adoptClaimsByPrevNicks(
+      st,
+      (prevNick ? [prevNick] : []).concat(Array.isArray(msg.prevNicks) ? msg.prevNicks : [])
+    );
+    if (adopted) changed = true;
     if (changed) {
       this.ctx.storage.put('claims', this.claims).catch(function () {});
       this.broadcastAll({ t: 'houses', houses: this.claims });
@@ -543,6 +607,18 @@ function houseName(id) {
     'house-1': '크림색 집', 'house-2': '버터색 집', 'house-3': '민트색 집',
     'house-4': '살구색 집', 'house-5': '라일락색 집'
   }[id] || '집';
+}
+
+// 메시지로 받은 예전 닉네임 목록을 정리합니다 (닉네임과 같은 규칙으로 다듬고, 지금 이름은 빼고, 10개까지)
+function safePrevNicks(v, current) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  v.slice(0, 30).forEach(function (n) {
+    const clean = cleanNickname(n);
+    if (!clean || clean === current || out.indexOf(clean) !== -1) return;
+    out.push(clean);
+  });
+  return out.slice(0, NICK_HISTORY_MAX);
 }
 
 function cleanNickname(v) {
