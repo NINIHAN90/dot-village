@@ -1174,7 +1174,7 @@
       meta.appendChild(el('span', 'price', price + '코인'));
       if (r.id === hot) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
       if (r.kind === 'bread') meta.appendChild(el('span', 'desc', ' · 고정가'));
-      meta.appendChild(el('span', 'have', ' · 가방 ' + r.count + '개'));
+      meta.appendChild(el('span', 'have', (r.kind === 'bread' ? ' · 보유 ' : ' · 가방 ') + r.count + '개'));
       info.appendChild(meta);
       const act = el('div', 'act');
       const one = el('button', 'mini', '1개');
