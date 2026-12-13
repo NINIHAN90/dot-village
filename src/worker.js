@@ -219,8 +219,6 @@ export class VillageRoom {
       }
       // 예전엔 벽에 고정돼 있던 책장·화분을 가구로 한 번만 옮겨 담습니다(집마다 1회).
       if (await this.migrateDefaultFurniture()) { /* 안에서 저장합니다 */ }
-      // 소유권 기록이 통째로 비었는데 집 안에 살림(가구)이 남아 있으면, 그 집을 원래 주인에게 한 번만 돌려 줍니다.
-      if (await this.repairEmptyClaims()) { /* 안에서 저장합니다 */ }
     });
   }
 
@@ -368,24 +366,6 @@ export class VillageRoom {
 
   /* ------------------------------ 🌱 텃밭 농사 ------------------------------ */
 
-  // 2026-12-13 한 번만: 집 소유권 기록이 통째로 비었는데 house-2에 살림(가구)이 남아 있으면
-  // 원래 주인('한가인을구속하라')의 집으로 되돌립니다. 이미 누가 소유했으면 손대지 않습니다.
-  async repairEmptyClaims() {
-    const done = await this.ctx.storage.get('claimsRepairV1');
-    if (done) return false;
-    const anyOwned = Object.keys(this.claims).some((k) => this.claims[k] && this.claims[k].nick);
-    let changed = false;
-    if (!anyOwned) {
-      const furn = Array.isArray(this.furniture['house-2']) ? this.furniture['house-2'] : [];
-      if (furn.length) {
-        this.claims['house-2'] = { nick: '한가인을구속하라', id: '', at: Date.now() };
-        changed = true;
-      }
-    }
-    await this.ctx.storage.put('claimsRepairV1', true);
-    if (changed) await this.ctx.storage.put('claims', this.claims);
-    return changed;
-  }
   onFarmPlant(ws, st, msg) {
     if (!st.joined) return;
     const plot = String(msg.plot || '');
