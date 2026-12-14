@@ -1856,8 +1856,26 @@ export class VillageRoom {
     buyin = Math.max(HOLDEM_MIN_BUYIN, Math.min(HOLDEM_MAX_BUYIN, buyin));
     let idx = -1;
     for (let i = 0; i < HOLDEM_SEATS; i++) { if (!g.seats[i]) { idx = i; break; } }
+    // 사람이 앉을 자리가 없으면 마지막 AI 봇에게 자리를 양보하게 합니다 (진짜 사람이 먼저)
+    if (idx < 0) {
+      for (let i = HOLDEM_SEATS - 1; i >= 0; i--) {
+        if (g.seats[i] && g.seats[i].bot) { idx = i; break; }
+      }
+      if (idx >= 0) {
+        const bot = g.seats[idx];
+        const botNick = bot.nick;
+        // 판이 진행 중이면 그 봇은 폴드한 것으로 치고 자리를 비켜 줍니다 (칩은 팟에 남습니다)
+        if (g.phase === 'playing' && g.inHand.indexOf(bot.id) !== -1) {
+          g.folded[bot.id] = true;
+          g.lastAction[bot.id] = '나감';
+        }
+        g.seats[idx] = null;
+        this.holdemSys(botNick + ' 봇이 자리를 비켜 줬어요');
+      }
+    }
     if (idx < 0) {
       this.holdemInfo(st.id, '테이블이 가득 찼어요 · 자리가 나면 앉을 수 있어요', true);
+      this.holdemSendState(ws, st);
       return;
     }
     g.seats[idx] = { id: st.id, nick: st.nickname || '이웃', bot: false, avatar: st.avatar | 0, stack: buyin };
@@ -1865,6 +1883,11 @@ export class VillageRoom {
     this.sendTo(ws, { t: 'holdem_seated', seat: idx, buyin: buyin, stack: buyin });
     this.holdemSys((st.nickname || '이웃') + '님이 ' + buyin + '코인을 들고 ' + (idx + 1) + '번 자리에 앉았어요');
     this.holdemMaybeAutoBots();
+    if (g.phase === 'playing') {
+      // 봇이 비켜 준 자리가 지금 차례였다면 판을 이어 갑니다
+      this.holdemAfterChange();
+      return;
+    }
     this.holdemBroadcast();
     this.holdemMaybeAutoStart();
   }
