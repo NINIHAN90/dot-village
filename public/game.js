@@ -24,9 +24,14 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261214j';
+  const APP_VERSION = '20261215a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
   const UPDATE_NOTES = [
+    {
+      icon: '♠️',
+      title: '홀덤펍 오픈 — 텍사스 홀덤 & AI 봇',
+      body: '마피아 회관 바로 옆에 엔틱 벽돌 외관의 홀덤펍이 문을 열었어요. HOLD\'EM ★ PUB 네온 간판이 반짝이는 펍에 들어가면 초록 펠트 테이블과 바 카운터가 있고, 최대 6명이 텍사스 홀덤을 함께 즐길 수 있어요. 혼자여도 타짜 냥이·신사 곰돌이·포커 여우 같은 AI 봇이 함께 앉아 주고, 블라인드 10/20코인으로 마을 코인을 걸고 칩을 주고받아요. 상단 [? 규칙/족보]에서 족보와 진행 순서를 바로 볼 수 있습니다.'
+    },
     {
       icon: '🌾',
       title: '밭·밀밭 배치 정비',
@@ -283,6 +288,11 @@
         // 마피아 게임을 끝까지 마친 횟수 (5판이면 🕵️ 마피아 모자)
         mafiaGamesPlayed: S.mafiaGames,
         mafiaHatGiven: S.mafiaHatGiven,
+        // ♠️ 홀덤펍 — 테이블에 맡긴 칩(앉아 있는 동안). 새로고침·앱 종료로 판이 끊기면
+        // 다음에 들어올 때 지갑으로 돌려받습니다.
+        holdemStack: S.holdemStack || 0,
+        // 무료 칩을 받은 날 (하루 한 번 200코인)
+        freeChipDay: S.freeChipDay || 0,
         // 🍳 요리를 먹으면 5분(300초) 동안 캐릭터 주변에 반짝이가 떠다닙니다 — 남은 시각을 저장해 두어요
         sparkleUntil: S.sparkleUntil || 0,
         // ⏱️ 요리 중인 음식 { recipeId, readyAt } — 조리 중 새로고침해도 남은 시간이 이어집니다
@@ -361,6 +371,17 @@
     mailSend: $('#mailSend'), mailCount: $('#mailCount'), mailList: $('#mailList'),
     mailTotal: $('#mailTotal'), mailClear: $('#mailClear'),
     mafiaHud: $('#mafiaHud'), mfPhase: $('#mfPhase'), mfTimer: $('#mfTimer'), mfRound: $('#mfRound'),
+    // ♠️ 홀덤펍
+    holdemHud: $('#holdemHud'), hdStreet: $('#hdStreet'), hdTimer: $('#hdTimer'), hdPot: $('#hdPot'),
+    hdRules: $('#hdRules'), hdFoldBtn: $('#hdFold'), hdSeats: $('#hdSeats'),
+    hdBoardCards: $('#hdBoardCards'), hdResult: $('#hdResult'),
+    hdMyCards: $('#hdMyCards'), hdMyHand: $('#hdMyHand'), hdMyStack: $('#hdMyStack'),
+    hdRaiseRow: $('#hdRaiseRow'), hdRaiseRange: $('#hdRaiseRange'), hdRaiseVal: $('#hdRaiseVal'),
+    hdRaiseMinus: $('#hdRaiseMinus'), hdRaisePlus: $('#hdRaisePlus'),
+    hdActions: $('#hdActions'), hdLobby: $('#hdLobby'),
+    holdemBuyinModal: $('#holdemBuyinModal'), hdBuyinClose: $('#hdBuyinClose'),
+    hdBuyinCoins: $('#hdBuyinCoins'), hdBuyinList: $('#hdBuyinList'), hdFreeChipNote: $('#hdFreeChipNote'),
+    holdemRulesModal: $('#holdemRulesModal'), hdRulesClose: $('#hdRulesClose'), hdRulesOk: $('#hdRulesOk'),
     mfRole: $('#mfRole'), mfFold: $('#mfFold'), mfNote: $('#mfNote'), mfPlayers: $('#mfPlayers'),
     mfCount: $('#mfCount'), mfRules: $('#mfRules'),
     mafiaRulesModal: $('#mafiaRulesModal'), mafiaRulesClose: $('#mafiaRulesClose'), mafiaRulesOk: $('#mafiaRulesOk'),
@@ -492,7 +513,10 @@
     // 🕵️ 마피아 퀘스트 — 끝까지 마친 판 수와 모자 지급 여부
     mafiaGames: Number.isFinite(save.mafiaGamesPlayed) ? Math.max(0, Math.floor(save.mafiaGamesPlayed))
       : (Number.isFinite(save.mafiaGames) ? Math.max(0, Math.floor(save.mafiaGames)) : 0),
-    mafiaHatGiven: !!save.mafiaHatGiven
+    mafiaHatGiven: !!save.mafiaHatGiven,
+    // ♠️ 홀덤펍 — 테이블에 맡긴 칩과 무료 칩 받은 날
+    holdemStack: Number.isFinite(save.holdemStack) ? Math.max(0, Math.floor(save.holdemStack)) : 0,
+    freeChipDay: Number.isFinite(save.freeChipDay) ? Math.max(0, Math.floor(save.freeChipDay)) : 0
   };
 
   /* ------------------------------------------------------------------ 가구 회전 */
@@ -687,6 +711,12 @@
       case 'bakery':
       case 'shop': return { x0: x - 60, x1: x + 60, y0: y - 56, y1: y - 2 };
       case 'mafia_hall': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
+      // ♠️ 홀덤펍 — 건물과 테이블·스툴·바 카운터는 지나갈 수 없고, 술통만 자그맣게 막습습니다
+      case 'holdem_pub': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
+      case 'holdem_table': return { x0: x - 50, x1: x + 50, y0: y - 30, y1: y - 2 };
+      case 'holdem_stool': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
+      case 'pub_bar': return { x0: x - 50, x1: x + 50, y0: y - 30, y1: y - 4 };
+      case 'pub_barrel': return { x0: x - 9, x1: x + 9, y0: y - 18, y1: y };
       case 'mafia_table': return { x0: x - 50, x1: x + 50, y0: y - 30, y1: y - 2 };
       case 'mafia_chair': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
       case 'crate': return { x0: x - 14, x1: x + 14, y0: y - 24, y1: y };
@@ -881,6 +911,13 @@
   function enterScene(id, at, opts) {
     const sc = SCENES[id];
     if (!sc || id === sceneId && !(opts && opts.force)) return;
+    // ♠️ 홀덤펍을 떠날 때는 테이블 칩을 먼저 지감으로 돌려받고 자리를 정리합니다
+    // (출입문·디버그 이동·서버 장면 변경 어느 길로 나가도 빠짐없이 정산)
+    if (sceneId === 'holdem' && id !== 'holdem' && H.you && H.you.seated) {
+      cashOutHoldem(false);
+      net.send({ t: 'holdem_stand' });
+      H.you = null;
+    }
     sceneId = id;
     scene = sc;
     refreshWheatPlots();
@@ -920,7 +957,19 @@
       self.ghost = false;
       players.forEach(function (p) { p.ghost = false; });
     }
+    if (id !== 'holdem') {
+      // 홀덤펍을 나가면 테이블 화면을 내립니다 (칩은 leaveHoldem에서 이미 정산)
+      H.on = false;
+      H.seats = [];
+      H.you = null;
+      H.phase = 'idle';
+      H.board = [];
+      H.pot = 0;
+      H.result = null;
+      H.sig = '';
+    }
     renderMafia();
+    renderHoldem();
 
     if (S.joined) {
       net.send({ t: 'scene', scene: id });
@@ -3797,6 +3846,7 @@
       notice: o.scene === 'bakery' ? '빵집 안으로 들어왔어요'
         : o.scene === 'shop' ? '동네 잡화점에 들어왔어요'
         : o.scene === 'mafia' ? '🕵️ 마피아 게임방에 들어왔어요 · [시작(준비)]를 눌러 게임을 시작하세요'
+        : o.scene === 'holdem' ? '♠️ 홀덤펍에 들어왔어요 · [🪑 앉기]로 테이블에 앉아 보세요'
         : '집 안으로 들어왔어요'
     });
     sfx.door();
@@ -3811,6 +3861,7 @@
       notice: leaving === 'bakery' ? '빵집에서 나왔어요'
         : leaving === 'shop' ? '잡화점에서 나왔어요'
         : leaving === 'mafia' ? '마피아방에서 나왔어요'
+        : leaving === 'holdem' ? '♠️ 홀덤펍에서 나왔어요 · 테이블 칩은 지갑으로 돌려받았어요'
         : '집 밖으로 나왔어요'
     });
     sfx.door();
@@ -5111,6 +5162,439 @@
     ctx.restore();
   }
 
+  /* ------------------------------------------------------------------ ♠️ 홀덤펍 */
+  // 서버(src/worker.js)가 홀덤 판을 진행하고, 여기서는 그 상태를 그리고 내 선택을 보냅니다.
+  const HD_BUYINS = [200, 500, 1000];
+  const HD_STREET_TEXT = { preflop: '프리플랍', flop: '플랍', turn: '턴', river: '리버', showdown: '쇼다운' };
+  const HD_FREE_CHIP = 200;      // 하루 한 번, 코인이 모자랄 때 주는 무료 칩
+  const HD_SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
+
+  const H = {
+    on: false,
+    phase: 'idle',
+    street: '',
+    handNo: 0,
+    board: [],
+    pot: 0,
+    seats: [],
+    you: null,
+    deadline: 0,
+    result: null,
+    sig: '',          // 액션 버튼을 다시 그릴지 판단하는 서명
+    raiseTo: 0,
+    tickAt: 0,
+    syncAt: 0,
+    folded: false,
+    buyMode: 'sit'    // sit | rebuy
+  };
+
+  function inHoldemRoom() { return sceneId === 'holdem'; }
+
+  // 카드 한 장 — 무늬와 숫자로 그리는 작은 DOM 카드
+  function hdCardEl(card, extra) {
+    const el = document.createElement('div');
+    el.className = 'hd-card' + (extra ? ' ' + extra : '');
+    if (card === 'back') { el.classList.add('back'); return el; }
+    if (!card) { el.classList.add('ph'); return el; }
+    const suit = String(card)[1];
+    const rank = String(card)[0] === 'T' ? '10' : String(card)[0];
+    if (suit === 'h' || suit === 'd') el.classList.add('red');
+    const r = document.createElement('span');
+    r.className = 'r';
+    r.textContent = rank;
+    const s = document.createElement('span');
+    s.className = 's';
+    s.textContent = HD_SUIT[suit] || '?';
+    el.appendChild(r);
+    el.appendChild(s);
+    return el;
+  }
+
+  function hdFmt(n) { return String(Math.max(0, Math.round(Number(n) || 0))); }
+
+  // 테이블에 맡긴 칩을 지갑으로 돌려놓습니다 (일어나기·펍 나가기·새로고침 대비)
+  function cashOutHoldem(silent) {
+    const n = Math.max(0, Math.floor(S.holdemStack || 0));
+    S.holdemStack = 0;
+    if (!n) return 0;
+    addCoins(n);
+    updateWallet();
+    persist();
+    if (!silent) {
+      toast('🪙 테이블에 둔 칩 ' + n + '코인을 지갑으로 돌려받았어요');
+      sfx.pickup();
+    }
+    return n;
+  }
+
+  function holdemApply(msg) {
+    const wasSeated = !!(H.you && H.you.seated);
+    H.on = true;
+    H.phase = typeof msg.phase === 'string' ? msg.phase : 'idle';
+    H.street = typeof msg.street === 'string' ? msg.street : '';
+    H.handNo = Number(msg.handNo) || 0;
+    H.board = Array.isArray(msg.board) ? msg.board.slice() : [];
+    H.pot = Number(msg.pot) || 0;
+    H.seats = Array.isArray(msg.seats) ? msg.seats : [];
+    H.you = msg.you && typeof msg.you === 'object' ? msg.you : null;
+    H.deadline = Number(msg.deadline) || 0;
+    H.result = msg.result && typeof msg.result === 'object' ? msg.result : null;
+
+    // 앉아 있는 동안에는 테이블 칩을 세이브에 맞춰 둡니다(새로고침·앱 종료 대비)
+    if (H.you && H.you.seated) {
+      const st = Math.max(0, Math.floor(H.you.stack || 0));
+      if (S.holdemStack !== st) {
+        S.holdemStack = st;
+        persist();
+      }
+    } else if (wasSeated || S.holdemStack > 0) {
+      // 자리에서 나왔거나 테이블이 정리됨 → 맡긴 칩을 돌려받습니다
+      cashOutHoldem(false);
+    }
+    renderHoldem();
+  }
+
+  // 테이블 위 좌석 한 칸
+  function hdSeatEl(s, i) {
+    const li = document.createElement('li');
+    li.className = 'hd-seat';
+    if (!s) {
+      li.classList.add('empty');
+      li.textContent = '빈자리 ' + (i + 1);
+      return li;
+    }
+    const mine = !!(H.you && H.you.seated && H.you.seat === i);
+    if (mine) li.classList.add('me');
+    if (s.turn) li.classList.add('turn');
+    if (s.folded) li.classList.add('folded');
+    const nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = (s.bot ? '🤖 ' : '') + s.nick;
+    const st = document.createElement('span');
+    st.className = 'st';
+    st.textContent = '🪙 ' + hdFmt(s.stack);
+    li.appendChild(nm);
+    li.appendChild(st);
+    const tags = document.createElement('div');
+    tags.className = 'tags';
+    const tag = function (cls, text) {
+      const t = document.createElement('span');
+      t.className = 'tag ' + cls;
+      t.textContent = text;
+      tags.appendChild(t);
+    };
+    if (s.dealer) tag('d', 'D');
+    if (s.sb) tag('', 'SB');
+    if (s.bb) tag('', 'BB');
+    if (s.bet > 0) tag('bet', '베팅 ' + hdFmt(s.bet));
+    if (s.allin) tag('allin', '올인');
+    else if (s.folded) tag('', '폴드');
+    else if (s.waiting) tag('wait', '다음 판');
+    else if (s.last) tag('act', s.last);
+    if (tags.childNodes.length) li.appendChild(tags);
+    if (Array.isArray(s.cards) && s.cards.length) {
+      const wrap = document.createElement('div');
+      wrap.className = 'seat-cards';
+      s.cards.forEach(function (c) {
+        const sc = document.createElement('div');
+        const suit = String(c)[1];
+        sc.className = 'sc' + (suit === 'h' || suit === 'd' ? ' red' : '');
+        sc.textContent = (String(c)[0] === 'T' ? '10' : String(c)[0]) + (HD_SUIT[suit] || '');
+        wrap.appendChild(sc);
+      });
+      li.appendChild(wrap);
+    }
+    return li;
+  }
+
+  function hdResultText() {
+    const r = H.result;
+    if (!r || !Array.isArray(r.winners) || !r.winners.length) return '';
+    const w = r.winners[0];
+    if (r.fold) return '🏆 ' + w.nick + '님이 팟 ' + hdFmt(w.amount) + '코인을 가져갔어요';
+    const more = r.winners.length > 1 ? ' 외 ' + (r.winners.length - 1) + '명' : '';
+    return '🏆 ' + w.nick + more + ' · ' + (w.hand || '') + ' · +' + hdFmt(w.amount) + '코인';
+  }
+
+  function renderHoldem() {
+    if (!dom.holdemHud) return;
+    const on = inHoldemRoom();
+    dom.holdemHud.hidden = !on;
+    if (dom.app) dom.app.classList.toggle('holdem-mode', on);
+    if (!on) return;
+
+    const streetTxt = H.phase === 'playing'
+      ? (HD_STREET_TEXT[H.street] || '진행 중')
+      : H.phase === 'settled' ? '결과' : '대기 중';
+    dom.hdStreet.textContent = '♠️ ' + streetTxt + (H.handNo ? ' · ' + H.handNo + '판' : '');
+    dom.hdStreet.className = 'hd-street' +
+      (H.phase === 'playing' ? ' turn' : H.phase === 'settled' ? ' done' : '');
+    dom.hdPot.textContent = '팟 🪙 ' + hdFmt(H.pot);
+    dom.hdTimer.hidden = !(H.phase === 'playing' && H.deadline > 0);
+
+    dom.hdSeats.innerHTML = '';
+    for (let i = 0; i < 6; i++) dom.hdSeats.appendChild(hdSeatEl(H.seats[i] || null, i));
+
+    dom.hdBoardCards.innerHTML = '';
+    for (let i = 0; i < 5; i++) dom.hdBoardCards.appendChild(hdCardEl(H.board[i] || '', ''));
+
+    dom.hdMyCards.innerHTML = '';
+    const mine = (H.you && Array.isArray(H.you.cards)) ? H.you.cards : [];
+    if (mine.length) mine.forEach(function (c) { dom.hdMyCards.appendChild(hdCardEl(c, '')); });
+    else {
+      dom.hdMyCards.appendChild(hdCardEl('', ''));
+      dom.hdMyCards.appendChild(hdCardEl('', ''));
+    }
+    if (H.you && H.you.seated) {
+      dom.hdMyHand.textContent = H.you.handName || (H.you.folded ? '폴드' : (H.you.waiting ? '다음 판부터' : '내 패'));
+      dom.hdMyStack.textContent = '🪙 ' + hdFmt(H.you.stack) + (H.you.bet ? ' · 베팅 ' + hdFmt(H.you.bet) : '');
+    } else {
+      dom.hdMyHand.textContent = '관전 중';
+      dom.hdMyStack.textContent = '🪙 ' + hdFmt(S.coins);
+    }
+
+    const resTxt = hdResultText();
+    dom.hdResult.hidden = !resTxt;
+    dom.hdResult.textContent = resTxt;
+
+    renderHoldemActions();
+    renderHoldemLobby();
+  }
+
+  function renderHoldemActions() {
+    const you = H.you;
+    const myTurn = !!(you && you.seated && you.myTurn && H.phase === 'playing');
+    const sig = [H.handNo, H.street, you ? you.seat : -1, you ? you.bet : -1, you ? you.minRaiseTo : 0,
+      you ? you.maxRaiseTo : 0, myTurn ? 1 : 0, you ? you.callAmount : 0, you && you.canCheck ? 1 : 0].join('|');
+    if (sig === H.sig) return;
+    H.sig = sig;
+
+    dom.hdActions.innerHTML = '';
+    dom.hdRaiseRow.hidden = !myTurn;
+    if (!myTurn) return;
+
+    const add = function (cls, text, fn) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hd-btn ' + cls;
+      b.textContent = text;
+      b.addEventListener('click', fn);
+      dom.hdActions.appendChild(b);
+      return b;
+    };
+    add('fold', '폴드', function () { net.send({ t: 'holdem_act', action: 'fold' }); });
+    if (you.canCheck) add('ok', '체크', function () { net.send({ t: 'holdem_act', action: 'check' }); });
+    else add('ok', '콜 ' + hdFmt(you.callAmount), function () { net.send({ t: 'holdem_act', action: 'call' }); });
+    add('gold', '레이즈', function () {
+      net.send({ t: 'holdem_act', action: 'raise', amount: Number(dom.hdRaiseRange.value) || 0 });
+    });
+    add('allin', '올인', function () { net.send({ t: 'holdem_act', action: 'allin' }); });
+
+    // 레이즈 금액 — 최소 레이즈부터 내 칩 전부까지
+    const min = Math.max(20, Math.round((you.minRaiseTo || 0) / 10) * 10);
+    const max = Math.max(min, Math.round((you.maxRaiseTo || min) / 10) * 10);
+    dom.hdRaiseRange.min = String(min);
+    dom.hdRaiseRange.max = String(max);
+    dom.hdRaiseRange.step = '10';
+    let val = Math.round((H.raiseTo || min) / 10) * 10;
+    if (val < min) val = min;
+    if (val > max) val = max;
+    dom.hdRaiseRange.value = String(val);
+    H.raiseTo = val;
+    dom.hdRaiseVal.textContent = hdFmt(val);
+  }
+
+  function renderHoldemLobby() {
+    if (!dom.hdLobby) return;
+    const you = H.you;
+    dom.hdLobby.innerHTML = '';
+    const add = function (cls, text, fn) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hd-btn ' + cls;
+      b.textContent = text;
+      b.addEventListener('click', fn);
+      dom.hdLobby.appendChild(b);
+      return b;
+    };
+    const note = function (text) {
+      const p = document.createElement('p');
+      p.className = 'hd-lobby-note';
+      p.textContent = text;
+      dom.hdLobby.appendChild(p);
+    };
+    if (!you || !you.seated) {
+      add('gold', '🪑 앉기', function () { openHoldemBuyin('sit'); });
+      add('', '🤖 AI 봇 초대', function () { net.send({ t: 'holdem_bots', n: 5 }); });
+      add('', '🚪 나가기', leaveHoldem);
+      note('블라인드 10/20 · 앉으면 AI 봇과 바로 시작할 수 있어요.');
+      return;
+    }
+    if (H.phase === 'playing' && you.inHand && !you.folded) {
+      add('', '🚪 일어나기(폴드)', function () { standHoldem(); });
+      note(you.myTurn ? '내 차례예요! 20초가 지나면 자동으로 체크/폴드돼요.' : '다른 사람 차례를 기다리는 중이에요.');
+      return;
+    }
+    if (you.stack <= 0) add('gold', '🪙 다시 사기', function () { openHoldemBuyin('rebuy'); });
+    else add('ok', '▶ 다음 판', function () { net.send({ t: 'holdem_start' }); });
+    add('', '🤖 AI 봇 초대', function () { net.send({ t: 'holdem_bots', n: 5 }); });
+    add('', '🚪 일어나기', function () { standHoldem(); });
+    note(you.waiting ? '이번 판은 관전하고 다음 판부터 함께해요.' : '잠시 뒤 다음 판이 자동으로 시작돼요.');
+  }
+
+  function holdemTick() {
+    if (!inHoldemRoom() || !H.on) return;
+    // 가끔 서버에 상태를 다시 물어 테이블과 화면이 어긋나지 않게 합니다
+    if (S.connected && Date.now() - (H.syncAt || 0) > 12000) {
+      H.syncAt = Date.now();
+      net.send({ t: 'holdem_sync' });
+    }
+    if (!(H.phase === 'playing' && H.deadline > 0)) { dom.hdTimer.hidden = true; return; }
+    const now = Date.now();
+    if (now - H.tickAt < 180) return;
+    H.tickAt = now;
+    const left = Math.max(0, H.deadline - now);
+    dom.hdTimer.textContent = Math.ceil(left / 1000) + '초';
+    dom.hdTimer.classList.toggle('urgent', left <= 5000);
+  }
+
+  /* ---------- 앉기·일어나기·무료 칩 ---------- */
+
+  function standHoldem() {
+    net.send({ t: 'holdem_stand' });
+  }
+
+  // 펍을 나갈 때 — enterScene이 칩을 정산하고 자리를 정리합니다
+  function leaveHoldem() {
+    leaveScene();
+  }
+
+  function openHoldemBuyin(mode) {
+    H.buyMode = mode === 'rebuy' ? 'rebuy' : 'sit';
+    if (!dom.holdemBuyinModal) return;
+    dom.holdemBuyinModal.hidden = false;
+    renderHoldemBuyin();
+  }
+
+  function closeHoldemBuyin() {
+    if (dom.holdemBuyinModal) dom.holdemBuyinModal.hidden = true;
+  }
+
+  function renderHoldemBuyin() {
+    if (!dom.hdBuyinList) return;
+    const rebuy = H.buyMode === 'rebuy';
+    const title = document.getElementById('hdBuyinTitle');
+    if (title) title.textContent = rebuy ? '🪙 칩 다시 사기' : '🪑 테이블에 앉기';
+    dom.hdBuyinCoins.textContent = '🪙 ' + S.coins;
+    dom.hdBuyinList.innerHTML = '';
+    HD_BUYINS.forEach(function (amt) {
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      const icon = document.createElement('div');
+      icon.className = 'icon-wrap emoji';
+      icon.textContent = '🪙';
+      const info = document.createElement('div');
+      info.className = 'info';
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = amt + '코인' + (amt === 500 ? ' (기본)' : '');
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const desc = document.createElement('span');
+      desc.className = 'desc';
+      desc.textContent = '블라인드 ' + Math.floor(amt / 20) + '번 · ' + (amt === 200 ? '짧게 한 판' : amt === 500 ? '무난하게 여러 판' : '오래 즐기기');
+      meta.appendChild(desc);
+      info.appendChild(name);
+      info.appendChild(meta);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mini primary-mini';
+      btn.textContent = rebuy ? '다시 사기' : '앉기';
+      btn.disabled = S.coins < amt;
+      btn.addEventListener('click', function () {
+        if (S.coins < amt) { toast('코인이 모자라요 · 무료 칩을 받아 보세요'); return; }
+        if (rebuy) {
+          net.send({ t: 'holdem_rebuy', buyin: amt });
+        } else {
+          // 지갑에서 칩으로 바꿔 맡깁니다 (서버가 자리를 확인하면 holdem_seated로 알려 줍니다)
+          addCoins(-amt);
+          S.holdemStack = amt;
+          updateWallet();
+          persist();
+          net.send({ t: 'holdem_sit', buyin: amt });
+        }
+        closeHoldemBuyin();
+      });
+      row.appendChild(icon);
+      row.appendChild(info);
+      row.appendChild(btn);
+      dom.hdBuyinList.appendChild(row);
+    });
+
+    // 무료 칩 — 코인이 적을 때 하루 한 번
+    const canFree = S.coins < 200 && S.freeChipDay !== dayNumber();
+    dom.hdFreeChipNote.hidden = !canFree;
+    dom.hdFreeChipNote.innerHTML = '';
+    if (canFree) {
+      const span = document.createElement('span');
+      span.textContent = '🪙 코인이 모자라네요 · 오늘의 무료 칩 ' + HD_FREE_CHIP + '코인을 받을까요? ';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mini primary-mini';
+      b.textContent = '무료 칩 받기';
+      b.addEventListener('click', function () {
+        S.freeChipDay = dayNumber();
+        addCoins(HD_FREE_CHIP);
+        updateWallet();
+        persist();
+        toast('🪙 오늘의 무료 칩 ' + HD_FREE_CHIP + '코인을 받았어요');
+        sfx.fanfare();
+        renderHoldemBuyin();
+      });
+      dom.hdFreeChipNote.appendChild(span);
+      dom.hdFreeChipNote.appendChild(b);
+    }
+  }
+
+  function openHoldemRules() {
+    if (!dom.holdemRulesModal) return;
+    dom.holdemRulesModal.hidden = false;
+  }
+
+  function closeHoldemRules() {
+    if (dom.holdemRulesModal) dom.holdemRulesModal.hidden = true;
+  }
+
+  if (dom.hdRules) dom.hdRules.addEventListener('click', function (e) { e.stopPropagation(); openHoldemRules(); });
+  if (dom.hdRulesClose) dom.hdRulesClose.addEventListener('click', closeHoldemRules);
+  if (dom.hdRulesOk) dom.hdRulesOk.addEventListener('click', closeHoldemRules);
+  if (dom.holdemRulesModal) dom.holdemRulesModal.addEventListener('click', function (e) { if (e.target === dom.holdemRulesModal) closeHoldemRules(); });
+  if (dom.hdBuyinClose) dom.hdBuyinClose.addEventListener('click', closeHoldemBuyin);
+  if (dom.holdemBuyinModal) dom.holdemBuyinModal.addEventListener('click', function (e) { if (e.target === dom.holdemBuyinModal) closeHoldemBuyin(); });
+  if (dom.hdFoldBtn) dom.hdFoldBtn.addEventListener('click', function () {
+    H.folded = !H.folded;
+    dom.holdemHud.classList.toggle('folded', H.folded);
+    dom.hdFoldBtn.textContent = H.folded ? '▾' : '▴';
+    dom.hdFoldBtn.setAttribute('aria-expanded', String(!H.folded));
+  });
+  if (dom.hdRaiseRange) {
+    const sync = function () {
+      const v = Number(dom.hdRaiseRange.value) || 0;
+      H.raiseTo = v;
+      dom.hdRaiseVal.textContent = hdFmt(v);
+    };
+    dom.hdRaiseRange.addEventListener('input', sync);
+    dom.hdRaiseRange.addEventListener('change', sync);
+  }
+  if (dom.hdRaiseMinus) dom.hdRaiseMinus.addEventListener('click', function () {
+    dom.hdRaiseRange.value = String(Math.max(Number(dom.hdRaiseRange.min), Number(dom.hdRaiseRange.value) - 10));
+    dom.hdRaiseRange.dispatchEvent(new Event('change'));
+  });
+  if (dom.hdRaisePlus) dom.hdRaisePlus.addEventListener('click', function () {
+    dom.hdRaiseRange.value = String(Math.min(Number(dom.hdRaiseRange.max), Number(dom.hdRaiseRange.value) + 10));
+    dom.hdRaiseRange.dispatchEvent(new Event('change'));
+  });
+
   /* ------------------------------------------------------------------ 네트워크 */
   const net = (function () {
     let ws = null;
@@ -5388,6 +5872,31 @@
         }
         case 'mafia_state': {
           mafiaApply(msg);
+          break;
+        }
+        case 'holdem_state': {
+          holdemApply(msg);
+          break;
+        }
+        case 'holdem_seated': {
+          // 서버가 자리를 확인했습니다 — 이때 지갑에서 칩으로 바뀝니다
+          toast('🪙 ' + msg.buyin + '코인을 들고 ' + ((Number(msg.seat) || 0) + 1) + '번 자리에 앉았어요');
+          sfx.join();
+          break;
+        }
+        case 'holdem_rebuy_ok': {
+          addCoins(-(Number(msg.buyin) || 0));
+          S.holdemStack = Number(msg.stack) || 0;
+          updateWallet();
+          persist();
+          toast('🪙 ' + msg.buyin + '코인으로 칩을 다시 샀어요');
+          break;
+        }
+        case 'holdem_info': {
+          if (msg.text) {
+            appendChat({ system: true, text: msg.text });
+            if (msg.toast) toast(msg.text);
+          }
           break;
         }
         case 'mafia_end': {
@@ -5930,6 +6439,7 @@
     if (o.kind === 'bakery') return '빵집';
     if (o.kind === 'shop') return '잡화점';
     if (o.kind === 'mafia_hall') return '🕵️ 마피아방';
+    if (o.kind === 'holdem_pub') return '♠️ 홀덤펍';
     const n = HOUSE_IDS.indexOf(o.id) + 1;
     const c = S.claims[o.id];
     const owner = (c && c.nick) ? String(c.nick).slice(0, 6) : '빈집';
@@ -6021,7 +6531,7 @@
     const labels = [];
     // 건물 — 지붕·벽·문을 작게 그립니다
     outside.objects.forEach(function (o) {
-      if (o.kind !== 'house' && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'mafia_hall') return;
+      if (o.kind !== 'house' && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'mafia_hall' && o.kind !== 'holdem_pub') return;
       const big = o.kind !== 'house';
       const w = big ? 7.6 : 6.2;
       const h = big ? 4.6 : 3.8;
@@ -6030,11 +6540,12 @@
       g.fillStyle = 'rgba(40,32,22,.18)';
       mapRR(g, x0 + 1, y0 + 1.6, ww, hh, Math.max(2, sc * 0.55));
       g.fill();
-      g.fillStyle = o.kind === 'mafia_hall' ? '#4a4254' : (MAP_WALL[o.wall] || '#f6e9cf');
+      g.fillStyle = o.kind === 'mafia_hall' ? '#4a4254' : (o.kind === 'holdem_pub' ? '#6d4034' : (MAP_WALL[o.wall] || '#f6e9cf'));
       mapRR(g, x0, y0, ww, hh, Math.max(2, sc * 0.55));
       g.fill();
       g.fillStyle = o.kind === 'bakery' ? '#d4785c'
         : o.kind === 'mafia_hall' ? '#8c3034'
+        : o.kind === 'holdem_pub' ? '#2f4a3a'
         : (MAP_ROOF[o.roof] || '#d4785c');
       g.beginPath();
       g.moveTo(x0 - sc * 0.5, y0 + hh * 0.44);
@@ -6044,7 +6555,7 @@
       g.fill();
       g.fillStyle = '#8a6a48';
       g.fillRect(x0 + ww / 2 - sc * 0.45, y0 + hh - sc * 1.25, sc * 0.9, sc * 1.25);
-      labels.push({ x: o.x, y: o.y + (big ? 1.6 : 1.35), text: mapBuildingText(o), mine: !!S.claims[o.id] && S.claims[o.id].nick === S.nickname });
+      labels.push({ x: o.x, y: o.y + (o.kind === 'holdem_pub' ? 2.9 : big ? 1.6 : 1.35), text: mapBuildingText(o), mine: !!S.claims[o.id] && S.claims[o.id].nick === S.nickname });
     });
 
     // 밀밭·서쪽 밭·목장·연못 라벨
@@ -8052,6 +8563,13 @@
 
   // 집·빵집·잡화점 창문 자리 (스프라이트 그린 자리와 같은 좌표)
   function windowRects(o) {
+    // ♠️ 홀덤펍 — 벽에 난 창문 두 개의 위치 (art.js의 holdemPub와 같은 자리)
+    if (o.kind === 'holdem_pub') {
+      const bx = o.x * TILE, by = o.y * TILE;
+      return [-44, 16].map(function (wx) {
+        return { x: bx + wx, y: by - 41, w: 20, h: 18 };
+      });
+    }
     const big = o.kind !== 'house';
     const wallW = big ? 124 : 100, wallH = big ? 54 : 46;
     const half = wallW / 2;
@@ -8090,19 +8608,28 @@
         glowAt(x, y, 46, 0.36 * strength);
         ctx.fillStyle = 'rgba(255,238,180,' + (0.32 * strength).toFixed(2) + ')';
         ctx.fillRect(x - 3, y - 3, 6, 6);
-      } else if (o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop') {
+      } else if (o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'holdem_pub') {
         // 창문 노란 불빛
         windowRects(o).forEach(function (w) {
           const cx = w.x + w.w / 2, cy = w.y + w.h / 2;
-          glowAt(cx, cy, 30, 0.26 * strength);
+          glowAt(cx, cy, o.kind === 'holdem_pub' ? 34 : 30, (o.kind === 'holdem_pub' ? 0.3 : 0.26) * strength);
           ctx.fillStyle = 'rgba(255,202,116,' + (0.24 * strength).toFixed(2) + ')';
           ctx.fillRect(w.x, w.y, w.w, w.h);
           ctx.fillStyle = 'rgba(255,246,214,' + (0.2 * strength).toFixed(2) + ')';
           ctx.fillRect(w.x + 2, w.y + 2, w.w - 4, 3);
         });
-        // 문 옆 등불
+        // 문 옆 등불 (홀덤펍은 문 위 네온 간판도 함께 빛나요)
         const dx = o.x * TILE + (o.kind === 'house' ? -2 : 4) * (o.flip ? -1 : 1);
         glowAt(dx, o.y * TILE - 22, 16, 0.18 * strength);
+        if (o.kind === 'holdem_pub') {
+          // HOLD'EM ★ PUB 네온 번짐
+          glowAt(o.x * TILE, o.y * TILE - 66, 58, 0.28 * strength);
+          ctx.fillStyle = 'rgba(255,120,176,' + (0.12 * strength).toFixed(2) + ')';
+          ctx.fillRect(o.x * TILE - 38, o.y * TILE - 77, 76, 20);
+          [-10, 28].forEach(function (lx) {
+            glowAt(o.x * TILE + lx, o.y * TILE - 29, 18, 0.26 * strength);
+          });
+        }
       } else if (o.kind === 'mafia_hall') {
         // 마을 회관 문 위 램프 두 개
         [-26, 26].forEach(function (lx) {
@@ -8207,6 +8734,7 @@
     updatePlayers(dt);
     updateParticles(dt);
     mafiaTick();
+    holdemTick();
     refreshTime();
     render(t);
     requestAnimationFrame(frame);
@@ -8284,12 +8812,24 @@
       !dom.updateModal.hidden ||
       (dom.cookModal && !dom.cookModal.hidden) ||
       (dom.catModal && !dom.catModal.hidden) || (dom.seedModal && !dom.seedModal.hidden) ||
-      (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) || isTyping());
+      (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) ||
+      (dom.holdemBuyinModal && !dom.holdemBuyinModal.hidden) ||
+      (dom.holdemRulesModal && !dom.holdemRulesModal.hidden) || isTyping());
   }
 
   function boot() {
     resize();
     document.getElementById('app').classList.add('intro-mode');
+    // ♠️ 지난번에 홀덤펍 테이블에 맡긴 칩이 있으면(새로고침·앱 종료) 지갑으로 돌려받습니다
+    if (S.holdemStack > 0) {
+      const back = S.holdemStack;
+      S.holdemStack = 0;
+      addCoins(back);
+      persist();
+      setTimeout(function () {
+        toast('🪙 지난번 테이블에 맡겨 둔 칩 ' + back + '코인을 지갑으로 돌려받았어요');
+      }, 1500);
+    }
     self.x = scene.spawn.x * TILE;
     self.y = scene.spawn.y * TILE;
     const size = sceneSize(sceneId);
@@ -8371,6 +8911,17 @@
         appVersion: APP_VERSION,
         seenVersion: seenVersion(),
         updateOpen: isUpdateOpen(),
+        // ♠️ 홀덤펍 — 테이블 상태(검수용)
+        holdem: {
+          on: H.on, phase: H.phase, street: H.street, handNo: H.handNo, pot: H.pot,
+          board: H.board.slice(), you: H.you,
+          seats: H.seats.map(function (s) {
+            return s ? { seat: s.seat, nick: s.nick, bot: !!s.bot, stack: s.stack, bet: s.bet, folded: s.folded, allin: s.allin, turn: s.turn, waiting: s.waiting, cards: s.cards } : null;
+          }),
+          escrow: S.holdemStack || 0,
+          panelOpen: dom.holdemHud ? !dom.holdemHud.hidden : false,
+          result: H.result
+        },
         bagText: dom.bagCount.textContent,
         bagMaxText: dom.bagMax ? dom.bagMax.textContent : null,
         questBadge: dom.questBadge.hidden ? null : (dom.questBadge.textContent || '').trim(),

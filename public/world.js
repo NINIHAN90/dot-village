@@ -85,6 +85,9 @@
       // 마피아 게임방(마을 회관) — 북동쪽 넓은 자리, 광장에서 이어지는 길 끝
       { kind: 'mafia_hall', x: 47.6, y: 12.2,
         scene: 'mafia', doorAt: { x: 48.2, y: 13.45 } },
+      // ♠️ 홀덤펍 — 마피아 회관 바로 옆(서쪽) 같은 길목, 광장 북동쪽에서 걸어 들어갑니다
+      { kind: 'holdem_pub', x: 37.8, y: 12.2, scene: 'holdem',
+        doorAt: { x: 38.6, y: 13.45 } },
       // 크림색 집 — 서쪽 주택가(버터색 집 바로 위, 길 하나 건너)
       { kind: 'house', id: 'house-1', x: 8.4, y: 16.2, roof: 'terracotta', wall: 'cream',
         scene: 'house-1', doorAt: { x: 9.0, y: 17.45 } },
@@ -333,6 +336,9 @@
       { kind: 'tree', x: 3.5, y: 21.5, size: 'small' },
       { kind: 'tree', x: 26.5, y: 9.0, size: 'small' },
       { kind: 'tree', x: 30.5, y: 5.0, size: 'small' },
+      // 홀덤펍 자리에 있던 큰 나무는 펍 서쪽 잔디로 비켜 두었습니다 (2026-12-15)
+      { kind: 'tree', x: 31.2, y: 8.8, size: 'big' },
+      { kind: 'tree', x: 42.9, y: 15.6, size: 'small' },
       { kind: 'tree', x: 41.5, y: 9.0, size: 'big' },
       { kind: 'tree', x: 44.5, y: 8.0, size: 'small' },
       { kind: 'tree', x: 53.5, y: 9.0, size: 'small' },
@@ -380,7 +386,7 @@
       { kind: 'flowerbox', x: 36.5, y: 13.6 },
       { kind: 'flowerbox', x: 14.5, y: 18.6 },
       { kind: 'flowerbox', x: 42.5, y: 16.6 },
-      { kind: 'flowerbox', x: 34.5, y: 10.6 },
+      { kind: 'flowerbox', x: 43.2, y: 14.6 },
       { kind: 'flowerbox', x: 52.5, y: 25.6 },
       { kind: 'flowerbox', x: 6.5, y: 20.6 },
       { kind: 'flowerbox', x: 58.5, y: 20.6 }
@@ -555,6 +561,52 @@
       { kind: 'candle', x: 10.5, y: 7.05 },
       { kind: 'pot', x: 16.6, y: 9.6 },
       { kind: 'pot', x: 1.6, y: 9.8 },
+      { kind: 'exitmat', flat: true, x: 9, y: 11.4 }
+    ],
+    exit: { x: 9, y: 11.3, scene: 'outside' }
+  };
+
+  /* ------------------------------------------------------------------ ♠️ 홀덤펍 실내 */
+  // 둥근 초록 펠트 테이블 · 바 카운터 · 은은한 펍 조명 · 나가는 문
+  // (테이블을 가운데 두고 여섯 자리 스툴이 둘러싸도록 놓았습니다)
+  scenes.holdem = {
+    id: 'holdem',
+    name: '홀덤펍',
+    interior: true,
+    theme: {
+      wall: '#5a352c', wall2: '#4d2c24', trim: '#8a5a34',
+      floor: 'wood', floorBase: '#7a5636', wallStyle: 'pub', floorStyle: 'darkPlank'
+    },
+    width: 18,
+    height: 12,
+    wallRows: 3,
+    spawn: { x: 9, y: 8.6 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(18, 12, 'w'),
+    objects: [
+      { kind: 'window', x: 2.6, y: 2.0 }, { kind: 'window', x: 14.6, y: 2.0 },
+      // 벽에 거는 네온 표찰과 병 선반
+      { kind: 'pub_wall_sign', x: 10.4, y: 2.05 },
+      { kind: 'pub_shelf', x: 5.2, y: 2.15 },
+      // 바 카운터 — 벽 쪽에 바짝 붙이고, 그 위에 펜던트 조명
+      { kind: 'pub_bar', x: 5.2, y: 4.5 },
+      { kind: 'pub_lamp', x: 8.0, y: 3.15 },
+      { kind: 'pub_lamp', x: 12.8, y: 3.15 },
+      // 둥근 초록 펠트 홀덤 테이블 + 여섯 자리 스툴
+      { kind: 'holdem_table', x: 10.4, y: 7.6 },
+      { kind: 'holdem_stool', x: 8.4, y: 5.3 },
+      { kind: 'holdem_stool', x: 12.2, y: 5.3 },
+      { kind: 'holdem_stool', x: 6.9, y: 6.9 },
+      { kind: 'holdem_stool', x: 13.9, y: 6.9 },
+      { kind: 'holdem_stool', x: 8.4, y: 8.9 },
+      { kind: 'holdem_stool', x: 12.2, y: 8.9 },
+      // 구석 소품 — 술통·상자·화분
+      { kind: 'pub_barrel', x: 16.5, y: 5.2 },
+      { kind: 'pub_barrel', x: 1.9, y: 9.4 },
+      { kind: 'crate', x: 16.4, y: 9.9 },
+      { kind: 'pot', x: 2.1, y: 10.6 },
+      { kind: 'pot', x: 15.4, y: 10.6 },
       { kind: 'exitmat', flat: true, x: 9, y: 11.4 }
     ],
     exit: { x: 9, y: 11.3, scene: 'outside' }

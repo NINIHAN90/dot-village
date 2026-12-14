@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261214j">
+<link rel="stylesheet" href="./style.css?v=20261215a">
 </head>
 <body>
 <div id="app">
@@ -128,6 +128,95 @@
     </div>
   </div>
 
+  <section id="holdemHud" hidden aria-label="텍사스 홀덤 테이블">
+    <div class="hd-head">
+      <span id="hdStreet" class="hd-street">♠️ 홀덤펍</span>
+      <span id="hdTimer" class="hd-timer" hidden>20</span>
+      <span id="hdPot" class="hd-pot">팟 🪙 0</span>
+      <button id="hdRules" class="hd-help" type="button" aria-label="홀덤 규칙과 족보 보기">❓ 규칙/족보</button>
+      <button id="hdFold" class="hd-fold" type="button" aria-label="홀덤 안내 접기" aria-expanded="true">▴</button>
+    </div>
+    <ul id="hdSeats" class="hd-seats" aria-label="테이블 좌석"></ul>
+    <div class="hd-center">
+      <div id="hdBoardCards" class="hd-cards" aria-label="커뮤니티 카드"></div>
+      <p id="hdResult" class="hd-result" hidden></p>
+    </div>
+    <div class="hd-mine">
+      <div id="hdMyCards" class="hd-cards mine" aria-label="내 패"></div>
+      <div class="hd-mine-info">
+        <b id="hdMyHand" class="hd-hand">—</b>
+        <span id="hdMyStack" class="hd-stack">🪙 0</span>
+      </div>
+    </div>
+    <div id="hdRaiseRow" class="hd-raise" hidden>
+      <button id="hdRaiseMinus" class="hd-step" type="button" aria-label="레이즈 줄이기">−</button>
+      <input id="hdRaiseRange" type="range" min="20" max="500" step="10" value="40" aria-label="레이즈 금액">
+      <button id="hdRaisePlus" class="hd-step" type="button" aria-label="레이즈 늘리기">＋</button>
+      <span id="hdRaiseVal" class="hd-raise-val">40</span>
+    </div>
+    <div id="hdActions" class="hd-actions"></div>
+    <div id="hdLobby" class="hd-lobby"></div>
+  </section>
+
+  <div id="holdemBuyinModal" class="overlay" hidden>
+    <div class="panel hd-buyin-panel" role="dialog" aria-modal="true" aria-labelledby="hdBuyinTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">홀덤펍</p>
+          <h2 id="hdBuyinTitle">🪑 테이블에 앉기</h2>
+        </div>
+        <button class="close" id="hdBuyinClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="lede hd-buyin-note">블라인드는 <b>10 / 20코인</b>이에요. 앉을 때 코인을 테이블 칩으로 바꾸고,
+        일어나면 남은 칩이 그대로 코인으로 돌아옵니다.<br>사람이 혼자면 AI 봇들이 함께 앉아 상대해 줘요.</p>
+      <p class="shop-wallet">내 지갑 <b id="hdBuyinCoins">🪙 0</b></p>
+      <p class="price-title">얼마를 들고 앉을까요?</p>
+      <div id="hdBuyinList" class="shop-list"></div>
+      <p id="hdFreeChipNote" class="hd-free-note" hidden></p>
+      <p class="shop-tip">코인이 모자라면 <b>하루 한 번 무료 칩 200코인</b>을 받을 수 있어요.
+        테이블을 떠날 때 남은 칩은 자동으로 지갑에 돌아옵니다.</p>
+    </div>
+  </div>
+
+  <div id="holdemRulesModal" class="overlay" hidden>
+    <div class="panel rules-panel hd-rules-panel" role="dialog" aria-modal="true" aria-labelledby="hdRulesTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">홀덤펍</p>
+          <h2 id="hdRulesTitle">♠️ 텍사스 홀덤 규칙과 족보</h2>
+        </div>
+        <button class="close" id="hdRulesClose" aria-label="규칙 닫기">✕</button>
+      </div>
+      <p class="rules-tip">2~6명이 앉아 <b>내 패 2장 + 커뮤니티 카드 5장</b> 중 가장 좋은 5장을 만드는 게임이에요.
+        블라인드 10/20코인, 자기 차례 20초가 지나면 자동으로 체크(콜할 게 있으면 폴드)됩니다.</p>
+      <p class="price-title">족보 (강한 순서)</p>
+      <table class="rules-table hd-rank-table">
+        <tbody>
+          <tr><th>1</th><td>🂡 <b>로열/스트레이트 플러시</b></td><td>같은 무늬 다섯 장이 이어짐</td></tr>
+          <tr><th>2</th><td><b>포카드</b></td><td>같은 숫자 네 장</td></tr>
+          <tr><th>3</th><td><b>풀하우스</b></td><td>트리플 + 원페어</td></tr>
+          <tr><th>4</th><td><b>플러시</b></td><td>같은 무늬 다섯 장</td></tr>
+          <tr><th>5</th><td><b>스트레이트</b></td><td>숫자 다섯 개가 이어짐</td></tr>
+          <tr><th>6</th><td><b>트리플</b></td><td>같은 숫자 세 장</td></tr>
+          <tr><th>7</th><td><b>투페어</b></td><td>같은 숫자 두 장이 두 벌</td></tr>
+          <tr><th>8</th><td><b>원페어</b></td><td>같은 숫자 두 장</td></tr>
+          <tr><th>9</th><td><b>하이카드</b></td><td>가장 높은 카드로 승부</td></tr>
+        </tbody>
+      </table>
+      <ol class="rules-list">
+        <li><b>🃏 진행 순서</b><p>프리플랍(내 패 2장) → 플랍(3장) → 턴(1장) → 리버(1장) → 쇼다운.
+          각 단계마다 체크·콜·레이즈·폴드·올인으로 칩을 겁니다.</p></li>
+        <li><b>🪙 코인 정산</b><p>앉을 때 고른 코인이 테이블 칩이 되고, 이긴 팟은 칩으로 쌓입니다.
+          [일어나기]나 펍을 나가면 남은 칩이 지갑 코인으로 돌아옵니다.</p></li>
+        <li><b>🤖 AI 봇</b><p>사람이 적으면 타짜 냥이·신사 곰돌이·포커 여우 같은 봇이 함께 앉아요.
+          [AI 봇 초대]로 빈자리를 채울 수 있어요.</p></li>
+      </ol>
+      <div class="modal-actions">
+        <button id="hdRulesOk" class="primary">알겠어요!</button>
+      </div>
+    </div>
+  </div>
+
   <section id="chatPanel" class="collapsed" aria-label="대화 기록">
     <div class="chat-head">
       <span class="chat-title">대화 기록</span>
@@ -222,7 +311,7 @@
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
-      <p id="updateVersion" class="update-version">ver. 20261214i</p>
+      <p id="updateVersion" class="update-version">ver. 20261215a</p>
       <ul id="updateList" class="update-list"></ul>
       <div class="modal-actions">
         <button id="updateOk" class="primary">확인</button>
@@ -524,12 +613,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261214j"></script>
-<script src="./avatars.js?v=20261214j"></script>
-<script src="./hats.js?v=20261214j"></script>
-<script src="./world.js?v=20261214l"></script>
-<script src="./items.js?v=20261214j"></script>
-<script src="./shop-data.js?v=20261214j"></script>
-<script src="./game.js?v=20261214j"></script>
+<script src="./art.js?v=20261215a"></script>
+<script src="./avatars.js?v=20261215a"></script>
+<script src="./hats.js?v=20261215a"></script>
+<script src="./world.js?v=20261215a"></script>
+<script src="./items.js?v=20261215a"></script>
+<script src="./shop-data.js?v=20261215a"></script>
+<script src="./game.js?v=20261215a"></script>
 </body>
 </html>

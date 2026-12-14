@@ -21,7 +21,7 @@ const SPARKLE_MS = 5 * 60 * 1000;
 const WORLD_W = 1024;
 const WORLD_H = 704;
 
-const SCENES = ['outside', 'shop', 'bakery', 'mafia', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
+const SCENES = ['outside', 'shop', 'bakery', 'mafia', 'holdem', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 
 // 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
@@ -62,6 +62,124 @@ const MAFIA_EARLY_MS = 2000;       // 모두 행동을 마쳤을 때 아침까�
 const MAFIA_BRIEF_MS = 3500;       // 아침·처형 결과를 보여 주는 시간
 const MAFIA_END_MS = 9000;         // 결과 화면 뒤 대기실로
 const MAFIA_ROLE_NAME = { mafia: '마피아', police: '경찰', doctor: '의사', citizen: '시민' };
+
+/* ------------------------------ ♠️ 홀덤펍 (텍사스 홀덤) ------------------------------ */
+// 2~6인 테이블. 블라인드는 10/20코인으로 작게 잡고, 사람이 적으면 AI 봇이 함께 앉습니다.
+const HOLDEM_SCENE = 'holdem';
+const HOLDEM_SEATS = 6;
+const HOLDEM_SB = 10;                 // 스몰 블라인드
+const HOLDEM_BB = 20;                 // 빅 블라인드
+const HOLDEM_MIN_BUYIN = 100;
+const HOLDEM_MAX_BUYIN = 2000;
+const HOLDEM_TURN_MS = 20 * 1000;     // 한 사람의 차례 제한(자동 체크/폴드)
+const HOLDEM_NEXT_MS = 6000;          // 판이 끝난 뒤 다음 판까지
+const HOLDEM_FIRST_MS = 2200;         // 앉자마자 시작할 때의 여유
+const HOLDEM_BOT_STACK = 500;         // 봇이 앉을 때 칩
+const HOLDEM_BOT_NAMES = [
+  { nick: '타짜 냥이', avatar: 1 },
+  { nick: '신사 곰돌이', avatar: 0 },
+  { nick: '포커 여우', avatar: 2 },
+  { nick: '만년 베테랑', avatar: 4 },
+  { nick: '행운의 토끼', avatar: 5 }
+];
+const HOLDEM_HAND_NAME = {
+  9: '스트레이트 플러시', 8: '포카드', 7: '풀하우스', 6: '플러시',
+  5: '스트레이트', 4: '트리플', 3: '투페어', 2: '원페어', 1: '하이카드'
+};
+
+// 52장 덱과 족보 계산은 순수 함수로 — 마피아처럼 서버가 판을 진행합니다.
+function holdemNewDeck() {
+  const suits = ['s', 'h', 'd', 'c'];
+  const ranks = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
+  const deck = [];
+  suits.forEach(function (s) { ranks.forEach(function (r) { deck.push(r + s); }); });
+  return shuffleInPlace(deck);
+}
+
+function holdemRankOf(card) {
+  const r = String(card || '')[0];
+  if (r === 'A') return 14;
+  if (r === 'K') return 13;
+  if (r === 'Q') return 12;
+  if (r === 'J') return 11;
+  if (r === 'T') return 10;
+  const n = Number(r);
+  return isFinite(n) ? n : 0;
+}
+
+// 5장짜리 족보 하나를 숫자 점수로 (높을수록 강한 패)
+function holdemScore5(cards) {
+  const ranks = cards.map(holdemRankOf).sort(function (a, b) { return b - a; });
+  const suits = cards.map(function (c) { return String(c)[1]; });
+  const flush = suits.every(function (s) { return s === suits[0]; });
+  const uniq = ranks.filter(function (r, i) { return ranks.indexOf(r) === i; });
+  let straightHigh = 0;
+  if (uniq.length === 5) {
+    if (uniq[0] - uniq[4] === 4) straightHigh = uniq[0];
+    else if (uniq[0] === 14 && uniq[1] === 5) straightHigh = 5;  // A-2-3-4-5
+  }
+  const counts = {};
+  ranks.forEach(function (r) { counts[r] = (counts[r] || 0) + 1; });
+  const groups = Object.keys(counts).map(Number).sort(function (a, b) {
+    return counts[b] - counts[a] || b - a;
+  });
+  const kick = function (skip) {
+    const out = [];
+    groups.forEach(function (r) { if (counts[r] === 1) out.push(r); });
+    return out.slice(skip || 0);
+  };
+  const pack = function (cat, a, b, c, d, e) {
+    return (((((cat * 20 + (a || 0)) * 20 + (b || 0)) * 20 + (c || 0)) * 20 + (d || 0)) * 20 + (e || 0));
+  };
+  if (straightHigh && flush) return { cat: 9, score: pack(9, straightHigh) };
+  if (counts[groups[0]] === 4) {
+    const k = groups.filter(function (r) { return counts[r] === 1; })[0] || 0;
+    return { cat: 8, score: pack(8, groups[0], k) };
+  }
+  const trips = groups.filter(function (r) { return counts[r] === 3; });
+  const pairs = groups.filter(function (r) { return counts[r] === 2; });
+  if (trips.length && pairs.length) return { cat: 7, score: pack(7, trips[0], pairs[0]) };
+  if (flush) return { cat: 6, score: pack(6, ranks[0], ranks[1], ranks[2], ranks[3], ranks[4]) };
+  if (straightHigh) return { cat: 5, score: pack(5, straightHigh) };
+  if (trips.length) {
+    const k = kick();
+    return { cat: 4, score: pack(4, trips[0], k[0] || 0, k[1] || 0) };
+  }
+  if (pairs.length >= 2) {
+    const k = kick();
+    return { cat: 3, score: pack(3, pairs[0], pairs[1], k[0] || 0) };
+  }
+  if (pairs.length === 1) {
+    const k = kick();
+    return { cat: 2, score: pack(2, pairs[0], k[0] || 0, k[1] || 0, k[2] || 0) };
+  }
+  return { cat: 1, score: pack(1, ranks[0], ranks[1], ranks[2], ranks[3], ranks[4]) };
+}
+
+// 5~7장 중 가장 강한 5장 조합
+function holdemBest(cards) {
+  const list = (cards || []).filter(Boolean);
+  if (list.length < 5) {
+    // 아직 5장이 안 모였을 때는 있는 패로만 이름을 붙입니다(화면 표시용)
+    if (list.length === 4) return { cat: 1, score: 0, name: '—', best: list.slice() };
+    return { cat: 0, score: -1, name: '—', best: list.slice() };
+  }
+  let best = null, bestCombo = null;
+  for (let a = 0; a < list.length - 4; a++) {
+    for (let b = a + 1; b < list.length - 3; b++) {
+      for (let c = b + 1; c < list.length - 2; c++) {
+        for (let d = c + 1; d < list.length - 1; d++) {
+          for (let e = d + 1; e < list.length; e++) {
+            const combo = [list[a], list[b], list[c], list[d], list[e]];
+            const r = holdemScore5(combo);
+            if (!best || r.score > best.score) { best = r; bestCombo = combo; }
+          }
+        }
+      }
+    }
+  }
+  return { cat: best.cat, score: best.score, name: HOLDEM_HAND_NAME[best.cat] || '—', best: bestCombo || [] };
+}
 
 // 나무위키 마을 마피아 규칙 기반 인원별 직업 배분
 function mafiaRolePlan(n) {
@@ -225,6 +343,8 @@ export class VillageRoom {
     this.farmPlots = {};   // plot-1~12·fplot-1~8 -> { item, left, plantedAt }
     this.worldPicks = {};  // w1~w12·g1~g6·ft1~ft6 -> { at: 수확 시각(ms) } — 60초 뒤 함께 리젠
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
+    // ♠️ 홀덤펍 — 테이블 하나. 서버가 판을 진행하고, 화면은 상태를 그립니다.
+    this.holdem = this.holdemEmpty();
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).
     this.mafia = {
       phase: 'lobby', round: 0, endsAt: 0, timer: null,
@@ -337,6 +457,15 @@ export class VillageRoom {
       case 'mafia_action': return this.onMafiaAction(ws, st, msg);
       case 'mafia_advance': return this.onMafiaAdvance(ws, st, msg);
       case 'mafia_vote': return this.onMafiaVote(ws, st, msg);
+      // ♠️ 홀덤펍
+      case 'holdem_sit': return this.onHoldemSit(ws, st, msg);
+      case 'holdem_stand': return this.onHoldemStand(ws, st);
+      case 'holdem_bots': return this.onHoldemBots(ws, st, msg);
+      case 'holdem_start': return this.onHoldemStart(ws, st);
+      case 'holdem_rebuy': return this.onHoldemRebuy(ws, st, msg);
+      case 'holdem_act': return this.onHoldemAct(ws, st, msg);
+      // 서버가 잠들었다 깨어난 뒤에도 화면이 테이블과 어긋나지 않게 상태를 다시 받습니다
+      case 'holdem_sync': return this.holdemSendState(ws, st);
       case 'ping': {
         try { ws.send(JSON.stringify({ t: 'pong', t0: msg.t0 || 0 })); } catch (e) {}
         return;
@@ -349,6 +478,8 @@ export class VillageRoom {
     const st = safeState(ws);
     // 마피아방에서 나가면 판에서도 빠집니다 (새로고침·연결 끊김 포함)
     if (st && (st.scene || 'outside') === MAFIA_SCENE) this.mafiaLeave(st);
+    // 홀덤펍 자리도 정리합니다
+    if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemLeave(st);
     // 새 연결에게 자리를 비켜 준 소켓(kicked)은 이미 내보내기를 알렸습니다
     if (st && st.joined && !st.kicked) {
       this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
@@ -359,6 +490,7 @@ export class VillageRoom {
   async webSocketError(ws) {
     const st = safeState(ws);
     if (st && (st.scene || 'outside') === MAFIA_SCENE) this.mafiaLeave(st);
+    if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemLeave(st);
     if (st && st.joined && !st.kicked) {
       this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
     }
@@ -659,6 +791,9 @@ export class VillageRoom {
     ws.serializeAttachment(st);
     if (prev === MAFIA_SCENE) this.mafiaLeave(st);
     if (next === MAFIA_SCENE) this.mafiaJoin(ws, st);
+    // ♠️ 홀덤펍 — 들어오면 테이블 상태를, 나가면 자리를 정리합니다
+    if (prev === HOLDEM_SCENE) this.holdemLeave(st);
+    if (next === HOLDEM_SCENE) this.holdemEnter(ws, st);
     this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, prev, ws);
     this.broadcastScene({ t: 'player_join', player: publicPlayer(st) }, next, ws);
     // 새 장면에 있는 사람 목록을 다시 알려 줍니다
@@ -670,6 +805,7 @@ export class VillageRoom {
       .filter(Boolean);
     try { ws.send(JSON.stringify({ t: 'scene_ok', scene: next, players: others })); } catch (e) {}
     if (next === MAFIA_SCENE) this.mafiaSendState(ws, st);
+    if (next === HOLDEM_SCENE) this.holdemSendState(ws, st);
   }
 
   // 빈집 소유권 — 한 사람(닉네임)당 한 채만
@@ -1488,6 +1624,775 @@ export class VillageRoom {
       return;
     }
     this.mafiaSendInfo(st.id, '지금은 이야기할 수 없어요', false);
+  }
+
+  /* ------------------------------ ♠️ 홀덤펍 (텍사스 홀덤) ------------------------------ */
+
+  // 테이블의 빈 상태 — 좌석 6개, 판 정보, 타이머를 담습니다.
+  holdemEmpty() {
+    return {
+      phase: 'idle',           // idle | playing | settled
+      seats: new Array(HOLDEM_SEATS).fill(null),  // { id, nick, bot, avatar, stack }
+      handNo: 0,
+      dealer: -1,
+      sbSeat: -1,
+      bbSeat: -1,
+      street: '',              // preflop | flop | turn | river | showdown
+      board: [],
+      pot: 0,
+      bets: {}, total: {}, folded: {}, allin: {}, acted: {},
+      inHand: [],
+      turn: -1,
+      maxBet: 0,
+      lastRaise: HOLDEM_BB,
+      deadline: 0,
+      turnTimer: null,
+      nextTimer: null,
+      waitNext: {},
+      cards: {},
+      deck: [],
+      reveal: {},
+      lastAction: {},
+      result: null,
+      botSeq: 0
+    };
+  }
+
+  holdemSockets() {
+    const out = [];
+    this.ctx.getWebSockets().forEach(function (w) {
+      const s = safeState(w);
+      if (!s || !s.joined || s.kicked) return;
+      if ((s.scene || 'outside') !== HOLDEM_SCENE) return;
+      out.push({ ws: w, st: s });
+    });
+    return out;
+  }
+
+  holdemSeatIndex(id) {
+    const seats = this.holdem.seats;
+    for (let i = 0; i < seats.length; i++) {
+      if (seats[i] && seats[i].id === id) return i;
+    }
+    return -1;
+  }
+
+  holdemNick(id) {
+    const idx = this.holdemSeatIndex(id);
+    return idx >= 0 ? (this.holdem.seats[idx].nick || '이웃') : '이웃';
+  }
+
+  holdemSys(text) {
+    this.broadcastScene({ t: 'system', text: text }, HOLDEM_SCENE);
+  }
+
+  holdemInfo(id, text, toast) {
+    const list = this.holdemSockets();
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].st.id !== id) continue;
+      try {
+        if (list[i].ws.readyState === 1) {
+          list[i].ws.send(JSON.stringify({ t: 'holdem_info', text: text, toast: !!toast }));
+        }
+      } catch (e) {}
+      return;
+    }
+  }
+
+  // 내 화면에 맞춘 테이블 상태 한 장 — 다른 사람 카드는 쇼다운 전까지 비워 보냅니다.
+  holdemStateFor(st) {
+    const g = this.holdem;
+    const myIdx = this.holdemSeatIndex(st.id);
+    const me = myIdx >= 0 ? g.seats[myIdx] : null;
+    const myId = me ? me.id : '';
+    const seats = g.seats.map(function (s, i) {
+      if (!s) return null;
+      const show = !!g.reveal[s.id] || s.id === st.id;
+      return {
+        seat: i,
+        id: s.id,
+        nick: s.nick,
+        bot: !!s.bot,
+        avatar: s.avatar | 0,
+        stack: s.stack,
+        bet: g.bets[s.id] || 0,
+        folded: !!g.folded[s.id],
+        allin: !!g.allin[s.id],
+        inHand: g.inHand.indexOf(s.id) !== -1,
+        waiting: !!g.waitNext[s.id],
+        turn: g.phase === 'playing' && g.turn === i,
+        dealer: g.dealer === i,
+        sb: g.sbSeat === i,
+        bb: g.bbSeat === i,
+        acted: !!g.acted[s.id],
+        last: g.lastAction[s.id] || '',
+        cards: show ? (g.cards[s.id] || []) : null
+      };
+    }, this);
+    const need = me ? Math.max(0, g.maxBet - (g.bets[myId] || 0)) : 0;
+    const callAmount = me ? Math.min(need, me.stack) : 0;
+    const maxTo = me ? (g.bets[myId] || 0) + me.stack : 0;
+    const minRaiseTo = me ? Math.min(maxTo, g.maxBet + Math.max(g.lastRaise, HOLDEM_BB)) : 0;
+    const myTurn = !!(me && g.phase === 'playing' && g.turn === myIdx && !g.folded[myId] && !g.allin[myId]);
+    let handName = '';
+    if (me && (g.cards[myId] || []).length === 2 && g.board.length >= 3) {
+      const best = holdemBest((g.cards[myId] || []).concat(g.board));
+      handName = best.cat > 0 ? best.name : '';
+    }
+    return {
+      t: 'holdem_state',
+      phase: g.phase,
+      street: g.street,
+      handNo: g.handNo,
+      board: g.board.slice(),
+      pot: g.pot,
+      seats: seats,
+      you: {
+        seated: !!me,
+        seat: myIdx,
+        cards: me ? (g.cards[myId] || []) : [],
+        stack: me ? me.stack : 0,
+        bet: me ? (g.bets[myId] || 0) : 0,
+        folded: !!(me && g.folded[myId]),
+        allin: !!(me && g.allin[myId]),
+        waiting: !!(me && g.waitNext[myId]),
+        inHand: !!(me && g.inHand.indexOf(myId) !== -1),
+        myTurn: myTurn,
+        canCheck: myTurn && need === 0,
+        callAmount: callAmount,
+        need: need,
+        minRaiseTo: minRaiseTo,
+        maxRaiseTo: maxTo,
+        handName: handName
+      },
+      deadline: g.deadline,
+      sb: HOLDEM_SB,
+      bb: HOLDEM_BB,
+      result: g.result
+    };
+  }
+
+  holdemSendState(ws, st) {
+    try {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify(this.holdemStateFor(st)));
+    } catch (e) {}
+  }
+
+  holdemBroadcast() {
+    const self = this;
+    this.holdemSockets().forEach(function (x) {
+      try {
+        if (x.ws.readyState === 1) x.ws.send(JSON.stringify(self.holdemStateFor(x.st)));
+      } catch (e) {}
+    });
+  }
+
+  // 테이블을 처음부터 다시 (사람이 모두 나갔을 때)
+  holdemReset() {
+    const g = this.holdem;
+    if (g.turnTimer) clearTimeout(g.turnTimer);
+    if (g.nextTimer) clearTimeout(g.nextTimer);
+    this.holdem = this.holdemEmpty();
+    this.holdemBroadcast();
+  }
+
+  holdemEnter(ws, st) {
+    this.holdemSendState(ws, st);
+  }
+
+  // 테이블을 떠난 사람(장면 이동·연결 끊김) — 자리를 비우고, 판 중이면 폴드로 처리
+  holdemLeave(st) {
+    const idx = this.holdemSeatIndex(st.id);
+    if (idx < 0) return;
+    this.holdemRemoveSeat(idx, false);
+  }
+
+  holdemRemoveSeat(idx, quiet) {
+    const g = this.holdem;
+    const seat = g.seats[idx];
+    if (!seat) return;
+    const id = seat.id;
+    g.seats[idx] = null;
+    delete g.waitNext[id];
+    const playing = g.phase === 'playing';
+    if (playing && g.inHand.indexOf(id) !== -1 && !g.folded[id]) {
+      g.folded[id] = true;
+      g.lastAction[id] = '나감';
+      if (!quiet) this.holdemSys(seat.nick + '님이 테이블을 떠났어요');
+    }
+    // 남은 사람이 아무도 없으면 봇도 함께 정리합니다
+    const humans = g.seats.filter(function (s) { return s && !s.bot; }).length;
+    if (humans === 0) { this.holdemReset(); return; }
+    this.holdemAfterChange();
+  }
+
+  // 자리·인원이 바뀐 직후 판을 이어 갈지 봅니다
+  holdemAfterChange() {
+    const g = this.holdem;
+    if (g.phase !== 'playing') {
+      this.holdemMaybeScheduleNext();
+      this.holdemBroadcast();
+      return;
+    }
+    const live = g.inHand.filter(id => !g.folded[id] && this.holdemSeatIndex(id) >= 0);
+    if (live.length <= 1) return this.holdemFinishByFold();
+    const actor = g.turn >= 0 ? g.seats[g.turn] : null;
+    if (!actor || g.inHand.indexOf(actor.id) === -1 || g.folded[actor.id] || g.allin[actor.id]) {
+      return this.holdemAdvanceTurn();
+    }
+    if (this.holdemRoundDone()) return this.holdemEndStreet();
+    this.holdemBroadcast();
+  }
+
+  /* ---------- 앉기 · 봇 · 시작 ---------- */
+
+  onHoldemSit(ws, st, msg) {
+    if (!st.joined) return;
+    if ((st.scene || 'outside') !== HOLDEM_SCENE) return;
+    const g = this.holdem;
+    if (this.holdemSeatIndex(st.id) >= 0) return;
+    let buyin = Math.round(Number(msg && msg.buyin) || 0);
+    if (!isFinite(buyin)) return;
+    buyin = Math.max(HOLDEM_MIN_BUYIN, Math.min(HOLDEM_MAX_BUYIN, buyin));
+    let idx = -1;
+    for (let i = 0; i < HOLDEM_SEATS; i++) { if (!g.seats[i]) { idx = i; break; } }
+    if (idx < 0) {
+      this.holdemInfo(st.id, '테이블이 가득 찼어요 · 자리가 나면 앉을 수 있어요', true);
+      return;
+    }
+    g.seats[idx] = { id: st.id, nick: st.nickname || '이웃', bot: false, avatar: st.avatar | 0, stack: buyin };
+    if (g.phase === 'playing') g.waitNext[st.id] = true;
+    this.sendTo(ws, { t: 'holdem_seated', seat: idx, buyin: buyin, stack: buyin });
+    this.holdemSys((st.nickname || '이웃') + '님이 ' + buyin + '코인을 들고 ' + (idx + 1) + '번 자리에 앉았어요');
+    this.holdemMaybeAutoBots();
+    this.holdemBroadcast();
+    this.holdemMaybeAutoStart();
+  }
+
+  onHoldemStand(ws, st) {
+    if (!st.joined) return;
+    const idx = this.holdemSeatIndex(st.id);
+    if (idx < 0) { this.holdemSendState(ws, st); return; }
+    const seat = this.holdem.seats[idx];
+    if (seat) this.holdemSys(seat.nick + '님이 자리에서 일어났어요');
+    this.holdemRemoveSeat(idx, true);
+  }
+
+  // 버튼으로 AI 봇 부르기 — 빈자리에 차례로 앉습니다
+  onHoldemBots(ws, st, msg) {
+    if (!st.joined) return;
+    if ((st.scene || 'outside') !== HOLDEM_SCENE) return;
+    const g = this.holdem;
+    const want = Math.max(1, Math.min(5, Math.round(Number(msg && msg.n) || 5)));
+    let added = 0;
+    for (let i = 0; i < HOLDEM_SEATS && added < want; i++) {
+      if (g.seats[i]) continue;
+      this.holdemAddBot(i);
+      added++;
+    }
+    if (!added) {
+      this.holdemInfo(st.id, '빈자리가 없어요 (6/6)', true);
+      return;
+    }
+    this.holdemSys('AI 봇 ' + added + '명이 함께 앉았어요');
+    this.holdemBroadcast();
+    this.holdemMaybeAutoStart();
+  }
+
+  holdemAddBot(idx) {
+    const g = this.holdem;
+    const used = g.seats.filter(Boolean).map(function (s) { return s.nick; });
+    const pick = HOLDEM_BOT_NAMES.filter(function (b) { return used.indexOf(b.nick) === -1; })[0] || HOLDEM_BOT_NAMES[0];
+    const id = 'bot_' + (++g.botSeq) + '_' + Math.floor(Math.random() * 999);
+    g.seats[idx] = { id: id, nick: pick.nick, bot: true, avatar: pick.avatar, stack: HOLDEM_BOT_STACK };
+  }
+
+  // 사람이 혼자 앉으면 봇 두 명이 자연스럽게 함께 앉습니다
+  holdemMaybeAutoBots() {
+    const g = this.holdem;
+    const humans = g.seats.filter(function (s) { return s && !s.bot; }).length;
+    let bots = g.seats.filter(function (s) { return s && s.bot; }).length;
+    if (humans >= 2) return;
+    let need = 2 - bots;
+    for (let i = 0; i < HOLDEM_SEATS && need > 0; i++) {
+      if (g.seats[i]) continue;
+      this.holdemAddBot(i);
+      need--;
+    }
+  }
+
+  onHoldemStart(ws, st) {
+    if (!st.joined) return;
+    if ((st.scene || 'outside') !== HOLDEM_SCENE) return;
+    const g = this.holdem;
+    if (g.phase === 'playing') return;
+    const ready = g.seats.filter(function (s) { return s && s.stack > 0; }).length;
+    if (ready < 2) {
+      this.holdemInfo(st.id, '두 명 이상 앉아야 판을 시작할 수 있어요', true);
+      return;
+    }
+    this.holdemDeal();
+  }
+
+  // 칩을 모두 잃은 뒤 다시 사기 — 새로 산 칩은 다음 판부터 쓸 수 있습니다
+  onHoldemRebuy(ws, st, msg) {
+    if (!st.joined) return;
+    if ((st.scene || 'outside') !== HOLDEM_SCENE) return;
+    const idx = this.holdemSeatIndex(st.id);
+    if (idx < 0) { this.holdemInfo(st.id, '먼저 테이블에 앉아 주세요', true); return; }
+    const seat = this.holdem.seats[idx];
+    if (!seat) return;
+    if (seat.stack > 0) { this.holdemInfo(st.id, '아직 칩이 남아 있어요', true); return; }
+    let buyin = Math.round(Number(msg && msg.buyin) || 0);
+    if (!isFinite(buyin)) return;
+    buyin = Math.max(HOLDEM_MIN_BUYIN, Math.min(HOLDEM_MAX_BUYIN, buyin));
+    seat.stack = buyin;
+    this.sendTo(ws, { t: 'holdem_rebuy_ok', buyin: buyin, stack: buyin });
+    this.holdemSys(seat.nick + '님이 ' + buyin + '코인으로 칩을 다시 샀어요');
+    this.holdemBroadcast();
+    this.holdemMaybeAutoStart();
+  }
+
+  // 앉은 사람이 충분하면 잠시 뒤 스스로 한 판을 시작합니다
+  holdemMaybeAutoStart() {
+    const g = this.holdem;
+    if (g.phase === 'playing') return;
+    if (g.nextTimer) return;
+    const ready = g.seats.filter(function (s) { return s && s.stack > 0; }).length;
+    if (ready < 2) return;
+    const self = this;
+    g.nextTimer = setTimeout(function () {
+      g.nextTimer = null;
+      if (self.holdem.phase === 'playing') return;
+      if (self.holdem.seats.filter(function (s) { return s && s.stack > 0; }).length < 2) return;
+      self.holdemDeal();
+    }, HOLDEM_FIRST_MS);
+  }
+
+  holdemMaybeScheduleNext() {
+    const g = this.holdem;
+    if (g.nextTimer) { clearTimeout(g.nextTimer); g.nextTimer = null; }
+    if (g.phase === 'playing') return;
+    const ready = g.seats.filter(function (s) { return s && s.stack > 0; }).length;
+    if (ready < 2) {
+      if (g.phase !== 'idle') g.phase = 'idle';
+      return;
+    }
+    const self = this;
+    g.nextTimer = setTimeout(function () {
+      g.nextTimer = null;
+      if (self.holdem.phase === 'playing') return;
+      if (self.holdem.seats.filter(function (s) { return s && s.stack > 0; }).length < 2) return;
+      self.holdemDeal();
+    }, HOLDEM_NEXT_MS);
+  }
+
+  /* ---------- 한 판 진행 ---------- */
+
+  holdemNextSeatFrom(from, list) {
+    for (let k = 1; k <= HOLDEM_SEATS; k++) {
+      const i = (((from + k) % HOLDEM_SEATS) + HOLDEM_SEATS) % HOLDEM_SEATS;
+      if (list.indexOf(i) !== -1) return i;
+    }
+    return -1;
+  }
+
+  holdemDeal() {
+    const g = this.holdem;
+    if (g.turnTimer) { clearTimeout(g.turnTimer); g.turnTimer = null; }
+    if (g.nextTimer) { clearTimeout(g.nextTimer); g.nextTimer = null; }
+    const participants = [];
+    g.seats.forEach(function (s, i) { if (s && s.stack > 0) participants.push(i); });
+    if (participants.length < 2) {
+      g.phase = 'idle';
+      this.holdemBroadcast();
+      return;
+    }
+    g.phase = 'playing';
+    g.handNo += 1;
+    g.street = 'preflop';
+    g.board = [];
+    g.pot = 0;
+    g.bets = {}; g.total = {}; g.folded = {}; g.allin = {}; g.acted = {};
+    g.lastAction = {}; g.reveal = {}; g.cards = {};
+    g.result = null;
+    g.waitNext = {};
+    g.inHand = participants.map(function (i) { return g.seats[i].id; });
+    g.inHand.forEach(function (id) { g.bets[id] = 0; g.total[id] = 0; });
+    g.deck = holdemNewDeck();
+    g.maxBet = 0;
+    g.lastRaise = HOLDEM_BB;
+    g.dealer = this.holdemNextSeatFrom(g.dealer, participants);
+    g.inHand.forEach(function (id) { g.cards[id] = [g.deck.pop(), g.deck.pop()]; });
+    g.sbSeat = this.holdemNextSeatFrom(g.dealer, participants);
+    g.bbSeat = this.holdemNextSeatFrom(g.sbSeat, participants);
+    this.holdemPostBlind(g.sbSeat, HOLDEM_SB, 'SB');
+    this.holdemPostBlind(g.bbSeat, HOLDEM_BB, 'BB');
+    g.turn = g.bbSeat;
+    g.deadline = 0;
+    this.holdemBroadcast();
+    this.holdemAdvanceTurn();
+  }
+
+  holdemPostBlind(idx, amount, tag) {
+    const g = this.holdem;
+    const seat = g.seats[idx];
+    if (!seat) return;
+    const id = seat.id;
+    const pay = Math.min(amount, seat.stack);
+    seat.stack -= pay;
+    g.bets[id] = (g.bets[id] || 0) + pay;
+    g.total[id] = (g.total[id] || 0) + pay;
+    g.pot += pay;
+    if (seat.stack <= 0) g.allin[id] = true;
+    if (pay > g.maxBet) g.maxBet = pay;
+    // 블라인드는 SB·BB 표식으로 보여 주고, 마지막 행동 문구는 비워 옆에 중복되지 않게 합니다
+  }
+
+  // 이번 라운드에 약속한 만큼(mmaxBet)까지 칩을 냅니다
+  holdemPayChips(id, to) {
+    const g = this.holdem;
+    const idx = this.holdemSeatIndex(id);
+    if (idx < 0) return 0;
+    const seat = g.seats[idx];
+    const bets = g.bets[id] || 0;
+    const target = Math.max(bets, Math.min(bets + seat.stack, Math.round(to)));
+    const pay = target - bets;
+    seat.stack -= pay;
+    g.bets[id] = target;
+    g.total[id] = (g.total[id] || 0) + pay;
+    g.pot += pay;
+    if (seat.stack <= 0) g.allin[id] = true;
+    if (target > g.maxBet) {
+      const inc = target - g.maxBet;
+      if (inc >= g.lastRaise) g.lastRaise = inc;
+      g.maxBet = target;
+    }
+    return pay;
+  }
+
+  holdemRoundDone() {
+    const g = this.holdem;
+    const live = g.inHand.filter(function (id) { return !g.folded[id] && this.holdemSeatIndex(id) >= 0; }, this);
+    if (live.length <= 1) return true;
+    return live.every(function (id) {
+      return !!g.allin[id] || (!!g.acted[id] && (g.bets[id] || 0) >= g.maxBet);
+    });
+  }
+
+  holdemAdvanceTurn() {
+    const g = this.holdem;
+    if (g.phase !== 'playing') return;
+    const live = g.inHand.filter(function (id) { return !g.folded[id] && this.holdemSeatIndex(id) >= 0; }, this);
+    if (live.length <= 1) return this.holdemFinishByFold();
+    if (this.holdemRoundDone()) return this.holdemEndStreet();
+    let i = g.turn < 0 ? g.dealer : g.turn;
+    for (let k = 0; k < HOLDEM_SEATS * 2; k++) {
+      i = (i + 1) % HOLDEM_SEATS;
+      const s = g.seats[i];
+      if (!s) continue;
+      if (g.inHand.indexOf(s.id) === -1) continue;
+      if (g.folded[s.id] || g.allin[s.id]) continue;
+      if (g.acted[s.id] && (g.bets[s.id] || 0) >= g.maxBet) continue;
+      g.turn = i;
+      return this.holdemBeginTurn();
+    }
+    return this.holdemEndStreet();
+  }
+
+  holdemBeginTurn() {
+    const g = this.holdem;
+    const seat = g.seats[g.turn];
+    if (!seat) return this.holdemAdvanceTurn();
+    const id = seat.id;
+    g.deadline = Date.now() + HOLDEM_TURN_MS;
+    if (g.turnTimer) { clearTimeout(g.turnTimer); g.turnTimer = null; }
+    const self = this;
+    g.turnTimer = setTimeout(function () {
+      g.turnTimer = null;
+      if (self.holdem.phase !== 'playing') return;
+      const cur = self.holdem.seats[self.holdem.turn];
+      if (!cur || cur.id !== id) return;
+      const need = Math.max(0, self.holdem.maxBet - (self.holdem.bets[id] || 0));
+      self.holdemApplyAction(id, need > 0 ? 'fold' : 'check', 0, true);
+    }, HOLDEM_TURN_MS + 150);
+    this.holdemBroadcast();
+    if (seat.bot) {
+      const delay = 700 + Math.random() * 1500;
+      setTimeout(function () { self.holdemBotMove(id); }, delay);
+    }
+  }
+
+  onHoldemAct(ws, st, msg) {
+    if (!st.joined) return;
+    const g = this.holdem;
+    if (g.phase !== 'playing') return;
+    const idx = this.holdemSeatIndex(st.id);
+    if (idx < 0 || g.turn !== idx) return;
+    const action = String((msg && msg.action) || '');
+    if (['check', 'call', 'raise', 'allin', 'fold'].indexOf(action) === -1) return;
+    this.holdemApplyAction(st.id, action, Number(msg.amount) || 0, false);
+  }
+
+  holdemApplyAction(id, action, amount, auto) {
+    const g = this.holdem;
+    if (g.phase !== 'playing') return;
+    const idx = this.holdemSeatIndex(id);
+    if (idx < 0) return;
+    if (g.turn !== idx) return;
+    const seat = g.seats[idx];
+    if (!seat) return;
+    if (g.inHand.indexOf(id) === -1 || g.folded[id] || g.allin[id]) return;
+    const bets = g.bets[id] || 0;
+    const need = Math.max(0, g.maxBet - bets);
+    const maxTo = bets + seat.stack;
+    let label = '';
+
+    if (action === 'fold') {
+      g.folded[id] = true;
+      label = '폴드';
+    } else if (action === 'check' || (action === 'call' && need === 0)) {
+      label = '체크';
+    } else if (action === 'call') {
+      const pay = this.holdemPayChips(id, g.maxBet);
+      label = (seat.stack <= 0) ? '올인' : (pay > 0 ? '콜 ' + pay : '체크');
+    } else {
+      let to = action === 'allin' ? maxTo : Math.round(amount);
+      if (!isFinite(to) || to <= 0) to = maxTo;
+      const minTo = Math.min(maxTo, g.maxBet + Math.max(g.lastRaise, HOLDEM_BB));
+      if (to < minTo) to = minTo;          // 최소 레이즈보다 작으면 끌어올립니다
+      to = Math.min(maxTo, to);
+      const before = g.maxBet;
+      this.holdemPayChips(id, to);
+      if (seat.stack <= 0) label = '올인';
+      else if (g.bets[id] > before) label = '레이즈 ' + g.bets[id];
+      else label = '콜 ' + (g.bets[id] - bets);
+    }
+    g.acted[id] = true;
+    g.lastAction[id] = auto ? (label + ' ⏱') : label;
+    this.holdemAdvanceTurn();
+  }
+
+  holdemEndStreet() {
+    const g = this.holdem;
+    if (g.turnTimer) { clearTimeout(g.turnTimer); g.turnTimer = null; }
+    g.deadline = 0;
+    const live = g.inHand.filter(function (id) { return !g.folded[id]; }, this);
+    if (live.length <= 1) return this.holdemFinishByFold();
+    const canBet = live.filter(function (id) { return !g.allin[id]; }, this);
+    if (g.street === 'river' || canBet.length <= 1) return this.holdemRunOut();
+    if (g.street === 'preflop') return this.holdemStartStreet('flop');
+    if (g.street === 'flop') return this.holdemStartStreet('turn');
+    return this.holdemStartStreet('river');
+  }
+
+  holdemDealBoard(n) {
+    const g = this.holdem;
+    // 탈락한 카드는 건너뜁니다 (실제 홀덤처럼 한 장씩 태움)
+    for (let i = 0; i < n; i++) {
+      g.deck.pop();
+      g.board.push(g.deck.pop());
+    }
+  }
+
+  holdemStartStreet(street) {
+    const g = this.holdem;
+    g.street = street;
+    g.bets = {};
+    g.acted = {};
+    g.lastAction = {};
+    g.maxBet = 0;
+    g.lastRaise = HOLDEM_BB;
+    g.inHand.forEach(function (id) { g.bets[id] = 0; });
+    if (street === 'flop') this.holdemDealBoard(3);
+    else this.holdemDealBoard(1);
+    const live = g.inHand.filter(function (id) { return !g.folded[id] && !g.allin[id]; }, this);
+    if (live.length <= 1) return this.holdemRunOut();
+    g.turn = g.dealer;
+    this.holdemBroadcast();
+    this.holdemAdvanceTurn();
+  }
+
+  holdemRunOut() {
+    const g = this.holdem;
+    if (g.turnTimer) { clearTimeout(g.turnTimer); g.turnTimer = null; }
+    while (g.board.length < 5) {
+      g.board.push(g.deck.pop());
+    }
+    this.holdemShowdown();
+  }
+
+  holdemFinishByFold() {
+    const g = this.holdem;
+    if (g.turnTimer) { clearTimeout(g.turnTimer); g.turnTimer = null; }
+    g.deadline = 0;
+    const live = g.inHand.filter(function (id) { return !g.folded[id] && this.holdemSeatIndex(id) >= 0; }, this);
+    const id = live[0];
+    if (!id) return this.holdemAfterHand();
+    const idx = this.holdemSeatIndex(id);
+    const seat = g.seats[idx];
+    const amount = g.pot;
+    if (seat) seat.stack += amount;
+    g.street = 'showdown';
+    g.result = {
+      at: Date.now(),
+      board: g.board.slice(),
+      pot: amount,
+      fold: true,
+      winners: [{ id: id, nick: seat ? seat.nick : '이웃', amount: amount, hand: '다른 사람 모두 폴드', cards: g.cards[id] || [] }],
+      showdown: []
+    };
+    g.pot = 0;
+    this.holdemSys('♠️ ' + (seat ? seat.nick : '이웃') + '님이 팟 ' + amount + '코인을 가져갔어요');
+    this.holdemAfterHand();
+  }
+
+  holdemShowdown() {
+    const g = this.holdem;
+    if (g.turnTimer) { clearTimeout(g.turnTimer); g.turnTimer = null; }
+    g.deadline = 0;
+    g.street = 'showdown';
+    const live = g.inHand.filter(function (id) { return !g.folded[id] && this.holdemSeatIndex(id) >= 0; }, this);
+    const contributions = {};
+    g.inHand.forEach(function (id) { contributions[id] = g.total[id] || 0; });
+    const evals = {};
+    live.forEach(function (id) {
+      g.reveal[id] = true;
+      evals[id] = holdemBest((g.cards[id] || []).concat(g.board));
+    });
+    const levels = Array.from(new Set(Object.keys(contributions).map(function (k) { return contributions[k]; }).filter(function (v) { return v > 0; }))).sort(function (a, b) { return a - b; });
+    const wins = {};
+    let prev = 0;
+    const totalPot = g.pot;
+    levels.forEach(function (lv) {
+      let pot = 0;
+      Object.keys(contributions).forEach(function (id) {
+        pot += Math.max(0, Math.min(contributions[id], lv) - Math.min(contributions[id], prev));
+      });
+      const eligible = live.filter(function (id) { return (contributions[id] || 0) >= lv; });
+      if (pot > 0 && eligible.length) {
+        let best = -1;
+        eligible.forEach(function (id) { best = Math.max(best, evals[id].score); });
+        const winners = eligible.filter(function (id) { return evals[id].score === best; });
+        const share = Math.floor(pot / winners.length);
+        const rest = pot - share * winners.length;
+        winners.forEach(function (id, i) {
+          wins[id] = (wins[id] || 0) + share + (i === 0 ? rest : 0);
+        });
+      }
+      prev = lv;
+    });
+    Object.keys(wins).forEach(function (id) {
+      const idx = this.holdemSeatIndex(id);
+      if (idx >= 0) g.seats[idx].stack += wins[id];
+    }, this);
+    g.pot = 0;
+    const winnerList = Object.keys(wins).map(function (id) {
+      return {
+        id: id, nick: this.holdemNick(id), amount: wins[id],
+        hand: evals[id] ? evals[id].name : '',
+        cards: g.cards[id] || []
+      };
+    }, this).sort(function (a, b) { return b.amount - a.amount; });
+    g.result = {
+      at: Date.now(),
+      board: g.board.slice(),
+      pot: totalPot,
+      fold: false,
+      winners: winnerList,
+      showdown: live.map(function (id) {
+        return {
+          id: id, nick: this.holdemNick(id), cards: g.cards[id] || [],
+          hand: evals[id] ? evals[id].name : '', best: evals[id] ? evals[id].best : []
+        };
+      }, this)
+    };
+    winnerList.forEach(function (w) {
+      this.holdemSys('♠️ ' + w.nick + '님이 팟 ' + w.amount + '코인을 가져갔어요' + (w.hand ? ' · ' + w.hand : ''));
+    }, this);
+    this.holdemAfterHand();
+  }
+
+  holdemAfterHand() {
+    const g = this.holdem;
+    g.phase = 'settled';
+    g.turn = -1;
+    g.deadline = 0;
+    g.acted = {};
+    // 봇은 칩이 거의 없으면 다음 판 전에 다시 채웁니다
+    g.seats.forEach(function (s) {
+      if (s && s.bot && s.stack < HOLDEM_BB * 4) s.stack = HOLDEM_BOT_STACK;
+    });
+    this.holdemBroadcast();
+    this.holdemMaybeScheduleNext();
+  }
+
+  /* ---------- AI 봇 ---------- */
+
+  holdemBotMove(id) {
+    const g = this.holdem;
+    if (g.phase !== 'playing') return;
+    const idx = this.holdemSeatIndex(id);
+    if (idx < 0 || g.turn !== idx) return;
+    const seat = g.seats[idx];
+    if (!seat || !seat.bot) return;
+    const pick = this.holdemBotChoose(idx);
+    this.holdemApplyAction(id, pick.action, pick.amount, false);
+  }
+
+  // 봇의 판단 — 패의 강도와 팟 오즈를 아주 단순하게 흉내 냅니다
+  holdemBotChoose(idx) {
+    const g = this.holdem;
+    const seat = g.seats[idx];
+    const id = seat.id;
+    const hole = g.cards[id] || [];
+    const need = Math.max(0, g.maxBet - (g.bets[id] || 0));
+    const stack = seat.stack;
+    const pot = Math.max(g.pot, HOLDEM_BB);
+    const all = hole.concat(g.board);
+    let strength;
+    if (g.street === 'preflop') {
+      const r1 = holdemRankOf(hole[0]), r2 = holdemRankOf(hole[1]);
+      const hi = Math.max(r1, r2), lo = Math.min(r1, r2);
+      const suited = !!(hole[0] && hole[1] && hole[0][1] === hole[1][1]);
+      if (r1 && r1 === r2) strength = 0.45 + hi / 30;
+      else if (hi >= 13) strength = 0.40 + lo / 90 + (suited ? 0.05 : 0);
+      else if (hi >= 11) strength = 0.32 + lo / 120 + (suited ? 0.05 : 0);
+      else if (hi - lo === 1 && hi >= 8) strength = 0.30 + (suited ? 0.06 : 0);
+      else strength = 0.14 + hi / 70 + (suited ? 0.05 : 0);
+      strength += (Math.random() - 0.5) * 0.1;
+    } else {
+      const best = holdemBest(all);
+      const base = { 1: 0.10, 2: 0.34, 3: 0.56, 4: 0.70, 5: 0.80, 6: 0.86, 7: 0.92, 8: 0.97, 9: 1 }[best.cat] || 0.1;
+      strength = base + (Math.random() - 0.5) * 0.14;
+    }
+    strength = Math.max(0, Math.min(1, strength));
+
+    const raiseTo = function (frac) {
+      const target = g.maxBet + Math.max(HOLDEM_BB, Math.round((pot * frac) / 10) * 10);
+      return Math.min(g.bets[id] + stack, target);
+    };
+    if (strength > 0.86) {
+      if (stack <= HOLDEM_BB * 4) return { action: 'allin', amount: 0 };
+      return { action: 'raise', amount: raiseTo(0.8) };
+    }
+    if (strength > 0.62) {
+      if (need === 0) {
+        return Math.random() < 0.55 ? { action: 'raise', amount: raiseTo(0.55) } : { action: 'check' };
+      }
+      if (need <= stack * 0.5) return { action: 'call' };
+      return { action: 'fold' };
+    }
+    if (strength > 0.38) {
+      if (need === 0) return Math.random() < 0.18 ? { action: 'raise', amount: raiseTo(0.4) } : { action: 'check' };
+      if (need <= Math.max(HOLDEM_BB * 2, pot * 0.35)) return { action: 'call' };
+      return { action: 'fold' };
+    }
+    if (need === 0) {
+      return Math.random() < 0.1 ? { action: 'raise', amount: raiseTo(0.5) } : { action: 'check' };
+    }
+    if (need <= HOLDEM_BB && Math.random() < 0.35) return { action: 'call' };
+    return { action: 'fold' };
   }
 
   /* ------------------------------ 도우미 ------------------------------ */

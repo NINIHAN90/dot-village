@@ -1755,6 +1755,266 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   #mafiaHud { right: auto; width: 380px; left: 14px; }
 }
 
+/* ---------- ♠️ 홀덤펍 ---------- */
+#holdemHud {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(62px + env(safe-area-inset-bottom));
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(58vh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 10px 10px;
+  border-radius: 18px;
+  border: 1px solid rgba(232, 182, 76, .34);
+  background: linear-gradient(180deg, rgba(20, 38, 29, .97), rgba(12, 22, 18, .98));
+  color: #f2ead9;
+  box-shadow: 0 16px 34px rgba(6, 14, 10, .5), inset 0 1px 0 rgba(180, 255, 210, .10);
+  font-size: 12px;
+  line-height: 1.3;
+}
+#holdemHud[hidden] { display: none; }
+#holdemHud.folded .hd-seats,
+#holdemHud.folded .hd-center,
+#holdemHud.folded .hd-mine,
+#holdemHud.folded .hd-raise,
+#holdemHud.folded .hd-actions,
+#holdemHud.folded .hd-lobby { display: none; }
+.hd-head { display: flex; align-items: center; gap: 6px; }
+.hd-street {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(60, 150, 110, .22);
+  border: 1px solid rgba(120, 220, 170, .40);
+  color: #c8ffe6;
+  font-weight: 900;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.hd-street.turn { background: rgba(232, 182, 76, .24); border-color: rgba(255, 214, 120, .6); color: #ffe9b5; }
+.hd-street.done { background: rgba(200, 120, 74, .24); border-color: rgba(240, 170, 120, .5); color: #ffe0c0; }
+.hd-timer {
+  font-weight: 900;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: #ffe6a8;
+}
+.hd-timer.urgent { color: #ff9c8f; animation: pulse 1s ease-in-out infinite; }
+.hd-timer[hidden] { display: none; }
+.hd-pot {
+  font-weight: 900;
+  font-size: 12px;
+  color: #ffe6a8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hd-help {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 182, 76, .45);
+  background: rgba(232, 182, 76, .14);
+  color: #ffe6a8;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hd-help:hover { background: rgba(232, 182, 76, .26); }
+.hd-fold {
+  width: 26px; height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 182, 76, .3);
+  background: rgba(255, 255, 255, .06);
+  color: #ffe6a8;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* 좌석 — 3×2 작은 카드 */
+.hd-seats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hd-seat {
+  position: relative;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .05);
+  font-size: 10.5px;
+  line-height: 1.25;
+}
+.hd-seat.empty { border-style: dashed; color: #6f8579; text-align: center; }
+.hd-seat.me { border-color: rgba(120, 220, 170, .55); background: rgba(60, 150, 110, .18); }
+.hd-seat.turn { box-shadow: 0 0 0 2px rgba(255, 214, 120, .55), 0 0 12px rgba(255, 200, 90, .35); }
+.hd-seat.folded { opacity: .45; }
+.hd-seat .nm { display: block; font-weight: 900; color: #f6efdd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd-seat.me .nm { color: #d6ffe9; }
+.hd-seat .st { display: block; color: #ffe6a8; font-weight: 800; }
+.hd-seat .tags { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 1px; }
+.hd-seat .tag {
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 900;
+  background: rgba(255, 255, 255, .10);
+  color: #ded2c0;
+}
+.hd-seat .tag.d { background: rgba(255, 255, 255, .9); color: #1f2a22; }
+.hd-seat .tag.bet { background: rgba(232, 182, 76, .3); color: #ffe9b8; }
+.hd-seat .tag.act { background: rgba(120, 220, 170, .22); color: #c8ffe6; }
+.hd-seat .tag.allin { background: rgba(200, 74, 74, .34); color: #ffd6d6; }
+.hd-seat .tag.wait { background: rgba(120, 160, 220, .22); color: #d8e4ff; }
+.hd-seat .seat-cards { position: absolute; top: 3px; right: 4px; display: flex; gap: 1px; }
+.hd-seat .seat-cards .sc { width: 11px; height: 15px; border-radius: 2px; background: #f6f1e2; color: #2a2620; font-size: 8px; font-weight: 900; text-align: center; line-height: 15px; }
+.hd-seat .seat-cards .sc.red { color: #c0392f; }
+.hd-seat .seat-cards .sc.back { background: repeating-linear-gradient(45deg, #3a5e8f, #3a5e8f 2px, #2b4a72 2px, #2b4a72 4px); }
+
+/* 커뮤니티 카드와 팟 */
+.hd-center { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.hd-cards { display: flex; gap: 3px; justify-content: center; }
+.hd-card {
+  width: 26px; height: 36px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fdfaf0, #efe7d4);
+  border: 1px solid #cfc3ab;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .25);
+  color: #24201a;
+  font-weight: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.hd-card .r { font-size: 13px; }
+.hd-card .s { font-size: 11px; }
+.hd-card.red { color: #c0392f; }
+.hd-card.ph { background: rgba(255, 255, 255, .06); border: 1px dashed rgba(255, 255, 255, .18); box-shadow: none; }
+.hd-card.back { background: repeating-linear-gradient(45deg, #3a5e8f, #3a5e8f 3px, #2b4a72 3px, #2b4a72 6px); border-color: #1f3450; }
+.hd-cards.mine .hd-card { width: 34px; height: 46px; }
+.hd-cards.mine .hd-card .r { font-size: 17px; }
+.hd-cards.mine .hd-card .s { font-size: 14px; }
+.hd-cards.mine .hd-card.win { box-shadow: 0 0 0 2px #ffd15e, 0 0 10px rgba(255, 210, 90, .5); }
+.hd-result {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(232, 182, 76, .16);
+  border: 1px solid rgba(232, 182, 76, .4);
+  color: #ffe9b8;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-align: center;
+  word-break: keep-all;
+}
+.hd-result[hidden] { display: none; }
+
+/* 내 패 */
+.hd-mine { display: flex; align-items: center; gap: 8px; }
+.hd-mine-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hd-hand { font-size: 12px; color: #c8ffe6; }
+.hd-stack { font-size: 11.5px; color: #ffe6a8; font-weight: 900; }
+
+/* 레이즈 금액 */
+.hd-raise { display: flex; align-items: center; gap: 6px; }
+.hd-raise[hidden] { display: none; }
+.hd-raise input[type=range] { flex: 1; min-width: 0; accent-color: #e8b64c; height: 22px; }
+.hd-step {
+  width: 28px; height: 28px;
+  border-radius: 9px;
+  border: 1px solid rgba(232, 182, 76, .34);
+  background: rgba(255, 255, 255, .07);
+  color: #ffe6a8;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.hd-raise-val { min-width: 44px; text-align: right; font-weight: 900; color: #ffe9b8; font-variant-numeric: tabular-nums; }
+
+/* 액션 버튼 */
+.hd-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.hd-actions:empty { display: none; }
+.hd-btn {
+  min-width: 0;
+  height: 40px;
+  padding: 0 2px;
+  border-radius: 11px;
+  border: 1px solid rgba(232, 182, 76, .35);
+  background: rgba(232, 182, 76, .14);
+  color: #ffe9b8;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hd-btn:active { transform: scale(.96); }
+.hd-btn.fold { border-color: rgba(224, 120, 120, .45); background: rgba(160, 60, 60, .26); color: #ffd9d4; }
+.hd-btn.ok { background: linear-gradient(180deg, #7fd3a4, #4fa87a); color: #08281a; border-color: #a9ecc8; }
+.hd-btn.gold { background: linear-gradient(180deg, #f0c765, #dcae44); color: #3d2a08; border-color: #f6dc9c; }
+.hd-btn.allin { background: linear-gradient(180deg, #e0836a, #c05a45); color: #fff2ec; border-color: #f0a58c; }
+.hd-btn:disabled { opacity: .38; cursor: default; }
+
+/* 로비 — 앉기·봇·나가기 */
+.hd-lobby { display: flex; flex-wrap: wrap; gap: 6px; }
+.hd-lobby:empty { display: none; }
+.hd-lobby .hd-btn { flex: 1 1 30%; height: 36px; font-size: 11.5px; }
+.hd-lobby-note { flex: 1 1 100%; margin: 0; font-size: 10.5px; color: #a9bdb1; word-break: keep-all; }
+
+/* 앉기 창 */
+.hd-buyin-panel { max-width: 420px; }
+.hd-buyin-note { font-size: 12.5px; line-height: 1.55; }
+.hd-free-note {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f1f7ea;
+  border: 1px solid #d9e8cd;
+  color: #35602a;
+  font-size: 11.5px;
+  font-weight: 800;
+  word-break: keep-all;
+}
+.hd-free-note[hidden] { display: none; }
+.hd-rank-table th { width: 26px; text-align: center; color: #a07a4e; }
+.hd-rank-table td { font-size: 11.5px; }
+.hd-rank-table td:last-child { color: #7a6a58; }
+
+@media (pointer: coarse), (max-width: 820px) {
+  #app.holdem-mode #stick,
+  #app.holdem-mode #actionBtn { display: none; }
+  #app.holdem-mode #chatPanel.expanded #chatLog { max-height: min(20vh, 150px); }
+  #app.holdem-mode #toast { bottom: calc(56px + env(safe-area-inset-bottom)); }
+  .hd-btn { height: 44px; font-size: 12px; }
+  .hd-lobby .hd-btn { height: 40px; }
+  .hd-card { width: 28px; height: 39px; }
+  .hd-card .r { font-size: 14px; }
+  .hd-cards.mine .hd-card { width: 36px; height: 50px; }
+}
+@media (min-width: 821px) {
+  #holdemHud { left: 50%; right: auto; transform: translateX(-50%); width: 470px; bottom: 78px; }
+}
+
 /* 밤에는 채팅 입력창이 마피아 귓속말 색으로 */
 #chatBar.whisper input { border-color: rgba(226, 90, 86, .75); box-shadow: 0 0 0 3px rgba(226, 90, 86, .18); background: rgba(46, 22, 26, .92); color: #ffe2dc; }
 #chatBar.whisper input::placeholder { color: #e8a9a2; }

@@ -503,6 +503,17 @@ window.ART = (function () {
         rect(g, x + 8, y, 1, TILE, 'rgba(140,124,92,.12)');
         rect(g, x + 4, y, 1, TILE, 'rgba(120,150,110,.14)');
         rect(g, x + 12, y, 1, TILE, 'rgba(120,150,110,.10)');
+      } else if (wallStyle === 'pub') {
+        // 홀덤펍 — 앤틱 벽돌과 어두운 줄눈, 드문드문 벽돌 결
+        for (let r = 0; r < 2; r++) {
+          const by = y + r * 8;
+          rect(g, x, by + 7, TILE, 1, 'rgba(32,18,13,.34)');
+          const off = ((ty * 2 + r) % 2) ? 9 : 0;
+          rect(g, x + off, by, 1, 6, 'rgba(32,18,13,.28)');
+          rect(g, x + off, by + 1, 1, 1, 'rgba(255,190,150,.06)');
+        }
+        if (n > 0.88) rect(g, x + 3, y + 3, 3, 1, 'rgba(255,200,160,.08)');
+        if (n < 0.1) rect(g, x + 2, y + 11, 2, 1, 'rgba(20,10,8,.18)');
       } else if (wallStyle === 'mafia') {
         // 마피아방 — 어두운 나무 패널에 금색 실선과 짧은 못
         rect(g, x, y, 1, TILE, 'rgba(18,12,12,.45)');
@@ -1399,6 +1410,365 @@ window.ART = (function () {
         rect(g, Math.cos(a) * 54, -26 + Math.sin(a) * 17, 2, 1, 'rgba(232,182,76,.45)');
       }
       rect(g, -6, -27, 12, 1, 'rgba(232,182,76,.35)');
+    });
+  }
+
+  /* --- ♠️ 홀덤펍 --- */
+  // 간판 글자용 3×5 픽셀 글꼴 — 필요한 글자만 담았습니다
+  const PIXEL_FONT = {
+    H: ['101', '101', '111', '101', '101'],
+    O: ['111', '101', '101', '101', '111'],
+    L: ['100', '100', '100', '100', '111'],
+    D: ['110', '101', '101', '101', '110'],
+    E: ['111', '100', '110', '100', '111'],
+    M: ['101', '111', '111', '101', '101'],
+    P: ['110', '101', '110', '100', '100'],
+    U: ['101', '101', '101', '101', '111'],
+    B: ['110', '101', '110', '101', '110'],
+    R: ['110', '101', '110', '101', '101'],
+    A: ['010', '101', '111', '101', '101'],
+    "'": ['010', '010', '000', '000', '000']
+  };
+
+  function pixelText(g, text, x, y, s, color) {
+    let cx = x;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === ' ') { cx += 2 * s; continue; }
+      const glyph = PIXEL_FONT[ch];
+      if (glyph) {
+        for (let gy = 0; gy < 5; gy++) {
+          for (let gx = 0; gx < 3; gx++) {
+            if (glyph[gy][gx] === '1') rect(g, cx + gx * s, y + gy * s, s, s, color);
+          }
+        }
+      }
+      cx += 4 * s;
+    }
+    return cx - x - 2 * s;
+  }
+
+  function pixelTextWidth(text, s) {
+    let w = 0;
+    for (let i = 0; i < text.length; i++) w += (text[i] === ' ' ? 2 : 4) * s;
+    return Math.max(0, w - 2 * s);
+  }
+
+  // 홀덤펍 외관 — 엔틱 벽돌 벽 + 어두운 원목 기둥 + 초록 슬레이트 지붕
+  // 문 위에 HOLD'EM ★ PUB 스페이드 에이스 네온 간판, 창문에서는 따뜻한 불빛
+  function holdemPub(o) {
+    const key = 'holdem_pub';
+    const wallW = 116, wallH = 56, roofH = 34;
+    const w = wallW + 30, h = wallH + roofH + 40;
+    return sprite(key, w, h, function (g) {
+      const half = wallW / 2;
+      const brick = '#6d4034', brickDark = '#5b3429', brickLight = '#7d4a3b';
+      const mortar = 'rgba(40,24,18,.34)';
+      const wood = '#4a2f22', woodLight = '#6a452f', woodDark = '#33200f';
+      const brass = '#d8ac4e', brassDark = '#a97f2e', brassLight = '#ffe2a0';
+      shadow(g, half + 8, 8, 0.28);
+
+      // 기단 — 어두운 석재
+      rect(g, -half - 4, -10, wallW + 8, 10, '#54483c');
+      rect(g, -half - 4, -10, wallW + 8, 2, '#6a5d50');
+      for (let i = 0; i < 7; i++) rect(g, -half + i * 18, -7, 1, 6, '#463c32');
+
+      // 벽돌 벽
+      rect(g, -half, -wallH, wallW, wallH - 6, brick);
+      for (let y = -wallH + 4; y < -12; y += 6) {
+        rect(g, -half, y, wallW, 1, mortar);
+        const off = (((y + wallH) / 6) | 0) % 2 ? 0 : 7;
+        for (let x = -half + off; x < half; x += 14) rect(g, x, y, 1, 6, mortar);
+        for (let x = -half + off + 2; x < half; x += 14) {
+          if (hash2(x, y, 21) > 0.86) rect(g, x, y + 2, 3, 1, 'rgba(255,190,150,.10)');
+        }
+      }
+      // 벽 하단 그늘
+      rect(g, -half, -16, wallW, 4, brickDark);
+
+      // 모서리 원목 기둥 + 상단 보
+      rect(g, -half, -wallH, 6, wallH - 6, wood);
+      rect(g, half - 6, -wallH, 6, wallH - 6, wood);
+      rect(g, -half, -wallH, wallW, 4, wood);
+      rect(g, -half, -wallH + 4, wallW, 1, woodDark);
+      rect(g, -half + 1, -wallH + 5, 4, wallH - 11, woodLight);
+      rect(g, half - 5, -wallH + 5, 4, wallH - 11, woodDark);
+      // 기둥 위 금장 못
+      [ -half + 3, half - 3 ].forEach(function (px) {
+        rect(g, px - 1, -wallH + 10, 2, 2, brassDark);
+        rect(g, px - 1, -wallH + 32, 2, 2, brassDark);
+      });
+
+      // 지붕 — 짙은 초록 슬레이트
+      const rBottom = -wallH + 1;
+      const rTopY = rBottom - roofH;
+      poly(g, [[-half - 11, rBottom], [half + 11, rBottom], [half * 0.46, rTopY], [-half * 0.46, rTopY]], '#26402f');
+      poly(g, [[-half - 7, rBottom - 2], [half + 7, rBottom - 2], [half * 0.44, rTopY + 2], [-half * 0.44, rTopY + 2]], '#345640');
+      for (let i = 1; i < 6; i++) {
+        const t = i / 6;
+        const y = rBottom - roofH * t;
+        const hw = (half + 7) * (1 - t * 0.52);
+        rect(g, -hw, y, hw * 2, 1, '#22392a');
+        for (let k = -hw + 3; k < hw - 3; k += 8) rect(g, k, y + 1, 1, 3, 'rgba(0,0,0,.16)');
+      }
+      rect(g, -half * 0.46, rTopY - 1, half * 0.92, 3, '#42684d');
+      rect(g, -5, rTopY - 5, 10, 4, woodDark);
+      // 처마 그늘
+      rect(g, -half - 11, rBottom, wallW + 22, 2, 'rgba(24,14,10,.42)');
+
+      // 창문 두 개 — 따뜻한 불빛, 나무 창틀 십자 살대
+      [-half + 14, half - 42].forEach(function (wx, idx) {
+        rect(g, wx - 3, -wallH + 12, 26, 24, wood);
+        rect(g, wx, -wallH + 15, 20, 18, '#ffd98a');
+        rect(g, wx, -wallH + 15, 20, 6, '#ffe9b8');
+        rect(g, wx + 9, -wallH + 15, 2, 18, wood);
+        rect(g, wx, -wallH + 23, 20, 2, wood);
+        rect(g, wx + 2, -wallH + 17, 5, 2, 'rgba(255,255,255,.55)');
+        // 창턱 화분
+        rect(g, wx - 3, -wallH + 36, 26, 3, woodLight);
+        if (idx === 0) {
+          rect(g, wx + 1, -wallH + 33, 3, 3, '#5f9e5a');
+          rect(g, wx + 8, -wallH + 32, 2, 4, '#6cbb6e');
+          rect(g, wx + 16, -wallH + 34, 3, 2, '#4f8f56');
+        } else {
+          ellipse(g, wx + 5, -wallH + 35, 3, 2, '#c9544a');
+          ellipse(g, wx + 14, -wallH + 35, 2.6, 2, '#e8b64c');
+        }
+      });
+
+      // 문 — 짙은 원목, 가운데 작은 둥근 창, 놋쇠 손잡이
+      const doorW = 28, doorH = 32, dx = 6;
+      rect(g, dx - 4, -doorH - 4, doorW + 8, doorH + 4, woodDark);
+      rect(g, dx - 2, -doorH - 2, doorW + 4, doorH + 2, woodLight);
+      rect(g, dx, -doorH, doorW, doorH, '#5b3a26');
+      rect(g, dx + 3, -doorH + 3, doorW - 6, 12, '#6b452c');
+      rect(g, dx + 3, -doorH + 18, doorW - 6, 11, '#6b452c');
+      for (let i = 0; i < 3; i++) rect(g, dx + 3, -doorH + 6 + i * 9, doorW - 6, 1, 'rgba(30,18,12,.4)');
+      ellipse(g, dx + doorW / 2, -doorH + 15, 5, 5, '#c9a15a');
+      ellipse(g, dx + doorW / 2, -doorH + 15, 3.4, 3.4, '#ffe6ab');
+      rect(g, dx + doorW - 7, -doorH + 21, 2, 2, brass);
+      // 현관 매트 + 문틈 불빛
+      rect(g, dx - 4, -4, doorW + 8, 4, '#6b5d4d');
+      rect(g, dx - 4, -4, doorW + 8, 1, 'rgba(232,182,76,.5)');
+      rect(g, dx, 0, doorW, 1, 'rgba(255,206,120,.55)');
+
+      // 문 위 작은 캐노피
+      poly(g, [[dx - 12, -doorH - 6], [dx + doorW + 12, -doorH - 6], [dx + doorW + 6, -doorH - 16], [dx - 6, -doorH - 16]], '#2f4a37');
+      rect(g, dx - 12, -doorH - 6, doorW + 24, 2, woodDark);
+
+      // ── 간판: HOLD'EM ★ PUB (스페이드 에이스 네온) ──
+      const sy = -wallH - 24;
+      // 걸이 쇠줄
+      rect(g, -34, sy + 22, 2, 10, brassDark);
+      rect(g, 32, sy + 22, 2, 10, brassDark);
+      // 판
+      rect(g, -40, sy, 80, 24, '#1a1418');
+      rect(g, -40, sy, 80, 2, brassDark);
+      rect(g, -40, sy + 22, 80, 2, brassDark);
+      rect(g, -40, sy, 2, 24, brassDark);
+      rect(g, 38, sy, 2, 24, brassDark);
+      // 네온 번짐
+      rect(g, -37, sy + 4, 74, 16, 'rgba(255,90,150,.10)');
+      // 스페이드 — 위가 뾰족한 잎 모양
+      poly(g, [[-32, sy + 15], [-36, sy + 10], [-32, sy + 7], [-29, sy + 10]], '#ff8fc0');
+      poly(g, [[-26, sy + 15], [-22, sy + 10], [-26, sy + 7], [-29, sy + 10]], '#ff8fc0');
+      poly(g, [[-29, sy + 13], [-34, sy + 18], [-24, sy + 18]], '#ff8fc0');
+      rect(g, -30, sy + 17, 3, 3, '#ffc7e0');
+      // HOLD'EM
+      pixelText(g, "HOLD'EM", -20, sy + 6, 1, '#ff77b0');
+      pixelText(g, "HOLD'EM", -20, sy + 6, 1, 'rgba(255,190,220,.55)');
+      // 별 + PUB
+      const starX = 11, starY = sy + 11;
+      rect(g, starX, starY - 3, 1, 7, '#ffd76a');
+      rect(g, starX - 3, starY, 7, 1, '#ffd76a');
+      rect(g, starX - 2, starY - 2, 1, 1, '#ffe9a8');
+      rect(g, starX + 2, starY - 2, 1, 1, '#ffe9a8');
+      rect(g, starX - 2, starY + 2, 1, 1, '#ffe9a8');
+      rect(g, starX + 2, starY + 2, 1, 1, '#ffe9a8');
+      pixelText(g, 'PUB', 18, sy + 6, 1, '#ffd76a');
+      // 네온 관 테두리
+      rect(g, -36, sy + 3, 1, 18, 'rgba(255,120,170,.35)');
+      rect(g, 35, sy + 3, 1, 18, 'rgba(255,120,170,.35)');
+
+      // 문 옆 랜턴 두 개
+      [dx - 10, dx + doorW + 10].forEach(function (lx) {
+        rect(g, lx - 1, -doorH - 2, 1, 6, woodDark);
+        rect(g, lx - 4, -doorH + 3, 8, 2, brassDark);
+        rect(g, lx - 3, -doorH + 5, 6, 6, '#3a2c22');
+        rect(g, lx - 2, -doorH + 6, 4, 4, '#ffcf6e');
+        rect(g, lx - 1, -doorH + 7, 2, 2, '#fff3c4');
+        rect(g, lx - 3, -doorH + 11, 6, 1, brassDark);
+      });
+
+      // 벽에 걸린 작은 스페이드 표찰 (문 왼쪽)
+      rect(g, -half + 12, -30, 14, 12, '#1a1418');
+      rect(g, -half + 12, -30, 14, 1, brassDark);
+      poly(g, [[-half + 19, -20], [-half + 23, -24], [-half + 19, -28], [-half + 15, -24]], '#e8b64c');
+    });
+  }
+
+  // 홀덤 테이블 — 둥근 초록 펠트 + 가죽 레일 + 놋쇠 스터드
+  function holdemTable() {
+    return sprite('holdem_table', 138, 88, function (g) {
+      shadow(g, 54, 9, 0.34);
+      // 다리
+      rect(g, -34, -10, 7, 10, '#2f2018');
+      rect(g, 27, -10, 7, 10, '#2f2018');
+      rect(g, -20, -8, 4, 8, '#241812');
+      rect(g, 16, -8, 4, 8, '#241812');
+      // 가죽 레일 (테두리)
+      ellipse(g, 0, -16, 62, 33, '#2a1a14');
+      ellipse(g, 0, -18, 62, 33, '#5a3428');
+      ellipse(g, 0, -20, 58, 30, '#6d4030');
+      // 레일 스터드
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2;
+        rect(g, Math.cos(a) * 59, -19 + Math.sin(a) * 30, 1, 1, 'rgba(232,182,76,.55)');
+      }
+      // 초록 펠트
+      ellipse(g, 0, -22, 51, 25, '#174b38');
+      ellipse(g, 0, -23, 47, 22, '#1f6b4a');
+      ellipse(g, 0, -24, 44, 20, '#287c58');
+      // 펠트 결
+      for (let i = -40; i <= 40; i += 8) {
+        rect(g, i, -30 + Math.abs(i) * 0.12, 3, 1, 'rgba(255,255,255,.04)');
+      }
+      // 가운데 금색 링 + 스페이드
+      ellipse(g, 0, -24, 15, 7, 'rgba(232,182,76,.18)');
+      poly(g, [[0, -30], [5, -25], [0, -21], [-5, -25]], 'rgba(232,182,76,.72)');
+      rect(g, -1, -22, 2, 3, 'rgba(232,182,76,.72)');
+      // 카드 몇 장 · 칩 더미
+      rect(g, -30, -30, 8, 11, '#f6efdd');
+      rect(g, -29, -29, 6, 9, '#d9cfb8');
+      rect(g, -22, -29, 8, 11, '#f6efdd');
+      rect(g, -21, -28, 6, 9, '#d9cfb8');
+      rect(g, 20, -30, 8, 11, '#f6efdd');
+      rect(g, 21, -29, 6, 9, '#d9cfb8');
+      // 칩 더미 (빨강·파랑·금색)
+      [[-14, -20, '#c9544a'], [-9, -19, '#5a86c4'], [10, -21, '#e8b64c'], [16, -19, '#c9544a']].forEach(function (c) {
+        ellipse(g, c[0], c[1], 3.4, 1.8, c[2]);
+        ellipse(g, c[0], c[1] - 2, 3.4, 1.8, shade(c[2], .12));
+        ellipse(g, c[0], c[1] - 4, 3.4, 1.8, shade(c[2], -.1));
+      });
+      // 테이블 가장자리 어둠
+      ellipse(g, 0, -3, 50, 4, 'rgba(20,12,10,.18)');
+    });
+  }
+
+  // 홀덤 의자 — 초록 가죽 스툴
+  function holdemStool() {
+    return sprite('holdem_stool', 26, 30, function (g) {
+      shadow(g, 9, 2.6, 0.2);
+      rect(g, -6, -12, 2, 11, '#3a271d');
+      rect(g, 4, -12, 2, 11, '#3a271d');
+      rect(g, -9, -15, 18, 4, '#4a3128');
+      ellipse(g, 0, -17, 9, 4, '#245c3f');
+      ellipse(g, 0, -19, 8.6, 3.4, '#2f7a55');
+      ellipse(g, 0, -20, 6.6, 2.4, '#3d9169');
+      rect(g, -8, -15, 16, 1, 'rgba(232,182,76,.35)');
+    });
+  }
+
+  // 바 카운터 — 짙은 원목 상판 + 놋쇠 발판
+  function pubBar() {
+    return sprite('pub_bar', 116, 56, function (g) {
+      shadow(g, 50, 6, 0.24);
+      // 앞판
+      rect(g, -48, -30, 96, 30, '#4a2f22');
+      rect(g, -48, -30, 96, 3, '#6a452f');
+      for (let i = 0; i < 6; i++) rect(g, -44 + i * 16, -26, 1, 24, 'rgba(30,18,12,.35)');
+      rect(g, -48, -8, 96, 3, '#33200f');
+      // 놋쇠 발판
+      rect(g, -44, -5, 88, 2, '#c9a15a');
+      rect(g, -44, -5, 88, 1, '#ffe6ab');
+      // 상판
+      rect(g, -52, -36, 104, 8, '#8a5f3a');
+      rect(g, -52, -36, 104, 2, '#b98a5c');
+      rect(g, -52, -30, 104, 2, '#5c3d26');
+      // 상판 위 물건 — 잔·병·냅킨
+      rect(g, -34, -42, 5, 7, '#cfe6ef');
+      rect(g, -33, -41, 3, 5, '#ffd98a');
+      rect(g, -24, -45, 4, 10, '#3f6b4a');
+      rect(g, -23, -47, 2, 3, '#3f6b4a');
+      rect(g, 6, -41, 8, 6, '#f3ede0');
+      rect(g, 6, -41, 8, 1, '#d8cdb8');
+      ellipse(g, 26, -40, 3.4, 2, '#e8b64c');
+      ellipse(g, 26, -42, 3.4, 2, '#ffe2a0');
+    });
+  }
+
+  // 벽 선반 — 병이 늘어선 술장
+  function pubShelf() {
+    return sprite('pub_shelf', 92, 46, function (g) {
+      rect(g, -44, -40, 88, 36, 'rgba(28,16,12,.55)');
+      rect(g, -44, -40, 88, 2, '#6a452f');
+      rect(g, -44, -22, 88, 2, '#6a452f');
+      rect(g, -44, -4, 88, 2, '#6a452f');
+      const cols = ['#4f8f56', '#8a5a3a', '#c9a15a', '#7a4a6a', '#3f6b8a'];
+      for (let i = 0; i < 7; i++) {
+        const bx = -40 + i * 12;
+        const c = cols[i % cols.length];
+        rect(g, bx, -16, 5, 11, c);
+        rect(g, bx + 1, -19, 3, 3, c);
+        rect(g, bx + 1, -14, 3, 3, 'rgba(255,255,255,.22)');
+      }
+      for (let i = 0; i < 5; i++) {
+        const bx = -34 + i * 14;
+        rect(g, bx, -33, 4, 10, cols[(i + 2) % cols.length]);
+        rect(g, bx + 1, -36, 2, 3, cols[(i + 2) % cols.length]);
+      }
+      // 잔 몇 개
+      for (let i = 0; i < 4; i++) {
+        rect(g, -6 + i * 10, -39, 4, 5, 'rgba(220,240,248,.7)');
+        rect(g, -6 + i * 10, -40, 1, 1, 'rgba(255,255,255,.9)');
+      }
+    });
+  }
+
+  // 펜던트 조명 — 천장에서 내려온 램프와 따뜻한 빛
+  function pubLamp() {
+    return sprite('pub_lamp', 30, 62, function (g) {
+      rect(g, -1, -58, 2, 34, '#3a2c22');
+      rect(g, -6, -26, 12, 3, '#5a4326');
+      poly(g, [[-9, -22], [9, -22], [5, -12], [-5, -12]], '#2f4a37');
+      rect(g, -9, -22, 18, 1, '#c9a15a');
+      ellipse(g, 0, -11, 4, 2.6, '#ffe6ab');
+      ellipse(g, 0, -11, 7, 5, 'rgba(255,206,120,.28)');
+      ellipse(g, 0, -11, 11, 8, 'rgba(255,190,90,.12)');
+    });
+  }
+
+  // 벽에 거는 작은 네온 표찰 (실내)
+  function pubWallSign() {
+    return sprite('pub_wall_sign', 96, 40, function (g) {
+      rect(g, -46, -32, 92, 28, '#1a1418');
+      rect(g, -46, -32, 92, 2, '#a97f2e');
+      rect(g, -46, -6, 92, 2, '#a97f2e');
+      rect(g, -46, -32, 2, 28, '#a97f2e');
+      rect(g, 44, -32, 2, 28, '#a97f2e');
+      rect(g, -42, -29, 84, 22, 'rgba(255,90,150,.10)');
+      pixelText(g, "HOLD'EM", -36, -27, 1, '#ff77b0');
+      // 별
+      rect(g, -2, -25, 1, 7, '#ffd76a');
+      rect(g, -5, -22, 7, 1, '#ffd76a');
+      pixelText(g, 'PUB', 8, -27, 1, '#ffd76a');
+      poly(g, [[-30, -12], [-24, -16], [-30, -20], [-36, -16]], '#ff8fc0');
+      rect(g, -31, -14, 2, 3, '#ffc7e0');
+    });
+  }
+
+  // 나무 술통
+  function pubBarrel() {
+    return sprite('pub_barrel', 28, 30, function (g) {
+      shadow(g, 10, 3, 0.2);
+      rect(g, -9, -22, 18, 22, '#7a4f30');
+      rect(g, -9, -22, 3, 22, '#8d5d38');
+      rect(g, 6, -22, 3, 22, '#5c3a22');
+      rect(g, -10, -20, 20, 2, '#4a4450');
+      rect(g, -10, -8, 20, 2, '#4a4450');
+      ellipse(g, 0, -22, 9, 3, '#8d5d38');
+      ellipse(g, 0, -23, 7, 2, '#a3744d');
+      rect(g, -9, -24, 18, 1, '#5c3a22');
     });
   }
 
@@ -4518,6 +4888,15 @@ window.ART = (function () {
       case 'bakery':
       case 'shop': return house(o);
       case 'mafia_hall': return mafiaHall(o);
+      // ♠️ 홀덤펍 — 건물과 실내 소품
+      case 'holdem_pub': return holdemPub(o);
+      case 'holdem_table': return holdemTable();
+      case 'holdem_stool': return holdemStool();
+      case 'pub_bar': return pubBar();
+      case 'pub_shelf': return pubShelf();
+      case 'pub_lamp': return pubLamp();
+      case 'pub_wall_sign': return pubWallSign();
+      case 'pub_barrel': return pubBarrel();
       case 'mafia_table': return mafiaTable();
       case 'mafia_chair': return mafiaChair();
       case 'candle': return candle();
