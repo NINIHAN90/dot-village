@@ -1430,6 +1430,14 @@ window.ART = (function () {
     "'": ['010', '010', '000', '000', '000']
   };
 
+  // 스페이드(에이스) 도트 글리프 — cx, cy는 중심
+  function spadeGlyph(g, cx, cy, color, light) {
+    poly(g, [[cx - 3, cy + 3], [cx - 7, cy - 2], [cx - 3, cy - 5], [cx, cy - 2]], color);
+    poly(g, [[cx + 3, cy + 3], [cx + 7, cy - 2], [cx + 3, cy - 5], [cx, cy - 2]], color);
+    poly(g, [[cx, cy + 1], [cx - 5, cy + 6], [cx + 5, cy + 6]], color);
+    rect(g, cx - 1, cy + 5, 3, 3, light || shade(color, 0.3));
+  }
+
   function pixelText(g, text, x, y, s, color) {
     let cx = x;
     for (let i = 0; i < text.length; i++) {
@@ -1556,7 +1564,7 @@ window.ART = (function () {
       poly(g, [[dx - 12, -doorH - 6], [dx + doorW + 12, -doorH - 6], [dx + doorW + 6, -doorH - 16], [dx - 6, -doorH - 16]], '#2f4a37');
       rect(g, dx - 12, -doorH - 6, doorW + 24, 2, woodDark);
 
-      // ── 간판: HOLD'EM ★ PUB (스페이드 에이스 네온) ──
+      // ── 간판: 스페이드 에이스 + HOLD'EM / ★ PUB 두 줄 네온 ──
       const sy = -wallH - 24;
       // 걸이 쇠줄
       rect(g, -34, sy + 22, 2, 10, brassDark);
@@ -1568,24 +1576,21 @@ window.ART = (function () {
       rect(g, -40, sy, 2, 24, brassDark);
       rect(g, 38, sy, 2, 24, brassDark);
       // 네온 번짐
-      rect(g, -37, sy + 4, 74, 16, 'rgba(255,90,150,.10)');
-      // 스페이드 — 위가 뾰족한 잎 모양
-      poly(g, [[-32, sy + 15], [-36, sy + 10], [-32, sy + 7], [-29, sy + 10]], '#ff8fc0');
-      poly(g, [[-26, sy + 15], [-22, sy + 10], [-26, sy + 7], [-29, sy + 10]], '#ff8fc0');
-      poly(g, [[-29, sy + 13], [-34, sy + 18], [-24, sy + 18]], '#ff8fc0');
-      rect(g, -30, sy + 17, 3, 3, '#ffc7e0');
+      rect(g, -37, sy + 3, 74, 18, 'rgba(255,90,150,.10)');
+      // 스페이드 에이스
+      spadeGlyph(g, -14, sy + 8, '#ff8fc0', '#ffc7e0');
       // HOLD'EM
-      pixelText(g, "HOLD'EM", -20, sy + 6, 1, '#ff77b0');
-      pixelText(g, "HOLD'EM", -20, sy + 6, 1, 'rgba(255,190,220,.55)');
-      // 별 + PUB
-      const starX = 11, starY = sy + 11;
+      pixelText(g, "HOLD'EM", -5, sy + 5, 1, '#ff77b0');
+      pixelText(g, "HOLD'EM", -5, sy + 5, 1, 'rgba(255,190,220,.5)');
+      // ★ PUB
+      const starX = -6, starY = sy + 17;
       rect(g, starX, starY - 3, 1, 7, '#ffd76a');
       rect(g, starX - 3, starY, 7, 1, '#ffd76a');
       rect(g, starX - 2, starY - 2, 1, 1, '#ffe9a8');
       rect(g, starX + 2, starY - 2, 1, 1, '#ffe9a8');
       rect(g, starX - 2, starY + 2, 1, 1, '#ffe9a8');
       rect(g, starX + 2, starY + 2, 1, 1, '#ffe9a8');
-      pixelText(g, 'PUB', 18, sy + 6, 1, '#ffd76a');
+      pixelText(g, 'PUB', 0, sy + 14, 1, '#ffd76a');
       // 네온 관 테두리
       rect(g, -36, sy + 3, 1, 18, 'rgba(255,120,170,.35)');
       rect(g, 35, sy + 3, 1, 18, 'rgba(255,120,170,.35)');
@@ -1600,10 +1605,10 @@ window.ART = (function () {
         rect(g, lx - 3, -doorH + 11, 6, 1, brassDark);
       });
 
-      // 벽에 걸린 작은 스페이드 표찰 (문 왼쪽)
-      rect(g, -half + 12, -30, 14, 12, '#1a1418');
-      rect(g, -half + 12, -30, 14, 1, brassDark);
-      poly(g, [[-half + 19, -20], [-half + 23, -24], [-half + 19, -28], [-half + 15, -24]], '#e8b64c');
+      // 벽에 걸린 작은 스페이드 표찰 (창문과 문 사이)
+      rect(g, -20, -34, 14, 12, '#1a1418');
+      rect(g, -20, -34, 14, 1, brassDark);
+      poly(g, [[-13, -24], [-9, -28], [-13, -32], [-17, -28]], '#e8b64c');
     });
   }
 
@@ -1747,13 +1752,13 @@ window.ART = (function () {
       rect(g, -46, -32, 2, 28, '#a97f2e');
       rect(g, 44, -32, 2, 28, '#a97f2e');
       rect(g, -42, -29, 84, 22, 'rgba(255,90,150,.10)');
-      pixelText(g, "HOLD'EM", -36, -27, 1, '#ff77b0');
-      // 별
-      rect(g, -2, -25, 1, 7, '#ffd76a');
-      rect(g, -5, -22, 7, 1, '#ffd76a');
-      pixelText(g, 'PUB', 8, -27, 1, '#ffd76a');
-      poly(g, [[-30, -12], [-24, -16], [-30, -20], [-36, -16]], '#ff8fc0');
-      rect(g, -31, -14, 2, 3, '#ffc7e0');
+      // 스페이드 + HOLD'EM
+      spadeGlyph(g, -14, -22, '#ff8fc0', '#ffc7e0');
+      pixelText(g, "HOLD'EM", -6, -26, 1, '#ff77b0');
+      // ★ PUB
+      rect(g, -6, -16, 1, 7, '#ffd76a');
+      rect(g, -9, -13, 7, 1, '#ffd76a');
+      pixelText(g, 'PUB', 0, -17, 1, '#ffd76a');
     });
   }
 
