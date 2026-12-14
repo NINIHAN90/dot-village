@@ -1528,12 +1528,15 @@ window.ART = (function () {
   /* --- 울타리 --- */
   function fenceH() {
     return sprite('fence_h', 18, 18, function (g) {
+      // 울타리 발밑 그림자 — 바닥에 살짝 깔려 건물·나무 그림자와 톤을 맞춥니다
+      ellipse(g, 8, 0, 8.5, 2.2, 'rgba(40,64,36,.16)');
       rect(g, 0, -12, 16, 2, '#c09569');
       rect(g, 0, -6, 16, 2, '#c09569');
       [-1, 5, 11].forEach(function (x) {
         rect(g, x, -15, 3, 13, '#a3744d');
         rect(g, x, -15, 1, 13, '#d8af83');
         rect(g, x, -17, 3, 2, '#8a5f3f');
+        rect(g, x + 1, 0, 2, 1, 'rgba(30,50,26,.18)');
       });
     });
   }
@@ -1541,6 +1544,7 @@ window.ART = (function () {
   function fenceV() {
     return sprite('fence_v', 18, 18, function (g) {
       // 세로로 이어지는 울타리 (앞에서 보면 기둥과 가로대)
+      ellipse(g, 0, 0, 5, 2, 'rgba(40,64,36,.14)');
       rect(g, -4, -16, 2, 16, '#c09569');
       rect(g, 2, -16, 2, 16, '#c09569');
       rect(g, -4, -16, 1, 16, '#d8af83');
