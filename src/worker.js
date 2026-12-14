@@ -123,12 +123,13 @@ const DEFAULT_FURNITURE = [
   { id: 'plant', x: 12, y: 3, rot: 0 }
 ];
 
-// 텃밭 — 오른쪽 밭 열두 칸(plot-1~plot-12) + 광장 아래 꽃밭 여섯 칸(fplot-1~fplot-6).
+// 텃밭 — 오른쪽 밭 열두 칸(plot-1~plot-12) + 서쪽 밭 여덟 칸(fplot-1~fplot-8).
 // 밭에는 야채·식물류만 심고(나무 과일은 심을 수 없음), 60초마다 한 번씩 모두 열 번 수확합니다.
 const FARM_PLOTS = [
   'plot-1', 'plot-2', 'plot-3', 'plot-4', 'plot-5', 'plot-6',
   'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
-  'fplot-1', 'fplot-2', 'fplot-3', 'fplot-4', 'fplot-5', 'fplot-6'
+  'fplot-1', 'fplot-2', 'fplot-3', 'fplot-4', 'fplot-5', 'fplot-6',
+  'fplot-7', 'fplot-8'
 ];
 const FARM_ITEMS = ['carrot', 'cabbage', 'herb', 'mushroom'];
 // 예전에 사과·복숭아를 심어 둔 밭은 그대로 수확할 수 있게 함께 인정합니다(새로 심는 것은 위 네 가지만).
@@ -221,7 +222,7 @@ export class VillageRoom {
     this.items = {};
     this.claims = {};
     this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
-    this.farmPlots = {};   // plot-1~6 -> { item, left, plantedAt }
+    this.farmPlots = {};   // plot-1~12·fplot-1~8 -> { item, left, plantedAt }
     this.worldPicks = {};  // w1~w12·g1~g6·ft1~ft6 -> { at: 수확 시각(ms) } — 60초 뒤 함께 리젠
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).

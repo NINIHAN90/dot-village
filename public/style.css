@@ -1032,7 +1032,7 @@ button.mini.armed {
   box-shadow: 0 2px 8px rgba(52, 40, 28, .10);
 }
 .book-progress[hidden] { display: none; }
-#fishGrid[hidden] { display: none; }
+.book-grid[hidden] { display: none; }
 .book-card .rarity {
   display: inline-block;
   margin-left: 4px;

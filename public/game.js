@@ -24,9 +24,19 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261214i';
+  const APP_VERSION = '20261214j';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
   const UPDATE_NOTES = [
+    {
+      icon: '🌾',
+      title: '밭·밀밭 배치 정비',
+      body: '광장 아래에 있던 왼쪽 밭을 집2 동쪽 잔디로 옮기고, 오른쪽 밭과 같은 칸 간격으로 여섯 칸에서 여덟 칸으로 넓혔어요. 밭 둘레에는 오른쪽 밭과 똑같은 울타리를 두르고 가운데 두 칸은 출입구로 열어 두었습니다. 밀밭은 목장과 너무 붙어 있던 자리에서 광장 바로 아래로 올려 목장과 세 칸 넘게 떨어놓았고, 밀 이삭이 밭 밖으로 삐져나가지 않도록 열두 포기를 모두 밭 흙 안에 가지런히 담았어요. 목장 동쪽 길 건너편에 몰려 있어 길을 막던 나무들도 빈 잔디로 넓게 띄웠고, 수집 도감에서 [🐟 물고기 도감]을 누를 때 마을 물건이 함께 보이던 문제도 고쳤습니다.'
+    },
+    {
+      icon: '🕵️',
+      title: '마피아방 배경음악',
+      body: '마피아방에 들어서면 평온한 마을 BGM 대신 스윙 탐정 테마(BPM 116, E minor)가 부드럽게 이어지고, 방을 나오면 다시 마을 음악으로 돌아옵니다. 소리 끄기 버튼과 세기는 마을 BGM과 똑같이 따라요.'
+    },
     {
       icon: '⚖️',
       title: '목장 먹이·요리 시세 조정 & ⏱️ 조리 시간 추가',
@@ -3991,7 +4001,9 @@
     const BGM_BEAT = 60 / BGM_BPM;
     const BGM_BAR = BGM_BEAT * 4;
     const BGM_LEVEL = 0.42;     // 소리 버튼을 켰을 때의 기본 세기 (효과음보다 은은하게)
-    const BGM_MAFIA = 0.4;      // 마피아방에서는 살짝만 (차분하게)
+    // 마피아 테마는 이미 완성된 오디오라, 마을 BGM과 같은 크기로 들리도록 세기를 한 번 더 줄입니다
+    //   (마을 BGM 렌더 피크 0.177·RMS 0.036 / 시안 오디오 RMS 0.171 → 0.21배에서 나란해집니다)
+    const BGM_MAFIA_LEVEL = 0.21;
     // 한 마디의 화음 — [근음, 3도, 5도, 7도] (MIDI)
     const BGM_CHORDS = [
       [48, 52, 55, 59],  // C
@@ -4057,13 +4069,114 @@
     const bgm = {
       on: false,      // 소리 버튼이 켜져 BGM을 돌리는 중
       paused: false,  // 탭이 백그라운드라 잠시 멈춤
-      duck: false,    // 마피아방이라 살짝 낮춤
+      duck: false,    // (예전 호환) 마피아방에서는 마을 BGM을 낮춥니다
+      theme: 'village', // 'village' | 'mafia' — 지금 흐르는 배경음악
       bus: null,
       bar: 0,
       nextBar: 0,
       timer: null,
       notes: 0
     };
+
+    /* ----- 🕵 마피아방 테마 (승인된 시안 오디오를 그대로 흘립니다) -----
+       · public/bgm/mafia-theme.mp3 — BPM 116 · E minor · 스윙 2/3+1/3 셔플 탐정 테마
+       · 마피아방에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 이어받으며,
+         방을 나가면 이 곡이 잠기고 마을 BGM이 다시 올라옵니다.
+       · 음소거(소리 버튼)·탭 가림·볼륨(BGM_LEVEL)은 마을 BGM과 똑같이 따릅니다. */
+    const MAFIA_BGM_URL = './bgm/mafia-theme.mp3?v=20261214j';
+    const mafiaBgm = {
+      buf: null,        // 디코딩한 오디오
+      loading: false,   // 받는 중
+      failed: false,    // 받기 실패 (다시 시도하지 않음)
+      src: null,        // AudioBufferSourceNode
+      gain: null,       // 세기 조절
+      offset: 0,        // 멈춰 둔 재생 위치(초)
+      startedAt: 0
+    };
+
+    function mafiaBus(a) {
+      if (!mafiaBgm.gain) {
+        const g = a.createGain();
+        g.gain.value = 0.0001;
+        g.connect(a.destination);
+        mafiaBgm.gain = g;
+      }
+      return mafiaBgm.gain;
+    }
+
+    function mafiaLevel(a) {
+      if (!mafiaBgm.gain) return 0;
+      return Math.round(mafiaBgm.gain.gain.value * 1000) / 1000;
+    }
+
+    function rampMafia(a, target, secs) {
+      if (!a || !mafiaBgm.gain) return;
+      const g = mafiaBgm.gain.gain;
+      const now = a.currentTime;
+      try {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
+      } catch (e) { g.value = target; }
+    }
+
+    function mafiaLoad() {
+      if (mafiaBgm.buf || mafiaBgm.loading || mafiaBgm.failed) return mafiaBgm.buf;
+      const a = ac;
+      if (!a || typeof fetch !== 'function') { mafiaBgm.failed = true; return null; }
+      mafiaBgm.loading = true;
+      fetch(MAFIA_BGM_URL).then(function (r) {
+        if (!r.ok) throw new Error('bgm ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (res, rej) { a.decodeAudioData(buf, res, rej); });
+      }).then(function (decoded) {
+        mafiaBgm.buf = decoded;
+        mafiaBgm.loading = false;
+        if (bgm.theme === 'mafia' && bgm.on && !bgm.paused) mafiaStart(a);
+      }).catch(function () {
+        mafiaBgm.failed = true;
+        mafiaBgm.loading = false;
+      });
+      return null;
+    }
+
+    function mafiaStart(a) {
+      const A = a || ac;
+      if (!A) return false;
+      mafiaLoad();
+      mafiaBus(A);
+      if (!mafiaBgm.buf) return false;         // 아직 받는 중 — 다 받으면 위에서 이어 틀어요
+      if (!mafiaBgm.src) {
+        const src = A.createBufferSource();
+        src.buffer = mafiaBgm.buf;
+        src.loop = true;
+        src.connect(mafiaBgm.gain);
+        const dur = mafiaBgm.buf.duration || 0;
+        const off = dur > 0.5 ? (mafiaBgm.offset % dur) : 0;
+        try { src.start(A.currentTime, off); } catch (e) { try { src.start(); } catch (e2) {} }
+        mafiaBgm.src = src;
+        mafiaBgm.startedAt = A.currentTime - off;
+      }
+      rampMafia(A, BGM_MAFIA_LEVEL, 1.4);
+      return true;
+    }
+
+    function mafiaStop(a, secs) {
+      const A = a || ac;
+      if (!A) return false;
+      const had = !!mafiaBgm.src;
+      if (mafiaBgm.src) {
+        const dur = (mafiaBgm.buf && mafiaBgm.buf.duration) || 0;
+        const played = A.currentTime - mafiaBgm.startedAt;
+        mafiaBgm.offset = dur > 0.5 ? (played % dur) : 0;
+        const src = mafiaBgm.src;
+        mafiaBgm.src = null;
+        try { src.stop(A.currentTime + Math.max(0.05, secs || 0.9)); } catch (e) { try { src.stop(); } catch (e2) {} }
+      }
+      rampMafia(A, 0.0001, secs || 0.9);
+      return had;
+    }
 
     function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
@@ -4169,7 +4282,8 @@
       return n;
     }
 
-    function busTarget() { return bgm.duck ? BGM_LEVEL * BGM_MAFIA : BGM_LEVEL; }
+    // 마을 BGM 세기 — 마피아방에서는 마을 곡을 잠기게 하고 마피아 테마가 이어받습니다
+    function busTarget() { return bgm.theme === 'mafia' ? 0.0001 : BGM_LEVEL; }
 
     function rampBus(a, target, secs) {
       if (!bgm.bus) return;
@@ -4185,6 +4299,7 @@
     function bgmTick() {
       const a = ac;
       if (!bgm.on || bgm.paused || !a || !bgm.bus) return;
+      if (bgm.theme !== 'village') return;   // 마피아방에서는 마을 곡을 새로 예약하지 않습니다
       if (a.state !== 'running') return;   // 잠들어 있으면 깨어난 다음 틱에
       if (bgm.nextBar < a.currentTime - 0.25) bgm.nextBar = a.currentTime + 0.05;  // 오래 멈췄으면 지금부터
       while (bgm.nextBar < a.currentTime + 1.5) {
@@ -4203,9 +4318,13 @@
       const wasOn = bgm.on;
       bgm.on = true;
       bgm.paused = false;
-      rampBus(a, busTarget(), wasOn ? 0.9 : 1.6);
+      if (bgm.theme === 'mafia') {
+        mafiaStart(a);                         // 마피아방이면 마피아 테마만
+      } else {
+        rampBus(a, busTarget(), wasOn ? 0.9 : 1.6);
+        if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
+      }
       if (!bgm.timer) bgm.timer = setInterval(bgmTick, 200);
-      if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
       bgmTick();
       return true;
     }
@@ -4216,6 +4335,7 @@
       if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
       const a = ac;
       if (a && bgm.bus) rampBus(a, 0.0001, 0.35);
+      if (a && mafiaBgm.src) mafiaStop(a, 0.35);
       return true;
     }
 
@@ -4225,6 +4345,7 @@
       if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
       const a = ac;
       if (a && bgm.bus) rampBus(a, 0.0001, 0.2);
+      if (a && mafiaBgm.src) mafiaStop(a, 0.25);
       return true;
     }
 
@@ -4233,20 +4354,38 @@
       bgm.paused = false;
       const a = ctx();
       if (a && a.state === 'suspended' && a.resume) { try { a.resume().catch(function () {}); } catch (e) {} }
-      if (a) rampBus(a, busTarget(), 1.0);
+      if (bgm.theme === 'mafia') {
+        mafiaStart(a);
+      } else {
+        if (a) rampBus(a, busTarget(), 1.0);
+        if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
+      }
       if (!bgm.timer) bgm.timer = setInterval(bgmTick, 200);
-      if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
       bgmTick();
       return true;
     }
 
-    // 마피아방에 들어가면 살짝 낮추고, 나오면 원래 세기로
+    // 방을 옮길 때 — 마피아방이면 마피아 테마로, 나가면 평온한 마을 BGM으로 자연스럽게 바꿉니다
     function bgmScene(id) {
-      const duck = id === 'mafia';
-      if (duck === bgm.duck) return bgm.duck;
-      bgm.duck = duck;
-      if (bgm.on && !bgm.paused && ac && bgm.bus) rampBus(ac, busTarget(), 1.2);
-      return bgm.duck;
+      const next = id === 'mafia' ? 'mafia' : 'village';
+      bgm.duck = next === 'mafia';
+      if (next === bgm.theme) return bgm.theme;
+      bgm.theme = next;
+      const a = ac || ctx();
+      if (!a) return bgm.theme;
+      if (next === 'mafia') {
+        // 마을 곡은 서서히 잠기고(이미 예약된 음은 여운으로 사라집니다) 마피아 테마가 올라옵니다
+        if (bgm.bus) rampBus(a, 0.0001, 1.2);
+        if (bgm.on && !bgm.paused) mafiaStart(a);
+        else mafiaLoad();
+      } else {
+        if (mafiaBgm.src) mafiaStop(a, 1.0);
+        if (bgm.on && !bgm.paused && bgm.bus) {
+          bgm.nextBar = a.currentTime + 0.25;
+          rampBus(a, busTarget(), 1.2);
+        }
+      }
+      return bgm.theme;
     }
 
     return {
@@ -4314,6 +4453,7 @@
           on: bgm.on,
           paused: bgm.paused,
           duck: bgm.duck,
+          theme: bgm.theme,
           bar: bgm.bar,
           notes: bgm.notes,
           level: bgm.bus ? Math.round(bgm.bus.gain.value * 1000) / 1000 : 0,
@@ -4323,9 +4463,22 @@
           bpm: BGM_BPM,
           bars: BGM_CHORDS.length,
           barSeconds: Math.round(BGM_BAR * 100) / 100,
-          maxNoteHz: BGM_MAX_HZ
+          maxNoteHz: BGM_MAX_HZ,
+          // 🕵 마피아방 테마 — 승인된 시안 오디오가 실제로 실렸는지 검수용
+          mafia: {
+            url: MAFIA_BGM_URL,
+            loaded: !!mafiaBgm.buf,
+            loading: mafiaBgm.loading,
+            failed: mafiaBgm.failed,
+            playing: !!mafiaBgm.src,
+            level: mafiaLevel(ac),
+            duration: mafiaBgm.buf ? Math.round(mafiaBgm.buf.duration * 100) / 100 : 0,
+            offset: Math.round(mafiaBgm.offset * 100) / 100
+          }
         };
       },
+      // 마피아 테마를 미리 받아만 둡니다 (검수·미리듣기용)
+      bgmMafiaLoad: function () { mafiaLoad(); return !!mafiaBgm.buf; },
       // BGM 한 바퀴를 오프라인으로 렌더해 실제로 소리가 나는지(진폭) 확인
       renderBgm: function (seconds) {
         const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -5796,7 +5949,8 @@
       const tx = self.x / TILE, ty = self.y / TILE;
       if (tx >= 20 && tx <= 29 && ty >= 35 && ty <= 41) return '현재 위치: 🐄 목장';
       if (tx < 22 && ty > 28) return '현재 위치: 연못가';
-      if (tx >= 21 && tx <= 31 && ty >= 29 && ty <= 34) return '현재 위치: 밀밭 앞';
+      if (tx >= 12 && tx <= 21 && ty >= 20 && ty <= 26) return '현재 위치: 🌱 서쪽 밭';
+      if (tx >= 22 && tx <= 31 && ty >= 26 && ty <= 33) return '현재 위치: 🌾 밀밭 앞';
       if (tx >= 23 && tx <= 41 && ty >= 13 && ty <= 26) return '현재 위치: 마을 광장';
       if (ty < 13) return '현재 위치: 마을 북쪽 길';
       return '현재 위치: 마을 길';
@@ -5886,8 +6040,9 @@
       labels.push({ x: o.x, y: o.y + (big ? 1.6 : 1.35), text: mapBuildingText(o), mine: !!S.claims[o.id] && S.claims[o.id].nick === S.nickname });
     });
 
-    // 밀밭·목장·연못 라벨
-    labels.push({ x: 26.6, y: 32.9, text: '밀밭', kind: 'field' });
+    // 밀밭·서쪽 밭·목장·연못 라벨
+    labels.push({ x: 26.6, y: 29.6, text: '밀밭', kind: 'field' });
+    labels.push({ x: 16.8, y: 19.4, text: '🌱 밭', kind: 'plot' });
     labels.push({ x: 9.8, y: 35.2, text: '연못 · 낚시터', kind: 'pond' });
     // 🐄 목장 — 울타리 우리를 작게 그리고 이름표를 붙입니다
     const rx0 = ox + 21 * sc, ry0 = oy + 36 * sc, rw = 8 * sc, rh = 5 * sc;
@@ -8940,6 +9095,7 @@
     bgmStop: function () { return sfx.bgmStop(); },
     bgmPause: function () { return sfx.bgmPause(); },
     bgmResume: function () { return sfx.bgmResume(); },
+    bgmMafiaLoad: function () { return sfx.bgmMafiaLoad(); },
     renderBgm: function (s) { return sfx.renderBgm(s); },
     // BGM을 WAV(dataURL)로 — 미리듣기 파일용
     renderBgmWav: function (s) { return sfx.renderBgmWav(s); },
