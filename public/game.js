@@ -20,6 +20,40 @@
   const STORE_KEY = 'dotvillage.save.v1';
   const CID_KEY = 'dotvillage.cid.v1';
 
+  /* ------------------------------------------------------------------ 📢 업데이트 소식 */
+  // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
+  // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
+  // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
+  const APP_VERSION = '20261214e';
+  const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
+  const UPDATE_NOTES = [
+    {
+      icon: '🎄',
+      title: '12월 크리스마스 광장',
+      body: '대형 트리와 눈사람이 선 광장에 눈이 내려요. 반짝이는 전구를 구경해 보세요.'
+    },
+    {
+      icon: '🌙',
+      title: '실제 서울 시간 낮·노을·밤',
+      body: '지금 서울 시각에 맞춰 하늘이 바뀌고, 밤에는 가로등·집 창문·트리 전구에 불이 들어와요.'
+    },
+    {
+      icon: '👕',
+      title: '아바타 옷 코디 13종',
+      body: '잡화점 [의상] 탭에서 사고, 내 캐릭터 옷장에서 변경권 없이 무료로 갈아입어요.'
+    },
+    {
+      icon: '🌱',
+      title: '농사 확장 & 나무 과일',
+      body: '텃밭 12칸·꽃밭 6칸에서 농사짓고, 나무에서 귤·사과·배·체리를 따라요. 가방은 30칸.'
+    },
+    {
+      icon: '🎵',
+      title: 'BGM 리뉴얼',
+      body: '4성부 화음과 아르페지오가 어우러진 새로운 마을 배경음악이 흘러요.'
+    }
+  ];
+
   // 이 기기(브라우저)를 알아보는 고유 id — 새로고침·인앱 브라우저 재접속 때
   // 서버에 남은 옛 연결을 같은 사람으로 찾아 정리하는 데 씁니다.
   function loadClientId() {
@@ -280,7 +314,11 @@
     mfActions: $('#mfActions'), mfReady: $('#mfReady'), mfAdvance: $('#mfAdvance'),
     mfSkip: $('#mfSkip'), mfQuest: $('#mfQuest'), app: $('#app'),
     mfStartModal: $('#mfStartModal'), mfStartTitle: $('#mfStartTitle'), mfStartRoster: $('#mfStartRoster'),
-    mfStartRole: $('#mfStartRole'), mfStartOk: $('#mfStartOk'), mfStartClose: $('#mfStartClose')
+    mfStartRole: $('#mfStartRole'), mfStartOk: $('#mfStartOk'), mfStartClose: $('#mfStartClose'),
+    // 📢 업데이트 소식 (새 버전으로 처음 들어오면 1회 알림창)
+    updateModal: $('#updateModal'), updateClose: $('#updateClose'), updateOk: $('#updateOk'),
+    updateList: $('#updateList'), updateVersion: $('#updateVersion'), updateTitle: $('#updateTitle'),
+    updateBtn: $('#updateBtn')
   };
 
   const ctx = dom.canvas.getContext('2d');
@@ -832,6 +870,7 @@
 
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      if (isUpdateOpen()) { closeUpdate(); return; }
       if (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) { closeMafiaRules(); return; }
       if (dom.catModal && !dom.catModal.hidden) { closeCat(); return; }
       if (dom.seedModal && !dom.seedModal.hidden) { closeSeed(); return; }
@@ -5310,6 +5349,8 @@
     net.connect();
     // 첫 소리 재생을 위해 오디오 준비
     sfx.chat();
+    // 📢 마지막으로 본 버전과 다르면 업데이트 소식을 한 번 띄웁니다.
+    maybeShowUpdate();
   }
 
   function startGame() {
@@ -7112,11 +7153,76 @@
     requestAnimationFrame(frame);
   }
 
+  /* ------------------------------------------------------------------ 📢 업데이트 소식 */
+  // 마지막으로 알림창을 확인한 버전 — 이 값이 APP_VERSION과 다르면 한 번 띄웁니다.
+  function seenVersion() {
+    try { return localStorage.getItem(SEEN_VERSION_KEY) || ''; } catch (e) { return ''; }
+  }
+  function rememberSeenVersion() {
+    try { localStorage.setItem(SEEN_VERSION_KEY, APP_VERSION); } catch (e) { /* 저장을 못 해도 게임은 계속됩니다 */ }
+  }
+  function isUpdateOpen() {
+    return !!(dom.updateModal && !dom.updateModal.hidden);
+  }
+  // UPDATE_NOTES를 알림창 목록(<li>)으로 그립니다.
+  function renderUpdateNotes() {
+    if (!dom.updateList) return;
+    while (dom.updateList.firstChild) dom.updateList.removeChild(dom.updateList.firstChild);
+    UPDATE_NOTES.forEach(function (note) {
+      const li = document.createElement('li');
+      li.className = 'update-item';
+      const ico = document.createElement('span');
+      ico.className = 'update-ico';
+      ico.setAttribute('aria-hidden', 'true');
+      ico.textContent = note.icon;
+      const copy = document.createElement('div');
+      copy.className = 'update-copy';
+      const title = document.createElement('b');
+      title.textContent = note.title;
+      const body = document.createElement('p');
+      body.textContent = note.body;
+      copy.appendChild(title);
+      copy.appendChild(body);
+      li.appendChild(ico);
+      li.appendChild(copy);
+      dom.updateList.appendChild(li);
+    });
+    if (dom.updateVersion) dom.updateVersion.textContent = 'ver. ' + APP_VERSION;
+  }
+  function openUpdate() {
+    if (!dom.updateModal) return;
+    renderUpdateNotes();
+    dom.updateModal.hidden = false;
+  }
+  // [확인]을 누르거나 ✕로 닫으면 지금 버전을 기억해 두어, 같은 버전에서는 다시 뜨지 않습니다.
+  function closeUpdate() {
+    if (!dom.updateModal) return;
+    dom.updateModal.hidden = true;
+    rememberSeenVersion();
+  }
+  // 마을에 들어온 직후 — 마지막으로 본 버전과 다르면 한 번만 띄웁니다.
+  function maybeShowUpdate() {
+    if (isUpdateOpen()) return false;
+    if (seenVersion() === APP_VERSION) return false;
+    openUpdate();
+    return true;
+  }
+  if (dom.updateOk) dom.updateOk.addEventListener('click', closeUpdate);
+  if (dom.updateClose) dom.updateClose.addEventListener('click', closeUpdate);
+  if (dom.updateBtn) {
+    dom.updateBtn.addEventListener('click', function () {
+      // 내 캐릭터 창 위에 겹치지 않도록 창을 닫고 소식을 띄웁니다.
+      if (S.avatarOpen) closeAvatarModal();
+      openUpdate();
+    });
+  }
+
   /* ------------------------------------------------------------------ 시작 */
   function anyOverlayOpen() {
     return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden ||
       !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
       !dom.questModal.hidden || !dom.shopModal.hidden || !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden ||
+      !dom.updateModal.hidden ||
       (dom.catModal && !dom.catModal.hidden) || (dom.seedModal && !dom.seedModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) || isTyping());
   }
@@ -7198,6 +7304,9 @@
         mail: { open: !dom.mailboxModal.hidden, house: S.mailHouse, unread: S.mailHouse ? unreadLetters(S.mailHouse) : 0 },
         connectedMail: S.mailboxes,
         actionLabel: dom.actionKey ? dom.actionKey.textContent : null,
+        appVersion: APP_VERSION,
+        seenVersion: seenVersion(),
+        updateOpen: isUpdateOpen(),
         bagText: dom.bagCount.textContent,
         bagMaxText: dom.bagMax ? dom.bagMax.textContent : null,
         questBadge: dom.questBadge.hidden ? null : (dom.questBadge.textContent || '').trim(),
@@ -7852,6 +7961,30 @@
         actionVisible: vis(dom.actionBtn),
         placingClass: !!(dom.app && dom.app.classList.contains('placing-mode'))
       };
+    },
+    /* ----- 📢 업데이트 소식 (검수용) ----- */
+    update: function () {
+      return {
+        version: APP_VERSION,
+        seen: seenVersion(),
+        open: isUpdateOpen(),
+        title: dom.updateTitle ? dom.updateTitle.textContent : '',
+        versionLabel: dom.updateVersion ? dom.updateVersion.textContent : '',
+        items: dom.updateList ? Array.prototype.map.call(dom.updateList.querySelectorAll('.update-item'), function (li) {
+          return li.textContent.replace(/\s+/g, ' ').trim();
+        }) : [],
+        buttonInProfile: dom.updateBtn ? dom.updateBtn.textContent.trim() : null
+      };
+    },
+    openUpdate: openUpdate,
+    closeUpdate: function () { closeUpdate(); return isUpdateOpen(); },
+    // 검수용 — 다른 버전을 본 것으로 맞춰 두고 새로고침하면 알림창이 다시 뜨는지 확인
+    setSeenVersion: function (v) {
+      try {
+        if (v) localStorage.setItem(SEEN_VERSION_KEY, String(v));
+        else localStorage.removeItem(SEEN_VERSION_KEY);
+      } catch (e) { /* 무시 */ }
+      return seenVersion();
     },
     hud: function () {
       const r = function (sel) {

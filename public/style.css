@@ -629,6 +629,7 @@ html, body {
 .avatar-list.locked .avatar-opt:hover { transform: none; background: #fdf3e3; }
 .avatar-list.locked .avatar-opt[aria-checked="true"]:hover { background: #f1f7ea; }
 #avatarShopBtn { width: 100%; margin-top: 8px; }
+#updateBtn { width: 100%; margin-top: 8px; }
 .entry-note {
   margin: 10px 0 0;
   font-size: 11.5px;
@@ -1706,3 +1707,91 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 #chatLog li.whisper { color: #ff9f97; }
 #chatLog li.whisper .who { color: #ff7f75; }
 #chatLog li.ghost-line { color: #cfd6ff; }
+
+/* ---------- 📢 업데이트 소식 ---------- */
+.update-panel { max-width: 440px; padding: 24px 22px 20px; }
+.update-panel .panel-head h2 { word-break: keep-all; line-height: 1.3; }
+.update-version {
+  display: inline-block;
+  margin: 2px 0 12px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #f1f7ea;
+  border: 1px solid #d9e8cd;
+  color: var(--green-deep);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+.update-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.update-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--panel-line);
+}
+.update-ico {
+  flex: none;
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 10px;
+  background: #fdf1de;
+  font-size: 16px;
+  line-height: 1;
+}
+.update-copy { min-width: 0; }
+.update-copy b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: -.01em;
+  color: var(--ink);
+  word-break: keep-all;
+}
+.update-copy p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink-soft);
+  word-break: keep-all;
+}
+.update-tip {
+  margin: 10px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #8a7f72;
+  text-align: center;
+  word-break: keep-all;
+}
+.update-tip b { color: var(--ink); font-weight: 800; }
+#updateBtn { color: var(--ink-soft); }
+
+/* 낮은 화면(폰 가로·작은 폰)에서도 알림창이 한 번에 들어오게 */
+@media (max-height: 720px) {
+  .update-panel { padding: 18px 18px 16px; }
+  .update-panel h2 { font-size: 17.5px; }
+  .update-item { padding: 8px 10px; }
+  .update-copy p { font-size: 11px; }
+  .update-tip { margin-top: 8px; }
+}
+@media (max-width: 400px) {
+  .update-panel { padding: 20px 16px 16px; }
+  .update-panel .panel-head h2 { font-size: 17.5px; }
+  .update-ico { width: 27px; height: 27px; font-size: 14px; }
+}
+@media (max-height: 700px) {
+  .update-tip { display: none; }
+}

@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261214d">
+<link rel="stylesheet" href="./style.css?v=20261214e">
 </head>
 <body>
 <div id="app">
@@ -209,6 +209,25 @@
       <h2>마을 물건 열 가지를<br>모두 찾았어요!</h2>
       <p>작은 마을의 구석구석을 다 둘러봤네요. 오늘도 소소한 하루 되세요.</p>
       <button id="celebrateClose" class="primary">닫기</button>
+    </div>
+  </div>
+
+  <!-- 📢 업데이트 소식 — 새 버전으로 처음 들어오면 한 번 자동으로 떠요 (내 캐릭터 창에서 다시 보기) -->
+  <div id="updateModal" class="overlay" hidden>
+    <div class="panel update-panel" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">업데이트 소식</p>
+          <h2 id="updateTitle">🎉 마을에 새 소식이 도착했어요</h2>
+        </div>
+        <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
+      </div>
+      <p id="updateVersion" class="update-version">ver. 20261214e</p>
+      <ul id="updateList" class="update-list"></ul>
+      <div class="modal-actions">
+        <button id="updateOk" class="primary">확인</button>
+      </div>
+      <p class="update-tip">내 캐릭터 창의 <b>📢 업데이트 소식</b>에서 언제든 다시 볼 수 있어요.</p>
     </div>
   </div>
 
@@ -480,16 +499,17 @@
       </div>
       <button id="avatarSave" class="primary big">저장하기</button>
       <button id="avatarShopBtn" class="ghost big shop-link">🎫 변경권 상점 열기</button>
+      <button id="updateBtn" class="ghost big" aria-label="업데이트 소식 다시 보기">📢 업데이트 소식</button>
     </div>
   </div>
 </div>
 
-<script src="./art.js?v=20261214d"></script>
-<script src="./avatars.js?v=20261214d"></script>
-<script src="./hats.js?v=20261214d"></script>
-<script src="./world.js?v=20261214d"></script>
-<script src="./items.js?v=20261214d"></script>
-<script src="./shop-data.js?v=20261214d"></script>
-<script src="./game.js?v=20261214d"></script>
+<script src="./art.js?v=20261214e"></script>
+<script src="./avatars.js?v=20261214e"></script>
+<script src="./hats.js?v=20261214e"></script>
+<script src="./world.js?v=20261214e"></script>
+<script src="./items.js?v=20261214e"></script>
+<script src="./shop-data.js?v=20261214e"></script>
+<script src="./game.js?v=20261214e"></script>
 </body>
 </html>
