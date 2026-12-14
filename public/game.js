@@ -4123,7 +4123,7 @@
     function mafiaLoad() {
       if (mafiaBgm.buf || mafiaBgm.loading || mafiaBgm.failed) return mafiaBgm.buf;
       const a = ac;
-      if (!a || typeof fetch !== 'function') { mafiaBgm.failed = true; return null; }
+      if (!a || typeof fetch !== 'function') return null;   // 아직 오디오가 없으면 다음 기회에
       mafiaBgm.loading = true;
       fetch(MAFIA_BGM_URL).then(function (r) {
         if (!r.ok) throw new Error('bgm ' + r.status);
@@ -4137,6 +4137,13 @@
       }).catch(function () {
         mafiaBgm.failed = true;
         mafiaBgm.loading = false;
+        // 오디오를 못 받으면 마피아방이 조용해지지 않게 마을 BGM을 다시 올립니다
+        if (bgm.theme === 'mafia' && bgm.on && !bgm.paused && ac && bgm.bus) {
+          bgm.theme = 'village';
+          bgm.nextBar = ac.currentTime + 0.2;
+          rampBus(ac, BGM_LEVEL, 1.2);
+          bgmTick();
+        }
       });
       return null;
     }
