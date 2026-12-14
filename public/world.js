@@ -249,7 +249,6 @@
       { kind: 'poinsettia', x: 22.6, y: 21.2, season: 'xmas' },
       { kind: 'postbox', x: 30.0, y: 14.0 },
       { kind: 'bench', x: 14.0, y: 29.4, facing: 'down' },
-      { kind: 'bench', x: 15.1, y: 27.7, facing: 'up' },
       { kind: 'bench', x: 34.6, y: 26.2, facing: 'up' },
       { kind: 'bench', x: 22.0, y: 16.2, facing: 'down' },
       { kind: 'lamp', x: 21, y: 18 },
