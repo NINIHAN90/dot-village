@@ -133,6 +133,17 @@ const FARM_ITEMS_LEGACY = ['apple', 'peach'];
 const FARM_GROW_MS = 60 * 1000;
 const FARM_HARVEST_MAX = 10;
 
+// 🌾🌼🍊 마을에 저절로 자라는 수확물 — 밀밭 6포기 · 채집물 6곳 · 열매 맺은 나무 6그루.
+// world.js의 오브젝트 id와 짝이 되는 표입니다(여기에 없는 id는 받지 않습니다).
+// 누가 하나를 수확하면 서버가 그 시각을 남겨 두고, 60초 뒤 마을의 모든 사람에게 함께 다시 자랍니다.
+const WORLD_CROP_MS = 60 * 1000;
+const WORLD_CROPS = {
+  w1: 'wheat', w2: 'wheat', w3: 'wheat', w4: 'wheat', w5: 'wheat', w6: 'wheat',
+  g1: 'apple', g2: 'peach', g3: 'carrot', g4: 'cabbage', g5: 'herb', g6: 'mushroom',
+  ft1: 'tangerine', ft2: 'apple', ft3: 'pear', ft4: 'cherry', ft5: 'tangerine', ft6: 'pear'
+};
+const WORLD_CROP_IDS = Object.keys(WORLD_CROPS);
+
 const ITEMS = {
   clover: '네잎클로버',
   postcard: '빨간 우체통 엽서',
@@ -207,6 +218,7 @@ export class VillageRoom {
     this.claims = {};
     this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
     this.farmPlots = {};   // plot-1~6 -> { item, left, plantedAt }
+    this.worldPicks = {};  // w1~w6·g1~g6·ft1~ft6 -> { at: 수확 시각(ms) } — 60초 뒤 함께 리젠
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).
     this.mafia = {
@@ -225,6 +237,9 @@ export class VillageRoom {
       if (furniture && typeof furniture === 'object') this.furniture = normalizeFurniture(furniture);
       const farm = await ctx.storage.get('farmPlots');
       if (farm && typeof farm === 'object') this.farmPlots = normalizeFarm(farm);
+      const picks = await ctx.storage.get('worldPicks');
+      if (picks && typeof picks === 'object') this.worldPicks = normalizeWorldPicks(picks);
+      this.pruneWorldPicks();
       const mailboxes = await ctx.storage.get('mailboxes');
       if (mailboxes && typeof mailboxes === 'object') this.mailboxes = mailboxes;
       this.pruneItems(null);
@@ -268,7 +283,8 @@ export class VillageRoom {
       lastChat: 0,
       lastCollect: 0,
       lastMove: 0,
-      lastMail: 0
+      lastMail: 0,
+      lastCrop: 0
     });
   }
 
@@ -302,6 +318,7 @@ export class VillageRoom {
       case 'house_furniture': return this.onFurniture(ws, st, msg);
       case 'farm_plant': return this.onFarmPlant(ws, st, msg);
       case 'farm_harvest': return this.onFarmHarvest(ws, st, msg);
+      case 'world_pick': return this.onWorldPick(ws, st, msg);
       case 'rare_fish': return this.onRareFish(ws, st, msg);
       case 'leave_mail': return this.onLeaveMail(ws, st, msg);
       case 'read_mail': return this.onReadMail(ws, st, msg);
@@ -424,6 +441,70 @@ export class VillageRoom {
     this.sendTo(ws, { t: 'farm_ok', action: 'harvest', plot: plot, item: p.item, left: left });
   }
 
+  /* ------------------------------ 🌾 마을 수확물 함께 리젠 ------------------------------ */
+
+  // 마을에 자라는 밀·채집물·나무 과일을 하나 땁니다.
+  // 60초가 안 지난 것을 누르면 [자라는 중]으로 알려 주고, 그렇지 않으면 모든 사람에게 즉시 알립니다.
+  onWorldPick(ws, st, msg) {
+    if (!st.joined) return;
+    const id = String(msg.id || '');
+    const item = WORLD_CROPS[id];
+    if (!item) return;
+    const now = Date.now();
+    if (now - (st.lastCrop || 0) < 160) {
+      // 너무 잦은 연타 — 조용히 버리지 않고 "지금은 안 됨"을 알려 화면이 되돌아가게 합니다
+      this.sendTo(ws, { t: 'world_pick_fail', id: id, item: item, reason: 'slow', leftMs: 0 });
+      return;
+    }
+    st.lastCrop = now;
+    ws.serializeAttachment(st);
+
+    this.pruneWorldPicks();
+    const cur = this.worldPicks[id];
+    if (cur && now - cur.at < WORLD_CROP_MS) {
+      this.sendTo(ws, { t: 'world_pick_fail', id: id, item: item, reason: 'growing', leftMs: WORLD_CROP_MS - (now - cur.at) });
+      return;
+    }
+
+    this.worldPicks[id] = { at: now, by: st.id, nick: st.nickname };
+    this.ctx.storage.put('worldPicks', this.worldPicks).catch(function () {});
+
+    // 나 말고 마을의 모두에게 — 누가 어느 것을 땄고 60초 뒤 함께 다시 자란다고 알립니다
+    this.broadcast({
+      t: 'world_pick', id: id, item: item, by: st.id, nickname: st.nickname,
+      at: now, leftMs: WORLD_CROP_MS
+    }, ws);
+    // 딴 사람에게는 결과를 따로 — 이때 가방에 담깁니다
+    this.sendTo(ws, { t: 'world_pick_ok', id: id, item: item, at: now, leftMs: WORLD_CROP_MS });
+  }
+
+  // 60초가 지난 기록은 지웁니다 (다시 자란 것은 시간으로 계산하므로 따로 알리지 않습니다)
+  pruneWorldPicks() {
+    const now = Date.now();
+    let changed = false;
+    Object.keys(this.worldPicks).forEach((id) => {
+      const v = this.worldPicks[id];
+      if (!v || !v.at || now - v.at >= WORLD_CROP_MS) {
+        delete this.worldPicks[id];
+        changed = true;
+      }
+    });
+    if (changed) this.ctx.storage.put('worldPicks', this.worldPicks).catch(function () {});
+    return changed;
+  }
+
+  // 새로 들어온 사람에게 지금 자라고 있는 수확물만 { id: 남은 ms }로 내려 줍니다
+  worldCropState() {
+    this.pruneWorldPicks();
+    const now = Date.now();
+    const out = {};
+    Object.keys(this.worldPicks).forEach((id) => {
+      const left = WORLD_CROP_MS - (now - this.worldPicks[id].at);
+      if (left > 0) out[id] = left;
+    });
+    return out;
+  }
+
   sendTo(ws, obj) {
     try { ws.send(JSON.stringify(obj)); } catch (e) {}
   }
@@ -512,6 +593,7 @@ export class VillageRoom {
         houses: this.claims,
         furniture: this.furniture,
         farm: this.farmPlots,
+        world: this.worldCropState(),
         mailboxes: this.mailboxes
       }));
     } catch (e) { return; }
@@ -1563,6 +1645,22 @@ function normalizeFurniture(saved) {
         const y = clampInt(Math.round(Number(it.y)), 3, Math.max(3, ROOM_H - eh), 3);
         return { id: it.id, x: x, y: y, rot: rot };
       });
+  });
+  return out;
+}
+
+// 마을 수확물 기록 — 잠들었다 깨어도 '자라는 중'이 이어지도록 저장해 둡니다.
+// 60초가 지난 기록은 다시 자란 것이라 버립니다.
+function normalizeWorldPicks(saved) {
+  const out = {};
+  const now = Date.now();
+  Object.keys(saved || {}).forEach((id) => {
+    if (WORLD_CROP_IDS.indexOf(id) === -1) return;
+    const p = saved[id];
+    if (!p || typeof p !== 'object') return;
+    const at = clampInt(p.at, 0, now, 0);
+    if (!at || now - at >= WORLD_CROP_MS) return;
+    out[id] = { at: at, by: typeof p.by === 'string' ? p.by : '', nick: cleanNickname(p.nick || '') };
   });
   return out;
 }

@@ -24,9 +24,14 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261214f';
+  const APP_VERSION = '20261214g';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
   const UPDATE_NOTES = [
+    {
+      icon: '🌱',
+      title: '작물 동시 리젠 & 마을 길목 정비',
+      body: '밀밭·채집물·나무 과일이 이제 마을 모든 사람에게 함께 사라지고 60초 뒤 함께 다시 자라요. 빵집 옆 골목처럼 나무가 막고 있던 길을 트고 건물 사이 통로도 넓혔습니다.'
+    },
     {
       icon: '🎨',
       title: '마을 거리·실내 그래픽 리뉴얼',
@@ -212,7 +217,7 @@
         nickname: S.nickname,
         avatar: S.avatar,
         collection: Array.from(S.collection),
-        wheat: S.wheat,
+        regen: S.regen,
         wheatCount: S.wheatCount,
         quest: S.quest,
         hats: Array.from(S.hats),
@@ -229,8 +234,6 @@
         catHatGiven: S.catHatGiven,
         farm: S.farm,
         shopCat: S.shopCat,
-        gather: S.gather,
-        fruit: S.fruit,
         owned: S.owned,
         placed: S.placed,
         furnMigrated: S.furnMigrated,
@@ -338,8 +341,31 @@
     nickname: typeof save.nickname === 'string' ? save.nickname : '',
     avatar: Number.isInteger(save.avatar) ? Math.max(0, Math.min(window.AVATARS.length - 1, save.avatar)) : 0,
     collection: new Set(Array.isArray(save.collection) ? save.collection : []),
-    wheat: (save.wheat && typeof save.wheat === 'object') ? save.wheat : {},
     wheatCount: Number.isFinite(save.wheatCount) ? save.wheatCount : 0,
+    // 🌾 밀·채집물·나무 과일이 '다시 자라는 시각'(이 기기 시계 기준 ms). 서버가 진짜입니다.
+    // 예전 판은 wheat·gather·fruit 마다 수확 시각을 따로 저장했으므로 그 값을 옮겨 담습니다.
+    regen: (function () {
+      const now = Date.now();
+      const out = {};
+      const kept = (save.regen && typeof save.regen === 'object') ? save.regen : null;
+      if (kept) {
+        Object.keys(kept).forEach(function (id) {
+          const until = Number(kept[id]);
+          if (isFinite(until) && until > 0) out[id] = Math.min(until, now + 60 * 1000);
+        });
+      }
+      ['wheat', 'gather', 'fruit'].forEach(function (key) {
+        const m = save[key];
+        if (!m || typeof m !== 'object') return;
+        Object.keys(m).forEach(function (id) {
+          if (out[id]) return;
+          const at = Number(m[id]);
+          if (!isFinite(at) || at <= 0) return;
+          out[id] = Math.min(now + 60 * 1000, at + 60 * 1000);
+        });
+      });
+      return out;
+    })(),
     quest: save.quest === 'active' || save.quest === 'done' ? save.quest : 'none',
     // 산 모자(영구 보유)와 지금 쓰고 있는 모자. hats.js에 없는 id는 버립니다.
     hats: new Set((Array.isArray(save.hats) ? save.hats : []).filter(function (id) {
@@ -1286,15 +1312,71 @@
     toast(reason === 'taken' ? '다른 사람이 먼저 주웠어요' : '지금은 주울 수 없어요');
   }
 
+  /* -------------------------------------------------- 🌾 마을 수확물 함께 리젠 (공용) */
+  // 밀·채집물·나무 과일은 이제 서버(VillageRoom worldPicks)가 진짜입니다.
+  // 한 사람이 하나를 따면 서버가 60초를 세고, 마을의 모든 화면에서 함께 사라졌다가 함께 다시 자랍니다.
+  // S.regen[id] = '다시 자라는 시각(이 기기 시계 ms)'. 서버가 남은 시간(leftMs)을 알려 주면
+  // 그만큼을 이 기기 시계에 더해 적으므로, 기기 시계가 조금 달라도 함께 맞습니다.
+  // 혼자 둘러보는(오프라인·미리보기) 중에는 이 기기에서만 60초를 셉니다.
+  function regenLeftMs(id) {
+    const until = Number(S.regen[id] || 0);
+    return until > 0 ? Math.max(0, until - Date.now()) : 0;
+  }
+
+  function regenReady(id) { return regenLeftMs(id) <= 0; }
+
+  function setRegenLeft(id, leftMs) {
+    const left = Math.max(0, Number(leftMs) || 0);
+    if (left > 0) S.regen[id] = Date.now() + left;
+    else delete S.regen[id];
+  }
+
+  // 서버가 내려 준 { id: 남은 ms } — 새로 들어왔을 때 지금 자라고 있는 것만 맞춥니다
+  function applyServerWorld(map) {
+    const next = {};
+    const now = Date.now();
+    Object.keys(map && typeof map === 'object' ? map : {}).forEach(function (id) {
+      const left = Number(map[id]);
+      if (isFinite(left) && left > 0) next[id] = now + left;
+    });
+    S.regen = next;
+    persist();
+  }
+
+  // 서버가 "땄다"고 확인해 준 것을 마무리합니다 — id로 밀·채집물·과일을 알아서 가립니다
+  function finishWorldPick(id, leftMs) {
+    for (let i = 0; i < wheatPlots.length; i++) {
+      if (wheatPlots[i].id === id) return finishWheatPick(id, leftMs == null ? WHEAT_REGEN_MS : leftMs);
+    }
+    for (let i = 0; i < gatherPlots.length; i++) {
+      if (gatherPlots[i].id === id) return finishGatherPick(id, gatherPlots[i].item, leftMs == null ? GATHER_REGEN_MS : leftMs);
+    }
+    for (let i = 0; i < fruitTrees.length; i++) {
+      if (fruitTrees[i].id === id) return finishFruitPick(id, fruitTrees[i].fruit, leftMs == null ? FRUIT_REGEN_MS : leftMs);
+    }
+    return false;
+  }
+
+  // 내가 땄다고 생각했는데 서버가 [아직 자라는 중]이라 할 때 — 그 사이 누가 먼저 땄습니다
+  function onWorldPickFail(id, leftMs, reason) {
+    if (reason === 'slow') {
+      // 너무 빨리 연달아 눌렀습니다 — 이 기기에서만 되돌리고 바로 다시 누를 수 있게 합니다
+      setRegenLeft(id, 0);
+      persist();
+      return;
+    }
+    setRegenLeft(id, leftMs);
+    persist();
+    toast('아직 자라는 중이에요 · ' + Math.max(1, Math.ceil(regenLeftMs(id) / 1000)) + '초 뒤에 다시 자라요');
+  }
+
   /* ------------------------------------------------------------------ 밀밭 */
   function wheatElapsed(id) {
-    const t = S.wheat[id];
-    if (!t) return WHEAT_REGEN_MS;
-    return Date.now() - t;
+    return WHEAT_REGEN_MS - regenLeftMs(id);
   }
 
   function wheatReady(id) {
-    return wheatElapsed(id) >= WHEAT_REGEN_MS;
+    return regenReady(id);
   }
 
   function wheatStage(plot) {
@@ -1321,14 +1403,23 @@
   function harvestWheat(plot) {
     if (!plot) return;
     if (!wheatReady(plot.id)) {
-      const left = Math.ceil((WHEAT_REGEN_MS - wheatElapsed(plot.id)) / 1000);
-      toast('아직 자라는 중이에요 · ' + left + '초 뒤에 자라요');
+      toast('아직 자라는 중이에요 · ' + Math.max(1, Math.ceil(regenLeftMs(plot.id) / 1000)) + '초 뒤에 자라요');
       return;
     }
-    S.wheat[plot.id] = Date.now();
+    // 서버에 알려 마을 모두에게 함께 적용합니다 (혼자 모드면 이 기기에서만)
+    if (!net.send({ t: 'world_pick', id: plot.id })) { finishWheatPick(plot.id, WHEAT_REGEN_MS); return; }
+    // 누르자마자 사라지고 함께 '자라는 중'으로 — 답이 오면 그때 밀이 쌓입니다
+    setRegenLeft(plot.id, WHEAT_REGEN_MS);
+    persist();
+  }
+
+  // 실제로 밀 한 포기를 땄을 때 (서버 확인 또는 혼자 모드) — 여기서만 수가 늘어납니다
+  function finishWheatPick(id, leftMs) {
+    setRegenLeft(id, leftMs);
     S.wheatCount += 1;
     persist();
-    burst(plot.x * TILE, plot.y * TILE - 12, '#ffe08a', 12);
+    const plot = wheatPlots.filter(function (p) { return p.id === id; })[0];
+    if (plot) burst(plot.x * TILE, plot.y * TILE - 12, '#ffe08a', 12);
     sfx.wheat();
     const left = wheatPlots.filter(function (p) { return wheatReady(p.id); }).length;
     toast('🌾 밀 +1 · 내 밀 ' + S.wheatCount + '개' + (left === 0 ? ' (밭이 잠깐 쉬는 중)' : ''));
@@ -1338,6 +1429,7 @@
         : '🌾 밀을 다 모았어요! 빵집 제빵사에게 가 보세요');
     }
     updateQuestHud();
+    return true;
   }
 
   /* ------------------------------------------------------------------ 지갑·가방·시세 */
@@ -1967,13 +2059,11 @@
 
   /* ------------------------------------------------------------------ 채집 (1분 리젠) */
   function gatherElapsed(id) {
-    const t = S.gather[id];
-    if (!t) return GATHER_REGEN_MS;
-    return Date.now() - t;
+    return GATHER_REGEN_MS - regenLeftMs(id);
   }
 
   function gatherReady(id) {
-    return gatherElapsed(id) >= GATHER_REGEN_MS;
+    return regenReady(id);
   }
 
   function findNearGather() {
@@ -1992,17 +2082,26 @@
   function harvestGather(plot) {
     if (!plot) return false;
     if (!gatherReady(plot.id)) {
-      const left = Math.ceil((GATHER_REGEN_MS - gatherElapsed(plot.id)) / 1000);
-      toast('아직 자라는 중이에요 · ' + left + '초 뒤에 열려요');
+      toast('아직 자라는 중이에요 · ' + Math.max(1, Math.ceil(regenLeftMs(plot.id) / 1000)) + '초 뒤에 열려요');
       return false;
     }
-    const def = GATHER_ITEMS[plot.item] || { name: '채집물' };
-    S.gather[plot.id] = Date.now();
-    S.inv[plot.item] = gatherCount(plot.item) + 1;
+    // 서버에 알려 마을 모두에게 함께 적용합니다 (혼자 모드면 이 기기에서만)
+    if (!net.send({ t: 'world_pick', id: plot.id })) { finishGatherPick(plot.id, plot.item, GATHER_REGEN_MS); return true; }
+    setRegenLeft(plot.id, GATHER_REGEN_MS);
+    persist();
+    return true;
+  }
+
+  function finishGatherPick(id, item, leftMs) {
+    setRegenLeft(id, leftMs);
+    if (!GATHER_ITEMS[item]) return false;
+    S.inv[item] = gatherCount(item) + 1;
     persist(); updateBag(); renderShopIfOpen();
-    burst(plot.x * TILE, plot.y * TILE - 12, '#ffe08a', 12);
+    const plot = gatherPlots.filter(function (p) { return p.id === id; })[0];
+    if (plot) burst(plot.x * TILE, plot.y * TILE - 12, '#ffe08a', 12);
     sfx.wheat();
-    toast((GATHER_ICON[plot.item] || '🌿') + ' ' + def.name + ' +1 · 가방에 담았어요');
+    const def = GATHER_ITEMS[item] || { name: '채집물' };
+    toast((GATHER_ICON[item] || '🌿') + ' ' + def.name + ' +1 · 가방에 담았어요');
     return true;
   }
 
@@ -2033,13 +2132,11 @@
   // 마을 나무 몇 그루에 귤·사과·배·체리가 열립니다. 다가가 [과일 따기]로 한 개씩 따고,
   // 따면 열매가 사라졌다가 60초 뒤 다시 열립니다. 나무 과일은 밭에 심을 수 없어요.
   function fruitElapsed(id) {
-    const t = S.fruit[id];
-    if (!t) return FRUIT_REGEN_MS;
-    return Date.now() - t;
+    return FRUIT_REGEN_MS - regenLeftMs(id);
   }
 
   function fruitReady(id) {
-    return fruitElapsed(id) >= FRUIT_REGEN_MS;
+    return regenReady(id);
   }
 
   function fruitLabel(tree) {
@@ -2063,20 +2160,30 @@
   function pickFruit(tree) {
     if (!tree) return false;
     if (!fruitReady(tree.id)) {
-      const left = Math.ceil((FRUIT_REGEN_MS - fruitElapsed(tree.id)) / 1000);
-      toast('아직 열매가 없어요 · ' + left + '초 뒤에 다시 열려요');
+      toast('아직 열매가 없어요 · ' + Math.max(1, Math.ceil(regenLeftMs(tree.id) / 1000)) + '초 뒤에 다시 열려요');
       return false;
     }
     if (bagTotal() >= BAG_MAX) {
       toast('가방이 가득 찼어요. 잡화점에서 비우고 오세요');
       return false;
     }
-    S.fruit[tree.id] = Date.now();
-    S.inv[tree.fruit] = gatherCount(tree.fruit) + 1;
+    // 서버에 알려 마을 모두에게 함께 적용합니다 (혼자 모드면 이 기기에서만)
+    if (!net.send({ t: 'world_pick', id: tree.id })) { finishFruitPick(tree.id, tree.fruit, FRUIT_REGEN_MS); return true; }
+    setRegenLeft(tree.id, FRUIT_REGEN_MS);
+    persist();
+    return true;
+  }
+
+  function finishFruitPick(id, fruit, leftMs) {
+    setRegenLeft(id, leftMs);
+    if (!GATHER_ITEMS[fruit]) return false;
+    S.inv[fruit] = gatherCount(fruit) + 1;
     persist(); updateBag(); renderShopIfOpen();
-    burst(tree.x * TILE, tree.y * TILE - 34, '#ffe08a', 12);
+    const tree = fruitTrees.filter(function (p) { return p.id === id; })[0];
+    if (tree) burst(tree.x * TILE, tree.y * TILE - 34, '#ffe08a', 12);
     sfx.wheat();
-    toast(fruitLabel(tree) + ' +1 · 가방에 담았어요 (1분 뒤 다시 열려요)');
+    const label = tree ? fruitLabel(tree) : ((GATHER_ICON[fruit] || '🍎') + ' ' + (GATHER_ITEMS[fruit] || { name: '과일' }).name);
+    toast(label + ' +1 · 가방에 담았어요 (1분 뒤 다시 열려요)');
     return true;
   }
 
@@ -3051,13 +3158,13 @@
       const it = findNearItem();
       if (it) return { kind: 'item', label: '줍기!', item: it };
       const g = findNearGather();
-      if (g) return { kind: 'gather', label: '채집하기', plot: g };
+      if (g) return { kind: 'gather', label: gatherReady(g.id) ? '채집하기' : '🌱 자라는 중', plot: g };
       const ft = findNearFruitTree();
       if (ft) return { kind: 'fruit', label: fruitReady(ft.id) ? '과일 따기' : '🌱 열매 없음', tree: ft };
       const fs = nearFishSpot();
       if (fs) return { kind: 'fish', label: '🎣 낚시하기', spot: fs };
       const w = findNearWheat();
-      if (w) return { kind: 'wheat', label: '밀 수확', plot: w };
+      if (w) return { kind: 'wheat', label: wheatReady(w.id) ? '밀 수확' : '🌱 자라는 중', plot: w };
       const cat = nearCat();
       if (cat) return { kind: 'cat', label: '🐱 쓰다듬기', cat: cat };
       const plot = findNearPlot();
@@ -4485,6 +4592,7 @@
           applyClaims(msg.houses);
           S.mailboxes = (msg.mailboxes && typeof msg.mailboxes === 'object') ? msg.mailboxes : {};
           if (msg.farm && typeof msg.farm === 'object') { S.farm = msg.farm; persist(); }
+          if (msg.world && typeof msg.world === 'object') applyServerWorld(msg.world);
           if (S.mailOpen) renderMailbox();
           const localPlaced = S.placed;
           if (msg.furniture && typeof msg.furniture === 'object') {
@@ -4681,6 +4789,23 @@
           if (msg.reason === 'taken') toast('이미 다른 분이 작물을 심은 밭이에요');
           else if (msg.reason === 'growing') toast('🌱 아직 자라는 중이에요 · ' + Math.ceil((msg.leftMs || 0) / 1000) + '초 뒤에 수확할 수 있어요');
           else if (msg.reason === 'empty') toast('빈 밭이에요 · [심기]로 작물을 심어 보세요');
+          break;
+        }
+        case 'world_pick': {
+          // 다른 사람이 밀·채집물·과일을 땄습니다 — 내 화면에서도 바로 사라지고 함께 다시 자랍니다
+          const id = String(msg.id || '');
+          if (id) { setRegenLeft(id, msg.leftMs); persist(); }
+          break;
+        }
+        case 'world_pick_ok': {
+          // 서버가 내 수확을 확인했습니다 — 이때 가방에 담습니다
+          const id = String(msg.id || '');
+          if (id) finishWorldPick(id, msg.leftMs);
+          break;
+        }
+        case 'world_pick_fail': {
+          const id = String(msg.id || '');
+          if (id) onWorldPickFail(id, msg.leftMs, msg.reason);
           break;
         }
         case 'mailbox_update': {
@@ -7458,7 +7583,7 @@
         catNear: !!nearCat(),
         farm: S.farm,
         time: { phase: TIME.phase, hour: Math.round(TIME.hour * 100) / 100, month: TIME.month, xmas: TIME.xmas },
-        fruit: S.fruit,
+        regen: S.regen,
         shopCat: shopCat,
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null,
         mail: { open: !dom.mailboxModal.hidden, house: S.mailHouse, unread: S.mailHouse ? unreadLetters(S.mailHouse) : 0 },
@@ -7686,12 +7811,24 @@
         };
       });
     },
-    fruitState: function () { return { regenMs: FRUIT_REGEN_MS, picked: S.fruit, bag: bagTotal() }; },
+    fruitState: function () { return { regenMs: FRUIT_REGEN_MS, regen: S.regen, bag: bagTotal() }; },
+    /* ----- 🌾 마을 수확물 리젠 (검수용) ----- */
+    regenState: function () {
+      return {
+        regenMs: WHEAT_REGEN_MS,
+        map: S.regen,
+        wheat: wheatPlots.map(function (p) { return { id: p.id, ready: wheatReady(p.id), leftMs: Math.round(regenLeftMs(p.id)) }; }),
+        gather: gatherPlots.map(function (p) { return { id: p.id, item: p.item, ready: gatherReady(p.id), leftMs: Math.round(regenLeftMs(p.id)) }; }),
+        fruit: fruitTrees.map(function (p) { return { id: p.id, fruit: p.fruit, ready: fruitReady(p.id), leftMs: Math.round(regenLeftMs(p.id)) }; })
+      };
+    },
+    // 서버가 내려 준 것처럼 { id: 남은 ms }를 적용합니다
+    feedWorld: function (map) { applyServerWorld(map); return S.regen; },
     pickFruitAt: function (id) {
       const t = fruitTrees.filter(function (o) { return o.id === id; })[0];
       return t ? pickFruit(t) : false;
     },
-    setFruitAge: function (id, ms) { S.fruit[id] = Date.now() - Math.max(0, Number(ms) || 0); persist(); return S.fruit[id]; },
+    setFruitAge: function (id, ms) { setRegenLeft(id, FRUIT_REGEN_MS - Math.max(0, Number(ms) || 0)); persist(); return regenLeftMs(id); },
     farmCrops: function () { return FARM_CROPS.slice(); },
     treeFruits: function () { return FARM_TREE_FRUITS.slice(); },
     openBag: openBag,
@@ -7728,9 +7865,9 @@
     },
     harvest: function (i) { harvestWheat(wheatPlots[i]); },
     harvestNear: function () { harvestWheat(findNearWheat()); },
-    wheatTimers: function () { return S.wheat; },
-    setWheatAge: function (id, ms) { S.wheat[id] = Date.now() - ms; },
-    resetWheat: function () { S.wheat = {}; persist(); },
+    wheatTimers: function () { return S.regen; },
+    setWheatAge: function (id, ms) { setRegenLeft(id, WHEAT_REGEN_MS - Math.max(0, Number(ms) || 0)); },
+    resetWheat: function () { wheatPlots.forEach(function (p) { setRegenLeft(p.id, 0); }); persist(); },
     /* ----- 잡화점·채집·낚시·가구 (검수용) ----- */
     coins: function () { return S.coins; },
     wallet: function () {
@@ -7890,7 +8027,7 @@
       };
     },
     harvestGatherAt: function (i) { return harvestGather(gatherPlots[i]); },
-    setGatherAge: function (id, ms) { S.gather[id] = Date.now() - ms; },
+    setGatherAge: function (id, ms) { setRegenLeft(id, GATHER_REGEN_MS - Math.max(0, Number(ms) || 0)); },
     fishSpots: function () {
       return scene.objects.filter(function (o) { return o.kind === 'fishspot'; }).map(function (o) {
         return { id: o.id, x: o.x, y: o.y };

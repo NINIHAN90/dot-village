@@ -226,7 +226,8 @@
       { kind: 'flower', x: 30.5, y: 27.5, tint: 'red' },
       { kind: 'flower', x: 30.5, y: 28.8, tint: 'pink' },
       { kind: 'flower', x: 30.5, y: 30.1, tint: 'yellow' },
-      { kind: 'cherry', x: 36.9, y: 34.2 },
+      // 살구색 집 서쪽 벽에 붙어 집 둘레를 막던 벚나무를 두 칸 서쪽으로 비켜 두었습니다 (2026-12-14)
+      { kind: 'cherry', x: 35.2, y: 34.6 },
       { kind: 'cherry', x: 51.6, y: 34.6 },
       { kind: 'tree', x: 2.5, y: 5.0, size: 'big' },
       { kind: 'tree', x: 5.5, y: 8.0, size: 'small' },
@@ -271,9 +272,11 @@
       { kind: 'tree', x: 33.5, y: 32.0, size: 'small' },
       { kind: 'tree', x: 36.5, y: 35.0, size: 'small' },
       { kind: 'tree', id: 'ft4', x: 20.5, y: 34.0, size: 'big', fruit: 'cherry' },
-      { kind: 'tree', x: 12.8, y: 12.4, size: 'small' },
+      // 집(크림색)·빵집 사이 골목을 막고 있던 나무를 북쪽 여백으로 옮겼습니다 (2026-12-14)
+      { kind: 'tree', x: 8.6, y: 9.4, size: 'small' },
       { kind: 'tree', x: 17.5, y: 31.0, size: 'small' },
-      { kind: 'tree', x: 38.8, y: 32.4, size: 'small' },
+      // 잡화점·살구색 집 사이 통로를 좁히던 나무를 남쪽 빈 들판으로 옮겼습니다 (2026-12-14)
+      { kind: 'tree', x: 34.5, y: 38.5, size: 'small' },
       { kind: 'tree', x: 57.5, y: 13.0, size: 'big' },
       { kind: 'tree', x: 34.5, y: 43.0, size: 'small' },
       { kind: 'tree', x: 44.5, y: 43.0, size: 'small' },
