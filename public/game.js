@@ -24,9 +24,14 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261214e';
+  const APP_VERSION = '20261214f';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
   const UPDATE_NOTES = [
+    {
+      icon: '🎨',
+      title: '마을 거리·실내 그래픽 리뉴얼',
+      body: '들풀·들꽃·디딤돌·수련잎으로 거리가 풍성해지고, 집 안은 마루결·몰딩과 시간대별 창밖 풍경·햇살로 아늑해졌어요.'
+    },
     {
       icon: '🎄',
       title: '12월 크리스마스 광장',
@@ -6431,6 +6436,163 @@
     }
   }
 
+  /* ---------------- 실내 창문 · 빛줄기 · 방 액자 · 풀새록 ---------------- */
+  // 위쪽 벽의 창밖 하늘을 실제 시간대(낮·노을·밤)에 맞춰 다시 그리고,
+  // 창에서 바닥으로 사선 햇살/노을빛/달빛이 은은하게 비치게 합니다.
+  function drawInteriorWindows(t) {
+    if (!scene.interior || !ART.windowGeom) return;
+    const phase = TIME.phase;
+    const floorTop = (scene.wallRows || 3) * TILE;
+    const sky = phase === 'dusk' ? ['#ffc98f', '#ff9468']
+      : phase === 'night' ? ['#232d54', '#41508a']
+        : ['#a4d9ee', '#dcf1f9'];
+    const beam = phase === 'dusk' ? '255,170,110' : phase === 'night' ? '150,182,255' : '255,238,186';
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, scene.width * TILE, scene.height * TILE);
+    ctx.clip();
+
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'window') return;
+      const r = ART.windowGeom(o);
+      // 창밖 하늘
+      const skyG = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+      skyG.addColorStop(0, sky[0]);
+      skyG.addColorStop(1, sky[1]);
+      ctx.fillStyle = skyG;
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+
+      if (phase === 'night') {
+        for (let i = 0; i < 7; i++) {
+          const sx = r.x + 2 + Math.floor(ART.hash2(i, o.x, 7) * (r.w - 4));
+          const sy = r.y + 2 + Math.floor(ART.hash2(i, o.y, 9) * (r.h - 4));
+          const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.4 + i * 1.3));
+          ctx.fillStyle = 'rgba(250,250,220,' + tw.toFixed(2) + ')';
+          ctx.fillRect(sx, sy, 1, 1);
+        }
+        ctx.fillStyle = '#fdf6d2';
+        ctx.beginPath();
+        ctx.arc(r.x + r.w - 7, r.y + 5, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = sky[0];
+        ctx.beginPath();
+        ctx.arc(r.x + r.w - 5.6, r.y + 4, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (phase === 'dusk') {
+        ctx.fillStyle = 'rgba(255,236,170,.9)';
+        ctx.beginPath();
+        ctx.arc(r.x + r.w * 0.66, r.y + r.h * 0.66, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.45)';
+        ctx.fillRect(r.x + 3, r.y + 4, 6, 1);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.fillRect(r.x + 3, r.y + 4, 6, 2);
+        ctx.fillRect(r.x + 5, r.y + 3, 3, 1);
+        ctx.fillStyle = 'rgba(255,255,255,.5)';
+        ctx.fillRect(r.x + 11, r.y + 9, 5, 1);
+      }
+      // 유리 반사
+      ctx.fillStyle = 'rgba(255,255,255,.14)';
+      ctx.fillRect(r.x + 1, r.y + 1, 3, r.h - 3);
+      // 창틀 살대
+      ctx.fillStyle = '#a0784f';
+      ctx.fillRect(r.x + r.w / 2 - 1, r.y, 2, r.h);
+      ctx.fillRect(r.x, r.y + r.h / 2 - 1, r.w, 2);
+      ctx.strokeStyle = 'rgba(120,88,58,.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+
+      // 창 아래 벽에 번지는 은은한 빛
+      const wallGlow = ctx.createLinearGradient(0, r.y + r.h, 0, floorTop + 4);
+      wallGlow.addColorStop(0, 'rgba(' + beam + ',.10)');
+      wallGlow.addColorStop(1, 'rgba(' + beam + ',0)');
+      ctx.fillStyle = wallGlow;
+      ctx.fillRect(r.x - 2, r.y + r.h, r.w + 4, Math.max(2, floorTop + 4 - (r.y + r.h)));
+
+      // 바닥에 비치는 사선 빛줄기 — 가장자리를 부드럽게 풀어 은은한 햇살처럼
+      const slant = 14;
+      const a0 = phase === 'night' ? 0.07 : (phase === 'dusk' ? 0.11 : 0.09);
+      const beamH = 78;
+      [[0, 0.18, 0.35], [0.18, 0.82, 1], [0.82, 1, 0.35]].forEach(function (st) {
+        const sx0 = r.x + r.w * st[0];
+        const sx1 = r.x + r.w * st[1];
+        const bg = ctx.createLinearGradient(0, floorTop, 0, floorTop + beamH);
+        bg.addColorStop(0, 'rgba(' + beam + ',0)');
+        bg.addColorStop(0.14, 'rgba(' + beam + ',' + (a0 * st[2] * 0.85).toFixed(3) + ')');
+        bg.addColorStop(0.45, 'rgba(' + beam + ',' + (a0 * st[2] * 0.55).toFixed(3) + ')');
+        bg.addColorStop(0.8, 'rgba(' + beam + ',' + (a0 * st[2] * 0.18).toFixed(3) + ')');
+        bg.addColorStop(1, 'rgba(' + beam + ',0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.moveTo(sx0, floorTop);
+        ctx.lineTo(sx1, floorTop);
+        ctx.lineTo(sx1 + slant, floorTop + beamH);
+        ctx.lineTo(sx0 + slant, floorTop + beamH);
+        ctx.closePath();
+        ctx.fill();
+      });
+    });
+    ctx.restore();
+  }
+
+  // 방 외곽을 감싸는 나무 단면 액자 — 미니어처 집을 들여다보는 느낌
+  function drawRoomFrame(rw, rh) {
+    const ft = 7;
+    ctx.fillStyle = '#6b4a33';
+    ctx.fillRect(-ft, -ft, rw + ft * 2, ft);
+    ctx.fillRect(-ft, rh, rw + ft * 2, ft);
+    ctx.fillRect(-ft, -ft, ft, rh + ft * 2);
+    ctx.fillRect(rw, -ft, ft, rh + ft * 2);
+    // 위·왼쪽은 밝게, 아래·오른쪽은 그늘지게
+    ctx.fillStyle = 'rgba(216,175,131,.50)';
+    ctx.fillRect(-ft, -ft, rw + ft * 2, 2);
+    ctx.fillRect(-ft, -ft, 2, rh + ft * 2);
+    ctx.fillStyle = 'rgba(26,16,9,.50)';
+    ctx.fillRect(-ft, rh + ft - 2, rw + ft * 2, 2);
+    ctx.fillRect(rw + ft - 2, -ft, 2, rh + ft * 2);
+    // 방 안쪽 얇은 하이라이트
+    ctx.fillStyle = 'rgba(255,238,206,.22)';
+    ctx.fillRect(-1, -1, rw + 2, 1);
+    ctx.fillRect(-1, -1, 1, rh + 2);
+  }
+
+  // 바람에 살랑이는 들풀 — 보이는 풀밭 타일에서만 아주 조금씩 흔들립니다
+  function drawGrassSway(t) {
+    if (scene.interior) return;
+    const t0x = Math.max(0, Math.floor(cam.x / TILE) - 1);
+    const t1x = Math.min(scene.width - 1, Math.ceil((cam.x + viewW / zoom) / TILE) + 1);
+    const t0y = Math.max(0, Math.floor(cam.y / TILE) - 1);
+    const t1y = Math.min(scene.height - 1, Math.ceil((cam.y + viewH / zoom) / TILE) + 1);
+    for (let ty = t0y; ty <= t1y; ty++) {
+      const row = scene.map[ty];
+      if (!row) continue;
+      for (let tx = t0x; tx <= t1x; tx++) {
+        if (row[tx] !== '.') continue;
+        const h = ART.hash2(tx, ty, 17);
+        if (h > 0.2) continue;
+        const sway = Math.sin(t * 1.5 + tx * 0.7 + ty * 0.45) * 1.3;
+        const bx = tx * TILE + 3 + Math.floor(ART.hash2(tx, ty, 18) * 9);
+        const by = ty * TILE + 6 + Math.floor(ART.hash2(tx, ty, 19) * 6);
+        ctx.fillStyle = 'rgba(95,158,90,.55)';
+        ctx.fillRect(Math.round(bx + sway), by, 1, 2);
+        ctx.fillRect(Math.round(bx + 2 + sway * 1.4), by - 1, 1, 3);
+        ctx.fillStyle = 'rgba(168,224,152,.5)';
+        ctx.fillRect(Math.round(bx + sway), by, 1, 1);
+      }
+    }
+  }
+
+  // 가구 아래 은은한 바닥 그림자
+  function drawFurnShadow(cx, cy, span) {
+    const w = Math.max(12, span.w * TILE * 0.78);
+    const h = Math.max(4, Math.min(9, span.w * TILE * 0.14));
+    ctx.fillStyle = 'rgba(52,36,24,.17)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 1.5, w / 2, h / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function render(t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -6469,14 +6631,11 @@
       ctx.shadowBlur = 18;
       ctx.drawImage(GFX.ground, 0, 0);
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(58,42,30,.85)';
-      ctx.lineWidth = 5;
-      ctx.strokeRect(-2.5, -2.5, rw + 5, rh + 5);
-      ctx.strokeStyle = 'rgba(255,235,200,.18)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(-5, -5, rw + 10, rh + 10);
+      drawInteriorWindows(t);
+      drawRoomFrame(rw, rh);
     } else {
       ctx.drawImage(GFX.ground, 0, 0);
+      drawGrassSway(t);
       drawWaterSparkles(t);
     }
 
@@ -6564,6 +6723,7 @@
       } else if (d.type === 'furn') {
         const sp = ART.furnitureSprite(d.f.id, furnRot(d.f.rot));
         if (sp) {
+          drawFurnShadow((d.f.x + d.span.w / 2) * TILE, (d.f.y + d.span.h) * TILE, d.span);
           ctx.drawImage(sp.canvas,
             Math.round((d.f.x + d.span.w / 2) * TILE - sp.ax),
             Math.round((d.f.y + d.span.h) * TILE - sp.ay));

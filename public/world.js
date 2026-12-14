@@ -301,7 +301,16 @@
       { kind: 'pot', x: 25.0, y: 15.7 },
       { kind: 'pot', x: 39.9, y: 15.7 },
       { kind: 'pot', x: 25.0, y: 24.3 },
-      { kind: 'pot', x: 39.9, y: 24.3 }
+      { kind: 'pot', x: 39.9, y: 24.3 },
+
+      // 🌷 길가 꽃상자 — 길 옆 빈 잔디에만, 충돌 없이(발밑 판정 없음)
+      { kind: 'flowerbox', x: 36.5, y: 13.6 },
+      { kind: 'flowerbox', x: 14.5, y: 18.6 },
+      { kind: 'flowerbox', x: 42.5, y: 16.6 },
+      { kind: 'flowerbox', x: 34.5, y: 10.6 },
+      { kind: 'flowerbox', x: 52.5, y: 25.6 },
+      { kind: 'flowerbox', x: 6.5, y: 20.6 },
+      { kind: 'flowerbox', x: 58.5, y: 20.6 }
     ]
   };
 
@@ -309,44 +318,54 @@
   const HOUSE_ROOMS = {
     'house-1': {
       name: '크림색 집',
-      theme: { wall: '#f2e1c6', wall2: '#e8d5b6', trim: '#a0784f', floor: 'wood', floorBase: '#c99b6c' },
+      theme: { wall: '#f2e1c6', wall2: '#e8d5b6', trim: '#a0784f', floor: 'wood', floorBase: '#c99b6c', wallStyle: 'stripe', floorStyle: 'plank' },
       objects: [
         { kind: 'window', x: 4.0, y: 2.0 }, { kind: 'window', x: 9.4, y: 2.0 },
+        { kind: 'wall_shelf', x: 2.0, y: 2.0 }, { kind: 'wall_clock', x: 6.7, y: 2.05 },
+        { kind: 'wall_frame', x: 11.9, y: 2.0 },
         { kind: 'lamp_floor', x: 12.2, y: 7.6 },
-        { kind: 'exitmat', x: 7.0, y: 9.5 }
+        { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
       ]
     },
     'house-2': {
       name: '버터색 집',
-      theme: { wall: '#efe4c8', wall2: '#e4d6b4', trim: '#9d7a55', floor: 'wood', floorBase: '#d0a878' },
+      theme: { wall: '#efe4c8', wall2: '#e4d6b4', trim: '#9d7a55', floor: 'wood', floorBase: '#d0a878', wallStyle: 'stripe', floorStyle: 'plank' },
       objects: [
         { kind: 'window', x: 3.4, y: 2.0 }, { kind: 'window', x: 10.4, y: 2.0 },
+        { kind: 'wall_clock', x: 6.9, y: 2.05 }, { kind: 'wall_frame', x: 8.5, y: 2.0 },
+        { kind: 'wall_shelf', x: 12.8, y: 2.0 },
         { kind: 'lamp_floor', x: 3.0, y: 7.8 },
-        { kind: 'exitmat', x: 7.0, y: 9.5 }
+        { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
       ]
     },
     'house-3': {
       name: '민트색 집',
-      theme: { wall: '#dde8d7', wall2: '#cfdcc8', trim: '#8f7a5c', floor: 'wood', floorBase: '#c89a6b' },
+      theme: { wall: '#dde8d7', wall2: '#cfdcc8', trim: '#8f7a5c', floor: 'wood', floorBase: '#c89a6b', wallStyle: 'stripe', floorStyle: 'plank' },
       objects: [
         { kind: 'window', x: 4.4, y: 2.0 }, { kind: 'window', x: 9.8, y: 2.0 },
-        { kind: 'exitmat', x: 7.0, y: 9.5 }
+        { kind: 'wall_frame', x: 2.2, y: 2.0 }, { kind: 'wall_clock', x: 7.1, y: 2.05 },
+        { kind: 'wall_shelf', x: 12.4, y: 2.0 },
+        { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
       ]
     },
     'house-4': {
       name: '살구색 집',
-      theme: { wall: '#f2dbd4', wall2: '#e7c9c1', trim: '#9c6f5a', floor: 'wood', floorBase: '#cfa071' },
+      theme: { wall: '#f2dbd4', wall2: '#e7c9c1', trim: '#9c6f5a', floor: 'wood', floorBase: '#cfa071', wallStyle: 'stripe', floorStyle: 'plank' },
       objects: [
         { kind: 'window', x: 3.2, y: 2.0 }, { kind: 'window', x: 10.6, y: 2.0 },
-        { kind: 'exitmat', x: 7.0, y: 9.5 }
+        { kind: 'wall_clock', x: 6.9, y: 2.05 }, { kind: 'wall_frame', x: 8.8, y: 2.0 },
+        { kind: 'wall_shelf', x: 12.8, y: 2.0 },
+        { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
       ]
     },
     'house-5': {
       name: '라일락색 집',
-      theme: { wall: '#e8dcee', wall2: '#dccce4', trim: '#8b7395', floor: 'wood', floorBase: '#c4976e' },
+      theme: { wall: '#e8dcee', wall2: '#dccce4', trim: '#8b7395', floor: 'wood', floorBase: '#c4976e', wallStyle: 'stripe', floorStyle: 'plank' },
       objects: [
         { kind: 'window', x: 4.6, y: 2.0 }, { kind: 'window', x: 10.2, y: 2.0 },
-        { kind: 'exitmat', x: 7.0, y: 9.5 }
+        { kind: 'wall_frame', x: 2.4, y: 2.0 }, { kind: 'wall_clock', x: 7.4, y: 2.05 },
+        { kind: 'wall_shelf', x: 12.4, y: 2.0 },
+        { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
       ]
     }
   };
@@ -378,7 +397,7 @@
     id: 'bakery',
     name: '동네 빵집',
     interior: true,
-    theme: { wall: '#f4e3c4', wall2: '#ebd6b0', trim: '#a07a4e', floor: 'tile', floorBase: '#e3c9a4' },
+    theme: { wall: '#f4e3c4', wall2: '#ebd6b0', trim: '#a07a4e', floor: 'tile', floorBase: '#e3c9a4', wallStyle: 'bakery', floorStyle: 'checker' },
     width: 16,
     height: 11,
     wallRows: 3,
@@ -388,6 +407,7 @@
     map: room(16, 11, 's'),
     objects: [
       { kind: 'window', x: 4.2, y: 2.0 }, { kind: 'window', x: 11.4, y: 2.0 },
+      { kind: 'wall_clock', x: 6.9, y: 2.05 }, { kind: 'wall_menu', x: 9.2, y: 2.0 },
       { kind: 'counter', x: 4.2, y: 5.6 },
       { kind: 'oven', x: 13.4, y: 4.4 },
       { kind: 'shelf', x: 2.4, y: 3.9 },
@@ -395,7 +415,7 @@
       { kind: 'chair', x: 9.6, y: 8.9 },
       { kind: 'plant', x: 14.8, y: 8.8 },
       { kind: 'baker', x: 7.6, y: 4.2 },
-      { kind: 'exitmat', x: 8, y: 10.4 }
+      { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
   };
@@ -405,7 +425,7 @@
     id: 'shop',
     name: '동네 잡화점',
     interior: true,
-    theme: { wall: '#e9efe0', wall2: '#dbe5d1', trim: '#8a7a55', floor: 'tile', floorBase: '#e6d7b4' },
+    theme: { wall: '#e9efe0', wall2: '#dbe5d1', trim: '#8a7a55', floor: 'tile', floorBase: '#e6d7b4', wallStyle: 'shop', floorStyle: 'shopTile' },
     width: 16,
     height: 11,
     wallRows: 3,
@@ -415,6 +435,7 @@
     map: room(16, 11, 's'),
     objects: [
       { kind: 'window', x: 4.6, y: 2.0 }, { kind: 'window', x: 11.2, y: 2.0 },
+      { kind: 'wall_clock', x: 6.4, y: 2.05 }, { kind: 'wall_goods', x: 8.7, y: 2.0 },
       { kind: 'counter', shop: true, x: 8.0, y: 5.6 },
       { kind: 'merchant', x: 8.0, y: 4.2 },
       { kind: 'shelf', x: 2.4, y: 3.9 },
@@ -423,7 +444,7 @@
       { kind: 'crate', x: 3.0, y: 7.2 },
       { kind: 'crate', x: 13.2, y: 8.6 },
       { kind: 'pot', x: 14.6, y: 4.0 },
-      { kind: 'exitmat', x: 8, y: 10.4 }
+      { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
   };
@@ -433,7 +454,7 @@
     id: 'mafia',
     name: '마피아 게임방',
     interior: true,
-    theme: { wall: '#3c2f2e', wall2: '#463735', trim: '#8a6a3c', floor: 'wood', floorBase: '#6d4b35' },
+    theme: { wall: '#3c2f2e', wall2: '#463735', trim: '#8a6a3c', floor: 'wood', floorBase: '#6d4b35', wallStyle: 'mafia', floorStyle: 'darkPlank' },
     width: 18,
     height: 12,
     wallRows: 3,
@@ -445,6 +466,7 @@
       { kind: 'sconce', x: 2.4, y: 2.0 },
       { kind: 'sconce', x: 15.4, y: 2.0 },
       { kind: 'mafia_emblem', x: 9.0, y: 2.15 },
+      { kind: 'wall_portrait', x: 4.8, y: 2.0 }, { kind: 'wall_portrait', x: 13.2, y: 2.0 },
       { kind: 'crate', x: 2.2, y: 4.4 },
       { kind: 'crate', x: 15.8, y: 4.6 },
       { kind: 'mafia_rug', flat: true, x: 9.0, y: 7.6 },
@@ -460,7 +482,7 @@
       { kind: 'candle', x: 10.5, y: 7.05 },
       { kind: 'pot', x: 16.6, y: 9.6 },
       { kind: 'pot', x: 1.6, y: 9.8 },
-      { kind: 'exitmat', x: 9, y: 11.4 }
+      { kind: 'exitmat', flat: true, x: 9, y: 11.4 }
     ],
     exit: { x: 9, y: 11.3, scene: 'outside' }
   };
