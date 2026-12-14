@@ -87,24 +87,25 @@
       hint: '목장의 닭'
     },
 
-    /* 🍳 요리 — 집 안 가스레인지에서 재료 하나로 만듭니다 (재료보다 비싸게 팔려요) */
+    /* 🍳 요리 — 집 안 가스레인지에서 재료 하나로 만듭니다 (재료보다 비싸게 팔려요)
+       2026-12-14 시세 조정: 계란프라이 70 · 따뜻한 우유 90 · 닭고기 스테이크 100 · 소고기 스테이크 140 */
     steak_beef: {
-      name: '소고기 스테이크', price: 160, cooked: true,
+      name: '소고기 스테이크', price: 140, cooked: true,
       desc: '겉은 노릇하고 속은 촉촉한 두툼한 스테이크. 먹으면 기분이 좋아져요.',
       hint: '가스레인지에서 소고기로'
     },
     steak_chicken: {
-      name: '닭고기 스테이크', price: 120, cooked: true,
+      name: '닭고기 스테이크', price: 100, cooked: true,
       desc: '꼬치 없이 담백하게 구운 닭고기 스테이크. 허브 향이 살짝.',
       hint: '가스레인지에서 닭고기로'
     },
     warm_milk: {
-      name: '따뜻한 우유', price: 95, cooked: true,
+      name: '따뜻한 우유', price: 90, cooked: true,
       desc: '김이 살살 오르는 따뜻한 우유. 한 모금 마시면 마음이 포근해져요.',
       hint: '가스레인지에서 우유로'
     },
     fried_egg: {
-      name: '계란프라이', price: 80, cooked: true,
+      name: '계란프라이', price: 70, cooked: true,
       desc: '가장자리는 바삭하고 노른자는 촉촉한 계란프라이. 소금 한 꼬집.',
       hint: '가스레인지에서 계란으로'
     }
@@ -184,22 +185,26 @@
   };
 
   /* ------------------------------------------------------------ 🐄 목장 · 🍳 요리 */
-  // 목장의 소·닭에게 밀을 한 개씩 먹이면 아래 재료를 하나 얻습니다(둘 중 하나가 같은 확률로).
+  // 목장의 소·닭에게 밀을 먹이면 아래 재료를 하나 얻습니다(둘 중 하나가 같은 확률로).
+  // 2026-12-14 조정 — 닭은 밀 2개, 소는 밀 3개를 먹습니다.
   // 얻은 재료는 가방에 담기고, 집 안 가스레인지에서 요리로 만들어 더 비싸게 팔 수 있어요.
   window.RANCH_FEED = {
-    cow: { name: '소', emoji: '🐄', need: 1, gives: ['beef', 'milk'],
+    cow: { name: '소', emoji: '🐄', need: 3, gives: ['beef', 'milk'],
       say: ['음메~ 🐄', '음메에~ 고마워!', '냠냠, 맛있다 🐄'] },
-    chicken: { name: '닭', emoji: '🐓', need: 1, gives: ['chicken_meat', 'egg'],
+    chicken: { name: '닭', emoji: '🐓', need: 2, gives: ['chicken_meat', 'egg'],
       say: ['꼬끼오! 🐓', '삐약삐약 🐤', '꼬꼬댁! 🐓'] }
   };
 
   // 요리 4종 — 재료 하나로 요리 하나. 만든 요리는 가방에서 [먹기] 또는 잡화점에서 판매.
+  // ms : [요리하기]를 누른 뒤 완성까지 걸리는 시간(2026-12-14 추가) — 계란프라이·따뜻한 우유 30초, 스테이크 1분.
   window.COOK_RECIPES = [
-    { dish: 'steak_beef', need: 'beef', n: 1, name: '소고기 스테이크', icon: '🥩' },
-    { dish: 'steak_chicken', need: 'chicken_meat', n: 1, name: '닭고기 스테이크', icon: '🍗' },
-    { dish: 'warm_milk', need: 'milk', n: 1, name: '따뜻한 우유', icon: '🥛' },
-    { dish: 'fried_egg', need: 'egg', n: 1, name: '계란프라이', icon: '🍳' }
+    { dish: 'steak_beef', need: 'beef', n: 1, name: '소고기 스테이크', icon: '🥩', ms: 60 * 1000 },
+    { dish: 'steak_chicken', need: 'chicken_meat', n: 1, name: '닭고기 스테이크', icon: '🍗', ms: 60 * 1000 },
+    { dish: 'warm_milk', need: 'milk', n: 1, name: '따뜻한 우유', icon: '🥛', ms: 30 * 1000 },
+    { dish: 'fried_egg', need: 'egg', n: 1, name: '계란프라이', icon: '🍳', ms: 30 * 1000 }
   ];
+  // 조리 시간을 적지 않은 요리에 쓰는 기본값
+  window.COOK_DEFAULT_MS = 30 * 1000;
   // 요리를 먹으면 이만큼(5분) 캐릭터 주변에 반짝이가 떠다닙니다.
   window.COOK_SPARKLE_MS = 5 * 60 * 1000;
 

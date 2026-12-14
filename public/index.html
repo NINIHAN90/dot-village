@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261214h">
+<link rel="stylesheet" href="./style.css?v=20261214i">
 </head>
 <body>
 <div id="app">
@@ -222,7 +222,7 @@
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
-      <p id="updateVersion" class="update-version">ver. 20261214h</p>
+      <p id="updateVersion" class="update-version">ver. 20261214i</p>
       <ul id="updateList" class="update-list"></ul>
       <div class="modal-actions">
         <button id="updateOk" class="primary">확인</button>
@@ -460,8 +460,12 @@
         <button class="close" id="cookClose" aria-label="닫기">✕</button>
       </div>
       <p id="cookNote" class="lede seed-note">재료 하나로 요리 하나를 만들어요. 만든 요리는 가방에서 [먹기]로 먹거나 잡화점에 팔 수 있어요.</p>
+      <div id="cookStatus" class="cook-status" hidden>
+        <span id="cookStatusText" class="cook-status-text">🍳 조리 중...</span>
+        <span class="cook-status-bar"><i id="cookBar"></i></span>
+      </div>
       <div id="cookList" class="shop-list"></div>
-      <p class="shop-tip">가스레인지 가까이에 서면 언제든 [🍳 요리하기]가 떠요. 먹은 요리는 5분 동안 캐릭터 주변에 반짝이가 떠다녀요.</p>
+      <p class="shop-tip">가스레인지 가까이에 서면 언제든 [🍳 요리하기]가 떠요. 계란프라이·따뜻한 우유는 30초, 스테이크는 1분 걸리고, 조리 중에는 다른 요리를 시작할 수 없어요. 먹은 요리는 5분 동안 캐릭터 주변에 반짝이가 떠다녀요.</p>
     </div>
   </div>
 
@@ -520,12 +524,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261214h"></script>
-<script src="./avatars.js?v=20261214h"></script>
-<script src="./hats.js?v=20261214h"></script>
-<script src="./world.js?v=20261214h"></script>
-<script src="./items.js?v=20261214h"></script>
-<script src="./shop-data.js?v=20261214h"></script>
-<script src="./game.js?v=20261214h"></script>
+<script src="./art.js?v=20261214i"></script>
+<script src="./avatars.js?v=20261214i"></script>
+<script src="./hats.js?v=20261214i"></script>
+<script src="./world.js?v=20261214i"></script>
+<script src="./items.js?v=20261214i"></script>
+<script src="./shop-data.js?v=20261214i"></script>
+<script src="./game.js?v=20261214i"></script>
 </body>
 </html>

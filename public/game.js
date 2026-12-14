@@ -24,9 +24,14 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261214h';
+  const APP_VERSION = '20261214i';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
   const UPDATE_NOTES = [
+    {
+      icon: '⚖️',
+      title: '목장 먹이·요리 시세 조정 & ⏱️ 조리 시간 추가',
+      body: '닭은 밀 2개, 소는 밀 3개를 먹고 계란(35)·닭고기(45)·우유(40)·소고기(60)를 줘요. 요리 판매가는 계란프라이 70 · 따뜻한 우유 90 · 닭고기 스테이크 100 · 소고기 스테이크 140코인으로 맞췄습니다. 이제 [요리하기]를 누르면 바로 완성되지 않고 계란프라이·따뜻한 우유는 30초, 스테이크는 1분(60초) 동안 조리돼요. 가스레인지 위와 요리 창에 남은 시간이 보이고, 조리 중 집을 나갔다 들어오거나 새로고침해도 이어지며 시간이 다 되면 가방에 들어옵니다.'
+    },
     {
       icon: '🐄',
       title: '목장·밀밭 확장 & 🍳 가스레인지 요리',
@@ -154,13 +159,15 @@
   };
 
   /* -------------------------------------------------- 🐄 목장 · 🍳 요리 (실내 가스레인지) */
-  // 목장의 소·닭에게 밀을 한 개 먹이면 재료 하나를 얻습니다(shop-data.js의 RANCH_FEED).
+  // 목장의 소·닭에게 밀을 먹이면 재료 하나를 얻습니다(shop-data.js의 RANCH_FEED) — 닭 2개, 소 3개.
   // 집 안에 가스레인지를 놓으면 가까이서 [요리하기]로 재료를 요리로 바꿀 수 있습니다.
   const RANCH_FEED = window.RANCH_FEED || {
-    cow: { name: '소', emoji: '🐄', need: 1, gives: ['beef', 'milk'], say: ['음메~ 🐄'] },
-    chicken: { name: '닭', emoji: '🐓', need: 1, gives: ['chicken_meat', 'egg'], say: ['꼬끼오! 🐓'] }
+    cow: { name: '소', emoji: '🐄', need: 3, gives: ['beef', 'milk'], say: ['음메~ 🐄'] },
+    chicken: { name: '닭', emoji: '🐓', need: 2, gives: ['chicken_meat', 'egg'], say: ['꼬끼오! 🐓'] }
   };
   const COOK_RECIPES = window.COOK_RECIPES || [];
+  // ⏱️ 조리 시간 — 요리마다 r.ms(계란프라이 30초·스테이크 60초), 없으면 기본 30초
+  const COOK_DEFAULT_MS = window.COOK_DEFAULT_MS || 30 * 1000;
   const SPARKLE_MS = window.COOK_SPARKLE_MS || 5 * 60 * 1000;  // 요리를 먹으면 5분 동안 반짝이
   const ANIMAL_RADIUS = 40;      // 동물에게 다가가 밀을 먹일 수 있는 거리(px)
   const ANIMAL_CLOSE = 26;       // 바로 앞에 서면 다른 행동보다 먼저 잡히는 거리
@@ -268,6 +275,8 @@
         mafiaHatGiven: S.mafiaHatGiven,
         // 🍳 요리를 먹으면 5분(300초) 동안 캐릭터 주변에 반짝이가 떠다닙니다 — 남은 시각을 저장해 두어요
         sparkleUntil: S.sparkleUntil || 0,
+        // ⏱️ 요리 중인 음식 { recipeId, readyAt } — 조리 중 새로고침해도 남은 시간이 이어집니다
+        cooking: S.cooking || null,
         // 소리 켜짐/꺼짐 — 끄면 BGM·효과음이 함께 조용해집니다(?v=20261214a)
         sound: S.sound
       }));
@@ -329,6 +338,7 @@
     seedModal: $('#seedModal'), seedClose: $('#seedClose'), seedList: $('#seedList'), seedNote: $('#seedNote'),
     seedTitle: $('#seedTitle'),
     cookModal: $('#cookModal'), cookClose: $('#cookClose'), cookList: $('#cookList'), cookNote: $('#cookNote'),
+    cookStatus: $('#cookStatus'), cookStatusText: $('#cookStatusText'), cookBar: $('#cookBar'),
     bagSparkle: $('#bagSparkle'),
     furnishModal: $('#furnishModal'), furnishClose: $('#furnishClose'),
     ownList: $('#ownList'), placedList: $('#placedList'), hotNote: $('#hotNote'),
@@ -430,6 +440,18 @@
     mailHouse: '',
     // 🍳 요리를 먹은 뒤 반짝이가 떠다니는 마지막 시각(ms) — 5분이 지나면 저절로 끝납니다
     sparkleUntil: Number.isFinite(save.sparkleUntil) ? Math.max(0, Number(save.sparkleUntil)) : 0,
+    // ⏱️ 조리 중인 음식 — { recipeId, readyAt }. 예전 저장에는 없으므로 없으면 null.
+    // 저장된 시각이 지났으면 첫 프레임에서 바로 완성되고, 시계가 이상하면 요리 시간만큼으로 묶어 둡니다.
+    cooking: (function () {
+      const c = save.cooking;
+      if (!c || typeof c !== 'object') return null;
+      const id = typeof c.recipeId === 'string' ? c.recipeId : '';
+      const readyAt = Number(c.readyAt);
+      const r = COOK_RECIPES.filter(function (x) { return x.dish === id; })[0];
+      if (!r || !isFinite(readyAt) || readyAt <= 0) return null;
+      const ms = Math.max(1000, Number(r.ms) || COOK_DEFAULT_MS);
+      return { recipeId: id, readyAt: Math.min(readyAt, Date.now() + ms) };
+    })(),
     coins: Number.isFinite(save.coins) ? Math.max(0, Math.floor(save.coins)) : 0,
     inv: (save.inv && typeof save.inv === 'object') ? save.inv : {},
     fishBag: (save.fishBag && typeof save.fishBag === 'object') ? save.fishBag : {},
@@ -2955,12 +2977,12 @@
     return best;
   }
 
-  // 행동 버튼 글씨 — 밀이 모자라면 미리 알려 줍니다
+  // 행동 버튼 글씨 — 밀이 모자라면 미리 알려 줍니다 (닭 2개 · 소 3개)
   function animalFeedText(o) {
     const feed = RANCH_FEED[o.kind] || {};
     const need = feed.need || 1;
-    if (S.wheatCount < need) return '🌾 밀이 필요해요';
-    return '🌾 밀 먹이기';
+    if (S.wheatCount < need) return '🌾 밀 ' + need + '개 필요';
+    return '🌾 밀 ' + need + '개 먹이기';
   }
 
   function feedAnimal(o) {
@@ -2969,7 +2991,7 @@
     if (!feed) return false;
     const need = feed.need || 1;
     if (S.wheatCount < need) {
-      toast('🌾 밀이 모자라요 · 밀밭에서 밀을 캐 와서 먹여 주세요');
+      toast('🌾 밀이 모자라요 · ' + (feed.name || '동물') + '에게는 밀 ' + need + '개가 필요해요 · 밀밭에서 밀을 캐 와 주세요');
       return false;
     }
     if (bagTotal() >= BAG_MAX) {
@@ -2991,7 +3013,7 @@
     const says = feed.say && feed.say.length ? feed.say : [feed.emoji || '🐄'];
     animalTalk = { id: o.id, text: says[Math.floor(Math.random() * says.length)], until: performance.now() + 2800 };
     const nm = itemName('gather', item);
-    toast((feed.emoji || '') + ' ' + nm + josa(nm, '을', '를') + ' 얻었어요 · 가방 ' + gatherCount(item) + '개 (내 밀 ' + S.wheatCount + '개)');
+    toast('🌾 밀 ' + need + '개를 먹여 ' + (feed.emoji || '') + ' ' + nm + josa(nm, '을', '를') + ' 얻었어요 · 가방 ' + gatherCount(item) + '개 (내 밀 ' + S.wheatCount + '개)');
     return true;
   }
 
@@ -3047,7 +3069,7 @@
     if (pt.x < -80 || pt.x > viewW + 80 || pt.y < -40 || pt.y > viewH + 40) {
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; return;
     }
-    const label = '🐄 목장 · 밀을 먹여 보세요';
+    const label = '🐄 목장 · 닭 밀 2개 · 소 밀 3개';
     ctx.font = FONT_11B;
     const w = ctx.measureText(label).width + 16;
     const x = pt.x - w / 2, y = pt.y - 9;
@@ -3063,6 +3085,8 @@
   /* ------------------------------------------------------------------ 🍳 가스레인지 요리 */
   let cookOpen = false;
   let cookStove = null;        // 요리 창을 연 가스레인지(놓인 가구)
+  let cookWarnedFull = false;   // 가방이 가득 차 완성 요리를 못 받았을 때 안내를 한 번만
+  let cookUiSecond = -1;        // 요리 창을 1초마다 새로 그리기 위한 마지막 초
 
   function stovesHere() {
     if (sceneId === 'outside') return [];
@@ -3112,9 +3136,27 @@
   function renderCook() {
     if (!dom.cookList) return;
     dom.cookList.innerHTML = '';
+    const cooking = S.cooking;
+    const leftSec = cookLeftSec();
+    // 조리 중이면 창 맨 위에 무엇을 얼마나 더 기다리면 되는지 보여 줍니다
+    if (dom.cookStatus) {
+      dom.cookStatus.hidden = !cooking;
+      if (cooking) {
+        const cr = cookRecipeById(cooking.recipeId);
+        const total = cr ? cookMs(cr) : COOK_DEFAULT_MS;
+        const pct = total > 0 ? Math.max(0, Math.min(1, 1 - cookLeftMs() / total)) : 1;
+        if (dom.cookStatusText) {
+          dom.cookStatusText.textContent = leftSec > 0
+            ? '🍳 ' + cookName() + ' 조리 중... ' + leftSec + '초'
+            : '🍳 ' + cookName() + ' 완성! 가방 자리가 나면 담아 드려요';
+        }
+        if (dom.cookBar) dom.cookBar.style.width = (pct * 100).toFixed(1) + '%';
+      }
+    }
     if (dom.cookNote) {
       const ing = COOK_RECIPES.map(function (r) { return itemName('gather', r.need) + ' ' + gatherCount(r.need); }).join(' · ');
-      dom.cookNote.textContent = '재료 하나로 요리 하나를 만들어요. ' + ing + ' · 만든 요리는 가방에서 [먹기]로 먹거나 잡화점에 팔 수 있어요.';
+      dom.cookNote.textContent = '재료 하나로 요리 하나를 만들어요. ' + ing +
+        ' · 조리 시간은 계란프라이·따뜻한 우유 30초, 스테이크 1분이에요. 만든 요리는 가방에서 [먹기]로 먹거나 잡화점에 팔 수 있어요.';
     }
     if (!COOK_RECIPES.length) {
       dom.cookList.appendChild(el('p', 'shop-empty', '아직 만들 수 있는 요리가 없어요.'));
@@ -3124,6 +3166,7 @@
       const need = r.n || 1;
       const have = gatherCount(r.need);
       const dishHave = gatherCount(r.dish);
+      const mine = !!cooking && cooking.recipeId === r.dish;
       const row = el('div', 'shop-row cook-row');
       const wrap = el('div', 'icon-wrap');
       wrap.appendChild(iconCanvas(r.dish, 30));
@@ -3132,11 +3175,17 @@
       const meta = el('div', 'meta');
       meta.appendChild(el('span', have >= need ? 'have' : 'desc', itemName('gather', r.need) + ' ' + need + '개'));
       meta.appendChild(el('span', 'desc', ' · 가방 ' + have + '개'));
+      meta.appendChild(el('span', 'price', ' · ' + ((GATHER_ITEMS[r.dish] || {}).price || 0) + '코인'));
+      meta.appendChild(el('span', 'desc', ' · ⏱️ ' + cookTimeLabel(cookMs(r))));
       if (dishHave > 0) meta.appendChild(el('span', 'price', ' · 만든 요리 ' + dishHave + '개'));
+      if (mine) meta.appendChild(el('span', 'have', ' · 조리 중 ' + leftSec + '초'));
       info.appendChild(meta);
       const act = el('div', 'act');
-      const b = el('button', 'mini' + (have >= need ? ' accent' : ''), '요리하기');
-      b.disabled = have < need;
+      const b = el('button', 'mini' + (have >= need && !cooking ? ' accent' : ''), mine ? '조리 중…' : '요리하기');
+      b.disabled = !!cooking || have < need;
+      b.title = cooking
+        ? (mine ? '지금 조리 중이에요' : '조리가 끝난 뒤에 다시 눌러 주세요')
+        : (have < need ? itemName('gather', r.need) + ' ' + need + '개가 필요해요' : cookTimeLabel(cookMs(r)) + ' 뒤에 완성돼요');
       b.addEventListener('click', function () { cookDish(r.dish); });
       act.appendChild(b);
       row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
@@ -3144,9 +3193,46 @@
     });
   }
 
+  /* ----- ⏱️ 조리 시간 (계란프라이·따뜻한 우유 30초 · 스테이크 1분) ----- */
+  function cookRecipeById(id) {
+    return COOK_RECIPES.filter(function (r) { return r.dish === id; })[0] || null;
+  }
+
+  function cookMs(r) {
+    return Math.max(1000, Number(r && r.ms) || COOK_DEFAULT_MS);
+  }
+
+  function cookLeftMs() {
+    return S.cooking ? Math.max(0, S.cooking.readyAt - Date.now()) : 0;
+  }
+
+  function cookLeftSec() {
+    return Math.ceil(cookLeftMs() / 1000);
+  }
+
+  function cookName() {
+    const r = S.cooking ? cookRecipeById(S.cooking.recipeId) : null;
+    return r ? r.name : '';
+  }
+
+  // 30000 → '30초', 60000 → '1분'
+  function cookTimeLabel(ms) {
+    const sec = Math.round((Number(ms) || 0) / 1000);
+    if (sec < 60) return sec + '초';
+    return (sec % 60 === 0) ? (sec / 60) + '분' : Math.floor(sec / 60) + '분 ' + (sec % 60) + '초';
+  }
+
   function cookDish(dishId) {
-    const r = COOK_RECIPES.filter(function (x) { return x.dish === dishId; })[0];
+    const r = cookRecipeById(dishId);
     if (!r) return false;
+    // 조리 중에는 다른 요리를 겹쳐 시작할 수 없어요
+    if (S.cooking) {
+      const left = cookLeftSec();
+      toast(left > 0
+        ? '🍳 ' + cookName() + ' 조리 중이에요 · ' + left + '초 뒤에 완성돼요'
+        : '🍳 ' + cookName() + '이 완성됐어요 · 잡화점에서 가방을 비워 주세요');
+      return false;
+    }
     if (!nearStove()) { toast('가스레인지 가까이에서 요리할 수 있어요'); return false; }
     const need = r.n || 1;
     if (gatherCount(r.need) < need) {
@@ -3154,7 +3240,10 @@
       return false;
     }
     S.inv[r.need] = gatherCount(r.need) - need;
-    S.inv[r.dish] = gatherCount(r.dish) + 1;
+    const ms = cookMs(r);
+    S.cooking = { recipeId: r.dish, readyAt: Date.now() + ms };
+    cookWarnedFull = false;
+    cookUiSecond = -1;
     persist();
     updateBag();
     renderShopIfOpen();
@@ -3162,11 +3251,91 @@
     const st = cookStove || nearStove();
     if (st) {
       const p = stoveFront(st);
-      burst(p.x, p.y - 34, '#ffe6a8', 12);
+      burst(p.x, p.y - 34, '#ffe6a8', 8);
     }
     sfx.cook();
-    toast('🍳 ' + r.name + josa(r.name, '을', '를') + ' 만들었어요 · 가방에서 [먹기] 또는 잡화점에 팔기');
+    toast('🍳 ' + r.name + josa(r.name, '을', '를') + ' 조리 시작 · ' + cookTimeLabel(ms) + ' 뒤에 완성돼요');
     return true;
+  }
+
+  // 시간이 다 된 요리를 가방에 담습니다 — 가방이 가득 차면 자리가 날 때까지 기다립니다.
+  function finishCooking() {
+    if (!S.cooking) return false;
+    const r = cookRecipeById(S.cooking.recipeId);
+    if (!r) { S.cooking = null; persist(); if (cookOpen) renderCook(); return false; }
+    if (bagTotal() >= BAG_MAX) {
+      if (!cookWarnedFull) {
+        cookWarnedFull = true;
+        toast('가방이 가득 찼어요 · 잡화점에서 팔고 ' + r.name + josa(r.name, '을', '를') + ' 받아 주세요');
+      }
+      if (cookOpen) renderCook();
+      return false;
+    }
+    S.cooking = null;
+    cookWarnedFull = false;
+    cookUiSecond = -1;
+    S.inv[r.dish] = gatherCount(r.dish) + 1;
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    if (cookOpen) renderCook();
+    const st = sceneId === 'outside' ? null : stovesHere()[0];
+    if (st) {
+      const p = stoveFront(st);
+      burst(p.x, p.y - 34, '#ffe6a8', 14);
+    }
+    sfx.cookDone();
+    toast('🍳 ' + r.name + ' 완성! 가방에 담았어요 · [먹기] 또는 잡화점에서 팔기');
+    return true;
+  }
+
+  // 매 프레임 — 조리가 끝났는지 보고, 요리 창이 열려 있으면 1초마다 남은 시간을 새로 그립니다.
+  function cookTick() {
+    if (S.cooking) {
+      if (cookLeftMs() <= 0) finishCooking();
+      const sec = cookLeftSec();
+      if (cookOpen && sec !== cookUiSecond) { cookUiSecond = sec; renderCook(); }
+    } else if (cookUiSecond !== -1) {
+      cookUiSecond = -1;
+      if (cookOpen) renderCook();
+    }
+  }
+
+  // 가스레인지 위에 지금 조리 중인 음식과 남은 시간을 띄웁니다
+  function drawCookingLabel() {
+    if (!S.cooking || sceneId === 'outside') return;
+    const stoves = stovesHere();
+    if (!stoves.length) return;
+    const st = stoves[0];
+    const span = furnSize(st);
+    const head = project((st.x + span.w / 2) * TILE, st.y * TILE - 18);
+    if (head.x < -80 || head.x > viewW + 80 || head.y < -40 || head.y > viewH + 40) return;
+    const left = cookLeftSec();
+    const text = left > 0 ? '🍳 ' + cookName() + ' ' + left + '초' : '🍳 ' + cookName() + ' 완성!';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = FONT_11B;
+    const w = ctx.measureText(text).width + 16;
+    const h = 19;
+    const x = head.x - w / 2, y = head.y - h;
+    ctx.fillStyle = 'rgba(255,252,244,.97)';
+    ctx.strokeStyle = 'rgba(196,140,60,.45)';
+    ctx.lineWidth = 1;
+    roundRect(x, y, w, h, 9);
+    ctx.fill();
+    ctx.stroke();
+    // 남은 시간 막대 (찬 만큼 완성에 가까워요)
+    const cr = cookRecipeById(S.cooking.recipeId);
+    const total = cr ? cookMs(cr) : COOK_DEFAULT_MS;
+    const pct = total > 0 ? Math.max(0, Math.min(1, 1 - cookLeftMs() / total)) : 1;
+    ctx.fillStyle = 'rgba(240,205,120,.35)';
+    ctx.fillRect(x + 4, y + h + 2, w - 8, 3);
+    ctx.fillStyle = '#e0a53c';
+    ctx.fillRect(x + 4, y + h + 2, (w - 8) * pct, 3);
+    ctx.fillStyle = '#7a4a13';
+    ctx.fillText(text, head.x, y + h / 2 + 0.5);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
   }
 
   /* ------------------------------------------------------------------ ✨ 요리 먹기 · 5분 반짝이 */
@@ -4097,6 +4266,8 @@
       feed: function () { tone(220, 0.16, 'sine', 0.05); tone(320, 0.18, 'triangle', 0.035, 0.1); tone(262, 0.2, 'sine', 0.03, 0.22); },
       // 🍳 요리 — 팬이 지지직거리는 소리
       cook: function () { tone(880, 0.05, 'square', 0.03); tone(1046, 0.06, 'triangle', 0.03, 0.07); tone(1318, 0.12, 'sine', 0.028, 0.15); },
+      // ⏱️ 조리 완료 — 종이 울리듯 세 음
+      cookDone: function () { [1047, 1319, 1568].forEach(function (f, i) { tone(f, 0.16, 'sine', 0.04, i * 0.1); }); },
       // ✨ 먹기 — 반짝이는 세 음
       eat: function () { [784, 988, 1245, 1568].forEach(function (f, i) { tone(f, 0.16, 'sine', 0.035, i * 0.08); }); },
       // 🐱 야옹~ — 쓰다듬을 때도 츄르를 먹일 때도 이 소리를 씁니다
@@ -7353,6 +7524,7 @@
     if (sceneId === 'outside') drawGatherTimers();
     if (sceneId === 'outside') drawFruitTimers();
     if (sceneId === 'outside') drawFarmLabels(t);
+    if (sceneId !== 'outside') drawCookingLabel();
 
     updateActionButton();
 
@@ -7654,6 +7826,10 @@
       px = interaction.npc.x * TILE; py = interaction.npc.y * TILE - 42;
     } else if (interaction.kind === 'exit') {
       px = scene.exit.x * TILE; py = scene.exit.y * TILE - 48;
+    } else if (interaction.kind === 'stove') {
+      const st = interaction.stove;
+      const span = furnSize(st);
+      px = (st.x + span.w / 2) * TILE; py = st.y * TILE - 34;
     }
     const head = project(px, py);
     if (head.x < -80 || head.x > viewW + 80 || head.y < -40 || head.y > viewH + 40) return;
@@ -7864,6 +8040,7 @@
       nearItem = findNearItem();
       interaction = findInteraction();
       updateFishing(now);
+      cookTick();
     }
     updatePlayers(dt);
     updateParticles(dt);
@@ -8024,6 +8201,7 @@
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null,
         sparkle: { leftMs: Math.round(sparkleLeftMs()), until: S.sparkleUntil || 0 },
         cookOpen: !!(dom.cookModal && !dom.cookModal.hidden),
+        cooking: S.cooking ? { recipeId: S.cooking.recipeId, name: cookName(), leftMs: Math.round(cookLeftMs()), seconds: cookLeftSec() } : null,
         ranch: { animals: animalsOf().length, wheat: S.wheatCount },
         mail: { open: !dom.mailboxModal.hidden, house: S.mailHouse, unread: S.mailHouse ? unreadLetters(S.mailHouse) : 0 },
         connectedMail: S.mailboxes,
@@ -8629,6 +8807,34 @@
     openCook: function () { return openCook(nearStove()); },
     closeCook: closeCook,
     cookDish: function (id) { return cookDish(id); },
+    cooking: function () {
+      const r = S.cooking ? cookRecipeById(S.cooking.recipeId) : null;
+      return {
+        active: !!S.cooking,
+        recipeId: S.cooking ? S.cooking.recipeId : null,
+        name: r ? r.name : null,
+        readyAt: S.cooking ? S.cooking.readyAt : 0,
+        leftMs: Math.round(cookLeftMs()),
+        seconds: cookLeftSec(),
+        ms: r ? cookMs(r) : 0,
+        statusText: dom.cookStatusText ? dom.cookStatusText.textContent : null,
+        statusHidden: dom.cookStatus ? dom.cookStatus.hidden : null,
+        barWidth: dom.cookBar ? dom.cookBar.style.width : null,
+        bag: bagTotal(), bagMax: BAG_MAX
+      };
+    },
+    // 검수용 — 남은 조리 시간을 바꿉니다. 0이면 다음 프레임에 완성됩니다.
+    setCookLeft: function (ms) {
+      if (!S.cooking) return false;
+      S.cooking.readyAt = Date.now() + Math.max(0, Number(ms) || 0);
+      persist();
+      return S.cooking.readyAt;
+    },
+    cookPrices: function () {
+      return COOK_RECIPES.map(function (r) {
+        return { dish: r.dish, name: r.name, price: (GATHER_ITEMS[r.dish] || {}).price || 0, ms: cookMs(r) };
+      });
+    },
     recipes: function () {
       return COOK_RECIPES.map(function (r) {
         return { dish: r.dish, need: r.need, n: r.n, name: r.name, have: gatherCount(r.need), made: gatherCount(r.dish) };
