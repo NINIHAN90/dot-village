@@ -16,6 +16,8 @@
 const ROOM_NAME = 'main-village';
 const RESPAWN_MS = 90 * 1000;
 const MAX_PLAYERS = 40;
+// 🍳 요리를 먹으면 5분(300초) 동안 캐릭터 주변에 반짝이가 떠다닙니다 (game.js의 SPARKLE_MS와 같은 값)
+const SPARKLE_MS = 5 * 60 * 1000;
 const WORLD_W = 1024;
 const WORLD_H = 704;
 
@@ -109,7 +111,8 @@ const FURNITURE = {
   chair: { w: 1, h: 1 },
   desk: { w: 2, h: 1 },
   round_table: { w: 2, h: 2 },
-  bookshelf: { w: 2, h: 1 }
+  bookshelf: { w: 2, h: 1 },
+  stove: { w: 1, h: 1 }
 };
 const ROOM_W = 14, ROOM_H = 10;
 // 한 집에 놓을 수 있는 가구 수 — 종류별로 여러 개를 쌓아도 넉넉하게
@@ -133,12 +136,13 @@ const FARM_ITEMS_LEGACY = ['apple', 'peach'];
 const FARM_GROW_MS = 60 * 1000;
 const FARM_HARVEST_MAX = 10;
 
-// 🌾🌼🍊 마을에 저절로 자라는 수확물 — 밀밭 6포기 · 채집물 6곳 · 열매 맺은 나무 6그루.
+// 🌾🌼🍊 마을에 저절로 자라는 수확물 — 밀밭 12포기 · 채집물 6곳 · 열매 맺은 나무 6그루.
 // world.js의 오브젝트 id와 짝이 되는 표입니다(여기에 없는 id는 받지 않습니다).
 // 누가 하나를 수확하면 서버가 그 시각을 남겨 두고, 60초 뒤 마을의 모든 사람에게 함께 다시 자랍니다.
 const WORLD_CROP_MS = 60 * 1000;
 const WORLD_CROPS = {
   w1: 'wheat', w2: 'wheat', w3: 'wheat', w4: 'wheat', w5: 'wheat', w6: 'wheat',
+  w7: 'wheat', w8: 'wheat', w9: 'wheat', w10: 'wheat', w11: 'wheat', w12: 'wheat',
   g1: 'apple', g2: 'peach', g3: 'carrot', g4: 'cabbage', g5: 'herb', g6: 'mushroom',
   ft1: 'tangerine', ft2: 'apple', ft3: 'pear', ft4: 'cherry', ft5: 'tangerine', ft6: 'pear'
 };
@@ -218,7 +222,7 @@ export class VillageRoom {
     this.claims = {};
     this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
     this.farmPlots = {};   // plot-1~6 -> { item, left, plantedAt }
-    this.worldPicks = {};  // w1~w6·g1~g6·ft1~ft6 -> { at: 수확 시각(ms) } — 60초 뒤 함께 리젠
+    this.worldPicks = {};  // w1~w12·g1~g6·ft1~ft6 -> { at: 수확 시각(ms) } — 60초 뒤 함께 리젠
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).
     this.mafia = {
@@ -284,7 +288,9 @@ export class VillageRoom {
       lastCollect: 0,
       lastMove: 0,
       lastMail: 0,
-      lastCrop: 0
+      lastCrop: 0,
+      // 🍳 요리를 먹은 뒤 반짝이가 끝나는 시각(ms) — 같은 장면의 다른 사람 화면에도 보입니다
+      sparkleUntil: 0
     });
   }
 
@@ -319,6 +325,8 @@ export class VillageRoom {
       case 'farm_plant': return this.onFarmPlant(ws, st, msg);
       case 'farm_harvest': return this.onFarmHarvest(ws, st, msg);
       case 'world_pick': return this.onWorldPick(ws, st, msg);
+      // 🍳 요리 먹기 — 반짝이 시간을 같은 장면 사람들에게 알립니다
+      case 'sparkle': return this.onSparkle(ws, st, msg);
       case 'rare_fish': return this.onRareFish(ws, st, msg);
       case 'leave_mail': return this.onLeaveMail(ws, st, msg);
       case 'read_mail': return this.onReadMail(ws, st, msg);
@@ -479,8 +487,7 @@ export class VillageRoom {
   }
 
   // 60초가 지난 기록은 지웁니다 (다시 자란 것은 시간으로 계산하므로 따로 알리지 않습니다)
-  pruneWorldPicks() {
-    const now = Date.now();
+  pruneWorldPicks() {    const now = Date.now();
     let changed = false;
     Object.keys(this.worldPicks).forEach((id) => {
       const v = this.worldPicks[id];
@@ -503,6 +510,19 @@ export class VillageRoom {
       if (left > 0) out[id] = left;
     });
     return out;
+  }
+
+  /* ------------------------------ ✨ 요리를 먹은 반짝이 ------------------------------ */
+
+  // 요리를 먹은 사람이 보낸 [반짝이 남은 시간]을 기억했다가 같은 장면의 모두에게 알립니다.
+  // 5분(300초)을 넘는 값은 받지 않습니다.
+  onSparkle(ws, st, msg) {
+    if (!st.joined) return;
+    const left = Math.max(0, Math.min(SPARKLE_MS, Math.round(Number(msg.leftMs) || 0)));
+    st.sparkleUntil = left > 0 ? Date.now() + left : 0;
+    ws.serializeAttachment(st);
+    this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
+    this.sendTo(ws, { t: 'sparkle_ok', leftMs: left });
   }
 
   sendTo(ws, obj) {
@@ -1581,7 +1601,9 @@ function publicPlayer(st) {
     x: st.x,
     y: st.y,
     dir: st.dir,
-    count: st.collected ? st.collected.length : 0
+    count: st.collected ? st.collected.length : 0,
+    // 🍳 요리를 먹은 뒤 남은 반짝이 시간(ms) — 0이면 반짝이 없음
+    sparkleLeftMs: Math.max(0, (st.sparkleUntil || 0) - Date.now())
   };
 }
 

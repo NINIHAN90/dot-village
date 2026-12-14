@@ -63,6 +63,50 @@
       name: '야생 버섯', price: 40,
       desc: '나무 그늘 아래 갓을 세운 버섯. 먹기 전에는 꼭 확인!',
       hint: '아래쪽 숲 그늘'
+    },
+
+    /* 🐄 목장 재료 — 목장의 소·닭에게 밀을 먹이면 얻습니다 (가방에 담기고 잡화점에서 팔 수 있어요) */
+    beef: {
+      name: '소고기', price: 60, mat: true,
+      desc: '소에게 밀을 먹여 얻은 두툼한 살코기. 가스레인지에 구우면 스테이크가 돼요.',
+      hint: '목장의 소'
+    },
+    milk: {
+      name: '우유', price: 40, mat: true,
+      desc: '갓 짜낸 듯 고소한 우유. 데우면 몸이 따뜻해지는 따뜻한 우유가 돼요.',
+      hint: '목장의 소'
+    },
+    chicken_meat: {
+      name: '닭고기', price: 45, mat: true,
+      desc: '닭에게 밀을 먹여 얻은 담백한 살코기. 노릇하게 구우면 닭고기 스테이크!',
+      hint: '목장의 닭'
+    },
+    egg: {
+      name: '계란', price: 35, mat: true,
+      desc: '껍질이 매끈한 갓 낳은 계란. 프라이팬에 하나 깨면 노른자가 통통.',
+      hint: '목장의 닭'
+    },
+
+    /* 🍳 요리 — 집 안 가스레인지에서 재료 하나로 만듭니다 (재료보다 비싸게 팔려요) */
+    steak_beef: {
+      name: '소고기 스테이크', price: 160, cooked: true,
+      desc: '겉은 노릇하고 속은 촉촉한 두툼한 스테이크. 먹으면 기분이 좋아져요.',
+      hint: '가스레인지에서 소고기로'
+    },
+    steak_chicken: {
+      name: '닭고기 스테이크', price: 120, cooked: true,
+      desc: '꼬치 없이 담백하게 구운 닭고기 스테이크. 허브 향이 살짝.',
+      hint: '가스레인지에서 닭고기로'
+    },
+    warm_milk: {
+      name: '따뜻한 우유', price: 95, cooked: true,
+      desc: '김이 살살 오르는 따뜻한 우유. 한 모금 마시면 마음이 포근해져요.',
+      hint: '가스레인지에서 우유로'
+    },
+    fried_egg: {
+      name: '계란프라이', price: 80, cooked: true,
+      desc: '가장자리는 바삭하고 노른자는 촉촉한 계란프라이. 소금 한 꼬집.',
+      hint: '가스레인지에서 계란으로'
     }
   };
 
@@ -134,8 +178,30 @@
     round_table: { id: 'round_table', name: '동그란 식탁', price: 180, w: 2, h: 2, flat: false,
       desc: '둥근 상판에 꽃병 하나. 가운데에 놓으면 온 가족이 둘러앉기 좋아요.' },
     bookshelf: { id: 'bookshelf', name: '원목 책장', price: 160, w: 2, h: 1, flat: false,
-      desc: '네 칸 선반에 책이 빼곡한 책장. 집마다 하나씩 있는 기본 가구예요.' }
+      desc: '네 칸 선반에 책이 빼곡한 책장. 집마다 하나씩 있는 기본 가구예요.' },
+    stove: { id: 'stove', name: '가스레인지', price: 240, w: 1, h: 1, flat: false,
+      desc: '두 화구와 오븐이 달린 가스레인지. 가까이에서 [요리하기]로 목장 재료를 요리해요.' }
   };
+
+  /* ------------------------------------------------------------ 🐄 목장 · 🍳 요리 */
+  // 목장의 소·닭에게 밀을 한 개씩 먹이면 아래 재료를 하나 얻습니다(둘 중 하나가 같은 확률로).
+  // 얻은 재료는 가방에 담기고, 집 안 가스레인지에서 요리로 만들어 더 비싸게 팔 수 있어요.
+  window.RANCH_FEED = {
+    cow: { name: '소', emoji: '🐄', need: 1, gives: ['beef', 'milk'],
+      say: ['음메~ 🐄', '음메에~ 고마워!', '냠냠, 맛있다 🐄'] },
+    chicken: { name: '닭', emoji: '🐓', need: 1, gives: ['chicken_meat', 'egg'],
+      say: ['꼬끼오! 🐓', '삐약삐약 🐤', '꼬꼬댁! 🐓'] }
+  };
+
+  // 요리 4종 — 재료 하나로 요리 하나. 만든 요리는 가방에서 [먹기] 또는 잡화점에서 판매.
+  window.COOK_RECIPES = [
+    { dish: 'steak_beef', need: 'beef', n: 1, name: '소고기 스테이크', icon: '🥩' },
+    { dish: 'steak_chicken', need: 'chicken_meat', n: 1, name: '닭고기 스테이크', icon: '🍗' },
+    { dish: 'warm_milk', need: 'milk', n: 1, name: '따뜻한 우유', icon: '🥛' },
+    { dish: 'fried_egg', need: 'egg', n: 1, name: '계란프라이', icon: '🍳' }
+  ];
+  // 요리를 먹으면 이만큼(5분) 캐릭터 주변에 반짝이가 떠다닙니다.
+  window.COOK_SPARKLE_MS = 5 * 60 * 1000;
 
   /* ------------------------------------------------------------ 잡화점 '사기' 카테고리 */
   window.SHOP_CATS = [

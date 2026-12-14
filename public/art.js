@@ -1527,33 +1527,35 @@ window.ART = (function () {
 
   /* --- 울타리 --- */
   function fenceH() {
-    return sprite('fence_h', 18, 18, function (g) {
+    return sprite('fence_h', 20, 20, function (g) {
       // 울타리 발밑 그림자 — 바닥에 살짝 깔려 건물·나무 그림자와 톤을 맞춥니다
-      ellipse(g, 8, 0, 8.5, 2.2, 'rgba(40,64,36,.16)');
-      rect(g, 0, -12, 16, 2, '#c09569');
-      rect(g, 0, -6, 16, 2, '#c09569');
-      [-1, 5, 11].forEach(function (x) {
-        rect(g, x, -15, 3, 13, '#a3744d');
-        rect(g, x, -15, 1, 13, '#d8af83');
-        rect(g, x, -17, 3, 2, '#8a5f3f');
-        rect(g, x + 1, 0, 2, 1, 'rgba(30,50,26,.18)');
-      });
+      ellipse(g, 0, 0, 9, 2.2, 'rgba(40,64,36,.16)');
+      // 가로대 두 줄 — 옆 칸과 틈 없이 이어지게 양 끝까지
+      rect(g, -8, -12, 16, 2, '#c09569');
+      rect(g, -8, -6, 16, 2, '#c09569');
+      rect(g, -8, -12, 16, 1, '#d8af83');
+      rect(g, -8, -6, 16, 1, '#d8af83');
+      // 기둥 — 한 칸에 하나씩, 위를 살짝 덮는 뚜껑까지
+      rect(g, -1, -15, 3, 13, '#a3744d');
+      rect(g, -1, -15, 1, 13, '#d8af83');
+      rect(g, -1, -17, 3, 2, '#8a5f3f');
+      rect(g, 0, 0, 2, 1, 'rgba(30,50,26,.18)');
     });
   }
 
   function fenceV() {
-    return sprite('fence_v', 18, 18, function (g) {
-      // 세로로 이어지는 울타리 (앞에서 보면 기둥과 가로대)
+    return sprite('fence_v', 20, 20, function (g) {
+      // 세로로 이어지는 울타리 (앞에서 보면 기둥과 가로대) — 위아래 칸과 이어지게
       ellipse(g, 0, 0, 5, 2, 'rgba(40,64,36,.14)');
       rect(g, -4, -16, 2, 16, '#c09569');
       rect(g, 2, -16, 2, 16, '#c09569');
       rect(g, -4, -16, 1, 16, '#d8af83');
       rect(g, 2, -16, 1, 16, '#d8af83');
       [-14, -8, -2].forEach(function (y) {
-        rect(g, -6, y, 12, 2, '#a3744d');
-        rect(g, -6, y, 12, 1, '#c09569');
+        rect(g, -4, y, 8, 2, '#a3744d');
+        rect(g, -4, y, 8, 1, '#c09569');
       });
-      rect(g, -5, -17, 12, 2, '#8a5f3f');
+      rect(g, -5, -18, 10, 2, '#8a5f3f');
     });
   }
 
@@ -3792,11 +3794,369 @@ window.ART = (function () {
     });
   }
 
+  /* --- 🐄 목장의 소 · 🐓 닭 (살랑이는 대기 모션 4프레임) --- */
+  // 픽셀 셀을 하나씩 찍고 마지막에 실루엣 바깥을 1px 외곽선으로 감싸는 방식(고양이와 같습니다).
+  // 프레임마다 꼬리가 살랑이고 머리가 살짝 오르내리며, 4프레임째에 눈을 깜빡입니다.
+  function cowSprite(frame) {
+    const f = ((Math.round(frame) % 4) + 4) % 4;
+    return sprite('cow:' + f, 40, 34, function (g) {
+      const INK = '#2b2521';
+      const BODY = '#fdfaf2';
+      const BODY_D = '#e8e1d3';
+      const SPOT = '#3f3b36';
+      const PINK = '#f0b3b6';
+      const PINK_D = '#c98087';
+      const HORN = '#e6d3aa';
+      const HOOF = '#574f46';
+
+      const cells = new Map();
+      const key = (x, y) => x + ':' + y;
+      const put = (x, y, c) => { cells.set(key(x, y), c); };
+      const blob = (cx, cy, rx, ry, c) => {
+        for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+          for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+            const dx = (x - cx) / rx, dy = (y - cy) / ry;
+            if (dx * dx + dy * dy <= 1.02) put(x, y, c);
+          }
+        }
+      };
+
+      // 머리 높이 — 3프레임째에 1px 숙이고, 1·3프레임에는 몸이 살포시 오릅니다(숨쉬는 느낌)
+      const hy = [0, 0, 1, 0][f];
+      const by = [0, -1, 0, -1][f];
+      const tailSwing = [0, 1, 0, 2][f];
+
+      // ── 몸통(흰색)과 검은 점
+      blob(16, 15.5 + by, 11, 6.4, BODY);
+      blob(11, 13.5 + by, 2.6, 2.2, SPOT);
+      blob(18.5, 12.5 + by, 2.2, 1.9, SPOT);
+      blob(20.5, 17.5 + by, 1.8, 1.4, SPOT);
+      blob(13.5, 18.5 + by, 1.6, 1.2, SPOT);
+      // 배 쪽 그늘
+      for (let x = 8; x <= 22; x++) { if (cells.has(key(x, 20 + by))) put(x, 20 + by, BODY_D); }
+
+      // ── 다리 네 짜 (먼 쪽 두 짜는 살짝 짙게)
+      [[22, 20, 3], [9, 20, 3]].forEach(function (p) {
+        for (let y = p[1]; y <= 29; y++) for (let x = p[0]; x < p[0] + p[2]; x++) put(x, y, BODY_D);
+        for (let x = p[0]; x < p[0] + p[2]; x++) put(x, 29, '#7a7167');
+      });
+      [[7, 20, 3], [20, 20, 3]].forEach(function (p) {
+        for (let y = p[1]; y <= 30; y++) for (let x = p[0]; x < p[0] + p[2]; x++) put(x, y, BODY);
+        for (let x = p[0]; x < p[0] + p[2]; x++) put(x, 30, HOOF);
+        put(p[0], 30, '#6c6359');
+      });
+
+      // ── 젖통
+      blob(16, 21.6, 2.8, 1.5, PINK);
+      put(15, 23, PINK_D); put(17, 23, PINK_D);
+
+      // ── 머리 · 목덜미
+      blob(28, 12.5 + hy + by, 5.6, 5.3, BODY);
+      for (let y = 12 + hy + by; y <= 17 + hy + by; y++) for (let x = 23; x <= 26; x++) put(x, y, BODY);
+      // 귀 · 뿔 (2프레임째에는 귀를 살짝 치켜듭니다)
+      blob(24.5, 8.5 + hy + by - (f === 1 ? 1 : 0), 1.9, 1.3, BODY_D);
+      put(27, 6 + hy + by, HORN); put(28, 6 + hy + by, HORN);
+      put(29, 5 + hy + by, HORN); put(30, 5 + hy + by, HORN);
+      put(29, 4 + hy + by, HORN);
+      // 주둥이
+      blob(34, 13.5 + hy + by, 3.2, 2.6, PINK);
+      put(35, 13 + hy + by, PINK_D); put(35, 15 + hy + by, PINK_D);
+      put(34, 16 + hy + by, PINK_D);
+      // 눈 — 4프레임째는 감습니다
+      if (f === 3) { put(30, 11 + hy + by, INK); put(31, 11 + hy + by, INK); }
+      else { put(30, 11 + hy + by, INK); put(31, 12 + hy + by, '#8a7f72'); }
+      // 머리 위 털 한 줌
+      put(26, 9 + hy + by, BODY_D); put(27, 10 + hy + by, BODY_D);
+
+      // ── 꼬리 (프레임마다 크게 살랑)
+      const tail = [
+        [[5, 12], [4, 14], [3, 17], [3, 19], [3, 21]],
+        [[5, 12], [3, 13], [1, 15], [1, 17], [1, 20]],
+        [[5, 12], [4, 14], [3, 17], [3, 19], [3, 21]],
+        [[5, 12], [6, 14], [7, 16], [7, 18], [8, 20]]
+      ][tailSwing];
+      tail.forEach(function (p) { put(p[0], p[1], BODY); });
+      const tuft = tail[tail.length - 1];
+      put(tuft[0], tuft[1] + 1, SPOT);
+      put(tuft[0] + (tuft[0] >= 5 ? 1 : -1), tuft[1] + 2, SPOT);
+      put(tuft[0], tuft[1] + 2, SPOT);
+
+      // ── 외곽선
+      const outEdge = [];
+      cells.forEach(function (c, k) {
+        const p = k.split(':');
+        const x = +p[0], y = +p[1];
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          if (!cells.has(key(x + d[0], y + d[1]))) outEdge.push([x + d[0], y + d[1]]);
+        });
+      });
+      // 발밑 그림자
+      ellipse(g, 0, -1, 13, 3.2, 'rgba(40,64,36,.22)');
+      g.fillStyle = INK;
+      outEdge.forEach(function (p) { g.fillRect(p[0] - 20, p[1] - 30, 1, 1); });
+      cells.forEach(function (c, k) {
+        const p = k.split(':');
+        g.fillStyle = c;
+        g.fillRect(+p[0] - 20, +p[1] - 30, 1, 1);
+      });
+    });
+  }
+
+  function chickenSprite(frame) {
+    const f = ((Math.round(frame) % 4) + 4) % 4;
+    return sprite('chicken:' + f, 24, 22, function (g) {
+      const INK = '#2b2521';
+      const FEA = '#fdfaf0';
+      const FEA_D = '#e9e0cc';
+      const RED = '#d9574e';
+      const RED_D = '#b13f3a';
+      const BEAK = '#e8a33c';
+      const LEG = '#d9932f';
+
+      const cells = new Map();
+      const key = (x, y) => x + ':' + y;
+      const put = (x, y, c) => { cells.set(key(x, y), c); };
+      const blob = (cx, cy, rx, ry, c) => {
+        for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+          for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+            const dx = (x - cx) / rx, dy = (y - cy) / ry;
+            if (dx * dx + dy * dy <= 1.02) put(x, y, c);
+          }
+        }
+      };
+
+      // 2·3프레임은 모이를 쫍니다 — 머리를 아래로 숙입니다
+      const peck = [0, 2, 3, 0][f];
+      const hx = [0, 1, 1, 0][f];
+
+      // ── 몸통과 꼬리 깃
+      blob(9, 10.5, 5.2, 4.2, FEA);
+      [[3, 6], [2, 7], [1, 8], [3, 8], [2, 9], [4, 9], [3, 10]].forEach(function (p) { put(p[0], p[1], FEA); });
+      put(2, 8, FEA_D); put(3, 9, FEA_D);
+      // 날개
+      blob(8.6, 11, 3, 2.4, FEA_D);
+      put(7, 10, FEA); put(8, 10, FEA); put(9, 11, FEA);
+
+      // ── 목 · 머리
+      for (let y = 6 + peck; y <= 9; y++) for (let x = 11 + hx; x <= 13 + hx; x++) put(x, y, FEA);
+      blob(14 + hx, 5 + peck, 2.7, 2.5, FEA);
+      // 벼슬
+      put(13 + hx, 2 + peck, RED); put(14 + hx, 2 + peck, RED); put(15 + hx, 2 + peck, RED);
+      put(14 + hx, 1 + peck, RED_D);
+      // 부리
+      put(17 + hx, 5 + peck, BEAK); put(18 + hx, 5 + peck, BEAK); put(17 + hx, 6 + peck, '#c9862c');
+      // 눈
+      put(15 + hx, 4 + peck, INK);
+      // 턱 아래 볼기
+      put(15 + hx, 7 + peck, RED); put(15 + hx, 8 + peck, RED_D);
+
+      // ── 다리 (3프레임째는 한 발을 살짝 듭니다)
+      if (f === 2) {
+        for (let y = 13; y <= 15; y++) put(7, y, LEG);
+        put(6, 15, LEG); put(7, 15, LEG); put(8, 15, LEG);
+        for (let y = 14; y <= 16; y++) put(10, y, LEG);
+        put(9, 16, LEG); put(10, 16, LEG); put(11, 16, LEG);
+      } else {
+        for (let y = 13; y <= 16; y++) { put(7, y, LEG); put(10, y, LEG); }
+        put(6, 16, LEG); put(7, 16, LEG); put(8, 16, LEG);
+        put(9, 16, LEG); put(10, 16, LEG); put(11, 16, LEG);
+      }
+
+      // ── 외곽선
+      const outEdge = [];
+      cells.forEach(function (c, k) {
+        const p = k.split(':');
+        const x = +p[0], y = +p[1];
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          if (!cells.has(key(x + d[0], y + d[1]))) outEdge.push([x + d[0], y + d[1]]);
+        });
+      });
+      ellipse(g, 0, -1, 7, 2.2, 'rgba(40,64,36,.2)');
+      g.fillStyle = INK;
+      outEdge.forEach(function (p) { g.fillRect(p[0] - 12, p[1] - 18, 1, 1); });
+      cells.forEach(function (c, k) {
+        const p = k.split(':');
+        g.fillStyle = c;
+        g.fillRect(+p[0] - 12, +p[1] - 18, 1, 1);
+      });
+    });
+  }
+
+  /* --- 🐄 목장 소품: 건초더미 · 물통 · 목장 팻말 --- */
+  function hayBale() {
+    return sprite('hay', 28, 24, function (g) {
+      shadow(g, 10, 2.4, 0.2);
+      rect(g, -10, -14, 20, 14, '#d9b668');
+      rect(g, -10, -14, 20, 2, '#f0d98f');
+      rect(g, -10, -14, 1, 14, '#c9a94f');
+      rect(g, 9, -14, 1, 14, '#b08f3c');
+      rect(g, -10, -5, 20, 1, '#c9a94f');
+      // 단단히 묶은 끈
+      rect(g, -5, -14, 1, 14, '#9c7c34');
+      rect(g, 4, -14, 1, 14, '#9c7c34');
+      // 여기저기 튿어진 짚
+      [[-8, -11], [-3, -9], [1, -12], [6, -8], [-7, -6], [3, -4], [7, -3]].forEach(function (p, i) {
+        rect(g, p[0], p[1], 2, 1, i % 2 ? '#f2e0a4' : '#c9a94f');
+      });
+      rect(g, -2, -16, 4, 2, '#e6cd86');
+      rect(g, 6, -15, 3, 1, '#e6cd86');
+    });
+  }
+
+  function waterTrough() {
+    return sprite('trough', 34, 22, function (g) {
+      shadow(g, 12, 2.2, 0.2);
+      // 나무 통
+      rect(g, -13, -10, 26, 9, '#c2955f');
+      rect(g, -13, -10, 26, 1, '#dcb07a');
+      rect(g, -13, -10, 1, 9, '#a3744d');
+      rect(g, 12, -10, 1, 9, '#8a5f3f');
+      rect(g, -13, -2, 26, 1, '#8a5f3f');
+      // 물
+      ellipse(g, 0, -6.5, 11, 2.6, '#6fb3d8');
+      ellipse(g, 0, -7, 10, 2, '#9fd6ee');
+      rect(g, -5, -8, 4, 1, 'rgba(255,255,255,.65)');
+      rect(g, 3, -6, 3, 1, 'rgba(255,255,255,.5)');
+      // 쇠 테
+      rect(g, -11, -9, 1, 7, '#9aa3a8');
+      rect(g, 10, -9, 1, 7, '#9aa3a8');
+      // 기둥
+      rect(g, -12, -1, 3, 2, '#a3744d');
+      rect(g, 9, -1, 3, 2, '#a3744d');
+    });
+  }
+
+  // 목장 팻말 — 팻말 위에 '🐄 목장' 글씨는 game.js가 그립니다
+  function ranchSign() {
+    return sprite('ranchname', 40, 38, function (g) {
+      shadow(g, 8, 2, 0.2);
+      rect(g, -2, -22, 4, 22, '#a3744d');
+      rect(g, -2, -22, 1, 22, '#c2955f');
+      rect(g, -16, -34, 32, 18, '#c2955f');
+      rect(g, -16, -34, 32, 1, '#dcb07a');
+      rect(g, -16, -17, 32, 1, '#8a5f3f');
+      rect(g, -16, -34, 1, 18, '#a3744d');
+      rect(g, 15, -34, 1, 18, '#8a5f3f');
+      rect(g, -12, -30, 24, 10, '#f0e2c4');
+      rect(g, -12, -30, 24, 1, '#fbf3df');
+      rect(g, -12, -21, 24, 1, '#d8c8a4');
+      // 못 자국
+      rect(g, -14, -32, 1, 1, '#7a5a3c');
+      rect(g, 13, -32, 1, 1, '#7a5a3c');
+      rect(g, -14, -18, 1, 1, '#7a5a3c');
+      rect(g, 13, -18, 1, 1, '#7a5a3c');
+    });
+  }
+
+  /* --- 🍳 가스레인지 (1×1, 네 방향) --- */
+  // 색: 법랑 몸통 · 검은 유리 상판 · 스테인리스 냄비
+  function stoveTop(g, y, w, potSide) {
+    // 조리대(검은 유리) — 몸통보다 살짝 넓게 얹어 가스레인지처럼 보이게
+    rect(g, -w / 2, y, w, 5, '#33363a');
+    rect(g, -w / 2, y, w, 1, '#5d6266');
+    rect(g, -w / 2, y + 4, w, 1, '#24262a');
+    // 화구 두 개 — 검은 링 + 은색 테두리 + 불꽃 점
+    const bx = [-w * 0.24, w * 0.24];
+    bx.forEach(function (x, i) {
+      ellipse(g, x, y + 2.6, 3.6, 1.6, '#1c1e21');
+      ellipse(g, x, y + 2.6, 2.6, 1.1, '#4a4f54');
+      ellipse(g, x, y + 2.4, 1.5, 0.7, '#7f868c');
+      set(g, Math.round(x - 2), Math.round(y + 2), '#e8a33c');
+      set(g, Math.round(x + 2), Math.round(y + 3), '#e08a3a');
+    });
+    // 냄비 — 스테인리스 냄비에 손잡이
+    if (potSide !== 'none') {
+      const px = potSide === 'right' ? w * 0.24 : -w * 0.24;
+      ellipse(g, px, y + 2.4, 4, 1.6, '#c4ccd1');
+      ellipse(g, px, y + 2.2, 3.2, 1.1, '#e6edf0');
+      rect(g, Math.round(px - 3.5), y - 2, 7, 4, '#cfd6da');
+      rect(g, Math.round(px - 3.5), y - 2, 7, 1, '#eef3f5');
+      rect(g, Math.round(px + 3.5), y - 1, 3, 1, '#9aa3a8');
+      rect(g, Math.round(px - 6.5), y - 1, 3, 1, '#9aa3a8');
+      // 김
+      set(g, Math.round(px - 1), Math.round(y - 5), 'rgba(255,255,255,.65)');
+      set(g, Math.round(px + 1), Math.round(y - 7), 'rgba(255,255,255,.5)');
+    }
+  }
+
+  function furnStove(rot) {
+    const ENAMEL = ['#f2f3f1', '#ffffff', '#cfd3d1'];
+    const GLASS = '#3c3f42';
+    const KNOB = '#9aa1a5';
+    if (rot === 2) {
+      return sprite('furn:stove:2', 30, 46, function (g) {
+        shadow(g, 9, 2, 0.2);
+        // 뒷면 — 밋밋한 판에 환기구와 가스관
+        rect(g, -10, -31, 20, 30, ENAMEL[0]);
+        rect(g, -10, -31, 20, 1, ENAMEL[1]);
+        rect(g, -10, -31, 1, 30, '#dfe2e0');
+        rect(g, 9, -31, 1, 30, ENAMEL[2]);
+        stoveTop(g, -36, 22, 'left');
+        for (let i = 0; i < 4; i++) rect(g, -6, -26 + i * 2, 12, 1, 'rgba(160,166,168,.45)');
+        line(g, 9, -10, 13, -4, '#8b9297');
+        line(g, 13, -4, 11, 0, '#8b9297');
+        rect(g, -9, -1, 3, 2, '#6f7477');
+        rect(g, 6, -1, 3, 2, '#6f7477');
+      });
+    }
+    if (rot === 1 || rot === 3) {
+      return sprite('furn:stove:' + rot, 30, 46, function (g) {
+        shadow(g, 8.5, 2, 0.2);
+        if (rot === 3) g.scale(-1, 1);
+        // 옆에서 본 모습 — 상판 화구가 위로, 오븐 문 손잡이가 앞(오른쪽)으로
+        rect(g, -9, -31, 17, 30, ENAMEL[0]);
+        rect(g, -9, -31, 1, 30, ENAMEL[1]);
+        rect(g, 7, -31, 1, 30, ENAMEL[2]);
+        stoveTop(g, -36, 21, 'left');
+        // 노브
+        rect(g, -7, -28, 2, 2, KNOB);
+        rect(g, -1, -28, 2, 2, KNOB);
+        // 앞쪽 오븐 문과 손잡이
+        rect(g, 3, -25, 5, 16, GLASS);
+        rect(g, 3, -25, 1, 16, '#5a5e61');
+        rect(g, 4, -23, 3, 12, '#4e545a');
+        rect(g, 4, -21, 3, 1, 'rgba(255,206,120,.35)');
+        rect(g, 7, -22, 2, 9, '#b9c0c3');
+        rect(g, 7, -22, 1, 9, '#d8dee0');
+        rect(g, -9, -6, 17, 4, '#e3e7e5');
+        rect(g, -8, -1, 3, 2, '#6f7477');
+        rect(g, 4, -1, 3, 2, '#6f7477');
+      });
+    }
+    return sprite('furn:stove:0', 30, 46, function (g) {
+      shadow(g, 9, 2, 0.2);
+      // 몸통
+      rect(g, -10, -31, 20, 30, ENAMEL[0]);
+      rect(g, -10, -31, 1, 30, ENAMEL[1]);
+      rect(g, 9, -31, 1, 30, ENAMEL[2]);
+      stoveTop(g, -36, 22, 'right');
+      // 노브 세 짜
+      rect(g, -7, -28, 2, 2, KNOB);
+      rect(g, -1, -28, 2, 2, KNOB);
+      rect(g, 5, -28, 2, 2, KNOB);
+      // 오븐 문 (불빛이 비치는 유리)
+      rect(g, -8, -25, 16, 16, GLASS);
+      rect(g, -7, -24, 14, 14, '#4e545a');
+      rect(g, -7, -22, 14, 1, 'rgba(255,206,120,.35)');
+      rect(g, -7, -15, 14, 1, 'rgba(255,206,120,.18)');
+      rect(g, -5, -23, 4, 2, 'rgba(255,255,255,.18)');
+      // 손잡이와 아래 서랍
+      rect(g, -7, -10, 14, 2, '#c9ced2');
+      rect(g, -7, -10, 14, 1, '#e6ebee');
+      rect(g, -9, -7, 18, 5, '#e3e7e5');
+      rect(g, -9, -7, 18, 1, '#f6f8f7');
+      rect(g, -2, -5, 4, 1, '#a9aeae');
+      rect(g, -8, -1, 3, 2, '#6f7477');
+      rect(g, 5, -1, 3, 2, '#6f7477');
+    });
+  }
+
   const FURN_DRAW = {
     bed: furnBed, sofa: furnSofa, table: furnTable, plant: furnPlant, rug: furnRug,
     fridge: furnFridge, sink: furnSink, coffee: furnCoffee, vanity: furnVanity,
     wardrobe: furnWardrobe, hanger: furnHanger, tv: furnTv, chair: furnChair,
-    desk: furnDesk, round_table: furnRoundTable, bookshelf: furnBookshelf
+    desk: furnDesk, round_table: furnRoundTable, bookshelf: furnBookshelf,
+    stove: furnStove
   };
 
   // rot 0~3 (없거나 이상한 값은 0). 방향마다 다른 도트를 돌려줍니다.
@@ -4073,6 +4433,74 @@ window.ART = (function () {
         rect(g, 5, -4, 1, 1, '#fff8dc');
         rect(g, 6, 2, 1, 1, '#fff8dc');
       } });
+    } else if (id === 'beef') {
+      // 소고기 — 두툼한 붉은 살코기와 흰 마블링
+      ellipse(g, 0, -1, 6, 4.2, '#b8433d');
+      ellipse(g, -0.5, -1.6, 5, 3.4, '#d9645a');
+      rect(g, -4, -3, 3, 1, '#f7e2d6');
+      rect(g, -2, 0, 4, 1, '#f7e2d6');
+      rect(g, 2, 2, 3, 1, '#f0cfc2');
+      rect(g, -5, 1, 2, 1, 'rgba(120,40,35,.45)');
+      rect(g, 3, -4, 1, 1, 'rgba(255,255,255,.45)');
+    } else if (id === 'milk') {
+      // 우유 — 흰 병에 파란 뚜껑과 라벨
+      rect(g, -3, -5, 6, 10, '#fbfdff');
+      rect(g, -3, -5, 1, 10, '#e4eef6');
+      rect(g, -2, 4, 4, 1, '#e4eef6');
+      rect(g, -2, -7, 4, 2, '#8fbfe0');
+      rect(g, -2, -8, 4, 1, '#a8cee8');
+      rect(g, -3, -1, 6, 3, '#9cc4e0');
+      rect(g, -2, 0, 3, 1, '#fbfdff');
+      rect(g, 1, -4, 1, 1, 'rgba(255,255,255,.8)');
+    } else if (id === 'chicken_meat') {
+      // 닭고기 — 닭다리 한 조각
+      ellipse(g, -1, -1, 4.6, 4.2, '#efad86');
+      ellipse(g, -1.4, -1.6, 3.4, 3, '#ffd2b0');
+      line(g, 3, 2, 6, 5, '#f4ecda');
+      rect(g, 5, 5, 3, 3, '#fdf8ec');
+      rect(g, 6, 6, 1, 1, '#d9cdb6');
+      rect(g, -3, -2, 1, 1, 'rgba(200,110,70,.5)');
+    } else if (id === 'egg') {
+      // 계란 — 매끈한 흰 알
+      ellipse(g, 0, -1, 4.4, 5.6, '#fdf6e6');
+      ellipse(g, -1.4, -3, 2, 2.8, '#fffdf7');
+      rect(g, 3, 1, 1, 3, 'rgba(210,195,170,.55)');
+      rect(g, -4, 2, 1, 2, 'rgba(210,195,170,.4)');
+    } else if (id === 'steak_beef') {
+      // 소고기 스테이크 — 그을린 겉면과 굽기 자국
+      ellipse(g, 0, 0, 6.2, 4, '#8a4b30');
+      ellipse(g, 0, -0.6, 5.4, 3.2, '#a85c38');
+      rect(g, -4, -2, 2, 1, '#5f3220');
+      rect(g, -1, -1, 2, 1, '#5f3220');
+      rect(g, 2, 0, 2, 1, '#5f3220');
+      rect(g, -3, -3, 3, 1, '#d99a6a');
+      rect(g, 3, -2, 1, 1, 'rgba(255,220,180,.45)');
+    } else if (id === 'steak_chicken') {
+      // 닭고기 스테이크 — 노릇하게 구운 살코기
+      ellipse(g, 0, 0, 6, 3.8, '#cf9448');
+      ellipse(g, 0, -0.6, 5.2, 3, '#eab96a');
+      rect(g, -3, -2, 2, 1, '#b47a34');
+      rect(g, 0, -1, 2, 1, '#b47a34');
+      rect(g, 2, 1, 2, 1, '#b47a34');
+      rect(g, -4, 2, 2, 1, '#f6dfb0');
+    } else if (id === 'warm_milk') {
+      // 따뜻한 우유 — 김 오르는 머그
+      rect(g, -4, -4, 8, 9, '#fdfaf3');
+      rect(g, -4, -4, 8, 1, '#e6dfd2');
+      rect(g, 4, -2, 2, 5, '#fdfaf3');
+      rect(g, 5, -1, 1, 3, '#e6dfd2');
+      rect(g, -4, 1, 8, 2, '#9cc4e0');
+      rect(g, -4, 5, 8, 1, '#e6dfd2');
+      rect(g, -2, -8, 1, 2, 'rgba(255,255,255,.85)');
+      rect(g, 1, -9, 1, 3, 'rgba(255,255,255,.7)');
+    } else if (id === 'fried_egg') {
+      // 계란프라이 — 노른자가 통통한 프라이
+      ellipse(g, 0, 0, 6.4, 4.4, '#fdfaf0');
+      ellipse(g, 0.5, 1, 5.2, 3, '#f2ecdc');
+      ellipse(g, -1, -1, 2.6, 2.2, '#f2b93a');
+      ellipse(g, -1.6, -1.6, 1.2, 1, '#ffe08a');
+      rect(g, 4, -2, 2, 1, '#eadfcc');
+      rect(g, -5, 1, 2, 1, '#eadfcc');
     }
   }
 
@@ -4115,6 +4543,12 @@ window.ART = (function () {
       case 'plant': return pot();
       case 'signpost': return signpost();
       case 'sign': return houseSign();
+      case 'cat': return catSprite(0);
+      case 'cow': return cowSprite(0);
+      case 'chicken': return chickenSprite(0);
+      case 'hay': return hayBale();
+      case 'trough': return waterTrough();
+      case 'ranchname': return ranchSign();
       case 'wheat': return wheat(o.stage);
       case 'bed': return bed();
       case 'table': return table();
@@ -4140,8 +4574,9 @@ window.ART = (function () {
 
   function buildObjects(world) {
     return world.objects.map(function (o, i) {
-      // 밀·채집물·텃밭 밭칸·고양이는 자라는 단계나 움직임마다 그림이 달라서 game.js가 그때그때 그립니다
-      if (o.kind === 'wheat' || o.kind === 'gather' || o.kind === 'plot' || o.kind === 'cat') return null;
+      // 밀·채집물·텃밭 밭칸·고양이·목장 동물은 자라는 단계나 움직임마다 그림이 달라서 game.js가 그때그때 그립니다
+      if (o.kind === 'wheat' || o.kind === 'gather' || o.kind === 'plot' || o.kind === 'cat' ||
+          o.kind === 'cow' || o.kind === 'chicken') return null;
       const s = objectSprite(o);
       return {
         o: o,
@@ -4171,6 +4606,8 @@ window.ART = (function () {
     itemCanvas: itemCanvas,
     furnitureSprite: furnitureSprite,
     catSprite: catSprite,
+    cowSprite: cowSprite,
+    chickenSprite: chickenSprite,
     farmPlot: farmPlot,
     xmasTree: xmasTree,
     xmasLights: XMAS_LIGHTS,

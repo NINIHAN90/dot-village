@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261214g">
+<link rel="stylesheet" href="./style.css?v=20261214h">
 </head>
 <body>
 <div id="app">
@@ -222,7 +222,7 @@
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
-      <p id="updateVersion" class="update-version">ver. 20261214g</p>
+      <p id="updateVersion" class="update-version">ver. 20261214h</p>
       <ul id="updateList" class="update-list"></ul>
       <div class="modal-actions">
         <button id="updateOk" class="primary">확인</button>
@@ -337,6 +337,7 @@
       </div>
       <p class="shop-wallet">🎒 가방 아이템 <b id="bagItemCount">0</b><span id="bagItemMax" class="bag-max">/30</span> · 내 지갑 <b id="bagCoins">🪙 0</b></p>
       <p id="bagFullNote" class="bag-full-note" hidden>가방이 가득 찼어요 · 잡화점에서 팔면 비워져요</p>
+      <p id="bagSparkle" class="bag-sparkle" hidden>✨ 반짝반짝 중</p>
       <p class="price-title">가방 아이템</p>
       <div id="bagItemList" class="shop-list"></div>
       <p class="price-title">🌾 밀 · 🐟 어망</p>
@@ -449,6 +450,21 @@
     </div>
   </div>
 
+  <div id="cookModal" class="overlay" hidden>
+    <div class="panel seed-panel cook-panel" role="dialog" aria-modal="true" aria-labelledby="cookTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">부엌 가스레인지</p>
+          <h2 id="cookTitle">무엇을 요리할까요?</h2>
+        </div>
+        <button class="close" id="cookClose" aria-label="닫기">✕</button>
+      </div>
+      <p id="cookNote" class="lede seed-note">재료 하나로 요리 하나를 만들어요. 만든 요리는 가방에서 [먹기]로 먹거나 잡화점에 팔 수 있어요.</p>
+      <div id="cookList" class="shop-list"></div>
+      <p class="shop-tip">가스레인지 가까이에 서면 언제든 [🍳 요리하기]가 떠요. 먹은 요리는 5분 동안 캐릭터 주변에 반짝이가 떠다녀요.</p>
+    </div>
+  </div>
+
   <div id="mapModal" class="overlay" hidden>
     <div class="panel map-panel" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
       <div class="panel-head">
@@ -504,12 +520,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261214g"></script>
-<script src="./avatars.js?v=20261214g"></script>
-<script src="./hats.js?v=20261214g"></script>
-<script src="./world.js?v=20261214g"></script>
-<script src="./items.js?v=20261214g"></script>
-<script src="./shop-data.js?v=20261214g"></script>
-<script src="./game.js?v=20261214g"></script>
+<script src="./art.js?v=20261214h"></script>
+<script src="./avatars.js?v=20261214h"></script>
+<script src="./hats.js?v=20261214h"></script>
+<script src="./world.js?v=20261214h"></script>
+<script src="./items.js?v=20261214h"></script>
+<script src="./shop-data.js?v=20261214h"></script>
+<script src="./game.js?v=20261214h"></script>
 </body>
 </html>

@@ -1285,6 +1285,8 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .seed-panel { max-width: 460px; }
 .seed-note { margin: 2px 0 10px; }
 .seed-row .icon-wrap { background: #f6ecd9; }
+.cook-panel { max-width: 460px; }
+.cook-row .icon-wrap { background: #f3ece0; }
 
 
 /* ---------- 내 가방 ---------- */
@@ -1311,6 +1313,18 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   font-weight: 800;
 }
 .bag-full-note[hidden] { display: none; }
+.bag-sparkle {
+  margin: -4px 0 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #fff6dc;
+  border: 1px solid #f0dda6;
+  color: #8a6416;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+.bag-sparkle[hidden] { display: none; }
 .shop-row .name b { margin-left: 2px; font-size: 12.5px; font-weight: 900; color: var(--green-deep); }
 .bag-fish { margin-top: 7px; }
 .bag-fish:empty { display: none; }

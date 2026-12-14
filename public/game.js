@@ -24,9 +24,14 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261214g';
+  const APP_VERSION = '20261214h';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
   const UPDATE_NOTES = [
+    {
+      icon: '🐄',
+      title: '목장·밀밭 확장 & 🍳 가스레인지 요리',
+      body: '밀밭이 4×3 열두 포기로 넓어지고, 밀밭 아래에 소·닭이 사는 목장이 생겼어요. 목장에서 밀을 먹이면 소고기·우유·닭고기·계란을 얻고, 잡화점 가구의 가스레인지를 집에 놓으면 요리를 만들 수 있어요. 요리를 먹으면 5분 동안 캐릭터 주변에 반짝이가 떠다닙니다.'
+    },
     {
       icon: '🌱',
       title: '작물 동시 리젠 & 마을 길목 정비',
@@ -143,8 +148,24 @@
   };
   const GATHER_ICON = {
     apple: '🍎', peach: '🍑', tangerine: '🍊', pear: '🍐', cherry: '🍒',
-    carrot: '🥕', cabbage: '🥬', herb: '🌿', mushroom: '🍄'
+    carrot: '🥕', cabbage: '🥬', herb: '🌿', mushroom: '🍄',
+    beef: '🥩', milk: '🥛', chicken_meat: '🍗', egg: '🥚',
+    steak_beef: '🍽️', steak_chicken: '🍽️', warm_milk: '☕', fried_egg: '🍳'
   };
+
+  /* -------------------------------------------------- 🐄 목장 · 🍳 요리 (실내 가스레인지) */
+  // 목장의 소·닭에게 밀을 한 개 먹이면 재료 하나를 얻습니다(shop-data.js의 RANCH_FEED).
+  // 집 안에 가스레인지를 놓으면 가까이서 [요리하기]로 재료를 요리로 바꿀 수 있습니다.
+  const RANCH_FEED = window.RANCH_FEED || {
+    cow: { name: '소', emoji: '🐄', need: 1, gives: ['beef', 'milk'], say: ['음메~ 🐄'] },
+    chicken: { name: '닭', emoji: '🐓', need: 1, gives: ['chicken_meat', 'egg'], say: ['꼬끼오! 🐓'] }
+  };
+  const COOK_RECIPES = window.COOK_RECIPES || [];
+  const SPARKLE_MS = window.COOK_SPARKLE_MS || 5 * 60 * 1000;  // 요리를 먹으면 5분 동안 반짝이
+  const ANIMAL_RADIUS = 40;      // 동물에게 다가가 밀을 먹일 수 있는 거리(px)
+  const ANIMAL_CLOSE = 26;       // 바로 앞에 서면 다른 행동보다 먼저 잡히는 거리
+  const STOVE_RADIUS = 38;       // 집 안 가스레인지에서 [요리하기]가 뜨는 거리
+  const STOVE_ID = 'stove';
 
   /* ------------------------------------------------------------------ 🌙 실제 시간 (낮·노을·밤) */
   // 서울(Asia/Seoul) 벽시계를 기준으로 마을의 시간대를 정합니다.
@@ -245,6 +266,8 @@
         // 마피아 게임을 끝까지 마친 횟수 (5판이면 🕵️ 마피아 모자)
         mafiaGamesPlayed: S.mafiaGames,
         mafiaHatGiven: S.mafiaHatGiven,
+        // 🍳 요리를 먹으면 5분(300초) 동안 캐릭터 주변에 반짝이가 떠다닙니다 — 남은 시각을 저장해 두어요
+        sparkleUntil: S.sparkleUntil || 0,
         // 소리 켜짐/꺼짐 — 끄면 BGM·효과음이 함께 조용해집니다(?v=20261214a)
         sound: S.sound
       }));
@@ -305,6 +328,8 @@
     catHearts: $('#catHearts'), catLoveText: $('#catLoveText'), catNote: $('#catNote'), catArt: $('#catArt'),
     seedModal: $('#seedModal'), seedClose: $('#seedClose'), seedList: $('#seedList'), seedNote: $('#seedNote'),
     seedTitle: $('#seedTitle'),
+    cookModal: $('#cookModal'), cookClose: $('#cookClose'), cookList: $('#cookList'), cookNote: $('#cookNote'),
+    bagSparkle: $('#bagSparkle'),
     furnishModal: $('#furnishModal'), furnishClose: $('#furnishClose'),
     ownList: $('#ownList'), placedList: $('#placedList'), hotNote: $('#hotNote'),
     placeBanner: $('#placeBanner'), placeBannerName: $('#placeBannerName'),
@@ -398,10 +423,13 @@
     mapOpen: false,
     catOpen: false,
     seedOpen: false,
+    cookOpen: false,
     // 집 앞 우편함 — houseId -> [{ id, from, text, at, read }]
     mailboxes: {},
     mailOpen: false,
     mailHouse: '',
+    // 🍳 요리를 먹은 뒤 반짝이가 떠다니는 마지막 시각(ms) — 5분이 지나면 저절로 끝납니다
+    sparkleUntil: Number.isFinite(save.sparkleUntil) ? Math.max(0, Number(save.sparkleUntil)) : 0,
     coins: Number.isFinite(save.coins) ? Math.max(0, Math.floor(save.coins)) : 0,
     inv: (save.inv && typeof save.inv === 'object') ? save.inv : {},
     fishBag: (save.fishBag && typeof save.fishBag === 'object') ? save.fishBag : {},
@@ -571,7 +599,8 @@
     dir: 'down',
     moving: false,
     animT: 0,
-    bubble: null
+    bubble: null,
+    sparkleUntil: S.sparkleUntil
   };
 
   const players = new Map();      // id -> player (다른 사람들)
@@ -653,6 +682,10 @@
       case 'sign': return { x0: x - 8, x1: x + 8, y0: y - 7, y1: y };
       case 'mailbox': return { x0: x - 5, x1: x + 5, y0: y - 6, y1: y };
       case 'bed': return { x0: x - 17, x1: x + 17, y0: y - 33, y1: y - 6 };
+      // 🐄 목장 소품 — 동물(cow·chicken)은 고양이처럼 충돌 없이 지나다닐 수 있습니다
+      case 'hay': return { x0: x - 10, x1: x + 10, y0: y - 8, y1: y };
+      case 'trough': return { x0: x - 12, x1: x + 12, y0: y - 9, y1: y };
+      case 'ranchname': return { x0: x - 14, x1: x + 14, y0: y - 5, y1: y };
       case 'table': return { x0: x - 15, x1: x + 15, y0: y - 16, y1: y - 4 };
       case 'chair': return { x0: x - 7, x1: x + 7, y0: y - 8, y1: y };
       case 'shelf': return { x0: x - 16, x1: x + 16, y0: y - 34, y1: y - 4 };
@@ -904,6 +937,7 @@
       if (isUpdateOpen()) { closeUpdate(); return; }
       if (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) { closeMafiaRules(); return; }
       if (dom.catModal && !dom.catModal.hidden) { closeCat(); return; }
+      if (dom.cookModal && !dom.cookModal.hidden) { closeCook(); return; }
       if (dom.seedModal && !dom.seedModal.hidden) { closeSeed(); return; }
       if (placing) { cancelPlace(false); return; }
       if (S.shopOpen) { closeShop(); return; }
@@ -2890,6 +2924,323 @@
   if (dom.catPet) dom.catPet.addEventListener('click', function () { petCat(false); });
   if (dom.catFeed) dom.catFeed.addEventListener('click', function () { feedCat(); });
 
+  /* ------------------------------------------------------------------ 🐄 목장 (소·닭에게 밀 먹이기) */
+  // 밀밭 아래 울타리 우리의 소·닭. 다가가서 [🌾 밀 먹이기]를 누르면 밀 1개를 먹고
+  // 소는 소고기·우유, 닭은 닭고기·계란 중 하나를 받습니다(같은 확률).
+  const fedAnimals = {};       // 동물 id -> 먹인 횟수 (목장 팻말에 표시)
+  let animalTalk = null;       // { id, text, until } — 동물 머리 위 말풍선
+
+  function animalsOf() {
+    if (sceneId !== 'outside') return [];
+    return scene.objects.filter(function (o) { return o.kind === 'cow' || o.kind === 'chicken'; });
+  }
+
+  function animalFront(o) {
+    return o ? { x: o.x * TILE, y: (o.y + 0.2) * TILE } : { x: 0, y: 0 };
+  }
+
+  function distToAnimal(o) {
+    if (!o) return Infinity;
+    const p = animalFront(o);
+    return Math.hypot(p.x - self.x, p.y - (self.y - 2));
+  }
+
+  function findNearAnimal(radius) {
+    const lim = radius == null ? ANIMAL_RADIUS : radius;
+    let best = null, bestD = lim;
+    animalsOf().forEach(function (o) {
+      const d = distToAnimal(o);
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+
+  // 행동 버튼 글씨 — 밀이 모자라면 미리 알려 줍니다
+  function animalFeedText(o) {
+    const feed = RANCH_FEED[o.kind] || {};
+    const need = feed.need || 1;
+    if (S.wheatCount < need) return '🌾 밀이 필요해요';
+    return '🌾 밀 먹이기';
+  }
+
+  function feedAnimal(o) {
+    if (!o) return false;
+    const feed = RANCH_FEED[o.kind];
+    if (!feed) return false;
+    const need = feed.need || 1;
+    if (S.wheatCount < need) {
+      toast('🌾 밀이 모자라요 · 밀밭에서 밀을 캐 와서 먹여 주세요');
+      return false;
+    }
+    if (bagTotal() >= BAG_MAX) {
+      toast('가방이 가득 찼어요 · 잡화점에서 팔고 다시 먹여 주세요');
+      return false;
+    }
+    S.wheatCount -= need;
+    const gives = (feed.gives && feed.gives.length) ? feed.gives : ['beef'];
+    const item = gives[Math.floor(Math.random() * gives.length)];
+    S.inv[item] = gatherCount(item) + 1;
+    fedAnimals[o.id] = (fedAnimals[o.id] || 0) + 1;
+    persist();
+    updateBag();
+    updateQuestHud();
+    renderShopIfOpen();
+    const p = animalFront(o);
+    burst(p.x, (o.y - 0.4) * TILE, '#ffe08a', 10);
+    sfx.feed();
+    const says = feed.say && feed.say.length ? feed.say : [feed.emoji || '🐄'];
+    animalTalk = { id: o.id, text: says[Math.floor(Math.random() * says.length)], until: performance.now() + 2800 };
+    const nm = itemName('gather', item);
+    toast((feed.emoji || '') + ' ' + nm + josa(nm, '을', '를') + ' 얻었어요 · 가방 ' + gatherCount(item) + '개 (내 밀 ' + S.wheatCount + '개)');
+    return true;
+  }
+
+  // 동물 머리 위 말풍선 — 먹이면 '음메~' / '꼬끼오!'
+  function drawAnimalBubble(t) {
+    if (!animalTalk || animalTalk.until < performance.now()) return;
+    const o = animalsOf().filter(function (a) { return a.id === animalTalk.id; })[0];
+    if (!o) return;
+    const head = project(o.x * TILE, o.y * TILE - (o.kind === 'cow' ? 30 : 20));
+    if (head.x < -60 || head.x > viewW + 60 || head.y < -40 || head.y > viewH + 40) return;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = FONT_11B;
+    const w = ctx.measureText(animalTalk.text).width + 18;
+    const h = 22;
+    const x = head.x - w / 2, y = head.y - h;
+    ctx.fillStyle = 'rgba(255,252,244,.97)';
+    ctx.strokeStyle = 'rgba(74,58,45,.18)';
+    ctx.lineWidth = 1;
+    roundRect(x, y, w, h, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(head.x - 5, y + h);
+    ctx.lineTo(head.x, y + h + 6);
+    ctx.lineTo(head.x + 5, y + h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#3a2f28';
+    ctx.fillText(animalTalk.text, head.x, y + h / 2 + 1);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // 목장 팻말 위 — '목장' 글씨와, 가까이 갔을 때 둥실떠는 '🐄 목장' 이름표
+  function drawRanchLabel(t) {
+    if (sceneId !== 'outside') return;
+    const sign = scene.objects.filter(function (o) { return o.kind === 'ranchname'; })[0];
+    if (!sign) return;
+    const bp = project(sign.x * TILE, sign.y * TILE - 25);
+    if (bp.x > -80 && bp.x < viewW + 80 && bp.y > -40 && bp.y < viewH + 40) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 9px ' + FONT_STACK;
+      ctx.fillStyle = '#6b4a2c';
+      ctx.fillText('목장', bp.x, bp.y + 0.5);
+    }
+    // 우리 안에 들어와 있거나 동물 바로 앞이면 이름표를 띄움
+    const inside = self.x / TILE >= 20 && self.x / TILE <= 29 && self.y / TILE >= 35 && self.y / TILE <= 41;
+    const near = inside || !!findNearAnimal();
+    if (!near) { ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; return; }
+    const pt = project(sign.x * TILE, sign.y * TILE - 46);
+    if (pt.x < -80 || pt.x > viewW + 80 || pt.y < -40 || pt.y > viewH + 40) {
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; return;
+    }
+    const label = '🐄 목장 · 밀을 먹여 보세요';
+    ctx.font = FONT_11B;
+    const w = ctx.measureText(label).width + 16;
+    const x = pt.x - w / 2, y = pt.y - 9;
+    ctx.fillStyle = 'rgba(79,140,86,.9)';
+    roundRect(x, y, w, 18, 9);
+    ctx.fill();
+    ctx.fillStyle = '#f4ffe8';
+    ctx.fillText(label, pt.x, y + 9.5);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ------------------------------------------------------------------ 🍳 가스레인지 요리 */
+  let cookOpen = false;
+  let cookStove = null;        // 요리 창을 연 가스레인지(놓인 가구)
+
+  function stovesHere() {
+    if (sceneId === 'outside') return [];
+    return placedFor(sceneId).filter(function (f) { return f.id === STOVE_ID; });
+  }
+
+  function stoveFront(f) {
+    const span = furnSize(f);
+    return { x: (f.x + span.w / 2) * TILE, y: (f.y + span.h) * TILE + 2 };
+  }
+
+  function distToStove(f) {
+    if (!f) return Infinity;
+    const p = stoveFront(f);
+    return Math.hypot(p.x - self.x, p.y - (self.y - 2));
+  }
+
+  function nearStove() {
+    let best = null, bestD = STOVE_RADIUS;
+    stovesHere().forEach(function (f) {
+      const d = distToStove(f);
+      if (d < bestD) { bestD = d; best = f; }
+    });
+    return best;
+  }
+
+  function openCook(stove) {
+    if (!S.joined) return false;
+    cookStove = stove || nearStove();
+    if (!cookStove) { toast('가스레인지 가까이에서 요리할 수 있어요'); return false; }
+    renderCook();
+    dom.cookModal.hidden = false;
+    cookOpen = true;
+    S.cookOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+    return true;
+  }
+
+  function closeCook() {
+    dom.cookModal.hidden = true;
+    cookOpen = false;
+    S.cookOpen = false;
+    cookStove = null;
+  }
+
+  function renderCook() {
+    if (!dom.cookList) return;
+    dom.cookList.innerHTML = '';
+    if (dom.cookNote) {
+      const ing = COOK_RECIPES.map(function (r) { return itemName('gather', r.need) + ' ' + gatherCount(r.need); }).join(' · ');
+      dom.cookNote.textContent = '재료 하나로 요리 하나를 만들어요. ' + ing + ' · 만든 요리는 가방에서 [먹기]로 먹거나 잡화점에 팔 수 있어요.';
+    }
+    if (!COOK_RECIPES.length) {
+      dom.cookList.appendChild(el('p', 'shop-empty', '아직 만들 수 있는 요리가 없어요.'));
+      return;
+    }
+    COOK_RECIPES.forEach(function (r) {
+      const need = r.n || 1;
+      const have = gatherCount(r.need);
+      const dishHave = gatherCount(r.dish);
+      const row = el('div', 'shop-row cook-row');
+      const wrap = el('div', 'icon-wrap');
+      wrap.appendChild(iconCanvas(r.dish, 30));
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', r.icon + ' ' + r.name));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', have >= need ? 'have' : 'desc', itemName('gather', r.need) + ' ' + need + '개'));
+      meta.appendChild(el('span', 'desc', ' · 가방 ' + have + '개'));
+      if (dishHave > 0) meta.appendChild(el('span', 'price', ' · 만든 요리 ' + dishHave + '개'));
+      info.appendChild(meta);
+      const act = el('div', 'act');
+      const b = el('button', 'mini' + (have >= need ? ' accent' : ''), '요리하기');
+      b.disabled = have < need;
+      b.addEventListener('click', function () { cookDish(r.dish); });
+      act.appendChild(b);
+      row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
+      dom.cookList.appendChild(row);
+    });
+  }
+
+  function cookDish(dishId) {
+    const r = COOK_RECIPES.filter(function (x) { return x.dish === dishId; })[0];
+    if (!r) return false;
+    if (!nearStove()) { toast('가스레인지 가까이에서 요리할 수 있어요'); return false; }
+    const need = r.n || 1;
+    if (gatherCount(r.need) < need) {
+      toast('재료가 모자라요 · ' + itemName('gather', r.need) + ' ' + need + '개가 필요해요');
+      return false;
+    }
+    S.inv[r.need] = gatherCount(r.need) - need;
+    S.inv[r.dish] = gatherCount(r.dish) + 1;
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    renderCook();
+    const st = cookStove || nearStove();
+    if (st) {
+      const p = stoveFront(st);
+      burst(p.x, p.y - 34, '#ffe6a8', 12);
+    }
+    sfx.cook();
+    toast('🍳 ' + r.name + josa(r.name, '을', '를') + ' 만들었어요 · 가방에서 [먹기] 또는 잡화점에 팔기');
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ ✨ 요리 먹기 · 5분 반짝이 */
+  function sparkleLeftMs() {
+    return Math.max(0, (S.sparkleUntil || 0) - Date.now());
+  }
+
+  function eatDish(id) {
+    if (gatherCount(id) <= 0) { toast('가방에 없는 요리예요'); return false; }
+    const def = GATHER_ITEMS[id] || {};
+    if (!def.cooked) { toast('요리만 먹을 수 있어요'); return false; }
+    S.inv[id] = gatherCount(id) - 1;
+    S.sparkleUntil = Date.now() + SPARKLE_MS;
+    self.sparkleUntil = S.sparkleUntil;
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    burst(self.x, self.y - 16, '#fff2b0', 20);
+    sfx.eat();
+    // 같은 마을에 있는 다른 사람 화면에도 반짝이가 보이도록 서버에 알립니다
+    if (S.connected) net.send({ t: 'sparkle', leftMs: SPARKLE_MS });
+    toast('✨ 기분이 좋아졌다! · 5분 동안 반짝반짝 ✨');
+    return true;
+  }
+
+  // 캐릭터 주변에 떠다니는 별·빛 도트 (요리를 먹은 뒤 5분 동안)
+  // — 작은 빛무리 위에 네 갈래 반짝이 별이 떠올랐다 사라지길 반복합니다.
+  function drawSparkles(p, t) {
+    const left = Math.max(0, ((p.sparkleUntil || 0) - Date.now()));
+    if (!left) return;
+    const fade = Math.min(1, left / 3000);   // 끝나기 3초 전부터 서서히 사라집니다
+    // 캐릭터를 감싼 은은한 금빛 후광
+    const aura = ctx.createRadialGradient(p.x, p.y - 12, 2, p.x, p.y - 12, 18);
+    aura.addColorStop(0, 'rgba(255,232,150,' + (0.16 * fade).toFixed(3) + ')');
+    aura.addColorStop(1, 'rgba(255,232,150,0)');
+    ctx.fillStyle = aura;
+    ctx.fillRect(p.x - 18, p.y - 30, 36, 36);
+    const sizes = [2, 1, 1, 3];
+    for (let i = 0; i < 12; i++) {
+      const k = (t * 0.42 + i * 0.084) % 1;
+      const ang = i * 1.91 + t * 0.8;
+      const rx = 9 + Math.sin(t * 1.4 + i * 1.7) * 5;
+      const x = Math.round(p.x + Math.cos(ang) * rx);
+      const y = Math.round(p.y - 2 - k * 34);
+      const a = Math.sin(k * Math.PI) * fade;
+      if (a <= 0.03) continue;
+      const size = sizes[i % sizes.length];
+      const big = size >= 2;
+      // 빛무리
+      const g2 = ctx.createRadialGradient(x, y, 0, x, y, size + 4.5);
+      g2.addColorStop(0, 'rgba(255,236,160,' + (a * 0.7).toFixed(3) + ')');
+      g2.addColorStop(1, 'rgba(255,236,160,0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(x - size - 5, y - size - 5, size * 2 + 10, size * 2 + 10);
+      // 네 갈래 별 — 가로·세로로 길게 빛나는 모양
+      ctx.globalAlpha = a;
+      ctx.fillStyle = i % 2 ? '#fffbe2' : '#ffd257';
+      ctx.fillRect(x - size, y, size * 2 + 1, 1);
+      ctx.fillRect(x, y - size, 1, size * 2 + 1);
+      if (big) {
+        ctx.fillRect(x - 1, y - size - 1, 1, 1);
+        ctx.fillRect(x + 1, y - size - 1, 1, 1);
+        ctx.fillRect(x - 1, y + size + 1, 1, 1);
+        ctx.fillRect(x + 1, y + size + 1, 1, 1);
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x, y, 1, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (dom.cookClose) dom.cookClose.addEventListener('click', closeCook);
+  if (dom.cookModal) dom.cookModal.addEventListener('click', function (e) { if (e.target === dom.cookModal) closeCook(); });
+
   /* ------------------------------------------------------------------ 🌱 텃밭 농사 */
   // 오른쪽 텃밭의 빈 밭 여섯 칸. 호미가 있으면 가방의 채집물을 심고, 60초마다 다시 자라 모두 열 번 수확해요.
   // 밭 상태는 서버(VillageRoom SQLite farmPlots)에 저장되어 다른 사람 화면에도 그대로 보입니다.
@@ -3145,9 +3496,11 @@
       // 우편함 바로 앞 한 칸 안쪽에 서면, 옆에 다른 것이 있어도 편지함이 먼저 잡힙니다.
       const box = nearMailbox();
       if (box && box.dist <= 18) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
-      // 고양이·밭 바로 앞(아주 가까이)에 서 있으면 그쪽 행동이 먼저예요 ( 옆에 떨어진 물건보다 )
+      // 고양이·밭·목장 동물 바로 앞(아주 가까이)에 서 있으면 그쪽 행동이 먼저예요 ( 옆에 떨어진 물건보다 )
       const catClose = nearCat();
       if (catClose && catDist() <= 22) return { kind: 'cat', label: '🐱 쓰다듬기', cat: catClose };
+      const animalClose = findNearAnimal(ANIMAL_CLOSE);
+      if (animalClose) return { kind: 'animal', label: animalFeedText(animalClose), animal: animalClose };
       const plotClose = findNearPlot();
       if (plotClose && distToPlot(plotClose) <= 26) {
         const pc = farmOf(plotClose.id);
@@ -3165,6 +3518,8 @@
       if (fs) return { kind: 'fish', label: '🎣 낚시하기', spot: fs };
       const w = findNearWheat();
       if (w) return { kind: 'wheat', label: wheatReady(w.id) ? '밀 수확' : '🌱 자라는 중', plot: w };
+      const animal = findNearAnimal();
+      if (animal) return { kind: 'animal', label: animalFeedText(animal), animal: animal };
       const cat = nearCat();
       if (cat) return { kind: 'cat', label: '🐱 쓰다듬기', cat: cat };
       const plot = findNearPlot();
@@ -3194,7 +3549,14 @@
       const m = nearMerchant();
       if (m) return { kind: 'merchant', label: '대화하기', npc: m };
     }
+    const stove = nearStove();
     const ex = nearExit();
+    if (stove) {
+      // 집 안 — 가스레인지와 나가기 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다
+      if (!ex || distToStove(stove) <= Math.hypot(ex.x * TILE - self.x, ex.y * TILE - (self.y - 2))) {
+        return { kind: 'stove', label: '🍳 요리하기', stove: stove };
+      }
+    }
     if (ex) return { kind: 'exit', label: '나가기', exit: ex };
     return null;
   }
@@ -3228,6 +3590,8 @@
       case 'fruit': pickFruit(it.tree); break;
       case 'fish': startFishing(); break;
       case 'wheat': harvestWheat(it.plot); break;
+      case 'animal': feedAnimal(it.animal); break;
+      case 'stove': openCook(it.stove); break;
       case 'cat': petCat(false); break;
       case 'plot': {
         const p = farmOf(it.plot.id);
@@ -3729,6 +4093,12 @@
       mail: function () { tone(880, 0.08, 'triangle', 0.045); tone(1180, 0.1, 'triangle', 0.04, 0.08); tone(1560, 0.12, 'sine', 0.03, 0.17); },
       fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.045, i * 0.12); }); },
       rotate: function () { tone(520, 0.05, 'triangle', 0.03); tone(700, 0.07, 'triangle', 0.025, 0.04); },
+      // 🐄 목장 — 밀을 먹이면 소·닭이 대답하는 듯한 낮고 부드러운 소리
+      feed: function () { tone(220, 0.16, 'sine', 0.05); tone(320, 0.18, 'triangle', 0.035, 0.1); tone(262, 0.2, 'sine', 0.03, 0.22); },
+      // 🍳 요리 — 팬이 지지직거리는 소리
+      cook: function () { tone(880, 0.05, 'square', 0.03); tone(1046, 0.06, 'triangle', 0.03, 0.07); tone(1318, 0.12, 'sine', 0.028, 0.15); },
+      // ✨ 먹기 — 반짝이는 세 음
+      eat: function () { [784, 988, 1245, 1568].forEach(function (f, i) { tone(f, 0.16, 'sine', 0.035, i * 0.08); }); },
       // 🐱 야옹~ — 쓰다듬을 때도 츄르를 먹일 때도 이 소리를 씁니다
       meow: function () {
         const ok = play(function (a, now) { meowNodes(a, now); });
@@ -4479,6 +4849,9 @@
         S.connected = true;
         setConn('ok', '연결됨');
         send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hat: S.hat, outfit: S.outfit, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID });
+        // 요리를 먹은 반짝이가 아직 남아 있으면 새로 접속한 마을에도 알립니다
+        const sparkle = sparkleLeftMs();
+        if (sparkle > 0) send({ t: 'sparkle', leftMs: sparkle });
       };
 
       socket.onmessage = function (ev) {
@@ -4579,6 +4952,12 @@
               // 서버가 확인해 준 내 의상
               self.outfit = OUTFIT_BY_ID[msg.you.outfit] ? msg.you.outfit : S.outfit;
             }
+            // 서버가 더 오래 남은 반짝이를 알고 있으면 그쪽을 따릅니다 (다른 기기에서 먹은 경우)
+            if (typeof msg.you.sparkleLeftMs === 'number' && msg.you.sparkleLeftMs > sparkleLeftMs()) {
+              S.sparkleUntil = Date.now() + msg.you.sparkleLeftMs;
+              self.sparkleUntil = S.sparkleUntil;
+              persist();
+            }
             if (typeof msg.you.scene === 'string' && SCENES[msg.you.scene] && msg.you.scene !== sceneId) {
               enterScene(msg.you.scene, { x: msg.you.x / TILE, y: msg.you.y / TILE }, { fade: false });
             }
@@ -4653,6 +5032,10 @@
               if (typeof msg.player.hat === 'string') p.hat = msg.player.hat;
               if (typeof msg.player.outfit === 'string') p.outfit = msg.player.outfit;
               if (typeof msg.player.scene === 'string') p.scene = msg.player.scene;
+              // 다른 사람이 요리를 먹었으면 내 화면에서도 그 사람 주변에 반짝이가 떠다닙니다
+              if (typeof msg.player.sparkleLeftMs === 'number') {
+                p.sparkleUntil = msg.player.sparkleLeftMs > 0 ? Date.now() + msg.player.sparkleLeftMs : 0;
+              }
             }
           }
           break;
@@ -4876,7 +5259,8 @@
         count: p.count || 0,
         animT: 0,
         moving: false,
-        bubble: null
+        bubble: null,
+        sparkleUntil: (typeof p.sparkleLeftMs === 'number' && p.sparkleLeftMs > 0) ? Date.now() + p.sparkleLeftMs : 0
       };
       players.set(p.id, np);
       return np;
@@ -5037,6 +5421,16 @@
     const churu = gatherCount(CHURU);
     if (churu > 0) rows.push({ id: CHURU, kind: 'churu', count: churu });
 
+    // ✨ 요리를 먹은 뒤 남은 반짝이 시간
+    if (dom.bagSparkle) {
+      const left = sparkleLeftMs();
+      dom.bagSparkle.hidden = left <= 0;
+      if (left > 0) {
+        const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+        dom.bagSparkle.textContent = '✨ 반짝반짝 중 · ' + (m > 0 ? m + '분 ' : '') + s + '초 남았어요';
+      }
+    }
+
     if (!rows.length) {
       dom.bagItemList.appendChild(el('p', 'shop-empty', '아직 가방이 비어 있어요. 마을에서 과일·야채를 캐 보세요!'));
     }
@@ -5053,15 +5447,26 @@
       info.appendChild(el('div', 'name', itemName(r.kind, r.id)));
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'have', r.count + '개'));
+      const def = GATHER_ITEMS[r.id] || {};
       if (r.kind === 'churu') {
         meta.appendChild(el('span', 'desc', ' · 우물가 고양이 간식 (가방 칸을 쓰지 않아요)'));
       } else {
         meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice(r.kind, r.id) + '코인'));
+        if (def.cooked) meta.appendChild(el('span', 'hot', ' · 먹으면 5분 반짝'));
+        else if (def.mat) meta.appendChild(el('span', 'desc', ' · 가스레인지 재료'));
         if (r.id === hotItemId()) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
       }
       info.appendChild(meta);
       row.appendChild(wrap);
       row.appendChild(info);
+      // 🍳 만든 요리는 가방에서 바로 먹을 수 있어요
+      if (def.cooked) {
+        const act = el('div', 'act');
+        const eat = el('button', 'mini accent', '먹기');
+        eat.addEventListener('click', function () { eatDish(r.id); });
+        act.appendChild(eat);
+        row.appendChild(act);
+      }
       dom.bagItemList.appendChild(row);
     });
 
@@ -5218,8 +5623,9 @@
   function mapWhereText() {
     if (sceneId === 'outside') {
       const tx = self.x / TILE, ty = self.y / TILE;
+      if (tx >= 20 && tx <= 29 && ty >= 35 && ty <= 41) return '현재 위치: 🐄 목장';
       if (tx < 22 && ty > 28) return '현재 위치: 연못가';
-      if (tx >= 21 && tx <= 31 && ty >= 29 && ty <= 37) return '현재 위치: 밀밭 앞';
+      if (tx >= 21 && tx <= 31 && ty >= 29 && ty <= 34) return '현재 위치: 밀밭 앞';
       if (tx >= 23 && tx <= 41 && ty >= 13 && ty <= 26) return '현재 위치: 마을 광장';
       if (ty < 13) return '현재 위치: 마을 북쪽 길';
       return '현재 위치: 마을 길';
@@ -5309,9 +5715,17 @@
       labels.push({ x: o.x, y: o.y + (big ? 1.6 : 1.35), text: mapBuildingText(o), mine: !!S.claims[o.id] && S.claims[o.id].nick === S.nickname });
     });
 
-    // 밀밭·연못 라벨
-    labels.push({ x: 26.6, y: 33.4, text: '밀밭', kind: 'field' });
+    // 밀밭·목장·연못 라벨
+    labels.push({ x: 26.6, y: 32.9, text: '밀밭', kind: 'field' });
     labels.push({ x: 9.8, y: 35.2, text: '연못 · 낚시터', kind: 'pond' });
+    // 🐄 목장 — 울타리 우리를 작게 그리고 이름표를 붙입니다
+    const rx0 = ox + 21 * sc, ry0 = oy + 36 * sc, rw = 8 * sc, rh = 5 * sc;
+    g.fillStyle = 'rgba(246,226,186,.75)';
+    g.fillRect(rx0, ry0, rw, rh);
+    g.strokeStyle = '#a87f4f';
+    g.lineWidth = Math.max(1, sc * 0.35);
+    g.strokeRect(rx0, ry0, rw, rh);
+    labels.push({ x: 33.4, y: 38.9, text: '🐄 목장', kind: 'ranch' });
 
     const fs = Math.max(8, Math.min(10.5, Math.round(sc * 1.6)));
     g.font = '800 ' + fs + 'px ' + FONT_STACK;
@@ -6559,6 +6973,8 @@
       const hs = HAT_SPRITES.canvas(p.hat, p.dir);
       if (hs) ctx.drawImage(hs, ox, oy);
     }
+    // ✨ 요리를 먹은 뒤 5분 동안 주변에 떠다니는 반짝이
+    drawSparkles(p, t);
   }
 
   /* ---------------- 실내 창문 · 빛줄기 · 방 액자 · 풀새록 ---------------- */
@@ -6810,6 +7226,10 @@
       });
       const cat = catObject();
       if (cat) drawables.push({ sortY: cat.y * TILE, type: 'cat', o: cat });
+      // 🐄 목장의 소·닭 — 살랑이는 대기 모션으로 그립니다
+      animalsOf().forEach(function (a) {
+        drawables.push({ sortY: a.y * TILE, type: 'animal', o: a });
+      });
     }
     placedFor(sceneId).forEach(function (f) {
       const def = FURN[f.id];
@@ -6845,6 +7265,8 @@
         if (sp) ctx.drawImage(sp.canvas, Math.round(d.plot.x * TILE - sp.ax), Math.round(d.plot.y * TILE - sp.ay));
       } else if (d.type === 'cat') {
         drawCat(d.o, t);
+      } else if (d.type === 'animal') {
+        drawAnimal(d.o, t);
       } else if (d.type === 'furn') {
         const sp = ART.furnitureSprite(d.f.id, furnRot(d.f.rot));
         if (sp) {
@@ -6922,6 +7344,8 @@
     drawBubble(self);
     players.forEach(function (p) { if (p.scene === sceneId) drawBubble(p); });
     if (sceneId === 'outside') drawCatBubble(t);
+    if (sceneId === 'outside') drawAnimalBubble(t);
+    if (sceneId === 'outside') drawRanchLabel(t);
     drawInteractHint();
 
     if (sceneId === 'outside') drawSignLabels();
@@ -7030,6 +7454,17 @@
     if (!sp) return;
     // 하트가 차오르는 동안 살짝 둥실
     const hop = performance.now() < catHeartPop ? Math.round(Math.sin(t * 14) * 1.5) : 0;
+    ctx.drawImage(sp.canvas, Math.round(o.x * TILE - sp.ax), Math.round(o.y * TILE - sp.ay + hop));
+  }
+
+  // 🐄 소 · 🐓 닭 — 꼬리 살랑·머리 까닥·눈 깜빡임 4프레임 (동물마다 박자를 살짝 다르게)
+  function drawAnimal(o, t) {
+    const phase = (o.x * 3.1 + o.y * 1.7) % 4;
+    const f = Math.floor(t * 2.2 + phase) % 4;
+    const sp = o.kind === 'cow' ? ART.cowSprite(f) : ART.chickenSprite(f);
+    if (!sp) return;
+    const talking = animalTalk && animalTalk.id === o.id && animalTalk.until > performance.now();
+    const hop = talking ? Math.round(-Math.abs(Math.sin(t * 8)) * 1.6) : 0;
     ctx.drawImage(sp.canvas, Math.round(o.x * TILE - sp.ax), Math.round(o.y * TILE - sp.ay + hop));
   }
 
@@ -7508,6 +7943,7 @@
       !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
       !dom.questModal.hidden || !dom.shopModal.hidden || !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden ||
       !dom.updateModal.hidden ||
+      (dom.cookModal && !dom.cookModal.hidden) ||
       (dom.catModal && !dom.catModal.hidden) || (dom.seedModal && !dom.seedModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) || isTyping());
   }
@@ -7586,6 +8022,9 @@
         regen: S.regen,
         shopCat: shopCat,
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null,
+        sparkle: { leftMs: Math.round(sparkleLeftMs()), until: S.sparkleUntil || 0 },
+        cookOpen: !!(dom.cookModal && !dom.cookModal.hidden),
+        ranch: { animals: animalsOf().length, wheat: S.wheatCount },
         mail: { open: !dom.mailboxModal.hidden, house: S.mailHouse, unread: S.mailHouse ? unreadLetters(S.mailHouse) : 0 },
         connectedMail: S.mailboxes,
         actionLabel: dom.actionKey ? dom.actionKey.textContent : null,
@@ -8127,6 +8566,74 @@
     feedCat: feedCat,
     openCat: openCat,
     closeCat: closeCat,
+    /* ----- 🐄 목장 · 🍳 요리 · ✨ 반짝이 (검수용) ----- */
+    ranch: function () {
+      return {
+        pasture: { x0: 21, x1: 28, y0: 36, y1: 40 },
+        wheat: S.wheatCount,
+        fed: fedAnimals,
+        animals: animalsOf().map(function (o) {
+          return {
+            id: o.id, kind: o.kind, x: o.x, y: o.y,
+            gives: (RANCH_FEED[o.kind] || {}).gives || [],
+            need: (RANCH_FEED[o.kind] || {}).need || 1,
+            fed: fedAnimals[o.id] || 0,
+            dist: Math.round(distToAnimal(o)),
+            talk: animalTalk && animalTalk.id === o.id ? animalTalk.text : null
+          };
+        })
+      };
+    },
+    nearAnimal: function () {
+      const a = findNearAnimal();
+      return a ? { id: a.id, kind: a.kind, label: animalFeedText(a) } : null;
+    },
+    feed: function (id) {
+      const list = animalsOf();
+      const o = id ? list.filter(function (a) { return a.id === id; })[0] : findNearAnimal();
+      return o ? feedAnimal(o) : false;
+    },
+    animals: function () {
+      return animalsOf().map(function (o) { return { id: o.id, kind: o.kind, x: o.x, y: o.y }; });
+    },
+    sparkle: function () {
+      return {
+        ms: SPARKLE_MS,
+        until: S.sparkleUntil || 0,
+        leftMs: Math.round(sparkleLeftMs()),
+        onSelf: Math.round(Math.max(0, ((self.sparkleUntil || 0) - Date.now()))),
+        others: Array.from(players.values()).map(function (p) {
+          return { id: p.id, nickname: p.nickname, leftMs: Math.round(Math.max(0, ((p.sparkleUntil || 0) - Date.now()))) };
+        })
+      };
+    },
+    eat: function (id) { return eatDish(id); },
+    stove: function () {
+      return {
+        scene: sceneId,
+        placed: stovesHere().map(function (f) { return { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) }; }),
+        near: !!nearStove(),
+        dist: Math.round(distToStove(nearStove()))
+      };
+    },
+    cookModal: function () {
+      return {
+        open: !!(dom.cookModal && !dom.cookModal.hidden),
+        note: dom.cookNote ? dom.cookNote.textContent : '',
+        rows: dom.cookList ? Array.prototype.map.call(dom.cookList.querySelectorAll('.shop-row'), function (r) {
+          const b = r.querySelector('button');
+          return { text: r.textContent.replace(/\s+/g, ' ').trim(), disabled: b ? b.disabled : null };
+        }) : []
+      };
+    },
+    openCook: function () { return openCook(nearStove()); },
+    closeCook: closeCook,
+    cookDish: function (id) { return cookDish(id); },
+    recipes: function () {
+      return COOK_RECIPES.map(function (r) {
+        return { dish: r.dish, need: r.need, n: r.n, name: r.name, have: gatherCount(r.need), made: gatherCount(r.dish) };
+      });
+    },
     setCatLove: function (n) { S.catLove = Math.max(0, Math.min(CAT_FEED_MAX, Math.floor(Number(n) || 0))); persist(); renderCatIfOpen(); return S.catLove; },
     farm: function () {
       return {
@@ -8321,7 +8828,8 @@
         marker: { x: Math.round(mk.x * 100) / 100, y: Math.round(mk.y * 100) / 100, inside: mk.inside },
         labels: SCENES.outside.objects.filter(function (o) {
           return o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'mafia_hall';
-        }).map(function (o) { return { kind: o.kind, id: o.id || null, text: mapBuildingText(o) }; })
+        }).map(function (o) { return { kind: o.kind, id: o.id || null, text: mapBuildingText(o) }; }),
+        ranchLabel: { x0: 21, x1: 28, y0: 36, y1: 40, text: '🐄 목장' }
       };
     },
     /* ----- 🕵️ 마피아 게임방 (검수용) ----- */
