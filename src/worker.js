@@ -73,7 +73,7 @@ const HOLDEM_MIN_BUYIN = 100;
 const HOLDEM_MAX_BUYIN = 2000;
 const HOLDEM_TURN_MS = 20 * 1000;     // 한 사람의 차례 제한(자동 체크/폴드)
 const HOLDEM_NEXT_MS = 6000;          // 판이 끝난 뒤 다음 판까지
-const HOLDEM_FIRST_MS = 2200;         // 앉자마자 시작할 때의 여유
+const HOLDEM_READY_MS = 1800;         // 모두 준비를 누른 뒤 첫 카드를 돌리기까지
 const HOLDEM_BOT_STACK = 500;         // 봇이 앉을 때 칩
 const HOLDEM_BOT_NAMES = [
   { nick: '타짜 냥이', avatar: 1 },
@@ -460,6 +460,7 @@ export class VillageRoom {
       // ♠️ 홀덤펍
       case 'holdem_sit': return this.onHoldemSit(ws, st, msg);
       case 'holdem_stand': return this.onHoldemStand(ws, st);
+      case 'holdem_ready': return this.onHoldemReady(ws, st, msg);
       case 'holdem_bots': return this.onHoldemBots(ws, st, msg);
       case 'holdem_start': return this.onHoldemStart(ws, st);
       case 'holdem_rebuy': return this.onHoldemRebuy(ws, st, msg);
@@ -1649,6 +1650,8 @@ export class VillageRoom {
       turnTimer: null,
       nextTimer: null,
       waitNext: {},
+      ready: {},               // 자리 id → 준비 완료 (봇은 늘 준비된 것으로 봅니다)
+      startAt: 0,              // 모두 준비된 뒤 첫 카드를 돌릴 시각(ms) — 0이면 대기
       cards: {},
       deck: [],
       reveal: {},
@@ -1720,6 +1723,7 @@ export class VillageRoom {
         allin: !!g.allin[s.id],
         inHand: g.inHand.indexOf(s.id) !== -1,
         waiting: !!g.waitNext[s.id],
+        ready: !!s.bot || !!g.ready[s.id],
         turn: g.phase === 'playing' && g.turn === i,
         dealer: g.dealer === i,
         sb: g.sbSeat === i,
@@ -1756,6 +1760,7 @@ export class VillageRoom {
         folded: !!(me && g.folded[myId]),
         allin: !!(me && g.allin[myId]),
         waiting: !!(me && g.waitNext[myId]),
+        ready: !!(me && (me.bot || g.ready[myId])),
         inHand: !!(me && g.inHand.indexOf(myId) !== -1),
         myTurn: myTurn,
         canCheck: myTurn && need === 0,
@@ -1766,6 +1771,7 @@ export class VillageRoom {
         handName: handName
       },
       deadline: g.deadline,
+      startAt: g.startAt || 0,
       sb: HOLDEM_SB,
       bb: HOLDEM_BB,
       result: g.result
@@ -1814,6 +1820,7 @@ export class VillageRoom {
     const id = seat.id;
     g.seats[idx] = null;
     delete g.waitNext[id];
+    delete g.ready[id];
     const playing = g.phase === 'playing';
     if (playing && g.inHand.indexOf(id) !== -1 && !g.folded[id]) {
       g.folded[id] = true;
@@ -1829,8 +1836,10 @@ export class VillageRoom {
   // 자리·인원이 바뀐 직후 판을 이어 갈지 봅니다
   holdemAfterChange() {
     const g = this.holdem;
+    // 사람이 한 명도 없으면 AI끼리 판을 돌리지 않고 테이블을 정리합니다
+    if (!g.seats.some(function (s) { return s && !s.bot; })) { this.holdemReset(); return; }
     if (g.phase !== 'playing') {
-      this.holdemMaybeScheduleNext();
+      this.holdemMaybeStart(HOLDEM_READY_MS);
       this.holdemBroadcast();
       return;
     }
@@ -1879,17 +1888,20 @@ export class VillageRoom {
       return;
     }
     g.seats[idx] = { id: st.id, nick: st.nickname || '이웃', bot: false, avatar: st.avatar | 0, stack: buyin };
-    if (g.phase === 'playing') g.waitNext[st.id] = true;
+    if (g.phase === 'playing') {
+      // 판이 진행 중에 앉았으면 이번 판은 관전하고 다음 판부터 준비할 수 있습니다
+      g.waitNext[st.id] = true;
+      delete g.ready[st.id];
+    }
     this.sendTo(ws, { t: 'holdem_seated', seat: idx, buyin: buyin, stack: buyin });
     this.holdemSys((st.nickname || '이웃') + '님이 ' + buyin + '코인을 들고 ' + (idx + 1) + '번 자리에 앉았어요');
-    this.holdemMaybeAutoBots();
     if (g.phase === 'playing') {
       // 봇이 비켜 준 자리가 지금 차례였다면 판을 이어 갑니다
       this.holdemAfterChange();
       return;
     }
     this.holdemBroadcast();
-    this.holdemMaybeAutoStart();
+    this.holdemMaybeStart(HOLDEM_READY_MS);
   }
 
   onHoldemStand(ws, st) {
@@ -1901,12 +1913,64 @@ export class VillageRoom {
     this.holdemRemoveSeat(idx, true);
   }
 
-  // 버튼으로 AI 봇 부르기 — 빈자리에 차례로 앉습니다
+  // ✅ 준비 / ↩ 준비 취소 — 앉은 사람이 모두 준비해야 판이 시작됩니다
+  onHoldemReady(ws, st, msg) {
+    if (!st.joined) return;
+    if ((st.scene || 'outside') !== HOLDEM_SCENE) return;
+    const g = this.holdem;
+    const idx = this.holdemSeatIndex(st.id);
+    if (idx < 0) { this.holdemInfo(st.id, '먼저 테이블에 앉아 주세요', true); return; }
+    const seat = g.seats[idx];
+    if (!seat || seat.bot) return;
+    if (seat.stack <= 0) { this.holdemInfo(st.id, '칩을 다시 산 뒤에 준비할 수 있어요', true); return; }
+    const want = msg && typeof msg.ready === 'boolean' ? msg.ready : !g.ready[st.id];
+    if (want) g.ready[st.id] = true; else delete g.ready[st.id];
+    this.holdemSys(seat.nick + '님 ' + (want ? '준비 완료 ✅' : '준비를 취소했어요'));
+    this.holdemBroadcast();
+    this.holdemMaybeStart(HOLDEM_READY_MS);
+  }
+
+  // 버튼으로 AI 봇 부르기 — n이 음수면 그만큼 봇을 내보냅니다
+  // 사람이 자리에 앉아 혼자 즐길 때만 부를 수 있습니다 (관전자는 부를 수 없고, AI끼리만 하는 판도 막습니다)
   onHoldemBots(ws, st, msg) {
     if (!st.joined) return;
     if ((st.scene || 'outside') !== HOLDEM_SCENE) return;
     const g = this.holdem;
-    const want = Math.max(1, Math.min(5, Math.round(Number(msg && msg.n) || 5)));
+    const myIdx = this.holdemSeatIndex(st.id);
+    const me = myIdx >= 0 ? g.seats[myIdx] : null;
+    const raw = Math.round(Number(msg && msg.n) || 0);
+    if (raw < 0) {
+      if (!me) { this.holdemSendState(ws, st); return; }
+      const want = Math.min(5, -raw);
+      let removed = 0;
+      // 뒤쪽 자리의 봇부터 조용히 나갑니다
+      for (let i = HOLDEM_SEATS - 1; i >= 0 && removed < want; i--) {
+        const s = g.seats[i];
+        if (!s || !s.bot) continue;
+        if (g.phase === 'playing' && g.inHand.indexOf(s.id) !== -1 && !g.folded[s.id]) {
+          g.folded[s.id] = true;
+          g.lastAction[s.id] = '나감';
+        }
+        delete g.ready[s.id];
+        g.seats[i] = null;
+        removed++;
+      }
+      if (!removed) { this.holdemInfo(st.id, '테이블에 AI 봇이 없어요', true); return; }
+      this.holdemSys('AI 봇 ' + removed + '명이 테이블에서 나갔어요');
+      if (g.phase === 'playing') this.holdemAfterChange();
+      else { this.holdemBroadcast(); this.holdemMaybeStart(HOLDEM_READY_MS); }
+      return;
+    }
+    const want = Math.max(1, Math.min(5, raw || 5));
+    if (!me) {
+      this.holdemInfo(st.id, '먼저 테이블에 앉아야 AI 봇을 부를 수 있어요', true);
+      return;
+    }
+    const humans = g.seats.filter(function (s) { return s && !s.bot; });
+    if (humans.length > 1) {
+      this.holdemInfo(st.id, '이미 함께하는 사람이 있어요 · 사람끼리 즐겨 주세요', true);
+      return;
+    }
     let added = 0;
     for (let i = 0; i < HOLDEM_SEATS && added < want; i++) {
       if (g.seats[i]) continue;
@@ -1919,7 +1983,7 @@ export class VillageRoom {
     }
     this.holdemSys('AI 봇 ' + added + '명이 함께 앉았어요');
     this.holdemBroadcast();
-    this.holdemMaybeAutoStart();
+    this.holdemMaybeStart(HOLDEM_READY_MS);
   }
 
   holdemAddBot(idx) {
@@ -1930,31 +1994,26 @@ export class VillageRoom {
     g.seats[idx] = { id: id, nick: pick.nick, bot: true, avatar: pick.avatar, stack: HOLDEM_BOT_STACK };
   }
 
-  // 사람이 혼자 앉으면 봇 두 명이 자연스럽게 함께 앉습니다
-  holdemMaybeAutoBots() {
-    const g = this.holdem;
-    const humans = g.seats.filter(function (s) { return s && !s.bot; }).length;
-    let bots = g.seats.filter(function (s) { return s && s.bot; }).length;
-    if (humans >= 2) return;
-    let need = 2 - bots;
-    for (let i = 0; i < HOLDEM_SEATS && need > 0; i++) {
-      if (g.seats[i]) continue;
-      this.holdemAddBot(i);
-      need--;
-    }
-  }
-
+  // [▶ 시작] — 혼자서 AI 봇과 바로 시작할 때 쓰는 버튼
   onHoldemStart(ws, st) {
     if (!st.joined) return;
     if ((st.scene || 'outside') !== HOLDEM_SCENE) return;
     const g = this.holdem;
     if (g.phase === 'playing') return;
-    const ready = g.seats.filter(function (s) { return s && s.stack > 0; }).length;
-    if (ready < 2) {
-      this.holdemInfo(st.id, '두 명 이상 앉아야 판을 시작할 수 있어요', true);
+    const idx = this.holdemSeatIndex(st.id);
+    if (idx < 0) { this.holdemInfo(st.id, '먼저 테이블에 앉아 주세요', true); return; }
+    const seat = g.seats[idx];
+    if (!seat || seat.stack <= 0) { this.holdemInfo(st.id, '칩을 산 뒤에 시작할 수 있어요', true); return; }
+    // [▶ 시작]은 곧 내 준비를 완료하고 바로 첫 카드를 돌리겠다는 뜻입니다
+    g.ready[st.id] = true;
+    const parts = g.seats.filter(function (s) { return s && s.stack > 0; });
+    if (parts.length < 2) {
+      this.holdemBroadcast();
+      this.holdemInfo(st.id, '혼자서는 시작할 수 없어요 · [🤖 봇 +1]로 상대를 불러 주세요', true);
       return;
     }
-    this.holdemDeal();
+    this.holdemBroadcast();
+    this.holdemMaybeStart(600);
   }
 
   // 칩을 모두 잃은 뒤 다시 사기 — 새로 산 칩은 다음 판부터 쓸 수 있습니다
@@ -1973,41 +2032,39 @@ export class VillageRoom {
     this.sendTo(ws, { t: 'holdem_rebuy_ok', buyin: buyin, stack: buyin });
     this.holdemSys(seat.nick + '님이 ' + buyin + '코인으로 칩을 다시 샀어요');
     this.holdemBroadcast();
-    this.holdemMaybeAutoStart();
   }
 
-  // 앉은 사람이 충분하면 잠시 뒤 스스로 한 판을 시작합니다
-  holdemMaybeAutoStart() {
+  // 앉은 사람·봇의 준비가 모두 끝났는지 — 봇은 늘 준비된 것으로 봅니다
+  holdemAllReady() {
     const g = this.holdem;
-    if (g.phase === 'playing') return;
-    if (g.nextTimer) return;
-    const ready = g.seats.filter(function (s) { return s && s.stack > 0; }).length;
-    if (ready < 2) return;
-    const self = this;
-    g.nextTimer = setTimeout(function () {
-      g.nextTimer = null;
-      if (self.holdem.phase === 'playing') return;
-      if (self.holdem.seats.filter(function (s) { return s && s.stack > 0; }).length < 2) return;
-      self.holdemDeal();
-    }, HOLDEM_FIRST_MS);
+    const parts = g.seats.filter(function (s) { return s && s.stack > 0; });
+    if (parts.length < 2) return false;
+    const humans = parts.filter(function (s) { return !s.bot; });
+    if (!humans.length) return false;
+    return humans.every(function (s) { return !!g.ready[s.id]; });
   }
 
-  holdemMaybeScheduleNext() {
+  // 준비가 모두 끝나면 잠시 뒤 첫 카드를 돌립니다. 조건이 깨지면 예약을 취소합니다.
+  holdemMaybeStart(delay) {
     const g = this.holdem;
-    if (g.nextTimer) { clearTimeout(g.nextTimer); g.nextTimer = null; }
     if (g.phase === 'playing') return;
-    const ready = g.seats.filter(function (s) { return s && s.stack > 0; }).length;
-    if (ready < 2) {
-      if (g.phase !== 'idle') g.phase = 'idle';
+    if (!this.holdemAllReady()) {
+      if (g.nextTimer) { clearTimeout(g.nextTimer); g.nextTimer = null; }
+      if (g.startAt) { g.startAt = 0; this.holdemBroadcast(); }
       return;
     }
+    const ms = Math.max(400, Number(delay) || HOLDEM_READY_MS);
+    if (g.nextTimer) { clearTimeout(g.nextTimer); g.nextTimer = null; }
+    g.startAt = Date.now() + ms;
     const self = this;
+    this.holdemBroadcast();
     g.nextTimer = setTimeout(function () {
       g.nextTimer = null;
+      g.startAt = 0;
       if (self.holdem.phase === 'playing') return;
-      if (self.holdem.seats.filter(function (s) { return s && s.stack > 0; }).length < 2) return;
+      if (!self.holdemAllReady()) { self.holdemBroadcast(); return; }
       self.holdemDeal();
-    }, HOLDEM_NEXT_MS);
+    }, ms);
   }
 
   /* ---------- 한 판 진행 ---------- */
@@ -2024,6 +2081,8 @@ export class VillageRoom {
     const g = this.holdem;
     if (g.turnTimer) { clearTimeout(g.turnTimer); g.turnTimer = null; }
     if (g.nextTimer) { clearTimeout(g.nextTimer); g.nextTimer = null; }
+    // 사람 유저가 한 명도 없으면 카드를 돌리지 않습니다 (AI끼리 게임 금지)
+    if (!g.seats.some(function (s) { return s && !s.bot; })) { this.holdemReset(); return; }
     const participants = [];
     g.seats.forEach(function (s, i) { if (s && s.stack > 0) participants.push(i); });
     if (participants.length < 2) {
@@ -2033,6 +2092,7 @@ export class VillageRoom {
     }
     g.phase = 'playing';
     g.handNo += 1;
+    g.startAt = 0;
     g.street = 'preflop';
     g.board = [];
     g.pot = 0;
@@ -2347,7 +2407,7 @@ export class VillageRoom {
       if (s && s.bot && s.stack < HOLDEM_BB * 4) s.stack = HOLDEM_BOT_STACK;
     });
     this.holdemBroadcast();
-    this.holdemMaybeScheduleNext();
+    this.holdemMaybeStart(HOLDEM_NEXT_MS);
   }
 
   /* ---------- AI 봇 ---------- */

@@ -24,9 +24,18 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215a';
+  const APP_VERSION = '20261215c';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
+    // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
+  const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
+  const HOLDEM_REFUND_NICK = '거봉맘';
+  const HOLDEM_REFUND_COINS = 5000;
   const UPDATE_NOTES = [
+    {
+      icon: '♠️',
+      title: '홀덤펍 — 자유롭게 걷고, 기다리고, 준비하고 시작해요',
+      body: '홀덤펍에 들어가면 이제 조이스틱·방향키로 바 카운터와 테이블 주변을 자유롭게 걸어다닐 수 있어요. 테이블 옆에서 [🪑 앉기]를 누르거나 상단 알약의 [🃏 테이블 열기]로 판을 열 수 있습니다. 앉았다고 바로 시작하지 않고, 다른 사람을 기다리면서 서로 [✅ 준비]를 누르면 전원 준비 때 시작해요. 준비는 언제든 취소할 수 있고, AI는 앉은 뒤 혼자 할 때만 [🤖 봇 +1]로 부를 수 있어요 (AI끼리는 게임하지 않습니다). 앉기를 연타해도 코인은 자리가 확정된 때 딱 한 번만 빠지며, 지난번 홀덤펍 오류로 빠졌던 코인도 복구해 드렸어요.'
+    },
     {
       icon: '♠️',
       title: '홀덤펍 오픈 — 텍사스 홀덤 & AI 봇',
@@ -373,7 +382,7 @@
     mafiaHud: $('#mafiaHud'), mfPhase: $('#mfPhase'), mfTimer: $('#mfTimer'), mfRound: $('#mfRound'),
     // ♠️ 홀덤펍
     holdemHud: $('#holdemHud'), hdStreet: $('#hdStreet'), hdTimer: $('#hdTimer'), hdPot: $('#hdPot'),
-    hdRules: $('#hdRules'), hdFoldBtn: $('#hdFold'), hdSeats: $('#hdSeats'),
+    hdRules: $('#hdRules'), hdFoldBtn: $('#hdFold'), hdOpen: $('#hdOpen'), hdSeats: $('#hdSeats'),
     hdBoardCards: $('#hdBoardCards'), hdResult: $('#hdResult'),
     hdMyCards: $('#hdMyCards'), hdMyHand: $('#hdMyHand'), hdMyStack: $('#hdMyStack'),
     hdRaiseRow: $('#hdRaiseRow'), hdRaiseRange: $('#hdRaiseRange'), hdRaiseVal: $('#hdRaiseVal'),
@@ -711,10 +720,10 @@
       case 'bakery':
       case 'shop': return { x0: x - 60, x1: x + 60, y0: y - 56, y1: y - 2 };
       case 'mafia_hall': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
-      // ♠️ 홀덤펍 — 건물과 테이블·스툴·바 카운터는 지나갈 수 없고, 술통만 자그맣게 막습습니다
+      // ♠️ 홀덤펍 — 건물·테이블·바 카운터는 지나갈 수 없고, 스툴은 장식입니다
       case 'holdem_pub': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
       case 'holdem_table': return { x0: x - 50, x1: x + 50, y0: y - 30, y1: y - 2 };
-      case 'holdem_stool': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
+      case 'holdem_stool': return null;   // 스툴은 장식 — 테이블 주변을 자유롭게 걷도록 막지 않습니다
       case 'pub_bar': return { x0: x - 50, x1: x + 50, y0: y - 30, y1: y - 4 };
       case 'pub_barrel': return { x0: x - 9, x1: x + 9, y0: y - 18, y1: y };
       case 'mafia_table': return { x0: x - 50, x1: x + 50, y0: y - 30, y1: y - 2 };
@@ -917,6 +926,7 @@
       cashOutHoldem(false);
       net.send({ t: 'holdem_stand' });
       H.you = null;
+      H.seatCharged = false;
     }
     sceneId = id;
     scene = sc;
@@ -932,6 +942,18 @@
     const p = at || sc.spawn;
     self.x = p.x * TILE;
     self.y = p.y * TILE;
+    // 입구가 가구·벽과 겹치면 설 수 있는 가까운 칸으로 자리를 옮깁니다 (끼어 들어와 걷지 못하는 일을 막습니다)
+    if (!canStand(self.x, self.y)) {
+      let found = null;
+      for (let r = 1; r <= 6 && !found; r++) {
+        for (let dy = -r; dy <= r && !found; dy++) {
+          for (let dx = -r; dx <= r && !found; dx++) {
+            if (canStand((p.x + dx) * TILE, (p.y + dy) * TILE)) found = { x: p.x + dx, y: p.y + dy };
+          }
+        }
+      }
+      if (found) { self.x = found.x * TILE; self.y = found.y * TILE; }
+    }
     walkPath = null;
     walkMark = null;
     pendingSign = null;
@@ -957,6 +979,11 @@
       self.ghost = false;
       players.forEach(function (p) { p.ghost = false; });
     }
+    if (id === 'holdem') {
+      // 펍에 들어오면 테이블 판은 접힌 채로 — 조이스틱·행동 버튼이 보이고 자유롭게 걸을 수 있습니다
+      H.folded = true;
+      H.sig = '';
+    }
     if (id !== 'holdem') {
       // 홀덤펍을 나가면 테이블 화면을 내립니다 (칩은 leaveHoldem에서 이미 정산)
       H.on = false;
@@ -966,6 +993,8 @@
       H.board = [];
       H.pot = 0;
       H.result = null;
+      H.startAt = 0;
+      H.folded = true;
       H.sig = '';
     }
     renderMafia();
@@ -3706,6 +3735,15 @@
     return d < MERCHANT_RADIUS ? m : null;
   }
 
+    // ♠️ 홀덤펍 테이블 — 테이블 옆에 서면 [앉기]·[테이블 보기]가 떠요
+  function nearHoldemTable() {
+    if (sceneId !== 'holdem') return null;
+    const t = scene.objects.filter(function (o) { return o.kind === 'holdem_table'; })[0];
+    if (!t) return null;
+    const d = Math.hypot(t.x * TILE - self.x, (t.y - 0.6) * TILE - (self.y - 2));
+    return d < 84 ? t : null;
+  }
+
   function nearExit() {
     if (!scene.exit) return null;
     const d = Math.hypot(scene.exit.x * TILE - self.x, scene.exit.y * TILE - (self.y - 2));
@@ -3777,6 +3815,15 @@
       const m = nearMerchant();
       if (m) return { kind: 'merchant', label: '대화하기', npc: m };
     }
+    if (sceneId === 'holdem') {
+      // 테이블에서 앉기 · 판 열기, 아니면 출입문으로 나가기
+      const t = nearHoldemTable();
+      if (t) {
+        const seated = !!(H.you && H.you.seated);
+        if (!seated) return { kind: 'holdem', label: '🪑 앉기' };
+        if (H.folded) return { kind: 'holdem', label: '♠️ 테이블 보기' };
+      }
+    }
     const stove = nearStove();
     const ex = nearExit();
     if (stove) {
@@ -3833,6 +3880,12 @@
       case 'door': enterBuilding(it.door); break;
       case 'baker': openQuest(); break;
       case 'merchant': openShop(); break;
+      case 'holdem': {
+        const seated = !!(H.you && H.you.seated);
+        if (!seated) openHoldemBuyin('sit');
+        else openHoldemPanel();
+        break;
+      }
       case 'exit': leaveScene(); break;
       default: break;
     }
@@ -5184,7 +5237,13 @@
     raiseTo: 0,
     tickAt: 0,
     syncAt: 0,
-    folded: false,
+    folded: true,     // 입장 직후에는 테이블 판을 접어 두고 자유롭게 걸어 다닐 수 있게
+    startAt: 0,       // 서버가 모두 준비를 확인한 뒤 첫 카드를 돌릴 시각
+    handSeen: 0,      // 이미 펼쳐 본 판 번호
+    wasSeated: false, // 앉기/일어나기를 감지해 판을 펼치고 접는다
+    sitAt: 0,         // 앉기 요청을 보낸 시각 (서버 확정 전 연타·중복 차감 방지)
+    sitTimer: null,
+    seatCharged: false, // 이번 착석에서 이미 코인을 내려 들였는지
     buyMode: 'sit'    // sit | rebuy
   };
 
@@ -5238,17 +5297,22 @@
     H.seats = Array.isArray(msg.seats) ? msg.seats : [];
     H.you = msg.you && typeof msg.you === 'object' ? msg.you : null;
     H.deadline = Number(msg.deadline) || 0;
+    H.startAt = Number(msg.startAt) || 0;
     H.result = msg.result && typeof msg.result === 'object' ? msg.result : null;
 
     // 앉아 있는 동안에는 테이블 칩을 세이브에 맞춰 둡니다(새로고침·앱 종료 대비)
     if (H.you && H.you.seated) {
+      clearSitPending();
       const st = Math.max(0, Math.floor(H.you.stack || 0));
+      // 재접속 등으로 holdem_seated를 못 받았는데 서버는 앉아 있다면 이때 한 번 차감해 지갑과 맞춥니다
+      if (!wasSeated && st > 0 && (S.holdemStack || 0) <= 0) chargeHoldemSeat(st, st);
       if (S.holdemStack !== st) {
         S.holdemStack = st;
         persist();
       }
     } else if (wasSeated || S.holdemStack > 0) {
       // 자리에서 나왔거나 테이블이 정리됨 → 맡긴 칩을 돌려받습니다
+      H.seatCharged = false;
       cashOutHoldem(false);
     }
     renderHoldem();
@@ -5284,6 +5348,8 @@
       tags.appendChild(t);
     };
     if (s.dealer) tag('d', 'D');
+    if (s.bot) tag('bot', '🤖');
+    if (s.ready && !s.folded && H.phase !== 'playing') tag('ready', '✅ 준비');
     if (s.sb) tag('', 'SB');
     if (s.bb) tag('', 'BB');
     if (s.bet > 0) tag('bet', '베팅 ' + hdFmt(s.bet));
@@ -5316,12 +5382,53 @@
     return '🏆 ' + w.nick + more + ' · ' + (w.hand || '') + ' · +' + hdFmt(w.amount) + '코인';
   }
 
+  // 테이블 판 접기/펼치기 — 접으면 조이스틱·행동 버튼이 보여 자유롭게 걸을 수 있습니다
+  function setHoldemFolded(fold) {
+    H.folded = !!fold;
+    if (dom.holdemHud) dom.holdemHud.classList.toggle('folded', H.folded);
+    if (dom.app) dom.app.classList.toggle('hd-expanded', !H.folded);
+    // 기다리는 동안에는 바닥·내 패 칸을 숨겨 판을 짧게 둡니다
+    if (dom.holdemHud) dom.holdemHud.classList.toggle('hd-idle', H.phase !== 'playing' && !H.result);
+    if (dom.hdFoldBtn) {
+      dom.hdFoldBtn.textContent = H.folded ? '▾' : '▴';
+      dom.hdFoldBtn.setAttribute('aria-expanded', String(!H.folded));
+      dom.hdFoldBtn.setAttribute('aria-label', H.folded ? '홀덤 안내 펼치기' : '홀덤 안내 접기');
+    }
+    if (dom.hdOpen) dom.hdOpen.hidden = !H.folded;
+    if (dom.hdRules) dom.hdRules.hidden = H.folded;
+  }
+
+  function openHoldemPanel() {
+    if (!inHoldemRoom()) return;
+    setHoldemFolded(false);
+    renderHoldem();
+  }
+
   function renderHoldem() {
     if (!dom.holdemHud) return;
     const on = inHoldemRoom();
     dom.holdemHud.hidden = !on;
     if (dom.app) dom.app.classList.toggle('holdem-mode', on);
-    if (!on) return;
+    if (!on) {
+      if (dom.app) dom.app.classList.remove('hd-expanded');
+      return;
+    }
+
+    const you = H.you;
+    const myTurn = !!(you && you.seated && you.myTurn && H.phase === 'playing');
+    const inHand = !!(you && you.seated && you.inHand && H.phase === 'playing');
+    // 새 판이 시작되거나 내 차례가 되면 한 번 판을 펼쳐 줍니다 (그 뒤에는 사용자가 접고 펼 수 있어요)
+    if (H.handNo !== H.handSeen) {
+      H.handSeen = H.handNo;
+      if (inHand) H.folded = false;
+    }
+    if (myTurn && H.folded) H.folded = false;
+    // 앉으면 판을 펼치고, 자리에서 일어나면 접어 자유롭게 걸어다닐 수 있게 합니다
+    const seatedNow = !!(you && you.seated);
+    if (seatedNow && !H.wasSeated) H.folded = false;
+    if (!seatedNow && H.wasSeated) H.folded = true;
+    H.wasSeated = seatedNow;
+    setHoldemFolded(H.folded);
 
     const streetTxt = H.phase === 'playing'
       ? (HD_STREET_TEXT[H.street] || '진행 중')
@@ -5425,9 +5532,8 @@
     };
     if (!you || !you.seated) {
       add('gold', '🪑 앉기', function () { openHoldemBuyin('sit'); });
-      add('', '🤖 AI 봇 초대', function () { net.send({ t: 'holdem_bots', n: 5 }); });
       add('', '🚪 나가기', leaveHoldem);
-      note('블라인드 10/20 · 앉으면 AI 봇과 바로 시작할 수 있어요.');
+      note('블라인드 10/20 · 앉으면 다른 사람을 기다렸다가 [✅ 준비]로 시작해요. 혼자 할 때는 앉은 뒤 [🤖 봇 +1]로 AI를 부르면 돼요.');
       return;
     }
     if (H.phase === 'playing' && you.inHand && !you.folded) {
@@ -5435,11 +5541,42 @@
       note(you.myTurn ? '내 차례예요! 20초가 지나면 자동으로 체크/폴드돼요.' : '다른 사람 차례를 기다리는 중이에요.');
       return;
     }
-    if (you.stack <= 0) add('gold', '🪙 다시 사기', function () { openHoldemBuyin('rebuy'); });
-    else add('ok', '▶ 다음 판', function () { net.send({ t: 'holdem_start' }); });
-    add('', '🤖 AI 봇 초대', function () { net.send({ t: 'holdem_bots', n: 5 }); });
+    if (you.stack <= 0) {
+      add('gold', '🪙 다시 사기', function () { openHoldemBuyin('rebuy'); });
+      add('', '🚪 일어나기', function () { standHoldem(); });
+      note('칩을 모두 잃었어요 · 다시 사면 다음 판부터 함께할 수 있어요.');
+      return;
+    }
+
+    // 대기실 — 사람은 [✅ 준비], 봇은 늘 준비된 것으로 봐요
+    const seated = H.seats.filter(Boolean);
+    const humans = seated.filter(function (s) { return !s.bot; });
+    const bots = seated.filter(function (s) { return s.bot; });
+    const readyCount = seated.filter(function (s) { return s.ready && s.stack > 0; }).length;
+    const iAmReady = !!you.ready;
+
+    if (iAmReady) add('fold', '↩ 준비 취소', function () { net.send({ t: 'holdem_ready', ready: false }); });
+    else add('ok', '✅ 준비', function () { net.send({ t: 'holdem_ready', ready: true }); });
+    // AI 봇은 사람이 혼자 앉아 있을 때만 부르게 합니다 (AI끼리 게임 방지)
+    if (humans.length <= 1) {
+      if (bots.length) add('gold', '▶ 시작', function () { net.send({ t: 'holdem_start' }); });
+      add('', '🤖 봇 +1', function () { net.send({ t: 'holdem_bots', n: 1 }); });
+      if (bots.length) add('', '🤖 봇 빼기', function () { net.send({ t: 'holdem_bots', n: -1 }); });
+    }
     add('', '🚪 일어나기', function () { standHoldem(); });
-    note(you.waiting ? '이번 판은 관전하고 다음 판부터 함께해요.' : '잠시 뒤 다음 판이 자동으로 시작돼요.');
+
+    if (H.startAt > 0) {
+      note('전원 준비 완료! 곧 첫 카드를 돌려요…');
+    } else if (you.waiting) {
+      note('이번 판은 관전하고 다음 판부터 함께해요 · [✅ 준비]를 눌러 두세요.');
+    } else if (humans.length <= 1 && !bots.length) {
+      note('다른 사람을 기다리는 중이에요 · 친구가 앉거나 [🤖 봇 +1]로 AI와 시작할 수 있어요.');
+    } else if (humans.length <= 1) {
+      note('AI 봇 ' + bots.length + '명이 기다리고 있어요 · [✅ 준비] 또는 [▶ 시작]을 누르면 바로 시작해요.');
+    } else {
+      const humansReady = humans.filter(function (s) { return s.ready || s.stack <= 0; }).length;
+      note('앉은 사람 ' + humans.length + '명 중 ' + humansReady + '명 준비 · 전원 준비하면 ' + readyCount + '명이 함께 시작해요.');
+    }
   }
 
   function holdemTick() {
@@ -5462,6 +5599,29 @@
 
   function standHoldem() {
     net.send({ t: 'holdem_stand' });
+  }
+
+  // 앉기 요청이 아직 서버 답을 기다리는 중인지 (연타로 코인이 여러 번 빠지는 일을 막음)
+  function sitPending() {
+    return !!(H.sitAt && Date.now() - H.sitAt < 9000);
+  }
+
+  function clearSitPending() {
+    H.sitAt = 0;
+    if (H.sitTimer) { clearTimeout(H.sitTimer); H.sitTimer = null; }
+  }
+
+  // 앉을 때 지갑 → 테이블 칩으로 옮기는 차감은 자리당 딱 한 번만.
+  function chargeHoldemSeat(buyin, stack) {
+    if (H.seatCharged) return false;
+    const pay = Math.max(0, Math.round(Number(buyin) || 0));
+    if (!pay) return false;
+    H.seatCharged = true;
+    addCoins(-pay);
+    S.holdemStack = Math.max(0, Math.floor(Number(stack) || pay));
+    updateWallet();
+    persist();
+    return true;
   }
 
   // 펍을 나갈 때 — enterScene이 칩을 정산하고 자리를 정리합니다
@@ -5510,19 +5670,38 @@
       btn.type = 'button';
       btn.className = 'mini primary-mini';
       btn.textContent = rebuy ? '다시 사기' : '앉기';
-      btn.disabled = S.coins < amt;
+      btn.disabled = S.coins < amt || (!rebuy && sitPending());
       btn.addEventListener('click', function () {
         if (S.coins < amt) { toast('코인이 모자라요 · 무료 칩을 받아 보세요'); return; }
         if (rebuy) {
-          net.send({ t: 'holdem_rebuy', buyin: amt });
-        } else {
-          // 지갑에서 칩으로 바꿔 맡깁니다 (서버가 자리를 확인하면 holdem_seated로 알려 줍니다)
-          addCoins(-amt);
-          S.holdemStack = amt;
-          updateWallet();
-          persist();
-          net.send({ t: 'holdem_sit', buyin: amt });
+          if (!net.send({ t: 'holdem_rebuy', buyin: amt })) toast('연결이 끊겼어요 · 잠시 뒤 다시 시도해 주세요');
+          closeHoldemBuyin();
+          return;
         }
+        // 코인은 서버가 자리를 확정해 holdem_seated를 보낸 뒤에 한 번만 차감합니다.
+        // (연결이 끊긴 채로 누르거나 연타해도 지갑에서 코인이 빠지지 않습니다)
+        if (sitPending()) { toast('자리를 확인하는 중이에요 · 잠시만 기다려 주세요'); return; }
+        if (!S.connected) {
+          toast('아직 연결 중이에요 · 잠시 뒤 다시 앉아 주세요');
+          closeHoldemBuyin();
+          return;
+        }
+        H.sitAt = Date.now();
+        H.seatCharged = false;   // 새 앉기 시도 — 확정될 때 한 번만 차감
+        const ok = net.send({ t: 'holdem_sit', buyin: amt });
+        if (!ok) {
+          clearSitPending();
+          toast('연결이 끊겼어요 · 잠시 뒤 다시 시도해 주세요');
+          closeHoldemBuyin();
+          return;
+        }
+        if (H.sitTimer) clearTimeout(H.sitTimer);
+        H.sitTimer = setTimeout(function () {
+          H.sitTimer = null;
+          H.sitAt = 0;
+          const seated = !!(H.you && H.you.seated);
+          if (!seated) toast('자리를 잡지 못했어요 · 연결을 확인한 뒤 다시 앉아 주세요');
+        }, 9000);
         closeHoldemBuyin();
       });
       row.appendChild(icon);
@@ -5572,10 +5751,13 @@
   if (dom.hdBuyinClose) dom.hdBuyinClose.addEventListener('click', closeHoldemBuyin);
   if (dom.holdemBuyinModal) dom.holdemBuyinModal.addEventListener('click', function (e) { if (e.target === dom.holdemBuyinModal) closeHoldemBuyin(); });
   if (dom.hdFoldBtn) dom.hdFoldBtn.addEventListener('click', function () {
-    H.folded = !H.folded;
-    dom.holdemHud.classList.toggle('folded', H.folded);
-    dom.hdFoldBtn.textContent = H.folded ? '▾' : '▴';
-    dom.hdFoldBtn.setAttribute('aria-expanded', String(!H.folded));
+    // 접으면 조이스틱·행동 버튼이 보여 펍 안을 자유롭게 걸어다닐 수 있습니다
+    setHoldemFolded(!H.folded);
+    renderHoldem();
+  });
+  if (dom.hdOpen) dom.hdOpen.addEventListener('click', function (e) {
+    e.stopPropagation();
+    openHoldemPanel();
   });
   if (dom.hdRaiseRange) {
     const sync = function () {
@@ -5880,7 +6062,10 @@
         }
         case 'holdem_seated': {
           // 서버가 자리를 확인했습니다 — 이때 지갑에서 칩으로 바뀝니다
-          toast('🪙 ' + msg.buyin + '코인을 들고 ' + ((Number(msg.seat) || 0) + 1) + '번 자리에 앉았어요');
+          const buyin = Math.max(0, Math.round(Number(msg.buyin) || 0));
+          clearSitPending();
+          chargeHoldemSeat(buyin, msg.stack);
+          toast('🪙 ' + buyin + '코인을 들고 ' + ((Number(msg.seat) || 0) + 1) + '번 자리에 앉았어요');
           sfx.join();
           break;
         }
@@ -5894,6 +6079,8 @@
         }
         case 'holdem_info': {
           if (msg.text) {
+            // 자리를 잡지 못한 안내라면 다음에 다시 앉을 수 있게 확인 대기 상태를 풀어 둡니다
+            if (/가득|자리가 없|먼저 테이블/.test(msg.text)) clearSitPending();
             appendChat({ system: true, text: msg.text });
             if (msg.toast) toast(msg.text);
           }
@@ -8503,6 +8690,10 @@
       const st = interaction.stove;
       const span = furnSize(st);
       px = (st.x + span.w / 2) * TILE; py = st.y * TILE - 34;
+    } else if (interaction.kind === 'holdem') {
+      // 홀덤펍 테이블 위에 안내 말품을 띄워 둔다
+      const t = scene.objects.filter(function (o) { return o.kind === 'holdem_table'; })[0];
+      if (t) { px = t.x * TILE; py = (t.y - 1.6) * TILE; }
     }
     const head = project(px, py);
     if (head.x < -80 || head.x > viewW + 80 || head.y < -40 || head.y > viewH + 40) return;
@@ -8634,6 +8825,24 @@
         // 마을 회관 문 위 램프 두 개
         [-26, 26].forEach(function (lx) {
           glowAt(o.x * TILE + lx, o.y * TILE - 23, 22, 0.3 * strength);
+        });
+        // MAFIA / ★ HALL 네온 간판 번짐 — 글자 위치에 부드럽게 퍼지는 빛
+        const mx = o.x * TILE, my = o.y * TILE - 72;
+        const mg = ctx.createRadialGradient(mx, my, 2, mx, my, 56);
+        mg.addColorStop(0, 'rgba(255,176,120,' + (0.22 * strength).toFixed(3) + ')');
+        mg.addColorStop(0.5, 'rgba(226,86,74,' + (0.10 * strength).toFixed(3) + ')');
+        mg.addColorStop(1, 'rgba(180,60,60,0)');
+        ctx.fillStyle = mg;
+        ctx.fillRect(mx - 56, my - 56, 112, 112);
+        // 글자와 별 자리의 작은 네온 반짝임 (부드럽게 숨쉬이는 빛)
+        const breathe = 0.72 + 0.28 * Math.sin(t * 1.3);
+        [[-18, -6, 0.9], [10, -6, 0.9], [-10, 8, 1.5], [8, 8, 1.5]].forEach(function (pt) {
+          const g2 = ctx.createRadialGradient(mx + pt[0], my + pt[1], 0, mx + pt[0], my + pt[1], 16 * pt[2]);
+          const warm = pt[1] > 0 ? '255,150,120' : '255,214,140';
+          g2.addColorStop(0, 'rgba(' + warm + ',' + (0.34 * breathe * strength).toFixed(3) + ')');
+          g2.addColorStop(1, 'rgba(' + warm + ',0)');
+          ctx.fillStyle = g2;
+          ctx.fillRect(mx + pt[0] - 16 * pt[2], my + pt[1] - 16 * pt[2], 32 * pt[2], 32 * pt[2]);
         });
       } else if (o.kind === 'xmas_tree') {
         // 트리 전체의 따뜻한 빛무리 + 전구 반짝임
@@ -8858,6 +9067,19 @@
         renderHatListIfOpen();
       }, 1400);
     }
+    // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
+    if (S.nickname === HOLDEM_REFUND_NICK && !localStorage.getItem(HOLDEM_REFUND_KEY)) {
+      try { localStorage.setItem(HOLDEM_REFUND_KEY, '1'); } catch (e) { /* 저장이 안 되어도 게임은 계속됩니다 */ }
+      if (S.coins < HOLDEM_REFUND_COINS) {
+        addCoins(HOLDEM_REFUND_COINS - S.coins);
+        updateWallet();
+        persist();
+        setTimeout(function () {
+          toast('🪙 홀덤펍 오류로 빠졌던 코인을 5,000코인으로 복구해 드렸어요!');
+          sfx.fanfare();
+        }, 1800);
+      }
+    }
     // 저장된 캐릭터가 있으면 입장 화면 없이 바로 마을로 들어갑니다.
     if (S.nickname) joinVillage(S.nickname, S.avatar, true);
     requestAnimationFrame(frame);
@@ -8916,10 +9138,13 @@
           on: H.on, phase: H.phase, street: H.street, handNo: H.handNo, pot: H.pot,
           board: H.board.slice(), you: H.you,
           seats: H.seats.map(function (s) {
-            return s ? { seat: s.seat, nick: s.nick, bot: !!s.bot, stack: s.stack, bet: s.bet, folded: s.folded, allin: s.allin, turn: s.turn, waiting: s.waiting, cards: s.cards } : null;
+            return s ? { seat: s.seat, nick: s.nick, bot: !!s.bot, stack: s.stack, bet: s.bet, folded: s.folded, allin: s.allin, turn: s.turn, waiting: s.waiting, ready: !!s.ready, cards: s.cards } : null;
           }),
           escrow: S.holdemStack || 0,
           panelOpen: dom.holdemHud ? !dom.holdemHud.hidden : false,
+          folded: H.folded,
+          startAt: H.startAt || 0,
+          sitPending: !!(H.sitAt && Date.now() - H.sitAt < 9000),
           result: H.result
         },
         bagText: dom.bagCount.textContent,
@@ -8978,6 +9203,8 @@
       return true;
     },
     action: function () { doAction(true); },
+    // 검수용 — 서버로 보내는 향가 호출을 그대로 보냅니다 (서버 검사 목적)
+    send: function (obj) { return net.send(obj); },
     interaction: function () { return interaction ? { kind: interaction.kind, label: interaction.label } : null; },
     signs: function () {
       return scene.objects.filter(function (o) { return o.kind === 'sign'; }).map(function (o) {

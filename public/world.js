@@ -580,7 +580,7 @@
     width: 18,
     height: 12,
     wallRows: 3,
-    spawn: { x: 9, y: 8.6 },
+    spawn: { x: 9, y: 10.2 },   // 문을 들어서면 스툴과 문 사이의 트인 바닥 — 어느 방향으로도 걸을 수 있는 자리
     walkableTiles: 'w',
     solidTiles: '~W',
     map: room(18, 12, 'w'),

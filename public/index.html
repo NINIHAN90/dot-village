@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261215a">
+<link rel="stylesheet" href="./style.css?v=20261215c">
 </head>
 <body>
 <div id="app">
@@ -134,6 +134,7 @@
       <span id="hdTimer" class="hd-timer" hidden>20</span>
       <span id="hdPot" class="hd-pot">팟 🪙 0</span>
       <button id="hdRules" class="hd-help" type="button" aria-label="홀덤 규칙과 족보 보기">❓ 규칙/족보</button>
+      <button id="hdOpen" class="hd-open" type="button" hidden>🃏 테이블 열기</button>
       <button id="hdFold" class="hd-fold" type="button" aria-label="홀덤 안내 접기" aria-expanded="true">▴</button>
     </div>
     <ul id="hdSeats" class="hd-seats" aria-label="테이블 좌석"></ul>
@@ -167,8 +168,8 @@
         </div>
         <button class="close" id="hdBuyinClose" aria-label="닫기">✕</button>
       </div>
-      <p class="lede hd-buyin-note">블라인드는 <b>10 / 20코인</b>이에요. 앉을 때 코인을 테이블 칩으로 바꾸고,
-        일어나면 남은 칩이 그대로 코인으로 돌아옵니다.<br>사람이 혼자면 AI 봇들이 함께 앉아 상대해 줘요.</p>
+      <p class="lede hd-buyin-note">블라인드는 <b>10 / 20코인</b>이에요. 앉을 때 고른 코인이 테이블 칩으로 바뀌고,
+        일어나면 남은 칩이 그대로 코인으로 돌아옵니다.<br>앉은 뒤 다른 사람과 함께 [✅ 준비]를 누르면 시작해요. 혼자면 [🤖 봇 +1]로 AI를 부를 수 있어요.</p>
       <p class="shop-wallet">내 지갑 <b id="hdBuyinCoins">🪙 0</b></p>
       <p class="price-title">얼마를 들고 앉을까요?</p>
       <div id="hdBuyinList" class="shop-list"></div>
@@ -208,8 +209,8 @@
           각 단계마다 체크·콜·레이즈·폴드·올인으로 칩을 겁니다.</p></li>
         <li><b>🪙 코인 정산</b><p>앉을 때 고른 코인이 테이블 칩이 되고, 이긴 팟은 칩으로 쌓입니다.
           [일어나기]나 펍을 나가면 남은 칩이 지갑 코인으로 돌아옵니다.</p></li>
-        <li><b>🤖 AI 봇</b><p>사람이 적으면 타짜 냥이·신사 곰돌이·포커 여우 같은 봇이 함께 앉아요.
-          [AI 봇 초대]로 빈자리를 채울 수 있어요.</p></li>
+        <li><b>🤖 AI 봇</b><p>자리에 앉아 혼자 즐기고 싶을 때만 [🤖 봇 +1]로 타짜 냥이·신사 곰돌이·포커 여우 같은 봇을 부를 수 있어요.
+          봇은 늘 준비된 상태라 [✅ 준비]나 [▶ 시작]을 누르면 바로 시작합니다.</p></li>
       </ol>
       <div class="modal-actions">
         <button id="hdRulesOk" class="primary">알겠어요!</button>
@@ -311,7 +312,7 @@
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
-      <p id="updateVersion" class="update-version">ver. 20261215a</p>
+      <p id="updateVersion" class="update-version">ver. 20261215c</p>
       <ul id="updateList" class="update-list"></ul>
       <div class="modal-actions">
         <button id="updateOk" class="primary">확인</button>
@@ -613,12 +614,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261215a"></script>
-<script src="./avatars.js?v=20261215a"></script>
-<script src="./hats.js?v=20261215a"></script>
-<script src="./world.js?v=20261215a"></script>
-<script src="./items.js?v=20261215a"></script>
-<script src="./shop-data.js?v=20261215a"></script>
-<script src="./game.js?v=20261215a"></script>
+<script src="./art.js?v=20261215c"></script>
+<script src="./avatars.js?v=20261215c"></script>
+<script src="./hats.js?v=20261215c"></script>
+<script src="./world.js?v=20261215c"></script>
+<script src="./items.js?v=20261215c"></script>
+<script src="./shop-data.js?v=20261215c"></script>
+<script src="./game.js?v=20261215c"></script>
 </body>
 </html>

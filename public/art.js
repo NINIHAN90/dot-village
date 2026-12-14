@@ -1252,28 +1252,42 @@ window.ART = (function () {
       rect(g, dx - 4, -4, doorW + 8, 4, '#6b6470');
       rect(g, dx - 4, -4, doorW + 8, 1, goldDark);
 
-      // 간판 — 금색 테두리 판에 마피아 엠블럼(중절모 + 가면)
-      const sy = -wallH - 26;
-      rect(g, -46, sy, 92, 24, '#1f1a26');
-      rect(g, -46, sy, 92, 2, goldDark);
-      rect(g, -46, sy + 22, 92, 2, goldDark);
-      rect(g, -46, sy, 2, 24, goldDark);
-      rect(g, 44, sy, 2, 24, goldDark);
-      // 붉은 네온 띠
-      rect(g, -42, sy + 4, 84, 1, 'rgba(214,74,74,.75)');
-      rect(g, -42, sy + 19, 84, 1, 'rgba(214,74,74,.55)');
-      // 중절모 그림자
-      rect(g, -13, sy + 8, 26, 2, goldDark);
-      rect(g, -10, sy + 6, 20, 2, gold);
-      rect(g, -8, sy + 4, 16, 2, gold);
-      rect(g, -8, sy + 10, 16, 2, goldLight);
-      // 가면 — 눈 두 칸
-      rect(g, -8, sy + 13, 16, 3, goldDark);
-      rect(g, -6, sy + 14, 4, 1, '#1f1a26');
-      rect(g, 2, sy + 14, 4, 1, '#1f1a26');
-      // 간판 걸이
-      rect(g, -30, sy + 24, 3, 8, goldDark);
-      rect(g, 27, sy + 24, 3, 8, goldDark);
+      // 간판 — HOLD'EM ★ PUB와 같은 크기·분위기의 영어 네온 판 (MAFIA / ★ HALL)
+      const sw = 78, sh = 24;
+      const sy = -wallH - sh;                // = -84
+      const sx = -sw / 2;
+      // 걸이 쇠줄
+      rect(g, -30, sy + sh, 2, 8, goldDark);
+      rect(g, 28, sy + sh, 2, 8, goldDark);
+      // 판 — 깔끔한 바탕에 금색 테두리 (홀덤펍과 같은 형식)
+      rect(g, sx, sy, sw, sh, '#1a1418');
+      rect(g, sx, sy, sw, 2, goldDark);
+      rect(g, sx, sy + sh - 2, sw, 2, goldDark);
+      rect(g, sx, sy, 2, sh, goldDark);
+      rect(g, sx + sw - 2, sy, 2, sh, goldDark);
+      // 붉은 네온 따
+      rect(g, sx + 3, sy + 3, sw - 6, 1, 'rgba(214,74,74,.85)');
+      rect(g, sx + 3, sy + sh - 4, sw - 6, 1, 'rgba(214,74,74,.55)');
+      // — MAFIA (금색 네온) —
+      pixelText(g, 'MAFIA', -9, sy + 4, 1, '#ffcf6a');
+      pixelText(g, 'MAFIA', -9, sy + 4, 1, 'rgba(255,238,190,.45)');
+      // — ★ HALL (붉은 네온) —
+      starGlyph(g, -9, sy + 17, 1, '#ff8f7a');
+      pixelText(g, 'HALL', -1, sy + 15, 1, '#ff7f6e');
+      pixelText(g, 'HALL', -1, sy + 15, 1, 'rgba(255,190,170,.4)');
+      // 왼쪽 중절모 포인트 (금색)
+      rect(g, -33, sy + 16, 11, 2, goldDark);
+      rect(g, -31, sy + 13, 7, 3, gold);
+      rect(g, -31, sy + 15, 7, 1, '#1f1a26');
+      rect(g, -30, sy + 11, 5, 2, goldLight);
+      // 오른쪽 돋보기 포인트 — 작은 원을 그리고 속을 비워 링으로
+      ellipse(g, 29, sy + 12, 4, 4, gold);
+      ellipse(g, 29, sy + 12, 2.2, 2.2, '#1a1418');
+      rect(g, 32, sy + 15, 2, 1, goldDark);
+      rect(g, 33, sy + 16, 2, 1, goldDark);
+      // 네온 관 테두리
+      rect(g, sx + 4, sy + 3, 1, sh - 6, 'rgba(255,150,110,.30)');
+      rect(g, sx + sw - 5, sy + 3, 1, sh - 6, 'rgba(255,150,110,.30)');
 
       // 문 위 작은 램프 두 개
       [-26, 26].forEach(function (lx) {
@@ -1427,6 +1441,8 @@ window.ART = (function () {
     B: ['110', '101', '110', '101', '110'],
     R: ['110', '101', '110', '101', '101'],
     A: ['010', '101', '111', '101', '101'],
+    F: ['111', '100', '110', '100', '100'],
+    I: ['111', '010', '010', '010', '111'],
     "'": ['010', '010', '000', '000', '000']
   };
 
@@ -1454,6 +1470,16 @@ window.ART = (function () {
       cx += 4 * s;
     }
     return cx - x - 2 * s;
+  }
+
+  // 작은 별(★) 도트 글리프 — x, y는 왼쪽 위 좌
+  function starGlyph(g, x, y, s, color) {
+    const rows = ['00100', '01110', '11111', '01110', '01010'];
+    for (let gy = 0; gy < rows.length; gy++) {
+      for (let gx = 0; gx < rows[gy].length; gx++) {
+        if (rows[gy][gx] === '1') rect(g, x + gx * s, y + gy * s, s, s, color);
+      }
+    }
   }
 
   function pixelTextWidth(text, s) {
