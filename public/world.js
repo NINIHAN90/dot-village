@@ -321,7 +321,7 @@
       theme: { wall: '#f2e1c6', wall2: '#e8d5b6', trim: '#a0784f', floor: 'wood', floorBase: '#c99b6c', wallStyle: 'stripe', floorStyle: 'plank' },
       objects: [
         { kind: 'window', x: 4.0, y: 2.0 }, { kind: 'window', x: 9.4, y: 2.0 },
-        { kind: 'wall_shelf', x: 2.0, y: 2.0 }, { kind: 'wall_clock', x: 6.7, y: 2.05 },
+        { kind: 'wall_shelf', x: 2.0, y: 1.55 }, { kind: 'wall_clock', x: 6.7, y: 2.05 },
         { kind: 'wall_frame', x: 11.9, y: 2.0 },
         { kind: 'lamp_floor', x: 12.2, y: 7.6 },
         { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
@@ -343,7 +343,7 @@
       theme: { wall: '#dde8d7', wall2: '#cfdcc8', trim: '#8f7a5c', floor: 'wood', floorBase: '#c89a6b', wallStyle: 'stripe', floorStyle: 'plank' },
       objects: [
         { kind: 'window', x: 4.4, y: 2.0 }, { kind: 'window', x: 9.8, y: 2.0 },
-        { kind: 'wall_frame', x: 2.2, y: 2.0 }, { kind: 'wall_clock', x: 7.1, y: 2.05 },
+        { kind: 'wall_frame', x: 2.2, y: 1.55 }, { kind: 'wall_clock', x: 7.1, y: 2.05 },
         { kind: 'wall_shelf', x: 12.4, y: 2.0 },
         { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
       ]
@@ -363,7 +363,7 @@
       theme: { wall: '#e8dcee', wall2: '#dccce4', trim: '#8b7395', floor: 'wood', floorBase: '#c4976e', wallStyle: 'stripe', floorStyle: 'plank' },
       objects: [
         { kind: 'window', x: 4.6, y: 2.0 }, { kind: 'window', x: 10.2, y: 2.0 },
-        { kind: 'wall_frame', x: 2.4, y: 2.0 }, { kind: 'wall_clock', x: 7.4, y: 2.05 },
+        { kind: 'wall_frame', x: 2.4, y: 1.55 }, { kind: 'wall_clock', x: 7.4, y: 2.05 },
         { kind: 'wall_shelf', x: 12.4, y: 2.0 },
         { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
       ]
