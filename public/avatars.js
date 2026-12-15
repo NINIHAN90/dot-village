@@ -95,6 +95,14 @@ window.OUTFITS = [
            inner: '#fbf6ec', accent: '#557aab' }
   },
   {
+    id: 'red_overalls', name: '빨간 멜빵옷', price: 220,
+    desc: '새빨간 조끼에 파란 반바지, 노란 허리띠와 금색 단추를 단 멜빵옷. 밀짚모자를 함께 쓰면 바다로 나갈 준비가 끝나요.',
+    cut: 'overalls', collar: 'round',
+    pal: { top: '#d8392f', topDark: '#ad231c', topLight: '#f4675a',
+           pants: '#3e6fbf', pantsDark: '#2b5296', shoe: '#a8703c',
+           inner: '#fbf3e2', accent: '#f0c53f' }
+  },
+  {
     id: 'cardi_skirt', name: '핑크 카디건&치마', price: 180,
     desc: '살구빛 핑크 가디건에 크림색 주름치마를 맞춰 입은 산봄 코디.',
     cut: 'skirt', collar: 'cardi',
@@ -620,6 +628,32 @@ window.OUTFITS = [
           g.set(10, 14, P); g.set(11, 14, P);
           g.set(12, 15, P); g.set(12, 16, P);
           g.set(12, 17, PD);
+        }
+        break;
+      }
+
+      /* ---------------- 빨간 멜빵옷 — 어깨로 넘어가는 파란 멜빵 끈·금색 단추·노란 허리띠 */
+      case 'red_overalls': {
+        const GOLD = '#f0c53f', GOLDD = '#c99a22';
+        if (down) {
+          g.set(8, 14, P); g.set(11, 14, P);      // 어깨 위로 넘어가는 멜빵 끈
+          g.set(8, 15, P); g.set(11, 15, P);
+          g.set(8, 16, P); g.set(11, 16, P);
+          g.set(8, 17, GOLD); g.set(11, 17, GOLD); // 끈을 잡아 주는 금색 단추
+          g.row(18, 7, 12, A);                     // 노란 허리띠
+          g.set(9, 18, GOLDD); g.set(10, 18, GOLDD);
+        } else if (up) {
+          g.set(8, 14, P); g.set(11, 14, P);
+          g.set(8, 15, P); g.set(11, 15, P);
+          g.set(8, 16, P); g.set(11, 16, P);
+          g.set(8, 17, GOLD); g.set(11, 17, GOLD);
+          g.row(18, 7, 12, A);
+        } else {
+          g.set(10, 14, P); g.set(11, 14, P);
+          g.set(12, 15, P); g.set(12, 16, P);
+          g.set(12, 17, GOLD);
+          g.row(18, 8, 11, A);
+          g.set(10, 18, GOLDD);
         }
         break;
       }

@@ -52,7 +52,7 @@ const HAT_IDS = [
 
 // avatars.js의 OUTFITS와 같은 의상 id — 서버도 알아야 다른 사람 화면에 그 옷이 보입니다.
 const OUTFIT_IDS = [
-  'knit_denim', 'overall_denim', 'cardi_skirt', 'mint_hoodie', 'sailor_look',
+  'knit_denim', 'overall_denim', 'red_overalls', 'cardi_skirt', 'mint_hoodie', 'sailor_look',
   'rain_coat', 'bear_pajama', 'santa_coat', 'trench_coat', 'black_suit',
   'hanbok', 'blouse_skirt', 'track_suit'
 ];

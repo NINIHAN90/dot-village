@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215p';
+  const APP_VERSION = '20261215q';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,8 +36,12 @@
     {
       date: '2026-12-15',
       title: '12월 15일 업데이트',
-      summary: '🐾 분양소 · 📋 일일 의뢰 · 📦 보관함 · 🪑 앉기·눕기 · 🧑‍🌾 마을 사람들',
+      summary: '👕 빨간 멜빵옷 · 📱 아이폰 사파리 스크롤 · 🐾 분양소 · 📋 일일 의뢰 · 📦 보관함 · 🪑 앉기·눕기 · 🧑‍🌾 마을 사람들',
       items: [
+        { icon: '👕', title: '빨간 멜빵옷',
+          body: '잡화점 사기 탭 👕 의상에 새빨간 멜빵옷(220코인)이 들어왔어요. 파란 반바지에 노란 허리띠, 멜빵 끈을 잡아 주는 금색 단추까지 달았어요. 밀짚모자를 함께 쓰면 바다로 나갈 준비가 끝난 기분이에요.' },
+        { icon: '📱', title: '아이폰 사파리 스크롤',
+          body: '아이폰 사파리에서 창 맨 아래까지 스크롤되지 않던 문제를 고쳤어요. 주소창·하단 바 높이까지 계산해 창이 화면 안에 딱 맞고, 잡화점·내 캐릭터·도감·업데이트 소식처럼 긴 창도 아래 버튼까지 끝까지 내려가요.' },
         { icon: '🐾', title: '유기동물 분양소',
           body: '광장 북쪽(빵집과 홀덤펍 사이)에 분양소가 생겼어요. 고양이·강아지·토끼·햄스터 16가지 중 한 마리를 150~320코인에 분양하고 이름을 지어 줄 수 있어요. 분양한 동물은 내 캐릭터 뒤를 졸졸 따라다니고 다른 사람 화면에도 함께 보여요. 분양소 안 우리는 쇠 창살 대신 따뜻한 원목 틀에 유리 가림막을 올려 아늑해졌어요.' },
         { icon: '✏️', title: '반려동물 이름 짓기·바꾸기',
@@ -9610,6 +9614,9 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     viewW = window.innerWidth;
     viewH = window.innerHeight;
+    // 아이폰 사파리는 주소창·하단 바 뒤쪽까지 100vh에 세기 때문에, 실제 보이는 높이(innerHeight)로
+    // 앱 판을 맞춥니다. 그래야 창(모달)이 화면 가운데 놓여도 위아래가 잘리지 않습니다.
+    if (dom.app) dom.app.style.height = viewH + 'px';
     dom.canvas.width = Math.round(viewW * dpr);
     dom.canvas.height = Math.round(viewH * dpr);
     dom.canvas.style.width = viewW + 'px';
@@ -9628,6 +9635,15 @@
 
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', function () { setTimeout(resize, 150); });
+  // 아이폰 사파리는 주소창이 접히고 펼쳐질 때 window resize 없이 visualViewport만 바뀌기도 합니다.
+  // 여러 번 불리면 무거우므로 잠깐 모아 한 번만 맞춥니다.
+  if (window.visualViewport) {
+    let vvTimer = 0;
+    window.visualViewport.addEventListener('resize', function () {
+      clearTimeout(vvTimer);
+      vvTimer = setTimeout(resize, 150);
+    });
+  }
 
   /* ------------------------------------------------------------------ 그리기 */
   function playerFrame(p) {

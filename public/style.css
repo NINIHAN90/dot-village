@@ -18,6 +18,8 @@ html, body {
   margin: 0;
   padding: 0;
   height: 100%;
+  /* 아이폰 사파리는 100vh에 주소창·하단 바 뒤쪽까지 세므로, 실제 보이는 높이(100dvh)를 먼저 씁니다 */
+  height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
   background: #8ac97a;
@@ -27,7 +29,13 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-#app { position: fixed; inset: 0; overflow: hidden; }
+#app {
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
 
 #world {
   position: absolute;
@@ -185,6 +193,7 @@ html, body {
   padding: 10px 12px;
   width: 100%;
   max-height: min(240px, 32vh);
+  max-height: min(240px, 32dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 14px;
@@ -452,7 +461,9 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  /* 아이폰 홈 바·노치에 창이 가리지 않게 안전 여백을 더합니다 */
+  padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
   background: rgba(38, 31, 24, .46);
   animation: fade .2s ease;
 }
@@ -463,10 +474,15 @@ html, body {
   width: 100%;
   max-width: 470px;
   max-height: calc(100vh - 36px);
+  max-height: calc(100dvh - 36px);   /* 주소창이 접히고 펼쳐질 때 변하는 실제 화면 높이 */
+  max-height: 100%;                  /* 오버레이 안쪽 높이에 딱 맞춰 아래 버튼이 잘리지 않게 */
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   background: var(--panel);
   border-radius: 24px;
-  padding: 26px 24px 22px;
+  padding: 26px 24px calc(22px + env(safe-area-inset-bottom));
   box-shadow: var(--shadow);
   border: 1px solid rgba(255, 255, 255, .8);
   animation: rise .26s cubic-bezier(.2, .9, .3, 1.1);
@@ -876,7 +892,7 @@ button.mini.armed {
   background: #fdece7;
   color: #b0492f;
 }
-.mail-list { display: flex; flex-direction: column; gap: 7px; max-height: 46vh; overflow-y: auto; }
+.mail-list { display: flex; flex-direction: column; gap: 7px; max-height: 46vh; max-height: 46dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .mail-row {
   position: relative;
   padding: 9px 10px;
@@ -951,7 +967,7 @@ button.mini.armed {
 
 /* 화면이 낮은 폰에서는 모달 안에서 또 스크롤되지 않게 목록 높이를 줄입니다 */
 @media (max-height: 720px) {
-  .mail-list { max-height: 24vh; }
+  .mail-list { max-height: 24vh; max-height: 24dvh; }
   .mail-tip { display: none; }
   .mailbox-panel { padding-top: 18px; }
   .mailbox-sub { margin-bottom: 8px; }
@@ -1193,7 +1209,7 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .furnish-panel { max-width: 480px; }
 
 /* ---------- 🕵️ 마피아 규칙 팝업 ---------- */
-.rules-panel { max-width: 480px; max-height: min(86vh, 720px); overflow-y: auto; }
+.rules-panel { max-width: 480px; max-height: min(86vh, 720px); max-height: min(86dvh, 720px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .rules-table {
   width: 100%;
   border-collapse: collapse;
@@ -1766,6 +1782,7 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   flex-direction: column;
   gap: 6px;
   max-height: min(58vh, 480px);
+  max-height: min(58dvh, 480px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 8px 12px 16px;
@@ -2419,7 +2436,9 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .update-panel {
   max-height: calc(100vh - 40px);
   max-height: calc(100dvh - 40px);
+  max-height: 100%;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
 .update-post {
