@@ -16,8 +16,8 @@
 const ROOM_NAME = 'main-village';
 const RESPAWN_MS = 90 * 1000;
 const MAX_PLAYERS = 40;
-// 🍳 요리를 먹으면 5분(300초) 동안 캐릭터 주변에 반짝이가 떠다닙니다 (game.js의 SPARKLE_MS와 같은 값)
-const SPARKLE_MS = 5 * 60 * 1000;
+// 🍳 요리를 먹으면 음식에 따라 최대 10분(600초) 동안 캐릭터 주변에 반짝이가 떠다닙니다
+const SPARKLE_MS = 10 * 60 * 1000;
 const WORLD_W = 1024;
 const WORLD_H = 704;
 

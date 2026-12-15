@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215e';
+  const APP_VERSION = '20261215f';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -3426,17 +3426,27 @@
     ctx.textBaseline = 'alphabetic';
   }
 
-  /* ------------------------------------------------------------------ ✨ 요리 먹기 · 5분 반짝이 */
+  /* ------------------------------------------------------------------ ✨ 요리 먹기 · 음식별 반짝이 (최대 10분) */
   function sparkleLeftMs() {
     return Math.max(0, (S.sparkleUntil || 0) - Date.now());
+  }
+
+  function sparkleDurationFor(id) {
+    const map = window.COOK_SPARKLE_BY_DISH || {};
+    if (typeof map[id] === 'number' && map[id] > 0) return Math.min(SPARKLE_MS, map[id]);
+    const rec = (window.COOK_RECIPES || []).filter(function (r) { return r.dish === id; })[0];
+    if (rec && typeof rec.sparkleMs === 'number' && rec.sparkleMs > 0) return Math.min(SPARKLE_MS, rec.sparkleMs);
+    return 5 * 60 * 1000;
   }
 
   function eatDish(id) {
     if (gatherCount(id) <= 0) { toast('가방에 없는 요리예요'); return false; }
     const def = GATHER_ITEMS[id] || {};
     if (!def.cooked) { toast('요리만 먹을 수 있어요'); return false; }
+    const ms = sparkleDurationFor(id);
+    const mins = Math.max(1, Math.round(ms / 60000));
     S.inv[id] = gatherCount(id) - 1;
-    S.sparkleUntil = Date.now() + SPARKLE_MS;
+    S.sparkleUntil = Date.now() + ms;
     self.sparkleUntil = S.sparkleUntil;
     persist();
     updateBag();
@@ -3444,8 +3454,8 @@
     burst(self.x, self.y - 16, '#fff2b0', 20);
     sfx.eat();
     // 같은 마을에 있는 다른 사람 화면에도 반짝이가 보이도록 서버에 알립니다
-    if (S.connected) net.send({ t: 'sparkle', leftMs: SPARKLE_MS });
-    toast('✨ 기분이 좋아졌다! · 5분 동안 반짝반짝 ✨');
+    if (S.connected) net.send({ t: 'sparkle', leftMs: ms });
+    toast('✨ 기분이 좋아졌다! · ' + mins + '분 동안 반짝반짝 ✨');
     return true;
   }
 

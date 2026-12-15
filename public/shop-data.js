@@ -196,17 +196,23 @@
   };
 
   // 요리 4종 — 재료 하나로 요리 하나. 만든 요리는 가방에서 [먹기] 또는 잡화점에서 판매.
-  // ms : [요리하기]를 누른 뒤 완성까지 걸리는 시간(2026-12-14 추가) — 계란프라이·따뜻한 우유 30초, 스테이크 1분.
+  // ms : [요리하기]를 누른 뒤 완성까지 걸리는 시간 — 계란프라이·따뜻한 우유 30초, 스테이크 1분.
+  // sparkleMs : 먹었을 때 반짝이 이펙트 유지 시간 (음식 등급별 차등, 최대 10분)
   window.COOK_RECIPES = [
-    { dish: 'steak_beef', need: 'beef', n: 1, name: '소고기 스테이크', icon: '🥩', ms: 60 * 1000 },
-    { dish: 'steak_chicken', need: 'chicken_meat', n: 1, name: '닭고기 스테이크', icon: '🍗', ms: 60 * 1000 },
-    { dish: 'warm_milk', need: 'milk', n: 1, name: '따뜻한 우유', icon: '🥛', ms: 30 * 1000 },
-    { dish: 'fried_egg', need: 'egg', n: 1, name: '계란프라이', icon: '🍳', ms: 30 * 1000 }
+    { dish: 'steak_beef', need: 'beef', n: 1, name: '소고기 스테이크', icon: '🥩', ms: 60 * 1000, sparkleMs: 10 * 60 * 1000 },
+    { dish: 'steak_chicken', need: 'chicken_meat', n: 1, name: '닭고기 스테이크', icon: '🍗', ms: 60 * 1000, sparkleMs: 7 * 60 * 1000 },
+    { dish: 'warm_milk', need: 'milk', n: 1, name: '따뜻한 우유', icon: '🥛', ms: 30 * 1000, sparkleMs: 5 * 60 * 1000 },
+    { dish: 'fried_egg', need: 'egg', n: 1, name: '계란프라이', icon: '🍳', ms: 30 * 1000, sparkleMs: 3 * 60 * 1000 }
   ];
-  // 조리 시간을 적지 않은 요리에 쓰는 기본값
+  // 조리 시간·반짝이 시간을 적지 않은 요리에 쓰는 기본값 및 최대치
   window.COOK_DEFAULT_MS = 30 * 1000;
-  // 요리를 먹으면 이만큼(5분) 캐릭터 주변에 반짝이가 떠다닙니다.
-  window.COOK_SPARKLE_MS = 5 * 60 * 1000;
+  window.COOK_SPARKLE_MS = 10 * 60 * 1000;
+  window.COOK_SPARKLE_BY_DISH = {
+    steak_beef: 10 * 60 * 1000,
+    steak_chicken: 7 * 60 * 1000,
+    warm_milk: 5 * 60 * 1000,
+    fried_egg: 3 * 60 * 1000
+  };
 
   /* ------------------------------------------------------------ 잡화점 '사기' 카테고리 */
   window.SHOP_CATS = [
