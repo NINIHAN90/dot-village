@@ -3068,6 +3068,19 @@
     renderFurnish();
     const def = FURN[gone.id];
     toast((def ? def.name : '가구') + josa(def ? def.name : '가구', '을', '를') + ' 회수했어요');
+    // 📦 보관함을 회수하면 칸이 줄지만 든 물건은 지워지지 않습니다 — 그대로 있다는 걸 알려 줍니다
+    if (gone.id === BOX_ID) {
+      const left = boxTotal(sceneId);
+      const cap = boxCap(sceneId);
+      if (left > 0) {
+        setTimeout(function () {
+          toast(cap > 0
+            ? '📦 보관함 칸보다 ' + (left - cap) + '개 많아요 · 든 물건은 그대로 있고 지금은 꺼내기만 할 수 있어요'
+            : '📦 보관함을 다 회수했어요 · 물건 ' + left + '개는 그대로 있어요. 보관함을 다시 놓으면 꺼낼 수 있어요');
+        }, 1600);
+      }
+    }
+    renderBoxIfOpen();
   }
 
   dom.furnishBtn.addEventListener('click', openFurnish);
