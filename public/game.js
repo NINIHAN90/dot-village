@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215k';
+  const APP_VERSION = '20261215l';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -49,7 +49,7 @@
         { icon: '🎁', title: '이웃 선물',
           body: '가까운 이웃에게 코인이나 가방 속 물건을 선물할 수 있어요. 받는 사람 가방이 가득 차면 보낸 물건이 내 가방으로 돌아와요.' },
         { icon: '🪑', title: '앉기 · 눕기',
-          body: '마을 벤치·마피아홀 의자·홀덤펍 테이블 스툴·집 안 의자와 침대에 앉거나 누울 수 있어요. 침대는 놓인 방향에 맞춰 머리를 베개 쪽에 두고 눕고, 테이블 너머 자리에 앉아도 얼굴과 모자가 가려지지 않아요.' },
+          body: '마을 벤치·마피아홀 의자·홀덤펍 테이블 스툴·집 안 의자와 침대에 앉거나 누울 수 있어요. 침대는 놓인 방향에 맞춰 머리를 베개 쪽에 두고 눕고, 의자·소파도 돌려 놓은 방향(앞·뒤·좌·우)을 바라보며 앉아요. 홀덤펍 스툴은 방석에 앉고, 테이블 너머 자리에서도 얼굴과 모자가 가려지지 않아요.' },
         { icon: '🧑‍🌾', title: '마을 사람들',
           body: '제빵사·잡화점 상인·마을 안내원·분양소 직원을 모두 내 캐릭터와 같은 크기와 비율로 다시 그렸어요. 우물 옆에는 게시판 대신 안내원만 서 있어요.' },
         { icon: '🔘', title: '행동 버튼',
@@ -8010,7 +8010,7 @@
     } else if (sceneId === 'holdem') {
       scene.objects.forEach(function (o) {
         if (o.kind !== 'holdem_stool') return;
-        push({ kind: 'sit', x: o.x, y: o.y, lift: 18, dir: towardDir(o.x, o.y, 10.4, 7.6),
+        push({ kind: 'sit', x: o.x, y: o.y, lift: 9, dir: towardDir(o.x, o.y, 10.4, 7.6),
           key: 'stool:' + o.x + ',' + o.y });
       });
     } else if (sceneId === 'bakery') {
@@ -8025,12 +8025,17 @@
         if (!def || !def.sit) return;
         const span = furnSize(f);
         const cx = f.x + span.w / 2;
+        const cy = f.y + span.h / 2;
+        const rot = furnRot(f.rot) | 0;
         if (def.sit === 'lie') {
-          push({ kind: 'lie', x: cx, y: f.y + span.h - 0.5, lift: 0, dir: 'down',
+          push({ kind: 'lie', x: cx, y: f.y + span.h - 0.5, lift: 0, dir: 'down', rot: rot,
             key: 'lie:' + f.x + ',' + f.y + ',' + f.id });
         } else {
-          push({ kind: 'sit', x: cx, y: f.y + span.h, lift: 11, dir: 'down',
-            key: 'sit:' + f.x + ',' + f.y + ',' + f.id });
+          // 의자·소파도 놓인 방향(rot)을 따라 앉습니다 — 등받이가 있는 쪽에 몸을 두고 그 반대를 바라봐요
+          const dir = rot === 2 ? 'up' : rot === 1 ? 'left' : rot === 3 ? 'right' : 'down';
+          const off = rot === 2 ? { x: 0, y: -0.5 } : rot === 1 ? { x: -0.5, y: 0 } : rot === 3 ? { x: 0.5, y: 0 } : { x: 0, y: 0.5 };
+          push({ kind: 'sit', x: cx + off.x, y: cy + off.y, lift: 11, dir: dir, rot: rot,
+            key: 'sit:' + f.x + ',' + f.y + ',' + f.id + ',' + rot });
         }
       });
     }
@@ -8175,9 +8180,10 @@
   // 테이블 너머(위쪽) 자리에 앉으면 테이블 그림에 가려지지 않도록 그리기 순서를 올립니다
   function seatSortBoost(p) {
     if (p.pose !== 'sit') return 0;
-    let boost = 0;
+    // 앉은 가구(의자·소파)보다는 나중에 그려야 등받이에 가려지지 않습니다
+    let boost = 6;
     scene.objects.forEach(function (o) {
-      if (o.kind !== 'mafia_table' && o.kind !== 'holdem_table') return;
+      if (o.kind !== 'mafia_table') return;   // 홀덤 테이블은 낮게 그려 뒤에 앉은 사람의 머리·어깨만 보이게
       const ox = o.x * TILE, oy = o.y * TILE;
       if (oy <= p.y + 4) return;   // 앞쪽(아래) 테이블이면 그대로 가려지는 게 자연스럽습니다
       if (Math.hypot(ox - p.x, oy - p.y) > 110) return;
