@@ -1107,12 +1107,12 @@ window.ART = (function () {
           if (i % 2 === 1) rect(g, -half - 2 + i * 11, ay + 9, 11, 2, awning2);
         }
         // 간판
-        const sy = -wallH - 22;
-        rect(g, -20, sy + 17, 3, 10, board);
-        rect(g, 17, sy + 17, 3, 10, board);
-        rect(g, -34, sy, 68, 18, board);
-        rect(g, -32, sy + 2, 64, 14, panel);
         if (shop) {
+          const sy = -wallH - 22;
+          rect(g, -20, sy + 17, 3, 10, board);
+          rect(g, 17, sy + 17, 3, 10, board);
+          rect(g, -34, sy, 68, 18, board);
+          rect(g, -32, sy + 2, 64, 14, panel);
           // 장바구니 그림 — 사과 몇 알이 담긴 바구니
           poly(g, [[-18, sy + 5], [18, sy + 5], [14, sy + 13], [-14, sy + 13]], '#c99a6b');
           rect(g, -18, sy + 5, 36, 2, '#a3744d');
@@ -1125,15 +1125,46 @@ window.ART = (function () {
           // 동전 하나
           ellipse(g, 13, sy + 11, 2.4, 2.4, '#f2c14e');
         } else {
-          // 빵 그림
-          ellipse(g, -14, sy + 9, 6, 4, '#d79a5b');
-          rect(g, -18, sy + 10, 2, 1, '#c2854b');
-          rect(g, -12, sy + 7, 2, 1, '#efc48b');
-          // 픽셀 글자 '빵'
-          const glyph = ['.###.', '#...#', '..#..', '.#.#.', '#####'];
-          for (let gy = 0; gy < glyph.length; gy++) {
-            for (let gx = 0; gx < glyph[gy].length; gx++) {
-              if (glyph[gy][gx] === '#') rect(g, 2 + gx * 2, sy + 4 + gy * 2, 2, 2, board);
+          // 빵집 간판 — 도트 식빵 일러스트 (글자 없음)
+          const sy = -wallH - 26;
+          rect(g, -13, sy + 23, 3, 8, board);
+          rect(g, 10, sy + 23, 3, 8, board);
+          rect(g, -21, sy, 42, 24, board);
+          rect(g, -19, sy + 2, 38, 20, panel);
+          const pal = {
+            O: '#1e110c',
+            Y: '#eee39b',
+            y: '#dfd081',
+            C: '#f59e48',
+            c: '#df6f2e',
+            B: '#bd5025',
+            b: '#7c2b14',
+          };
+          const loaf = [
+            '...........OOOOOOOOO......',
+            '.........OOCCCCCCCCCBO....',
+            '.......OOCCbCCbCCbCCCBO...',
+            '.....OOCCCbCCbCCbCCcCCBO..',
+            '....OCcCCCbCCbCCbCCcCBBO..',
+            '...OCYYYYYYYYCcCcCcCBBBBO.',
+            '..OcYYYYYYYYYYYcCcCcBBBBbO',
+            '..OYYYYYYYYYYYYcCcCBBBBBO.',
+            '..OYYYYYYYYYYYYcBBBBBBBBO.',
+            '...OYYYYYYYYYYYcBBBBBBBBO.',
+            '...OYYYYYYYYYYYcBBBBBBBO..',
+            '...OYYYYYYYYYYYcBBBBBO....',
+            '...OYYYYYYYYYYycBBBO......',
+            '...OYYYYYYYYYYycBO........',
+            '...OYYYYYYYYYYyO..........',
+            '....OOOOOOOOOOO...........',
+          ];
+          const lx = -Math.floor(loaf[0].length / 2);
+          const ly = sy + 4;
+          for (let ry = 0; ry < loaf.length; ry++) {
+            const row = loaf[ry];
+            for (let rx = 0; rx < row.length; rx++) {
+              const col = pal[row[rx]];
+              if (col) rect(g, lx + rx, ly + ry, 1, 1, col);
             }
           }
         }
