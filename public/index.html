@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261215l">
+<link rel="stylesheet" href="./style.css?v=20261215n">
 </head>
 <body>
 <div id="app">
@@ -318,12 +318,33 @@
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
-      <p id="updateVersion" class="update-version">ver. 20261215l</p>
+      <p id="updateVersion" class="update-version">ver. 20261215n</p>
       <ul id="updateList" class="update-list"></ul>
       <div class="modal-actions">
         <button id="updateOk" class="primary">확인</button>
       </div>
       <p class="update-tip">날짜를 누르면 그날 바뀐 내용이 펼쳐져요. 내 캐릭터 창의 <b>📢 업데이트 소식</b>에서 언제든 볼 수 있어요.</p>
+    </div>
+  </div>
+
+  <!-- ✏️ 반려동물 이름 짓기 · 바꾸기 -->
+  <div id="petNameModal" class="overlay" hidden>
+    <div class="panel petname-panel" role="dialog" aria-modal="true" aria-labelledby="petNameTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">반려동물</p>
+          <h2 id="petNameTitle">이름 지어 주기</h2>
+        </div>
+        <button class="close" id="petNameClose" aria-label="이름 짓기 닫기">✕</button>
+      </div>
+      <p class="petname-note" id="petNameNote">1~8자까지 지을 수 있어요.</p>
+      <label class="field">
+        <span>이름</span>
+        <input id="petNameInput" type="text" maxlength="8" placeholder="예: 나비" autocomplete="off">
+      </label>
+      <div class="modal-actions">
+        <button id="petNameSave" class="primary">저장</button>
+      </div>
     </div>
   </div>
 
@@ -663,6 +684,10 @@
         <span>🐾 반려동물 <em class="free-tag">변경권 없이</em></span>
         <div id="petList" class="hat-list pet-list" role="radiogroup" aria-label="데리고 다닐 동물 고르기"></div>
         <small class="field-note" id="petNote">데리고 다닐 동물을 누르면 바로 바뀌어요. 새 동물은 마을 광장 북쪽 🐾 분양소에서 분양받아요.</small>
+        <div class="pet-manage-btns">
+          <button id="petFeedNow" class="mini accent" type="button">🍖 먹이 주기</button>
+          <button id="petRenameBtn" class="mini" type="button">✏️ 이름 바꾸기</button>
+        </div>
       </div>
       <button id="avatarSave" class="primary big">저장하기</button>
       <button id="avatarShopBtn" class="ghost big shop-link">🎫 변경권 상점 열기</button>
@@ -741,12 +766,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261215l"></script>
-<script src="./avatars.js?v=20261215l"></script>
-<script src="./hats.js?v=20261215l"></script>
-<script src="./world.js?v=20261215l"></script>
-<script src="./items.js?v=20261215l"></script>
-<script src="./shop-data.js?v=20261215l"></script>
-<script src="./game.js?v=20261215l"></script>
+<script src="./art.js?v=20261215n"></script>
+<script src="./avatars.js?v=20261215n"></script>
+<script src="./hats.js?v=20261215n"></script>
+<script src="./world.js?v=20261215n"></script>
+<script src="./items.js?v=20261215n"></script>
+<script src="./shop-data.js?v=20261215n"></script>
+<script src="./game.js?v=20261215n"></script>
 </body>
 </html>

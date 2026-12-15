@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215l';
+  const APP_VERSION = '20261215n';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -40,8 +40,12 @@
       items: [
         { icon: '🐾', title: '유기동물 분양소',
           body: '광장 북쪽(빵집과 홀덤펍 사이)에 분양소가 생겼어요. 고양이·강아지·토끼·햄스터 16가지 중 한 마리를 150~320코인에 분양하고 이름을 지어 줄 수 있어요. 분양한 동물은 내 캐릭터 뒤를 졸졸 따라다니고 다른 사람 화면에도 함께 보여요.' },
-        { icon: '🍖', title: '동물 먹이와 배고픔',
-          body: '분양소에서 먹이를 사서, 배고파진 동물(머리 위 🍖 말풍선)에게 [🍖 밥 주기]를 눌러 주세요. 먹이를 주면 5분 뒤에 다시 배가 고파져요.' },
+        { icon: '✏️', title: '반려동물 이름 짓기·바꾸기',
+          body: '분양할 때 원하는 이름을 적어 줄 수 있고, 분양 뒤에도 내 캐릭터 창의 [✏️ 데리고 다니는 동물 이름 바꾸기]나 분양소 [🏠 내 동물]의 [✏️ 이름]으로 언제든 바꿔요. 지어 준 이름은 동물 머리 위에 작게 뜨고, 다른 사람 화면에도 함께 보여요.' },
+        { icon: '🍖', title: '동물 먹이 · 포만감 · 친밀도',
+          body: '분양소에서 먹이를 사서 언제든 [🍖 먹이 주기]로 먹일 수 있어요. 포만감은 32시간에 걸쳐 천천히 줄어 하루 한 번만 먹여도 넉넉하고, 배고픈 채로 오래 두면 친밀도가 시간당 2씩 조금씩 줄어요. 밥을 줄 때마다 💗 친밀도가 4씩 올라 내 캐릭터·분양소 [내 동물]에서 게이지로 볼 수 있어요.' },
+        { icon: '🐈', title: '동물 크기 다듬기',
+          body: '사람 캐릭터보다 작게 — 고양이·강아지는 무릎~허리, 토끼는 그보다 작게, 햄스터는 아주 앙증맞게 줄였어요. 우물가 고양이와 목장 닭도 사람 옆에 서면 자연스러운 크기예요.' },
         { icon: '📋', title: '우물 옆 안내원 · 일일 의뢰',
           body: '우물 옆 안내원에게 [📋 오늘의 의뢰]를 받아 재료를 모아 오면 하루 한 번 500코인을 받아요. 의뢰는 서울 날짜 기준으로 매일 바뀌고 자정에 새로 걸려요.' },
         { icon: '📦', title: '집 안 보관함',
@@ -209,6 +213,17 @@
   const PET_FOOD = window.PET_FOOD || {};
   const PET_HUNGRY_MS = window.PET_HUNGRY_MS || 5 * 60 * 1000;
   const PET_MAX = window.PET_MAX || 8;
+  // 💗 반려동물 친밀도 — 밥을 줄 때마다 4씩, 100이면 최고의 친구
+  const PET_BOND_MAX = 100;
+  const PET_BOND_UP = 4;
+  const PET_BOND_STEPS = [
+    { at: 0, lv: 1, name: '낯가림' },
+    { at: 20, lv: 2, name: '친해지는 중' },
+    { at: 40, lv: 3, name: '친구' },
+    { at: 60, lv: 4, name: '단짝' },
+    { at: 80, lv: 5, name: '가족' },
+    { at: 100, lv: 6, name: '최고의 친구' }
+  ];
   const CAGE_RADIUS = 54;       // 분양소 우리 앞에서 [분양소 상담]이 뜨는 거리
   const SHELTER_RADIUS = 54;    // 카운터 직원 앞 거리
   const BOARD_RADIUS = 44;      // 우물 옆 안내원 앞 거리
@@ -483,6 +498,8 @@
     shelterCats: $('#shelterCats'), shelterName: $('#shelterName'), shelterNameNote: $('#shelterNameNote'),
     shelterAdoptList: $('#shelterAdoptList'), shelterFoodList: $('#shelterFoodList'), shelterFoodNote: $('#shelterFoodNote'),
     shelterMineList: $('#shelterMineList'), shelterMineEmpty: $('#shelterMineEmpty'),
+    petRenameBtn: $('#petRenameBtn'), petFeedNow: $('#petFeedNow'), petNameModal: $('#petNameModal'), petNameInput: $('#petNameInput'),
+    petNameSave: $('#petNameSave'), petNameClose: $('#petNameClose'), petNameNote: $('#petNameNote'), petNameTitle: $('#petNameTitle'),
     petList: $('#petList'), petNote: $('#petNote'),
     // 📋 우물 옆 마을 안내원 · 일일 의뢰
     dailyModal: $('#dailyModal'), dailyClose: $('#dailyClose'), dailyArt: $('#dailyArt'),
@@ -627,7 +644,8 @@
         if (!cDef) return;
         if (out.some(function (o) { return o.sp === p.sp && o.c === p.c; })) return;
         const nm = (typeof p.n === 'string' ? p.n.trim() : '').slice(0, 8);
-        out.push({ sp: p.sp, c: p.c, n: nm || cDef.nick || cDef.name });
+        out.push({ sp: p.sp, c: p.c, n: nm || cDef.nick || cDef.name,
+          bond: Math.max(0, Math.min(100, Math.round(Number(p.bond) || 0))) });
       });
       return out.slice(0, PET_MAX);
     })(),
@@ -3520,16 +3538,22 @@
         nm.appendChild(el('span', 'pet-tag' + (hungry ? ' hungry' : ''), hungry ? '🍖 배고파요' : (isActive ? '데리고 다니는 중' : '쉬는 중')));
         info.appendChild(nm);
         const meta = el('div', 'meta');
+        const bd = petBondInfo(pet);
         meta.appendChild(el('span', 'desc', (sp ? sp.name : '동물') + ' · ' + (cd ? cd.name : '') +
-          (isActive ? (hungry ? ' · 밥을 기다려요' : ' · ' + Math.ceil(petHungryMsLeft() / 60000) + '분 뒤 배고파져요') : '')));
+          ' · ' + petFullnessText(pet, isActive)));
+        meta.appendChild(el('span', 'pet-bond-line', '💗 친밀도 ' + bd.pct + '% · Lv.' + bd.lv + ' ' + bd.name));
         info.appendChild(meta);
         const act = el('div', 'act');
-        if (isActive && hungry) {
-          const fb = el('button', 'mini accent', '🍖 밥 주기');
+        if (isActive) {
+          const fb = el('button', 'mini accent', hungry ? '🍖 밥 주기' : '🍖 먹이 주기');
           fb.type = 'button';
           fb.addEventListener('click', function () { feedActivePet(); });
           act.appendChild(fb);
         }
+        const rb = el('button', 'mini', '✏️ 이름');
+        rb.type = 'button';
+        rb.addEventListener('click', function () { openPetRename(i); });
+        act.appendChild(rb);
         const sb = el('button', 'mini' + (isActive ? '' : ' accent'), isActive ? '데리고 있음' : '데리고 다니기');
         sb.type = 'button';
         sb.disabled = isActive;
@@ -3630,14 +3654,36 @@
   }
 
   // 🍖 밥 주기 — 지금 데리고 다니는 동물이 배고플 때만 먹이를 먹습니다.
+  // 배고픈 채로 오래 두면 친밀도가 시간당 2씩 조금씩 줄어요 (밥을 주면 그만큼 깎인 값에서 다시 올라감)
+  function petBondDecay(pet, base) {
+    if (!pet || pet !== activePet() || !petHungry()) return 0;
+    const overMs = Date.now() - (S.petFedAt + PET_HUNGRY_MS);
+    if (overMs <= 0) return 0;
+    return Math.floor(overMs / 3600000) * 2;
+  }
+
+  function petBondInfo(pet) {
+    const base = Math.max(0, Math.min(PET_BOND_MAX, Math.round(Number(pet && pet.bond) || 0)));
+    const pts = Math.max(0, base - petBondDecay(pet, base));
+    let step = PET_BOND_STEPS[0];
+    PET_BOND_STEPS.forEach(function (x) { if (pts >= x.at) step = x; });
+    return { pts: pts, pct: pts, lv: step.lv, name: step.name, base: base };
+  }
+
+  // 포만감 — 데리고 다니는 동물만 시간이 흐르고, 나머지는 가득 찬 상태로 쉽니다
+  function petFullnessText(pet, isActive) {
+    if (!isActive) return '포만감 가득';
+    if (petHungry()) return '포만감 0% · 배고파요';
+    const leftMs = Math.max(0, petHungryMsLeft());
+    const pct = Math.min(100, Math.round(leftMs / PET_HUNGRY_MS * 100));
+    const h = Math.floor(leftMs / 3600000), m = Math.floor((leftMs % 3600000) / 60000);
+    return '포만감 ' + pct + '% · ' + (h > 0 ? h + '시간 ' : '') + m + '분 남음';
+  }
+
   function feedActivePet() {
     const pet = activePet();
     if (!pet) {
       toast('아직 반려동물이 없어요 · 광장 북쪽 🐾 분양소에서 분양받아 보세요');
-      return false;
-    }
-    if (!petHungry()) {
-      toast('🐾 ' + pet.n + josa(pet.n, '은', '는') + ' 지금 배불러요 · ' + Math.ceil(petHungryMsLeft() / 60000) + '분 뒤 배고파져요');
       return false;
     }
     const f = PET_FOOD[pet.sp];
@@ -3646,15 +3692,23 @@
       toast('🍖 ' + pet.n + ' 먹이가 없어요 · 분양소 [🍖 먹이]에서 ' + f.name + josa(f.name, '을', '를') + ' 사 주세요');
       return false;
     }
+    // 밥을 주기 전에 깎인 친밀도를 먼저 계산합니다 (먹인 시각을 새로 찍으면 방치 시간이 사라져요)
+    const beforeBond = petBondInfo(pet);
+    const wasHungry = petHungry();
     S.petFood[pet.sp] = petFoodCount(pet.sp) - 1;
     S.petFedAt = Date.now();
+    pet.bond = Math.min(PET_BOND_MAX, beforeBond.pts + PET_BOND_UP);
+    const afterBond = petBondInfo(pet);
     persist();
     const pos = self.petPos || { x: self.x, y: self.y };
-    burst(pos.x, pos.y - 12, '#ff8fa3', 12);
+    burst(pos.x, pos.y - 10, '#ff8fa3', 14);
+    burst(pos.x, pos.y - 16, '#ffc2cf', 8);
     petTalk = { text: '냠냠! 🍖 고마워요', until: performance.now() + 2400 };
-    self.petHearts = performance.now() + 1400;
+    self.petHearts = performance.now() + 1600;
     sfx.feed();
-    toast('🍖 ' + pet.n + '에게 ' + f.name + josa(f.name, '을', '를') + ' 먹였어요 · 배가 불러요');
+    toast('🍖 ' + pet.n + josa(pet.n, '이', '가') + ' 맛있게 먹었어요 · ' + (wasHungry ? '포만감 가득 · ' : '') +
+      '💗 친밀도 +' + PET_BOND_UP + ' (' + afterBond.pct + '%)' +
+      (afterBond.lv > beforeBond.lv ? ' · Lv.' + afterBond.lv + ' ' + afterBond.name + '!' : ''));
     net.send({ t: 'pet_feed' });
     syncSelfPet();
     sendPet();
@@ -3682,12 +3736,14 @@
     players.forEach(function (p) { if (p.pet && p.scene === sceneId) list.push(p); });
     for (let i = 0; i < list.length; i++) {
       const p = list[i];
-      const back = 16;
-      let ox = 5.5, oy = 0;
-      if (p.dir === 'up') { ox = 5.5; oy = back; }
-      else if (p.dir === 'down') { ox = -5.5; oy = -back; }
-      else if (p.dir === 'left') { ox = back; oy = -4; }
-      else if (p.dir === 'right') { ox = -back; oy = -4; }
+      // 작아진 동물이 캐릭터 머리 위로 겹치지 않게, 뒤·옆으로 살짝 비켜 섭니다
+      // 작아진 동물이 캐릭터 몸에 겹치지 않도록 발밑 옆자리에 섭니다 (걸으면 살짝 뒤처져 따라옵니다)
+      const side = 15;
+      let ox = side, oy = 1;
+      if (p.dir === 'up') { ox = side; oy = 1; }
+      else if (p.dir === 'down') { ox = -side; oy = 1; }
+      else if (p.dir === 'left') { ox = side; oy = 1; }
+      else if (p.dir === 'right') { ox = -side; oy = 1; }
       const tx = p.x + ox, ty = p.y + oy;
       if (!p.petPos) p.petPos = { x: tx, y: ty };
       const k = 1 - Math.exp(-dt * (p === self ? 9 : 12));
@@ -3926,6 +3982,7 @@
       return;
     }
     const cur = Math.max(0, Math.min(S.pets.length - 1, S.petIdx | 0));
+    if (dom.petFeedNow) dom.petFeedNow.disabled = !S.pets.length;
     S.pets.forEach(function (pet, i) {
       const b = el('button', 'hat-opt');
       b.type = 'button';
@@ -3935,10 +3992,60 @@
       if (cv) b.appendChild(cv);
       else b.appendChild(el('span', 'none-mark', '🐾'));
       b.appendChild(el('small', null, pet.n + (i === cur ? ' · 따라오는 중' : '')));
+      const bd = petBondInfo(pet);
+      const bond = el('span', 'pet-bond');
+      const fill = document.createElement('i');
+      fill.style.width = bd.pct + '%';
+      bond.appendChild(fill);
+      b.appendChild(bond);
+      b.appendChild(el('small', 'pet-bond-txt', '친밀도 ' + bd.pct + '% · Lv.' + bd.lv + ' ' + bd.name));
+      b.appendChild(el('small', 'pet-full-txt', petFullnessText(pet, i === cur)));
       b.addEventListener('click', function () { setActivePet(i); });
       dom.petList.appendChild(b);
     });
   }
+  /* ----- ✏️ 반려동물 이름 짓기·바꾸기 ----- */
+  let renamePetIdx = -1;
+
+  function openPetRename(i) {
+    if (!S.pets.length) { toast('아직 반려동물이 없어요 · 분양소에서 분양받아 보세요'); return; }
+    const idx = Math.max(0, Math.min(S.pets.length - 1, (i === undefined || i === null) ? (S.petIdx | 0) : (i | 0)));
+    renamePetIdx = idx;
+    const pet = S.pets[idx];
+    const sp = petSpeciesDef(pet.sp), cd = petColorDef(pet.sp, pet.c);
+    if (dom.petNameTitle) dom.petNameTitle.textContent = '이름 지어 주기';
+    if (dom.petNameNote) dom.petNameNote.textContent = (sp ? sp.name : '동물') + ' · ' + (cd ? cd.name : '') + ' — 1~8자까지 지을 수 있어요.';
+    if (dom.petNameInput) dom.petNameInput.value = pet.n || '';
+    closeAvatarModal();
+    closeShelter();
+    if (dom.petNameModal) dom.petNameModal.hidden = false;
+    walkPath = null;
+    setChatOpen(false);
+    setTimeout(function () { try { dom.petNameInput.focus(); dom.petNameInput.select(); } catch (e) {} }, 60);
+    return true;
+  }
+
+  function closePetRename() {
+    if (dom.petNameModal) dom.petNameModal.hidden = true;
+    renamePetIdx = -1;
+  }
+
+  function savePetRename() {
+    if (renamePetIdx < 0 || !S.pets[renamePetIdx]) { closePetRename(); return false; }
+    const nm = String((dom.petNameInput && dom.petNameInput.value) || '').replace(/[<>\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
+    if (!nm) { toast('이름을 한 글자 이상 적어 주세요'); try { dom.petNameInput.focus(); } catch (e) {} return false; }
+    const pet = S.pets[renamePetIdx];
+    const old = pet.n;
+    pet.n = nm;
+    persist();
+    renderPetListIfOpen();
+    renderShelterIfOpen();
+    sendPet();
+    closePetRename();
+    toast('🐾 ' + (old && old !== nm ? old + ' → ' + nm : nm) + josa(nm, '으로', '로') + ' 이름을 지었어요');
+    return true;
+  }
+
   function renderPetListIfOpen() {
     if (dom.avatarModal && !dom.avatarModal.hidden) renderPetList();
   }
@@ -3953,6 +4060,14 @@
   if (dom.dailyAccept) dom.dailyAccept.addEventListener('click', function () { acceptDailyQuest(); });
   if (dom.dailyClaim) dom.dailyClaim.addEventListener('click', function () { claimDailyQuest(); });
   if (dom.petFeedNear) dom.petFeedNear.addEventListener('click', function () { feedActivePet(); });
+  if (dom.petRenameBtn) dom.petRenameBtn.addEventListener('click', function () { openPetRename(); });
+  if (dom.petFeedNow) dom.petFeedNow.addEventListener('click', function () {
+    if (feedActivePet()) renderPetListIfOpen();
+  });
+  if (dom.petNameSave) dom.petNameSave.addEventListener('click', savePetRename);
+  if (dom.petNameClose) dom.petNameClose.addEventListener('click', closePetRename);
+  if (dom.petNameModal) dom.petNameModal.addEventListener('click', function (e) { if (e.target === dom.petNameModal) closePetRename(); });
+  if (dom.petNameInput) dom.petNameInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); savePetRename(); } });
 
   // 🍳 가스레인지 요리
   let cookOpen = false;
@@ -10287,7 +10402,8 @@
     ctx.textBaseline = 'middle';
     list.forEach(function (p) {
       const pos = p.petPos;
-      const head = project(pos.x, pos.y - 26);
+      const pk = (ART.PET_SCALE && ART.PET_SCALE[p.pet.sp]) || 1;
+      const head = project(pos.x, pos.y - Math.round(26 * pk) - 3);
       if (head.x < -70 || head.x > viewW + 70 || head.y < -50 || head.y > viewH + 50) return;
       const mine = p === self;
       const name = String(p.pet.n || '친구');
@@ -10309,7 +10425,7 @@
       if (!text) return;
       ctx.font = FONT_115;
       const tw = ctx.measureText(text).width + 16;
-      const bx = head.x - tw / 2, by = head.y - 44;
+      const bx = head.x - tw / 2, by = head.y - 26;
       ctx.fillStyle = 'rgba(255,252,244,.97)';
       ctx.strokeStyle = 'rgba(74,58,45,.18)';
       ctx.lineWidth = 1;
@@ -10886,6 +11002,7 @@
       (dom.cookModal && !dom.cookModal.hidden) ||
       (dom.catModal && !dom.catModal.hidden) || (dom.seedModal && !dom.seedModal.hidden) ||
       (dom.shelterModal && !dom.shelterModal.hidden) || (dom.dailyModal && !dom.dailyModal.hidden) ||
+      (dom.petNameModal && !dom.petNameModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) ||
       (dom.holdemBuyinModal && !dom.holdemBuyinModal.hidden) ||
       (dom.holdemRulesModal && !dom.holdemRulesModal.hidden) || isTyping());
@@ -12086,6 +12203,13 @@
     closeGift: function () { closeGift(); return dom.giftModal.hidden; },
     refreshGift: function () { renderGift(); return true; },
     /* ----- 🐾 분양소 · 반려동물 (검수용) ----- */
+    openPetRename: function (i) { return openPetRename(i); },
+    renamePet: function (i, n) {
+      openPetRename(i);
+      if (dom.petNameInput) dom.petNameInput.value = String(n == null ? '' : n);
+      return savePetRename();
+    },
+    petNameOpen: function () { return !!(dom.petNameModal && !dom.petNameModal.hidden); },
     shelter: function () {
       const sc = SCENES.shelter;
       const host = SCENES.outside.objects.filter(function (o) { return o.kind === 'shelter'; })[0];
@@ -12107,9 +12231,9 @@
     pets: function () {
       const pet = activePet();
       return {
-        owned: S.pets.map(function (p) { return { sp: p.sp, c: p.c, n: p.n }; }),
+        owned: S.pets.map(function (p) { const b = petBondInfo(p); return { sp: p.sp, c: p.c, n: p.n, bond: b.pts, baseBond: b.base, lv: b.lv, lvName: b.name }; }),
         idx: S.petIdx,
-        active: pet ? { sp: pet.sp, c: pet.c, n: pet.n } : null,
+        active: pet ? { sp: pet.sp, c: pet.c, n: pet.n, bond: petBondInfo(pet).pts } : null,
         food: S.petFood,
         fedAt: S.petFedAt,
         hungryMs: PET_HUNGRY_MS,
@@ -12124,6 +12248,17 @@
       };
     },
     setPetActive: function (i) { return setActivePet(i); },
+    setPetStarve: function (hours) {
+      if (!activePet()) return false;
+      S.petFedAt = Date.now() - PET_HUNGRY_MS - Math.max(0, Number(hours) || 0) * 3600000;
+      persist();
+      syncSelfPet();
+      net.send({ t: 'pet', pet: self.pet });
+      updatePetFeedBtn();
+      renderShelterIfOpen();
+      renderPetListIfOpen();
+      return petHungry();
+    },
     setPetHungry: function (v) {
       if (!activePet()) return false;
       S.petFedAt = (v === false) ? Date.now() : Date.now() - PET_HUNGRY_MS - 1000;

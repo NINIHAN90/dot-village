@@ -5085,6 +5085,21 @@ window.ART = (function () {
   // 칸(Map)에 색을 찍은 뒤 바깥 한 칸만 검게 둘러 한 겹 외곽선을 만듭니다.
   const PET_INK = '#2b2320';
 
+  // 사람 아바타(20×26)보다 작게 — 고양이·강아지는 무릎~허리, 토끼는 그보다 작게, 햄스터는 아주 작게
+  const PET_SCALE = { cat: 0.58, dog: 0.62, rabbit: 0.46, hamster: 0.34 };
+
+  // 픽셀을 뭉개지 않고 이웃 픽셀을 골라 줄이는 축소 — 도트 그림을 작게 그릴 때 씁니다.
+  function shrinkSprite(sp, k) {
+    const w = Math.max(1, Math.round(sp.canvas.width * k));
+    const h = Math.max(1, Math.round(sp.canvas.height * k));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(sp.canvas, 0, 0, sp.canvas.width, sp.canvas.height, 0, 0, w, h);
+    return { canvas: c, ax: Math.round(sp.ax * k), ay: Math.round(sp.ay * k) };
+  }
+
   function petCollar(sp) {
     return { cat: '#d4544a', dog: '#4f7fb8', rabbit: '#6f9a88', hamster: '#e0a53a' }[sp] || '#d4544a';
   }
@@ -5274,6 +5289,8 @@ window.ART = (function () {
     return cells;
   }
 
+  const petShrinkCache = new Map();
+
   function petSprite(sp, c, frame, dir) {
     const species = PET_PAL[sp] ? sp : 'cat';
     const colors = Object.keys(PET_PAL[species]);
@@ -5282,7 +5299,7 @@ window.ART = (function () {
     const f = ((Math.round(Number(frame) || 0) % 4) + 4) % 4;
     const key = 'pet:' + species + ':' + color + ':' + f + ':' + d;
     const pal = petPal(species, color);
-    return sprite(key, 32, 34, function (g) {
+    const base = sprite(key, 32, 34, function (g) {
       if (d === 'left') g.scale(-1, 1);
       const view = d === 'up' ? 'up' : d === 'down' ? 'down' : 'side';
       const cells = petCells(species, pal, f, view);
@@ -5296,6 +5313,11 @@ window.ART = (function () {
         whisk.forEach(function (q) { g.fillRect(q[0], q[1], 1, 1); });
       }
     });
+    const k = PET_SCALE[species] || 1;
+    if (k >= 1) return base;
+    const sk = 'pet-s:' + key + ':' + k;
+    if (!petShrinkCache.has(sk)) petShrinkCache.set(sk, shrinkSprite(base, k));
+    return petShrinkCache.get(sk);
   }
 
   /* ---------------- 🐾 분양소 건물·소품 ---------------- */
@@ -5569,9 +5591,9 @@ window.ART = (function () {
       case 'plant': return pot();
       case 'signpost': return signpost();
       case 'sign': return houseSign();
-      case 'cat': return catSprite(0);
-      case 'cow': return cowSprite(0);
-      case 'chicken': return chickenSprite(0);
+      case 'cat': return shrinkSprite(catSprite(0), 0.66);
+      case 'cow': return shrinkSprite(cowSprite(0), 0.9);
+      case 'chicken': return shrinkSprite(chickenSprite(0), 0.5);
       case 'hay': return hayBale();
       case 'trough': return waterTrough();
       case 'ranchname': return ranchSign();
@@ -5633,6 +5655,7 @@ window.ART = (function () {
     furnitureSprite: furnitureSprite,
     catSprite: catSprite,
     petSprite: petSprite,
+    PET_SCALE: PET_SCALE,
     PET_PAL: PET_PAL,
     cowSprite: cowSprite,
     chickenSprite: chickenSprite,
