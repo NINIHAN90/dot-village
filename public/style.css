@@ -123,6 +123,24 @@ html, body {
 }
 .chip.reward { background: linear-gradient(180deg, #fff0d2, #f7dfae); border-color: #e2c184; color: #7a4f1c; }
 .chip.reward b { color: #8a5a1e; }
+/* 🥖 빵을 먹으면 생기는 10분 효과 — 남은 시간만 작게 보여 줍니다 */
+.chip.buff {
+  gap: 7px;
+  padding: 0 10px;
+  background: linear-gradient(180deg, #fff8ea, #fbe8c9);
+  border-color: #e7cfa6;
+  color: #7d5722;
+  font-size: 11.5px;
+  letter-spacing: 0;
+}
+.chip.buff span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.chip.buff span[hidden] { display: none; }
+.chip.buff b { color: #96682a; font-weight: 800; }
 @keyframes pulse { 50% { opacity: .35; } }
 
 /* ---------- 대화 기록 ---------- */
@@ -683,6 +701,18 @@ button.primary {
 button.primary:hover { filter: brightness(1.04); }
 button.primary:active { transform: translateY(1px) scale(.995); }
 button.primary.big { height: 52px; font-size: 16px; }
+/* 🥐 빵 고르기 — 바게트·소금빵 두 버튼을 나란히 */
+button.primary.alt { background: linear-gradient(180deg, #e8b96a, #d9a04a); box-shadow: 0 8px 20px rgba(180, 132, 60, .28); }
+.bread-pick[hidden] { display: none; }
+.bread-pick { margin-bottom: 8px; }
+.bread-note {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.bread-note[hidden] { display: none; }
 .tip {
   margin: 16px 0 0;
   padding-top: 14px;

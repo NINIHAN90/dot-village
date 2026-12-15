@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261216b';
+  const APP_VERSION = '20261216c';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,8 +36,16 @@
     {
       date: '2026-12-16',
       title: '12월 16일 업데이트',
-      summary: '💇 동네 미용실 · 헤어스타일 12종 · 머리색 10색',
+      summary: '💇 동네 미용실 · 헤어스타일 12종 · 머리색 10색 · 🥐 빵집 바게트·소금빵',
       items: [
+        { icon: '🥖', title: '빵집에서 빵 고르기',
+          body: '빵집 제빵사에게 밀 10개를 가져가면 이제 🥖 바게트와 🥐 소금빵 중 하나를 골라 구울 수 있어요. 제빵사 창에 두 버튼이 나란히 나오고, 누른 빵이 가방에 딱 하나 들어와요.' },
+        { icon: '🥐', title: '새 빵 소금빵',
+          body: '버터 향 가득한 소금빵이 마을 빵집에 새로 나왔어요. 가격은 바게트와 똑같이 동네 잡화점 상인에게 1개 250코인 고정가이고, 잡화점 시세표에도 함께 올라가요. 가방에서 먹으면 10분 동안 낚시 입질이 빨라져요.' },
+        { icon: '🏃', title: '빵을 먹으면 10분 효과',
+          body: '🥖 바게트를 먹으면 10분 동안 발걸음이 가벼워져요(걷는 속도 1.4배). 🥐 소금빵을 먹으면 10분 동안 물고기가 무는 시간이 절반으로 짧아져요. 두 효과는 따로따로 돌아가고, 같은 빵을 다시 먹으면 10분으로 새로 채워집니다. 요리처럼 캐릭터 둘레에 반짝이는 이펙트는 없고 실제 효과만 생겨요.' },
+        { icon: '⏱️', title: '남은 시간 확인',
+          body: '효과가 있는 동안 화면 위쪽에 🥖 9:41 · 🥐 8:20처럼 작은 칩으로 남은 시간이 보여요. 새로고침하거나 앱을 닫았다 열어도 남은 시간이 그대로 이어집니다.' },
         { icon: '💇', title: '동네 미용실',
           body: '피루기 집(5번 집) 조금 아래·왼쪽 잔디에 미용실이 문을 열었어요. 회전 삼색 등과 가위 간판이 달린 파스텔빛 가게이고, 마을 길에서 남쪽 오솔길을 따라 내려오면 문 앞에 닿아요. 지도(🗺️)에도 💇 미용실로 표시되고, 안에는 거울 두 대와 미용 의자·샴푸대·제품 선반이 있어요.' },
         { icon: '✂️', title: '헤어스타일 12종',
@@ -189,6 +197,15 @@
   // 미용실 시술비 — 지금은 오픈 기념으로 무료(0코인). 값을 올리면 잔액 부족 안내가 함께 동작합니다.
   const SALON_PRICE = { style: 0, color: 0 };
   const BAGUETTE = window.BAGUETTE || { id: 'baguette', name: '바게트', price: 250, icon: '🥖' };
+  // 🥖 빵집 빵 2종 — 바게트(빨리 걷기) · 소금빵(낚시 입질 빨라지기). shop-data.js의 BREADS.
+  const BREADS = (Array.isArray(window.BREADS) && window.BREADS.length) ? window.BREADS : [BAGUETTE];
+  const BREAD_BY_ID = {};
+  BREADS.forEach(function (b) { BREAD_BY_ID[b.id] = b; });
+  // 빵을 먹으면 생기는 효과 — 둘은 서로 독립된 타이머로 10분씩 돌아갑니다(다시 먹으면 10분으로 갱신).
+  const BREAD_BUFF_MS = 10 * 60 * 1000;   // 빵 하나가 주는 효과 시간
+  const SPEED_BUFF_MUL = 1.4;             // 🥖 바게트 — 걷는 속도 1.4배
+  const BITE_BUFF_MUL = 0.5;              // 🥐 소금빵 — 입질까지 기다리는 시간 절반
+  const BITE_WAIT_MIN_BUFF = 3000;        // 효과가 있어도 최소 3초는 기다립니다
 
   // 🌱 텃밭 농사 — 호미로 갈아 가방의 채집물을 심고, 60초마다 한 번씩 모두 열 번 수확합니다.
   const FARM_CROPS = window.FARM_CROPS || [];
@@ -430,6 +447,9 @@
         freeChipDay: S.freeChipDay || 0,
         // 🍳 요리를 먹으면 5분(300초) 동안 캐릭터 주변에 반짝이가 떠다닙니다 — 남은 시각을 저장해 두어요
         sparkleUntil: S.sparkleUntil || 0,
+        // 🥖 빵 효과 — 새로고침해도 남은 시간이 이어집니다
+        buffSpeedUntil: S.buffSpeedUntil || 0,
+        buffBiteUntil: S.buffBiteUntil || 0,
         // ⏱️ 요리 중인 음식 { recipeId, readyAt } — 조리 중 새로고침해도 남은 시간이 이어집니다
         cooking: S.cooking || null,
         // 소리 켜짐/꺼짐 — 끄면 BGM·효과음이 함께 조용해집니다(?v=20261214a)
@@ -477,6 +497,12 @@
     celebrate: $('#celebrate'), celebrateClose: $('#celebrateClose'),
     avatarTitle: $('#avatarTitle'),
     questBadge: $('#questBadge'), questCount: $('#questCount'), questMax: $('#questMax'), questBadgeIcon: $('#questBadgeIcon'),
+    // 🥖 빵 효과 남은 시간 (상단 HUD)
+    buffChip: $('#buffChip'), buffSpeed: $('#buffSpeed'), buffSpeedTime: $('#buffSpeedTime'),
+    buffBite: $('#buffBite'), buffBiteTime: $('#buffBiteTime'),
+    // 🥖 바게트 · 🥐 소금빵 고르기
+    questBreadPick: $('#questBreadPick'), questBake: $('#questBake'), questBakeSalt: $('#questBakeSalt'),
+    questBreadNote: $('#questBreadNote'),
     signModal: $('#signModal'), signTitle: $('#signTitle'), signText: $('#signText'),
     signNote: $('#signNote'), signClose: $('#signClose'), signCancel: $('#signCancel'), signClaim: $('#signClaim'),
     questModal: $('#questModal'), questTitle: $('#questTitle'), questText: $('#questText'),
@@ -583,6 +609,15 @@
   const FONT_11B = '800 11px ' + FONT_STACK;
 
   /* ------------------------------------------------------------------ 상태 */
+  // 🥖 저장된 빵 효과 시각을 안전하게 다듬습니다 — 과거·이상한 값은 버리고, 아무리 커도 10분을 넘지 않게.
+  function clampBuffUntil(v) {
+    const n = Number(v);
+    if (!isFinite(n) || n <= 0) return 0;
+    const now = Date.now();
+    if (n <= now) return 0;
+    return Math.min(n, now + BREAD_BUFF_MS);
+  }
+
   const S = {
     joined: false,
     nickname: typeof save.nickname === 'string' ? save.nickname : '',
@@ -656,6 +691,10 @@
     mailHouse: '',
     // 🍳 요리를 먹은 뒤 반짝이가 떠다니는 마지막 시각(ms) — 5분이 지나면 저절로 끝납니다
     sparkleUntil: Number.isFinite(save.sparkleUntil) ? Math.max(0, Number(save.sparkleUntil)) : 0,
+    // 🥖 빵을 먹은 뒤 효과가 끝나는 시각(ms) — 새로고침해도 남은 시간이 이어집니다.
+    //   저장된 시각이 지나 있거나 시계가 이상하면 버립니다(최대 10분).
+    buffSpeedUntil: clampBuffUntil(save.buffSpeedUntil),
+    buffBiteUntil: clampBuffUntil(save.buffBiteUntil),
     // ⏱️ 조리 중인 음식 — { recipeId, readyAt }. 예전 저장에는 없으므로 없으면 null.
     // 저장된 시각이 지났으면 첫 프레임에서 바로 완성되고, 시계가 이상하면 요리 시간만큼으로 묶어 둡니다.
     cooking: (function () {
@@ -1615,6 +1654,13 @@
     self.y = Math.max(12, Math.min(size.h - 4, self.y));
   }
 
+  // 한 번에 3px 넘게 움직이지 않게 나눠서 옮깁니다(빠른 이동에서도 벽을 넘지 않도록).
+  function moveStep(dx, dy) {
+    const len = Math.hypot(dx, dy);
+    const parts = Math.max(1, Math.ceil(len / 3));
+    for (let i = 0; i < parts; i++) moveAxis(dx / parts, dy / parts);
+  }
+
   function updateSelf(dt) {
     let dx = 0, dy = 0;
     if (keys.left) dx -= 1;
@@ -1646,8 +1692,9 @@
       pendingGift = null;
       catWalk = false;
       const len = Math.hypot(dx, dy) || 1;
-      const step = SPEED * dt * Math.min(1, len);
-      moveAxis((dx / len) * step, (dy / len) * step);
+      // 🥖 바게트 효과가 남아 있으면 걷는 속도가 1.4배 — 한 번에 벽을 넘지 않게 잘게 나눠 옮깁니다.
+      const step = SPEED * speedMul() * dt * Math.min(1, len);
+      moveStep((dx / len) * step, (dy / len) * step);
       self.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
       moving = true;
     } else if (walkPath && walkPath.length) {
@@ -1657,7 +1704,7 @@
       if (dist < 3) {
         walkPath.shift();
       } else {
-        const step = Math.min(SPEED * dt, dist);
+        const step = Math.min(SPEED * speedMul() * dt, dist);
         const nx = self.x + (ddx / dist) * step;
         const ny = self.y + (ddy / dist) * step;
         if (canStand(nx, ny)) {
@@ -1693,7 +1740,7 @@
     }
 
     if (moving) {
-      self.animT += SPEED * dt;
+      self.animT += SPEED * speedMul() * dt;
     } else {
       self.animT = 0;
     }
@@ -1921,14 +1968,27 @@
 
   function itemName(kind, id) {
     if (kind === 'fish') { const f = fishDef(id); return f ? f.name : '물고기'; }
-    if (kind === 'bread') return BAGUETTE.name;
+    if (kind === 'bread') { const b = BREAD_BY_ID[id]; return b ? b.name : '빵'; }
     if (id === CHURU) return '고양이 간식 츄르';
     return (GATHER_ITEMS[id] || {}).name || '채집물';
   }
 
-  function breadCount() {
-    // 🥖 바게트는 S.inv.baguette에 담기는 가방 아이템입니다(1개 250코인 고정가).
-    return gatherCount(BAGUETTE.id);
+  // 🥖 빵은 가방(S.inv)에 담기는 물건입니다 — id를 주면 그 빵만, 없으면 모든 빵의 합계.
+  function breadCount(id) {
+    if (id) return gatherCount(id);
+    let n = 0;
+    BREADS.forEach(function (b) { n += gatherCount(b.id); });
+    return n;
+  }
+
+  // 목록에 보여 줄 빵 한 줄 — [{ kind: 'bread', id, count }] 들을 만듭니다.
+  function breadRows() {
+    const rows = [];
+    BREADS.forEach(function (b) {
+      const c = gatherCount(b.id);
+      if (c > 0) rows.push({ kind: 'bread', id: b.id, count: c });
+    });
+    return rows;
   }
 
   function bagTotal() {
@@ -1967,7 +2027,7 @@
 
   function basePrice(kind, id) {
     if (kind === 'fish') { const f = fishDef(id); return f ? f.price : 0; }
-    if (kind === 'bread') return BAGUETTE.price;
+    if (kind === 'bread') { const b = BREAD_BY_ID[id]; return b ? b.price : 0; }
     return (GATHER_ITEMS[id] || {}).price || 0;
   }
 
@@ -1978,17 +2038,16 @@
 
   function kindOf(id) {
     if (GATHER_ITEMS[id]) return 'gather';
-    if (id === BAGUETTE.id) return 'bread';
+    if (BREAD_BY_ID[id]) return 'bread';
     return 'fish';
   }
 
   function sellOne(kind, id) {
     const have = kind === 'fish' ? fishBagCount(id)
-      : kind === 'bread' ? breadCount() : gatherCount(id);
+      : kind === 'bread' ? breadCount(id) : gatherCount(id);
     if (have <= 0) { toast('가방에 없는 물건이에요'); return 0; }
     const price = sellPrice(kind, id);
     if (kind === 'fish') S.fishBag[id] = have - 1;
-    else if (kind === 'bread') S.inv[BAGUETTE.id] = have - 1;
     else S.inv[id] = have - 1;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -1999,11 +2058,10 @@
 
   function sellStack(kind, id) {
     const c = kind === 'fish' ? fishBagCount(id)
-      : kind === 'bread' ? breadCount() : gatherCount(id);
+      : kind === 'bread' ? breadCount(id) : gatherCount(id);
     if (!c) return 0;
     const price = sellPrice(kind, id) * c;
     if (kind === 'fish') S.fishBag[id] = 0;
-    else if (kind === 'bread') S.inv[BAGUETTE.id] = 0;
     else S.inv[id] = 0;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -2028,13 +2086,14 @@
       n += c;
       S.fishBag[f.id] = 0;
     });
-    // 🥖 바게트도 가방에 든 물건이라 '가방 전부 팔기'에 함께 포함합니다.
-    const bread = breadCount();
-    if (bread) {
-      total += sellPrice('bread', BAGUETTE.id) * bread;
-      n += bread;
-      S.inv[BAGUETTE.id] = 0;
-    }
+    // 🥖 빵도 가방에 든 물건이라 '가방 전부 팔기'에 함께 포함합니다.
+    BREADS.forEach(function (b) {
+      const c = gatherCount(b.id);
+      if (!c) return;
+      total += sellPrice('bread', b.id) * c;
+      n += c;
+      S.inv[b.id] = 0;
+    });
     if (!total) { toast('팔 것이 없어요'); return 0; }
     addCoins(total);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -2129,6 +2188,13 @@
     cv.style.width = px + 'px';
     cv.style.height = px + 'px';
     return cv;
+  }
+
+  // 목록 한 줄의 아이콘 칸 — 채집물·물고기·빵 모두 도트 그림(art.js drawItem)으로 그립니다.
+  function iconWrapFor(id, px) {
+    const wrap = el('div', 'icon-wrap');
+    wrap.appendChild(iconCanvas(id, px || 30));
+    return wrap;
   }
 
   function furnCanvas(id, px, rot) {
@@ -2251,8 +2317,8 @@
       const c = fishBagCount(f.id);
       if (c > 0) rows.push({ kind: 'fish', id: f.id, count: c });
     });
-    // 빵집에서 구운 바게트는 잡화점 상인에게 1개 250코인(고정가)에 팔 수 있어요.
-    if (breadCount() > 0) rows.push({ kind: 'bread', id: BAGUETTE.id, count: breadCount() });
+    // 빵집에서 구운 바게트·소금빵은 잡화점 상인에게 1개 250코인(고정가)에 팔 수 있어요.
+    breadRows().forEach(function (r) { rows.push(r); });
 
     if (!rows.length) {
       dom.sellList.appendChild(el('p', 'shop-empty', '가방이 비어 있어요. 마을의 과일·야채를 캐거나 연못에서 물고기를 낚아 보세요.'));
@@ -2261,13 +2327,7 @@
       const price = sellPrice(r.kind, r.id);
       const name = itemName(r.kind, r.id);
       const row = el('div', 'shop-row');
-      const wrap = el('div', 'icon-wrap');
-      if (r.kind === 'bread') {
-        wrap.classList.add('emoji');
-        wrap.textContent = BAGUETTE.icon;
-      } else {
-        wrap.appendChild(iconCanvas(r.id, 30));
-      }
+      const wrap = iconWrapFor(r.id, 30);
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', name));
       const meta = el('div', 'meta');
@@ -2313,11 +2373,13 @@
     FISH.forEach(function (f) {
       root.appendChild(priceCell(f.name, f.price, f.id === hot));
     });
-    // 빵집 바게트는 날짜와 상관없이 늘 250코인 고정가예요.
-    const bread = el('div', 'price-cell');
-    bread.appendChild(el('span', null, BAGUETTE.icon + ' ' + BAGUETTE.name));
-    bread.appendChild(el('b', null, BAGUETTE.price + '코인'));
-    root.appendChild(bread);
+    // 빵집 바게트·소금빵은 날짜와 상관없이 늘 250코인 고정가예요.
+    BREADS.forEach(function (b) {
+      const bread = el('div', 'price-cell');
+      bread.appendChild(el('span', null, b.icon + ' ' + b.name));
+      bread.appendChild(el('b', null, b.price + '코인'));
+      root.appendChild(bread);
+    });
   }
 
   function hotNoteText() {
@@ -2800,7 +2862,10 @@
     const off = waterOffset(spot);
     // 먼저 잡힐 물고기를 정하고, 그 희귀도에 맞는 만큼 기다립니다(일반도 최소 10초).
     const fish = pickFish(spot.sea ? 'sea' : 'pond');
-    const wait = Math.max(FISH_WAIT_MIN, fishWaitMs(fish));
+    // 🥐 소금빵 효과가 남아 있으면 기다리는 시간이 절반으로 줄어 입질이 훨씬 빨리 옵니다.
+    const biteFast = biteBuffLeft() > 0;
+    let wait = Math.max(FISH_WAIT_MIN, fishWaitMs(fish));
+    if (biteFast) wait = Math.max(BITE_WAIT_MIN_BUFF, Math.round(wait * BITE_BUFF_MUL));
     const now = performance.now();
     fishing = {
       spot: spot,
@@ -2810,7 +2875,8 @@
       bob: { x: spot.x * TILE + off[0] * 15, y: spot.y * TILE + off[1] * 12 },
       t0: now, biteAt: now + wait - 450, end: now + wait, bit: false, hints: 0
     };
-    toast(spot.sea ? '🌊 바다로 찌를 던졌어요… 물고기가 올 때까지 천천히 기다려 보세요'
+    if (biteFast) toast('🥐 소금빵 효과! 입질이 빨리 와요 · 기다리는 시간이 절반이에요');
+    else toast(spot.sea ? '🌊 바다로 찌를 던졌어요… 물고기가 올 때까지 천천히 기다려 보세요'
       : '찌를 던졌어요… 물고기가 올 때까지 천천히 기다려 보세요');
     sfx.cast();
   }
@@ -4701,6 +4767,78 @@
     // 같은 마을에 있는 다른 사람 화면에도 반짝이가 보이도록 서버에 알립니다
     if (S.connected) net.send({ t: 'sparkle', leftMs: ms });
     toast('✨ 기분이 좋아졌다! · ' + mins + '분 동안 반짝반짝 ✨');
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ 🥖 빵 효과 (10분 · 반짝이 없음) */
+  // 빵집에서 구운 빵을 먹으면 10분짜리 효과가 생깁니다.
+  //   🥖 바게트 → 걷는 속도 1.4배  ·  🥐 소금빵 → 낚시 입질까지 기다리는 시간 절반
+  // 두 효과는 서로 독립된 타이머이고, 같은 빵을 다시 먹으면 10분으로 갱신됩니다.
+  // 요리(반짝이)와 달리 빛나거나 별이 뜨는 이펙트는 전혀 없습니다 — 실제 효과만 있습니다.
+  function speedBuffLeft() { return Math.max(0, (S.buffSpeedUntil || 0) - Date.now()); }
+  function biteBuffLeft() { return Math.max(0, (S.buffBiteUntil || 0) - Date.now()); }
+  function speedMul() { return speedBuffLeft() > 0 ? SPEED_BUFF_MUL : 1; }
+
+  // 남은 시간을 9:59 모양으로
+  function mmss(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(total / 60), s = total % 60;
+    return m + ':' + (s < 10 ? '0' + s : s);
+  }
+
+  // 상단 HUD의 작은 빵 효과 칩 — 남은 시간이 1초 바뀔 때만 그립니다.
+  let buffHudLast = '';
+  function updateBuffHud() {
+    if (!dom.buffChip) return;
+    const sp = speedBuffLeft(), bi = biteBuffLeft();
+    const key = Math.ceil(sp / 1000) + '|' + Math.ceil(bi / 1000);
+    if (key === buffHudLast) return;
+    buffHudLast = key;
+    const on = sp > 0 || bi > 0;
+    dom.buffChip.hidden = !on;
+    if (!on) return;
+    if (dom.buffSpeed) dom.buffSpeed.hidden = sp <= 0;
+    if (dom.buffBite) dom.buffBite.hidden = bi <= 0;
+    if (dom.buffSpeedTime) dom.buffSpeedTime.textContent = mmss(sp);
+    if (dom.buffBiteTime) dom.buffBiteTime.textContent = mmss(bi);
+    const parts = [];
+    if (sp > 0) parts.push('🥖 빨리 걷기 ' + mmss(sp));
+    if (bi > 0) parts.push('🥐 낚시 입질 ' + mmss(bi));
+    dom.buffChip.title = parts.join(' · ');
+  }
+
+  // 소금빵을 먹은 순간 이미 찌를 던져 기다리고 있다면, 남은 기다림도 절반으로 줄입니다.
+  function shortenFishingWait() {
+    if (!fishing || fishing.bit) return;
+    const now = performance.now();
+    const left = fishing.end - now;
+    if (left <= 0) return;
+    const cut = Math.round(left * (1 - BITE_BUFF_MUL));
+    fishing.t0 -= cut;
+    fishing.biteAt -= cut;
+    fishing.end -= cut;
+  }
+
+  // 🥖🥐 빵 먹기 — 가방에서 바로. 효과만 생기고 이펙트는 없습니다.
+  function eatBread(id) {
+    const b = BREAD_BY_ID[id];
+    if (!b) { toast('먹을 수 있는 빵이 아니에요'); return false; }
+    if (gatherCount(id) <= 0) { toast('가방에 없는 빵이에요'); return false; }
+    const ms = Math.max(1000, Number(b.buffMs) || BREAD_BUFF_MS);
+    const mins = Math.max(1, Math.round(ms / 60000));
+    S.inv[id] = gatherCount(id) - 1;
+    if (b.buff === 'speed') {
+      S.buffSpeedUntil = Date.now() + ms;
+    } else if (b.buff === 'bite') {
+      S.buffBiteUntil = Date.now() + ms;
+      shortenFishingWait();
+    }
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    updateBuffHud();
+    sfx.eat();
+    toast(b.icon + ' ' + b.name + josa(b.name, '을', '를') + ' 먹었어요! · ' + mins + '분 동안 ' + b.effect);
     return true;
   }
 
@@ -7937,8 +8075,7 @@
       const c = gatherCount(id);
       if (c > 0) rows.push({ id: id, kind: 'gather', count: c });
     });
-    const bread = breadCount();
-    if (bread > 0) rows.push({ id: BAGUETTE.id, kind: 'bread', count: bread });
+    breadRows().forEach(function (r) { rows.push(r); });
     const churu = gatherCount(CHURU);
     if (churu > 0) rows.push({ id: CHURU, kind: 'churu', count: churu });
 
@@ -7957,13 +8094,7 @@
     }
     rows.forEach(function (r) {
       const row = el('div', 'shop-row');
-      const wrap = el('div', 'icon-wrap');
-      if (r.kind === 'bread') {
-        wrap.classList.add('emoji');
-        wrap.textContent = BAGUETTE.icon;
-      } else {
-        wrap.appendChild(iconCanvas(r.id, 30));
-      }
+      const wrap = iconWrapFor(r.id, 30);
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', itemName(r.kind, r.id)));
       const meta = el('div', 'meta');
@@ -7975,16 +8106,18 @@
         meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice(r.kind, r.id) + '코인'));
         if (def.cooked) meta.appendChild(el('span', 'hot', ' · 먹으면 5분 반짝'));
         else if (def.mat) meta.appendChild(el('span', 'desc', ' · 가스레인지 재료'));
+        const bd = BREAD_BY_ID[r.id];
+        if (bd) meta.appendChild(el('span', 'desc', ' · 먹으면 10분 ' + bd.effect));
         if (r.id === hotItemId()) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
       }
       info.appendChild(meta);
       row.appendChild(wrap);
       row.appendChild(info);
-      // 🍳 만든 요리는 가방에서 바로 먹을 수 있어요
-      if (def.cooked) {
+      // 🍳 만든 요리와 🥖 빵은 가방에서 바로 먹을 수 있어요
+      if (def.cooked || BREAD_BY_ID[r.id]) {
         const act = el('div', 'act');
         const eat = el('button', 'mini accent', '먹기');
-        eat.addEventListener('click', function () { eatDish(r.id); });
+        eat.addEventListener('click', function () { if (def.cooked) eatDish(r.id); else eatBread(r.id); });
         act.appendChild(eat);
         row.appendChild(act);
       }
@@ -7996,7 +8129,7 @@
     dom.bagWheatNote.textContent = S.quest === 'active'
       ? '빵집 제빵사에게 10개를 가져가면 요리사 모자를 받아요'
       : (S.quest === 'done'
-        ? '빵집 제빵사에게 10개를 가져가면 🥖 바게트 1개로 구워 줘요'
+        ? '빵집 제빵사에게 10개를 가져가면 🥖 바게트나 🥐 소금빵 중 하나로 구워 줘요'
         : '빵집 제빵사에게 10개를 가져가면 퀘스트를 받을 수 있어요');
 
     // 🐟 어망 — 물고기 종류별 개수와 도감 진행도
@@ -8048,7 +8181,7 @@
   // 가방에 들어가는 품목은 세 갈래입니다 — 채집물·요리(gather, S.inv) · 물고기(fish, S.fishBag) · 바게트(bread, S.inv.baguette).
   // 📦 보관함과 🎁 선물이 가방을 다룰 때 이 세 갈래를 한 가지 방법으로 넣고 뺄니다.
   function kindForId(id) {
-    if (id === BAGUETTE.id) return 'bread';
+    if (BREAD_BY_ID[id]) return 'bread';
     if (GATHER_ITEMS[id]) return 'gather';
     if (fishDef(id)) return 'fish';
     return 'gather';
@@ -8056,7 +8189,7 @@
 
   function bagCountOf(kind, id) {
     if (kind === 'fish') return fishBagCount(id);
-    if (kind === 'bread') return breadCount();
+    if (kind === 'bread') return breadCount(id);
     return gatherCount(id);
   }
 
@@ -8083,8 +8216,7 @@
       const n = gatherCount(id);
       if (n > 0) rows.push({ kind: 'gather', id: id, n: n });
     });
-    const bread = breadCount();
-    if (bread > 0) rows.push({ kind: 'bread', id: BAGUETTE.id, n: bread });
+    breadRows().forEach(function (r) { rows.push({ kind: 'bread', id: r.id, n: r.count }); });
     FISH.forEach(function (f) {
       const n = fishBagCount(f.id);
       if (n > 0) rows.push({ kind: 'fish', id: f.id, n: n });
@@ -8160,13 +8292,7 @@
   function boxItemRow(r, side) {
     // side: 'bag' (가방→보관함) | 'box' (보관함→가방)
     const row = el('div', 'shop-row');
-    const wrap = el('div', 'icon-wrap');
-    if (r.kind === 'bread') {
-      wrap.classList.add('emoji');
-      wrap.textContent = BAGUETTE.icon;
-    } else {
-      wrap.appendChild(iconCanvas(r.id, 30));
-    }
+    const wrap = iconWrapFor(r.id, 30);
     const info = el('div', 'info');
     info.appendChild(el('div', 'name', itemName(r.kind, r.id)));
     const meta = el('div', 'meta');
@@ -8400,13 +8526,7 @@
       const row = el('div', 'shop-row pick' + (giftPick && giftPick.kind === r.kind && giftPick.id === r.id ? ' picked' : ''));
       row.setAttribute('role', 'button');
       row.tabIndex = 0;
-      const wrap = el('div', 'icon-wrap');
-      if (r.kind === 'bread') {
-        wrap.classList.add('emoji');
-        wrap.textContent = BAGUETTE.icon;
-      } else {
-        wrap.appendChild(iconCanvas(r.id, 30));
-      }
+      const wrap = iconWrapFor(r.id, 30);
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', itemName(r.kind, r.id)));
       info.appendChild(el('div', 'meta', r.n + '개'));
@@ -10007,7 +10127,7 @@
 
   /* ------------------------------------------------------------------ 제빵사 퀘스트 */
   // 첫 퀘스트(1회성): 밀 10개 → 👨‍🍳 요리사 모자
-  // 그 뒤로는 밀 10개를 가져갈 때마다 🥖 바게트 1개(잡화점에서 250코인에 판매)
+  // 그 뒤로는 밀 10개를 가져갈 때마다 🥖 바게트나 🥐 소금빵 1개(잡화점에서 250코인에 판매 · 먹으면 10분 효과)
   function updateQuestHud() {
     // 첫 퀘스트를 진행하는 동안(S.quest === 'active')에만 🌾 n/10을 보여 주고,
     // 퀘스트를 마친 뒤에는 상단 HUD를 한 줄로 깔끔하게 유지하려고 배지를 숨깁니다.
@@ -10036,28 +10156,42 @@
     g.drawImage(spr.canvas, 0, 0, spr.canvas.width, spr.canvas.height, 0, 0, cv.width, cv.height);
   }
 
+  // 가방에 든 빵을 ' (가방에 든 바게트 2개 · 소금빵 1개)'처럼 한 줄로
+  function breadHaveNote() {
+    const parts = [];
+    BREADS.forEach(function (b) {
+      const c = gatherCount(b.id);
+      if (c > 0) parts.push(b.name + ' ' + c + '개');
+    });
+    return parts.length ? ' (가방에 든 ' + parts.join(' · ') + ')' : '';
+  }
+
   function renderQuestModal() {
     const n = Math.min(S.wheatCount, WHEAT_GOAL);
     paintBakerPortrait();
     dom.questProgress.hidden = false;
     dom.questProgressText.textContent = S.wheatCount + ' / ' + WHEAT_GOAL;
     dom.questBar.style.width = Math.min(100, (n / WHEAT_GOAL) * 100) + '%';
+    // 🥖🥐 빵 고르기 줄은 밀 10개를 모은 뒤(done)에만 보입니다 — 나머지 상태에서는 늘 숨김
+    if (dom.questBreadPick) dom.questBreadPick.hidden = true;
+    if (dom.questBreadNote) dom.questBreadNote.hidden = true;
+    dom.questAccept.hidden = false;
 
     if (S.quest === 'done') {
-      // 1회 퀘스트를 깬 뒤에는 밀 10개를 가져올 때마다 바게트 1개로 구워 줍니다.
-      const have = breadCount() > 0 ? ' (가방에 든 바게트 ' + breadCount() + '개)' : '';
+      // 1회 퀘스트를 깬 뒤에는 밀 10개를 가져올 때마다 빵 1개로 구워 줍니다 — 바게트/소금빵 중 고르기.
+      const have = breadHaveNote();
       if (S.wheatCount >= WHEAT_GOAL) {
         dom.questTitle.textContent = '밀을 또 모아 왔구나!';
-        dom.questText.textContent = '밀 10개를 바게트 1개로 구워 줄게. 갓 구운 바게트는 동네 잡화점 상인에게 1개에 250코인을 받을 수 있단다.' + have;
-        dom.questAccept.textContent = '🥖 바게트 굽기';
-        dom.questAccept.hidden = false;
+        dom.questText.textContent = '밀 10개로 빵 하나를 구워 줄게. 🥖 바게트는 먹으면 10분 동안 빨리 걷고, 🥐 소금빵은 10분 동안 낚시 입질이 빨라져. 둘 다 잡화점에서 250코인에 팔 수도 있단다.' + have;
+        dom.questAccept.hidden = true;          // 빵 고르기 버튼으로 대신합니다
+        if (dom.questBreadPick) dom.questBreadPick.hidden = false;
+        if (dom.questBreadNote) dom.questBreadNote.hidden = false;
         dom.questLater.hidden = false;
         dom.questLater.textContent = '조금 있다가';
       } else {
         dom.questTitle.textContent = '또 와 줘서 고마워';
-        dom.questText.textContent = '밀 10개를 모아 오면 바게트 1개로 구워 줄게. 바게트는 잡화점에서 250코인에 팔 수 있단다.' + have;
+        dom.questText.textContent = '밀 10개를 모아 오면 🥖 바게트나 🥐 소금빵 중 하나를 구워 줄게. 둘 다 잡화점에서 250코인에 팔 수 있단다.' + have;
         dom.questAccept.textContent = '닫기';
-        dom.questAccept.hidden = false;
         dom.questLater.hidden = true;
       }
       return;
@@ -10128,33 +10262,49 @@
     return true;
   }
 
-  // 1회 퀘스트를 깬 뒤: 밀 10개를 바게트 1개로
-  function bakeBaguette() {
+  // 1회 퀘스트를 깬 뒤: 밀 10개를 빵 1개로 — 🥖 바게트 또는 🥐 소금빵 중 고른 것으로 구워 줍니다.
+  function bakeBread(id) {
+    const b = BREAD_BY_ID[id] || BREADS[0];
     if (S.quest !== 'done' || S.wheatCount < WHEAT_GOAL) return false;
-    // 바게트도 가방 아이템이라 가방에 자리가 있어야 받을 수 있습니다.
+    // 빵도 가방 아이템이라 가방에 자리가 있어야 받을 수 있습니다.
     if (bagTotal() >= BAG_MAX) {
       toast('가방이 가득 찼어요. 잡화점에서 비우고 오세요');
       return false;
     }
     S.wheatCount -= WHEAT_GOAL;
-    S.inv[BAGUETTE.id] = breadCount() + 1;
+    S.inv[b.id] = gatherCount(b.id) + 1;
     persist();
     updateQuestHud();
     updateBag();
     renderShopIfOpen();
     sfx.fanfare();
     burst(self.x, self.y - 30, '#ffe0a0', 18);
-    toast('🥖 바게트 1개를 받았어요! 가방 ' + bagTotal() + '/' + BAG_MAX + ' · 잡화점에서 250코인에 팔 수 있어요');
+    toast(b.icon + ' ' + b.name + ' 1개를 받았어요! 가방 ' + bagTotal() + '/' + BAG_MAX +
+      ' · 잡화점에서 250코인에 팔거나, 먹으면 10분 동안 ' + b.effect);
     return true;
   }
+
+  // 예전 이름 그대로 둔 도우미 — 바게트 굽기
+  function bakeBaguette() { return bakeBread('baguette'); }
 
   dom.questClose.addEventListener('click', closeQuest);
   dom.questModal.addEventListener('click', function (e) { if (e.target === dom.questModal) closeQuest(); });
   dom.questLater.addEventListener('click', closeQuest);
+  // 🥖 바게트 · 🥐 소금빵 중 고르기 — 밀 10개를 모은 뒤에만 나타납니다
+  if (dom.questBake) {
+    dom.questBake.addEventListener('click', function () {
+      if (bakeBread('baguette')) { renderQuestModal(); setTimeout(closeQuest, 900); }
+    });
+  }
+  if (dom.questBakeSalt) {
+    dom.questBakeSalt.addEventListener('click', function () {
+      if (bakeBread('salt_bread')) { renderQuestModal(); setTimeout(closeQuest, 900); }
+    });
+  }
   dom.questAccept.addEventListener('click', function () {
     if (S.quest === 'done') {
       if (S.wheatCount >= WHEAT_GOAL) {
-        if (bakeBaguette()) { renderQuestModal(); setTimeout(closeQuest, 900); }
+        if (bakeBread('baguette')) { renderQuestModal(); setTimeout(closeQuest, 900); }
         return;
       }
       closeQuest();
@@ -11554,6 +11704,7 @@
     mafiaTick();
     holdemTick();
     refreshTime();
+    updateBuffHud();
     render(t);
     requestAnimationFrame(frame);
   }
@@ -11964,18 +12115,67 @@
         accept: dom.questAccept.textContent,
         acceptHidden: dom.questAccept.hidden,
         laterHidden: dom.questLater.hidden,
-        progress: dom.questProgress.hidden ? null : dom.questProgressText.textContent
+        progress: dom.questProgress.hidden ? null : dom.questProgressText.textContent,
+        // 🥖🥐 빵 고르기 버튼
+        breadPickVisible: dom.questBreadPick ? !dom.questBreadPick.hidden : false,
+        baguetteBtn: dom.questBake ? dom.questBake.textContent.trim() : null,
+        saltBtn: dom.questBakeSalt ? dom.questBakeSalt.textContent.trim() : null,
+        wheat: S.wheatCount
       };
     },
     closeQuest: closeQuest,
     acceptQuest: function () { acceptQuest(); renderQuestModal(); },
     turnIn: function () { return turnInQuest(); },
     bakeBaguette: function () { return bakeBaguette(); },
+    // 검수용 — 빵 고르기 버튼을 실제로 눌러 봅니다 (고른 빵의 개수를 돌려줍니다)
+    clickBake: function (id) {
+      const btn = id === 'salt_bread' ? dom.questBakeSalt : dom.questBake;
+      if (!btn || dom.questBreadPick.hidden) return null;
+      btn.click();
+      return breadCount(id);
+    },
+    // 검수용 — 빵·효과 상태
+    breads: function () {
+      return BREADS.map(function (b) {
+        return {
+          id: b.id, name: b.name, price: b.price, icon: b.icon, buff: b.buff,
+          buffMs: b.buffMs, effect: b.effect, have: gatherCount(b.id),
+          sellPrice: basePrice('bread', b.id)
+        };
+      });
+    },
     baguettes: function () { return breadCount(); },
+    breadCount: function (id) { return breadCount(id); },
     giveBaguette: function (n) {
-      S.inv[BAGUETTE.id] = breadCount() + Math.max(0, Math.floor(n == null ? 1 : Number(n)));
+      S.inv[BAGUETTE.id] = breadCount(BAGUETTE.id) + Math.max(0, Math.floor(n == null ? 1 : Number(n)));
       persist(); updateQuestHud(); updateBag(); renderShopIfOpen();
-      return breadCount();
+      return breadCount(BAGUETTE.id);
+    },
+    eatBread: function (id) { return eatBread(id); },
+    buffs: function () {
+      const sp = speedBuffLeft(), bi = biteBuffLeft();
+      return {
+        speedLeftMs: Math.round(sp), biteLeftMs: Math.round(bi),
+        speedMul: speedMul(), biteMul: BITE_BUFF_MUL, speedBuffMul: SPEED_BUFF_MUL,
+        sparkleLeftMs: Math.round(sparkleLeftMs()),
+        hud: {
+          visible: dom.buffChip ? !dom.buffChip.hidden : false,
+          speedVisible: dom.buffSpeed ? !dom.buffSpeed.hidden : false,
+          biteVisible: dom.buffBite ? !dom.buffBite.hidden : false,
+          speedText: dom.buffSpeed ? dom.buffSpeed.textContent.replace(/\s+/g, ' ').trim() : '',
+          biteText: dom.buffBite ? dom.buffBite.textContent.replace(/\s+/g, ' ').trim() : '',
+          title: dom.buffChip ? dom.buffChip.title : ''
+        }
+      };
+    },
+    // 검수용 — 효과 시간을 직접 맞춥니다(0이면 끔)
+    setBuff: function (kind, ms) {
+      const until = Math.max(0, Number(ms) || 0) > 0 ? Date.now() + Math.max(0, Number(ms) || 0) : 0;
+      if (kind === 'speed') S.buffSpeedUntil = until;
+      else if (kind === 'bite') S.buffBiteUntil = until;
+      else if (kind === 'all') { S.buffSpeedUntil = until; S.buffBiteUntil = until; }
+      persist(); updateBuffHud();
+      return { speedLeftMs: Math.round(speedBuffLeft()), biteLeftMs: Math.round(biteBuffLeft()) };
     },
     bagTotal: function () { return bagTotal(); },
     bagMax: function () { return BAG_MAX; },

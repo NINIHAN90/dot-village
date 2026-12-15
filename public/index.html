@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261216b">
+<link rel="stylesheet" href="./style.css?v=20261216c">
 </head>
 <body>
 <div id="app">
@@ -22,6 +22,10 @@
       </span>
       <span id="questBadge" class="chip quest" hidden>
         <span id="questBadgeIcon">🌾</span><b id="questCount">0</b><span class="slash" id="questMax">/10</span>
+      </span>
+      <span id="buffChip" class="chip buff" hidden title="먹은 빵의 효과">
+        <span id="buffSpeed" hidden>🥖 <b id="buffSpeedTime">10:00</b></span>
+        <span id="buffBite" hidden>🥐 <b id="buffBiteTime">10:00</b></span>
       </span>
     </div>
     <div class="hud-group">
@@ -294,6 +298,11 @@
         <div class="quest-progress-head"><span>🌾 밀</span><b id="questProgressText">0 / 10</b></div>
         <div class="quest-bar"><i id="questBar"></i></div>
       </div>
+      <div id="questBreadPick" class="modal-actions bread-pick" hidden>
+        <button id="questBake" class="primary" type="button">🥖 바게트 굽기</button>
+        <button id="questBakeSalt" class="primary alt" type="button">🥐 소금빵 굽기</button>
+      </div>
+      <p id="questBreadNote" class="bread-note" hidden>🥖 바게트는 10분 빨리 걷기 · 🥐 소금빵은 10분 낚시 입질 빠르게</p>
       <div class="modal-actions">
         <button id="questAccept" class="primary">좋아요, 모아 올게요</button>
         <button id="questLater" class="ghost">나중에</button>
@@ -817,12 +826,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261216b"></script>
-<script src="./avatars.js?v=20261216b"></script>
-<script src="./hats.js?v=20261216b"></script>
-<script src="./world.js?v=20261216b"></script>
-<script src="./items.js?v=20261216b"></script>
-<script src="./shop-data.js?v=20261216b"></script>
-<script src="./game.js?v=20261216b"></script>
+<script src="./art.js?v=20261216c"></script>
+<script src="./avatars.js?v=20261216c"></script>
+<script src="./hats.js?v=20261216c"></script>
+<script src="./world.js?v=20261216c"></script>
+<script src="./items.js?v=20261216c"></script>
+<script src="./shop-data.js?v=20261216c"></script>
+<script src="./game.js?v=20261216c"></script>
 </body>
 </html>
