@@ -1014,7 +1014,7 @@ window.HAIR_COLORS = [
     /* ---- 🆕 미용실에서 고르는 6종 (뒷모습) ---- */
     if (st === 'highpony') {
       // 높이 묶은 자리가 정수리에 동글게 올라오고, 꼬리는 hairBack이 그립니다
-      g.row(2, 9, 10, B);
+      g.row(2, 8, 11, B);
       g.row(3, 8, 11, B);
       g.row(4, 7, 12, B);
       g.row(5, 7, 12, B);
@@ -1160,8 +1160,7 @@ window.HAIR_COLORS = [
     if (st === 'highpony') {
       if (view === 'side') {
         // 옆 — 정수리 뒤에 묶은 꼬리가 뒤통수를 따라 내려갑니다
-        g.set(9, 1, B); g.set(10, 1, B);
-        g.row(2, 8, 10, B);
+        g.row(2, 8, 11, B);
         g.set(6, 2, B); g.set(5, 3, B);
         g.set(4, 4, B); g.set(4, 5, B);
         g.set(3, 6, B); g.set(3, 7, B);
@@ -1385,10 +1384,9 @@ window.HAIR_COLORS = [
     /* ---- 🆕 미용실에서 고르는 6종 (앞모습) ---- */
     if (st === 'highpony') {
       // 뒤로 싹 넘겨 높이 묶은 머리 — 정수리에 묶은 자리만 동글게
-      g.row(2, 9, 10, B);
+      g.row(2, 8, 11, B);
       g.row(3, 8, 11, B);
-      g.set(9, 1, B);
-      g.set(9, 2, L); g.set(11, 3, D);
+      g.set(9, 2, L); g.set(8, 2, D);
       g.row(4, 7, 12, B);
       g.set(7, 3, D); g.set(12, 3, D);
       // 이마를 시원하게 넘긴 옆머리 — 귀 앞쪽만 살짝
@@ -1618,7 +1616,6 @@ window.HAIR_COLORS = [
     /* ---- 🆕 미용실에서 고르는 6종 (옆모습) ---- */
     if (st === 'highpony') {
       // 정수리 뒤로 넘겨 묶은 자리 — 꼬리는 hairBack이 그립니다
-      g.set(9, 1, B);
       g.row(2, 8, 10, B);
       g.row(3, 8, 11, D);
       g.set(8, 2, L);
