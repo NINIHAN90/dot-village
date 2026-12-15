@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215c';
+  const APP_VERSION = '20261215d';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -3741,7 +3741,7 @@
     const t = scene.objects.filter(function (o) { return o.kind === 'holdem_table'; })[0];
     if (!t) return null;
     const d = Math.hypot(t.x * TILE - self.x, (t.y - 0.6) * TILE - (self.y - 2));
-    return d < 84 ? t : null;
+    return d < 62 ? t : null;
   }
 
   function nearExit() {
@@ -3816,7 +3816,9 @@
       if (m) return { kind: 'merchant', label: '대화하기', npc: m };
     }
     if (sceneId === 'holdem') {
-      // 테이블에서 앉기 · 판 열기, 아니면 출입문으로 나가기
+      // 문 앞 발판에 서면 언제든 나가기가 먼저, 테이블 옆에서는 앉기 · 판 열기
+      const exHoldem = nearExit();
+      if (exHoldem) return { kind: 'exit', label: '나가기', exit: exHoldem };
       const t = nearHoldemTable();
       if (t) {
         const seated = !!(H.you && H.you.seated);
