@@ -9,7 +9,7 @@
  * 집 소유권은 SQLite 기반 storage에 남겨 두어 잠들었다 깨어나도 이어집니다.
  * (Workers 무료 플랜에서 Durable Object는 new_sqlite_classes만 무료입니다.)
  *
- * 장면(scene): outside(마을) · bakery(빵집) · shop(잡화점) · house-1~house-5(집 안) · mafia(마피아방).
+ * 장면(scene): outside(마을) · bakery(빵집) · shop(잡화점) · shelter(분양소) · salon(미용실) · mafia(마피아방) · holdem(홀덤펍) · house-1~house-7(집 안).
  * 이동·채팅·입장 알림은 같은 장면에 있는 사람에게만 전달됩니다.
  * 마피아방(mafia)은 따로 상태 머신을 돌립니다 — 아래 VillageRoom의 마피아 절을 보세요.
  */
@@ -28,7 +28,7 @@ const GIFT_GAP_MS = 500;
 const GIFT_MAX_COINS = 5000;
 const GIFT_MAX_ITEMS = 99;
 
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
 
 // 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
