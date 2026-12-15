@@ -636,17 +636,18 @@ window.OUTFITS = [
       case 'red_overalls': {
         const GOLD = '#f0c53f', GOLDD = '#c99a22';
         if (down) {
-          g.set(8, 14, P); g.set(11, 14, P);      // 어깨 위로 넘어가는 멜빵 끈
-          g.set(8, 15, P); g.set(11, 15, P);
-          g.set(8, 16, P); g.set(11, 16, P);
-          g.set(8, 17, GOLD); g.set(11, 17, GOLD); // 끈을 잡아 주는 금색 단추
-          g.row(18, 7, 12, A);                     // 노란 허리띠
+          // 가슴 바깥쪽으로 곧게 내려오는 멜빵 끈 (가운데는 빨간 조끼가 보이게)
+          g.set(7, 14, P); g.set(12, 14, P);
+          g.set(7, 15, P); g.set(12, 15, P);
+          g.set(7, 16, P); g.set(12, 16, P);
+          g.set(7, 17, GOLD); g.set(12, 17, GOLD);  // 끈을 잡아 주는 금색 단추
+          g.row(18, 7, 12, A);                      // 노란 허리띠
           g.set(9, 18, GOLDD); g.set(10, 18, GOLDD);
         } else if (up) {
-          g.set(8, 14, P); g.set(11, 14, P);
-          g.set(8, 15, P); g.set(11, 15, P);
-          g.set(8, 16, P); g.set(11, 16, P);
-          g.set(8, 17, GOLD); g.set(11, 17, GOLD);
+          g.set(7, 14, P); g.set(12, 14, P);
+          g.set(7, 15, P); g.set(12, 15, P);
+          g.set(7, 16, P); g.set(12, 16, P);
+          g.set(7, 17, GOLD); g.set(12, 17, GOLD);
           g.row(18, 7, 12, A);
         } else {
           g.set(10, 14, P); g.set(11, 14, P);
