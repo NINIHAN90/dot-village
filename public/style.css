@@ -2090,34 +2090,55 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 }
 .update-item {
   display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px 12px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 11px;
   border-radius: 14px;
   background: #fff;
   border: 1px solid var(--panel-line);
 }
+.update-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .update-ico {
   flex: none;
-  width: 30px; height: 30px;
+  width: 28px; height: 28px;
   display: flex; align-items: center; justify-content: center;
   border-radius: 10px;
   background: #fdf1de;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
 }
-.update-copy { min-width: 0; }
-.update-copy b {
-  display: block;
-  margin-bottom: 2px;
+.update-title {
+  flex: 1;
+  min-width: 0;
   font-size: 12.5px;
   font-weight: 900;
+  line-height: 1.35;
   letter-spacing: -.01em;
   color: var(--ink);
   word-break: keep-all;
 }
-.update-copy p {
+.update-toggle {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-line);
+  background: #fbf7ef;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.update-item.open .update-toggle {
+  background: #fdf1de;
+  color: var(--ink);
+}
+.update-body {
   margin: 0;
+  padding-left: 38px;
   font-size: 11.5px;
   line-height: 1.5;
   font-weight: 600;

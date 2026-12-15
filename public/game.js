@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215d';
+  const APP_VERSION = '20261215e';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -8962,27 +8962,43 @@
   function isUpdateOpen() {
     return !!(dom.updateModal && !dom.updateModal.hidden);
   }
-  // UPDATE_NOTES를 알림창 목록(<li>)으로 그립니다.
+  // UPDATE_NOTES를 알림창 목록(<li>)으로 그립니다 — 처음엔 제목만 보이고 [자세히]로 펼칩니다.
   function renderUpdateNotes() {
     if (!dom.updateList) return;
     while (dom.updateList.firstChild) dom.updateList.removeChild(dom.updateList.firstChild);
     UPDATE_NOTES.forEach(function (note) {
       const li = document.createElement('li');
       li.className = 'update-item';
+      const head = document.createElement('div');
+      head.className = 'update-head';
       const ico = document.createElement('span');
       ico.className = 'update-ico';
       ico.setAttribute('aria-hidden', 'true');
       ico.textContent = note.icon;
-      const copy = document.createElement('div');
-      copy.className = 'update-copy';
       const title = document.createElement('b');
+      title.className = 'update-title';
       title.textContent = note.title;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'update-toggle';
+      btn.textContent = '자세히';
+      btn.setAttribute('aria-expanded', 'false');
       const body = document.createElement('p');
+      body.className = 'update-body';
       body.textContent = note.body;
-      copy.appendChild(title);
-      copy.appendChild(body);
-      li.appendChild(ico);
-      li.appendChild(copy);
+      body.hidden = true;
+      btn.addEventListener('click', function () {
+        const open = body.hidden;
+        body.hidden = !open;
+        btn.textContent = open ? '접기' : '자세히';
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        li.classList.toggle('open', open);
+      });
+      head.appendChild(ico);
+      head.appendChild(title);
+      head.appendChild(btn);
+      li.appendChild(head);
+      li.appendChild(body);
       dom.updateList.appendChild(li);
     });
     if (dom.updateVersion) dom.updateVersion.textContent = 'ver. ' + APP_VERSION;
