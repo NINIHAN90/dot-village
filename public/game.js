@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215u';
+  const APP_VERSION = '20261215v';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -2305,7 +2305,7 @@
         ? ' · 보유한 만큼 여러 개를 놓을 수 있어요'
         : shopCat === 'hat' ? ' · 쓰고 벗는 건 언제든 무료'
         : shopCat === 'outfit' ? ' · 갈아입는 건 언제든 무료'
-        : shopCat === 'decor' ? ' · 집 안 [🎨 벽지·바닥]에서 바로 적용'
+        : shopCat === 'decor' ? ''
         : shopCat === 'goods' ? ' · 쓰면 줄어드는 물건이에요'
         : '';
       dom.buyCatNote.textContent = (catDef.desc || '') + extra;

@@ -42,6 +42,11 @@ const MAIL_GAP_MS = 1000;
 const LEGACY_NICKS = {
   'house-2': { from: '코주부', to: '한가인을구속하라' }
 };
+// 2026-12-15 한 번만 하는 검수용 임시 소유권 정리 — 실서버 검수에만 쓴 이름('빵굽'·'검수B')이 잡아 둔
+// 빈집과 그 집의 벽지·바닥재 기록을 되돌립니다. 다른 이름의 집은 건드리지 않습니다.
+const TEST_CLAIM_NICKS = ['빵굽', '검수B'];
+const TEST_CLAIM_FLAG = 'testClaimsCleared20261215t';
+
 const NICK_HISTORY_MAX = 10;
 
 // hats.js의 HATS와 같은 모자 id — 서버도 알아야 다른 사람 화면에 그 모자가 보입니다.
@@ -403,6 +408,8 @@ export class VillageRoom {
       }
       // 예전엔 벽에 고정돼 있던 책장·화분을 가구로 한 번만 옮겨 담습니다(집마다 1회).
       if (await this.migrateDefaultFurniture()) { /* 안에서 저장합니다 */ }
+      // 검수용 임시 이름이 잡아 둔 빈집을 한 번만 되돌립니다.
+      if (await this.clearTestClaims()) { /* 안에서 저장합니다 */ }
     });
   }
 
@@ -537,6 +544,28 @@ export class VillageRoom {
     if (st && st.joined && !st.kicked) {
       this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
     }
+  }
+
+  /* ------------------------------ 검수용 임시 소유권 정리 ------------------------------ */
+
+  // 실서버 검수에 쓴 이름이 잡아 둔 빈집을 되돌립니다(한 번만).
+  async clearTestClaims() {
+    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG);
+    if (done) return false;
+    let changed = false;
+    HOUSE_IDS.forEach((id) => {
+      const c = this.claims[id];
+      if (!c || TEST_CLAIM_NICKS.indexOf(c.nick) === -1) return;
+      delete this.claims[id];
+      if (this.decor[id]) delete this.decor[id];
+      changed = true;
+    });
+    if (changed) {
+      await this.ctx.storage.put('claims', this.claims);
+      await this.ctx.storage.put('houseDecor', this.decor);
+    }
+    await this.ctx.storage.put(TEST_CLAIM_FLAG, true);
+    return changed;
   }
 
   /* ------------------------------ 소유권 복구 ------------------------------ */
