@@ -211,7 +211,7 @@
   /* ------------------------------------------------------------------ 🐾 분양소·반려동물 */
   const PET_SPECIES = window.PET_SPECIES || [];
   const PET_FOOD = window.PET_FOOD || {};
-  const PET_HUNGRY_MS = window.PET_HUNGRY_MS || 5 * 60 * 1000;
+  const PET_HUNGRY_MS = window.PET_HUNGRY_MS || 32 * 60 * 60 * 1000;
   const PET_MAX = window.PET_MAX || 8;
   // 💗 반려동물 친밀도 — 밥을 줄 때마다 4씩, 100이면 최고의 친구
   const PET_BOND_MAX = 100;
