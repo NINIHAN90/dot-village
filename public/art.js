@@ -5029,6 +5029,562 @@ window.ART = (function () {
     }
   }
 
+  /* ---------------- 🐾 반려동물 (고양이·강아지·토끼·햄스터) ---------------- */
+  // 동물마다 털색 세트(fur·furL·furD·belly·ear·eye)를 두고, 같은 몸 구조에
+  // 귀·꼬리·얼굴만 바꿔 그립니다. 발밑 원점 기준 30×28 도트.
+  const PET_PAL = {
+    cat: {
+      cheese: { fur: '#f2a63c', furL: '#ffc86c', furD: '#cf7520', belly: '#ffe9c2', ear: '#f4a3ab', eye: '#3a2f28' },
+      black: { fur: '#4a4550', furL: '#625c6a', furD: '#332f38', belly: '#6f6878', ear: '#a4787e', eye: '#f2d24a' },
+      calico: { fur: '#f5e8cf', furL: '#fffaf0', furD: '#e08a3a', belly: '#fffdf7', ear: '#f4a3ab', eye: '#3a2f28', patch: '#4a4550' },
+      grey: { fur: '#b6b3ab', furL: '#d0cdc5', furD: '#918e86', belly: '#efeee8', ear: '#e2a6ac', eye: '#3a2f28' }
+    },
+    dog: {
+      hwanggu: { fur: '#d8a24a', furL: '#f0c47a', furD: '#ab7730', belly: '#f7e6c6', ear: '#a86f2c', eye: '#2f2824' },
+      baekgu: { fur: '#f3ede0', furL: '#fffdf8', furD: '#d4c9b4', belly: '#fffdf8', ear: '#d9cdb8', eye: '#2f2824' },
+      choco: { fur: '#8a5a3c', furL: '#a87854', furD: '#654026', belly: '#d8b894', ear: '#5a3a24', eye: '#2f2824' },
+      spot: { fur: '#ece6da', furL: '#fdfaf2', furD: '#8a5a3c', belly: '#fffdf8', ear: '#8a5a3c', eye: '#2f2824', patch: '#8a5a3c' }
+    },
+    rabbit: {
+      white: { fur: '#fbf8f2', furL: '#ffffff', furD: '#ded7c9', belly: '#ffffff', ear: '#f6bcc5', eye: '#3a2f28' },
+      brown: { fur: '#b98a62', furL: '#d4a880', furD: '#946841', belly: '#f0e0cc', ear: '#e0a6ae', eye: '#2f2824' },
+      grey: { fur: '#c3c1ba', furL: '#dcdad3', furD: '#9e9c94', belly: '#f2f1ec', ear: '#e2a6ac', eye: '#3a2f28' },
+      cream: { fur: '#f2e3c6', furL: '#fff6e2', furD: '#d6c19e', belly: '#fffaf0', ear: '#efb2bc', eye: '#3a2f28' }
+    },
+    hamster: {
+      golden: { fur: '#e8b558', furL: '#ffd486', furD: '#bf8a34', belly: '#fff0cc', ear: '#e2a6ac', eye: '#2f2824' },
+      white: { fur: '#f7f3ea', furL: '#ffffff', furD: '#d8d0c0', belly: '#ffffff', ear: '#f0bcc4', eye: '#2f2824' },
+      pudding: { fur: '#f0d9a0', furL: '#fff0c8', furD: '#c9ae76', belly: '#fffaf0', ear: '#eeb2ba', eye: '#2f2824' },
+      panda: { fur: '#f4f0e8', furL: '#ffffff', furD: '#3f3a38', belly: '#ffffff', ear: '#3f3a38', eye: '#2f2824', patch: '#3f3a38' }
+    }
+  };
+
+  function petPal(sp, c) {
+    const set = PET_PAL[sp] || PET_PAL.cat;
+    return set[c] || set[Object.keys(set)[0]];
+  }
+
+  // 몸은 네 동물이 같은 실루엣을 쓰고, 귀·꼬리·얼굴만 달라집니다.
+  // 칸(Map)에 색을 찍은 뒤 바깥 한 칸만 검게 둘러 한 겹 외곽선을 만듭니다.
+  const PET_INK = '#2b2320';
+
+  function petCollar(sp) {
+    return { cat: '#d4544a', dog: '#4f7fb8', rabbit: '#6f9a88', hamster: '#e0a53a' }[sp] || '#d4544a';
+  }
+
+  function drawPetGrid(g, cells) {
+    const edge = new Map();
+    cells.forEach(function (col, k) {
+      const q = k.split(':');
+      const x = +q[0], y = +q[1];
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        const nk = (x + d[0]) + ':' + (y + d[1]);
+        if (!cells.has(nk)) edge.set(nk, true);
+      });
+    });
+    g.fillStyle = PET_INK;
+    edge.forEach(function (_v, k) {
+      const q = k.split(':');
+      g.fillRect(+q[0], +q[1], 1, 1);
+    });
+    cells.forEach(function (col, k) {
+      const q = k.split(':');
+      g.fillStyle = col;
+      g.fillRect(+q[0], +q[1], 1, 1);
+    });
+  }
+
+  function petCells(sp, P, f, view) {
+    const cells = new Map();
+    const put = function (x, y, col) { cells.set(Math.round(x) + ':' + Math.round(y), col); };
+    // 가운데 정렬된 둥근 칸 — half 폭을 정수로 잡아 좌우가 똑같이 보이게 합니다
+    const ell = function (cx, cy, rx, ry, col) {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+        const dy = (y + 0.5 - cy) / ry;
+        const dd = 1 - dy * dy;
+        if (dd <= 0) continue;
+        const w = Math.round(Math.sqrt(dd) * rx);
+        for (let x = Math.round(cx) - w; x <= Math.round(cx) + w; x++) put(x, y, col);
+      }
+    };
+    const box = function (x, y, w, h, col) {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, col);
+    };
+    const fur = P.fur, furL = P.furL, furD = P.furD, belly = P.belly, ear = P.ear;
+    const collar = petCollar(sp);
+    const t = [0, 1, 0, 1][f];
+    const lift = f % 2;
+
+    if (view === 'side') {
+      // 다리 — 앞뒤가 번갈아 1px 들립니다
+      box(-6, -3 - lift, 2, 3 + lift, fur);
+      box(3, -3 - (1 - lift), 2, 3 + (1 - lift), fur);
+      // 꼬리
+      if (sp === 'cat') {
+        [[-9, -6], [-10, -7], [-10, -8], [-10, -9], [-9, -9]].forEach(function (q) { put(q[0], q[1], furD); });
+      } else if (sp === 'dog') {
+        ell(-9, -7 - lift, 2.4, 1.6, ear);
+      } else if (sp === 'rabbit') {
+        ell(-8.4, -6.2, 2.4, 2.4, belly);
+      } else {
+        ell(-7.4, -4.8, 1.4, 1.2, furD);
+      }
+      // 몸통·배
+      ell(-1, -7.6 + t * 0.5, 6.6, 4.6, fur);
+      ell(0.6, -6.2 + t * 0.5, 3.6, 2.4, belly);
+      // 머리 — 몸 앞쪽에 또렷한 둥근 머리
+      ell(5, -13.6 + t, 4.2, 3.8, fur);
+      ell(4.4, -16.2 + t, 2.0, 1.0, furL);
+      if (P.patch) ell(-3.0, -8.6, 1.8, 1.4, P.patch);
+      // 귀
+      if (sp === 'cat') {
+        for (let i = 0; i < 4; i++) {
+          const half = Math.max(0, 1 - Math.floor(i * 0.5));
+          for (let x = 5 - half; x <= 5 + half; x++) put(x, -17 - i, fur);
+        }
+        put(5, -18, ear);
+      } else if (sp === 'dog') {
+        ell(3.2, -14.0, 1.7, 2.8, ear);
+      } else if (sp === 'rabbit') {
+        ell(3.2, -20.2, 1.2, 4.0, fur);
+        ell(7.0, -19.6, 1.2, 4.0, fur);
+        ell(3.2, -20.2, 0.4, 2.9, ear);
+        ell(7.0, -19.6, 0.4, 2.9, ear);
+      } else {
+        ell(5.0, -16.4, 1.7, 1.7, ear);
+        put(5, -16.4, fur);
+      }
+      // 목걸이와 방울
+      box(2, -10 + t, 5, 1, collar);
+      put(6, -9 + t, '#f2c14e');
+      // 얼굴 — 눈·코·입
+      box(7, -14.4 + t, 2, 2, P.eye);
+      put(7, -14.4 + t, '#fffdf6');
+      put(8, -14.4 + t, '#1c1714');
+      if (sp === 'dog') {
+        ell(9.0, -12.2 + t, 2.2, 1.7, furL);
+        put(10, -12.4 + t, '#4a3a33');
+        put(9, -10.6 + t, '#e0777f');
+      } else if (sp === 'rabbit') {
+        ell(9.2, -11.8 + t, 1.7, 1.4, belly);
+        put(10, -12.0 + t, '#e08a92');
+        put(9, -10.6 + t, '#fffdf6');
+      } else if (sp === 'hamster') {
+        ell(8.4, -11.8 + t, 1.6, 1.4, belly);
+        put(9.2, -12.0 + t, '#6b4a45');
+      } else {
+        put(10, -12.0 + t, '#e08a92');
+        put(9, -10.6 + t, 'rgba(60,45,38,.5)');
+      }
+      return cells;
+    }
+
+    // 앞·뒤에서 본 모습
+    if (view === 'up') {
+      ell(0, -3.6, 2.2, 1.6, sp === 'rabbit' ? belly : furD);
+    } else if (sp === 'cat') {
+      [[6, -6], [7, -6], [8, -7], [8, -8], [7, -9]].forEach(function (q) { put(q[0], q[1] - t, furD); });
+    } else if (sp === 'dog') {
+      ell(7, -6.4 - lift, 2.2, 1.6, ear);
+    } else if (sp === 'rabbit') {
+      ell(6.4, -5.8, 2.4, 2.4, belly);
+    } else {
+      ell(5.4, -4.6, 1.4, 1.2, furD);
+    }
+    // 발
+    box(-4, -2, 3, 2, fur);
+    box(1, -2, 3, 2, fur);
+    // 몸통·배
+    ell(0, -7 + t * 0.5, 6.0, 5.4, fur);
+    ell(0, -6 + t * 0.5, 3.4, 3.4, belly);
+    // 머리
+    ell(0, -14.5 + t, 5.4, 4.8, fur);
+    ell(0, -17 + t, 2.6, 1.2, furL);
+    // 귀
+    if (sp === 'cat') {
+      [-1, 1].forEach(function (sx) {
+        const cx = 4.2 * sx;
+        for (let i = 0; i < 4; i++) {
+          const half = Math.max(0, 1 - Math.floor(i * 0.5));
+          for (let x = Math.round(cx) - half; x <= Math.round(cx) + half; x++) put(x, -20 - i, fur);
+        }
+        put(cx, -21, ear); put(cx, -19, ear);
+      });
+    } else if (sp === 'dog') {
+      [-1, 1].forEach(function (sx) { ell(5.4 * sx, -13.0 + t, 1.6, 3.2, ear); });
+    } else if (sp === 'rabbit') {
+      [-1, 1].forEach(function (sx) {
+        ell(2.8 * sx, -22, 1.2, 4.3, fur);
+        ell(2.8 * sx, -22, 0.4, 3.2, ear);
+      });
+    } else {
+      [-1, 1].forEach(function (sx) { ell(3.4 * sx, -17.4 + t, 1.8, 1.8, P.patch || ear); });
+      [-1, 1].forEach(function (sx) { ell(3.4 * sx, -17.4 + t, 0.9, 0.9, fur); });
+    }
+    // 무늬
+    if (P.patch) {
+      if (sp === 'hamster') ell(0, -17.6 + t, 2.2, 1.2, P.patch);
+      else if (sp === 'dog') ell(3.0, -17.4 + t, 1.8, 1.6, P.patch);
+      else ell(-3.0, -17.8 + t, 2.0, 1.8, P.patch);
+    }
+    // 목걸이와 방울
+    box(-4, -10 + t, 9, 1, collar);
+    put(0, -9 + t, '#f2c14e');
+    if (view === 'down') {
+      const eyeY = -15.4 + t;
+      [-1, 1].forEach(function (sx) {
+        box(sx * 2 - (sx < 0 ? 2 : 0) + 0.5, eyeY, 2, 2, P.eye);
+        put(sx * 2 - (sx < 0 ? 2 : 0) + 0.5, eyeY, '#fffdf6');
+        put(sx * 2 - (sx < 0 ? 2 : 0) + 1.5, eyeY + 1, '#1c1714');
+      });
+      if (sp === 'dog') {
+        ell(0, -13.2 + t, 2.8, 1.8, furL);
+        box(-1, -13.4 + t, 2, 1, '#4a3a33');
+        box(-1, -12 + t, 2, 1, '#e0777f');
+      } else if (sp === 'rabbit') {
+        ell(0, -13.4 + t, 2.2, 1.6, belly);
+        put(0, -13.8 + t, '#e08a92');
+        box(-1, -12.2 + t, 1, 1, '#fffdf6');
+        box(0, -12.2 + t, 1, 1, '#fffdf6');
+      } else if (sp === 'hamster') {
+        ell(-3.8, -13.2 + t, 1.9, 1.5, belly);
+        ell(3.8, -13.2 + t, 1.9, 1.5, belly);
+        put(0, -13.4 + t, '#6b4a45');
+      } else {
+        put(0, -13.4 + t, '#e08a92');
+      }
+    }
+    return cells;
+  }
+
+  function petSprite(sp, c, frame, dir) {
+    const species = PET_PAL[sp] ? sp : 'cat';
+    const colors = Object.keys(PET_PAL[species]);
+    const color = colors.indexOf(c) !== -1 ? c : colors[0];
+    const d = dir === 'left' || dir === 'right' || dir === 'up' ? dir : 'down';
+    const f = ((Math.round(Number(frame) || 0) % 4) + 4) % 4;
+    const key = 'pet:' + species + ':' + color + ':' + f + ':' + d;
+    const pal = petPal(species, color);
+    return sprite(key, 32, 34, function (g) {
+      if (d === 'left') g.scale(-1, 1);
+      const view = d === 'up' ? 'up' : d === 'down' ? 'down' : 'side';
+      const cells = petCells(species, pal, f, view);
+      drawPetGrid(g, cells);
+      // 고양이 수염 — 실루엣 밖으로 살짝
+      if (species === 'cat') {
+        g.fillStyle = PET_INK;
+        const whisk = view === 'side'
+          ? [[10, -13], [11, -13], [10, -11], [11, -11]]
+          : [[-6, -14], [-7, -14], [-6, -12], [-7, -12], [6, -14], [7, -14], [6, -12], [7, -12]];
+        whisk.forEach(function (q) { g.fillRect(q[0], q[1], 1, 1); });
+      }
+    });
+  }
+
+  /* ---------------- 🐾 분양소 건물·소품 ---------------- */
+  // 발자국 도장 — 간판·표찰에 함께 씁니다
+  function paw(g, cx, cy, s, color) {
+    ellipse(g, cx, cy + 1.7 * s, 2.8 * s, 2.3 * s, color);
+    [[-2.6, -1.9], [-0.9, -3.1], [0.9, -3.1], [2.6, -1.9]].forEach(function (p) {
+      ellipse(g, cx + p[0] * s, cy + p[1] * s, 1.15 * s, 1.35 * s, color);
+    });
+  }
+
+  function shelterBuilding(o) {
+    const wallW = 116, wallH = 52, roofH = 36;
+    const w = wallW + 28, h = wallH + roofH + 36;
+    return sprite('shelter', w, h, function (g) {
+      const half = wallW / 2;
+      const wall = ['#f6ead3', '#ecdcbf'];
+      const roof = ['#87bfae', '#649c8a', '#4a7d6d'];
+      const trim = '#8a6a48';
+      shadow(g, half + 8, 7, 0.22);
+
+      // 기단
+      rect(g, -half - 3, -9, wallW + 6, 9, '#b6a992');
+      rect(g, -half - 3, -9, wallW + 6, 2, '#c8bca6');
+      for (let i = 0; i < 7; i++) rect(g, -half + i * 17, -6, 1, 5, '#a2957f');
+
+      // 벽
+      rect(g, -half, -wallH, wallW, wallH - 6, wall[0]);
+      rect(g, half - 14, -wallH, 14, wallH - 6, wall[1]);
+      rect(g, -half, -14, wallW, 3, '#e0cfae');
+      // 벽 기둥
+      rect(g, -half, -wallH, wallW, 3, trim);
+      rect(g, -half, -wallH, 3, wallH - 6, trim);
+      rect(g, half - 3, -wallH, 3, wallH - 6, trim);
+      rect(g, -half, -wallH + 3, wallW, 1, '#6f543a');
+
+      // 지붕
+      const rh = roofH;
+      const rBottom = -wallH + 1;
+      const rTopY = rBottom - rh;
+      poly(g, [[-half - 10, rBottom], [half + 10, rBottom], [half * 0.52, rTopY], [-half * 0.52, rTopY]], roof[1]);
+      poly(g, [[-half - 6, rBottom - 2], [half + 6, rBottom - 2], [half * 0.48, rTopY + 2], [-half * 0.48, rTopY + 2]], roof[0]);
+      for (let i = 1; i < 6; i++) {
+        const t = i / 6;
+        const y = rBottom - rh * t;
+        const hw = (half + 6) * (1 - t * 0.52);
+        rect(g, -hw, y, hw * 2, 1, roof[1]);
+        for (let k = -hw + 3; k < hw - 2; k += 8) rect(g, k, y + 1, 1, 2, 'rgba(0,0,0,.08)');
+      }
+      rect(g, -half * 0.52, rTopY - 1, half * 1.04, 3, roof[2]);
+      rect(g, -7, rTopY - 5, 14, 5, roof[1]);
+      rect(g, -half - 10, rBottom, wallW + 20, 2, 'rgba(60,40,30,.22)');
+
+      // 창문 두 개 — 동물 발자국 무늬 커튼
+      [-half + 12, half - 30].forEach(function (wx) {
+        rect(g, wx - 2, -wallH + 8, 20, 16, trim);
+        rect(g, wx, -wallH + 10, 16, 12, '#ffe9b4');
+        rect(g, wx, -wallH + 18, 16, 4, '#f5d38c');
+        rect(g, wx + 7, -wallH + 10, 2, 12, trim);
+        rect(g, wx, -wallH + 15, 16, 2, trim);
+        rect(g, wx + 2, -wallH + 12, 4, 2, 'rgba(255,255,255,.75)');
+      });
+
+      // 문 — 살짝 열린 나무 문 + 발자국 매트
+      const doorW = 20, doorH = 24, dx = -doorW / 2;
+      rect(g, dx - 2, -doorH - 2, doorW + 4, doorH + 2, '#7f5c3f');
+      rect(g, dx, -doorH, doorW, doorH, '#a9794f');
+      rect(g, dx + 2, -doorH + 3, doorW - 4, doorH - 6, '#b98a60');
+      rect(g, dx + doorW / 2, -doorH + 5, 1, doorH - 10, 'rgba(90,60,40,.4)');
+      rect(g, dx + doorW - 6, -doorH + 14, 2, 3, '#f2d27c');
+      rect(g, dx - 3, -3.5, doorW + 6, 3.5, '#cbbba0');
+      paw(g, dx + doorW / 2, -6.4, 0.55, 'rgba(120,96,66,.55)');
+
+      // 문 위 발자국 간판 — 고양이·강아지 얼굴과 발자국
+      const sy = -wallH - 24;
+      rect(g, -19, sy + 22, 3, 6, trim);
+      rect(g, 16, sy + 22, 3, 6, trim);
+      rect(g, -27, sy, 54, 24, trim);
+      rect(g, -25, sy + 2, 50, 20, '#fdf4dd');
+      rect(g, -25, sy + 20, 50, 2, '#e8dcc0');
+      // 고양이 머리 (왼쪽)
+      ellipse(g, -16, sy + 11, 5.0, 4.4, '#2b2320');
+      ellipse(g, -16, sy + 11, 4.3, 3.7, '#f2a63c');
+      poly(g, [[-20, sy + 8], [-18, sy + 4], [-15, sy + 7]], '#f2a63c');
+      poly(g, [[-17, sy + 7], [-14, sy + 4], [-12, sy + 8]], '#f2a63c');
+      rect(g, -18, sy + 10, 1, 1, '#3a2f28');
+      rect(g, -15, sy + 10, 1, 1, '#3a2f28');
+      // 강아지 머리 (오른쪽)
+      ellipse(g, 16, sy + 11, 5.0, 4.4, '#2b2320');
+      ellipse(g, 16, sy + 11, 4.3, 3.7, '#d8a24a');
+      ellipse(g, 11, sy + 12, 1.8, 2.6, '#a86f2c');
+      ellipse(g, 21, sy + 12, 1.8, 2.6, '#a86f2c');
+      ellipse(g, 16, sy + 13, 2.2, 1.7, '#f7e6c6');
+      rect(g, 15, sy + 13, 1, 1, '#4a3a33');
+      rect(g, 14, sy + 10, 1, 1, '#2f2824');
+      rect(g, 18, sy + 10, 1, 1, '#2f2824');
+      // 가운데 발자국
+      paw(g, 0, sy + 13, 1.55, '#4f7d68');
+      rect(g, -6, sy + 5, 3, 1, '#d8c8a6');
+      rect(g, 4, sy + 19, 3, 1, '#d8c8a6');
+
+      // 처마에 매단 작은 하트·뼈다귀 장식
+      rect(g, -half + 6, rBottom + 2, 1, 6, '#c9b28c');
+      ellipse(g, -half + 6, rBottom + 10, 2.4, 2.0, '#e08a92');
+      ellipse(g, -half + 4.6, rBottom + 8.6, 1.2, 1.1, '#e08a92');
+      ellipse(g, -half + 7.4, rBottom + 8.6, 1.2, 1.1, '#e08a92');
+
+      // 문 옆 먹이그릇과 자루
+      ellipse(g, half - 6, -2.4, 6.2, 3.0, '#5b5b63');
+      ellipse(g, half - 6, -3.0, 5.0, 2.2, '#8a8a94');
+      ellipse(g, half - 6, -3.2, 3.4, 1.3, '#c9a46a');
+      rect(g, -half - 8, -13, 12, 13, '#c9a273');
+      rect(g, -half - 8, -13, 12, 2, '#a9825a');
+      rect(g, -half - 5, -9, 6, 5, '#efe3c8');
+      paw(g, -half - 2, -6.5, 0.5, '#a9825a');
+    });
+  }
+
+  function bulletinBoard() {
+    return sprite('bulletin', 44, 54, function (g) {
+      shadow(g, 18, 4, 0.22);
+      // 기둥 두 개
+      rect(g, -15, -34, 4, 34, '#8a6242');
+      rect(g, 11, -34, 4, 34, '#8a6242');
+      rect(g, -15, -34, 1.4, 34, '#a9825a');
+      rect(g, 13, -34, 1.4, 34, '#a9825a');
+      // 널판
+      rect(g, -20, -52, 40, 26, '#6f4f34');
+      rect(g, -18, -50, 36, 22, '#b98a5c');
+      for (let i = 0; i < 4; i++) rect(g, -18, -48 + i * 5, 36, 1, 'rgba(90,58,36,.35)');
+      // 모서리 못
+      [[-16, -48], [16, -48], [-16, -31], [16, -31]].forEach(function (p) {
+        rect(g, p[0] - 1, p[1] - 1, 3, 3, '#7f5c3f');
+        rect(g, p[0], p[1], 1.4, 1.4, '#d8c8a6');
+      });
+      // 붙은 쪽지 세 장 — 오늘의 의뢰
+      rect(g, -17, -49, 16, 12, '#fdf4dd');
+      rect(g, -17, -49, 16, 2, '#f0e2c2');
+      for (let i = 0; i < 3; i++) rect(g, -15, -45 + i * 3, 12, 1, '#c3b393');
+      rect(g, 2, -49, 14, 10, '#fff8e6');
+      rect(g, 2, -49, 14, 2, '#f0e2c2');
+      for (let i = 0; i < 2; i++) rect(g, 4, -45 + i * 3, 10, 1, '#c3b393');
+      rect(g, 4, -36, 13, 7, '#f7efd6');
+      rect(g, 4, -36, 13, 2, '#eadfc0');
+      // 압정
+      rect(g, -10, -50, 2, 2, '#d4544a');
+      rect(g, 8, -50, 2, 2, '#6f9a88');
+      // 작은 깃발 — 오늘 의뢰가 걸려 있다는 표시
+      rect(g, 16, -52, 1, 10, '#8a6242');
+      poly(g, [[17, -52], [30, -48], [17, -44]], '#e8b64c');
+      rect(g, 19, -49, 5, 1, 'rgba(120,80,20,.45)');
+      // 아래쪽 화분
+      rect(g, 6, -12, 10, 8, '#b0695a');
+      rect(g, 6, -12, 10, 2, '#c9796a');
+      ellipse(g, 11, -16, 5.6, 4.8, '#5f9e5a');
+      ellipse(g, 8, -18, 3.2, 3.0, '#6cbb6e');
+      ellipse(g, 14, -17, 3.0, 2.8, '#4f8c56');
+    });
+  }
+
+  function questNpc() {
+    return sprite('quest-npc', 28, 42, function (g) {
+      shadow(g, 8, 3, 0.26);
+      const SKIN = '#f2c9a4', SKIN_D = '#dfae86';
+      const VEST = '#6f9a88', VEST_D = '#56806f', SHIRT = '#fbf3e0';
+      const HAIR = '#5a4436', PANTS = '#7b6a52';
+      // 다리·신발
+      rect(g, -5, -10, 4, 9, PANTS);
+      rect(g, 1, -10, 4, 9, PANTS);
+      rect(g, -6, -3, 5, 3, '#8a5a3c');
+      rect(g, 1, -3, 5, 3, '#8a5a3c');
+      // 몸 — 조끼
+      rect(g, -6, -24, 12, 15, SHIRT);
+      rect(g, -6, -24, 4, 15, VEST);
+      rect(g, 2, -24, 4, 15, VEST);
+      rect(g, -6, -24, 12, 2, VEST_D);
+      // 목도리/이름표
+      rect(g, 1, -20, 4, 4, '#fdf4dd');
+      paw(g, 3, -18, 0.35, VEST_D);
+      // 팔
+      rect(g, -9, -23, 3, 11, SHIRT);
+      rect(g, 6, -23, 3, 9, SHIRT);
+      rect(g, -9, -13, 3, 3, SKIN);
+      rect(g, 9, -17, 3, 3, SKIN);
+      // 머리
+      rect(g, -6, -34, 12, 11, SKIN);
+      rect(g, -6, -34, 12, 3, HAIR);
+      rect(g, -7, -32, 1, 5, HAIR);
+      rect(g, 6, -32, 1, 5, HAIR);
+      rect(g, -4, -30, 2, 2, '#3a2f28');
+      rect(g, 2, -30, 2, 2, '#3a2f28');
+      rect(g, -1, -27, 2, 1, '#d29a7a');
+      rect(g, -2, -26, 4, 1, 'rgba(210,154,122,.7)');
+      // 밀짚모자
+      rect(g, -9, -38, 18, 4, '#e8cf94');
+      rect(g, -9, -35, 18, 2, '#cdae6a');
+      rect(g, -5, -43, 10, 6, '#f0dca8');
+      rect(g, -5, -38, 10, 2, '#d8b878');
+      rect(g, -5, -40, 10, 1, '#b0695a');
+      // 손에 든 의뢰 쪽지
+      rect(g, 9, -22, 8, 10, '#fdf4dd');
+      rect(g, 9, -22, 8, 2, '#e8dcc0');
+      for (let i = 0; i < 3; i++) rect(g, 10, -18 + i * 3, 6, 1, '#c3b393');
+      rect(g, 12, -17, 2, 2, '#d4544a');
+    });
+  }
+
+  function shelterCounter() {
+    return sprite('shelter-counter', 76, 32, function (g) {
+      shadow(g, 34, 5, 0.2);
+      // 카운터 몸체
+      rect(g, -34, -20, 68, 18, '#a9825a');
+      rect(g, -34, -20, 68, 3, '#c9a273');
+      rect(g, -34, -6, 68, 4, '#8a6444');
+      for (let i = 0; i < 6; i++) rect(g, -30 + i * 12, -14, 1, 7, 'rgba(110,78,50,.28)');
+      // 상판
+      rect(g, -36, -23, 72, 4, '#d8b184');
+      rect(g, -36, -23, 72, 1, '#efd7b2');
+      // 유리 진열장 — 분양 안내 카드
+      rect(g, -26, -33, 26, 11, '#e8f1ea');
+      rect(g, -26, -33, 26, 1, '#c3d6c8');
+      paw(g, -18, -28, 0.6, '#6f9a88');
+      rect(g, -13, -30, 9, 1, '#9fb8ab');
+      rect(g, -13, -27, 7, 1, '#b6c9bd');
+      // 서류·도장
+      rect(g, 2, -30, 12, 7, '#fdf4dd');
+      rect(g, 2, -30, 12, 1, '#e8dcc0');
+      rect(g, 4, -27, 8, 1, '#c3b393');
+      rect(g, 16, -30, 5, 7, '#d4544a');
+      rect(g, 17, -33, 3, 3, '#b8453f');
+      // 등록금 동전
+      ellipse(g, 25, -25, 3.2, 3.2, '#f2c14e');
+      ellipse(g, 25, -25, 2.2, 2.2, '#ffdd8a');
+      // 발자국 이름표
+      rect(g, -30, -18, 12, 8, '#fdf4dd');
+      paw(g, -24, -14, 0.5, '#8a6a48');
+    });
+  }
+
+  function feedSack() {
+    return sprite('feed-sack', 24, 28, function (g) {
+      shadow(g, 8, 3, 0.2);
+      rect(g, -8, -18, 16, 18, '#c9a273');
+      rect(g, -8, -18, 16, 2, '#a9825a');
+      rect(g, -8, -18, 1.6, 18, '#ddb98c');
+      rect(g, -6, -20, 12, 3, '#b98f60');
+      rect(g, -6, -21, 12, 2, '#a9825a');
+      rect(g, -5, -12, 10, 9, '#efe3c8');
+      paw(g, 0, -8, 0.75, '#a9825a');
+      rect(g, -4, -4, 8, 1, '#cbbba0');
+      // 흘린 알갱이
+      rect(g, 8, -1, 1, 1, '#c9a46a');
+      rect(g, -9, -1, 1, 1, '#c9a46a');
+    });
+  }
+
+  function wallPaw() {
+    return sprite('wall-paw', 36, 24, function (g) {
+      rect(g, -17, -21, 34, 18, '#8a6a48');
+      rect(g, -15, -19, 30, 14, '#fdf4dd');
+      paw(g, 0, -12, 1.0, '#6f9a88');
+      rect(g, -13, -19, 26, 1, '#eadfc0');
+      // 작은 하트 두 개
+      [[-11, -8], [11, -8]].forEach(function (p) {
+        ellipse(g, p[0], p[1], 2.0, 1.7, '#e08a92');
+        ellipse(g, p[0] - 1.2, p[1] - 1.2, 1.0, 0.9, '#e08a92');
+        ellipse(g, p[0] + 1.2, p[1] - 1.2, 1.0, 0.9, '#e08a92');
+      });
+    });
+  }
+
+  // 분양소 안 동물 우리 — 나무 틀 · 짚 · 물그릇 · 앞쪽 창살
+  function cage(sp, c) {
+    return sprite('cage:' + sp + ':' + c, 52, 56, function (g) {
+      shadow(g, 21, 4, 0.2);
+      // 뒤판
+      rect(g, -21, -40, 42, 36, '#e6d8bd');
+      rect(g, -21, -40, 42, 3, '#d6c5a6');
+      rect(g, -21, -40, 1.6, 36, '#f0e6cf');
+      // 짚자리
+      rect(g, -19, -9, 38, 5, '#e7c86a');
+      rect(g, -16, -10, 5, 2, '#f2d888');
+      rect(g, 7, -10, 6, 2, '#d6b24e');
+      // 물그릇
+      ellipse(g, 14, -6.4, 4.4, 2.2, '#8a8a94');
+      ellipse(g, 14, -6.9, 3.4, 1.5, '#a9d4e0');
+      // 동물 — 우리 안에 앉아 있습니다
+      const pet = petSprite(sp, c, 0, 'down');
+      g.drawImage(pet.canvas, Math.round(-pet.ax), Math.round(-6 - pet.ay));
+      // 우리 틀
+      rect(g, -23, -44, 4, 44, '#8a6242');
+      rect(g, 19, -44, 4, 44, '#8a6242');
+      rect(g, -23, -44, 46, 4, '#8a6242');
+      rect(g, -23, -44, 46, 1.4, '#a9825a');
+      rect(g, -23, -4, 46, 4, '#8a6242');
+      // 앞 창살
+      for (let x = -15; x <= 15; x += 5) rect(g, x, -40, 1.6, 36, 'rgba(120,90,58,.85)');
+      rect(g, -21, -26, 42, 1.6, 'rgba(120,90,58,.85)');
+      // 이름표
+      rect(g, -12, -3, 24, 5, '#fdf4dd');
+      rect(g, -12, -3, 24, 1, '#e8dcc0');
+      paw(g, -7, -0.6, 0.4, '#8a6a48');
+      rect(g, -3, -1, 10, 1, '#cbbba0');
+    });
+  }
+
   /* ---------------- 오브젝트 스프라이트 선택 ---------------- */
   function objectSprite(o) {
     switch (o.kind) {
@@ -5043,6 +5599,15 @@ window.ART = (function () {
       case 'bakery':
       case 'shop': return house(o);
       case 'mafia_hall': return mafiaHall(o);
+      // 🐾 유기동물 분양소 — 건물과 실내 소품
+      case 'shelter': return shelterBuilding(o);
+      case 'bulletin': return bulletinBoard();
+      case 'quest_npc': return questNpc();
+      case 'cage': return cage(o.sp, o.c);
+      case 'shelter_counter': return shelterCounter();
+      case 'shelter_staff': return questNpc();
+      case 'feed_sack': return feedSack();
+      case 'wall_paw': return wallPaw();
       // ♠️ 홀덤펍 — 건물과 실내 소품
       case 'holdem_pub': return holdemPub(o);
       case 'holdem_table': return holdemTable();
@@ -5140,6 +5705,8 @@ window.ART = (function () {
     itemCanvas: itemCanvas,
     furnitureSprite: furnitureSprite,
     catSprite: catSprite,
+    petSprite: petSprite,
+    PET_PAL: PET_PAL,
     cowSprite: cowSprite,
     chickenSprite: chickenSprite,
     farmPlot: farmPlot,

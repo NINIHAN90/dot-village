@@ -28,7 +28,7 @@ const GIFT_GAP_MS = 500;
 const GIFT_MAX_COINS = 5000;
 const GIFT_MAX_ITEMS = 99;
 
-const SCENES = ['outside', 'shop', 'bakery', 'mafia', 'holdem', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 
 // 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
@@ -322,6 +322,7 @@ export default {
         furniture: Object.keys(FURNITURE),
         hats: HAT_IDS,
         outfits: OUTFIT_IDS,
+        pets: PET_COLORS,
         respawnSeconds: RESPAWN_MS / 1000
       });
     }
@@ -421,7 +422,9 @@ export class VillageRoom {
       // 🍳 요리를 먹은 뒤 반짝이가 끝나는 시각(ms) — 같은 장면의 다른 사람 화면에도 보입니다
       sparkleUntil: 0,
       // 🪑 앉기·눕기 자세 — '' | 'sit' | 'lie' (같은 장면의 다른 사람 화면에도 보입니다)
-      pose: ''
+      pose: '',
+      // 🐾 반려동물 — { sp, c, n, hungry } (같은 장면의 다른 사람 화면에도 따라옵니다)
+      pet: null
     });
   }
 
@@ -460,6 +463,9 @@ export class VillageRoom {
       case 'sparkle': return this.onSparkle(ws, st, msg);
       // 🪑 앉기·눕기 자세를 같은 장면 사람들에게 알립니다
       case 'pose': return this.onPose(ws, st, msg);
+      // 🐾 반려동물 — 같은 장면 사람들에게도 내 동물을 보여 줍니다
+      case 'pet': return this.onPet(ws, st, msg);
+      case 'pet_feed': return this.onPetFeed(ws, st, msg);
       // 🎁 이웃끼리 선물 — 서버가 사이에서 받는 사람에게 전해 줍니다
       case 'gift': return this.onGift(ws, st, msg);
       case 'gift_result': return this.onGiftResult(ws, st, msg);
@@ -678,6 +684,25 @@ export class VillageRoom {
     try { ws.send(JSON.stringify(obj)); } catch (e) {}
   }
 
+  /* ------------------------------ 🐾 반려동물 ------------------------------ */
+
+  // 분양받은 동물의 종류·색·이름을 기억하고, 같은 장면 사람들에게도 알립니다.
+  // 배고픔은 화면이 계산해서 알려 주는 값이라 그대로 보관합니다.
+  onPet(ws, st, msg) {
+    if (!st.joined) return;
+    // 반려동물은 작고 검증된 값이라 잦은 변경(입양 직후 다른 동물로 바꾸기)도 그대로 받습니다
+    st.pet = cleanPet(msg.pet);
+    ws.serializeAttachment(st);
+    this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
+    this.sendTo(ws, { t: 'pet_ok', pet: st.pet });
+  }
+
+  // 다른 사람 화면에서도 그 동물 머리 위에 하트가 통통 뜨게 합니다.
+  onPetFeed(ws, st) {
+    if (!st.joined || !st.pet) return;
+    this.broadcastScene({ t: 'pet_feed', id: st.id, nickname: st.nickname }, st.scene || 'outside', ws);
+  }
+
   /* ------------------------------ 🪑 앉기·눕기 ------------------------------ */
 
   // 의자·벤치에 앉거나 침대에 누른 자세를 기억해 두고, 같은 장면의 다른 사람 화면에도 알립니다.
@@ -824,6 +849,7 @@ export class VillageRoom {
     st.scene = 'outside';
     st.joined = true;
     st.joinedAt = Date.now();
+    st.pet = cleanPet(msg.pet);
     st.x = spawn.x;
     st.y = spawn.y;
     st.dir = 'down';
@@ -2702,8 +2728,29 @@ function publicPlayer(st) {
     // 🪑 지금 자세 — '' (서 있음) · 'sit' · 'lie'
     pose: st.pose === 'sit' || st.pose === 'lie' ? st.pose : '',
     // 🍳 요리를 먹은 뒤 남은 반짝이 시간(ms) — 0이면 반짝이 없음
-    sparkleLeftMs: Math.max(0, (st.sparkleUntil || 0) - Date.now())
+    sparkleLeftMs: Math.max(0, (st.sparkleUntil || 0) - Date.now()),
+    // 🐾 데리고 다니는 반려동물 — { sp, c, n, hungry } 또는 null
+    pet: st.pet || null
   };
+}
+
+// 🐾 분양소 동물 — 종류별 색상. 화면(shop-data.js)과 같은 id만 받습니다.
+const PET_COLORS = {
+  cat: ['cheese', 'black', 'calico', 'grey'],
+  dog: ['hwanggu', 'baekgu', 'choco', 'spot'],
+  rabbit: ['white', 'brown', 'grey', 'cream'],
+  hamster: ['golden', 'white', 'pudding', 'panda']
+};
+
+function cleanPet(v) {
+  if (!v || typeof v !== 'object') return null;
+  const sp = typeof v.sp === 'string' ? v.sp : '';
+  const colors = PET_COLORS[sp];
+  if (!colors) return null;
+  const c = typeof v.c === 'string' ? v.c : '';
+  if (colors.indexOf(c) === -1) return null;
+  const n = String(v.n || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
+  return { sp: sp, c: c, n: n || '친구', hungry: !!v.hungry };
 }
 
 function houseName(id) {

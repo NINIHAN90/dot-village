@@ -265,6 +265,59 @@
     return { id: id, kind: 'furniture', cat: 'furniture', name: f.name, price: f.price, desc: f.desc };
   }));
 
+  /* ------------------------------------------------------------ 🐾 유기동물 분양소 */
+  // 분양소에서 데려올 수 있는 동물 4종 × 색상 4가지. 가격은 150~320코인.
+  // 한 번 분양받으면 내 것이 되어 이름을 지어 줄 수 있고, 한 마리만 데리고 다닙니다.
+  window.PET_SPECIES = [
+    {
+      id: 'cat', name: '고양이', icon: '🐱',
+      colors: [
+        { id: 'cheese', name: '치즈태비', nick: '치즈', price: 250, desc: '햇살 같은 치즈빛 털에 줄무늬가 살랑살랑.' },
+        { id: 'black', name: '검은 고양이', nick: '까망', price: 250, desc: '노란 눈이 반짝이는 까만 털. 밤에도 잘 보여요.' },
+        { id: 'calico', name: '삼색이', nick: '삼색', price: 280, desc: '흰 바탕에 주황·검정 무늬. 복이 온다는 삼색 고양이.' },
+        { id: 'grey', name: '회색 고양이', nick: '회색', price: 250, desc: '구름 같은 회색 털에 분홍 귀. 얌전한 성격이에요.' }
+      ]
+    },
+    {
+      id: 'dog', name: '강아지', icon: '🐶',
+      colors: [
+        { id: 'hwanggu', name: '황구', nick: '황구', price: 300, desc: '우리 마을에서 제일 흔한 다정한 황구.' },
+        { id: 'baekgu', name: '백구', nick: '백구', price: 300, desc: '새하얀 털에 촉촉한 코. 꼬리를 세차게 흔들어요.' },
+        { id: 'choco', name: '초코', nick: '초코', price: 320, desc: '달콤한 초콜릿 색 털. 눈이 동그래요.' },
+        { id: 'spot', name: '점박이', nick: '점박이', price: 320, desc: '흰 털에 갈색 점이 콕콕. 장난꾸러기 얼굴.' }
+      ]
+    },
+    {
+      id: 'rabbit', name: '토끼', icon: '🐰',
+      colors: [
+        { id: 'white', name: '흰 토끼', nick: '하양', price: 200, desc: '솜사탕 같은 흰 토끼. 귀가 쫑긋.' },
+        { id: 'brown', name: '갈색 토끼', nick: '갈색', price: 220, desc: '밤색 털에 분홍 귀 안쪽. 당근을 좋아해요.' },
+        { id: 'grey', name: '회색 토끼', nick: '회색', price: 200, desc: '잿빛 털이 보들보들. 조용히 앉아 있어요.' },
+        { id: 'cream', name: '크림 토끼', nick: '크림', price: 220, desc: '크림색 털에 동그란 꼬리. 낮잠을 좋아해요.' }
+      ]
+    },
+    {
+      id: 'hamster', name: '햄스터', icon: '🐹',
+      colors: [
+        { id: 'golden', name: '골든', nick: '골든', price: 150, desc: '볼주머니가 빵빵한 골든 햄스터.' },
+        { id: 'white', name: '화이트', nick: '하양', price: 150, desc: '눈처럼 하얀 햄스터. 손바닥에 쏙.' },
+        { id: 'pudding', name: '푸딩', nick: '푸딩', price: 170, desc: '노르스름한 푸딩 색. 부들부들한 털.' },
+        { id: 'panda', name: '팬더', nick: '판다', price: 170, desc: '눈 주위가 까만 팬더 햄스터. 귀도 까매요.' }
+      ]
+    }
+  ];
+
+  // 동물마다 먹는 먹이 — 분양소 안에서만 살 수 있어요(코인).
+  window.PET_FOOD = {
+    cat: { id: 'cat_can', name: '고양이 캔', icon: '🐟', price: 40, desc: '비린내 솔솔, 고양이가 제일 좋아하는 캔.' },
+    dog: { id: 'dog_feed', name: '강아지 사료', icon: '🦴', price: 35, desc: '오독오독 씹는 맛. 뼈다귀 모양 사료.' },
+    rabbit: { id: 'rabbit_hay', name: '토끼 건초', icon: '🌿', price: 30, desc: '향긋한 건초 한 줌. 토끼의 하루 세 끼.' },
+    hamster: { id: 'hamster_seed', name: '해바라기씨', icon: '🌻', price: 25, desc: '볼주머니에 차곡차곡 넣는 작은 씨앗.' }
+  };
+  // 마지막으로 밥을 준 뒤 이만큼 지나면 배고파해요(검수용 훅으로 바로 배고프게 할 수 있어요).
+  window.PET_HUNGRY_MS = 5 * 60 * 1000;
+  window.PET_MAX = 8;   // 한 사람이 분양소에서 데려올 수 있는 동물 수
+
   /* ------------------------------------------------------------ 빵집 반복 납품 */
   // 1회 퀘스트를 깬 뒤에는 밀 10개를 가져갈 때마다 바게트 1개를 받고,
   // 바게트는 잡화점 상인에게 1개 250코인에 팔 수 있습니다(오늘의 1.5배 대상 아님, 고정가).

@@ -88,6 +88,10 @@
       // ♠️ 홀덤펍 — 마피아 회관 바로 옆(서쪽) 같은 길목, 광장 북동쪽에서 걸어 들어갑니다
       { kind: 'holdem_pub', x: 37.8, y: 12.2, scene: 'holdem',
         doorAt: { x: 38.6, y: 13.45 } },
+      // 🐾 유기동물 분양소 — 광장 북쪽, 빵집과 홀덤펍 사이 (문은 광장을 향해 남쪽)
+      // 지붕이 다른 건물과 겹치지 않도록 북쪽 줄에 나란히 세웠습니다.
+      { kind: 'shelter', x: 27.0, y: 11.2, scene: 'shelter',
+        doorAt: { x: 27.7, y: 12.45 } },
       // 크림색 집 — 서쪽 주택가(버터색 집 바로 위, 길 하나 건너)
       { kind: 'house', id: 'house-1', x: 8.4, y: 16.2, roof: 'terracotta', wall: 'cream',
         scene: 'house-1', doorAt: { x: 9.0, y: 17.45 } },
@@ -180,6 +184,10 @@
 
       // 우물가 고양이 — 우물 바로 옆, 걷는 길을 막지 않는 자리
       { kind: 'cat', id: 'cat-1', x: 33.9, y: 21.4 },
+
+      // 📋 우물 옆 게시판과 일일 의뢰 NPC(마을 안내원) — 고양이 반대쪽, 광장을 걷는 길을 비켜서
+      { kind: 'bulletin', x: 29.8, y: 20.4 },
+      { kind: 'quest_npc', x: 31.0, y: 21.9 },
 
       // 텃밭 농사 — 호미로 갈아 작물을 심는 밭칸
       // 오른쪽 텃밭은 가로 4 × 세로 3 = 열두 칸(plot-1~plot-12)
@@ -307,9 +315,9 @@
       { kind: 'tree', x: 6.5, y: 5.0, size: 'small' },
       { kind: 'tree', id: 'ft1', x: 10.5, y: 7.0, size: 'big', fruit: 'tangerine' },
       { kind: 'tree', x: 14.5, y: 4.0, size: 'small' },
-      { kind: 'tree', x: 19.5, y: 6.0, size: 'small' },
+      { kind: 'tree', x: 12.0, y: 8.6, size: 'small' },
       { kind: 'tree', x: 23.5, y: 4.0, size: 'small' },
-      { kind: 'tree', id: 'ft2', x: 27.5, y: 7.0, size: 'big', fruit: 'apple' },
+      { kind: 'tree', id: 'ft2', x: 18.6, y: 5.4, size: 'big', fruit: 'apple' },
       { kind: 'tree', x: 35.5, y: 5.0, size: 'small' },
       { kind: 'tree', x: 39.5, y: 4.0, size: 'small' },
       { kind: 'tree', x: 43.5, y: 5.0, size: 'small' },
@@ -523,6 +531,40 @@
       { kind: 'crate', x: 3.0, y: 7.2 },
       { kind: 'crate', x: 13.2, y: 8.6 },
       { kind: 'pot', x: 14.6, y: 4.0 },
+      { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
+    ],
+    exit: { x: 8, y: 10.3, scene: 'outside' }
+  };
+
+  /* ------------------------------------------------------------------ 🐾 유기동물 분양소 실내 */
+  // 가운데 카운터(직원) · 양쪽에 동물 우리 네 개 · 먹이 자루 · 나가는 문
+  scenes.shelter = {
+    id: 'shelter',
+    name: '유기동물 분양소',
+    interior: true,
+    theme: { wall: '#eef1df', wall2: '#e1e6cc', trim: '#8a7a55', floor: 'wood', floorBase: '#d2ac7c', wallStyle: 'shop', floorStyle: 'shopTile' },
+    width: 16,
+    height: 11,
+    wallRows: 3,
+    spawn: { x: 8, y: 9.4 },
+    walkableTiles: 's',
+    solidTiles: '~W',
+    map: room(16, 11, 's'),
+    objects: [
+      { kind: 'window', x: 4.0, y: 2.0 }, { kind: 'window', x: 12.0, y: 2.0 },
+      { kind: 'wall_paw', x: 8.0, y: 2.0 },
+      { kind: 'wall_clock', x: 5.9, y: 2.05 },
+      { kind: 'shelter_counter', x: 8.0, y: 5.4 },
+      { kind: 'shelter_staff', x: 8.0, y: 4.1 },
+      // 동물 우리 — 왼쪽 고양이·강아지, 오른쪽 토끼·햄스터. 우리 앞에서도 분양 창이 열립니다.
+      { kind: 'cage', x: 2.4, y: 5.0, sp: 'cat', c: 'cheese' },
+      { kind: 'cage', x: 2.4, y: 7.6, sp: 'dog', c: 'hwanggu' },
+      { kind: 'cage', x: 13.6, y: 5.0, sp: 'rabbit', c: 'white' },
+      { kind: 'cage', x: 13.6, y: 7.6, sp: 'hamster', c: 'golden' },
+      { kind: 'feed_sack', x: 5.2, y: 8.6 },
+      { kind: 'feed_sack', x: 10.8, y: 8.6 },
+      { kind: 'rug', flat: true, x: 8.0, y: 8.4 },
+      { kind: 'pot', x: 5.2, y: 3.6 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }

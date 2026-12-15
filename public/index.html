@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261215h">
+<link rel="stylesheet" href="./style.css?v=20261215i">
 </head>
 <body>
 <div id="app">
@@ -246,6 +246,9 @@
   <!-- 🎁 가까이 있는 이웃에게 선물하기 — 붙어 있으면 행동 버튼 위에 뜹니다 -->
   <button id="giftNear" class="chip btn gift-near" type="button" hidden>🎁 <span id="giftNearName">선물</span></button>
 
+  <!-- 🍖 배고픈 반려동물에게 밥 주기 — 행동 버튼 위에 뜹니다 -->
+  <button id="petFeedNear" class="chip btn pet-feed-near" type="button" hidden>🍖 <span id="petFeedNearName">밥 주기</span></button>
+
   <div id="placeBanner" hidden role="group" aria-label="가구 놓기">
     <span class="place-banner-label">🪑 <b id="placeBannerName">가구</b></span>
     <button id="placeRotate" type="button" aria-label="가구 돌리기">🔄 돌리기<kbd aria-hidden="true">R</kbd></button>
@@ -315,7 +318,7 @@
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
-      <p id="updateVersion" class="update-version">ver. 20261215h</p>
+      <p id="updateVersion" class="update-version">ver. 20261215i</p>
       <ul id="updateList" class="update-list"></ul>
       <div class="modal-actions">
         <button id="updateOk" class="primary">확인</button>
@@ -656,19 +659,94 @@
         <div id="outfitList" class="hat-list outfit-list" role="radiogroup" aria-label="의상 고르기"></div>
         <small class="field-note" id="outfitNote">가진 의상을 누르면 바로 갈아입고, [기본 복장]을 누르면 원래 옷으로 돌아가요.</small>
       </div>
+      <div class="field">
+        <span>🐾 반려동물 <em class="free-tag">변경권 없이</em></span>
+        <div id="petList" class="hat-list pet-list" role="radiogroup" aria-label="데리고 다닐 동물 고르기"></div>
+        <small class="field-note" id="petNote">데리고 다닐 동물을 누르면 바로 바뀌어요. 새 동물은 마을 광장 북쪽 🐾 분양소에서 분양받아요.</small>
+      </div>
       <button id="avatarSave" class="primary big">저장하기</button>
       <button id="avatarShopBtn" class="ghost big shop-link">🎫 변경권 상점 열기</button>
       <button id="updateBtn" class="ghost big" aria-label="업데이트 소식 다시 보기">📢 업데이트 소식</button>
     </div>
   </div>
+
+  <!-- 🐾 유기동물 분양소 — 분양 · 먹이 · 내 동물 -->
+  <div id="shelterModal" class="overlay" hidden>
+    <div class="panel shelter-panel" role="dialog" aria-modal="true" aria-labelledby="shelterTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">유기동물 분양소</p>
+          <h2 id="shelterTitle">🐾 내 반려동물을 만나요</h2>
+        </div>
+        <button class="close" id="shelterClose" aria-label="분양소 닫기">✕</button>
+      </div>
+      <p class="shop-wallet">내 지갑 <b id="shelterCoins">🪙 0</b> · 🐾 입양한 동물 <b id="shelterPetCount">0</b>/<span id="shelterPetMax">8</span></p>
+      <div class="shop-tabs" role="tablist">
+        <button id="shelterTabAdopt" class="shop-tab active" role="tab" aria-selected="true">🐾 분양</button>
+        <button id="shelterTabFood" class="shop-tab" role="tab" aria-selected="false">🍖 먹이</button>
+        <button id="shelterTabMine" class="shop-tab" role="tab" aria-selected="false">🏠 내 동물</button>
+      </div>
+      <div id="shelterAdoptPane">
+        <div id="shelterCats" class="shop-cats" role="tablist" aria-label="분양 동물 종류"></div>
+        <label class="field pet-name-field">
+          <span>지어 줄 이름</span>
+          <input id="shelterName" maxlength="8" placeholder="예: 나비 (비우면 자동)" autocomplete="off" aria-label="반려동물 이름">
+          <small class="field-note" id="shelterNameNote">이름은 [내 동물] 탭과 내 캐릭터 창에서 볼 수 있어요.</small>
+        </label>
+        <div id="shelterAdoptList" class="shop-list"></div>
+        <p class="shop-tip">분양받은 동물은 내 캐릭터 뒤를 졸졸 따라다니고, 같은 공간에 있는 다른 사람 화면에도 함께 보여요. 한 마리만 데리고 다닐 수 있어요.</p>
+      </div>
+      <div id="shelterFoodPane" hidden>
+        <div id="shelterFoodList" class="shop-list"></div>
+        <p id="shelterFoodNote" class="shop-tip">먹이는 동물 종류별로 한 봉지씩 사 두면 돼요. 시간이 지나 배고파지면 머리 위에 🍖 말풍선이 떠요.</p>
+      </div>
+      <div id="shelterMinePane" hidden>
+        <div id="shelterMineList" class="shop-list"></div>
+        <p id="shelterMineEmpty" class="shop-empty">아직 데려온 동물이 없어요 · [🐾 분양]에서 마음에 드는 아이를 골라 보세요.</p>
+        <p class="shop-tip">데리고 다닐 동물을 [데리고 다니기]로 바꿀 수 있어요. 배고픈 동물에게는 [🍖 밥 주기]를 눌러 주세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📋 우물 옆 게시판 · 일일 의뢰 -->
+  <div id="dailyModal" class="overlay" hidden>
+    <div class="panel daily-panel" role="dialog" aria-modal="true" aria-labelledby="dailyTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">마을 게시판 · 우물 옆</p>
+          <h2 id="dailyTitle">📋 오늘의 의뢰</h2>
+        </div>
+        <button class="close" id="dailyClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="daily-top">
+        <canvas id="dailyArt" width="88" height="118" aria-hidden="true"></canvas>
+        <div class="daily-info">
+          <p class="daily-who">마을 안내원</p>
+          <p id="dailyDate" class="daily-date">2026년 12월 15일 화요일</p>
+          <p id="dailyTitleText" class="daily-quest-title">오늘의 의뢰</p>
+          <p id="dailyDesc" class="daily-desc">게시판에 오늘의 심부름이 붙어 있어요.</p>
+        </div>
+      </div>
+      <div id="dailyProgress" class="quest-progress">
+        <div class="quest-progress-head"><span id="dailyItemLabel">🌱 재료</span><b id="dailyProgressText">0 / 0</b></div>
+        <div class="quest-bar"><i id="dailyBar"></i></div>
+      </div>
+      <p id="dailyReward" class="daily-reward">보상 🪙 500코인 · 하루에 한 번만 받을 수 있어요</p>
+      <div class="modal-actions">
+        <button id="dailyAccept" class="primary">📋 의뢰 수락</button>
+        <button id="dailyClaim" class="primary" hidden>🪙 보상 받기</button>
+      </div>
+      <p id="dailyNote" class="shop-tip">재료는 마을에서 모아 오면 돼요. 자정(00:00)이 지나면 새 의뢰가 걸립니다.</p>
+    </div>
+  </div>
 </div>
 
-<script src="./art.js?v=20261215h"></script>
-<script src="./avatars.js?v=20261215h"></script>
-<script src="./hats.js?v=20261215h"></script>
-<script src="./world.js?v=20261215h"></script>
-<script src="./items.js?v=20261215h"></script>
-<script src="./shop-data.js?v=20261215h"></script>
-<script src="./game.js?v=20261215h"></script>
+<script src="./art.js?v=20261215i"></script>
+<script src="./avatars.js?v=20261215i"></script>
+<script src="./hats.js?v=20261215i"></script>
+<script src="./world.js?v=20261215i"></script>
+<script src="./items.js?v=20261215i"></script>
+<script src="./shop-data.js?v=20261215i"></script>
+<script src="./game.js?v=20261215i"></script>
 </body>
 </html>
