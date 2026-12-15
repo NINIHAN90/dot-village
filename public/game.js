@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215t';
+  const APP_VERSION = '20261215u';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -461,6 +461,7 @@
     bookTabItems: $('#bookTabItems'), bookTabFish: $('#bookTabFish'),
     bookProgressItems: $('#bookProgressItems'), bookProgressFish: $('#bookProgressFish'),
     fishGrid: $('#fishGrid'), bookFishCount: $('#bookFishCount'), bookFishHint: $('#bookFishHint'),
+    bookFishMax: $('#bookFishMax'),
     shopModal: $('#shopModal'), shopClose: $('#shopClose'), shopCoins: $('#shopCoins'),
     walletModal: $('#walletModal'), walletClose: $('#walletClose'), walletCoins: $('#walletCoins'),
     walletBuyList: $('#walletBuyList'), walletPriceTable: $('#walletPriceTable'), walletHot: $('#walletHot'),
@@ -2494,6 +2495,7 @@
       });
     });
     dom.bookFishCount.textContent = String(S.fishDex.size);
+    if (dom.bookFishMax) dom.bookFishMax.textContent = String(FISH.length);
     dom.bookFishHint.textContent = S.fishDex.size >= FISH.length
       ? '연못과 바다의 물고기를 모두 만났어요!'
       : '연못과 남쪽 해변 낚시터에서 낚시대를 들고 기다려 보세요';

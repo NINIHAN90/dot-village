@@ -177,8 +177,10 @@ window.ART = (function () {
     const at = (dx, dy) => tileChar(world, tx + dx, ty + dy);
 
     if (ch === '~') {
-      const coarse = hash2(tx >> 1, ty >> 1, 2);
-      const deep = coarse > 0.82;
+      // 바다(남쪽 ty≥44)는 연못보다 넓고 고요해서 깊이 얼룩을 훨씬 드물게, 수련잎은 띄우지 않습니다
+      const sea = ty >= 44;
+      const coarse = hash2(tx >> 1, ty >> 1, sea ? 71 : 2);
+      const deep = coarse > (sea ? 0.9 : 0.82);
       rect(g, x, y, TILE, TILE, deep ? C.waterDeep : C.water);
       // 물빛 결 — 타일 안에서 은은하게 다른 물색이 흐릅니다
       if (n > 0.62) rect(g, x + 2, y + 4 + Math.floor(hash2(tx, ty, 31) * 7), 9, 2, 'rgba(168,230,248,.16)');
@@ -210,10 +212,10 @@ window.ART = (function () {
         rect(g, x + TILE - 2, y, 1, TILE, 'rgba(96,176,200,.18)');
         rect(g, x + TILE - 1, y, 1, TILE, 'rgba(226,250,255,.34)');
       }
-      // 수련잎 — 사방이 대부분 물인 칸에만, 나무다리에서는 비켜서
+      // 수련잎 — 사방이 대부분 물인 칸에만, 나무다리에서는 비켜서 (바다에는 없음)
       const wet = (at(0, -1) === '~' ? 1 : 0) + (at(0, 1) === '~' ? 1 : 0) +
         (at(-1, 0) === '~' ? 1 : 0) + (at(1, 0) === '~' ? 1 : 0);
-      if (wet >= 3 && n > 0.84) lilyPad(g, x + 5 + Math.floor(hash2(tx, ty, 37) * 6), y + 6 + Math.floor(hash2(tx, ty, 38) * 5), hash2(tx, ty, 39));
+      if (!sea && wet >= 3 && n > 0.84) lilyPad(g, x + 5 + Math.floor(hash2(tx, ty, 37) * 6), y + 6 + Math.floor(hash2(tx, ty, 38) * 5), hash2(tx, ty, 39));
       return;
     }
 
