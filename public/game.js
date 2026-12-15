@@ -11975,6 +11975,29 @@
       const p = findPath((ax + 0.5) * TILE, (ay + 0.5) * TILE, (bx + 0.5) * TILE, (by + 0.5) * TILE);
       return p ? p.length : 0;
     },
+    walkProbe: function (tx, ty) {
+      // 검수용 — 그 칸까지 실제로 걸어가 걸린 시간과 속도(px/초)를 돌려줍니다.
+      // 걷는 코드(updateSelf)가 그대로 돌아가므로 빵 효과(1.4배)도 이 값에 반영됩니다.
+      const path = findPath(self.x, self.y, (Number(tx) + 0.5) * TILE, (Number(ty) + 0.5) * TILE);
+      if (!path || !path.length) return Promise.resolve(null);
+      const from = { x: self.x, y: self.y };
+      walkPath = path;
+      const t0 = performance.now();
+      return new Promise(function (resolve) {
+        const id = setInterval(function () {
+          if (walkPath && walkPath.length) return;
+          clearInterval(id);
+          const t1 = performance.now();
+          const dist = Math.hypot(self.x - from.x, self.y - from.y);
+          resolve({
+            ms: Math.round(t1 - t0), dist: Math.round(dist),
+            pxPerSec: Math.round(dist / ((t1 - t0) / 1000)),
+            speedMul: speedMul(), from: { x: Math.round(from.x), y: Math.round(from.y) },
+            to: { x: Math.round(self.x), y: Math.round(self.y) }
+          });
+        }, 25);
+      });
+    },
     teleport: function (tx, ty) {
       // 테스트에서도 물 위나 건물 안으로 순간이동하지 않도록 가까운 빈 칸을 찾습니다
       let x = tx, y = ty;
