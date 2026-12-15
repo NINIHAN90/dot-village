@@ -308,13 +308,13 @@
     </div>
   </div>
 
-  <!-- 📢 업데이트 소식 — 새 버전으로 처음 들어오면 한 번 자동으로 떠요 (내 캐릭터 창에서 다시 보기) -->
+  <!-- 📢 업데이트 소식 — 내 캐릭터 창의 [📢 업데이트 소식]에서 날짜별로 열어 봐요 -->
   <div id="updateModal" class="overlay" hidden>
     <div class="panel update-panel" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
       <div class="panel-head">
         <div>
           <p class="eyebrow">업데이트 소식</p>
-          <h2 id="updateTitle">🎉 마을에 새 소식이 도착했어요</h2>
+          <h2 id="updateTitle">📢 마을 업데이트 소식</h2>
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
@@ -323,7 +323,7 @@
       <div class="modal-actions">
         <button id="updateOk" class="primary">확인</button>
       </div>
-      <p class="update-tip">내 캐릭터 창의 <b>📢 업데이트 소식</b>에서 언제든 다시 볼 수 있어요.</p>
+      <p class="update-tip">날짜를 누르면 그날 바뀐 내용이 펼쳐져요. 내 캐릭터 창의 <b>📢 업데이트 소식</b>에서 언제든 볼 수 있어요.</p>
     </div>
   </div>
 
@@ -708,12 +708,12 @@
     </div>
   </div>
 
-  <!-- 📋 우물 옆 게시판 · 일일 의뢰 -->
+  <!-- 📋 우물 옆 마을 안내원 · 일일 의뢰 -->
   <div id="dailyModal" class="overlay" hidden>
     <div class="panel daily-panel" role="dialog" aria-modal="true" aria-labelledby="dailyTitle">
       <div class="panel-head">
         <div>
-          <p class="eyebrow">마을 게시판 · 우물 옆</p>
+          <p class="eyebrow">마을 안내원 · 우물 옆</p>
           <h2 id="dailyTitle">📋 오늘의 의뢰</h2>
         </div>
         <button class="close" id="dailyClose" aria-label="닫기">✕</button>
@@ -724,7 +724,7 @@
           <p class="daily-who">마을 안내원</p>
           <p id="dailyDate" class="daily-date">2026년 12월 15일 화요일</p>
           <p id="dailyTitleText" class="daily-quest-title">오늘의 의뢰</p>
-          <p id="dailyDesc" class="daily-desc">게시판에 오늘의 심부름이 붙어 있어요.</p>
+          <p id="dailyDesc" class="daily-desc">안내원이 오늘의 심부름을 건네요.</p>
         </div>
       </div>
       <div id="dailyProgress" class="quest-progress">

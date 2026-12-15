@@ -2347,40 +2347,94 @@ window.ART = (function () {
     });
   }
 
+  /* --- 🧑‍🍳 마을 사람들 — 플레이어 아바타와 같은 20×26 도트 비율 --- */
+  // 머리·몸·팔·다리는 아바타 그림을 그대로 쓰고, 모자·앞치마·조끼만 덧그립니다.
+  function npcSprite(key, avatarIndex, extra) {
+    return sprite(key, 20, 26, function (g) {
+      ellipse(g, 0, 0.6, 6.4, 2.2, 'rgba(40,64,36,.2)');
+      const av = window.AVATAR_SPRITES && window.AVATAR_SPRITES.canvas(avatarIndex, 'down', 0, '');
+      if (av) g.drawImage(av, -10, -22);
+      extra(g);
+    }, 4);
+  }
+
+  function chefHat(g) {
+    rect(g, -5, -17, 10, 2, '#ffffff');
+    rect(g, -5, -15, 10, 1, '#e8e0d0');
+    ellipse(g, -2.5, -19, 3.2, 2.6, '#ffffff');
+    ellipse(g, 2.5, -19, 3.2, 2.6, '#ffffff');
+    ellipse(g, 0, -21, 3.4, 2.2, '#ffffff');
+    rect(g, -5, -17, 10, 1, '#f4f0e8');
+  }
+
+  function strawHat(g, band) {
+    rect(g, -9, -16, 18, 2, '#e8cf94');
+    rect(g, -9, -15, 18, 1, '#cdae6a');
+    rect(g, -4, -20, 8, 4, '#f0dca8');
+    rect(g, -4, -20, 8, 1, '#f7e9c2');
+    rect(g, -4, -17, 8, 1, band || '#b0695a');
+  }
+
+  function apron(g, col, dark, pocket) {
+    rect(g, -4, -9, 8, 9, col);
+    rect(g, -4, -9, 8, 1, dark);
+    rect(g, -4, -9, 1, 9, dark);
+    rect(g, 3, -9, 1, 9, dark);
+    rect(g, -4, 0, 8, 1, dark);
+    if (pocket) rect(g, -3, -6, 6, 3, dark);
+    rect(g, -3, -10, 1, 1, dark);
+    rect(g, 2, -10, 1, 1, dark);
+  }
+
+  function vest(g, col, dark) {
+    rect(g, -4, -9, 3, 9, col);
+    rect(g, 1, -9, 3, 9, col);
+    rect(g, -4, -9, 1, 9, dark);
+    rect(g, 3, -9, 1, 9, dark);
+    rect(g, -1, -9, 2, 9, '#fdf4dd');
+    rect(g, -1, -9, 2, 1, dark);
+  }
+
+  function clipboard(g, x, y) {
+    rect(g, x, y, 5, 6, '#fdf4dd');
+    rect(g, x, y, 5, 1, '#e8dcc0');
+    rect(g, x + 1, y + 2, 3, 1, '#c3b393');
+    rect(g, x + 1, y + 4, 3, 1, '#c3b393');
+    rect(g, x + 2, y - 1, 1, 1, '#8a6a48');
+  }
+
   function baker() {
-    return sprite('baker', 26, 34, function (g) {
-      shadow(g, 7, 2, 0.2);
-      // 다리
-      rect(g, -5, -9, 4, 9, '#4b4257');
-      rect(g, 2, -9, 4, 9, '#4b4257');
-      rect(g, -6, -1, 5, 2, '#3a3345');
-      rect(g, 2, -1, 5, 2, '#3a3345');
-      // 앞치마와 코트
-      rect(g, -7, -20, 14, 12, '#fdf8ef');
-      rect(g, -7, -20, 2, 12, '#e9e0d0');
-      rect(g, 5, -20, 2, 12, '#e9e0d0');
-      rect(g, -4, -13, 8, 9, '#fdf8ef');
-      rect(g, -4, -13, 8, 1, '#e0d4bf');
-      rect(g, -7, -20, 14, 2, '#ffffff');
-      // 팔
-      rect(g, -9, -19, 2, 7, '#fdf8ef');
-      rect(g, 7, -19, 2, 7, '#fdf8ef');
-      rect(g, -9, -13, 2, 2, '#f4cfb0');
-      rect(g, 7, -13, 2, 2, '#f4cfb0');
-      // 목과 머리
-      rect(g, -1, -21, 2, 2, '#ddb08c');
-      ellipse(g, 0, -25, 4.6, 4.2, '#f4cfb0');
-      // 눈, 볼
-      set(g, -2, -25, '#2f2622'); set(g, 2, -25, '#2f2622');
-      set(g, -2, -26, 'rgba(255,255,255,.6)');
-      set(g, -4, -23, 'rgba(240,140,130,.5)'); set(g, 4, -23, 'rgba(240,140,130,.5)');
-      set(g, 0, -23, '#ddb08c');
-      // 셰프 모자
-      rect(g, -5, -30, 10, 3, '#ffffff');
-      ellipse(g, -2.5, -31, 3.2, 2.6, '#ffffff');
-      ellipse(g, 2.5, -31, 3.2, 2.6, '#ffffff');
-      ellipse(g, 0, -33, 3.4, 2.2, '#ffffff');
-      rect(g, -5, -28, 10, 1, '#e8e0d0');
+    return npcSprite('baker', 2, function (g) {
+      apron(g, '#fdf8ef', '#e0d4bf', true);
+      chefHat(g);
+      rect(g, -6, -6, 2, 2, '#f4cfb0');
+      rect(g, 4, -6, 2, 2, '#f4cfb0');
+    });
+  }
+
+  function merchant() {
+    return npcSprite('merchant', 3, function (g) {
+      apron(g, '#5f9e6a', '#4f8559', true);
+      strawHat(g, '#c9a469');
+      ellipse(g, 2, -5, 1.6, 1.6, '#f2c14e');
+    });
+  }
+
+  function questNpc() {
+    return npcSprite('quest-npc', 4, function (g) {
+      vest(g, '#6f9a88', '#56806f');
+      strawHat(g, '#b0695a');
+      clipboard(g, 5, -7);
+      rect(g, 1, -8, 2, 2, '#fdf4dd');
+    });
+  }
+
+  function shelterStaff() {
+    return npcSprite('shelter-staff', 5, function (g) {
+      vest(g, '#9dc8b4', '#78a38e');
+      clipboard(g, 5, -7);
+      rect(g, -2, -7, 3, 3, '#fdf4dd');
+      rect(g, -1, -6, 1, 1, '#6f9a88');
     });
   }
 
@@ -2579,43 +2633,6 @@ window.ART = (function () {
   }
 
   /* --- 잡화점 상인 --- */
-  function merchant() {
-    return sprite('merchant', 28, 36, function (g) {
-      shadow(g, 7, 2, 0.2);
-      // 다리
-      rect(g, -5, -9, 4, 9, '#5b5140');
-      rect(g, 2, -9, 4, 9, '#5b5140');
-      rect(g, -6, -1, 5, 2, '#463f31');
-      rect(g, 2, -1, 5, 2, '#463f31');
-      // 앞치마 (초록)
-      rect(g, -7, -21, 14, 13, '#5f9e6a');
-      rect(g, -7, -21, 2, 13, '#4f8559');
-      rect(g, 5, -21, 2, 13, '#4f8559');
-      rect(g, -4, -14, 8, 10, '#6fae7a');
-      rect(g, -4, -14, 8, 1, '#4f8559');
-      // 셔츠 소매
-      rect(g, -9, -20, 2, 8, '#f4ecdc');
-      rect(g, 7, -20, 2, 8, '#f4ecdc');
-      rect(g, -9, -13, 2, 2, '#f4cfb0');
-      rect(g, 7, -13, 2, 2, '#f4cfb0');
-      // 목과 머리
-      rect(g, -1, -22, 2, 2, '#ddb08c');
-      ellipse(g, 0, -26, 4.6, 4.2, '#f4cfb0');
-      set(g, -2, -26, '#2f2622'); set(g, 2, -26, '#2f2622');
-      set(g, -2, -27, 'rgba(255,255,255,.6)');
-      set(g, -4, -24, 'rgba(240,140,130,.5)'); set(g, 4, -24, 'rgba(240,140,130,.5)');
-      set(g, 0, -24, '#ddb08c');
-      // 머리카락과 밀짚모자
-      rect(g, -5, -29, 10, 2, '#6b5138');
-      rect(g, -6, -31, 12, 2, '#a8825a');
-      ellipse(g, 0, -33, 6.4, 3, '#e2c184');
-      rect(g, -6, -31, 12, 2, '#c9a469');
-      rect(g, -1, -33, 2, 2, '#a8825a');
-      // 주머니 동전
-      ellipse(g, -3, -17, 1.6, 1.6, '#f2c14e');
-    });
-  }
-
   /* --- 잡화점 진열 상자 --- */
   function crate() {
     return sprite('crate', 30, 28, function (g) {
@@ -5397,127 +5414,6 @@ window.ART = (function () {
     });
   }
 
-  function bulletinBoard() {
-    return sprite('bulletin', 44, 54, function (g) {
-      shadow(g, 18, 4, 0.22);
-      // 기둥 두 개
-      rect(g, -15, -34, 4, 34, '#8a6242');
-      rect(g, 11, -34, 4, 34, '#8a6242');
-      rect(g, -15, -34, 1.4, 34, '#a9825a');
-      rect(g, 13, -34, 1.4, 34, '#a9825a');
-      // 널판
-      rect(g, -20, -52, 40, 26, '#6f4f34');
-      rect(g, -18, -50, 36, 22, '#b98a5c');
-      for (let i = 0; i < 4; i++) rect(g, -18, -48 + i * 5, 36, 1, 'rgba(90,58,36,.35)');
-      // 모서리 못
-      [[-16, -48], [16, -48], [-16, -31], [16, -31]].forEach(function (p) {
-        rect(g, p[0] - 1, p[1] - 1, 3, 3, '#7f5c3f');
-        rect(g, p[0], p[1], 1.4, 1.4, '#d8c8a6');
-      });
-      // 붙은 쪽지 세 장 — 오늘의 의뢰
-      rect(g, -17, -49, 16, 12, '#fdf4dd');
-      rect(g, -17, -49, 16, 2, '#f0e2c2');
-      for (let i = 0; i < 3; i++) rect(g, -15, -45 + i * 3, 12, 1, '#c3b393');
-      rect(g, 2, -49, 14, 10, '#fff8e6');
-      rect(g, 2, -49, 14, 2, '#f0e2c2');
-      for (let i = 0; i < 2; i++) rect(g, 4, -45 + i * 3, 10, 1, '#c3b393');
-      rect(g, 4, -36, 13, 7, '#f7efd6');
-      rect(g, 4, -36, 13, 2, '#eadfc0');
-      // 압정
-      rect(g, -10, -50, 2, 2, '#d4544a');
-      rect(g, 8, -50, 2, 2, '#6f9a88');
-      // 작은 깃발 — 오늘 의뢰가 걸려 있다는 표시
-      rect(g, 16, -52, 1, 10, '#8a6242');
-      poly(g, [[17, -52], [30, -48], [17, -44]], '#e8b64c');
-      rect(g, 19, -49, 5, 1, 'rgba(120,80,20,.45)');
-      // 아래쪽 화분
-      rect(g, 6, -12, 10, 8, '#b0695a');
-      rect(g, 6, -12, 10, 2, '#c9796a');
-      ellipse(g, 11, -16, 5.6, 4.8, '#5f9e5a');
-      ellipse(g, 8, -18, 3.2, 3.0, '#6cbb6e');
-      ellipse(g, 14, -17, 3.0, 2.8, '#4f8c56');
-    });
-  }
-
-  function questNpc() {
-    return sprite('quest-npc', 28, 42, function (g) {
-      shadow(g, 8, 3, 0.26);
-      const SKIN = '#f2c9a4', SKIN_D = '#dfae86';
-      const VEST = '#6f9a88', VEST_D = '#56806f', SHIRT = '#fbf3e0';
-      const HAIR = '#5a4436', PANTS = '#7b6a52';
-      // 다리·신발
-      rect(g, -5, -10, 4, 9, PANTS);
-      rect(g, 1, -10, 4, 9, PANTS);
-      rect(g, -6, -3, 5, 3, '#8a5a3c');
-      rect(g, 1, -3, 5, 3, '#8a5a3c');
-      // 몸 — 조끼
-      rect(g, -6, -24, 12, 15, SHIRT);
-      rect(g, -6, -24, 4, 15, VEST);
-      rect(g, 2, -24, 4, 15, VEST);
-      rect(g, -6, -24, 12, 2, VEST_D);
-      // 목도리/이름표
-      rect(g, 1, -20, 4, 4, '#fdf4dd');
-      paw(g, 3, -18, 0.35, VEST_D);
-      // 팔
-      rect(g, -9, -23, 3, 11, SHIRT);
-      rect(g, 6, -23, 3, 9, SHIRT);
-      rect(g, -9, -13, 3, 3, SKIN);
-      rect(g, 9, -17, 3, 3, SKIN);
-      // 머리
-      rect(g, -6, -34, 12, 11, SKIN);
-      rect(g, -6, -34, 12, 3, HAIR);
-      rect(g, -7, -32, 1, 5, HAIR);
-      rect(g, 6, -32, 1, 5, HAIR);
-      rect(g, -4, -30, 2, 2, '#3a2f28');
-      rect(g, 2, -30, 2, 2, '#3a2f28');
-      rect(g, -1, -27, 2, 1, '#d29a7a');
-      rect(g, -2, -26, 4, 1, 'rgba(210,154,122,.7)');
-      // 밀짚모자
-      rect(g, -9, -38, 18, 4, '#e8cf94');
-      rect(g, -9, -35, 18, 2, '#cdae6a');
-      rect(g, -5, -43, 10, 6, '#f0dca8');
-      rect(g, -5, -38, 10, 2, '#d8b878');
-      rect(g, -5, -40, 10, 1, '#b0695a');
-      // 손에 든 의뢰 쪽지
-      rect(g, 9, -22, 8, 10, '#fdf4dd');
-      rect(g, 9, -22, 8, 2, '#e8dcc0');
-      for (let i = 0; i < 3; i++) rect(g, 10, -18 + i * 3, 6, 1, '#c3b393');
-      rect(g, 12, -17, 2, 2, '#d4544a');
-    });
-  }
-
-  function shelterCounter() {
-    return sprite('shelter-counter', 76, 32, function (g) {
-      shadow(g, 34, 5, 0.2);
-      // 카운터 몸체
-      rect(g, -34, -20, 68, 18, '#a9825a');
-      rect(g, -34, -20, 68, 3, '#c9a273');
-      rect(g, -34, -6, 68, 4, '#8a6444');
-      for (let i = 0; i < 6; i++) rect(g, -30 + i * 12, -14, 1, 7, 'rgba(110,78,50,.28)');
-      // 상판
-      rect(g, -36, -23, 72, 4, '#d8b184');
-      rect(g, -36, -23, 72, 1, '#efd7b2');
-      // 유리 진열장 — 분양 안내 카드
-      rect(g, -26, -33, 26, 11, '#e8f1ea');
-      rect(g, -26, -33, 26, 1, '#c3d6c8');
-      paw(g, -18, -28, 0.6, '#6f9a88');
-      rect(g, -13, -30, 9, 1, '#9fb8ab');
-      rect(g, -13, -27, 7, 1, '#b6c9bd');
-      // 서류·도장
-      rect(g, 2, -30, 12, 7, '#fdf4dd');
-      rect(g, 2, -30, 12, 1, '#e8dcc0');
-      rect(g, 4, -27, 8, 1, '#c3b393');
-      rect(g, 16, -30, 5, 7, '#d4544a');
-      rect(g, 17, -33, 3, 3, '#b8453f');
-      // 등록금 동전
-      ellipse(g, 25, -25, 3.2, 3.2, '#f2c14e');
-      ellipse(g, 25, -25, 2.2, 2.2, '#ffdd8a');
-      // 발자국 이름표
-      rect(g, -30, -18, 12, 8, '#fdf4dd');
-      paw(g, -24, -14, 0.5, '#8a6a48');
-    });
-  }
-
   function feedSack() {
     return sprite('feed-sack', 24, 28, function (g) {
       shadow(g, 8, 3, 0.2);
@@ -5551,6 +5447,38 @@ window.ART = (function () {
   }
 
   // 분양소 안 동물 우리 — 나무 틀 · 짚 · 물그릇 · 앞쪽 창살
+  function shelterCounter() {
+    return sprite('shelter-counter', 76, 32, function (g) {
+      shadow(g, 34, 5, 0.2);
+      // 카운터 몸체
+      rect(g, -34, -20, 68, 18, '#a9825a');
+      rect(g, -34, -20, 68, 3, '#c9a273');
+      rect(g, -34, -6, 68, 4, '#8a6444');
+      for (let i = 0; i < 6; i++) rect(g, -30 + i * 12, -14, 1, 7, 'rgba(110,78,50,.28)');
+      // 상판
+      rect(g, -36, -23, 72, 4, '#d8b184');
+      rect(g, -36, -23, 72, 1, '#efd7b2');
+      // 유리 진열장 — 분양 안내 카드
+      rect(g, -26, -33, 26, 11, '#e8f1ea');
+      rect(g, -26, -33, 26, 1, '#c3d6c8');
+      paw(g, -18, -28, 0.6, '#6f9a88');
+      rect(g, -13, -30, 9, 1, '#9fb8ab');
+      rect(g, -13, -27, 7, 1, '#b6c9bd');
+      // 서류·도장
+      rect(g, 2, -30, 12, 7, '#fdf4dd');
+      rect(g, 2, -30, 12, 1, '#e8dcc0');
+      rect(g, 4, -27, 8, 1, '#c3b393');
+      rect(g, 16, -30, 5, 7, '#d4544a');
+      rect(g, 17, -33, 3, 3, '#b8453f');
+      // 등록금 동전
+      ellipse(g, 25, -25, 3.2, 3.2, '#f2c14e');
+      ellipse(g, 25, -25, 2.2, 2.2, '#ffdd8a');
+      // 발자국 이름표
+      rect(g, -30, -18, 12, 8, '#fdf4dd');
+      paw(g, -24, -14, 0.5, '#8a6a48');
+    });
+  }
+
   function cage(sp, c) {
     return sprite('cage:' + sp + ':' + c, 52, 56, function (g) {
       shadow(g, 21, 4, 0.2);
@@ -5601,11 +5529,10 @@ window.ART = (function () {
       case 'mafia_hall': return mafiaHall(o);
       // 🐾 유기동물 분양소 — 건물과 실내 소품
       case 'shelter': return shelterBuilding(o);
-      case 'bulletin': return bulletinBoard();
       case 'quest_npc': return questNpc();
       case 'cage': return cage(o.sp, o.c);
       case 'shelter_counter': return shelterCounter();
-      case 'shelter_staff': return questNpc();
+      case 'shelter_staff': return shelterStaff();
       case 'feed_sack': return feedSack();
       case 'wall_paw': return wallPaw();
       // ♠️ 홀덤펍 — 건물과 실내 소품

@@ -21,7 +21,7 @@
   const CID_KEY = 'dotvillage.cid.v1';
 
   /* ------------------------------------------------------------------ 📢 업데이트 소식 */
-  // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
+  // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
   const APP_VERSION = '20261215i';
@@ -30,96 +30,67 @@
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
   const HOLDEM_REFUND_NICK = '거봉맘';
   const HOLDEM_REFUND_COINS = 5000;
-  const UPDATE_NOTES = [
+  // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
+  // 접속할 때 저절로 뜨지 않고, 내 캐릭터 창의 [📢 업데이트 소식]에서만 열립니다.
+  const UPDATE_POSTS = [
     {
-      icon: '🐾',
-      title: '🐾 유기동물 분양소 — 고양이·강아지·토끼·햄스터',
-      body: '마을 광장 북쪽(빵집과 홀덤펍 사이)에 유기동물 분양소가 문을 열었어요. 안에 들어가 카운터나 우리 앞에서 [분양소 상담]을 누르면 고양이(치즈·검정·삼색·회색) · 강아지(황구·백구·초코·점박이) · 토끼(흰·갈색·회색·크림) · 햄스터(골든·화이트·푸딩·팬더) 중 한 마리를 150~320코인에 분양받고 이름도 지어 줄 수 있어요. 분양받은 동물은 내 캐릭터 뒤를 졸졸 따라다니고, 같은 공간의 다른 사람 화면에도 함께 보여요. 분양소에서 동물 먹이를 사서, 배고파진 동물(머리 위 🍖 말풍선)에게 [🍖 밥 주기]로 밥을 줄 수 있어요. 여러 마리를 분양했다면 [내 동물] 탭이나 내 캐릭터 창에서 데리고 다닐 한 마리를 바꿔요.'
+      date: '2026-12-15',
+      title: '12월 15일 업데이트',
+      summary: '🐾 분양소 · 📋 일일 의뢰 · 📦 보관함 · 🪑 앉기·눕기 · 🧑‍🌾 마을 사람들',
+      items: [
+        { icon: '🐾', title: '유기동물 분양소',
+          body: '광장 북쪽(빵집과 홀덤펍 사이)에 분양소가 생겼어요. 고양이·강아지·토끼·햄스터 16가지 중 한 마리를 150~320코인에 분양하고 이름을 지어 줄 수 있어요. 분양한 동물은 내 캐릭터 뒤를 졸졸 따라다니고 다른 사람 화면에도 함께 보여요.' },
+        { icon: '🍖', title: '동물 먹이와 배고픔',
+          body: '분양소에서 먹이를 사서, 배고파진 동물(머리 위 🍖 말풍선)에게 [🍖 밥 주기]를 눌러 주세요. 먹이를 주면 5분 뒤에 다시 배가 고파져요.' },
+        { icon: '📋', title: '우물 옆 안내원 · 일일 의뢰',
+          body: '우물 옆 안내원에게 [📋 오늘의 의뢰]를 받아 재료를 모아 오면 하루 한 번 500코인을 받아요. 의뢰는 서울 날짜 기준으로 매일 바뀌고 자정에 새로 걸려요.' },
+        { icon: '📦', title: '집 안 보관함',
+          body: '잡화점 가구의 나무 보관함(200코인)을 집에 놓으면 가방(30칸)과 보관함(45칸) 사이에 물건을 옮겨 담을 수 있어요.' },
+        { icon: '🎁', title: '이웃 선물',
+          body: '가까운 이웃에게 코인이나 가방 속 물건을 선물할 수 있어요. 받는 사람 가방이 가득 차면 보낸 물건이 내 가방으로 돌아와요.' },
+        { icon: '🪑', title: '앉기 · 눕기',
+          body: '마을 벤치·마피아홀 의자·홀덤펍 테이블 스툴·집 안 의자와 침대에 앉거나 누울 수 있어요. 침대는 놓인 방향에 맞춰 머리를 베개 쪽에 두고 눕고, 테이블 너머 자리에 앉아도 얼굴과 모자가 가려지지 않아요.' },
+        { icon: '🧑‍🌾', title: '마을 사람들',
+          body: '제빵사·잡화점 상인·마을 안내원·분양소 직원을 모두 내 캐릭터와 같은 크기와 비율로 다시 그렸어요. 우물 옆에는 게시판 대신 안내원만 서 있어요.' },
+        { icon: '🔘', title: '행동 버튼',
+          body: '주울 것·말 걸 사람·앉을 자리·들어갈 문이 가까이 없을 때는 오른쪽 아래 행동 버튼이 숨겨져 화면이 깔끔해요.' },
+        { icon: '📢', title: '업데이트 소식은 이제 여기서',
+          body: '접속할 때 소식 창이 저절로 뜨지 않아요. 내 캐릭터 창의 [📢 업데이트 소식]에서 날짜별로 모아 볼 수 있어요.' }
+      ]
     },
     {
-      icon: '📋',
-      title: '📋 우물 옆 게시판 · 매일 바뀌는 일일 의뢰 (500코인)',
-      body: '마을 광장 우물 옆(고양이 반대쪽)에 도트 게시판과 마을 안내원이 생겼어요. 앞에서 [📋 오늘의 의뢰]를 누르면 서울 날짜 기준으로 매일 바뀌는 의뢰 하나가 걸려요 — 당근·양배추·허브·버섯·과일·물고기·목장 재료 중 오늘의 재료를 모아 오면 돼요. [의뢰 수락] 뒤 재료를 다 모아 [🪙 보상 받기]를 누르면 재료가 납품되고 500코인을 받아요. 하루 한 번만 받을 수 있고, 자정(00:00)이 지나면 새 의뢰로 바뀝니다.'
+      date: '2026-12-14',
+      title: '12월 14일 업데이트',
+      summary: '🌱 밭·나무 과일 · 🐄 목장 · 🍳 요리 · 🎵 마피아방 음악',
+      items: [
+        { icon: '🌱', title: '텃밭과 나무 과일',
+          body: '오른쪽 밭 12칸과 서쪽 밭 8칸에서 당근·양배추·허브·버섯을 심고, 나무에서 귤·사과·배·체리를 따요. 심은 작물은 60초마다 다시 자라 열 번까지 수확해요.' },
+        { icon: '🐄', title: '목장과 밀밭',
+          body: '밀밭 12포기와 소·닭이 사는 목장이 생겼어요. 닭은 밀 2개, 소는 밀 3개를 먹고 계란·닭고기·우유·소고기를 줘요.' },
+        { icon: '🍳', title: '가스레인지 요리',
+          body: '가스레인지를 집에 놓으면 스테이크·따뜻한 우유·계란프라이를 만들 수 있어요. 만든 요리를 먹으면 5분 동안 캐릭터 주변에 반짝이가 떠요.' },
+        { icon: '🎵', title: '마피아방 음악',
+          body: '마피아방에 들어서면 스윙 탐정 테마로 음악이 바뀌고, 방을 나오면 마을 음악으로 돌아와요.' },
+        { icon: '🛠️', title: '길과 배치 정비',
+          body: '나무가 막고 있던 길목을 트고 밭·밀밭·목장 자리를 정리했어요. 마을 지도에도 목장과 밭이 표시돼요.' }
+      ]
     },
     {
-      icon: '📦',
-      title: '📦 집 안 보관함 상자',
-      body: '잡화점 [🪑 가구]에 나무 보관함(200코인)이 생겼어요. 내 집에 놓고 앞에서 [📦 보관함 열기]를 누르면 가방(30칸)과 보관함(45칸) 사이에 채집물·물고기·바게트·요리를 넣고 뺄 수 있어요. 한 개씩 또는 [전부]로 옮길 수 있고, 새로고침해도 그대로 남아요.'
-    },
-    {
-      icon: '🎁',
-      title: '🎁 이웃끼리 선물하기',
-      body: '같은 공간에 있는 이웃에게 가까이 다가가거나 상대 캐릭터를 톡 누르면 [🎁 선물하기]가 떠요. 가방의 아이템(수량 선택)도, 코인도 보낼 수 있고, 받는 사람 화면에는 “🎁 ○○님이 ○○을 선물했어요!” 알림과 말풍선이 떠요. 받는 사람 가방이 가득 차면 보낸 물건은 내 가방으로 돌아와 사라지지 않습니다.'
-    },
-    {
-      icon: '🪑',
-      title: '🪑 앉기·🛏️ 눕기',
-      body: '집 안 의자·소파 앞에서 [앉기], 침대 앞에서 [눕기]를 쓸 수 있어요. 마피아홀 의자·홀덤펍 스툴·마을 벤치에도 앉아요. 앉으면 캐릭터가 무릎을 굽힌 자세로 그려지고, 누우면 침대에 누운 모습이 되며 같은 공간의 다른 사람 화면에도 그대로 보여요. 방향키·조이스틱을 움직이거나 [일어나기]를 누르면 바로 일어나요.'
-    },
-    {
-      icon: '♠️',
-      title: '홀덤펍 — 자유롭게 걷고, 기다리고, 준비하고 시작해요',
-      body: '홀덤펍에 들어가면 이제 조이스틱·방향키로 바 카운터와 테이블 주변을 자유롭게 걸어다닐 수 있어요. 테이블 옆에서 [🪑 앉기]를 누르거나 상단 알약의 [🃏 테이블 열기]로 판을 열 수 있습니다. 앉았다고 바로 시작하지 않고, 다른 사람을 기다리면서 서로 [✅ 준비]를 누르면 전원 준비 때 시작해요. 준비는 언제든 취소할 수 있고, AI는 앉은 뒤 혼자 할 때만 [🤖 봇 +1]로 부를 수 있어요 (AI끼리는 게임하지 않습니다). 앉기를 연타해도 코인은 자리가 확정된 때 딱 한 번만 빠지며, 지난번 홀덤펍 오류로 빠졌던 코인도 복구해 드렸어요.'
-    },
-    {
-      icon: '♠️',
-      title: '홀덤펍 오픈 — 텍사스 홀덤 & AI 봇',
-      body: '마피아 회관 바로 옆에 엔틱 벽돌 외관의 홀덤펍이 문을 열었어요. HOLD\'EM ★ PUB 네온 간판이 반짝이는 펍에 들어가면 초록 펠트 테이블과 바 카운터가 있고, 최대 6명이 텍사스 홀덤을 함께 즐길 수 있어요. 혼자여도 타짜 냥이·신사 곰돌이·포커 여우 같은 AI 봇이 함께 앉아 주고, 블라인드 10/20코인으로 마을 코인을 걸고 칩을 주고받아요. 상단 [? 규칙/족보]에서 족보와 진행 순서를 바로 볼 수 있습니다.'
-    },
-    {
-      icon: '🌾',
-      title: '밭·밀밭 배치 정비',
-      body: '광장 아래에 있던 왼쪽 밭을 집2 동쪽 잔디로 옮기고, 오른쪽 밭과 같은 칸 간격으로 여섯 칸에서 여덟 칸으로 넓혔어요. 밭 둘레에는 오른쪽 밭과 똑같은 울타리를 두르고 가운데 두 칸은 출입구로 열어 두었습니다. 밀밭은 목장과 너무 붙어 있던 자리에서 광장 바로 아래로 올려 목장과 세 칸 넘게 떨어놓았고, 밀 이삭이 밭 밖으로 삐져나가지 않도록 열두 포기를 모두 밭 흙 안에 가지런히 담았어요. 목장 동쪽 길 건너편에 몰려 있어 길을 막던 나무들도 빈 잔디로 넓게 띄웠고, 수집 도감에서 [🐟 물고기 도감]을 누를 때 마을 물건이 함께 보이던 문제도 고쳤습니다.'
-    },
-    {
-      icon: '🕵️',
-      title: '마피아방 배경음악',
-      body: '마피아방에 들어서면 평온한 마을 BGM 대신 스윙 탐정 테마(BPM 116, E minor)가 부드럽게 이어지고, 방을 나오면 다시 마을 음악으로 돌아옵니다. 소리 끄기 버튼과 세기는 마을 BGM과 똑같이 따라요.'
-    },
-    {
-      icon: '⚖️',
-      title: '목장 먹이·요리 시세 조정 & ⏱️ 조리 시간 추가',
-      body: '닭은 밀 2개, 소는 밀 3개를 먹고 계란(35)·닭고기(45)·우유(40)·소고기(60)를 줘요. 요리 판매가는 계란프라이 70 · 따뜻한 우유 90 · 닭고기 스테이크 100 · 소고기 스테이크 140코인으로 맞췄습니다. 이제 [요리하기]를 누르면 바로 완성되지 않고 계란프라이·따뜻한 우유는 30초, 스테이크는 1분(60초) 동안 조리돼요. 가스레인지 위와 요리 창에 남은 시간이 보이고, 조리 중 집을 나갔다 들어오거나 새로고침해도 이어지며 시간이 다 되면 가방에 들어옵니다.'
-    },
-    {
-      icon: '🐄',
-      title: '목장·밀밭 확장 & 🍳 가스레인지 요리',
-      body: '밀밭이 4×3 열두 포기로 넓어지고, 밀밭 아래에 소·닭이 사는 목장이 생겼어요. 목장에서 밀을 먹이면 소고기·우유·닭고기·계란을 얻고, 잡화점 가구의 가스레인지를 집에 놓으면 요리를 만들 수 있어요. 요리를 먹으면 5분 동안 캐릭터 주변에 반짝이가 떠다닙니다.'
-    },
-    {
-      icon: '🌱',
-      title: '작물 동시 리젠 & 마을 길목 정비',
-      body: '밀밭·채집물·나무 과일이 이제 마을 모든 사람에게 함께 사라지고 60초 뒤 함께 다시 자라요. 빵집 옆 골목처럼 나무가 막고 있던 길을 트고 건물 사이 통로도 넓혔습니다.'
-    },
-    {
-      icon: '🎨',
-      title: '마을 거리·실내 그래픽 리뉴얼',
-      body: '들풀·들꽃·디딤돌·수련잎으로 거리가 풍성해지고, 집 안은 마루결·몰딩과 시간대별 창밖 풍경·햇살로 아늑해졌어요.'
-    },
-    {
-      icon: '🎄',
-      title: '12월 크리스마스 광장',
-      body: '대형 트리와 눈사람이 선 광장에 눈이 내려요. 반짝이는 전구를 구경해 보세요.'
-    },
-    {
-      icon: '🌙',
-      title: '실제 서울 시간 낮·노을·밤',
-      body: '지금 서울 시각에 맞춰 하늘이 바뀌고, 밤에는 가로등·집 창문·트리 전구에 불이 들어와요.'
-    },
-    {
-      icon: '👕',
-      title: '아바타 옷 코디 13종',
-      body: '잡화점 [의상] 탭에서 사고, 내 캐릭터 옷장에서 변경권 없이 무료로 갈아입어요.'
-    },
-    {
-      icon: '🌱',
-      title: '농사 확장 & 나무 과일',
-      body: '텃밭 12칸·꽃밭 6칸에서 농사짓고, 나무에서 귤·사과·배·체리를 따라요. 가방은 30칸.'
-    },
-    {
-      icon: '🎵',
-      title: 'BGM 리뉴얼',
-      body: '4성부 화음과 아르페지오가 어우러진 새로운 마을 배경음악이 흘러요.'
+      date: '2026-12-13',
+      title: '12월 13일 업데이트',
+      summary: '🏘️ 마을 개장 · 🏠 집 · 🥖 빵집 · 🎣 낚시 · 🎩 모자',
+      items: [
+        { icon: '🏘️', title: '소소한 동네 마을',
+          body: '링크만 있으면 누구나 들어오는 실시간 도트 마을이 문을 열었어요. 한 번 정한 닉네임과 아바타로 다시 들어와요.' },
+        { icon: '🏠', title: '집 5채와 가구',
+          body: '빈집 표지판에서 집을 소유하고, 잡화점에서 산 가구로 방을 꾸며요. 집 앞 우편함으로 이웃과 편지를 주고받아요.' },
+        { icon: '🥖', title: '빵집과 잡화점',
+          body: '밀 10개를 가져가면 요리사 모자를 주고, 그 뒤로는 바게트로 구워 줘요. 잡화점에서 물건을 사고팔아요.' },
+        { icon: '🎣', title: '낚시와 도감',
+          body: '연못에서 물고기 10종을 낚아 도감을 채우고, 전설의 황금잉어를 노려 보세요.' },
+        { icon: '🎩', title: '모자와 의상',
+          body: '모자 10종과 의상 13종을 사서 변경권 없이 언제든 갈아입어요.' }
+      ]
     }
   ];
 
@@ -240,7 +211,7 @@
   const PET_MAX = window.PET_MAX || 8;
   const CAGE_RADIUS = 54;       // 분양소 우리 앞에서 [분양소 상담]이 뜨는 거리
   const SHELTER_RADIUS = 54;    // 카운터 직원 앞 거리
-  const BOARD_RADIUS = 44;      // 우물 옆 게시판·안내원 앞 거리
+  const BOARD_RADIUS = 44;      // 우물 옆 안내원 앞 거리
   const DAILY_COINS = 500;      // 일일 의뢰 보상
   const DAILY_GAP_MS = 1500;    // 보상 받기 연타 방지
 
@@ -513,7 +484,7 @@
     shelterAdoptList: $('#shelterAdoptList'), shelterFoodList: $('#shelterFoodList'), shelterFoodNote: $('#shelterFoodNote'),
     shelterMineList: $('#shelterMineList'), shelterMineEmpty: $('#shelterMineEmpty'),
     petList: $('#petList'), petNote: $('#petNote'),
-    // 📋 우물 옆 게시판 · 일일 의뢰
+    // 📋 우물 옆 마을 안내원 · 일일 의뢰
     dailyModal: $('#dailyModal'), dailyClose: $('#dailyClose'), dailyArt: $('#dailyArt'),
     dailyDate: $('#dailyDate'), dailyTitleText: $('#dailyTitleText'), dailyDesc: $('#dailyDesc'),
     dailyItemLabel: $('#dailyItemLabel'), dailyProgressText: $('#dailyProgressText'), dailyBar: $('#dailyBar'),
@@ -873,7 +844,6 @@
       case 'mafia_hall': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
       // 🐾 유기동물 분양소 — 건물과 실내 소품
       case 'shelter': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
-      case 'bulletin': return { x0: x - 16, x1: x + 16, y0: y - 10, y1: y };
       case 'quest_npc': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
       case 'shelter_staff': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
       case 'cage': return { x0: x - 24, x1: x + 24, y0: y - 30, y1: y - 2 };
@@ -3741,7 +3711,7 @@
     syncDailyIfNeeded();
   }
 
-  // ---------------- 📋 우물 옆 게시판 · 일일 의뢰 ----------------
+  // ---------------- 📋 우물 옆 안내원 · 일일 의뢰 ----------------
   function seoulDateKey(d) {
     const x = d || seoulDate();
     const pad = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -3801,7 +3771,7 @@
     return def.kind === 'fish' ? fishBagCount(def.item) : gatherCount(def.item);
   }
 
-  // 게시판 앞 행동 버튼 글씨 — 오늘 의뢰 상태에 따라 달라집니다
+  // 안내원 앞 행동 버튼 글씨 — 오늘 의뢰 상태에 따라 달라집니다
   function dailyLabel() {
     const d = dailyState();
     if (d.st.done) return '📋 오늘 의뢰 완료';
@@ -3914,12 +3884,13 @@
     return true;
   }
 
-  /* ----- 게시판·안내원·분양소에서 다가갈 수 있는 곳 ----- */
+  /* ----- 안내원·분양소에서 다가갈 수 있는 곳 ----- */
+  // 🧑‍🌾 우물 옆 마을 안내원 — 일일 의뢰를 걸어 두는 사람
   function dailySpot() {
     if (sceneId !== 'outside') return null;
     let best = null, bestD = BOARD_RADIUS;
     SCENES.outside.objects.forEach(function (o) {
-      if (o.kind !== 'bulletin' && o.kind !== 'quest_npc') return;
+      if (o.kind !== 'quest_npc') return;
       const d = Math.hypot(o.x * TILE - self.x, o.y * TILE - (self.y - 2));
       if (d < bestD) { bestD = d; best = o; }
     });
@@ -4586,7 +4557,7 @@
       // 우편함 바로 앞 한 칸 안쪽에 서면, 옆에 다른 것이 있어도 편지함이 먼저 잡힙니다.
       const box = nearMailbox();
       if (box && box.dist <= 18) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
-      // 📋 우물 옆 게시판·안내원 — 오늘의 의뢰
+      // 📋 우물 옆 마을 안내원 — 오늘의 의뢰
       const dailyNear = dailySpot();
       if (dailyNear) return { kind: 'daily', label: dailyLabel(), spot: dailyNear };
       // 고양이·밭·목장 동물 바로 앞(아주 가까이)에 서 있으면 그쪽 행동이 먼저예요 ( 옆에 떨어진 물건보다 )
@@ -4656,7 +4627,7 @@
         if (!seated) return { kind: 'holdem', label: '🪑 앉기' };
         if (H.folded) return { kind: 'holdem', label: '♠️ 테이블 보기' };
       }
-      // 테이블 게임 착석과는 따로 — 펍 안 빈 스툴(바 카운터 앞)에 앉아 쉬기
+      // 테이블 게임 착석과는 따로 — 펍 안 테이블 스툴에 걸터앉아 쉬기
       if (!(H.you && H.you.seated)) {
         const seat = nearSeat();
         if (seat) return { kind: 'seat', label: '🪑 앉기', seat: seat };
@@ -4720,15 +4691,28 @@
     return cands[0].make();
   }
 
+  let actionBtnIdle = null;
   function updateActionButton() {
     const it = interaction;
     if (!dom.actionKey) return;
-    const label = it ? it.label : '줍기!';
+    // 할 수 있는 행동이 없으면 버튼을 숨깁니다 (예전에는 늘 '줍기!'가 떠 있었어요)
+    const idle = !it;
+    if (actionBtnIdle !== idle) {
+      actionBtnIdle = idle;
+      dom.actionBtn.classList.toggle('idle', idle);
+      dom.actionBtn.setAttribute('aria-hidden', idle ? 'true' : 'false');
+      dom.actionBtn.tabIndex = idle ? -1 : 0;
+    }
+    if (!it) {
+      dom.actionBtn.classList.remove('near');
+      return;
+    }
+    const label = it.label;
     dom.actionKey.textContent = label;
     dom.actionKey.className = 'action-key' +
       (label.length >= 6 ? ' xlong' : label.length >= 4 ? ' long' : '');
-    dom.actionBtn.classList.toggle('near', !!it);
-    dom.actionBtn.setAttribute('aria-label', it ? it.label : '근처 물건 줍기');
+    dom.actionBtn.classList.add('near');
+    dom.actionBtn.setAttribute('aria-label', label);
   }
 
   function doAction(showHint) {
@@ -8187,6 +8171,20 @@
     return p.pose === 'lie' ? 0 : 11;
   }
 
+  // 테이블 너머(위쪽) 자리에 앉으면 테이블 그림에 가려지지 않도록 그리기 순서를 올립니다
+  function seatSortBoost(p) {
+    if (p.pose !== 'sit') return 0;
+    let boost = 0;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'mafia_table' && o.kind !== 'holdem_table') return;
+      const ox = o.x * TILE, oy = o.y * TILE;
+      if (oy <= p.y + 4) return;   // 앞쪽(아래) 테이블이면 그대로 가려지는 게 자연스럽습니다
+      if (Math.hypot(ox - p.x, oy - p.y) > 110) return;
+      boost = Math.max(boost, oy - p.y + 14);
+    });
+    return boost;
+  }
+
   function drawSeated(p, t) {
     const sp = seatedSprite(p.avatar | 0, p.dir, p.outfit || '');
     const lift = seatLiftFor(p);
@@ -8202,14 +8200,32 @@
     }
   }
 
+  // 누운 자리의 침대가 어느 방향인지 — 0 머리판 위 · 1 오른쪽 · 2 아래 · 3 왼쪽
+  // (2×2 침대라 차지하는 칸은 같지만, 베개·머리판 위치가 rot마다 달라집니다)
+  function bedRotAt(x, y) {
+    let best = null, bestD = 40;
+    placedFor(sceneId).forEach(function (f) {
+      const def = FURN[f.id];
+      if (!def || def.sit !== 'lie') return;
+      const span = furnSize(f);
+      const cx = (f.x + span.w / 2) * TILE, cy = (f.y + span.h / 2) * TILE;
+      const d = Math.hypot(cx - x, cy - y);
+      if (d < bestD) { bestD = d; best = f; }
+    });
+    return best ? (furnRot(best.rot) | 0) : 0;
+  }
+
   function drawLying(p, t) {
     const sp = SPR.canvas(p.avatar | 0, 'down', 0, p.outfit || '');
     const hs = (p.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(p.hat, 'down') : null;
+    // 침대 길이 방향으로, 머리는 베개 쪽에 두고 눕습니다
+    const rot = bedRotAt(p.x, p.y);
+    const angle = rot === 2 ? Math.PI : rot === 1 ? Math.PI / 2 : rot === 3 ? -Math.PI / 2 : 0;
     const cx = Math.round(p.x);
     const cy = Math.round(p.y - 8);
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(p.poseFlip ? Math.PI / 2 : -Math.PI / 2);
+    if (angle) ctx.rotate(angle);
     ctx.drawImage(sp, -Math.round(SPR.width / 2), -Math.round(SPR.height / 2));
     if (hs) ctx.drawImage(hs, -Math.round(SPR.width / 2), -Math.round(SPR.height / 2));
     ctx.restore();
@@ -8469,13 +8485,6 @@
     labels.push({ x: 26.6, y: 29.6, text: '밀밭', kind: 'field' });
     labels.push({ x: 16.8, y: 19.4, text: '🌱 밭', kind: 'plot' });
     labels.push({ x: 9.8, y: 35.2, text: '연못 · 낚시터', kind: 'pond' });
-    // 📋 우물 옆 게시판 — 작은 나무판과 이름표
-    const board = outside.objects.filter(function (o) { return o.kind === 'bulletin'; })[0];
-    if (board) {
-      g.fillStyle = '#a9825a';
-      g.fillRect(ox + (board.x - 0.75) * sc, oy + (board.y - 1.5) * sc, sc * 1.5, sc * 1.2);
-      labels.push({ x: board.x + 2.4, y: board.y + 1.8, text: '📋 오늘의 의뢰', kind: 'board' });
-    }
     // 🐄 목장 — 울타리 우리를 작게 그리고 이름표를 붙입니다
     const rx0 = ox + 21 * sc, ry0 = oy + 36 * sc, rw = 8 * sc, rh = 5 * sc;
     g.fillStyle = 'rgba(246,226,186,.75)';
@@ -8652,8 +8661,6 @@
     net.connect();
     // 첫 소리 재생을 위해 오디오 준비
     sfx.chat();
-    // 📢 마지막으로 본 버전과 다르면 업데이트 소식을 한 번 띄웁니다.
-    maybeShowUpdate();
   }
 
   function startGame() {
@@ -10011,10 +10018,10 @@
       drawables.push({ sortY: (f.y + span.h) * TILE, type: 'furn', f: f, def: def, span: span });
     });
     // 침대에 누운 사람은 침대 그림(발치 기준)보다 위에 그려지도록 아래쪽 정렬값을 살짝 더 줍니다
-    drawables.push({ sortY: self.pose === 'lie' ? self.y + 40 : self.y, type: 'player', p: self });
+    drawables.push({ sortY: (self.pose === 'lie' ? self.y + 40 : self.y + seatSortBoost(self)), type: 'player', p: self });
     players.forEach(function (p) {
       if (p.scene !== sceneId) return;
-      drawables.push({ sortY: p.pose === 'lie' ? p.y + 40 : p.y, type: 'player', p: p });
+      drawables.push({ sortY: (p.pose === 'lie' ? p.y + 40 : p.y + seatSortBoost(p)), type: 'player', p: p });
     });
     // 🐾 반려동물 — 사람과 같은 깊이 정렬로 그립니다
     if (self.pet && self.petPos) drawables.push({ sortY: self.petPos.y, type: 'pet', p: self });
@@ -10776,41 +10783,64 @@
   function isUpdateOpen() {
     return !!(dom.updateModal && !dom.updateModal.hidden);
   }
-  // UPDATE_NOTES를 알림창 목록(<li>)으로 그립니다 — 처음엔 제목만 보이고 [자세히]로 펼칩니다.
+  // 날짜별 게시글을 목록으로 그립니다 — 처음엔 날짜 제목만 보이고 누르면 그날 소식이 펼쳐집니다.
   function renderUpdateNotes() {
     if (!dom.updateList) return;
     while (dom.updateList.firstChild) dom.updateList.removeChild(dom.updateList.firstChild);
-    UPDATE_NOTES.forEach(function (note) {
+    UPDATE_POSTS.forEach(function (post) {
       const li = document.createElement('li');
-      li.className = 'update-item';
-      const head = document.createElement('div');
-      head.className = 'update-head';
-      const ico = document.createElement('span');
-      ico.className = 'update-ico';
-      ico.setAttribute('aria-hidden', 'true');
-      ico.textContent = note.icon;
+      li.className = 'update-post';
+      const head = document.createElement('button');
+      head.type = 'button';
+      head.className = 'update-post-head';
+      head.setAttribute('aria-expanded', 'false');
+      const label = document.createElement('span');
+      label.className = 'update-post-label';
       const title = document.createElement('b');
-      title.className = 'update-title';
-      title.textContent = note.title;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'update-toggle';
-      btn.textContent = '자세히';
-      btn.setAttribute('aria-expanded', 'false');
-      const body = document.createElement('p');
-      body.className = 'update-body';
-      body.textContent = note.body;
+      title.className = 'update-post-title';
+      title.textContent = post.title;
+      const sum = document.createElement('small');
+      sum.className = 'update-post-summary';
+      sum.textContent = post.summary;
+      label.appendChild(title);
+      label.appendChild(sum);
+      const caret = document.createElement('span');
+      caret.className = 'update-post-caret';
+      caret.setAttribute('aria-hidden', 'true');
+      caret.textContent = '▼';
+      head.appendChild(label);
+      head.appendChild(caret);
+      const body = document.createElement('div');
+      body.className = 'update-post-body';
       body.hidden = true;
-      btn.addEventListener('click', function () {
+      post.items.forEach(function (item) {
+        const row = document.createElement('div');
+        row.className = 'update-row';
+        const ico = document.createElement('span');
+        ico.className = 'update-ico';
+        ico.setAttribute('aria-hidden', 'true');
+        ico.textContent = item.icon;
+        const txt = document.createElement('div');
+        txt.className = 'update-txt';
+        const t = document.createElement('b');
+        t.className = 'update-title';
+        t.textContent = item.title;
+        const pEl = document.createElement('p');
+        pEl.className = 'update-body';
+        pEl.textContent = item.body;
+        txt.appendChild(t);
+        txt.appendChild(pEl);
+        row.appendChild(ico);
+        row.appendChild(txt);
+        body.appendChild(row);
+      });
+      head.addEventListener('click', function () {
         const open = body.hidden;
         body.hidden = !open;
-        btn.textContent = open ? '접기' : '자세히';
-        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        head.setAttribute('aria-expanded', open ? 'true' : 'false');
+        caret.textContent = open ? '▲' : '▼';
         li.classList.toggle('open', open);
       });
-      head.appendChild(ico);
-      head.appendChild(title);
-      head.appendChild(btn);
       li.appendChild(head);
       li.appendChild(body);
       dom.updateList.appendChild(li);
@@ -10827,13 +10857,6 @@
     if (!dom.updateModal) return;
     dom.updateModal.hidden = true;
     rememberSeenVersion();
-  }
-  // 마을에 들어온 직후 — 마지막으로 본 버전과 다르면 한 번만 띄웁니다.
-  function maybeShowUpdate() {
-    if (isUpdateOpen()) return false;
-    if (seenVersion() === APP_VERSION) return false;
-    openUpdate();
-    return true;
   }
   if (dom.updateOk) dom.updateOk.addEventListener('click', closeUpdate);
   if (dom.updateClose) dom.updateClose.addEventListener('click', closeUpdate);
@@ -11757,9 +11780,10 @@
         open: isUpdateOpen(),
         title: dom.updateTitle ? dom.updateTitle.textContent : '',
         versionLabel: dom.updateVersion ? dom.updateVersion.textContent : '',
-        items: dom.updateList ? Array.prototype.map.call(dom.updateList.querySelectorAll('.update-item'), function (li) {
+        items: dom.updateList ? Array.prototype.map.call(dom.updateList.querySelectorAll('.update-post'), function (li) {
           return li.textContent.replace(/\s+/g, ' ').trim();
         }) : [],
+        posts: UPDATE_POSTS.map(function (post) { return { date: post.date, title: post.title, summary: post.summary, n: post.items.length }; }),
         buttonInProfile: dom.updateBtn ? dom.updateBtn.textContent.trim() : null
       };
     },
@@ -11810,8 +11834,8 @@
         scene: sceneId,
         marker: { x: Math.round(mk.x * 100) / 100, y: Math.round(mk.y * 100) / 100, inside: mk.inside },
         labels: SCENES.outside.objects.filter(function (o) {
-          return o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'shelter' || o.kind === 'mafia_hall' || o.kind === 'holdem_pub' || o.kind === 'bulletin';
-        }).map(function (o) { return { kind: o.kind, id: o.id || null, text: mapBuildingText(o) || (o.kind === 'bulletin' ? '📋 오늘의 의뢰' : '') }; }),
+          return o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'shelter' || o.kind === 'mafia_hall' || o.kind === 'holdem_pub';
+        }).map(function (o) { return { kind: o.kind, id: o.id || null, text: mapBuildingText(o) }; }),
         ranchLabel: { x0: 21, x1: 28, y0: 36, y1: 40, text: '🐄 목장' }
       };
     },
@@ -12008,10 +12032,11 @@
     stand: function () { standUp(true); return self.pose; },
     pose: function () {
       return {
-        self: { pose: self.pose, key: self.poseKey, x: Math.round(self.x), y: Math.round(self.y) },
-        others: Array.from(players.values()).map(function (p) { return { id: p.id, nickname: p.nickname, pose: p.pose || '', x: Math.round(p.x), y: Math.round(p.y) }; })
+        self: { pose: self.pose, key: self.poseKey, x: Math.round(self.x), y: Math.round(self.y), bedRot: self.pose === 'lie' ? bedRotAt(self.x, self.y) : null },
+        others: Array.from(players.values()).map(function (p) { return { id: p.id, nickname: p.nickname, pose: p.pose || '', x: Math.round(p.x), y: Math.round(p.y), bedRot: p.pose === 'lie' ? bedRotAt(p.x, p.y) : null }; })
       };
     },
+    bedRotAt: function (x, y) { return bedRotAt(Number(x) || 0, Number(y) || 0); },
     boxState: function (house) {
       const h = house || sceneId;
       return { house: h, total: boxTotal(h), max: BOX_MAX, items: (S.box[h] || {}).items || {}, fish: (S.box[h] || {}).fish || {} };
@@ -12057,12 +12082,10 @@
     shelter: function () {
       const sc = SCENES.shelter;
       const host = SCENES.outside.objects.filter(function (o) { return o.kind === 'shelter'; })[0];
-      const board = SCENES.outside.objects.filter(function (o) { return o.kind === 'bulletin'; })[0];
       const npc = SCENES.outside.objects.filter(function (o) { return o.kind === 'quest_npc'; })[0];
       return {
         host: host ? { x: host.x, y: host.y, scene: host.scene, door: host.doorAt } : null,
         scene: sc ? { name: sc.name, w: sc.width, h: sc.height, exit: sc.exit, objects: sc.objects.map(function (o) { return { kind: o.kind, x: o.x, y: o.y, sp: o.sp || null, c: o.c || null }; }) } : null,
-        board: board ? { x: board.x, y: board.y } : null,
         npc: npc ? { x: npc.x, y: npc.y } : null,
         species: PET_SPECIES.map(function (s) { return { id: s.id, name: s.name, colors: s.colors.map(function (c) { return { id: c.id, name: c.name, price: c.price }; }) }; }),
         food: PET_FOOD,

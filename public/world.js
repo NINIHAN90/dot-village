@@ -185,9 +185,8 @@
       // 우물가 고양이 — 우물 바로 옆, 걷는 길을 막지 않는 자리
       { kind: 'cat', id: 'cat-1', x: 33.9, y: 21.4 },
 
-      // 📋 우물 옆 게시판과 일일 의뢰 NPC(마을 안내원) — 고양이 반대쪽, 광장을 걷는 길을 비켜서
-      { kind: 'bulletin', x: 29.8, y: 20.4 },
-      { kind: 'quest_npc', x: 31.0, y: 21.9 },
+      // 📋 우물 옆 일일 의뢰 NPC(마을 안내원) — 우물가 고양이 반대쪽, 광장을 걷는 길을 비켜서
+      { kind: 'quest_npc', x: 30.4, y: 21.2 },
 
       // 텃밭 농사 — 호미로 갈아 작물을 심는 밭칸
       // 오른쪽 텃밭은 가로 4 × 세로 3 = 열두 칸(plot-1~plot-12)
@@ -555,7 +554,7 @@
       { kind: 'wall_paw', x: 8.0, y: 2.0 },
       { kind: 'wall_clock', x: 5.9, y: 2.05 },
       { kind: 'shelter_counter', x: 8.0, y: 5.4 },
-      { kind: 'shelter_staff', x: 8.0, y: 4.1 },
+      { kind: 'shelter_staff', x: 8.0, y: 3.7 },
       // 동물 우리 — 왼쪽 고양이·강아지, 오른쪽 토끼·햄스터. 우리 앞에서도 분양 창이 열립니다.
       { kind: 'cage', x: 2.4, y: 5.0, sp: 'cat', c: 'cheese' },
       { kind: 'cage', x: 2.4, y: 7.6, sp: 'dog', c: 'hwanggu' },
@@ -643,9 +642,6 @@
       { kind: 'holdem_stool', x: 13.9, y: 6.9 },
       { kind: 'holdem_stool', x: 8.4, y: 8.9 },
       { kind: 'holdem_stool', x: 12.2, y: 8.9 },
-      // 바 카운터 앞 스툴 — 테이블 게임 착석과 상관없이 걸터앉아 쉬는 자리
-      { kind: 'holdem_stool', x: 4.1, y: 5.9 },
-      { kind: 'holdem_stool', x: 6.3, y: 5.9 },
       // 구석 소품 — 술통·상자·화분
       { kind: 'pub_barrel', x: 16.5, y: 5.2 },
       { kind: 'pub_barrel', x: 1.9, y: 9.4 },
