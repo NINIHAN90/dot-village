@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215q';
+  const APP_VERSION = '20261215r';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -4706,6 +4706,8 @@
       if (catClose && catDist() <= 22) return { kind: 'cat', label: '🐱 쓰다듬기', cat: catClose };
       const animalClose = findNearAnimal(ANIMAL_CLOSE);
       if (animalClose) return { kind: 'animal', label: animalFeedText(animalClose), animal: animalClose };
+      const it = findNearItem();
+      if (it) return { kind: 'item', label: '줍기!', item: it };
       const plotClose = findNearPlot();
       if (plotClose && distToPlot(plotClose) <= 26) {
         const pc = farmOf(plotClose.id);
@@ -4713,8 +4715,6 @@
         if (farmReady(pc)) return { kind: 'plot', label: '수확하기', plot: plotClose };
         return { kind: 'plot', label: '🌱 자라는 중', plot: plotClose };
       }
-      const it = findNearItem();
-      if (it) return { kind: 'item', label: '줍기!', item: it };
       const g = findNearGather();
       if (g) return { kind: 'gather', label: gatherReady(g.id) ? '채집하기' : '🌱 자라는 중', plot: g };
       const ft = findNearFruitTree();
