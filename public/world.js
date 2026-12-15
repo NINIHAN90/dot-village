@@ -93,7 +93,7 @@
       { kind: 'shelter', x: 27.0, y: 11.2, scene: 'shelter',
         doorAt: { x: 27.7, y: 12.45 } },
       // 크림색 집 — 서쪽 주택가(버터색 집 바로 위, 길 하나 건너)
-      { kind: 'house', id: 'house-1', x: 8.4, y: 16.2, roof: 'terracotta', wall: 'cream',
+      { kind: 'house', id: 'house-1', x: 8.4, y: 16.2, roof: 'moss', wall: 'cream',
         scene: 'house-1', doorAt: { x: 9.0, y: 17.45 } },
       { kind: 'house', id: 'house-2', x: 8.4, y: 25.2, roof: 'slate', wall: 'butter',
         scene: 'house-2', doorAt: { x: 9.0, y: 26.2 } },
