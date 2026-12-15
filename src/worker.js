@@ -62,6 +62,17 @@ const OUTFIT_IDS = [
   'hanbok', 'blouse_skirt', 'track_suit'
 ];
 
+// 💇 avatars.js의 HAIR_STYLES·HAIR_COLORS와 같은 id — 미용실에서 고른 머리 모양·색도
+// 서버가 알아야 같은 마을 사람 화면에 바로 보이고 새로고침해도 남습니다.
+const HAIR_STYLE_IDS = [
+  'spike', 'calm', 'buzz', 'pony', 'bun', 'long',
+  'highpony', 'wave', 'wolf', 'twin', 'part', 'bob'
+];
+const HAIR_COLOR_IDS = [
+  'black', 'darkbrown', 'milkbrown', 'blonde', 'ashgrey',
+  'redwine', 'rosepink', 'lavender', 'skyblue', 'mint'
+];
+
 /* ------------------------------ 🕵️ 마피아 게임 규칙 ------------------------------ */
 const MAFIA_SCENE = 'mafia';
 const MAFIA_MIN = 4;               // 이만큼 모이면 시작할 수 있음
@@ -434,6 +445,8 @@ export class VillageRoom {
       avatar: 0,
       hat: '',
       outfit: '',
+      hair: '',
+      hairColor: '',
       scene: 'outside',
       x: WORLD_W / 2,
       y: WORLD_H / 2,
@@ -896,6 +909,8 @@ export class VillageRoom {
     st.avatar = avatar;
     st.hat = validHat(msg.hat);
     st.outfit = validOutfit(msg.outfit);
+    st.hair = validHairStyle(msg.hair);
+    st.hairColor = validHairColor(msg.hairColor);
     st.scene = 'outside';
     st.joined = true;
     st.joinedAt = Date.now();
@@ -1234,6 +1249,9 @@ export class VillageRoom {
     // 모자는 보유 목록 중 하나이거나 빈 문자열(벗음)
     if (typeof msg.hat === 'string') st.hat = validHat(msg.hat);
     if (typeof msg.outfit === 'string') st.outfit = validOutfit(msg.outfit);
+    // 💇 미용실에서 고른 머리 모양·색
+    if (typeof msg.hair === 'string') st.hair = validHairStyle(msg.hair);
+    if (typeof msg.hairColor === 'string') st.hairColor = validHairColor(msg.hairColor);
     ws.serializeAttachment(st);
     // 내가 가진 집의 이름표도 새 닉네임으로 깜빡이지 않고 따라가게 합니다.
     // 재접속하면 st.id가 새로 발급되므로 소켓 id가 아니라 '바꾸기 전 닉네임'도 함께 봅니다.
@@ -2789,6 +2807,9 @@ function publicPlayer(st) {
     avatar: st.avatar,
     hat: st.hat || '',
     outfit: st.outfit || '',
+    // 💇 미용실에서 고른 머리 모양·색 — ''이면 아바타 기본 머리
+    hair: st.hair || '',
+    hairColor: st.hairColor || '',
     scene: st.scene || 'outside',
     x: st.x,
     y: st.y,
@@ -2975,6 +2996,14 @@ function validHat(v) {
 
 function validOutfit(v) {
   return typeof v === 'string' && OUTFIT_IDS.indexOf(v) !== -1 ? v : '';
+}
+
+// 💇 머리 모양·머리색 — 빈 문자열('')은 "아바타 기본 머리"라는 뜻이라 그대로 둡니다.
+function validHairStyle(v) {
+  return typeof v === 'string' && HAIR_STYLE_IDS.indexOf(v) !== -1 ? v : '';
+}
+function validHairColor(v) {
+  return typeof v === 'string' && HAIR_COLOR_IDS.indexOf(v) !== -1 ? v : '';
 }
 
 // 한글 받침에 따라 조사를 고릅니다: '클로버' → 를, '빵' → 을

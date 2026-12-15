@@ -2550,3 +2550,68 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .decor-item .desc { margin-top: 2px; font-size: 10.5px; line-height: 1.45; color: var(--ink-soft); word-break: keep-all; }
 .decor-item .act { flex: none; display: flex; align-items: center; }
 .decor-on { font-size: 10.5px; font-weight: 900; color: #5f8a4a; }
+
+/* 💇 동네 미용실 — 머리 모양 12종 · 머리색 10색 */
+.salon-panel { max-width: 470px; }
+.salon-top { display: flex; align-items: center; gap: 13px; margin: 2px 0 10px; }
+.salon-preview {
+  flex: none;
+  width: 116px; height: 150px;
+  display: grid; place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(#fdf5ec, #f6e7d6);
+  border: 1.5px solid #efe0cc;
+  overflow: hidden;
+}
+.salon-preview canvas { image-rendering: pixelated; display: block; }
+.salon-info { flex: 1 1 auto; min-width: 0; }
+.salon-now { margin: 0 0 4px; font-size: 13px; font-weight: 900; letter-spacing: -.01em; color: #7a4d2f; word-break: keep-all; }
+.salon-wallet { margin: 0 0 6px; }
+.salon-note { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
+.salon-count { margin-left: 4px; padding: 1px 6px; border-radius: 8px; background: #f2e6d4; color: #8a6a45; font-size: 9.5px; font-weight: 900; letter-spacing: 0; }
+.hair-styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.hair-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 3px 4px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: #fdf3e3;
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+.hair-opt:hover { transform: translateY(-2px); background: #fbead3; }
+.hair-opt[aria-checked="true"] { border-color: var(--green); background: #f1f7ea; }
+.hair-opt canvas { width: 40px; height: 52px; image-rendering: pixelated; }
+.hair-opt small { font-size: 9px; line-height: 1.2; font-weight: 700; color: var(--ink-soft); text-align: center; word-break: keep-all; }
+.hair-colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.hair-color {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px 4px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: #fdf3e3;
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+.hair-color:hover { transform: translateY(-2px); background: #fbead3; }
+.hair-color[aria-checked="true"] { border-color: var(--green); background: #f1f7ea; }
+.hair-color .swatch {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(90, 70, 50, .28);
+  box-shadow: inset 0 -3px 5px rgba(0, 0, 0, .12);
+}
+.hair-color small { font-size: 8.5px; line-height: 1.2; font-weight: 700; color: var(--ink-soft); text-align: center; word-break: keep-all; }
+@media (max-width: 420px) {
+  .salon-preview { width: 98px; height: 128px; }
+  .hair-styles { grid-template-columns: repeat(3, 1fr); }
+  .hair-colors { grid-template-columns: repeat(5, 1fr); }
+  .hair-opt canvas { width: 36px; height: 47px; }
+  .hair-color .swatch { width: 22px; height: 22px; }
+}

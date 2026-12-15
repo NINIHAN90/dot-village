@@ -5915,6 +5915,266 @@ window.ART = (function () {
     }
   }
 
+  /* --- 💇 동네 미용실 — 건물과 실내 소품 --- */
+  // 아담한 한 층 가게: 파스텔 벽 + 나무 기둥 + 장미빛 지붕,
+  // 문 옆 회전 삼색 등(사용자 요청)과 가위 간판으로 미용실임을 한눈에.
+  function salonBuilding(o) {
+    const wallW = 96, wallH = 34, roofH = 24;
+    return sprite('salon', wallW + 20, wallH + roofH + 34, function (g) {
+      const half = wallW / 2;
+      const mint = '#bfe3d2';
+      const wood = '#a9794f';
+      const woodD = '#875c3a';
+      const rB = -40, rT = rB - roofH;
+      shadow(g, half + 7, 6, 0.22);
+
+      // 기단
+      rect(g, -half - 4, -7, wallW + 8, 7, '#cdb9a2');
+      rect(g, -half - 4, -7, wallW + 8, 2, '#dfcfb9');
+      for (let i = 0; i < 6; i++) rect(g, -half - 1 + i * 16, -4, 1, 4, '#b9a48c');
+
+      // 벽 — 크림빛 파스텔에 오른쪽은 살짝 그늘
+      rect(g, -half, -41, wallW, 34, '#fbeade');
+      rect(g, half - 16, -41, 16, 34, '#f3ddcc');
+      // 벽 아래 나무 널
+      rect(g, -half, -13, wallW, 6, wood);
+      rect(g, -half, -13, wallW, 1, '#c0956a');
+      rect(g, -half, -8, wallW, 1, woodD);
+      // 기둥
+      rect(g, -half, -41, 3, 34, wood);
+      rect(g, half - 3, -41, 3, 34, wood);
+
+      // 창문 두 개 — 가발 마네킹을 세워 둔 쇼윈도
+      [[-half + 6, 22], [half - 28, 22]].forEach(function (wdef) {
+        const wx = wdef[0], ww = wdef[1], wy = -29, wh = 19;
+        rect(g, wx - 2, wy - 2, ww + 4, wh + 4, wood);
+        rect(g, wx, wy, ww, wh, '#ffeec4');
+        rect(g, wx, wy + wh - 5, ww, 5, '#f7dda4');
+        // 유리 안 — 벽에 기댄 거울과 미용 의자
+        rect(g, wx + 4, wy + 2, 8, 1, '#c0956a');
+        rect(g, wx + 3, wy + 3, 1, 9, '#c0956a');
+        rect(g, wx + 12, wy + 3, 1, 9, '#c0956a');
+        rect(g, wx + 4, wy + 3, 8, 9, '#e8f4f2');
+        rect(g, wx + 5, wy + 5, 2, 5, 'rgba(255,255,255,.75)');
+        rect(g, wx + 6, wy + 4, 3, 1, 'rgba(255,255,255,.6)');
+        rect(g, wx + 4, wy + 12, 8, 1, '#c0956a');
+        // 의자
+        rect(g, wx + 15, wy + 7, 5, 1, '#7fb8b2');
+        rect(g, wx + 15, wy + 8, 5, 5, '#8fc6c0');
+        rect(g, wx + 15, wy + 8, 5, 1, '#a9dcd5');
+        rect(g, wx + 16, wy + 13, 1, 3, '#c9c2b2');
+        rect(g, wx + 18, wy + 13, 1, 3, '#c9c2b2');
+        rect(g, wx + 15, wy + 16, 5, 1, '#b0a996');
+        // 창틀 살과 반짝임
+        rect(g, wx + ww / 2 - 1, wy, 2, wh, wood);
+        rect(g, wx, wy + 6, ww, 1, 'rgba(169,121,79,.4)');
+        rect(g, wx + 1, wy + 1, 4, 2, 'rgba(255,255,255,.8)');
+        rect(g, wx + 1, wy + 4, 1, 3, 'rgba(255,255,255,.5)');
+      });
+
+      // 유리문 — 나무 틀에 두 짝 유리, 금색 손잡이
+      const doorW = 22, doorH = 23, dx = -doorW / 2;
+      rect(g, dx - 2, -doorH - 7, doorW + 4, doorH + 7, woodD);
+      rect(g, dx, -doorH - 5, doorW, doorH + 5, wood);
+      rect(g, dx + 2, -doorH - 3, doorW - 4, doorH - 1, '#d7eef1');
+      rect(g, dx + 2, -doorH - 3, doorW - 4, 5, '#eaf6f7');
+      rect(g, dx + 4, -doorH - 1, 4, 8, 'rgba(255,255,255,.85)');
+      rect(g, dx + doorW / 2, -doorH - 3, 1, doorH - 1, 'rgba(120,90,70,.5)');
+      rect(g, dx + 2, -doorH + 7, doorW - 4, 1, 'rgba(120,90,70,.35)');
+      rect(g, dx + doorW - 6, -14, 2, 4, '#f2d27c');
+      rect(g, dx - 3, -6, doorW + 6, 3, '#cbbba0');
+
+      // 도어 옆 회전 삼색 등 — 미용실의 상징
+      const bx = 14, bTop = -30, bH = 21;
+      rect(g, bx + 2, bTop - 2, 2, 2, '#8f989b');
+      rect(g, bx - 1, bTop - 1, 8, 2, '#8f989b');
+      rect(g, bx, bTop, 6, bH, '#fbf7f0');
+      for (let y = 0; y < bH; y++) {
+        for (let x = 0; x < 6; x++) {
+          const k = (x + y) % 9;
+          if (k < 3) rect(g, bx + x, bTop + y, 1, 1, '#d8484f');
+          else if (k < 6) rect(g, bx + x, bTop + y, 1, 1, '#fbf7f0');
+          else rect(g, bx + x, bTop + y, 1, 1, '#3f6fb0');
+        }
+      }
+      rect(g, bx, bTop, 1, bH, '#c9c2b2');
+      rect(g, bx + 5, bTop, 1, bH, '#c9c2b4');
+      rect(g, bx - 1, bTop + bH, 8, 2, '#8f989b');
+      rect(g, bx + 2, bTop + bH + 2, 2, 4, '#8f989b');
+      rect(g, bx - 1, bTop + bH + 6, 8, 2, '#b0a996');
+
+      // 차양 — 민트·흰 줄, 물결 끝
+      const ay = -36, aH = 6;
+      rect(g, -half - 2, ay, wallW + 4, aH, '#fdf7ee');
+      for (let i = 0; i < 11; i++) rect(g, -half - 2 + i * 9, ay, 9, aH, i % 2 ? '#fdf7ee' : mint);
+      for (let i = 0; i < 11; i++) rect(g, -half - 2 + i * 9, ay + aH, 9, 2, i % 2 ? mint : '#fdf7ee');
+      rect(g, -half - 2, ay + aH - 1, wallW + 4, 1, 'rgba(70,60,50,.14)');
+
+      // 지붕 — 기와 줄과 용마루
+      poly(g, [[-half - 7, rB], [half + 7, rB], [half * 0.46, rT], [-half * 0.46, rT]], '#cf7f8a');
+      poly(g, [[-half - 4, rB - 3], [half + 4, rB - 3], [half * 0.44, rT + 2], [-half * 0.44, rT + 2]], '#f0aab2');
+      for (let i = 1; i < 5; i++) {
+        const t = i / 5;
+        const y = (rB - 3) + ((rT + 2) - (rB - 3)) * t;
+        const hw = (half + 4) * (1 - t * 0.55);
+        rect(g, -hw, y, hw * 2, 1, '#e296a0');
+      }
+      rect(g, -half * 0.46, rT - 1, half * 0.92, 3, '#bb6a76');
+      rect(g, -half - 7, rB, wallW + 14, 2, 'rgba(60,40,30,.25)');
+
+      // 간판 — 가위·빗 아이콘
+      const sy = rT - 16;
+      rect(g, -30, sy + 14, 3, 8, wood);
+      rect(g, 27, sy + 14, 3, 8, wood);
+      rect(g, -34, sy, 68, 16, wood);
+      rect(g, -32, sy + 2, 64, 12, '#fdf4ec');
+      rect(g, -32, sy + 13, 64, 1, '#f0dccd');
+      scissorsGlyph(g, -20, sy + 8, 1.0, '#c9615a');
+      // 빗
+      rect(g, 3, sy + 4, 16, 3, '#8fc6c0');
+      for (let i = 0; i < 6; i++) rect(g, 4 + i * 2.5, sy + 7, 1, 4, '#8fc6c0');
+      rect(g, -7, sy + 4, 1, 1, '#f2c14e');
+      rect(g, 23, sy + 9, 1, 1, '#f2c14e');
+
+      // 문 옆 화분
+      rect(g, -half + 1, -10, 8, 4, '#b98a60');
+      ellipse(g, -half + 5, -13, 4.6, 3.4, '#6cbb6e');
+      ellipse(g, -half + 2, -15, 3.2, 2.6, '#8ad07a');
+      ellipse(g, -half + 8, -15, 3.0, 2.4, '#7cc46f');
+      rect(g, -half + 4, -17, 1, 1, '#f08fa6');
+      rect(g, -half + 7, -14, 1, 1, '#f7e9a0');
+    });
+  }
+
+  // 가위 글리프 — 위아래 두 날과 고리 두 개
+  function scissorsGlyph(g, cx, cy, k, col) {
+    const s = k || 1;
+    const R = function (x, y, w, h) { rect(g, cx + x * s, cy + y * s, Math.max(1, w * s), Math.max(1, h * s), col); };
+    // 날 두 개(엇갈린 X자)
+    for (let i = 0; i < 6; i++) {
+      R(-6 + i * 0.9, -5 + i * 1.6, 1.2, 1.6);
+      R(5 - i * 0.9, -5 + i * 1.6, 1.2, 1.6);
+    }
+    // 손잡이 고리
+    ellipse(g, cx - 4 * s, cy + 5 * s, 2.6 * s, 2.4 * s, col);
+    ellipse(g, cx + 4 * s, cy + 5 * s, 2.6 * s, 2.4 * s, col);
+    ellipse(g, cx - 4 * s, cy + 5 * s, 1.2 * s, 1.1 * s, '#fdf4ec');
+    ellipse(g, cx + 4 * s, cy + 5 * s, 1.2 * s, 1.1 * s, '#fdf4ec');
+    // 이음못
+    rect(g, cx - 0.6, cy + 0.4, Math.max(1, 1.2 * s), Math.max(1, 1.2 * s), '#6b4a2e');
+  }
+
+  // 실내 전신 거울 — 나무 틀에 살짝 기운 유리
+  function salonMirror() {
+    return sprite('salon_mirror', 22, 42, function (g) {
+      rect(g, -8, -38, 16, 34, '#a9794f');
+      rect(g, -7, -37, 14, 32, '#e8f4f2');
+      rect(g, -7, -37, 14, 1, '#ffffff');
+      rect(g, -6, -36, 11, 30, '#cfe6ea');
+      poly(g, [[-6, -36], [-2, -36], [-6, -6], [-6, -14]], 'rgba(255,255,255,.55)');
+      rect(g, -5, -33, 2, 10, 'rgba(255,255,255,.75)');
+      rect(g, -3, -30, 1, 5, 'rgba(255,255,255,.6)');
+      // 틀 장식
+      rect(g, -8, -38, 16, 2, '#c0956a');
+      rect(g, -8, -6, 16, 2, '#c0956a');
+      rect(g, -8, -20, 1, 14, '#c0956a');
+      rect(g, 7, -20, 1, 14, '#c0956a');
+      // 받침 — 살짝 벌어진 두 다리
+      rect(g, -6, -4, 2, 4, '#8a5f3f');
+      rect(g, 4, -4, 2, 4, '#8a5f3f');
+      rect(g, -8, -1, 16, 1, '#8a5f3f');
+      ellipse(g, 0, -0.2, 9, 1.6, 'rgba(40,64,36,.16)');
+    }, 2);
+  }
+
+  // 미용 의자 — 등받이·팔걸이·발판이 달린 회전 의자
+  function salonChair() {
+    return sprite('salon_chair', 22, 26, function (g) {
+      // 등받이
+      rect(g, -6, -20, 12, 12, '#8fc6c0');
+      rect(g, -6, -20, 12, 2, '#a9dcd5');
+      rect(g, -5, -18, 10, 8, '#7fb8b2');
+      // 좌석
+      rect(g, -7, -9, 14, 4, '#8fc6c0');
+      rect(g, -7, -9, 14, 1, '#a9dcd5');
+      // 팔걸이
+      rect(g, -9, -12, 3, 2, '#d8d2c4');
+      rect(g, 6, -12, 3, 2, '#d8d2c4');
+      // 기둥·발판
+      rect(g, -1, -5, 3, 5, '#c9c2b2');
+      rect(g, -5, -1, 11, 2, '#b0a996');
+      rect(g, -7, 0, 15, 1, '#8f989b');
+      ellipse(g, 0, -0.4, 9, 1.8, 'rgba(40,64,36,.18)');
+    }, 3);
+  }
+
+  // 샴푸대 — 등을 기대고 누울 수 있는 세면대
+  function salonBasin() {
+    return sprite('salon_basin', 26, 24, function (g) {
+      // 세면대 그릇
+      ellipse(g, 0, -12, 9.5, 4.4, '#f6fbfb');
+      ellipse(g, 0, -12.6, 8.0, 3.6, '#bfe0e4');
+      ellipse(g, 0, -12.4, 4.4, 2.2, '#7fb6bf');
+      // 수전
+      rect(g, -1, -18, 2, 6, '#c9c2b2');
+      rect(g, -1, -19, 5, 2, '#c9c2b2');
+      rect(g, 3, -18, 1, 2, '#9aa4a6');
+      // 몸 받침대
+      rect(g, -7, -10, 14, 3, '#8fc6c0');
+      rect(g, -7, -10, 14, 1, '#a9dcd5');
+      // 다리
+      rect(g, -4, -7, 2, 7, '#b0a996');
+      rect(g, 2, -7, 2, 7, '#b0a996');
+      rect(g, -7, -1, 14, 2, '#c9c2b2');
+      ellipse(g, 0, -0.4, 10, 1.8, 'rgba(40,64,36,.16)');
+    }, 3);
+  }
+
+  // 미용 제품 선반 — 색색의 병과 스프레이가 꽂힌 작은 진열장
+  function salonProducts() {
+    return sprite('salon_products', 26, 34, function (g) {
+      rect(g, -11, -14, 22, 14, '#b98a60');
+      rect(g, -11, -14, 22, 2, '#d2a878');
+      rect(g, -9, -12, 18, 10, '#a1734f');
+      rect(g, -11, -26, 22, 2, '#c0956a');
+      rect(g, -11, -22, 22, 2, '#c0956a');
+      // 병들 — 1단
+      [[-9, '#e08a92'], [-5, '#8fc6c0'], [-1, '#f2c14e'], [3, '#a9a0dc'], [7, '#f0aab2']].forEach(function (b, i) {
+        const h = 4 + (i % 3);
+        rect(g, b[0], -14 - h, 3, h, b[1]);
+        rect(g, b[0], -14 - h, 3, 1, 'rgba(255,255,255,.55)');
+        rect(g, b[0] + 1, -15 - h, 1, 1, '#4a4038');
+      });
+      // 병들 — 2단(위)
+      [[-8, '#8fc27a'], [-4, '#e08a92'], [1, '#7fb6bf'], [5, '#f2c14e']].forEach(function (b, i) {
+        const h = 3 + (i % 2);
+        rect(g, b[0], -22 - h, 2, h, b[1]);
+        rect(g, b[0], -22 - h, 2, 1, 'rgba(255,255,255,.5)');
+      });
+      // 스프레이 한 통
+      rect(g, -6, -32, 3, 6, '#cfe6ea');
+      rect(g, -6, -33, 3, 1, '#f0aab2');
+      ellipse(g, 0, -0.4, 10, 1.9, 'rgba(40,64,36,.16)');
+    }, 2);
+  }
+
+  // 가위·빗을 든 미용사 — 다른 NPC와 같은 20×26 비율
+  function stylist() {
+    return npcSprite('stylist', 4, function (g) {
+      apron(g, '#8fc6c0', '#6ea9a4', true);
+      // 앞치마 목걸이 끈
+      rect(g, -3, -10, 1, 2, '#6ea9a4');
+      rect(g, 2, -10, 1, 2, '#6ea9a4');
+      // 머리 위 작은 머리끈·빗
+      rect(g, 5, -9, 1, 6, '#f2a6b4');
+      rect(g, 6, -9, 1, 3, '#f2a6b4');
+      // 손에 든 가위
+      rect(g, -7, -5, 2, 2, '#c9c2b2');
+      rect(g, 5, -5, 2, 2, '#c9c2b2');
+      ellipse(g, 0, -0.3, 6.4, 2.2, 'rgba(40,64,36,.2)');
+    });
+  }
+
   function objectSprite(o) {
     switch (o.kind) {
       case 'tree': return o.fruit ? fruitTree(o.size, o.fruit) : tree(o.size);
@@ -5934,6 +6194,13 @@ window.ART = (function () {
       case 'cage': return cage(o.sp, o.c);
       case 'shelter_counter': return shelterCounter();
       case 'shelter_staff': return shelterStaff();
+      // 💇 동네 미용실 — 건물과 실내 소품·미용사
+      case 'salon': return salonBuilding(o);
+      case 'salon_mirror': return salonMirror();
+      case 'salon_chair': return salonChair();
+      case 'salon_basin': return salonBasin();
+      case 'salon_products': return salonProducts();
+      case 'stylist': return stylist();
       case 'feed_sack': return feedSack();
       case 'wall_paw': return wallPaw();
       // ♠️ 홀덤펍 — 건물과 실내 소품

@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261215x">
+<link rel="stylesheet" href="./style.css?v=20261216a">
 </head>
 <body>
 <div id="app">
@@ -755,6 +755,35 @@
     </div>
   </div>
 
+  <!-- 💇 동네 미용실 — 머리 모양 12종 · 머리색 10색 -->
+  <div id="salonModal" class="overlay" hidden>
+    <div class="panel salon-panel" role="dialog" aria-modal="true" aria-labelledby="salonTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">동네 미용실</p>
+          <h2 id="salonTitle">💇 오늘 머리 어떻게 해 드릴까요?</h2>
+        </div>
+        <button class="close" id="salonClose" aria-label="미용실 닫기">✕</button>
+      </div>
+      <div class="salon-top">
+        <div id="salonPreview" class="salon-preview" aria-hidden="true"></div>
+        <div class="salon-info">
+          <p class="salon-now" id="salonStyleName">기본 머리 · 원래 머리색</p>
+          <p class="shop-wallet salon-wallet">내 지갑 <b id="salonCoins">🪙 0</b> · 시술비 <b>무료</b></p>
+          <p class="salon-note" id="salonNote">고르면 바로 적용돼요.</p>
+        </div>
+      </div>
+      <p class="price-title">머리 모양 <span class="salon-count">12종</span></p>
+      <div id="salonStyleList" class="hair-styles" role="radiogroup" aria-label="머리 모양 고르기"></div>
+      <p class="price-title">머리 색 <span class="salon-count">10색</span></p>
+      <div id="salonColorList" class="hair-colors" role="radiogroup" aria-label="머리색 고르기"></div>
+      <div class="modal-actions">
+        <button id="salonReset" class="ghost">처음 머리로</button>
+        <button id="salonDone" class="primary">다 됐어요</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 📋 우물 옆 마을 안내원 · 일일 의뢰 -->
   <div id="dailyModal" class="overlay" hidden>
     <div class="panel daily-panel" role="dialog" aria-modal="true" aria-labelledby="dailyTitle">
@@ -788,12 +817,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261215x"></script>
-<script src="./avatars.js?v=20261215x"></script>
-<script src="./hats.js?v=20261215x"></script>
-<script src="./world.js?v=20261215x"></script>
-<script src="./items.js?v=20261215x"></script>
-<script src="./shop-data.js?v=20261215x"></script>
-<script src="./game.js?v=20261215x"></script>
+<script src="./art.js?v=20261216a"></script>
+<script src="./avatars.js?v=20261216a"></script>
+<script src="./hats.js?v=20261216a"></script>
+<script src="./world.js?v=20261216a"></script>
+<script src="./items.js?v=20261216a"></script>
+<script src="./shop-data.js?v=20261216a"></script>
+<script src="./game.js?v=20261216a"></script>
 </body>
 </html>

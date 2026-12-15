@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215x';
+  const APP_VERSION = '20261216a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,21 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 접속할 때 저절로 뜨지 않고, 내 캐릭터 창의 [📢 업데이트 소식]에서만 열립니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-16',
+      title: '12월 16일 업데이트',
+      summary: '💇 동네 미용실 · 헤어스타일 12종 · 머리색 10색',
+      items: [
+        { icon: '💇', title: '동네 미용실',
+          body: '피루기 집(5번 집) 조금 아래·왼쪽 잔디에 미용실이 문을 열었어요. 회전 삼색 등과 가위 간판이 달린 파스텔빛 가게이고, 마을 길에서 남쪽 오솔길을 따라 내려오면 문 앞에 닿아요. 지도(🗺️)에도 💇 미용실로 표시되고, 안에는 거울 두 대와 미용 의자·샴푸대·제품 선반이 있어요.' },
+        { icon: '✂️', title: '헤어스타일 12종',
+          body: '미용사에게 말을 걸거나 거울 앞에 서면 [💇 머리 바꾸기]가 떠요. 원래 있던 기본 머리 6종(스파이키·단정 컷·스포츠 컷·포니테일·동글 똥머리·긴 생머리)에 새 머리 6종(하이 포니테일·웨이브 롱·레이어드 컷·트윈테일·가르마 펌·단발 보브)이 더해져 모두 12종을 고를 수 있어요.' },
+        { icon: '🎨', title: '머리색 10색',
+          body: '흑발·다크브라운·밀크브라운·금발·애쉬그레이·레드와인·로즈핑크·라벤더·스카이블루·민트까지 10색과 원래 머리색을 골라 입힐 수 있어요. 고르면 미리보기에 바로 보이고, 그 자리에서 머리가 바뀌어요.' },
+        { icon: '🤝', title: '다른 사람에게도 바로',
+          body: '바꾼 머리 모양과 색은 새로고침해도 그대로 남고, 같은 자리에 있는 다른 사람 화면에도 바로 보여요. 시술비는 지금 오픈 기념으로 무료예요.' }
+      ]
+    },
     {
       date: '2026-12-15',
       title: '12월 15일 업데이트',
@@ -164,6 +179,15 @@
   const HAT_SPRITES = window.HAT_SPRITES;
   // 👕 의상(코디) — avatars.js의 OUTFITS, 잡화점 STOCK의 kind 'outfit'
   const OUTFITS = window.OUTFITS || [];
+  // 💇 미용실 머리 모양 12종 · 머리색 10색 (avatars.js)
+  const HAIR_STYLES = window.HAIR_STYLES || [];
+  const HAIR_COLORS = window.HAIR_COLORS || [];
+  const HAIR_STYLE_BY_ID = {};
+  const HAIR_COLOR_BY_ID = {};
+  HAIR_STYLES.forEach(function (h) { HAIR_STYLE_BY_ID[h.id] = h; });
+  HAIR_COLORS.forEach(function (c) { HAIR_COLOR_BY_ID[c.id] = c; });
+  // 미용실 시술비 — 지금은 오픈 기념으로 무료(0코인). 값을 올리면 잔액 부족 안내가 함께 동작합니다.
+  const SALON_PRICE = { style: 0, color: 0 };
   const BAGUETTE = window.BAGUETTE || { id: 'baguette', name: '바게트', price: 250, icon: '🥖' };
 
   // 🌱 텃밭 농사 — 호미로 갈아 가방의 채집물을 심고, 60초마다 한 번씩 모두 열 번 수확합니다.
@@ -361,6 +385,9 @@
       localStorage.setItem(STORE_KEY, JSON.stringify({
         nickname: S.nickname,
         avatar: S.avatar,
+        // 💇 미용실에서 고른 머리 모양·머리색
+        hair: S.hair,
+        hairColor: S.hairColor,
         collection: Array.from(S.collection),
         regen: S.regen,
         wheatCount: S.wheatCount,
@@ -537,6 +564,11 @@
     petRenameBtn: $('#petRenameBtn'), petFeedNow: $('#petFeedNow'), petNameModal: $('#petNameModal'), petNameInput: $('#petNameInput'),
     petNameSave: $('#petNameSave'), petNameClose: $('#petNameClose'), petNameNote: $('#petNameNote'), petNameTitle: $('#petNameTitle'),
     petList: $('#petList'), petNote: $('#petNote'),
+    // 💇 동네 미용실 — 머리 모양 12종 · 머리색 10색
+    salonModal: $('#salonModal'), salonClose: $('#salonClose'), salonPreview: $('#salonPreview'),
+    salonStyleName: $('#salonStyleName'), salonStyleList: $('#salonStyleList'),
+    salonColorList: $('#salonColorList'), salonNote: $('#salonNote'), salonCoins: $('#salonCoins'),
+    salonReset: $('#salonReset'), salonDone: $('#salonDone'),
     // 📋 우물 옆 마을 안내원 · 일일 의뢰
     dailyModal: $('#dailyModal'), dailyClose: $('#dailyClose'), dailyArt: $('#dailyArt'),
     dailyDate: $('#dailyDate'), dailyTitleText: $('#dailyTitleText'), dailyDesc: $('#dailyDesc'),
@@ -545,8 +577,7 @@
     dailyNote: $('#dailyNote')
   };
 
-  const ctx = dom.canvas.getContext('2d');
-  const FONT_STACK = getComputedStyle(document.body).fontFamily;
+  const ctx = dom.canvas.getContext('2d');  const FONT_STACK = getComputedStyle(document.body).fontFamily;
   const FONT_11 = '700 11px ' + FONT_STACK;
   const FONT_115 = '600 11.5px ' + FONT_STACK;
   const FONT_11B = '800 11px ' + FONT_STACK;
@@ -556,6 +587,9 @@
     joined: false,
     nickname: typeof save.nickname === 'string' ? save.nickname : '',
     avatar: Number.isInteger(save.avatar) ? Math.max(0, Math.min(window.AVATARS.length - 1, save.avatar)) : 0,
+    // 💇 미용실에서 고른 머리 모양·색. 빈 값('')이면 아바타의 기본 머리 그대로입니다.
+    hair: (typeof save.hair === 'string' && HAIR_STYLE_BY_ID[save.hair]) ? save.hair : '',
+    hairColor: (typeof save.hairColor === 'string' && HAIR_COLOR_BY_ID[save.hairColor]) ? save.hairColor : '',
     collection: new Set(Array.isArray(save.collection) ? save.collection : []),
     wheatCount: Number.isFinite(save.wheatCount) ? save.wheatCount : 0,
     // 🌾 밀·채집물·나무 과일이 '다시 자라는 시각'(이 기기 시계 기준 ms). 서버가 진짜입니다.
@@ -838,6 +872,8 @@
     id: 'me',
     nickname: S.nickname,
     avatar: S.avatar,
+    hair: S.hair,
+    hairColor: S.hairColor,
     hat: S.hat,
     outfit: S.outfit,
     x: scene.spawn.x * TILE,
@@ -909,6 +945,13 @@
       case 'shelter': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
       case 'quest_npc': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
       case 'shelter_staff': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
+      // 💇 동네 미용실 — 건물과 실내 소품
+      case 'salon': return { x0: x - 54, x1: x + 54, y0: y - 80, y1: y - 2 };
+      case 'salon_mirror': return { x0: x - 9, x1: x + 9, y0: y - 36, y1: y - 2 };
+      case 'salon_chair': return { x0: x - 9, x1: x + 9, y0: y - 18, y1: y };
+      case 'salon_basin': return { x0: x - 11, x1: x + 11, y0: y - 16, y1: y };
+      case 'salon_products': return { x0: x - 11, x1: x + 11, y0: y - 30, y1: y - 2 };
+      case 'stylist': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
       case 'cage': return { x0: x - 24, x1: x + 24, y0: y - 30, y1: y - 2 };
       case 'shelter_counter': return { x0: x - 36, x1: x + 36, y0: y - 20, y1: y - 4 };
       case 'feed_sack': return { x0: x - 9, x1: x + 9, y0: y - 10, y1: y };
@@ -1316,6 +1359,7 @@
       if (S.signOpen) { closeSign(); return; }
       if (S.mailOpen) { closeMailbox(); return; }
       if (S.questOpen) { closeQuest(); return; }
+      if (dom.salonModal && !dom.salonModal.hidden) { closeSalon(); return; }
     }
     if (anyOverlayOpen()) return;
     const dir = KEYMAP[e.key];
@@ -2102,9 +2146,9 @@
   }
 
   // 모자 아이콘 — 내 캐릭터가 그 모자를 쓴 모습을 도트로 그립니다.
-  function hatIconCanvas(id, px, avatarIndex, outfitId) {
+  function hatIconCanvas(id, px, avatarIndex, outfitId, hairStyle, hairColor) {
     if (!HAT_SPRITES) return null;
-    const src = HAT_SPRITES.worn(id, avatarIndex | 0, 'down', outfitId || '');
+    const src = HAT_SPRITES.worn(id, avatarIndex | 0, 'down', outfitId || '', hairStyle || '', hairColor || '');
     if (!src) return null;
     const cv = document.createElement('canvas');
     cv.width = src.width; cv.height = src.height;
@@ -2118,8 +2162,8 @@
   }
 
   // 👕 의상 아이콘 — 내 캐릭터가 그 옷을 입은 모습(지금 쓴 모자까지)을 도트로 그립니다.
-  function outfitIconCanvas(id, px, avatarIndex) {
-    const src = SPR.outfitPreview(avatarIndex | 0, id, 'down');
+  function outfitIconCanvas(id, px, avatarIndex, hairStyle, hairColor) {
+    const src = SPR.lookPreview(avatarIndex | 0, id, hairStyle || '', hairColor || '', 'down');
     if (!src) return null;
     const cv = document.createElement('canvas');
     cv.width = src.width; cv.height = src.height;
@@ -2331,11 +2375,11 @@
         wrap.classList.add('emoji');
         wrap.textContent = s.icon || '🎫';
       } else if (s.kind === 'hat') {
-        const hc = hatIconCanvas(s.id, 34, S.avatar, S.outfit);
+        const hc = hatIconCanvas(s.id, 34, S.avatar, S.outfit, S.hair, S.hairColor);
         if (hc) wrap.appendChild(hc);
         else { wrap.classList.add('emoji'); wrap.textContent = '🎩'; }
       } else if (s.kind === 'outfit') {
-        const oc = outfitIconCanvas(s.id, 34, S.avatar);
+        const oc = outfitIconCanvas(s.id, 34, S.avatar, S.hair, S.hairColor);
         if (oc) wrap.appendChild(oc);
         else { wrap.classList.add('emoji'); wrap.textContent = '👕'; }
       } else if (s.kind === 'wall' || s.kind === 'floor') {
@@ -4349,6 +4393,10 @@
   }
 
   if (dom.shelterClose) dom.shelterClose.addEventListener('click', closeShelter);
+  if (dom.salonClose) dom.salonClose.addEventListener('click', closeSalon);
+  if (dom.salonModal) dom.salonModal.addEventListener('click', function (e) { if (e.target === dom.salonModal) closeSalon(); });
+  if (dom.salonReset) dom.salonReset.addEventListener('click', resetSalonLook);
+  if (dom.salonDone) dom.salonDone.addEventListener('click', closeSalon);
   if (dom.shelterModal) dom.shelterModal.addEventListener('click', function (e) { if (e.target === dom.shelterModal) closeShelter(); });
   if (dom.shelterTabAdopt) dom.shelterTabAdopt.addEventListener('click', function () { setShelterTab('adopt'); });
   if (dom.shelterTabFood) dom.shelterTabFood.addEventListener('click', function () { setShelterTab('food'); });
@@ -4942,6 +4990,18 @@
     return d < MERCHANT_RADIUS ? m : null;
   }
 
+  // 💇 미용실 안 — 미용사나 전신 거울 앞에 서면 [머리 바꾸기]가 떨어집니다
+  function nearSalonSpot() {
+    if (sceneId !== 'salon') return null;
+    let best = null, bestD = 42;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'stylist' && o.kind !== 'salon_mirror') return;
+      const d = Math.hypot(o.x * TILE - self.x, o.y * TILE - (self.y - 2));
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+
     // ♠️ 홀덤펍 테이블 — 테이블 옆에 서면 [앉기]·[테이블 보기]가 떠요
   function nearHoldemTable() {
     if (sceneId !== 'holdem') return null;
@@ -5055,7 +5115,6 @@
       return null;
     }
     if (sceneId === 'shelter') {
-      // 분양소 안 — 카운터 직원 · 동물 우리 · 나가기 중 가장 가까운 것
       const cands = [];
       const exS = nearExit();
       if (exS) {
@@ -5077,6 +5136,24 @@
       if (!live.length) return null;
       live.sort(function (a, b) { return a.d - b.d; });
       return live[0].make();
+    }
+    if (sceneId === 'salon') {
+      // 미용실 안 — 미용사·거울·나가기 중 가장 가까운 것
+      const cands = [];
+      const exSal = nearExit();
+      if (exSal) {
+        cands.push({ d: Math.hypot(exSal.x * TILE - self.x, exSal.y * TILE - (self.y - 2)),
+          make: function () { return { kind: 'exit', label: '나가기', exit: exSal }; } });
+      }
+      const spot = nearSalonSpot();
+      if (spot) {
+        const label = spot.kind === 'stylist' ? '💇 머리 바꾸기' : '💇 거울 보기';
+        cands.push({ d: Math.hypot(spot.x * TILE - self.x, spot.y * TILE - (self.y - 2)),
+          make: function () { return { kind: 'salon', label: label }; } });
+      }
+      if (!cands.length) return null;
+      cands.sort(function (a, b) { return a.d - b.d; });
+      return cands[0].make();
     }
     // 집 안 — 가스레인지 · 보관함 상자 · 의자/침대 · 나가기 중 가장 가까운 것
     const cands = [];
@@ -5160,6 +5237,7 @@
       case 'mailbox': openMailbox(it.box); break;
       case 'daily': openDailyQuest(); break;
       case 'shelter': openShelter(); break;
+      case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
       case 'door': enterBuilding(it.door); break;
@@ -7135,7 +7213,7 @@
         S.offline = false;
         S.connected = true;
         setConn('ok', '연결됨');
-        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hat: S.hat, outfit: S.outfit, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID, pet: syncSelfPet() });
+        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hair: S.hair, hairColor: S.hairColor, hat: S.hat, outfit: S.outfit, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID, pet: syncSelfPet() });
         // 요리를 먹은 반짝이가 아직 남아 있으면 새로 접속한 마을에도 알립니다
         const sparkle = sparkleLeftMs();
         if (sparkle > 0) send({ t: 'sparkle', leftMs: sparkle });
@@ -7231,6 +7309,8 @@
           if (msg.you) {
             if (typeof msg.you.nickname === 'string' && msg.you.nickname) self.nickname = msg.you.nickname;
             if (typeof msg.you.avatar === 'number') self.avatar = msg.you.avatar;
+            if (typeof msg.you.hair === 'string') self.hair = HAIR_STYLE_BY_ID[msg.you.hair] ? msg.you.hair : S.hair;
+            if (typeof msg.you.hairColor === 'string') self.hairColor = HAIR_COLOR_BY_ID[msg.you.hairColor] ? msg.you.hairColor : S.hairColor;
             if (typeof msg.you.hat === 'string') {
               // 서버가 확인해 준 내 모자 (내가 낀 것과 같아야 정상)
               self.hat = HAT_BY_ID[msg.you.hat] ? msg.you.hat : S.hat;
@@ -7322,6 +7402,8 @@
             if (p) {
               p.nickname = msg.player.nickname || p.nickname;
               p.avatar = typeof msg.player.avatar === 'number' ? msg.player.avatar : p.avatar;
+              if (typeof msg.player.hair === 'string') p.hair = HAIR_STYLE_BY_ID[msg.player.hair] ? msg.player.hair : '';
+              if (typeof msg.player.hairColor === 'string') p.hairColor = HAIR_COLOR_BY_ID[msg.player.hairColor] ? msg.player.hairColor : '';
               if (typeof msg.player.hat === 'string') p.hat = msg.player.hat;
               if (typeof msg.player.outfit === 'string') p.outfit = msg.player.outfit;
               if (typeof msg.player.scene === 'string') p.scene = msg.player.scene;
@@ -7674,6 +7756,8 @@
         id: p.id,
         nickname: p.nickname || '이웃',
         avatar: typeof p.avatar === 'number' ? p.avatar : 0,
+        hair: (typeof p.hair === 'string' && HAIR_STYLE_BY_ID[p.hair]) ? p.hair : '',
+        hairColor: (typeof p.hairColor === 'string' && HAIR_COLOR_BY_ID[p.hairColor]) ? p.hairColor : '',
         hat: typeof p.hat === 'string' && p.hat ? p.hat : '',
         outfit: typeof p.outfit === 'string' && p.outfit ? p.outfit : '',
         scene: p.scene || 'outside',
@@ -7731,6 +7815,7 @@
     if (sceneId === 'shop') return '잡화점';
     if (sceneId === 'shelter') return '분양소';
     if (sceneId === 'mafia') return '마피아방';
+    if (sceneId === 'salon') return '미용실';
     return '집';
   }
 
@@ -8609,14 +8694,16 @@
     });
   }
 
-  function seatedSprite(index, dir, outfitId) {
+  function seatedSprite(index, dir, outfitId, hairStyle, hairColor) {
     const list = window.AVATARS || [];
     const i = Math.max(0, Math.min(list.length - 1, index | 0));
     const d = (dir === 'left' || dir === 'right' || dir === 'up') ? dir : 'down';
     const oid = (typeof outfitId === 'string' && OUTFIT_BY_ID[outfitId]) ? outfitId : '';
-    const key = 'sit:' + i + ':' + oid + ':' + d;
+    const hs = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : '';
+    const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
+    const key = 'sit:' + i + ':' + oid + ':' + hs + ':' + hc + ':' + d;
     if (poseCache.has(key)) return poseCache.get(key);
-    const base = SPR.canvas(i, d, 0, oid);
+    const base = SPR.canvas(i, d, 0, oid, hs, hc);
     const pal = avatarPalette(i, oid) || {};
     const c = document.createElement('canvas');
     c.width = SPR.width;
@@ -8656,7 +8743,7 @@
   }
 
   function drawSeated(p, t) {
-    const sp = seatedSprite(p.avatar | 0, p.dir, p.outfit || '');
+    const sp = seatedSprite(p.avatar | 0, p.dir, p.outfit || '', p.hair || '', p.hairColor || '');
     const lift = seatLiftFor(p);
     const ox = Math.round(p.x - SPR.width / 2);
     let oy = Math.round(p.y - lift - 19);
@@ -8686,7 +8773,7 @@
   }
 
   function drawLying(p, t) {
-    const sp = SPR.canvas(p.avatar | 0, 'down', 0, p.outfit || '');
+    const sp = SPR.canvas(p.avatar | 0, 'down', 0, p.outfit || '', p.hair || '', p.hairColor || '');
     const hs = (p.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(p.hat, 'down') : null;
     // 침대 길이 방향으로, 머리는 베개 쪽에 두고 눕습니다
     const rot = bedRotAt(p.x, p.y);
@@ -8832,6 +8919,7 @@
     if (o.kind === 'shelter') return '🐾 분양소';
     if (o.kind === 'mafia_hall') return '🕵️ 마피아방';
     if (o.kind === 'holdem_pub') return '♠️ 홀덤펍';
+    if (o.kind === 'salon') return '💇 미용실';
     const n = HOUSE_IDS.indexOf(o.id) + 1;
     const c = S.claims[o.id];
     const owner = (c && c.nick) ? String(c.nick).slice(0, 6) : '빈집';
@@ -8857,6 +8945,7 @@
     if (sceneId === 'outside') {
       const tx = self.x / TILE, ty = self.y / TILE;
       if (ty >= 50) return '현재 위치: 🌊 바다 낚시터';
+      if (tx >= 47 && tx <= 56 && ty >= 43 && ty <= 46) return '현재 위치: 💇 미용실 앞';
       if (ty >= 44) return '현재 위치: 🏖️ 남쪽 해변';
       if (tx >= 20 && tx <= 29 && ty >= 35 && ty <= 41) return '현재 위치: 🐄 목장';
       if (tx < 22 && ty > 28) return '현재 위치: 연못가';
@@ -8925,7 +9014,7 @@
     const labels = [];
     // 건물 — 지붕·벽·문을 작게 그립니다
     outside.objects.forEach(function (o) {
-      if (o.kind !== 'house' && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'mafia_hall' && o.kind !== 'holdem_pub' && o.kind !== 'shelter') return;
+      if (o.kind !== 'house' && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'mafia_hall' && o.kind !== 'holdem_pub' && o.kind !== 'shelter' && o.kind !== 'salon') return;
       const big = o.kind !== 'house';
       const w = big ? 7.6 : 6.2;
       const h = big ? 4.6 : 3.8;
@@ -8934,13 +9023,14 @@
       g.fillStyle = 'rgba(40,32,22,.18)';
       mapRR(g, x0 + 1, y0 + 1.6, ww, hh, Math.max(2, sc * 0.55));
       g.fill();
-      g.fillStyle = o.kind === 'mafia_hall' ? '#4a4254' : (o.kind === 'holdem_pub' ? '#6d4034' : (o.kind === 'shelter' ? '#f4e6cd' : (MAP_WALL[o.wall] || '#f6e9cf')));
+      g.fillStyle = o.kind === 'mafia_hall' ? '#4a4254' : (o.kind === 'holdem_pub' ? '#6d4034' : (o.kind === 'shelter' ? '#f4e6cd' : (o.kind === 'salon' ? '#fbeade' : (MAP_WALL[o.wall] || '#f6e9cf'))));
       mapRR(g, x0, y0, ww, hh, Math.max(2, sc * 0.55));
       g.fill();
       g.fillStyle = o.kind === 'bakery' ? '#d4785c'
         : o.kind === 'mafia_hall' ? '#8c3034'
         : o.kind === 'holdem_pub' ? '#2f4a3a'
         : o.kind === 'shelter' ? '#5f9887'
+        : o.kind === 'salon' ? '#f0aab2'
         : (MAP_ROOF[o.roof] || '#d4785c');
       g.beginPath();
       g.moveTo(x0 - sc * 0.5, y0 + hh * 0.44);
@@ -9116,6 +9206,8 @@
     self.avatar = avatar;
     self.hat = S.hat;
     self.outfit = S.outfit;
+    self.hair = S.hair;
+    self.hairColor = S.hairColor;
     syncSelfPet();
     self.x = scene.spawn.x * TILE;
     self.y = scene.spawn.y * TILE;
@@ -9227,7 +9319,7 @@
       b.setAttribute('aria-label', o.name);
       b.dataset.hat = o.id;
       const cv = document.createElement('canvas');
-      const src = HAT_SPRITES ? HAT_SPRITES.worn(o.id || null, S.avatar, 'down', S.outfit) : null;
+      const src = HAT_SPRITES ? HAT_SPRITES.worn(o.id || null, S.avatar, 'down', S.outfit, S.hair, S.hairColor) : null;
       cv.width = src ? src.width : 20;
       cv.height = src ? src.height : 26;
       const g = cv.getContext('2d');
@@ -9292,7 +9384,7 @@
       b.setAttribute('aria-label', o.name);
       b.dataset.outfit = o.id;
       const cv = document.createElement('canvas');
-      const src = SPR.outfitPreview(S.avatar, o.id, 'down');
+      const src = SPR.lookPreview(S.avatar, o.id, S.hair, S.hairColor, 'down');
       cv.width = src ? src.width : 20;
       cv.height = src ? src.height : 26;
       const g = cv.getContext('2d');
@@ -9330,13 +9422,196 @@
     if (S.avatarOpen) renderOutfitList();
   }
 
+  /* ------------------------------------------------------------------ 💇 동네 미용실
+   * 머리 모양 12종(기본 6 + 새 6)과 머리색 10색을 미리보기로 보며 바로 바꿉니다.
+   * 바꾼 모습은 localStorage에 남고, 서버로도 알려 같은 마을 사람 화면에 바로 보입니다.
+   * 시술비는 SALON_PRICE(=0) — 지금은 오픈 기념 무료, 값을 올리면 잔액 부족 안내가 함께 동작합니다.
+   */
+  let salonOpen = false;
+  let salonDraftStyle = '';
+  let salonDraftColor = '';
+
+  function baseHairStyle(index) {
+    const a = window.AVATARS[Math.max(0, Math.min(window.AVATARS.length - 1, index | 0))] || {};
+    return a.hair || '';
+  }
+
+  // 저장된 값이 ''이면 아바타 기본 머리를 쓰는 중입니다.
+  function currentHairStyle() { return S.hair || baseHairStyle(S.avatar); }
+
+  function hairStyleName(id) {
+    if (!id) return '기본 머리';
+    return (HAIR_STYLE_BY_ID[id] || {}).name || '기본 머리';
+  }
+  function hairColorName(id) {
+    if (!id) return '원래 머리색';
+    return (HAIR_COLOR_BY_ID[id] || {}).name || '원래 머리색';
+  }
+
+  // 지금(또는 고른) 머리·옷·모자까지 그대로 그린 내 캐릭터 캔버스
+  function lookCanvas(styleId, colorId, dir, frame, px) {
+    const src = SPR.lookPreview(S.avatar, S.outfit, styleId || '', colorId || '', dir || 'down', frame || 0);
+    const cv = document.createElement('canvas');
+    cv.width = src.width; cv.height = src.height;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(src, 0, 0);
+    if (S.hat && HAT_SPRITES) {
+      const hs = HAT_SPRITES.canvas(S.hat, dir || 'down');
+      if (hs) g.drawImage(hs, 0, 0);
+    }
+    if (px) {
+      cv.style.width = px + 'px';
+      cv.style.height = Math.round(px * cv.height / cv.width) + 'px';
+      cv.style.imageRendering = 'pixelated';
+    }
+    return cv;
+  }
+
+  function renderSalonPreview() {
+    if (dom.salonPreview) {
+      dom.salonPreview.innerHTML = '';
+      dom.salonPreview.appendChild(lookCanvas(salonDraftStyle, salonDraftColor, 'down', 0, 132));
+    }
+    if (dom.salonStyleName) {
+      dom.salonStyleName.textContent = hairStyleName(salonDraftStyle) + ' · ' + hairColorName(salonDraftColor);
+    }
+  }
+
+  function renderSalon() {
+    if (!dom.salonModal || dom.salonModal.hidden) return;
+    if (dom.salonCoins) dom.salonCoins.textContent = '🪙 ' + S.coins;
+    const free = (SALON_PRICE.style || 0) <= 0 && (SALON_PRICE.color || 0) <= 0;
+    if (dom.salonNote) {
+      dom.salonNote.textContent = free
+        ? '지금은 미용실 오픈 기념으로 머리 모양·색을 무료로 바꿀 수 있어요. 고르면 바로 적용돼요!'
+        : '한 번 바꿀 때 ' + Math.max(SALON_PRICE.style || 0, SALON_PRICE.color || 0) + '코인이 들어요.';
+    }
+    renderSalonPreview();
+
+    // 머리 모양 12종 — 지금 색으로 그린 작은 미리보기
+    if (dom.salonStyleList) {
+      dom.salonStyleList.innerHTML = '';
+      HAIR_STYLES.forEach(function (st) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hair-opt';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(currentHairStyle() === st.id));
+        b.setAttribute('aria-label', st.name);
+        b.dataset.hair = st.id;
+        b.appendChild(lookCanvas(st.id, salonDraftColor, 'down', 0, 44));
+        const t = document.createElement('small');
+        t.textContent = st.name;
+        b.appendChild(t);
+        b.addEventListener('click', function () { equipHair(st.id); });
+        dom.salonStyleList.appendChild(b);
+      });
+    }
+
+    // 머리색 10색 + 원래 머리색
+    if (dom.salonColorList) {
+      dom.salonColorList.innerHTML = '';
+      HAIR_COLORS.forEach(function (col) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hair-color';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String((S.hairColor || '') === col.id));
+        b.setAttribute('aria-label', col.name);
+        b.dataset.hairColor = col.id || 'base';
+        const sw = document.createElement('i');
+        sw.className = 'swatch';
+        if (col.base) {
+          sw.style.background = 'linear-gradient(135deg,' + col.light + ' 0%,' + col.base + ' 55%,' + col.dark + ' 100%)';
+        } else {
+          const own = (window.AVATARS[S.avatar] || { pal: {} }).pal.hair || '#4a3222';
+          sw.style.background = 'linear-gradient(135deg,#e8e0d4 0%,' + own + ' 60%,#3a2a24 100%)';
+        }
+        b.appendChild(sw);
+        const t = document.createElement('small');
+        t.textContent = col.name;
+        b.appendChild(t);
+        b.addEventListener('click', function () { equipHairColor(col.id); });
+        dom.salonColorList.appendChild(b);
+      });
+    }
+  }
+
+  // 고른 머리 모양·색을 실제로 적용하고 서버·로컬 저장에 남깁니다.
+  function applySalonLook(styleId, colorId) {
+    const styleChanged = (styleId || '') !== (S.hair || '') && styleId !== currentHairStyle();
+    const colorChanged = (colorId || '') !== (S.hairColor || '');
+    if (!styleChanged && !colorChanged) return false;
+    const fee = Math.max(styleChanged ? (SALON_PRICE.style || 0) : 0, colorChanged ? (SALON_PRICE.color || 0) : 0);
+    if (fee > 0) {
+      if (S.coins < fee) {
+        toast('코인이 모자라요 · 시술비 ' + fee + '코인 (내 지갑 🪙 ' + S.coins + ')');
+        return false;
+      }
+      S.coins -= fee;
+      updateWallet();
+    }
+    S.hair = HAIR_STYLE_BY_ID[styleId] ? styleId : '';
+    S.hairColor = HAIR_COLOR_BY_ID[colorId] ? colorId : '';
+    salonDraftStyle = currentHairStyle();
+    salonDraftColor = S.hairColor || '';
+    self.hair = S.hair;
+    self.hairColor = S.hairColor;
+    persist();
+    net.send({ t: 'update', hair: S.hair, hairColor: S.hairColor, prevNicks: S.nickHistory });
+    renderSalon();
+    renderHatListIfOpen();
+    renderOutfitListIfOpen();
+    return true;
+  }
+
+  function equipHair(styleId) {
+    const before = currentHairStyle();
+    if (!applySalonLook(styleId, salonDraftColor)) return;
+    sfx.pickup();
+    if (currentHairStyle() !== before) toast('💇 ' + hairStyleName(styleId) + ' 머리로 바꿨어요');
+    else toast('💇 머리 모양을 그대로 두었어요');
+  }
+
+  function equipHairColor(colorId) {
+    if (!applySalonLook(salonDraftStyle, colorId)) return;
+    sfx.pickup();
+    toast('🎨 머리색을 ' + hairColorName(colorId) + '(으)로 바꿨어요');
+  }
+
+  function resetSalonLook() {
+    salonDraftStyle = baseHairStyle(S.avatar);
+    if (!applySalonLook('', '')) { renderSalon(); return; }
+    sfx.pickup();
+    toast('💇 처음 머리로 돌아갔어요');
+  }
+
+  function openSalon() {
+    if (!S.joined || !dom.salonModal) return false;
+    salonDraftStyle = currentHairStyle();
+    salonDraftColor = S.hairColor || '';
+    dom.salonModal.hidden = false;
+    salonOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+    renderSalon();
+    return true;
+  }
+
+  function closeSalon() {
+    if (!dom.salonModal) return;
+    dom.salonModal.hidden = true;
+    salonOpen = false;
+  }
+
+
   dom.btnAvatar.addEventListener('click', function () {
     if (!S.joined) return;
     renderAvatarModal();
     dom.avatarModal.hidden = false;
     S.avatarOpen = true;
   });
-
   function closeAvatarModal() {
     dom.avatarModal.hidden = true;
     S.avatarOpen = false;
@@ -10226,7 +10501,7 @@
       drawSparkles(p, t);
       return;
     }
-    const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '');
+    const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
     // 🪑 앉기·눕기 자세는 아래에서 따로 그립니다
     // 그림자
     ctx.fillStyle = 'rgba(40,64,36,.24)';
@@ -11390,6 +11665,7 @@
       (dom.cookModal && !dom.cookModal.hidden) ||
       (dom.catModal && !dom.catModal.hidden) || (dom.seedModal && !dom.seedModal.hidden) ||
       (dom.shelterModal && !dom.shelterModal.hidden) || (dom.dailyModal && !dom.dailyModal.hidden) ||
+      (dom.salonModal && !dom.salonModal.hidden) ||
       (dom.petNameModal && !dom.petNameModal.hidden) ||
       (dom.decorModal && !dom.decorModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) ||
@@ -11476,13 +11752,20 @@
         coins: S.coins,
         outfit: S.outfit,
         outfits: Array.from(S.outfits),
+        // 💇 미용실에서 고른 머리 모양·색 (''이면 아바타 기본)
+        hair: S.hair,
+        hairColor: S.hairColor,
+        hairNow: currentHairStyle(),
+        hairStyles: HAIR_STYLES.map(function (h) { return { id: h.id, name: h.name }; }),
+        hairColors: HAIR_COLORS.map(function (c) { return { id: c.id, name: c.name }; }),
+        salonOpen: !!(dom.salonModal && !dom.salonModal.hidden),
         outfitOptions: OUTFITS.map(function (o) { return { id: o.id, name: o.name, price: o.price, cut: o.cut, collar: o.collar }; }),
         baguettes: breadCount(),
         bag: { total: bagTotal(), max: BAG_MAX, inv: S.inv, fish: S.fishBag, wheat: S.wheatCount },
         bagModalOpen: !dom.bagModal.hidden,
-        self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hat: self.hat, outfit: self.outfit, bubble: self.bubble ? self.bubble.text : null },
+        self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hair: self.hair, hairColor: self.hairColor, hat: self.hat, outfit: self.outfit, bubble: self.bubble ? self.bubble.text : null },
         others: Array.from(players.values()).map(function (p) {
-          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hat: p.hat || '', outfit: p.outfit || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
+          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hair: p.hair || '', hairColor: p.hairColor || '', hat: p.hat || '', outfit: p.outfit || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
         }),
         nearItem: nearItem ? nearItem.def.id : null,
         hoe: S.hoe,
@@ -11887,6 +12170,27 @@
       return Array.from(S.outfits);
     },
     wearOutfit: function (id) { equipOutfit(id); return S.outfit; },
+    // 💇 미용실 (검수용)
+    openSalon: openSalon,
+    closeSalon: closeSalon,
+    setHair: function (style, color) { applySalonLook(style || '', color || ''); return { hair: S.hair, hairColor: S.hairColor }; },
+    resetHair: resetSalonLook,
+    salonPanel: function () {
+      return {
+        open: !!(dom.salonModal && !dom.salonModal.hidden),
+        current: { hair: S.hair, hairColor: S.hairColor, styleName: hairStyleName(currentHairStyle()), colorName: hairColorName(S.hairColor) },
+        note: dom.salonNote ? dom.salonNote.textContent : null,
+        preview: dom.salonPreview ? { w: dom.salonPreview.clientWidth, h: dom.salonPreview.clientHeight, canvases: dom.salonPreview.querySelectorAll('canvas').length } : null,
+        styleCount: dom.salonStyleList ? dom.salonStyleList.querySelectorAll('.hair-opt').length : 0,
+        colorCount: dom.salonColorList ? dom.salonColorList.querySelectorAll('.hair-color').length : 0,
+        styles: Array.prototype.map.call(dom.salonStyleList ? dom.salonStyleList.querySelectorAll('.hair-opt') : [], function (b) {
+          return { hair: b.dataset.hair, label: (b.querySelector('small') || {}).textContent || '', checked: b.getAttribute('aria-checked') === 'true' };
+        }),
+        colors: Array.prototype.map.call(dom.salonColorList ? dom.salonColorList.querySelectorAll('.hair-color') : [], function (b) {
+          return { color: b.dataset.hairColor, label: (b.querySelector('small') || {}).textContent || '', checked: b.getAttribute('aria-checked') === 'true' };
+        })
+      };
+    },
     outfitPanel: function () {
       return {
         open: !dom.avatarModal.hidden,
@@ -12347,7 +12651,7 @@
         scene: sceneId,
         marker: { x: Math.round(mk.x * 100) / 100, y: Math.round(mk.y * 100) / 100, inside: mk.inside },
         labels: SCENES.outside.objects.filter(function (o) {
-          return o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'shelter' || o.kind === 'mafia_hall' || o.kind === 'holdem_pub';
+          return o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'shelter' || o.kind === 'mafia_hall' || o.kind === 'holdem_pub' || o.kind === 'salon';
         }).map(function (o) { return { kind: o.kind, id: o.id || null, text: mapBuildingText(o) }; }),
         ranchLabel: { x0: 21, x1: 28, y0: 36, y1: 40, text: '🐄 목장' }
       };

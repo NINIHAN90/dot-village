@@ -449,9 +449,9 @@ window.HATS = [
     width: W,
     height: H,
     canvas: hatCanvas,
-    // 캐릭터 그림 위에 모자를 얹은 미리보기 캔버스 (outfitId를 주면 그 옷을 입은 모습)
-    worn: function (hatId, avatarIndex, dir, outfitId) {
-      const av = (window.AVATAR_SPRITES ? window.AVATAR_SPRITES.canvas(avatarIndex | 0, dir || 'down', 0, outfitId || '') : null);
+    // 캐릭터 그림 위에 모자를 얹은 미리보기 캔버스 (outfitId·머리 모양·머리색을 주면 그 모습 그대로)
+    worn: function (hatId, avatarIndex, dir, outfitId, hairStyle, hairColor) {
+      const av = (window.AVATAR_SPRITES ? window.AVATAR_SPRITES.canvas(avatarIndex | 0, dir || 'down', 0, outfitId || '', hairStyle || '', hairColor || '') : null);
       const c = document.createElement('canvas');
       c.width = W; c.height = H;
       const g = c.getContext('2d');

@@ -192,12 +192,52 @@ window.OUTFITS = [
   }
 ];
 
+/* ------------------------------------------------------------------ 💇 머리 모양·색
+ * 미용실에서 고를 수 있는 12종 헤어스타일입니다.
+ * 앞의 6종은 처음부터 있던 기본 머리(spike·calm·buzz·pony·bun·long) 그대로고,
+ * 뒤의 6종(highpony·wave·wolf·twin·part·bob)이 새로 그린 머리예요.
+ * 저장된 값이 없으면 아바타의 기본 머리(avatars.js 첫 표의 hair)를 그대로 씁니다.
+ */
+window.HAIR_STYLES = [
+  { id: 'spike', name: '스파이키', tag: '기본' },
+  { id: 'calm', name: '단정 컷', tag: '기본' },
+  { id: 'buzz', name: '스포츠 컷', tag: '기본' },
+  { id: 'pony', name: '포니테일', tag: '기본' },
+  { id: 'bun', name: '동글 똥머리', tag: '기본' },
+  { id: 'long', name: '긴 생머리', tag: '기본' },
+  { id: 'highpony', name: '하이 포니테일' },
+  { id: 'wave', name: '웨이브 롱' },
+  { id: 'wolf', name: '레이어드 컷' },
+  { id: 'twin', name: '트윈테일' },
+  { id: 'part', name: '가르마 펌' },
+  { id: 'bob', name: '단발 보브' }
+];
+
+/* 머리 색 — 빈 id('')는 아바타마다 정해진 원래 머리색입니다. */
+window.HAIR_COLORS = [
+  { id: '', name: '원래 머리색' },
+  { id: 'black', name: '흑발', base: '#2f2f3a', dark: '#1b1b24', light: '#4e4e60' },
+  { id: 'darkbrown', name: '다크브라운', base: '#4a3222', dark: '#2f2016', light: '#6d4a32' },
+  { id: 'milkbrown', name: '밀크브라운', base: '#a87a52', dark: '#855c3a', light: '#c99f74' },
+  { id: 'blonde', name: '금발', base: '#e6c877', dark: '#c3a250', light: '#f7e4a4' },
+  { id: 'ashgrey', name: '애쉬그레이', base: '#9a9aa6', dark: '#74747f', light: '#c2c2cc' },
+  { id: 'redwine', name: '레드와인', base: '#7d2c3e', dark: '#571b28', light: '#a14457' },
+  { id: 'rosepink', name: '로즈핑크', base: '#e07a9a', dark: '#bb5877', light: '#f5a8c1' },
+  { id: 'lavender', name: '라벤더', base: '#b2a0dc', dark: '#8f7cbb', light: '#d3c5f3' },
+  { id: 'skyblue', name: '스카이블루', base: '#7cb6de', dark: '#5794bf', light: '#a9d9f3' },
+  { id: 'mint', name: '민트', base: '#7fd6ba', dark: '#5ab298', light: '#a8f0da' }
+];
+
 (function () {
   'use strict';
 
   const W = 20, H = 26;
   const LINE = '#3a2a24';
   const OUTFIT_BY_ID = {};
+  const HAIR_STYLE_BY_ID = {};
+  (window.HAIR_STYLES || []).forEach(function (s) { HAIR_STYLE_BY_ID[s.id] = s; });
+  const HAIR_COLOR_BY_ID = {};
+  (window.HAIR_COLORS || []).forEach(function (c) { HAIR_COLOR_BY_ID[c.id] = c; });
   (window.OUTFITS || []).forEach(function (o) { OUTFIT_BY_ID[o.id] = o; });
   const EYE = '#33251f';
 
@@ -971,6 +1011,98 @@ window.OUTFITS = [
       return;
     }
 
+    /* ---- 🆕 미용실에서 고르는 6종 (뒷모습) ---- */
+    if (st === 'highpony') {
+      // 높이 묶은 자리가 정수리에 동글게 올라오고, 꼬리는 hairBack이 그립니다
+      g.row(2, 9, 10, B);
+      g.row(3, 8, 11, B);
+      g.row(4, 7, 12, B);
+      g.row(5, 7, 12, B);
+      g.row(6, 6, 13, B);
+      g.row(7, 5, 14, B);
+      for (let y = 8; y < 12; y++) g.row(y, 4, 15, B);
+      g.row(12, 5, 14, B);
+      g.row(13, 6, 13, B);
+      g.set(6, 13, D); g.set(13, 13, D);
+      g.row(9, 7, 12, L);
+      g.set(9, 3, D);
+      return;
+    }
+
+    if (st === 'wave') {
+      g.row(2, 8, 11, B);
+      g.row(3, 7, 12, B);
+      g.row(4, 6, 13, B);
+      g.row(5, 6, 13, B);
+      g.row(6, 5, 14, B);
+      g.row(7, 4, 15, B);
+      for (let y = 8; y < 12; y++) g.row(y, 4, 15, B);
+      g.row(12, 4, 15, B);
+      g.row(13, 5, 14, B);
+      g.set(4, 13, D); g.set(15, 13, D);
+      g.row(8, 7, 11, L);
+      g.set(6, 5, L);
+      return;
+    }
+
+    if (st === 'wolf') {
+      g.row(3, 8, 11, B);
+      g.row(4, 7, 12, B);
+      g.row(5, 6, 13, B);
+      g.row(6, 5, 14, B);
+      g.row(7, 4, 15, B);
+      for (let y = 8; y < 12; y++) g.row(y, 4, 15, B);
+      g.row(12, 4, 15, B);
+      // 층층이 숱친 밑단 — 끝이 뾰족하게 떨어집니다
+      g.row(13, 4, 7, B); g.row(13, 9, 10, B); g.row(13, 12, 15, B);
+      g.row(14, 4, 6, B); g.row(14, 13, 15, B);
+      g.set(4, 13, D); g.set(15, 13, D);
+      g.row(8, 7, 11, L);
+      return;
+    }
+
+    if (st === 'twin') {
+      g.row(3, 8, 11, B);
+      g.row(4, 7, 12, B);
+      g.row(5, 6, 13, B);
+      g.row(6, 5, 14, B);
+      g.row(7, 4, 15, B);
+      for (let y = 8; y < 12; y++) g.row(y, 4, 15, B);
+      g.row(12, 5, 14, B);
+      g.row(13, 6, 13, B);
+      g.set(6, 13, D); g.set(13, 13, D);
+      g.row(9, 7, 12, L);
+      return;
+    }
+
+    if (st === 'part') {
+      g.row(3, 8, 11, B);
+      g.row(4, 7, 12, B);
+      g.row(5, 6, 13, B);
+      g.row(6, 5, 14, B);
+      g.row(7, 4, 15, B);
+      for (let y = 8; y < 12; y++) g.row(y, 4, 15, B);
+      g.row(12, 5, 14, B);
+      g.row(13, 6, 13, B);
+      g.set(6, 13, D); g.set(13, 13, D);
+      g.row(7, 6, 13, L);
+      return;
+    }
+
+    if (st === 'bob') {
+      g.row(3, 8, 11, B);
+      g.row(4, 7, 12, B);
+      g.row(5, 6, 13, B);
+      g.row(6, 5, 14, B);
+      g.row(7, 4, 15, B);
+      for (let y = 8; y <= 12; y++) g.row(y, 4, 15, B);
+      g.row(13, 4, 15, B);
+      g.row(14, 4, 15, D);
+      g.set(4, 12, D); g.set(15, 12, D);
+      g.row(8, 7, 11, L);
+      return;
+    }
+
     // pony (공통)
     g.row(4, 8, 11, B);
     g.set(7, 4, B);
@@ -1020,6 +1152,73 @@ window.OUTFITS = [
         g.set(1, 11, D);
         g.set(2, 13, D);
       }
+    }
+
+    /* ---- 🆕 몸 뒤로 흘러내리는 새 머리 ---- */
+    const sway2 = frame === 1 ? 1 : frame === 2 ? -1 : 0;
+
+    if (st === 'highpony') {
+      if (view === 'side') {
+        // 옆 — 정수리 뒤에 묶은 꼬리가 뒤통수를 따라 내려갑니다
+        g.set(9, 1, B); g.set(10, 1, B);
+        g.row(2, 8, 10, B);
+        g.set(6, 2, B); g.set(5, 3, B);
+        g.set(4, 4, B); g.set(4, 5, B);
+        g.set(3, 6, B); g.set(3, 7, B);
+        g.set(3, 8, B); g.set(3, 9, B);
+        g.set(4, 10, B); g.set(4, 11, B);
+        g.set(4 + (sway2 > 0 ? 1 : 0), 12, B);
+        g.set(4, 7, D); g.set(3, 9, D);
+      } else {
+        // 정면·뒷면 — 높이 묶어 뒤로 넘긴 꼬리가 오른쪽 어깨 아래로 내려옵니다
+        g.set(12, 13, B); g.set(13, 13, B);
+        g.set(12, 14, B); g.set(13, 14, B); g.set(14, 14, D);
+        g.set(12, 15, B); g.set(13, 15, B); g.set(14, 15, B);
+        g.set(12, 16, B); g.set(13, 16, B); g.set(14, 16, B);
+        g.set(13, 17, B); g.set(14, 17, D);
+        g.set(13 + sway2, 18, B);
+        g.set(14, 14, D); g.set(14, 16, D);
+      }
+    }
+
+    if (st === 'twin') {
+      if (view === 'side') {
+        // 옆 — 뒤쪽으로 한 갈래만 보입니다
+        g.set(3, 5, B); g.set(2, 6, B);
+        for (let y = 6; y <= 11; y++) { g.set(1, y, B); g.set(2, y, D); }
+        g.set(2, 12, B); g.set(3, 13, B);
+      } else {
+        // 정면·뒷면 — 귀 옆에서 묶어 아래로 떨어지는 두 갈래
+        for (let y = 7; y <= 11; y++) {
+          g.set(2, y, B); g.set(3, y, D);
+          g.set(16, y, D); g.set(17, y, B);
+        }
+        g.set(2, 12, B); g.set(1, 12, B);
+        g.set(17, 12, B); g.set(18, 12, B);
+        g.set(1, 13 + (sway2 > 0 ? 1 : 0), B);
+        g.set(18, 13 + (sway2 < 0 ? 1 : 0), B);
+        g.set(2, 11, D);
+        g.set(17, 11, D);
+      }
+    }
+
+    if (st === 'wave' && view === 'side') {
+      // 옆 — 뒤통수 커튼이 잔물결을 그리며 어깨 아래까지
+      for (let y = 9; y <= 12; y++) g.set(3, y, B);
+      const rows = [[13, 2, 4], [14, 1, 4], [15, 2, 4], [16, 1, 4], [17, 2, 4], [18, 3, 4]];
+      rows.forEach(function (r) {
+        g.row(r[0], r[1], r[2], B);
+        g.set(r[1], r[0], D);
+      });
+      g.set(3, 10, D);
+    }
+
+    if (st === 'wolf' && view === 'side') {
+      // 옆 — 짧게 층진 뒷머리
+      for (let y = 9; y <= 12; y++) g.set(3, y, B);
+      g.row(13, 2, 4, B);
+      g.row(14, 2, 4, B);
+      g.set(2, 15, B); g.set(3, 15, D);
     }
   }
 
@@ -1180,6 +1379,129 @@ window.OUTFITS = [
       g.row(5, 8, 11, L);
       g.set(7, 6, L); g.set(6, 6, L); g.set(5, 7, L);
       g.set(11, 7, D); g.set(12, 8, D);
+      return;
+    }
+
+    /* ---- 🆕 미용실에서 고르는 6종 (앞모습) ---- */
+    if (st === 'highpony') {
+      // 뒤로 싹 넘겨 높이 묶은 머리 — 정수리에 묶은 자리만 동글게
+      g.row(2, 9, 10, B);
+      g.row(3, 8, 11, B);
+      g.set(9, 1, B);
+      g.set(9, 2, L); g.set(11, 3, D);
+      g.row(4, 7, 12, B);
+      g.set(7, 3, D); g.set(12, 3, D);
+      // 이마를 시원하게 넘긴 옆머리 — 귀 앞쪽만 살짝
+      for (let y = 9; y <= 11; y++) {
+        g.set(4, y, B); g.set(15, y, B); g.set(5, y, D); g.set(14, y, D);
+      }
+      g.set(4, 12, B); g.set(15, 12, B);
+      // 넘긴 결
+      g.set(6, 7, D); g.set(9, 7, D); g.set(12, 7, D);
+      g.row(6, 8, 11, L);
+      return;
+    }
+
+    if (st === 'wave') {
+      // 잔물결 앞머리 — 이마 위로 둥글게
+      g.row(9, 4, 7, B);
+      g.row(9, 12, 15, B);
+      g.set(8, 9, D); g.set(11, 9, B);
+      g.set(10, 8, D);
+      // 얼굴 옆
+      for (let y = 10; y <= 13; y++) {
+        g.set(4, y, B); g.set(5, y, B);
+        g.set(15, y, B); g.set(14, y, B);
+      }
+      g.set(5, 12, D); g.set(14, 12, D);
+      // 어깨로 흘러내리는 잔물결 — 좌우로 부풀었다 들어갔다
+      [[14, 3, 5, 14, 16], [15, 2, 5, 15, 17], [16, 3, 5, 14, 16],
+        [17, 2, 5, 15, 17], [18, 3, 5, 14, 16], [19, 4, 5, 14, 15]].forEach(function (r) {
+        g.row(r[0], r[1], r[2], B);
+        g.row(r[0], r[3], r[4], B);
+        g.set(r[1], r[0], D);
+        g.set(r[4], r[0], D);
+      });
+      const s = frame === 1 ? 1 : frame === 2 ? -1 : 0;
+      if (s) { g.set(4 + s, 19, B); g.set(15 - s, 19, B); }
+      // 윤기
+      g.row(7, 7, 11, L);
+      g.set(5, 7, L);
+      return;
+    }
+
+    if (st === 'wolf') {
+      // 뾰족하게 숱친 앞머리 — 이마를 살짝 덮습니다
+      g.row(9, 4, 15, B);
+      [[5, 10], [10, 10], [14, 10]].forEach(function (q) { g.set(q[0], q[1], B); });
+      g.set(7, 9, D); g.set(12, 9, D);
+      // 층진 옆머리 — 아래로 갈수록 가늘게
+      for (let y = 10; y <= 13; y++) {
+        g.set(4, y, B); g.set(5, y, D);
+        g.set(15, y, B); g.set(14, y, D);
+      }
+      g.row(14, 3, 5, B); g.row(14, 14, 16, B);
+      g.set(3, 14, D); g.set(16, 14, D);
+      g.set(3, 16, B); g.set(4, 16, B);
+      g.set(15, 16, B); g.set(16, 16, B);
+      g.row(17, 3, 4, B); g.row(17, 15, 16, B);
+      g.set(4, 18, B); g.set(15, 18, B);
+      // 윤기
+      g.row(6, 7, 10, L);
+      g.set(8, 7, D);
+      return;
+    }
+
+    if (st === 'twin') {
+      // 가지런한 앞머리
+      g.row(9, 4, 15, B);
+      g.set(6, 9, D); g.set(9, 9, D); g.set(13, 9, D);
+      for (let y = 10; y <= 11; y++) {
+        g.set(4, y, B); g.set(5, y, D);
+        g.set(15, y, B); g.set(14, y, D);
+      }
+      // 귀 옆에 묶은 자리 — 리본
+      g.set(3, 6, B); g.set(4, 6, D); g.set(2, 6, L);
+      g.set(16, 6, B); g.set(15, 6, D); g.set(17, 6, L);
+      // 윤기
+      g.row(7, 7, 10, L);
+      return;
+    }
+
+    if (st === 'part') {
+      // 왼쪽으로 갈라 넘긴 가르마 펌 — 이마 한쪽이 시원하게 보입니다
+      g.row(9, 4, 10, B);
+      g.set(11, 9, D);
+      g.row(9, 13, 15, B);
+      g.row(10, 4, 6, B); g.set(6, 10, D);
+      g.row(10, 14, 15, B);
+      g.set(4, 11, B); g.set(4, 12, B); g.set(5, 12, B);
+      g.set(15, 11, B); g.set(15, 12, B); g.set(14, 12, B);
+      // 끝을 살짝 말아 올린 컬
+      g.set(5, 13, B); g.set(14, 13, B);
+      g.set(5, 13, D);
+      // 윤기
+      g.row(7, 6, 10, L);
+      g.set(8, 6, L);
+      return;
+    }
+
+    if (st === 'bob') {
+      // 눈썹 위 가지런한 단발 앞머리
+      g.row(9, 4, 15, B);
+      g.set(8, 9, D); g.set(11, 9, D);
+      // 턱선까지 곧게 떨어지는 옆머리
+      for (let y = 10; y <= 13; y++) {
+        g.set(4, y, B); g.set(5, y, D);
+        g.set(15, y, B); g.set(14, y, D);
+      }
+      // 안쪽으로 말린 밑단
+      g.row(14, 3, 6, B); g.row(14, 13, 16, B);
+      g.row(15, 3, 5, B); g.row(15, 14, 16, B);
+      g.set(3, 14, D); g.set(16, 14, D);
+      // 윤기
+      g.row(6, 7, 11, L);
+      return;
     }
   }
 
@@ -1290,6 +1612,60 @@ window.OUTFITS = [
       g.set(7 + sway, 19, B);
       if (sway) g.set(4 + sway, 19, D);
       g.set(5, 11, B);
+      return;
+    }
+
+    /* ---- 🆕 미용실에서 고르는 6종 (옆모습) ---- */
+    if (st === 'highpony') {
+      // 정수리 뒤로 넘겨 묶은 자리 — 꼬리는 hairBack이 그립니다
+      g.set(9, 1, B);
+      g.row(2, 8, 10, B);
+      g.row(3, 8, 11, D);
+      g.set(8, 2, L);
+      g.set(14, 6, B);
+      return;
+    }
+
+    if (st === 'wave') {
+      // 잔물결 앞머리 — 이마 위로 동글게 넘어온 가닥
+      g.set(14, 6, B); g.set(15, 6, B);
+      g.set(14, 7, D);
+      for (let y = 9; y <= 12; y++) g.set(3, y, B);
+      g.set(3, 10, D);
+      return;
+    }
+
+    if (st === 'wolf') {
+      // 뾰족한 앞머리 + 층진 뒷머리
+      g.set(14, 6, B); g.set(15, 7, B);
+      g.set(9, 4, L);
+      return;
+    }
+
+    if (st === 'twin') {
+      // 앞머리 + 귀 옆 리본 (꼬리는 hairBack)
+      g.set(14, 6, B);
+      g.set(5, 6, D);
+      g.set(4, 6, L);
+      return;
+    }
+
+    if (st === 'part') {
+      // 위로 볼륨을 준 가르마 — 앞쪽으로 넘어온 가닥
+      g.row(4, 8, 12, B);
+      g.set(13, 5, B); g.set(14, 6, B);
+      g.set(8, 5, D);
+      return;
+    }
+
+    if (st === 'bob') {
+      // 턱선에서 곱게 잘린 단발
+      for (let y = 9; y <= 13; y++) { g.set(3, y, B); g.set(4, y, D); }
+      g.row(14, 3, 6, B);
+      g.row(15, 3, 6, B);
+      g.set(3, 14, D);
+      g.set(14, 7, B);
+      return;
     }
   }
 
@@ -1297,6 +1673,7 @@ window.OUTFITS = [
   function longBackOverlay(g, p, frame) {
     const B = p.hair, D = p.hairDark;
     const sway = frame === 1 ? 1 : frame === 2 ? -1 : 0;
+    const wavy = p.style === 'wave';
 
     for (let y = 13; y <= 16; y++) g.row(y, 4, 15, B);
     g.row(17, 5, 14, B);
@@ -1308,6 +1685,14 @@ window.OUTFITS = [
       g.row(19, 5, 15, B);
     } else {
       g.row(19, 4, 14, B);
+    }
+    // 잔물결 — 밑단이 좌우로 물결을 그립니다
+    if (wavy) {
+      g.set(3, 15, B); g.set(4, 15, D);
+      g.set(16, 15, B); g.set(15, 15, D);
+      g.set(3, 17, B); g.set(16, 17, B);
+      g.row(19, 3, 5, D);
+      g.row(19, 14, 16, D);
     }
     // 가장자리 그늘
     for (let y = 14; y <= 16; y++) {
@@ -1325,6 +1710,7 @@ window.OUTFITS = [
     } else {
       g.set(4, 19, D); g.set(14, 19, D);
     }
+    if (p.style !== 'long') g.row(13, 5, 14, D);
   }
 
   /* ---------------------------------------------------------- 조립 */
@@ -1337,7 +1723,7 @@ window.OUTFITS = [
     hairFront(g, p, view, frame);
     drawFace(g, p, view);
     if (view === 'up') {
-      if (p.style === 'long') longBackOverlay(g, p, frame);
+      if (p.style === 'long' || p.style === 'wave') longBackOverlay(g, p, frame);
       else {
         g.set(9, 13, p.hairDark);
         g.set(10, 13, p.hair);
@@ -1376,16 +1762,24 @@ window.OUTFITS = [
   const cache = new Map();
 
   // 기본 팔레트(아바타)에 의상 팔레트를 덮어쓰고 cut·collar 를 의상 것으로 바꿉니다.
-  function buildPalette(i, oid) {
+  // hairStyle·hairColor 를 주면 미용실에서 고른 머리 모양·색으로 바꿔 그립니다.
+  function buildPalette(i, oid, hairStyle, hairColor) {
     const base = window.AVATARS[i];
+    const style = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : base.hair;
     const p = Object.assign({}, base.pal, {
-      style: base.hair,
+      style: style,
       cut: base.cut,
       collar: base.collar,
       inner: base.inner,
       outfit: '',
       accent: ''
     });
+    const hc = (typeof hairColor === 'string' && hairColor) ? HAIR_COLOR_BY_ID[hairColor] : null;
+    if (hc && hc.base) {
+      p.hair = hc.base;
+      p.hairDark = hc.dark || hc.base;
+      p.hairLight = hc.light || hc.base;
+    }
     const o = oid ? OUTFIT_BY_ID[oid] : null;
     if (o) {
       if (o.pal) Object.keys(o.pal).forEach(function (k) { p[k] = o.pal[k]; });
@@ -1396,16 +1790,18 @@ window.OUTFITS = [
     return p;
   }
 
-  // outfitId 가 없으면 기본 복장. 캐시 키에 의상을 넣어 옷을 갈아입혀도 섞이지 않습니다.
-  function avatarCanvas(index, dir, frame, outfitId) {
+  // outfitId 가 없으면 기본 복장. 캐시 키에 의상·머리 모양·머리색을 넣어 섞이지 않게 합니다.
+  function avatarCanvas(index, dir, frame, outfitId, hairStyle, hairColor) {
     const i = Math.max(0, Math.min(window.AVATARS.length - 1, index | 0));
     const f = frame === 1 || frame === 2 ? frame : 0;
     const d = dir === 'left' || dir === 'right' || dir === 'up' ? dir : 'down';
     const oid = (typeof outfitId === 'string' && OUTFIT_BY_ID[outfitId]) ? outfitId : '';
-    const key = i + ':' + oid + ':' + d + ':' + f;
+    const hs = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : '';
+    const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
+    const key = i + ':' + oid + ':' + hs + ':' + hc + ':' + d + ':' + f;
     if (cache.has(key)) return cache.get(key);
     const view = d === 'left' || d === 'right' ? 'side' : d;
-    let c = toCanvas(build(buildPalette(i, oid), view, f));
+    let c = toCanvas(build(buildPalette(i, oid, hs, hc), view, f));
     if (d === 'left') c = flip(c);
     cache.set(key, c);
     return c;
@@ -1420,6 +1816,12 @@ window.OUTFITS = [
     outfitPreview: function (index, outfitId, dir) {
       return avatarCanvas(index, dir || 'down', 0, outfitId);
     },
+    // 💇 미용실 미리보기 — 지금 옷·머리 모양·머리색을 그대로 그린 내 캐릭터
+    lookPreview: function (index, outfitId, hairStyle, hairColor, dir, frame) {
+      return avatarCanvas(index, dir || 'down', frame || 0, outfitId || '', hairStyle || '', hairColor || '');
+    },
+    styles: window.HAIR_STYLES || [],
+    colors: window.HAIR_COLORS || [],
     outfits: window.OUTFITS || []
   };
 })();
