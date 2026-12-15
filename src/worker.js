@@ -19,7 +19,7 @@ const MAX_PLAYERS = 40;
 // 🍳 요리를 먹으면 음식에 따라 최대 10분(600초) 동안 캐릭터 주변에 반짝이가 떠다닙니다
 const SPARKLE_MS = 10 * 60 * 1000;
 const WORLD_W = 1024;
-const WORLD_H = 704;
+const WORLD_H = 960;
 
 // 🎁 이웃끼리 선물 — 가까이(같은 장면, 110px 안) 있는 사람에게만, 코인은 한 번에 5,000코인까지,
 // 아이템은 99개까지 보낼 수 있습니다. 두 번 연달아 보내도 GIFT_GAP_MS만큼 쉬어 갑니다.
@@ -28,8 +28,8 @@ const GIFT_GAP_MS = 500;
 const GIFT_MAX_COINS = 5000;
 const GIFT_MAX_ITEMS = 99;
 
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
-const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
+const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
 
 // 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
 const MAIL_MAX = 30;
@@ -215,7 +215,18 @@ const FISH = {
   sweetfish: { name: '은어', rarity: 'uncommon' },
   brocade: { name: '비단잉어', rarity: 'rare' },
   rainbow: { name: '무지개송어', rarity: 'rare' },
-  golden: { name: '황금잉어', rarity: 'legend' }
+  golden: { name: '황금잉어', rarity: 'legend' },
+  // 🌊 남쪽 해변 바다 물고기 (shop-data.js의 hab: 'sea' 무리와 같은 이름)
+  sardine: { name: '정어리', rarity: 'common' },
+  mackerel: { name: '고등어', rarity: 'common' },
+  squid: { name: '오징어', rarity: 'common' },
+  anchovy: { name: '멸치', rarity: 'common' },
+  bream: { name: '도미', rarity: 'uncommon' },
+  rockfish: { name: '우럭', rarity: 'uncommon' },
+  seahorse: { name: '해마', rarity: 'uncommon' },
+  tuna: { name: '참치', rarity: 'rare' },
+  sunfish: { name: '개복치', rarity: 'rare' },
+  swordfish: { name: '황새치', rarity: 'legend' }
 };
 
 // 집에 놓을 수 있는 가구 — w·h는 방(14×10칸)에서 차지하는 칸 수
@@ -240,14 +251,18 @@ const FURNITURE = {
   stove: { w: 1, h: 1 },
   box: { w: 1, h: 1 }
 };
-const ROOM_W = 14, ROOM_H = 10;
-// 한 집에 놓을 수 있는 가구 수 — 종류별로 여러 개를 쌓아도 넉넉하게
+const ROOM_W = 14, ROOM_H = 10;// 한 집에 놓을 수 있는 가구 수 — 종류별로 여러 개를 쌓아도 넉넉하게
 const MAX_FURNITURE = 48;
 // 집마다 처음 한 번 기본으로 넣어 주는 가구 (예전엔 벽에 고정돼 있던 책장·화분)
 const DEFAULT_FURNITURE = [
   { id: 'bookshelf', x: 1, y: 3, rot: 0 },
   { id: 'plant', x: 12, y: 3, rot: 0 }
 ];
+
+// 🧱 벽지·바닥재 — shop-data.js의 WALLPAPERS / FLOORS와 같은 id만 받습니다.
+// 집 주인이 바꾸면 집별로 storage에 남겨 두어 다른 사람이 놀라 와도·새로고침해도 그대로 보입니다.
+const WALL_IDS = ['wall_default', 'wall_dot', 'wall_check', 'wall_floral', 'wall_wood', 'wall_brick', 'wall_wave'];
+const FLOOR_IDS = ['floor_default', 'floor_tile', 'floor_checker', 'floor_marble', 'floor_carpet', 'floor_stone', 'floor_darkwood'];
 
 // 텃밭 — 오른쪽 밭 열두 칸(plot-1~plot-12) + 서쪽 밭 여덟 칸(fplot-1~fplot-8).
 // 밭에는 야채·식물류만 심고(나무 과일은 심을 수 없음), 60초마다 한 번씩 모두 열 번 수확합니다.
@@ -271,7 +286,9 @@ const WORLD_CROPS = {
   w1: 'wheat', w2: 'wheat', w3: 'wheat', w4: 'wheat', w5: 'wheat', w6: 'wheat',
   w7: 'wheat', w8: 'wheat', w9: 'wheat', w10: 'wheat', w11: 'wheat', w12: 'wheat',
   g1: 'apple', g2: 'peach', g3: 'carrot', g4: 'cabbage', g5: 'herb', g6: 'mushroom',
-  ft1: 'tangerine', ft2: 'apple', ft3: 'pear', ft4: 'cherry', ft5: 'tangerine', ft6: 'pear'
+  ft1: 'tangerine', ft2: 'apple', ft3: 'pear', ft4: 'cherry', ft5: 'tangerine', ft6: 'pear',
+  // 🏖️ 남쪽 해변 채집물 (조개·불가사리·산호·소라·성게·진주)
+  b1: 'shell', b2: 'starfish', b3: 'coral', b4: 'conch', b5: 'urchin', b6: 'pearl'
 };
 const WORLD_CROP_IDS = Object.keys(WORLD_CROPS);
 
@@ -349,6 +366,7 @@ export class VillageRoom {
     this.items = {};
     this.claims = {};
     this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
+    this.decor = {};       // houseId -> { wall, floor } — 집별 벽지·바닥재
     this.farmPlots = {};   // plot-1~12·fplot-1~8 -> { item, left, plantedAt }
     this.worldPicks = {};  // w1~w12·g1~g6·ft1~ft6 -> { at: 수확 시각(ms) } — 60초 뒤 함께 리젠
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
@@ -369,6 +387,8 @@ export class VillageRoom {
       if (claims && typeof claims === 'object') this.claims = claims;
       const furniture = await ctx.storage.get('houseFurniture');
       if (furniture && typeof furniture === 'object') this.furniture = normalizeFurniture(furniture);
+      const decor = await ctx.storage.get('houseDecor');
+      if (decor && typeof decor === 'object') this.decor = normalizeDecor(decor);
       const farm = await ctx.storage.get('farmPlots');
       if (farm && typeof farm === 'object') this.farmPlots = normalizeFarm(farm);
       const picks = await ctx.storage.get('worldPicks');
@@ -456,6 +476,7 @@ export class VillageRoom {
       case 'scene': return this.onScene(ws, st, msg);
       case 'claim': return this.onClaim(ws, st, msg);
       case 'house_furniture': return this.onFurniture(ws, st, msg);
+      case 'house_decor': return this.onHouseDecor(ws, st, msg);
       case 'farm_plant': return this.onFarmPlant(ws, st, msg);
       case 'farm_harvest': return this.onFarmHarvest(ws, st, msg);
       case 'world_pick': return this.onWorldPick(ws, st, msg);
@@ -878,6 +899,7 @@ export class VillageRoom {
         items: taken,
         houses: this.claims,
         furniture: this.furniture,
+        decor: this.decor,
         farm: this.farmPlots,
         world: this.worldCropState(),
         mailboxes: this.mailboxes
@@ -1006,6 +1028,24 @@ export class VillageRoom {
     this.furniture[houseId] = items;
     await this.ctx.storage.put('houseFurniture', this.furniture);
     this.broadcastAll({ t: 'furniture', house: houseId, items: items, by: st.id });
+  }
+
+  // 🧱 벽지·바닥재 — 집 주인만 바꿀 수 있고, 바뀌면 모두에게 알립니다
+  async onHouseDecor(ws, st, msg) {
+    if (!st.joined) return;
+    const houseId = String(msg.house || '');
+    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+    if (!this.isHouseOwner(houseId, st)) {
+      try { ws.send(JSON.stringify({ t: 'decor_fail', house: houseId, reason: 'owner' })); } catch (e) {}
+      return;
+    }
+    const wall = WALL_IDS.indexOf(String(msg.wall || '')) !== -1 ? String(msg.wall) : WALL_IDS[0];
+    const floor = FLOOR_IDS.indexOf(String(msg.floor || '')) !== -1 ? String(msg.floor) : FLOOR_IDS[0];
+    const cur = this.decor[houseId];
+    if (cur && cur.wall === wall && cur.floor === floor) return;
+    this.decor[houseId] = { wall: wall, floor: floor };
+    await this.ctx.storage.put('houseDecor', this.decor);
+    this.broadcastAll({ t: 'decor', house: houseId, wall: wall, floor: floor, by: st.id });
   }
 
   // 전설의 물고기를 낚으면 같은 공간에 축하 소식이 퍼집니다
@@ -2757,7 +2797,8 @@ function cleanPet(v) {
 function houseName(id) {
   return {
     'house-1': '크림색 집', 'house-2': '버터색 집', 'house-3': '민트색 집',
-    'house-4': '살구색 집', 'house-5': '라일락색 집'
+    'house-4': '살구색 집', 'house-5': '라일락색 집',
+    'house-6': '하늘색 집', 'house-7': '보랏빛 집'
   }[id] || '집';
 }
 
@@ -2814,6 +2855,20 @@ function normalizeFurniture(saved) {
         const y = clampInt(Math.round(Number(it.y)), 3, Math.max(3, ROOM_H - eh), 3);
         return { id: it.id, x: x, y: y, rot: rot };
       });
+  });
+  return out;
+}
+
+// 🧱 집별 벽지·바닥재 — 저장된 값 중 아는 id만 남깁니다(모르는 id는 기본값으로)
+function normalizeDecor(saved) {
+  const out = {};
+  Object.keys(saved || {}).forEach((houseId) => {
+    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+    const d = saved[houseId];
+    if (!d || typeof d !== 'object') return;
+    const wall = WALL_IDS.indexOf(String(d.wall || '')) !== -1 ? String(d.wall) : WALL_IDS[0];
+    const floor = FLOOR_IDS.indexOf(String(d.floor || '')) !== -1 ? String(d.floor) : FLOOR_IDS[0];
+    out[houseId] = { wall: wall, floor: floor };
   });
   return out;
 }

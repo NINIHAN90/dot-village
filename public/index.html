@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261215s">
+<link rel="stylesheet" href="./style.css?v=20261215t">
 </head>
 <body>
 <div id="app">
@@ -27,10 +27,11 @@
     <div class="hud-group">
       <span id="coinChip" class="chip coin" role="button" tabindex="0" title="보유 코인" aria-label="내 지갑과 변경권 상점 열기">🪙 <b id="coinCount">0</b></span>
       <button id="bag" class="chip btn bag" type="button" aria-label="내 가방 열기" title="내 가방 열기">🎒 <b id="bagCount">0</b><span class="slash" id="bagMax">/30</span></button>
-      <button id="btnFish" class="chip btn" aria-label="물고기 도감 열기">🐟 <b id="fishHudCount">0</b><span class="slash">/10</span></button>
+      <button id="btnFish" class="chip btn" aria-label="물고기 도감 열기">🐟 <b id="fishHudCount">0</b><span class="slash">/20</span></button>
       <button id="btnBook" class="chip btn" aria-label="도감 열기"><span class="ico">📖</span><span class="lbl">도감</span></button>
       <button id="btnMap" class="chip btn" aria-label="마을 지도 열기"><span class="ico">🗺️</span><span class="lbl">지도</span></button>
       <button id="furnishBtn" class="chip btn furnish" aria-label="가구 배치" hidden><span class="ico">🪑</span><span class="lbl">가구 배치</span></button>
+      <button id="decorBtn" class="chip btn furnish" aria-label="벽지·바닥재" hidden><span class="ico">🧱</span><span class="lbl">벽지·바닥</span></button>
       <button id="btnAvatar" class="chip btn" aria-label="내 캐릭터 바꾸기"><span class="ico">👤</span><span class="lbl">내 캐릭터</span></button>
       <button id="btnSound" class="chip btn icon" aria-label="소리 켜기/끄기" aria-pressed="true">🔊</button>
     </div>
@@ -543,6 +544,26 @@
     </div>
   </div>
 
+
+  <div id="decorModal" class="overlay" hidden>
+    <div class="panel decor-panel" role="dialog" aria-modal="true" aria-labelledby="decorTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">내 집 꾸미기</p>
+          <h2 id="decorTitle">벽지 · 바닥재</h2>
+        </div>
+        <button class="close" id="decorClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="shop-tip">잡화점에서 산 벽지와 바닥재를 여기서 바로 바꿔 붙일 수 있어요. 다른 사람이 놀러 와도 바뀐 모습 그대로 보여요.</p>
+      <div class="decor-tabs" role="tablist" aria-label="벽지와 바닥재">
+        <button id="decorTabWall" class="shop-cat active" type="button" role="tab" aria-selected="true">🧱 벽지</button>
+        <button id="decorTabFloor" class="shop-cat" type="button" role="tab" aria-selected="false">🪵 바닥재</button>
+      </div>
+      <div id="decorList" class="decor-list"></div>
+      <p id="decorNote" class="shop-tip"></p>
+    </div>
+  </div>
+
   <div id="mailboxModal" class="overlay" hidden>
     <div class="panel mailbox-panel" role="dialog" aria-modal="true" aria-labelledby="mailboxTitle">
       <div class="panel-head">
@@ -767,12 +788,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261215s"></script>
-<script src="./avatars.js?v=20261215s"></script>
-<script src="./hats.js?v=20261215s"></script>
-<script src="./world.js?v=20261215s"></script>
-<script src="./items.js?v=20261215s"></script>
-<script src="./shop-data.js?v=20261215s"></script>
-<script src="./game.js?v=20261215s"></script>
+<script src="./art.js?v=20261215t"></script>
+<script src="./avatars.js?v=20261215t"></script>
+<script src="./hats.js?v=20261215t"></script>
+<script src="./world.js?v=20261215t"></script>
+<script src="./items.js?v=20261215t"></script>
+<script src="./shop-data.js?v=20261215t"></script>
+<script src="./game.js?v=20261215t"></script>
 </body>
 </html>

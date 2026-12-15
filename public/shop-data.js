@@ -65,6 +65,38 @@
       hint: '아래쪽 숲 그늘'
     },
 
+    /* 🏖️ 남쪽 해변 채집물 6종 — 모래사장·얕은 물가에서 줍습니다 (1분마다 다시 생겨요) */
+    shell: {
+      name: '무지개 조개', price: 28, beach: true,
+      desc: '햇살에 비치면 분홍빛이 도는 조개 껍데기. 귀에 대면 파도 소리가 들려요.',
+      hint: '해변 모래사장'
+    },
+    starfish: {
+      name: '주황 불가사리', price: 32, beach: true,
+      desc: '다섯 팔을 활짝 펼친 불가사리. 만지면 뻣뻣, 조금 있으면 말랑해져요.',
+      hint: '해변 모래와 물가 사이'
+    },
+    coral: {
+      name: '분홍 산호', price: 55, beach: true,
+      desc: '물결에 떠밀려 올라온 산호 한 조각. 가지 끝이 분홍빛으로 반짝여요.',
+      hint: '해변 동쪽 모래'
+    },
+    conch: {
+      name: '나선 소라', price: 45, beach: true,
+      desc: '나선을 따라 돌돌 감긴 소라. 입구에 손을 대면 어떻게 불까 궁금해져요.',
+      hint: '해변 모래사장'
+    },
+    urchin: {
+      name: '보라 성게', price: 38, beach: true,
+      desc: '가시가 뾰족한 보랏빛 성게 껍데기. 함부로 잡으면 손이 아파요.',
+      hint: '서쪽 얕은 물가'
+    },
+    pearl: {
+      name: '해변 진주', price: 70, beach: true,
+      desc: '벌어진 조개 속에서 반짝이던 작은 진주. 누가 떨어뜨리고 갔울까요.',
+      hint: '해변 동쪽 모래'
+    },
+
     /* 🐄 목장 재료 — 목장의 소·닭에게 밀을 먹이면 얻습니다 (가방에 담기고 잡화점에서 팔 수 있어요) */
     beef: {
       name: '소고기', price: 60, mat: true,
@@ -141,7 +173,29 @@
     { id: 'rainbow', name: '무지개송어', rarity: 'rare', price: 95,
       desc: '비 오는 날 물보라 속에서 무지갯빛이 번뜩여요.' },
     { id: 'golden', name: '황금잉어', rarity: 'legend', price: 150,
-      desc: '어떤 날에만 모습을 드러낸다는 황금빛 잉어. 만나면 행운이 온대요.' }
+      desc: '어떤 날에만 모습을 드러낸다는 황금빛 잉어. 만나면 행운이 온대요.' },
+
+    /* 🌊 바다 물고기 10종 — 남쪽 해변 낚시터에서만 잡힙니다 (hab: 'sea') */
+    { id: 'sardine', name: '정어리', rarity: 'common', price: 24, hab: 'sea',
+      desc: '떼를 지어 반짝이는 은빛 물고기. 파도 밑에서 세상이 소란해져요.' },
+    { id: 'mackerel', name: '고등어', rarity: 'common', price: 26, hab: 'sea',
+      desc: '등에 물결 무늬가 줄줄이. 회로 떠도, 구워도 맛있는 바다의 얼굴.' },
+    { id: 'squid', name: '오징어', rarity: 'common', price: 28, hab: 'sea',
+      desc: '눈이 동그랗고 다리가 열 개. 물에서 나오면 깜빡깜빡 색이 변해요.' },
+    { id: 'anchovy', name: '멸치', rarity: 'common', price: 20, hab: 'sea',
+      desc: '손끝만 한 자잘한 은빛. 말려 두면 국물이 깊어지는 물고기.' },
+    { id: 'bream', name: '도미', rarity: 'uncommon', price: 46, hab: 'sea',
+      desc: '분홍빛 몸에 작은 점. 잔칫상에 오르던 바다의 귀한 손님.' },
+    { id: 'rockfish', name: '우럭', rarity: 'uncommon', price: 50, hab: 'sea',
+      desc: '바위 틈에 숨어 지내는 얼룩무늬 물고기. 입이 크고 힘이 세요.' },
+    { id: 'seahorse', name: '해마', rarity: 'uncommon', price: 58, hab: 'sea',
+      desc: '꼬리를 말고 파도에 몸을 맡긴 해마. 보는 것만으로 신기해요.' },
+    { id: 'tuna', name: '참치', rarity: 'rare', price: 88, hab: 'sea',
+      desc: '멀리 바다를 가로지르는 큰 물고기. 몸이 은빛으로 번쩍여요.' },
+    { id: 'sunfish', name: '개복치', rarity: 'rare', price: 100, hab: 'sea',
+      desc: '둥글넓적한 몸으로 파도 위에 눕듯 떠 있어요. 눈이 참 말똥말똥.' },
+    { id: 'swordfish', name: '황새치', rarity: 'legend', price: 165, hab: 'sea',
+      desc: '긴 부리로 물길을 가르는 바다의 왕. 만나면 사연이 생길지도 물라요.' }
   ];
 
   /* ------------------------------------------------------------ 가구 18종 */
@@ -216,11 +270,57 @@
     fried_egg: 3 * 60 * 1000
   };
 
+  /* ------------------------------------------------------------ 🧱 벽지 · 바닥재 */
+  // 집 안을 꾸미는 벽지와 바닥재. 산 것은 영구 보유라 내 집에서 언제든 바꿔 붙일 수 있습니다.
+  // style은 art.js의 paintRoomTile이 그리는 무늬 — 목록에 없는 style은 기본 모양으로 그립니다.
+  // (free: true인 기본 벽지·바닥은 처음부터 가지고 있어서 잡화점에서 팔지 않습니다)
+  window.WALLPAPERS = [
+    { id: 'wall_default', name: '기본 줄무늬 벽지', free: true, style: 'stripe',
+      wall: '#f2e1c6', wall2: '#e8d5b6', trim: '#a0784f',
+      desc: '집마다 처음 들어 있는 은은한 세로 줄무늬 벽지예요.' },
+    { id: 'wall_dot', name: '물방울 벽지', price: 180, style: 'dots',
+      wall: '#fdf3e3', wall2: '#f4dfc2', trim: '#b08a5e',
+      desc: '작은 물방울 무늬가 아기자기한 벽지. 햇살이 들면 더 포근해 보여요.' },
+    { id: 'wall_check', name: '격자 체크 벽지', price: 200, style: 'check',
+      wall: '#f7ece4', wall2: '#eed6ce', trim: '#a97c6e',
+      desc: '연한 살구빛 격자가 포인트가 되는 벽지. 식탁이 잘 어울려요.' },
+    { id: 'wall_floral', name: '들꽃 벽지', price: 240, style: 'floral',
+      wall: '#f5f1de', wall2: '#e2ddc2', trim: '#8f8a5e',
+      desc: '들꽃이 소복이 다려진 벽지. 창문을 열면 꽃밭에 앉은 기분이에요.' },
+    { id: 'wall_wood', name: '나무 널 벽지', price: 260, style: 'plankwall',
+      wall: '#e3c9a6', wall2: '#d3b48f', trim: '#8a6444',
+      desc: '나뭇결이 살아 있는 세로 판자 벽. 산장에 온 것 같은 따뜻함.' },
+    { id: 'wall_brick', name: '붉은 벽돌 벽지', price: 280, style: 'brick',
+      wall: '#d99a7c', wall2: '#c8876a', trim: '#8d5a44',
+      desc: '차분한 붉은 벽돌 쌓기 무늬. 책장이나 소파와 잘 맞아요.' },
+    { id: 'wall_wave', name: '잔물결 벽지', price: 300, style: 'wave',
+      wall: '#dcecf3', wall2: '#c2dde9', trim: '#7f9fae',
+      desc: '푸른 물결이 잔잔히 이어지는 벽지. 해변 집에 어울려요.' }
+  ];
+
+  window.FLOORS = [
+    { id: 'floor_default', name: '기본 원목 마루', free: true, style: 'plank',
+      base: '#c99b6c', desc: '집마다 깔려 있는 따뜻한 원목 마루예요.' },
+    { id: 'floor_tile', name: '민트 사각 타일', price: 200, style: 'tile',
+      base: '#dfe7d5', desc: '상쾌한 민트빛 사각 타일. 물을 쏱아도 금방 마릅니다.' },
+    { id: 'floor_checker', name: '격자 타일', price: 220, style: 'checker',
+      base: '#ecd9b9', desc: '빵집 같은 따뜻한 격자 타일. 작은 식탁이 잘 어울려요.' },
+    { id: 'floor_marble', name: '회색 대리석', price: 280, style: 'marble',
+      base: '#e4e2dd', desc: '은은한 회색 결이 흐르는 대리석 바닥. 반짝임이 시원해요.' },
+    { id: 'floor_carpet', name: '보들보들 카펫', price: 260, style: 'carpet',
+      base: '#d8bfae', desc: '맨발로 딛고 싶은 폭신한 카펫 바닥. 겨울에 딱이에요.' },
+    { id: 'floor_stone', name: '자갈 돌바닥', price: 240, style: 'stone',
+      base: '#cfc7b4', desc: '오시길처럼 자갈이 깔린 돌바닥. 마당이 방 안에 들어온 느낌.' },
+    { id: 'floor_darkwood', name: '짙은 원목 마루', price: 300, style: 'plank',
+      base: '#8a6448', desc: '짙은 색 원목 마루. 불빛이 닿으면 결이 깊게 빛나요.' }
+  ];
+
   /* ------------------------------------------------------------ 잡화점 '사기' 카테고리 */
   window.SHOP_CATS = [
     { id: 'tool', name: '🔧 도구', desc: '한 번 사면 평생 써요' },
     { id: 'outfit', name: '👕 의상', desc: '한 번 사면 영구 보유 · 언제든 갈아입어요' },
     { id: 'furniture', name: '🪑 가구', desc: '산 만큼 여러 개 놓아요 · 네 방향 회전' },
+    { id: 'decor', name: '🧱 벽지·바닥재', desc: '한 번 사면 영구 보유 · 내 집에서 바로 적용' },
     { id: 'hat', name: '🎩 액세서리', desc: '한 번 사면 영구 보유 · 중복 구매 없음' },
     { id: 'goods', name: '🍬 잡화', desc: '쓰면 줄어드는 소모품' }
   ];
@@ -247,6 +347,14 @@
     return { id: o.id, kind: 'outfit', cat: 'outfit', name: o.name, price: o.price, icon: '👕', desc: o.desc };
   });
 
+  // 🧱 벽지·바닥재 — 기본 벽지·바닥은 이미 가지고 있으니 잡화점에서 팔지 않습니다.
+  var WALL_STOCK = (window.WALLPAPERS || []).filter(function (w) { return !w.free; }).map(function (w) {
+    return { id: w.id, kind: 'wall', cat: 'decor', item: w.id, name: w.name, price: w.price, icon: '🧱', desc: w.desc };
+  });
+  var FLOOR_STOCK = (window.FLOORS || []).filter(function (f) { return !f.free; }).map(function (f) {
+    return { id: f.id, kind: 'floor', cat: 'decor', item: f.id, name: f.name, price: f.price, icon: '🪵', desc: f.desc };
+  });
+
   window.STOCK = [
     // 🔧 도구
     { id: 'rod', kind: 'rod', cat: 'tool', name: '낚시대', price: 120, once: true,
@@ -260,7 +368,7 @@
       desc: '내 캐릭터 창에서 닉네임을 한 번 바꿀 수 있어요. 한 장에 한 번.' },
     { id: 'ticket-avatar', kind: 'ticket', cat: 'goods', item: 'avatar', icon: '🎫', name: '아바타 변경권', price: 200,
       desc: '내 캐릭터 창에서 아바타를 한 번 바꿀 수 있어요. 한 장에 한 번.' }
-  ].concat(OUTFIT_STOCK).concat(HAT_STOCK).concat(Object.keys(window.FURNITURE).map(function (id) {
+  ].concat(OUTFIT_STOCK).concat(HAT_STOCK).concat(WALL_STOCK).concat(FLOOR_STOCK).concat(Object.keys(window.FURNITURE).map(function (id) {
     var f = window.FURNITURE[id];
     return { id: id, kind: 'furniture', cat: 'furniture', name: f.name, price: f.price, desc: f.desc };
   }));

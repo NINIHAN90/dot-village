@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215s';
+  const APP_VERSION = '20261215t';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,8 +36,20 @@
     {
       date: '2026-12-15',
       title: '12월 15일 업데이트',
-      summary: '👕 빨간 멜빵옷 · 📱 아이폰 사파리 스크롤 · 🐾 분양소 · 📋 일일 의뢰 · 📦 보관함 · 🪑 앉기·눕기 · 🧑‍🌾 마을 사람들',
+      summary: '🏖️ 남쪽 해변 · 🌊 바다 물고기 10종 · 🐚 해변 채집물 · 🧱 벽지·바닥재 · 🏡 빈집 2채',
       items: [
+        { icon: '🏖️', title: '남쪽 해변과 바다',
+          body: '마을 남쪽 길을 따라 내려가면 모래사장과 바다가 펼쳐져요. 나무 데크 부두가 바다로 쭉 뻗어 있고, 파라솔·돗자리·모래성·유목까지 놓아 해변 분위기를 냈어요. 지도(🗺️)에도 해변과 바다가 표시돼요.' },
+        { icon: '🌊', title: '바다 낚시 · 물고기 10종',
+          body: '해변 물가 두 곳과 데크 끝에서 낚시대를 던지면 바다 물고기가 잡혀요. 정어리·고등어·오징어·멸치·도미·우럭·해마·참치·개복치, 그리고 전설의 황새치까지 10종이 도감에 새로 들어왔어요(민물 10 + 바다 10 = 20종). 도감은 연못·바다로 나뉘어 보이고, 바다 물고기도 잡화점에서 팔 수 있어요.' },
+        { icon: '🐚', title: '해변 채집물 6종',
+          body: '모래사장과 얕은 물가에 조개·불가사리·산호·소라·성게·진주가 생겼어요. 다가가서 [채집하기]로 주우면 가방에 들어가고, 잡화점에서 팔거나 오늘의 시세표에서 값을 볼 수 있어요. 한 번 주우면 60초 뒤 다시 생겨요.' },
+        { icon: '🧱', title: '벽지 · 바닥재',
+          body: '잡화점 사기 탭에 🧱 벽지·바닥재 칸이 생겼어요. 벽지 6종(물방울·격자체크·들꽃·나무널·벽돌·잔물결)과 바닥재 6종(민트타일·격자타일·대리석·카펫·돌바닥·짙은원목)을 사서, 내 집에서 [🎨 벽지·바닥]을 누르면 바로 바뀌어요. 다른 사람이 집에 놀러 와도 바뀜 모습 그대로 보이고 새로고침해도 유지돼요.' },
+        { icon: '🏡', title: '빈집 2채 추가 (총 7채)',
+          body: '1번 집 위 언덕에 하늘색 집(6번), 마피아 회관 오른쪽 아래에 보랏빛 집(7번)이 생겼어요. 빈집 표지판에서 주인을 정하면 가구·우편함·벽지까지 다른 집과 똑같이 쓸 수 있어요.' },
+        { icon: '🛤️', title: '오솔길 정비',
+          body: '새 집 두 채와 해변으로 내려가는 길을 이었어요. 빵집·분양소·홀덤펍·잡화점·3번 집 앞처럼 문 앞에서 길이 끊져 보이던 곳도 오솔길로 매끄럽게 이어 두었어요. 광장 위 갈래길의 작은 이정표는 지도가 대신하도록 거두어 길목이 시원해졌어요.' },
         { icon: '👕', title: '빨간 멜빵옷',
           body: '잡화점 사기 탭 👕 의상에 새빨간 멜빵옷(220코인)이 들어왔어요. 파란 반바지에 노란 허리띠, 멜빵 끈을 잡아 주는 금색 단추까지 달았어요. 밀짚모자를 함께 쓰면 바다로 나갈 준비가 끝난 기분이에요.' },
         { icon: '📱', title: '아이폰 사파리 스크롤',
@@ -131,13 +143,22 @@
   const BUBBLE_MS = 5000;
   const WHEAT_REGEN_MS = 60 * 1000;   // 밀은 한 번 캐면 60초 뒤 다시 자랍니다
   const WHEAT_GOAL = 10;
-  const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
+  const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
 
   /* 잡화점·채집·낚시·가구 (shop-data.js) */
   const GATHER_ITEMS = window.GATHER_ITEMS || {};
   const FISH = window.FISH || [];
   const FISH_RARITY = window.FISH_RARITY || {};
   const FURN = window.FURNITURE || {};
+  // 🧱 벽지·바닥재 — 잡화점에서 사서 내 집에 바로 적용합니다 (서버가 집별로 기억해요)
+  const WALLPAPERS = window.WALLPAPERS || [];
+  const FLOORS = window.FLOORS || [];
+  const WALL_BY_ID = {};
+  const FLOOR_BY_ID = {};
+  WALLPAPERS.forEach(function (w) { WALL_BY_ID[w.id] = w; });
+  FLOORS.forEach(function (f) { FLOOR_BY_ID[f.id] = f; });
+  const DEFAULT_WALL = (WALLPAPERS[0] && WALLPAPERS[0].id) || '';
+  const DEFAULT_FLOOR = (FLOORS[0] && FLOORS[0].id) || '';
   const STOCK = window.STOCK || [];
   const HATS = window.HATS || [];
   const HAT_SPRITES = window.HAT_SPRITES;
@@ -192,6 +213,7 @@
   const GATHER_ICON = {
     apple: '🍎', peach: '🍑', tangerine: '🍊', pear: '🍐', cherry: '🍒',
     carrot: '🥕', cabbage: '🥬', herb: '🌿', mushroom: '🍄',
+    shell: '🐚', starfish: '⭐', coral: '🪸', conch: '🐌', urchin: '🟣', pearl: '🫧',
     beef: '🥩', milk: '🥛', chicken_meat: '🍗', egg: '🥚',
     steak_beef: '🍽️', steak_chicken: '🍽️', warm_milk: '☕', fried_egg: '🍳'
   };
@@ -361,6 +383,10 @@
         placed: S.placed,
         // 📦 집 안 보관함 상자 — 집마다 { items: {아이템: 개수}, fish: {물고기: 개수} }
         box: S.box,
+        // 🧱 산 벽지·바닥재와 집별 적용 상태
+        wallOwned: Array.from(S.wallOwned),
+        floorOwned: Array.from(S.floorOwned),
+        decor: S.decor,
         furnMigrated: S.furnMigrated,
         tickets: S.tickets,
         // 내가 가진 집과 예전 닉네임들 — 닉네임을 바꾸거나 기기를 바꿔도
@@ -450,6 +476,10 @@
     cookStatus: $('#cookStatus'), cookStatusText: $('#cookStatusText'), cookBar: $('#cookBar'),
     bagSparkle: $('#bagSparkle'),
     furnishModal: $('#furnishModal'), furnishClose: $('#furnishClose'),
+    // 🧱 벽지·바닥재
+    decorBtn: $('#decorBtn'), decorModal: $('#decorModal'), decorClose: $('#decorClose'),
+    decorTabWall: $('#decorTabWall'), decorTabFloor: $('#decorTabFloor'),
+    decorList: $('#decorList'), decorNote: $('#decorNote'),
     ownList: $('#ownList'), placedList: $('#placedList'), hotNote: $('#hotNote'),
     placeBanner: $('#placeBanner'), placeBannerName: $('#placeBannerName'),
     placeRotate: $('#placeRotate'), placeCancel: $('#placeCancel'),
@@ -580,6 +610,7 @@
     bagOpen: false,
     walletOpen: false,
     furnishOpen: false,
+    decorOpen: false,
     mapOpen: false,
     catOpen: false,
     seedOpen: false,
@@ -619,6 +650,14 @@
     fruit: (save.fruit && typeof save.fruit === 'object') ? save.fruit : {},
     owned: (save.owned && typeof save.owned === 'object') ? save.owned : {},
     placed: (save.placed && typeof save.placed === 'object') ? save.placed : {},
+    // 🧱 산 벽지·바닥재(영구 보유)와 집별로 지금 적용한 상태(서버가 진짜)
+    wallOwned: new Set((Array.isArray(save.wallOwned) ? save.wallOwned : []).filter(function (id) {
+      return typeof id === 'string' && !!WALL_BY_ID[id] && !WALL_BY_ID[id].free;
+    })),
+    floorOwned: new Set((Array.isArray(save.floorOwned) ? save.floorOwned : []).filter(function (id) {
+      return typeof id === 'string' && !!FLOOR_BY_ID[id] && !FLOOR_BY_ID[id].free;
+    })),
+    decor: (save.decor && typeof save.decor === 'object') ? save.decor : {},
     // 📦 보관함 상자 — houseId -> { items: {id: n}, fish: {id: n} } (가방과 마찬가지로 이 기기에 남습니다)
     box: (save.box && typeof save.box === 'object') ? save.box : {},
     // 책장·화분을 가구로 옮긴 집 목록(집마다 1회)
@@ -915,6 +954,11 @@
       case 'counter': return { x0: x - 34, x1: x + 34, y0: y - 20, y1: y - 4 };
       case 'oven': return { x0: x - 19, x1: x + 19, y0: y - 36, y1: y - 4 };
       case 'baker': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
+      // 🏖️ 해변 소품 — 파라솔 기둥·모래성·유목·표지판은 지나가면 막히고, 돗자리는 flat이라 비켜 갑니다
+      case 'parasol': return { x0: x - 3, x1: x + 3, y0: y - 5, y1: y };
+      case 'sandcastle': return { x0: x - 13, x1: x + 13, y0: y - 16, y1: y - 2 };
+      case 'driftwood': return { x0: x - 16, x1: x + 14, y0: y - 8, y1: y };
+      case 'beachsign': return { x0: x - 6, x1: x + 6, y0: y - 6, y1: y };
       default: return null;
     }
   }
@@ -941,19 +985,19 @@
     return solid;
   }
 
-  function gfxFor(id) {
-    if (!gfxCache.has(id)) {
-      const sc = SCENES[id];
-      gfxCache.set(id, {
+  function gfxFor(sc, key) {
+    const k = sc.id + '|' + (key || '');
+    if (!gfxCache.has(k)) {
+      gfxCache.set(k, {
         ground: ART.buildGround(sc),
         objects: ART.buildObjects(sc),
         solid: buildSolidMap(sc)
       });
     }
-    return gfxCache.get(id);
+    return gfxCache.get(k);
   }
 
-  let GFX = gfxFor('outside');
+  let GFX = gfxFor(SCENES.outside, '');
   SOLID = GFX.solid;
 
   function solidAt(tx, ty) {
@@ -1069,6 +1113,58 @@
     return { w: sc.width * TILE, h: sc.height * TILE };
   }
 
+  /* ------------------------------------------------------------------ 🧱 벽지·바닥재 */
+  // 집별로 지금 적용된 벽지·바닥재. 서버(VillageRoom)가 진짜이고 화면은 그걸 그립니다.
+  function decorOf(house) {
+    const d = S.decor && S.decor[house];
+    return d && typeof d === 'object' ? d : null;
+  }
+
+  function decorKey(house) {
+    const d = decorOf(house);
+    if (!d) return '';
+    return (d.wall || '') + ':' + (d.floor || '');
+  }
+
+  // 집 장면의 기본 테마에 벽지·바닥재를 덮어 그립니다
+  function houseThemeFor(house, base) {
+    const th = Object.assign({
+      wall: '#f2e1c6', wall2: '#e8d5b6', trim: '#a0784f',
+      floor: 'wood', floorBase: '#c99b6c', wallStyle: 'stripe', floorStyle: 'plank'
+    }, base || {});
+    const d = decorOf(house);
+    if (!d) return th;
+    const w = WALL_BY_ID[d.wall];
+    const f = FLOOR_BY_ID[d.floor];
+    if (w) {
+      th.wall = w.wall || th.wall;
+      th.wall2 = w.wall2 || th.wall2;
+      th.trim = w.trim || th.trim;
+      th.wallStyle = w.style || th.wallStyle;
+    }
+    if (f) {
+      th.floorBase = f.base || th.floorBase;
+      th.floorStyle = f.style || th.floorStyle;
+    }
+    return th;
+  }
+
+  // 집 장면이면 벽지·바닥재를 입힌 사본을, 아니면 원래 장면을 그대로
+  function themedScene(id) {
+    const base = SCENES[id];
+    if (!base || !isHouseScene(id) || !decorOf(id)) return base;
+    return Object.assign({}, base, { theme: houseThemeFor(id, base.theme) });
+  }
+
+  // 벽지·바닥재가 바뀌면 지금 서 있는 방을 바로 다시 그립니다
+  function applyDecorToScene() {
+    if (!isHouseScene(sceneId)) return;
+    scene = themedScene(sceneId);
+    GFX = gfxFor(scene, decorKey(sceneId));
+    SOLID = GFX.solid;
+    if (typeof rebuildFurnSolid === 'function') rebuildFurnSolid();
+  }
+
   function enterScene(id, at, opts) {
     const sc = SCENES[id];
     if (!sc || id === sceneId && !(opts && opts.force)) return;
@@ -1086,7 +1182,9 @@
     refreshGatherPlots();
     refreshFruitTrees();
     particles.length = 0;
-    GFX = gfxFor(id);
+    // 🧱 내 집 벽지·바닥재가 적용되어 있으면 그 테마로 방을 그립니다
+    scene = themedScene(id);
+    GFX = gfxFor(scene, decorKey(id));
     SOLID = GFX.solid;
     furnSolid = new Set();
     rebuildFurnSolid();
@@ -1907,6 +2005,8 @@
     if (row.kind === 'hoe' && S.hoe) { toast('호미는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hat' && S.hats.has(row.id)) { toast('이미 가지고 있는 모자예요'); return false; }
     if (row.kind === 'outfit' && S.outfits.has(row.id)) { toast('이미 가지고 있는 의상이에요'); return false; }
+    if (row.kind === 'wall' && S.wallOwned.has(row.item)) { toast('이미 가지고 있는 벽지예요'); return false; }
+    if (row.kind === 'floor' && S.floorOwned.has(row.item)) { toast('이미 가지고 있는 바닥재예요'); return false; }
     if (row.kind === 'churu' && gatherCount(CHURU) >= 20) {
       toast('츄르는 20개까지 챙길 수 있어요 · 고양이에게 먼저 먹여 주세요');
       return false;
@@ -1922,6 +2022,8 @@
     else if (row.kind === 'ticket') S.tickets[row.item] = ticketCount(row.item) + 1;
     else if (row.kind === 'hat') S.hats.add(row.id);
     else if (row.kind === 'outfit') S.outfits.add(row.id);
+    else if (row.kind === 'wall') S.wallOwned.add(row.item);
+    else if (row.kind === 'floor') S.floorOwned.add(row.item);
     else S.owned[id] = (S.owned[id] || 0) + 1;
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
     if (row.kind === 'rod') {
@@ -1946,6 +2048,18 @@
       equipOutfit(row.id);
       sfx.fanfare();
       toast('👕 ' + row.name + josa(row.name, '을', '를') + ' 샀어요! 바로 입어 봤어요 · 내 캐릭터 창에서 바꿀 수 있어요');
+    } else if (row.kind === 'wall' || row.kind === 'floor') {
+      // 산 벽지·바닥재는 바로 적용해 보고, 내 집에서 언제든 다시 바꿀 수 있게 합니다.
+      const house = canDecorate() ? sceneId : (myHouse() || '');
+      sfx.fanfare();
+      if (house) {
+        applyDecor(row.kind, row.item, house);
+        toast((row.kind === 'wall' ? '🧱 ' : '🪵 ') + row.name + josa(row.name, '을', '를') +
+          ' 샀어요! ' + houseName(house) + '에 바로 적용했어요 · 집 안 [🎨 벽지·바닥]에서 바꿀 수 있어요');
+      } else {
+        toast((row.kind === 'wall' ? '🧱 ' : '🪵 ') + row.name + josa(row.name, '을', '를') +
+          ' 샀어요 · 내 집에서 [🎨 벽지·바닥]으로 바꿔 보세요');
+      }
     } else {
       sfx.pickup();
       toast(row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 집에서 놓아 보세요');
@@ -2190,6 +2304,7 @@
         ? ' · 보유한 만큼 여러 개를 놓을 수 있어요'
         : shopCat === 'hat' ? ' · 쓰고 벗는 건 언제든 무료'
         : shopCat === 'outfit' ? ' · 갈아입는 건 언제든 무료'
+        : shopCat === 'decor' ? ' · 집 안 [🎨 벽지·바닥]에서 바로 적용'
         : shopCat === 'goods' ? ' · 쓰면 줄어드는 물건이에요'
         : '';
       dom.buyCatNote.textContent = (catDef.desc || '') + extra;
@@ -2207,6 +2322,8 @@
       const ownedHat = s.kind === 'hat' && S.hats.has(s.id);
       const ownedOutfit = s.kind === 'outfit' && S.outfits.has(s.id);
       const ownedTool = (s.kind === 'rod' && S.rod) || (s.kind === 'hoe' && S.hoe);
+      const ownedDecor = (s.kind === 'wall' && S.wallOwned.has(s.item)) ||
+        (s.kind === 'floor' && S.floorOwned.has(s.item));
       if (s.kind === 'rod' || s.kind === 'hoe') wrap.appendChild(iconCanvas(s.id, 30));
       else if (s.kind === 'churu') wrap.appendChild(iconCanvas('churu', 30));
       else if (s.kind === 'ticket') {
@@ -2220,6 +2337,10 @@
         const oc = outfitIconCanvas(s.id, 34, S.avatar);
         if (oc) wrap.appendChild(oc);
         else { wrap.classList.add('emoji'); wrap.textContent = '👕'; }
+      } else if (s.kind === 'wall' || s.kind === 'floor') {
+        const pc = decorPreviewCanvas(s.kind, s.item, 38);
+        if (pc) wrap.appendChild(pc);
+        else { wrap.classList.add('emoji'); wrap.textContent = s.icon || '🧱'; }
       } else {
         const c = furnCanvas(s.id, 32);
         if (c) wrap.appendChild(c);
@@ -2246,12 +2367,15 @@
       if (s.kind === 'outfit') {
         meta.appendChild(el('span', ownedOutfit ? 'have' : 'desc', ownedOutfit ? ' · 보유 중' : ' · 한 번 사면 계속 입어요'));
       }
-      if (s.desc && s.kind !== 'furniture' && s.kind !== 'hat' && s.kind !== 'outfit') {
+      if (s.kind === 'wall' || s.kind === 'floor') {
+        meta.appendChild(el('span', ownedDecor ? 'have' : 'desc', ownedDecor ? ' · 보유 중' : ' · 한 번 사면 계속 써요'));
+      }
+      if (s.desc && s.kind !== 'furniture' && s.kind !== 'hat' && s.kind !== 'outfit' && s.kind !== 'wall' && s.kind !== 'floor') {
         meta.appendChild(el('span', 'desc', (meta.childNodes.length ? ' · ' : '') + s.desc));
       }
       info.appendChild(meta);
       const act = el('div', 'act');
-      const bought = ownedHat || ownedOutfit || ownedTool;
+      const bought = ownedHat || ownedOutfit || ownedTool || ownedDecor;
       const b = el('button', bought ? 'mini' : 'mini accent',
         bought ? ((s.kind === 'hat' || s.kind === 'outfit') ? '보유 중' : '가지고 있어요') : '사기');
       b.disabled = bought;
@@ -2336,29 +2460,43 @@
 
   function renderFishBook() {
     dom.fishGrid.innerHTML = '';
-    FISH.forEach(function (f) {
-      const got = S.fishDex.has(f.id);
-      const rarity = FISH_RARITY[f.rarity] || { label: '', color: '#8a8a8a' };
-      const card = el('div', 'book-card ' + (got ? 'got' : 'locked'));
-      const wrap = el('div', 'icon-wrap');
-      wrap.appendChild(iconCanvas(f.id, 32));
-      const txt = el('div', 'txt');
-      const name = el('div', 'name', got ? f.name : '???');
-      if (got && rarity.label) {
-        const badge = el('span', 'rarity', rarity.label);
-        badge.style.background = rarity.color;
-        name.appendChild(badge);
-      }
-      txt.appendChild(name);
-      txt.appendChild(el('div', 'where', got ? f.price + '코인' : '아직 낚지 못했어요'));
-      txt.appendChild(el('div', 'desc', got ? f.desc : '연못에서 낚시하면 모습을 보여 줄지도 몰라요.'));
-      card.appendChild(wrap); card.appendChild(txt);
-      dom.fishGrid.appendChild(card);
+    const pondAll = FISH.filter(function (f) { return fishHabitat(f) === 'pond'; });
+    const seaAll = FISH.filter(function (f) { return fishHabitat(f) === 'sea'; });
+    const seaGot = seaAll.filter(function (f) { return S.fishDex.has(f.id); }).length;
+    const pondGot = pondAll.filter(function (f) { return S.fishDex.has(f.id); }).length;
+    // 🏞️ 민물·🌊 바다 무리를 나눠서 보여 줍니다
+    [['pond', pondAll, pondGot, '🏞️ 연못 · 민물'], ['sea', seaAll, seaGot, '🌊 남쪽 바다']].forEach(function (grp) {
+      if (!grp[1].length) return;
+      const head = el('div', 'book-group', grp[3] + '  ' + grp[2] + '/' + grp[1].length);
+      dom.fishGrid.appendChild(head);
+      grp[1].forEach(function (f) {
+        const got = S.fishDex.has(f.id);
+        const rarity = FISH_RARITY[f.rarity] || { label: '', color: '#8a8a8a' };
+        const card = el('div', 'book-card ' + (got ? 'got' : 'locked'));
+        const wrap = el('div', 'icon-wrap');
+        wrap.appendChild(iconCanvas(f.id, 32));
+        const txt = el('div', 'txt');
+        const name = el('div', 'name', got ? f.name : '???');
+        if (got && rarity.label) {
+          const badge = el('span', 'rarity', rarity.label);
+          badge.style.background = rarity.color;
+          name.appendChild(badge);
+        }
+        const hab = el('span', 'hab ' + grp[0], grp[0] === 'sea' ? '🌊' : '🏞️');
+        name.appendChild(hab);
+        txt.appendChild(name);
+        txt.appendChild(el('div', 'where', got ? f.price + '코인' : '아직 낚지 못했어요'));
+        txt.appendChild(el('div', 'desc', got ? f.desc : (grp[0] === 'sea'
+          ? '남쪽 해변 낚시터에서 낚시하면 모습을 보여 줄지도 몰라요.'
+          : '연못가 낚시터에서 낚시하면 모습을 보여 줄지도 몰라요.')));
+        card.appendChild(wrap); card.appendChild(txt);
+        dom.fishGrid.appendChild(card);
+      });
     });
     dom.bookFishCount.textContent = String(S.fishDex.size);
     dom.bookFishHint.textContent = S.fishDex.size >= FISH.length
-      ? '연못의 물고기를 모두 만났어요!'
-      : '연못가에서 낚시대를 들고 기다려 보세요';
+      ? '연못과 바다의 물고기를 모두 만났어요!'
+      : '연못과 남쪽 해변 낚시터에서 낚시대를 들고 기다려 보세요';
   }
 
   function setBookTab(tab) {
@@ -2372,7 +2510,7 @@
     dom.fishGrid.hidden = !fish;
     dom.bookProgressItems.hidden = fish;
     dom.bookProgressFish.hidden = !fish;
-    dom.bookTitle.textContent = fish ? '연못의 물고기들' : '마을의 소소한 물건들';
+    dom.bookTitle.textContent = fish ? '연못과 바다의 물고기들' : '마을의 소소한 물건들';
     if (fish) renderFishBook();
     else renderBook();
   }
@@ -2553,12 +2691,18 @@
     return best;
   }
 
-  // 잡힐 물고기를 먼저 정합니다 — 희귀도 가중치로 뽑은 뒤, 그 희귀도의 대기시간을 씁니다.
-  function pickFish() {
+  // 낚시터의 서식지 — 바다 낚시터는 바다 물고기만, 연못 낚시터는 민물 물고기만 잡힙니다.
+  function fishHabitat(fish) { return fish && fish.hab === 'sea' ? 'sea' : 'pond'; }
+
+  // 잡힐 물고기를 먼저 정합니다 — 서식지 안에서 희귀도 가중치로 뽑은 뒤, 그 희귀도의 대기시간을 씁니다.
+  function pickFish(hab) {
+    const want = hab === 'sea' ? 'sea' : 'pond';
+    const pool0 = FISH.filter(function (f) { return fishHabitat(f) === want; });
+    const src = pool0.length ? pool0 : FISH;
     const order = ['common', 'uncommon', 'rare', 'legend'].filter(function (r) {
-      return FISH.some(function (f) { return f.rarity === r; }) && FISH_RARITY[r];
+      return src.some(function (f) { return f.rarity === r; }) && FISH_RARITY[r];
     });
-    if (!order.length) return FISH[0] || null;
+    if (!order.length) return src[0] || null;
     let total = 0;
     order.forEach(function (r) { total += FISH_RARITY[r].weight || 1; });
     let roll = Math.random() * total;
@@ -2567,8 +2711,8 @@
       roll -= FISH_RARITY[order[i]].weight || 1;
       if (roll <= 0) { rarity = order[i]; break; }
     }
-    const pool = FISH.filter(function (f) { return f.rarity === rarity; });
-    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : FISH[0];
+    const pool = src.filter(function (f) { return f.rarity === rarity; });
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : src[0];
   }
 
   function fishWaitRange(rarity) {
@@ -2587,7 +2731,8 @@
   // 낚시터에서 물이 있는 쪽 (찌를 던질 방향)
   function waterOffset(spot) {
     const tx = Math.floor(spot.x), ty = Math.floor(spot.y);
-    const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+    // 바다 낚시터는 어느 쪽이든 가까운 바다로 — 모래 위에 서 있어도 물을 향합니다
+    const dirs = spot.sea ? [[0, 1], [1, 0], [-1, 0], [0, -1]] : [[0, 1], [0, -1], [1, 0], [-1, 0]];
     for (let i = 0; i < dirs.length; i++) {
       const row = SCENES.outside.map[ty + dirs[i][1]] || '';
       if (row[tx + dirs[i][0]] === '~') return dirs[i];
@@ -2599,7 +2744,7 @@
     if (fishing) { toast('물고기가 오기를 기다리는 중이에요'); return; }
     if (!S.rod) { toast('상점에서 낚시대를 먼저 사야 해요'); sfx.chat(); return; }
     const spot = nearFishSpot();
-    if (!spot) { toast('연못가 낚시터에 가까이 서 주세요'); return; }
+    if (!spot) { toast('연못가나 바다 낚시터에 가까이 서 주세요'); return; }
     walkPath = null;
     // 낚시터(물 쪽)를 바라봅니다
     self.dir = spot.y * TILE > self.y ? 'down' : 'up';
@@ -2608,17 +2753,19 @@
     }
     const off = waterOffset(spot);
     // 먼저 잡힐 물고기를 정하고, 그 희귀도에 맞는 만큼 기다립니다(일반도 최소 10초).
-    const fish = pickFish();
+    const fish = pickFish(spot.sea ? 'sea' : 'pond');
     const wait = Math.max(FISH_WAIT_MIN, fishWaitMs(fish));
     const now = performance.now();
     fishing = {
       spot: spot,
       fish: fish,
+      sea: !!spot.sea,
       wait: wait,
       bob: { x: spot.x * TILE + off[0] * 15, y: spot.y * TILE + off[1] * 12 },
       t0: now, biteAt: now + wait - 450, end: now + wait, bit: false, hints: 0
     };
-    toast('찌를 던졌어요… 물고기가 올 때까지 천천히 기다려 보세요');
+    toast(spot.sea ? '🌊 바다로 찌를 던졌어요… 물고기가 올 때까지 천천히 기다려 보세요'
+      : '찌를 던졌어요… 물고기가 올 때까지 천천히 기다려 보세요');
     sfx.cast();
   }
 
@@ -2642,7 +2789,7 @@
       burst(fishing.bob.x, fishing.bob.y, '#bfe8f4', 8);
     }
     if (now >= fishing.end) {
-      const f = fishing.fish || pickFish();
+      const f = fishing.fish || pickFish(fishing.sea ? 'sea' : 'pond');
       fishing = null;
       if (f) awardFish(f);
     }
@@ -2727,7 +2874,126 @@
     if (!dom.furnishBtn) return;
     dom.furnishBtn.hidden = !canDecorate();
     dom.furnishBtn.setAttribute('aria-label', canDecorate() ? '가구 배치 열기' : '가구 배치');
+    updateDecorButton();
     syncChatTop();
+  }
+
+  /* ------------------------------------------------------------------ 🧱 벽지·바닥재 */
+  // 집 주인이 보유한 벽지·바닥재를 골라 바로 적용합니다. 적용 결과는 서버가 집별로 기억해
+  // 다른 사람이 놀러 와도 그대로 보이고, 새로고침해도 유지됩니다.
+  let decorTab = 'wall';
+
+  function decorListFor(kind) { return kind === 'floor' ? FLOORS : WALLPAPERS; }
+
+  // 미리보기 — 작은 방(벽 2줄 + 바닥 3줄)을 실제 무늬 그대로 그립니다
+  function decorPreviewCanvas(kind, id, px) {
+    const th = { wall: '#f2e1c6', wall2: '#e8d5b6', trim: '#a0784f',
+      floorBase: '#c99b6c', wallStyle: 'stripe', floorStyle: 'plank' };
+    const cur = decorOf(isHouseScene(sceneId) ? sceneId : '') || {};
+    const wallId = kind === 'wall' ? id : (cur.wall || DEFAULT_WALL);
+    const floorId = kind === 'floor' ? id : (cur.floor || DEFAULT_FLOOR);
+    const w = WALL_BY_ID[wallId];
+    const f = FLOOR_BY_ID[floorId];
+    if (w) { th.wall = w.wall; th.wall2 = w.wall2; th.trim = w.trim || th.trim; th.wallStyle = w.style; }
+    if (f) { th.floorBase = f.base; th.floorStyle = f.style; }
+    const map = [];
+    for (let y = 0; y < 5; y++) {
+      let row = '';
+      for (let x = 0; x < 5; x++) row += (y < 2 ? 'W' : 'w');
+      map.push(row);
+    }
+    const sc = { width: 5, height: 5, map: map, interior: true, wallRows: 2, theme: th };
+    const full = ART.buildGround(sc);
+    const cv = document.createElement('canvas');
+    cv.width = full.width; cv.height = full.height;
+    cv.getContext('2d').drawImage(full, 0, 0);
+    cv.style.width = px + 'px';
+    cv.style.height = px + 'px';
+    cv.style.imageRendering = 'pixelated';
+    return cv;
+  }
+
+  function updateDecorButton() {
+    if (!dom.decorBtn) return;
+    dom.decorBtn.hidden = !canDecorate();
+  }
+
+  function openDecor() {
+    if (!S.joined) return;
+    if (!canDecorate()) { toast('내 집에서만 벽지·바닥재를 바꿀 수 있어요'); return; }
+    if (placing) cancelPlace(true);
+    renderDecor();
+    dom.decorModal.hidden = false;
+    S.decorOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+  }
+
+  function closeDecor() {
+    if (!dom.decorModal) return;
+    dom.decorModal.hidden = true;
+    S.decorOpen = false;
+  }
+
+  function renderDecor() {
+    if (!dom.decorList) return;
+    const house = sceneId;
+    const cur = decorOf(house) || {};
+    const curId = decorTab === 'wall' ? (cur.wall || DEFAULT_WALL) : (cur.floor || DEFAULT_FLOOR);
+    if (dom.decorTabWall) dom.decorTabWall.classList.toggle('active', decorTab === 'wall');
+    if (dom.decorTabFloor) dom.decorTabFloor.classList.toggle('active', decorTab === 'floor');
+    dom.decorList.innerHTML = '';
+    const owned = decorTab === 'wall' ? S.wallOwned : S.floorOwned;
+    decorListFor(decorTab).forEach(function (it) {
+      const have = !!it.free || owned.has(it.id);
+      const row = el('div', 'decor-item' + (curId === it.id ? ' active' : ''));
+      const wrap = el('div', 'decor-thumb');
+      const cv = decorPreviewCanvas(decorTab, it.id, 54);
+      if (cv) wrap.appendChild(cv);
+      row.appendChild(wrap);
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', it.name + (it.free ? ' · 기본' : '')));
+      info.appendChild(el('div', 'desc', have ? (it.desc || '') : (it.price + '코인 · 잡화점에서 살 수 있어요')));
+      row.appendChild(info);
+      const act = el('div', 'act');
+      if (curId === it.id) {
+        act.appendChild(el('span', 'decor-on', '적용 중'));
+      } else if (have) {
+        const b = el('button', 'mini accent', '적용');
+        b.type = 'button';
+        b.addEventListener('click', function () { applyDecor(decorTab, it.id, house); });
+        act.appendChild(b);
+      } else {
+        const b = el('button', 'mini', it.price + '코인');
+        b.type = 'button';
+        b.addEventListener('click', function () { closeDecor(); openShop('buy', 'decor'); });
+        act.appendChild(b);
+      }
+      row.appendChild(act);
+      dom.decorList.appendChild(row);
+    });
+    if (dom.decorNote) {
+      dom.decorNote.textContent = decorTab === 'wall'
+        ? '벽지는 방의 벽면에 바로 적용돼요. 다른 사람이 놀러 와도 바뀐 모습 그대로 보여요.'
+        : '바닥재는 방 전체 마루에 적용돼요. 벽지와 따로 골라도 잘 어울려요.';
+    }
+  }
+
+  // 벽지·바닥재 적용 — 집 주인만. 서버에 알려 집별로 남깁니다
+  function applyDecor(kind, id, houseArg) {
+    const house = houseArg || sceneId;
+    if (!isHouseScene(house)) return false;
+    if (myHouse() !== house) { toast('내 집에서만 벽지·바닥재를 바꿀 수 있어요'); return false; }
+    const cur = decorOf(house) || {};
+    const next = { wall: cur.wall || DEFAULT_WALL, floor: cur.floor || DEFAULT_FLOOR };
+    if (kind === 'wall') next.wall = id; else next.floor = id;
+    if (next.wall === cur.wall && next.floor === cur.floor) return true;
+    S.decor[house] = next;
+    persist();
+    if (house === sceneId) applyDecorToScene();
+    if (S.decorOpen) renderDecor();
+    net.send({ t: 'house_decor', house: house, wall: next.wall, floor: next.floor });
+    return true;
   }
 
   function openFurnish() {
@@ -3090,6 +3356,11 @@
   dom.furnishBtn.addEventListener('click', openFurnish);
   dom.furnishClose.addEventListener('click', closeFurnish);
   dom.furnishModal.addEventListener('click', function (e) { if (e.target === dom.furnishModal) closeFurnish(); });
+  if (dom.decorBtn) dom.decorBtn.addEventListener('click', openDecor);
+  if (dom.decorClose) dom.decorClose.addEventListener('click', closeDecor);
+  if (dom.decorModal) dom.decorModal.addEventListener('click', function (e) { if (e.target === dom.decorModal) closeDecor(); });
+  if (dom.decorTabWall) dom.decorTabWall.addEventListener('click', function () { decorTab = 'wall'; renderDecor(); });
+  if (dom.decorTabFloor) dom.decorTabFloor.addEventListener('click', function () { decorTab = 'floor'; renderDecor(); });
   dom.placeBanner.addEventListener('click', function (e) {
     // 배너 글씨를 눌러도 놓기를 그만둡니다 (돌리기·취소 버튼은 따로)
     if (e.target === dom.placeRotate || e.target === dom.placeCancel) return;
@@ -6985,6 +7256,12 @@
           applyClaims(msg.houses);
           S.mailboxes = (msg.mailboxes && typeof msg.mailboxes === 'object') ? msg.mailboxes : {};
           if (msg.farm && typeof msg.farm === 'object') { S.farm = msg.farm; persist(); }
+          // 🧱 집별 벽지·바닥재 — 서버가 진짜입니다
+          if (msg.decor && typeof msg.decor === 'object') {
+            S.decor = msg.decor;
+            if (isHouseScene(sceneId)) applyDecorToScene();
+            if (S.decorOpen) renderDecor();
+          }
           if (msg.world && typeof msg.world === 'object') applyServerWorld(msg.world);
           if (S.mailOpen) renderMailbox();
           const localPlaced = S.placed;
@@ -7287,6 +7564,16 @@
             persist();
             if (msg.house === sceneId) rebuildFurnSolid();
             if (S.furnishOpen) renderFurnish();
+          }
+          break;
+        }
+        case 'decor': {
+          // 누군가 집 주인이 벽지·바닥재를 바꾸면 같은 집에 있는 사람 화면도 함께 바뀝니다
+          if (typeof msg.house === 'string' && isHouseScene(msg.house)) {
+            S.decor[msg.house] = { wall: msg.wall, floor: msg.floor };
+            persist();
+            if (msg.house === sceneId) applyDecorToScene();
+            if (S.decorOpen && msg.house === sceneId) renderDecor();
           }
           break;
         }
@@ -8521,8 +8808,8 @@
     '.': '#8fca7c', '#': '#c9a97a', '=': '#d2cab6', '~': '#93cbe9', 'b': '#b58a5a',
     ':': '#e9daa9', 'v': '#a87f4f', 'V': '#e2c766'
   };
-  const MAP_WALL = { cream: '#f6e9cf', butter: '#f7e3b4', mint: '#d5e8d3', rose: '#f3dcd6' };
-  const MAP_ROOF = { terracotta: '#d4785c', slate: '#8b98a6', moss: '#9cbb85' };
+  const MAP_WALL = { cream: '#f6e9cf', butter: '#f7e3b4', mint: '#d5e8d3', rose: '#f3dcd6', sky: '#dbe7f2', lilac: '#e8dcee' };
+  const MAP_ROOF = { terracotta: '#d4785c', slate: '#8b98a6', moss: '#9cbb85', plum: '#9b6a86' };
   let mapOpen = false;
   let mapRaf = 0;
 
@@ -8567,6 +8854,8 @@
   function mapWhereText() {
     if (sceneId === 'outside') {
       const tx = self.x / TILE, ty = self.y / TILE;
+      if (ty >= 50) return '현재 위치: 🌊 바다 낚시터';
+      if (ty >= 44) return '현재 위치: 🏖️ 남쪽 해변';
       if (tx >= 20 && tx <= 29 && ty >= 35 && ty <= 41) return '현재 위치: 🐄 목장';
       if (tx < 22 && ty > 28) return '현재 위치: 연못가';
       if (tx >= 12 && tx <= 21 && ty >= 20 && ty <= 26) return '현재 위치: 🌱 서쪽 밭';
@@ -8666,6 +8955,9 @@
     labels.push({ x: 26.6, y: 29.6, text: '밀밭', kind: 'field' });
     labels.push({ x: 16.8, y: 19.4, text: '🌱 밭', kind: 'plot' });
     labels.push({ x: 9.8, y: 35.2, text: '연못 · 낚시터', kind: 'pond' });
+    // 🏖️ 남쪽 해변과 바다
+    labels.push({ x: 15.0, y: 47.4, text: '🏖️ 해변', kind: 'beach' });
+    labels.push({ x: 48.0, y: 53.0, text: '🌊 바다', kind: 'sea' });
     // 🐄 목장 — 울타리 우리를 작게 그리고 이름표를 붙입니다
     const rx0 = ox + 21 * sc, ry0 = oy + 36 * sc, rw = 8 * sc, rh = 5 * sc;
     g.fillStyle = 'rgba(246,226,186,.75)';
@@ -9121,7 +9413,8 @@
   /* ------------------------------------------------------------------ 집 표지판 */
   const HOUSE_NAMES = {
     'house-1': '크림색 집', 'house-2': '버터색 집', 'house-3': '민트색 집',
-    'house-4': '살구색 집', 'house-5': '라일락색 집'
+    'house-4': '살구색 집', 'house-5': '라일락색 집',
+    'house-6': '하늘색 집', 'house-7': '보랏빛 집'
   };
   function houseName(id) { return HOUSE_NAMES[id] || '집'; }
 
@@ -11096,6 +11389,7 @@
       (dom.catModal && !dom.catModal.hidden) || (dom.seedModal && !dom.seedModal.hidden) ||
       (dom.shelterModal && !dom.shelterModal.hidden) || (dom.dailyModal && !dom.dailyModal.hidden) ||
       (dom.petNameModal && !dom.petNameModal.hidden) ||
+      (dom.decorModal && !dom.decorModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) ||
       (dom.holdemBuyinModal && !dom.holdemBuyinModal.hidden) ||
       (dom.holdemRulesModal && !dom.holdemRulesModal.hidden) || isTyping());

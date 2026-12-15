@@ -2504,3 +2504,49 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 }
 .pet-bond-txt { font-size: 9.5px; font-weight: 800; color: #a8616f; letter-spacing: -.01em; }
 .pet-bond-line { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 800; color: #b3596f; }
+
+/* 🐟 물고기 도감 — 민물/바다 무리 나눔 표시 */
+.book-group {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 900;
+  color: #6d7f5f;
+  letter-spacing: -.01em;
+}
+.book-card .hab {
+  display: inline-block;
+  margin-left: 3px;
+  font-size: 10px;
+  vertical-align: 1px;
+}
+
+/* 🧱 벽지·바닥재 — 집 안에서 바로 적용하는 꾸미기 창 */
+.decor-panel { max-width: 460px; }
+.decor-tabs { display: flex; gap: 6px; margin: 2px 0 8px; }
+.decor-list { display: flex; flex-direction: column; gap: 7px; }
+.decor-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 9px;
+  border-radius: 13px;
+  background: #fdf3e3;
+  border: 1.5px solid #f0e2cc;
+}
+.decor-item.active { border-color: #8fbf74; background: #f4f9ec; }
+.decor-thumb {
+  flex: none;
+  width: 54px; height: 54px;
+  display: grid; place-items: center;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #efe2ce;
+  overflow: hidden;
+}
+.decor-thumb canvas { width: 54px; height: 54px; image-rendering: pixelated; }
+.decor-item .info { flex: 1 1 auto; min-width: 0; }
+.decor-item .name { font-size: 12.5px; font-weight: 900; letter-spacing: -.01em; }
+.decor-item .desc { margin-top: 2px; font-size: 10.5px; line-height: 1.45; color: var(--ink-soft); word-break: keep-all; }
+.decor-item .act { flex: none; display: flex; align-items: center; }
+.decor-on { font-size: 10.5px; font-weight: 900; color: #5f8a4a; }
