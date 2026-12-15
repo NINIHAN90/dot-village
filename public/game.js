@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215n';
+  const APP_VERSION = '20261215o';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -39,17 +39,17 @@
       summary: '🐾 분양소 · 📋 일일 의뢰 · 📦 보관함 · 🪑 앉기·눕기 · 🧑‍🌾 마을 사람들',
       items: [
         { icon: '🐾', title: '유기동물 분양소',
-          body: '광장 북쪽(빵집과 홀덤펍 사이)에 분양소가 생겼어요. 고양이·강아지·토끼·햄스터 16가지 중 한 마리를 150~320코인에 분양하고 이름을 지어 줄 수 있어요. 분양한 동물은 내 캐릭터 뒤를 졸졸 따라다니고 다른 사람 화면에도 함께 보여요.' },
+          body: '광장 북쪽(빵집과 홀덤펍 사이)에 분양소가 생겼어요. 고양이·강아지·토끼·햄스터 16가지 중 한 마리를 150~320코인에 분양하고 이름을 지어 줄 수 있어요. 분양한 동물은 내 캐릭터 뒤를 졸졸 따라다니고 다른 사람 화면에도 함께 보여요. 분양소 안 우리는 쇠 창살 대신 따뜻한 원목 틀에 유리 가림막을 올려 아늑해졌어요.' },
         { icon: '✏️', title: '반려동물 이름 짓기·바꾸기',
           body: '분양할 때 원하는 이름을 적어 줄 수 있고, 분양 뒤에도 내 캐릭터 창의 [✏️ 데리고 다니는 동물 이름 바꾸기]나 분양소 [🏠 내 동물]의 [✏️ 이름]으로 언제든 바꿔요. 지어 준 이름은 동물 머리 위에 작게 뜨고, 다른 사람 화면에도 함께 보여요.' },
         { icon: '🍖', title: '동물 먹이 · 포만감 · 친밀도',
-          body: '분양소에서 먹이를 사서 언제든 [🍖 먹이 주기]로 먹일 수 있어요. 포만감은 32시간에 걸쳐 천천히 줄어 하루 한 번만 먹여도 넉넉하고, 배고픈 채로 오래 두면 친밀도가 시간당 2씩 조금씩 줄어요. 밥을 줄 때마다 💗 친밀도가 4씩 올라 내 캐릭터·분양소 [내 동물]에서 게이지로 볼 수 있어요.' },
+          body: '분양소에서 먹이를 사서 언제든 [🍖 먹이 주기]로 먹일 수 있어요. 포만감은 32시간에 걸쳐 천천히 줄어 하루 한 번만 먹여도 넉넉하고, 배고픈 채로 오래 두면 친밀도가 시간당 2씩 조금씩 줄어요. 밥을 줄 때마다 💗 친밀도가 4씩 올라 내 캐릭터·분양소 [내 동물]에서 게이지로 볼 수 있어요. 친밀도가 100(Lv.6 최고의 친구)이 되면 데리고 다닐 때 동물 이름표 옆에 작은 하트가 떠요 · 다른 사람 화면에도 함께 보여요.' },
         { icon: '🐈', title: '동물 크기 다듬기',
           body: '사람 캐릭터보다 작게 — 고양이·강아지는 무릎~허리, 토끼는 그보다 작게, 햄스터는 아주 앙증맞게 줄였어요. 우물가 고양이와 목장 닭도 사람 옆에 서면 자연스러운 크기예요.' },
         { icon: '📋', title: '우물 옆 안내원 · 일일 의뢰',
           body: '우물 옆 안내원에게 [📋 오늘의 의뢰]를 받아 재료를 모아 오면 하루 한 번 500코인을 받아요. 의뢰는 서울 날짜 기준으로 매일 바뀌고 자정에 새로 걸려요.' },
         { icon: '📦', title: '집 안 보관함',
-          body: '잡화점 가구의 나무 보관함(200코인)을 집에 놓으면 가방(30칸)과 보관함(45칸) 사이에 물건을 옮겨 담을 수 있어요.' },
+          body: '잡화점 가구의 나무 보관함(200코인)을 집에 놓으면 가방(30칸)과 보관함 사이에 물건을 옮겨 담을 수 있어요. 보관함은 한 개에 45칸이고, 집에 놓은 개수만큼 늘어나요(2개면 90칸). 보관함을 회수해 칸이 모자라게 되더라도 든 물건은 그대로 있고, 그때는 꺼내기만 할 수 있어요.' },
         { icon: '🎁', title: '이웃 선물',
           body: '가까운 이웃에게 코인이나 가방 속 물건을 선물할 수 있어요. 받는 사람 가방이 가득 차면 보낸 물건이 내 가방으로 돌아와요.' },
         { icon: '🪑', title: '앉기 · 눕기',
@@ -159,9 +159,9 @@
   const SHOP_CATS = window.SHOP_CATS || [{ id: 'tool', name: '🔧 도구' }];
   // 가방은 채집물·나무 과일·물고기·🥖 바게트를 모두 합쳐 30칸까지 담습니다. (상단 🎒 n/30)
   const BAG_MAX = 30;
-  // 📦 집 안 보관함 상자 — 45칸까지 담고, 앞에서 가방과 서로 넣고 뺴요.
+  // 📦 집 안 보관함 상자 — 한 개에 45칸, 집에 놓은 개수만큼 칸이 늘어요(2개 90칸). 앞에서 가방과 서로 넣고 뺴요.
   const BOX_ID = 'box';
-  const BOX_MAX = 45;
+  const BOX_SLOTS = 45;   // 보관함 한 개의 칸 수 — 총 칸 수는 boxCap(house) = 놓은 개수 × 45
   const BOX_RADIUS = 42;
   // 🪑 앉기·눕기 — 의자·소파·벤치 앞에서 [앉기], 침대 앞에서 [눕기]
   const SEAT_RADIUS = 34;
@@ -483,6 +483,7 @@
     boxBagList: $('#boxBagList'), boxStoreList: $('#boxStoreList'),
     boxBagTotal: $('#boxBagTotal'), boxStoreTotal: $('#boxStoreTotal'),
     boxBagEmpty: $('#boxBagEmpty'), boxStoreEmpty: $('#boxStoreEmpty'),
+    boxOver: $('#boxOver'), boxTip: $('#boxTip'),
     // 🎁 이웃 선물
     giftModal: $('#giftModal'), giftClose: $('#giftClose'), giftTo: $('#giftTo'),
     giftCoins: $('#giftCoins'), giftCoinRow: $('#giftCoinRow'), giftList: $('#giftList'),
@@ -3387,7 +3388,8 @@
     const pet = activePet();
     if (pet) {
       const hungry = petHungry();
-      self.pet = { sp: pet.sp, c: pet.c, n: pet.n, hungry: hungry };
+      // 💗 친밀도 100(최고의 친구)이면 머리 위에 하트가 떠요 — 다른 사람 화면에도 maxBond로 알립니다
+      self.pet = { sp: pet.sp, c: pet.c, n: pet.n, hungry: hungry, maxBond: petBondInfo(pet).pts >= PET_BOND_MAX };
       if (!self.petPos) self.petPos = { x: self.x, y: self.y + 8 };
     } else {
       self.pet = null;
@@ -3541,7 +3543,7 @@
         const bd = petBondInfo(pet);
         meta.appendChild(el('span', 'desc', (sp ? sp.name : '동물') + ' · ' + (cd ? cd.name : '') +
           ' · ' + petFullnessText(pet, isActive)));
-        meta.appendChild(el('span', 'pet-bond-line', '💗 친밀도 ' + bd.pct + '% · Lv.' + bd.lv + ' ' + bd.name));
+        meta.appendChild(el('span', 'pet-bond-line', '💗 친밀도 ' + bd.pct + '% · Lv.' + bd.lv + ' ' + bd.name + (bd.pts >= PET_BOND_MAX ? ' ♥' : '')));
         info.appendChild(meta);
         const act = el('div', 'act');
         if (isActive) {
@@ -3762,6 +3764,12 @@
       net.send({ t: 'pet', pet: self.pet });
       const pet = activePet();
       if (pet) toast('🍖 ' + pet.n + josa(pet.n, '이', '가') + ' 배고파해요 · [🍖 밥 주기]로 먹이를 주세요');
+    }
+    // 친밀도가 100이 되거나(하트) 시간이 지나 깎여 100 아래로 내려가면 다른 사람 화면에도 바로 알립니다
+    const petNow = activePet();
+    if (self.pet && petNow && !!self.pet.maxBond !== (petBondInfo(petNow).pts >= PET_BOND_MAX)) {
+      syncSelfPet();
+      net.send({ t: 'pet', pet: self.pet });
     }
     updatePetFeedBtn();
     syncDailyIfNeeded();
@@ -7026,7 +7034,7 @@
               // 🐾 다른 사람이 반려동물을 바꾸거나 배고파지면 그 동물도 따라옵니다
               if (msg.player.pet !== undefined) {
                 const pt = msg.player.pet;
-                p.pet = (pt && typeof pt === 'object' && pt.sp) ? { sp: String(pt.sp), c: String(pt.c || ''), n: String(pt.n || '친구').slice(0, 8), hungry: !!pt.hungry } : null;
+                p.pet = (pt && typeof pt === 'object' && pt.sp) ? { sp: String(pt.sp), c: String(pt.c || ''), n: String(pt.n || '친구').slice(0, 8), hungry: !!pt.hungry, maxBond: !!pt.maxBond } : null;
                 if (p.pet && !p.petPos) p.petPos = { x: p.x, y: p.y + 8 };
                 if (!p.pet) p.petPos = null;
               }
@@ -7373,7 +7381,7 @@
         moving: false,
         bubble: null,
         // 🐾 반려동물 — 다른 사람 화면에도 같이 보입니다
-        pet: (p.pet && typeof p.pet === 'object' && p.pet.sp) ? { sp: String(p.pet.sp), c: String(p.pet.c || ''), n: String(p.pet.n || '친구').slice(0, 8), hungry: !!p.pet.hungry } : null,
+        pet: (p.pet && typeof p.pet === 'object' && p.pet.sp) ? { sp: String(p.pet.sp), c: String(p.pet.c || ''), n: String(p.pet.n || '친구').slice(0, 8), hungry: !!p.pet.hungry, maxBond: !!p.pet.maxBond } : null,
         petPos: null,
         petAnimT: 0,
         petDir: p.dir || 'down',
@@ -7694,9 +7702,21 @@
   }
 
   /* ------------------------------------------------------------------ 📦 집 안 보관함 상자 */
-  // 집 안에 놓은 [나무 보관함] 앞에서 가방(30칸)과 보관함(45칸) 사이에 물건을 넣고 뺴요.
+  // 집 안에 놓은 [나무 보관함] 앞에서 가방(30칸)과 보관함(놓은 개수 × 45칸) 사이에 물건을 넣고 뺴요.
   // 보관함 내용은 집(houseId)별로 저장(S.box)되어 새로고침해도 그대로 남는다.
   let boxHouse = '';
+
+  // 📦 지금 이 집에 놓인 나무 보관함 개수 × 45칸 — 보관함을 회수해 칸 수가 줄어도 든 물건은 지우지 않습니다.
+  //   (칸보다 많이 들었으면 꺼내기만 되고, 넣기는 room이 0이라 막힙니다)
+  function boxBoxesIn(house) {
+    const id = String(house || '');
+    if (!id) return 0;
+    return placedFor(id).filter(function (f) { return f && f.id === BOX_ID; }).length;
+  }
+
+  function boxCap(house) {
+    return boxBoxesIn(house) * BOX_SLOTS;
+  }
 
   function boxStore(house) {
     const id = String(house || '');
@@ -7762,8 +7782,11 @@
     meta.appendChild(el('span', 'have', r.n + '개'));
     info.appendChild(meta);
     const act = el('div', 'act box-act');
+    // 보관함 칸이 모자라면(회수해서 칸이 줄었거나 가득 찼으면) 넣기 버튼을 잠급니다 — 꺼내기는 그대로 됩니다.
+    const noRoom = side === 'bag' && (boxCap(boxHouse || sceneId) - boxTotal(boxHouse || sceneId)) <= 0;
     const one = el('button', 'mini' + (side === 'bag' ? ' accent' : ''), side === 'bag' ? '넣기' : '꺼내기');
     one.type = 'button';
+    if (noRoom) { one.disabled = true; one.title = '보관함 칸이 모자라요 · 먼저 꺼내 주세요'; }
     one.addEventListener('click', function () {
       if (side === 'bag') boxPut(r.kind, r.id, 1);
       else boxTake(r.kind, r.id, 1);
@@ -7772,6 +7795,7 @@
     if (r.n > 1) {
       const all = el('button', 'mini', '전부');
       all.type = 'button';
+      if (noRoom) { all.disabled = true; all.title = '보관함 칸이 모자라요 · 먼저 꺼내 주세요'; }
       all.addEventListener('click', function () {
         if (side === 'bag') boxPut(r.kind, r.id, r.n);
         else boxTake(r.kind, r.id, r.n);
@@ -7790,8 +7814,21 @@
     const store = boxStore(house);
     const bagRows = bagRowsList();
     const boxRows = boxRowsList(house);
+    const cap = boxCap(house);
+    const total = boxTotal(house);
+    const over = total > cap;
     dom.boxBagTotal.textContent = bagTotal() + '/' + BAG_MAX;
-    dom.boxStoreTotal.textContent = boxTotal(house) + '/' + BOX_MAX;
+    dom.boxStoreTotal.textContent = total + '/' + cap;
+    if (dom.boxOver) {
+      dom.boxOver.hidden = !over;
+      if (over) {
+        dom.boxOver.textContent = '⚠️ 보관함이 ' + (total - cap) + '칸 넘게 들어 있어요 · 든 물건은 그대로 있고, 지금은 꺼내기만 할 수 있어요';
+      }
+    }
+    if (dom.boxTip) {
+      dom.boxTip.textContent = '한 개씩 넣고 뺄거나 [전부]로 한꺼번에 옮길 수 있어요. 보관함은 지금 ' + cap + '칸(나무 보관함 '
+        + boxBoxesIn(house) + '개 × ' + BOX_SLOTS + '칸), 가방은 30칸까지예요.';
+    }
     dom.boxBagList.innerHTML = '';
     dom.boxStoreList.innerHTML = '';
     bagRows.forEach(function (r) { dom.boxBagList.appendChild(boxItemRow(r, 'bag')); });
@@ -7813,8 +7850,13 @@
     const have = bagCountOf(kind, id);
     let cnt = Math.min(Math.max(1, Math.floor(Number(n) || 1)), have);
     if (!cnt) return;
-    const room = BOX_MAX - boxTotal(house);
-    if (room <= 0) { toast('📦 보관함이 가득 찾어요 · 잠시 꺼내서 자리를 만들어 주세요'); return; }
+    const room = boxCap(house) - boxTotal(house);
+    if (room <= 0) {
+      toast(boxTotal(house) > boxCap(house)
+        ? '📦 보관함 칸보다 많이 들어 있어요 · 꺼내기만 할 수 있어요'
+        : '📦 보관함이 가득 찾어요 · 잠시 꺼내서 자리를 만들어 주세요');
+      return;
+    }
     if (cnt > room) {
       cnt = room;
       toast('📦 보관함에 ' + cnt + '개만 들어가요');
@@ -10391,6 +10433,25 @@
     ctx.drawImage(sp.canvas, Math.round(p.petPos.x - sp.ax), Math.round(p.petPos.y - sp.ay + hop));
   }
 
+  // 💗 친밀도 100(최고의 친구)인 반려동물 머리 위에 뜨는 작은 도트 하트
+  //    이름표 오른쪽에 놓아 [🍖 배고파요] 말풍선(이름표 위)과 겹치지 않습니다.
+  const PET_HEART_ROWS = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+  function drawPetHeart(x, y, t, cell) {
+    const c = cell || 2;
+    const bob = Math.sin(t * 3) > 0.6 ? -1 : 0;   // 살랑살랑 떠 있는 느낌
+    const ox = Math.round(x - (7 * c) / 2), oy = Math.round(y - (6 * c) / 2) + bob;
+    for (let r = 0; r < PET_HEART_ROWS.length; r++) {
+      const row = PET_HEART_ROWS[r];
+      for (let i = 0; i < row.length; i++) {
+        if (row.charAt(i) !== '#') continue;
+        ctx.fillStyle = r === 0 ? '#f57e96' : '#e2555f';
+        ctx.fillRect(ox + i * c, oy + r * c, c, c);
+      }
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.85)';   // 반짝 하이라이트
+    ctx.fillRect(ox + c, oy + c, c, c);
+  }
+
   // 반려동물 이름표와 배고픔 말풍선 — 화면 공간에 그립니다
   function drawPetLabels(t) {
     const list = [];
@@ -10407,13 +10468,16 @@
       if (head.x < -70 || head.x > viewW + 70 || head.y < -50 || head.y > viewH + 50) return;
       const mine = p === self;
       const name = String(p.pet.n || '친구');
+      const maxBond = !!p.pet.maxBond;
       ctx.font = FONT_11B;
-      const nw = ctx.measureText(name).width + 12;
+      // 💗 친밀도 100이면 이름표 안 오른쪽에 작은 하트를 넣어 이름표만 커집니다
+      const nw = ctx.measureText(name).width + (maxBond ? 27 : 12);
       ctx.fillStyle = 'rgba(255,250,241,.82)';
       roundRect(head.x - nw / 2, head.y - 7, nw, 14, 7);
       ctx.fill();
       ctx.fillStyle = '#5b4a3a';
-      ctx.fillText(name, head.x, head.y + 0.5);
+      ctx.fillText(name, head.x - (maxBond ? 7 : 0), head.y + 0.5);
+      if (maxBond) drawPetHeart(head.x + nw / 2 - 8, head.y, t, 1);
       let text = '';
       if (mine) {
         if (petTalk && petTalk.until > now) text = petTalk.text;
@@ -12163,7 +12227,10 @@
     bedRotAt: function (x, y) { return bedRotAt(Number(x) || 0, Number(y) || 0); },
     boxState: function (house) {
       const h = house || sceneId;
-      return { house: h, total: boxTotal(h), max: BOX_MAX, items: (S.box[h] || {}).items || {}, fish: (S.box[h] || {}).fish || {} };
+      return { house: h, total: boxTotal(h), max: boxCap(h), slots: BOX_SLOTS, boxes: boxBoxesIn(h),
+        over: boxTotal(h) > boxCap(h), header: dom.boxStoreTotal ? dom.boxStoreTotal.textContent : '',
+        overNote: dom.boxOver && !dom.boxOver.hidden ? dom.boxOver.textContent : '',
+        items: (S.box[h] || {}).items || {}, fish: (S.box[h] || {}).fish || {} };
     },
     openBox: function (house) { openBox(house || sceneId); return !dom.boxModal.hidden; },
     closeBox: function () { closeBox(); return dom.boxModal.hidden; },
@@ -12240,7 +12307,7 @@
         leftMs: Math.round(petHungryMsLeft()),
         hungry: petHungry(),
         pos: self.petPos ? { x: Math.round(self.petPos.x), y: Math.round(self.petPos.y) } : null,
-        selfPet: self.pet ? { sp: self.pet.sp, c: self.pet.c, n: self.pet.n, hungry: self.pet.hungry } : null,
+        selfPet: self.pet ? { sp: self.pet.sp, c: self.pet.c, n: self.pet.n, hungry: self.pet.hungry, maxBond: !!self.pet.maxBond } : null,
         feedBtn: dom.petFeedNear ? { hidden: dom.petFeedNear.hidden, text: dom.petFeedNear.textContent.replace(/\s+/g, ' ').trim() } : null,
         others: Array.from(players.values()).map(function (p) {
           return { nickname: p.nickname, scene: p.scene, pet: p.pet, petPos: p.petPos ? { x: Math.round(p.petPos.x), y: Math.round(p.petPos.y) } : null };

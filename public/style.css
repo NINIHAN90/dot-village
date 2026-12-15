@@ -2180,6 +2180,18 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .box-panel .price-title:first-of-type { margin-top: 4px; }
 .box-panel .shop-empty { margin: 2px 0 0; }
 .box-panel .shop-row button.mini { min-width: 46px; }
+.box-panel .shop-row button.mini:disabled { opacity: .45; cursor: default; }
+.box-over {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #e6c07a;
+  background: #fdf4de;
+  color: #7a5612;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.45;
+}
 
 /* ---------- 🎁 이웃 선물 ---------- */
 .gift-panel { max-width: 520px; }

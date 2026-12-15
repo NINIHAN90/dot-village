@@ -2729,7 +2729,7 @@ function publicPlayer(st) {
     pose: st.pose === 'sit' || st.pose === 'lie' ? st.pose : '',
     // 🍳 요리를 먹은 뒤 남은 반짝이 시간(ms) — 0이면 반짝이 없음
     sparkleLeftMs: Math.max(0, (st.sparkleUntil || 0) - Date.now()),
-    // 🐾 데리고 다니는 반려동물 — { sp, c, n, hungry } 또는 null
+    // 🐾 데리고 다니는 반려동물 — { sp, c, n, hungry, maxBond } 또는 null
     pet: st.pet || null
   };
 }
@@ -2750,7 +2750,8 @@ function cleanPet(v) {
   const c = typeof v.c === 'string' ? v.c : '';
   if (colors.indexOf(c) === -1) return null;
   const n = String(v.n || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
-  return { sp: sp, c: c, n: n || '친구', hungry: !!v.hungry };
+  // 💗 친밀도 100이면 maxBond로 알려 다른 사람 화면에서도 동물 머리 위에 하트가 뜨게 합니다.
+  return { sp: sp, c: c, n: n || '친구', hungry: !!v.hungry, maxBond: !!v.maxBond };
 }
 
 function houseName(id) {
