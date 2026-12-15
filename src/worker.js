@@ -66,7 +66,8 @@ const OUTFIT_IDS = [
 // 서버가 알아야 같은 마을 사람 화면에 바로 보이고 새로고침해도 남습니다.
 const HAIR_STYLE_IDS = [
   'spike', 'calm', 'buzz', 'pony', 'bun', 'long',
-  'highpony', 'wave', 'wolf', 'twin', 'part', 'bob'
+  'highpony', 'wave', 'wolf', 'twin', 'part', 'bob',
+  'pompadour', 'comma', 'twoblock'
 ];
 const HAIR_COLOR_IDS = [
   'black', 'darkbrown', 'milkbrown', 'blonde', 'ashgrey',

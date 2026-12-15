@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261216c';
+  const APP_VERSION = '20261216d';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,7 +36,7 @@
     {
       date: '2026-12-16',
       title: '12월 16일 업데이트',
-      summary: '💇 동네 미용실 · 헤어스타일 12종 · 머리색 10색 · 🥐 빵집 바게트·소금빵',
+      summary: '💇 동네 미용실 · 헤어스타일 15종(남자 머리 3종) · 머리색 10색 · 🥐 빵집 바게트·소금빵',
       items: [
         { icon: '🥖', title: '빵집에서 빵 고르기',
           body: '빵집 제빵사에게 밀 10개를 가져가면 이제 🥖 바게트와 🥐 소금빵 중 하나를 골라 구울 수 있어요. 제빵사 창에 두 버튼이 나란히 나오고, 누른 빵이 가방에 딱 하나 들어와요.' },
@@ -48,8 +48,10 @@
           body: '효과가 있는 동안 화면 위쪽에 🥖 9:41 · 🥐 8:20처럼 작은 칩으로 남은 시간이 보여요. 새로고침하거나 앱을 닫았다 열어도 남은 시간이 그대로 이어집니다.' },
         { icon: '💇', title: '동네 미용실',
           body: '피루기 집(5번 집) 조금 아래·왼쪽 잔디에 미용실이 문을 열었어요. 회전 삼색 등과 가위 간판이 달린 파스텔빛 가게이고, 마을 길에서 남쪽 오솔길을 따라 내려오면 문 앞에 닿아요. 지도(🗺️)에도 💇 미용실로 표시되고, 안에는 거울 두 대와 미용 의자·샴푸대·제품 선반이 있어요.' },
-        { icon: '✂️', title: '헤어스타일 12종',
-          body: '미용사에게 말을 걸거나 거울 앞에 서면 [💇 머리 바꾸기]가 떠요. 원래 있던 기본 머리 6종(스파이키·단정 컷·스포츠 컷·포니테일·동글 똥머리·긴 생머리)에 새 머리 6종(하이 포니테일·웨이브 롱·레이어드 컷·트윈테일·가르마 펌·단발 보브)이 더해져 모두 12종을 고를 수 있어요.' },
+        { icon: '✂️', title: '헤어스타일 15종',
+          body: '미용사에게 말을 걸거나 거울 앞에 서면 [💇 머리 바꾸기]가 떠요. 원래 있던 기본 머리 6종(스파이키·단정 컷·스포츠 컷·포니테일·동글 똥머리·긴 생머리), 새로 그린 6종(하이 포니테일·웨이브 롱·레이어드 컷·트윈테일·가르마 펌·단발 보브)에 남자 머리 3종(포마드 리젠트·쉼표 머리·투블럭 숏컷)이 더해져 모두 15종을 고를 수 있어요.' },
+        { icon: '👨', title: '남자 머리 3종',
+          body: '포마드 리젠트는 이마를 드러내고 위로 쓸어 올린 단정한 머리, 쉼표 머리는 한쪽으로 넘긴 앞머리 끝이 쉼표처럼 말리는 댄디 머리, 투블럭 숏컷은 윗머리만 길게 남기고 옆을 짧게 민 크롭 머리예요. 셋 다 앞·뒤·옆 어느 방향에서 봐도 실루엣이 뚜렷이 다르고, 걷기·앉기·눕기와 모자 위에서도 그대로 어울려요.' },
         { icon: '🎨', title: '머리색 10색',
           body: '흑발·다크브라운·밀크브라운·금발·애쉬그레이·레드와인·로즈핑크·라벤더·스카이블루·민트까지 10색과 원래 머리색을 골라 입힐 수 있어요. 고르면 미리보기에 바로 보이고, 그 자리에서 머리가 바뀌어요.' },
         { icon: '🤝', title: '다른 사람에게도 바로',
@@ -187,7 +189,7 @@
   const HAT_SPRITES = window.HAT_SPRITES;
   // 👕 의상(코디) — avatars.js의 OUTFITS, 잡화점 STOCK의 kind 'outfit'
   const OUTFITS = window.OUTFITS || [];
-  // 💇 미용실 머리 모양 12종 · 머리색 10색 (avatars.js)
+  // 💇 미용실 머리 모양 15종 · 머리색 10색 (avatars.js)
   const HAIR_STYLES = window.HAIR_STYLES || [];
   const HAIR_COLORS = window.HAIR_COLORS || [];
   const HAIR_STYLE_BY_ID = {};
@@ -590,7 +592,7 @@
     petRenameBtn: $('#petRenameBtn'), petFeedNow: $('#petFeedNow'), petNameModal: $('#petNameModal'), petNameInput: $('#petNameInput'),
     petNameSave: $('#petNameSave'), petNameClose: $('#petNameClose'), petNameNote: $('#petNameNote'), petNameTitle: $('#petNameTitle'),
     petList: $('#petList'), petNote: $('#petNote'),
-    // 💇 동네 미용실 — 머리 모양 12종 · 머리색 10색
+    // 💇 동네 미용실 — 머리 모양 15종 · 머리색 10색
     salonModal: $('#salonModal'), salonClose: $('#salonClose'), salonPreview: $('#salonPreview'),
     salonStyleName: $('#salonStyleName'), salonStyleList: $('#salonStyleList'),
     salonColorList: $('#salonColorList'), salonNote: $('#salonNote'), salonCoins: $('#salonCoins'),
@@ -9543,7 +9545,7 @@
   }
 
   /* ------------------------------------------------------------------ 💇 동네 미용실
-   * 머리 모양 12종(기본 6 + 새 6)과 머리색 10색을 미리보기로 보며 바로 바꿉니다.
+   * 머리 모양 15종(기본 6 + 새 6 + 남자 머리 3)과 머리색 10색을 미리보기로 보며 바로 바꿉니다.
    * 바꾼 모습은 localStorage에 남고, 서버로도 알려 같은 마을 사람 화면에 바로 보입니다.
    * 시술비는 SALON_PRICE(=0) — 지금은 오픈 기념 무료, 값을 올리면 잔액 부족 안내가 함께 동작합니다.
    */
@@ -9609,7 +9611,7 @@
     }
     renderSalonPreview();
 
-    // 머리 모양 12종 — 지금 색으로 그린 작은 미리보기
+    // 머리 모양 15종 — 지금 색으로 그린 작은 미리보기
     if (dom.salonStyleList) {
       dom.salonStyleList.innerHTML = '';
       HAIR_STYLES.forEach(function (st) {
