@@ -24,13 +24,28 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_NOTES에 이번 변경점을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261215g';
+  const APP_VERSION = '20261215h';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
   const HOLDEM_REFUND_NICK = '거봉맘';
   const HOLDEM_REFUND_COINS = 5000;
   const UPDATE_NOTES = [
+    {
+      icon: '📦',
+      title: '📦 집 안 보관함 상자',
+      body: '잡화점 [🪑 가구]에 나무 보관함(200코인)이 생겼어요. 내 집에 놓고 앞에서 [📦 보관함 열기]를 누르면 가방(30칸)과 보관함(45칸) 사이에 채집물·물고기·바게트·요리를 넣고 뺄 수 있어요. 한 개씩 또는 [전부]로 옮길 수 있고, 새로고침해도 그대로 남아요.'
+    },
+    {
+      icon: '🎁',
+      title: '🎁 이웃끼리 선물하기',
+      body: '같은 공간에 있는 이웃에게 가까이 다가가거나 상대 캐릭터를 톡 누르면 [🎁 선물하기]가 떠요. 가방의 아이템(수량 선택)도, 코인도 보낼 수 있고, 받는 사람 화면에는 “🎁 ○○님이 ○○을 선물했어요!” 알림과 말풍선이 떠요. 받는 사람 가방이 가득 차면 보낸 물건은 내 가방으로 돌아와 사라지지 않습니다.'
+    },
+    {
+      icon: '🪑',
+      title: '🪑 앉기·🛏️ 눕기',
+      body: '집 안 의자·소파 앞에서 [앉기], 침대 앞에서 [눕기]를 쓸 수 있어요. 마피아홀 의자·홀덤펍 스툴·마을 벤치에도 앉아요. 앉으면 캐릭터가 무릎을 굽힌 자세로 그려지고, 누우면 침대에 누운 모습이 되며 같은 공간의 다른 사람 화면에도 그대로 보여요. 방향키·조이스틱을 움직이거나 [일어나기]를 누르면 바로 일어나요.'
+    },
     {
       icon: '♠️',
       title: '홀덤펍 — 자유롭게 걷고, 기다리고, 준비하고 시작해요',
@@ -159,6 +174,16 @@
   const SHOP_CATS = window.SHOP_CATS || [{ id: 'tool', name: '🔧 도구' }];
   // 가방은 채집물·나무 과일·물고기·🥖 바게트를 모두 합쳐 30칸까지 담습니다. (상단 🎒 n/30)
   const BAG_MAX = 30;
+  // 📦 집 안 보관함 상자 — 45칸까지 담고, 앞에서 가방과 서로 넣고 뺴요.
+  const BOX_ID = 'box';
+  const BOX_MAX = 45;
+  const BOX_RADIUS = 42;
+  // 🪑 앉기·눕기 — 의자·소파·벤치 앞에서 [앉기], 침대 앞에서 [눕기]
+  const SEAT_RADIUS = 34;
+  const SEAT_SPR_H = 28;   // 앉은 자세 그림 높이(20×28)
+  // 🎁 선물 — 같은 공간에서 이만큼 안에 있는 사람에게 보낼 수 있습니다
+  const GIFT_NEAR = 72;
+  const GIFT_PENDING_MS = 12000;
   const HAT_BY_ID = {};
   HATS.forEach(function (h) { HAT_BY_ID[h.id] = h; });
   const HAT_IDS = HATS.map(function (h) { return h.id; });
@@ -288,6 +313,8 @@
         shopCat: S.shopCat,
         owned: S.owned,
         placed: S.placed,
+        // 📦 집 안 보관함 상자 — 집마다 { items: {아이템: 개수}, fish: {물고기: 개수} }
+        box: S.box,
         furnMigrated: S.furnMigrated,
         tickets: S.tickets,
         // 내가 가진 집과 예전 닉네임들 — 닉네임을 바꾸거나 기기를 바꿔도
@@ -401,7 +428,18 @@
     // 📢 업데이트 소식 (새 버전으로 처음 들어오면 1회 알림창)
     updateModal: $('#updateModal'), updateClose: $('#updateClose'), updateOk: $('#updateOk'),
     updateList: $('#updateList'), updateVersion: $('#updateVersion'), updateTitle: $('#updateTitle'),
-    updateBtn: $('#updateBtn')
+    updateBtn: $('#updateBtn'),
+    // 📦 집 안 보관함 상자
+    boxModal: $('#boxModal'), boxClose: $('#boxClose'),
+    boxBagList: $('#boxBagList'), boxStoreList: $('#boxStoreList'),
+    boxBagTotal: $('#boxBagTotal'), boxStoreTotal: $('#boxStoreTotal'),
+    boxBagEmpty: $('#boxBagEmpty'), boxStoreEmpty: $('#boxStoreEmpty'),
+    // 🎁 이웃 선물
+    giftModal: $('#giftModal'), giftClose: $('#giftClose'), giftTo: $('#giftTo'),
+    giftCoins: $('#giftCoins'), giftCoinRow: $('#giftCoinRow'), giftList: $('#giftList'),
+    giftBar: $('#giftBar'), giftPickName: $('#giftPickName'), giftQty: $('#giftQty'),
+    giftMinus: $('#giftMinus'), giftPlus: $('#giftPlus'), giftSend: $('#giftSend'),
+    giftNote: $('#giftNote'), giftNear: $('#giftNear'), giftNearName: $('#giftNearName')
   };
 
   const ctx = dom.canvas.getContext('2d');
@@ -509,6 +547,8 @@
     fruit: (save.fruit && typeof save.fruit === 'object') ? save.fruit : {},
     owned: (save.owned && typeof save.owned === 'object') ? save.owned : {},
     placed: (save.placed && typeof save.placed === 'object') ? save.placed : {},
+    // 📦 보관함 상자 — houseId -> { items: {id: n}, fish: {id: n} } (가방과 마찬가지로 이 기기에 남습니다)
+    box: (save.box && typeof save.box === 'object') ? save.box : {},
     // 책장·화분을 가구로 옮긴 집 목록(집마다 1회)
     furnMigrated: Array.isArray(save.furnMigrated) ? save.furnMigrated : [],
     // 상점에서 산 변경권. 처음 쓰는 저장 데이터에는 없으므로 0장으로 채웁니다.
@@ -665,7 +705,11 @@
     moving: false,
     animT: 0,
     bubble: null,
-    sparkleUntil: S.sparkleUntil
+    sparkleUntil: S.sparkleUntil,
+    // 🪑 앉기('sit')·눕기('lie') 자세. poseKey는 자리(가구·벤치)를 가리키는 열쇠입니다.
+    pose: '',
+    poseKey: '',
+    poseFlip: false
   };
 
   const players = new Map();      // id -> player (다른 사람들)
@@ -958,7 +1002,12 @@
     walkMark = null;
     pendingSign = null;
     pendingMail = null;
+    pendingGift = null;
     catWalk = false;
+    // 다른 공간으로 옻기면 앉기·눕기 자세는 풀립니다
+    self.pose = '';
+    self.poseKey = '';
+    self.poseFlip = false;
     nearItem = null;
     interaction = null;
     fishing = null;
@@ -1182,6 +1231,21 @@
       return;
     }
 
+    // 다른 사람을 톡 누르면 다가가서 [🎁 선물하기] 창을 열어 줍니다
+    const peer = playerAtPoint(wx, wy);
+    if (peer) {
+      if (Math.hypot(peer.x - self.x, peer.y - self.y) < GIFT_NEAR) { openGift(peer); return; }
+      const path = findPath(self.x, self.y, peer.x, peer.y + 10);
+      if (path && path.length) {
+        walkPath = path;
+        pendingGift = peer.id;
+        walkMark = { x: path[path.length - 1].x, y: path[path.length - 1].y, until: performance.now() + 900 };
+      } else {
+        openGift(peer);
+      }
+      return;
+    }
+
     // 고양이를 누르면 다가가서 고양이 창(하트·츄르)을 엽니다
     const catHit = (function () {
       if (sceneId !== 'outside') return null;
@@ -1310,6 +1374,9 @@
 
     let moving = false;
 
+    // 조이스틱·방향키를 움직이거나 화면을 눌러 걸어가면 앉거나 누운 자세에서 바로 일어납니다
+    if (self.pose && (dx || dy || (walkPath && walkPath.length))) standUp(true);
+
     // 낚시하는 동안에는 찌를 바라보고 가만히 서 있습니다
     if (fishing) {
       keys.up = keys.down = keys.left = keys.right = false;
@@ -1323,6 +1390,7 @@
       walkPath = null;
       pendingSign = null;
       pendingMail = null;
+      pendingGift = null;
       catWalk = false;
       const len = Math.hypot(dx, dy) || 1;
       const step = SPEED * dt * Math.min(1, len);
@@ -1363,6 +1431,12 @@
     if (catWalk && (!walkPath || !walkPath.length)) {
       catWalk = false;
       if (nearCat()) openCat();
+    }
+    // 선물할 사람 앞까지 걸어오면 선물 창을 열어 줍니다
+    if (pendingGift && (!walkPath || !walkPath.length)) {
+      const who = players.get(pendingGift);
+      pendingGift = null;
+      if (who && who.scene === sceneId && Math.hypot(who.x - self.x, who.y - self.y) < GIFT_NEAR) openGift(who);
     }
 
     if (moving) {
@@ -3768,6 +3842,8 @@
 
   function findInteraction() {
     if (!S.joined) return null;
+    // 앉아 있거나 누워 있으면 먼저 [일어나기]
+    if (self.pose) return { kind: 'stand', label: '일어나기' };
     if (sceneId === 'outside') {
       // 우편함 바로 앞 한 칸 안쪽에 서면, 옆에 다른 것이 있어도 편지함이 먼저 잡힙니다.
       const box = nearMailbox();
@@ -3806,6 +3882,8 @@
         return { kind: 'plot', label: '🌱 자라는 중', plot: plot };
       }
       // 우편함과 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다.
+      const seat = nearSeat();
+      if (seat) return { kind: 'seat', label: seat.kind === 'lie' ? '🛏️ 눕기' : '🪑 앉기', seat: seat };
       const dr = nearDoor();
       if (box && dr) {
         if (box.dist <= distToDoor(dr)) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
@@ -3820,6 +3898,8 @@
     if (sceneId === 'bakery') {
       const b = nearBaker();
       if (b) return { kind: 'baker', label: '대화하기', npc: b };
+      const seat = nearSeat();
+      if (seat) return { kind: 'seat', label: seat.kind === 'lie' ? '🛏️ 눕기' : '🪑 앉기', seat: seat };
     }
     if (sceneId === 'shop') {
       const m = nearMerchant();
@@ -3835,17 +3915,44 @@
         if (!seated) return { kind: 'holdem', label: '🪑 앉기' };
         if (H.folded) return { kind: 'holdem', label: '♠️ 테이블 보기' };
       }
-    }
-    const stove = nearStove();
-    const ex = nearExit();
-    if (stove) {
-      // 집 안 — 가스레인지와 나가기 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다
-      if (!ex || distToStove(stove) <= Math.hypot(ex.x * TILE - self.x, ex.y * TILE - (self.y - 2))) {
-        return { kind: 'stove', label: '🍳 요리하기', stove: stove };
+      // 테이블 게임 착석과는 따로 — 펍 안 빈 스툴(바 카운터 앞)에 앉아 쉬기
+      if (!(H.you && H.you.seated)) {
+        const seat = nearSeat();
+        if (seat) return { kind: 'seat', label: '🪑 앉기', seat: seat };
       }
     }
-    if (ex) return { kind: 'exit', label: '나가기', exit: ex };
-    return null;
+    if (sceneId === 'mafia') {
+      const exM = nearExit();
+      if (exM) return { kind: 'exit', label: '나가기', exit: exM };
+      const seatM = nearSeat();
+      if (seatM) return { kind: 'seat', label: '🪑 앉기', seat: seatM };
+      return null;
+    }
+    // 집 안 — 가스레인지 · 보관함 상자 · 의자/침대 · 나가기 중 가장 가까운 것
+    const cands = [];
+    const ex = nearExit();
+    if (ex) {
+      cands.push({ d: Math.hypot(ex.x * TILE - self.x, ex.y * TILE - (self.y - 2)),
+        make: function () { return { kind: 'exit', label: '나가기', exit: ex }; } });
+    }
+    const stove = nearStove();
+    if (stove) {
+      cands.push({ d: distToStove(stove),
+        make: function () { return { kind: 'stove', label: '🍳 요리하기', stove: stove }; } });
+    }
+    const bx = nearBox();
+    if (bx) {
+      cands.push({ d: bx.d,
+        make: function () { return { kind: 'box', label: '📦 보관함 열기', box: bx.f }; } });
+    }
+    const seat = nearSeat();
+    if (seat) {
+      cands.push({ d: seat.d,
+        make: function () { return { kind: 'seat', label: seat.kind === 'lie' ? '🛏️ 눕기' : '🪑 앉기', seat: seat }; } });
+    }
+    if (!cands.length) return null;
+    cands.sort(function (a, b) { return a.d - b.d; });
+    return cands[0].make();
   }
 
   function updateActionButton() {
@@ -3898,6 +4005,9 @@
         else openHoldemPanel();
         break;
       }
+      case 'seat': sitOn(it.seat); break;
+      case 'stand': standUp(false); break;
+      case 'box': openBox(sceneId); break;
       case 'exit': leaveScene(); break;
       default: break;
     }
@@ -6041,6 +6151,8 @@
               if (typeof msg.player.hat === 'string') p.hat = msg.player.hat;
               if (typeof msg.player.outfit === 'string') p.outfit = msg.player.outfit;
               if (typeof msg.player.scene === 'string') p.scene = msg.player.scene;
+              // 🪑 다른 사람이 앉거나 누우면 그 자세도 바로 따라갑니다
+              if (typeof msg.player.pose === 'string') p.pose = (msg.player.pose === 'sit' || msg.player.pose === 'lie') ? msg.player.pose : '';
               // 다른 사람이 요리를 먹었으면 내 화면에서도 그 사람 주변에 반짝이가 떠다닙니다
               if (typeof msg.player.sparkleLeftMs === 'number') {
                 p.sparkleUntil = msg.player.sparkleLeftMs > 0 ? Date.now() + msg.player.sparkleLeftMs : 0;
@@ -6116,6 +6228,81 @@
         }
         case 'system': {
           appendChat({ system: true, text: msg.text });
+          break;
+        }
+        /* ----- 🎁 이웃끼리 선물 ----- */
+        case 'gift_in': {
+          // 누군가 나에게 선물을 보냈습니다 — 가방에 자리가 있으면 받고, 없으면 돌려보냅니다
+          const fromNick = String(msg.fromNick || '이웃').slice(0, 10);
+          let ok = true, reason = '', label = '';
+          if (msg.kind === 'coin') {
+            const coins = Math.max(0, Math.min(5000, Math.round(Number(msg.coins) || 0)));
+            if (coins > 0) {
+              addCoins(coins);
+              updateWallet();
+              label = coins.toLocaleString() + '코인';
+            } else { ok = false; reason = 'amount'; }
+          } else {
+            const n = Math.max(1, Math.min(99, Math.floor(Number(msg.n) || 0)));
+            const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : 'gather');
+            const id = String(msg.item || '').slice(0, 24);
+            if (!n || !id) { ok = false; reason = 'item'; }
+            else if (bagTotal() + n > BAG_MAX) { ok = false; reason = 'bagfull'; }
+            else {
+              bagAddOf(ik, id, n);
+              label = itemName(ik, id) + ' ' + n + '개';
+            }
+          }
+          persist();
+          updateBag();
+          net.send({ t: 'gift_result', to: msg.fromId || '', giftId: msg.giftId || '', ok: ok, reason: reason });
+          if (ok) {
+            toast('🎁 ' + fromNick + '님이 ' + label + ' 선물했어요!');
+            appendChat({ system: true, text: '🎁 ' + fromNick + '님이 ' + label + ' 선물했어요!' });
+            self.bubble = { text: '🎁 고마워요!', until: performance.now() + BUBBLE_MS };
+            burst(self.x, self.y - 14, '#ffd76b', 12);
+            sfx.mail();
+          } else {
+            toast('🎁 ' + fromNick + '님이 선물을 보냈지만 가방이 가득 차 받지 못했어요');
+            appendChat({ system: true, text: '🎁 ' + fromNick + '님의 선물을 가방이 가득 차 받지 못했어요' });
+          }
+          break;
+        }
+        case 'gift_result': {
+          const gid = String(msg.giftId || '');
+          const entry = giftsOut.get(gid);
+          if (!entry) break;
+          giftsOut.delete(gid);
+          clearTimeout(entry.timer);
+          if (msg.ok) {
+            const nick = String(msg.nick || entry.nick);
+            toast('🎁 ' + nick + '님께 ' + entry.label + ' 선물을 보냈어요!');
+            appendChat({ system: true, text: '🎁 ' + nick + '님에게 ' + entry.label + ' 선물을 보냈어요' });
+            self.bubble = { text: '🎁 기분 좋아!', until: performance.now() + BUBBLE_MS };
+            burst(self.x, self.y - 14, '#ffd76b', 10);
+            sfx.fanfare();
+          } else {
+            restoreGift(entry);
+            toast(msg.reason === 'bagfull'
+              ? '🎁 ' + (msg.nick || entry.nick) + '님 가방이 가득 차서 ' + entry.label + '을(를) 돌려받았어요'
+              : '🎁 선물을 전하지 못해 ' + entry.label + '이(가) 가방으로 돌아왔어요');
+          }
+          break;
+        }
+        case 'gift_fail': {
+          const gid = String(msg.giftId || '');
+          const entry = giftsOut.get(gid);
+          if (entry) {
+            giftsOut.delete(gid);
+            clearTimeout(entry.timer);
+            restoreGift(entry);
+          }
+          toast(msg.reason === 'far' ? '🎁 선물은 가까이 있는 사람에게만 보낼 수 있어요'
+            : msg.reason === 'gone' ? '🎁 상대가 마을을 떠나 선물을 보내지 못했어요'
+            : '🎁 선물을 보내지 못했어요');
+          break;
+        }
+        case 'gift_sent': {
           break;
         }
         case 'item_collected': {
@@ -6299,6 +6486,9 @@
         animT: 0,
         moving: false,
         bubble: null,
+        // 🪑 앉기('sit')·눕기('lie') 자세
+        pose: (p.pose === 'sit' || p.pose === 'lie') ? p.pose : '',
+        poseFlip: false,
         sparkleUntil: (typeof p.sparkleLeftMs === 'number' && p.sparkleLeftMs > 0) ? Date.now() + p.sparkleLeftMs : 0
       };
       players.set(p.id, np);
@@ -6561,6 +6751,729 @@
   dom.bag.addEventListener('click', openBag);
   dom.bagClose.addEventListener('click', closeBag);
   dom.bagModal.addEventListener('click', function (e) { if (e.target === dom.bagModal) closeBag(); });
+
+  /* ------------------------------------------------------------------ 가방 ↔ 가방 밖 도우미 */
+  // 가방에 들어가는 품목은 세 갈래입니다 — 채집물·요리(gather, S.inv) · 물고기(fish, S.fishBag) · 바게트(bread, S.inv.baguette).
+  // 📦 보관함과 🎁 선물이 가방을 다룰 때 이 세 갈래를 한 가지 방법으로 넣고 뺄니다.
+  function kindForId(id) {
+    if (id === BAGUETTE.id) return 'bread';
+    if (GATHER_ITEMS[id]) return 'gather';
+    if (fishDef(id)) return 'fish';
+    return 'gather';
+  }
+
+  function bagCountOf(kind, id) {
+    if (kind === 'fish') return fishBagCount(id);
+    if (kind === 'bread') return breadCount();
+    return gatherCount(id);
+  }
+
+  function bagAddOf(kind, id, n) {
+    if (n <= 0) return;
+    if (kind === 'fish') S.fishBag[id] = fishBagCount(id) + n;
+    else S.inv[id] = gatherCount(id) + n;
+  }
+
+  function bagRemoveOf(kind, id, n) {
+    if (n <= 0) return;
+    const left = Math.max(0, bagCountOf(kind, id) - n);
+    if (kind === 'fish') {
+      if (left) S.fishBag[id] = left; else delete S.fishBag[id];
+    } else {
+      if (left) S.inv[id] = left; else delete S.inv[id];
+    }
+  }
+
+  // 가방에 든 것들을 [{ kind, id, n }] 로 — 채집물·요리 → 바게트 → 물고기 순
+  function bagRowsList() {
+    const rows = [];
+    GATHER_ITEMS_IDS.forEach(function (id) {
+      const n = gatherCount(id);
+      if (n > 0) rows.push({ kind: 'gather', id: id, n: n });
+    });
+    const bread = breadCount();
+    if (bread > 0) rows.push({ kind: 'bread', id: BAGUETTE.id, n: bread });
+    FISH.forEach(function (f) {
+      const n = fishBagCount(f.id);
+      if (n > 0) rows.push({ kind: 'fish', id: f.id, n: n });
+    });
+    return rows;
+  }
+
+  /* ------------------------------------------------------------------ 📦 집 안 보관함 상자 */
+  // 집 안에 놓은 [나무 보관함] 앞에서 가방(30칸)과 보관함(45칸) 사이에 물건을 넣고 뺴요.
+  // 보관함 내용은 집(houseId)별로 저장(S.box)되어 새로고침해도 그대로 남는다.
+  let boxHouse = '';
+
+  function boxStore(house) {
+    const id = String(house || '');
+    if (!id) return null;
+    let v = S.box[id];
+    if (!v || typeof v !== 'object') v = S.box[id] = {};
+    if (!v.items || typeof v.items !== 'object') v.items = {};
+    if (!v.fish || typeof v.fish !== 'object') v.fish = {};
+    return v;
+  }
+
+  function boxCountOf(store, kind, id) {
+    if (!store) return 0;
+    const map = kind === 'fish' ? store.fish : store.items;
+    const n = Number(map[id] || 0);
+    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+
+  function boxTotal(house) {
+    const store = S.box[String(house || '')];
+    if (!store) return 0;
+    let n = 0;
+    const sum = function (map) {
+      if (!map || typeof map !== 'object') return;
+      Object.keys(map).forEach(function (k) { n += Math.max(0, Math.floor(Number(map[k]) || 0)); });
+    };
+    sum(store.items);
+    sum(store.fish);
+    return n;
+  }
+
+  // 보관함에 든 것들 — 많았던 것부터
+  function boxRowsList(house) {
+    const store = S.box[String(house || '')];
+    if (!store) return [];
+    const rows = [];
+    const grab = function (map, kind) {
+      if (!map || typeof map !== 'object') return;
+      Object.keys(map).forEach(function (id) {
+        const n = Math.max(0, Math.floor(Number(map[id]) || 0));
+        if (n > 0) rows.push({ kind: kind || kindForId(id), id: id, n: n });
+      });
+    };
+    grab(store.items, null);
+    grab(store.fish, 'fish');
+    rows.sort(function (a, b) { return b.n - a.n; });
+    return rows;
+  }
+
+  function boxItemRow(r, side) {
+    // side: 'bag' (가방→보관함) | 'box' (보관함→가방)
+    const row = el('div', 'shop-row');
+    const wrap = el('div', 'icon-wrap');
+    if (r.kind === 'bread') {
+      wrap.classList.add('emoji');
+      wrap.textContent = BAGUETTE.icon;
+    } else {
+      wrap.appendChild(iconCanvas(r.id, 30));
+    }
+    const info = el('div', 'info');
+    info.appendChild(el('div', 'name', itemName(r.kind, r.id)));
+    const meta = el('div', 'meta');
+    meta.appendChild(el('span', 'have', r.n + '개'));
+    info.appendChild(meta);
+    const act = el('div', 'act box-act');
+    const one = el('button', 'mini' + (side === 'bag' ? ' accent' : ''), side === 'bag' ? '넣기' : '꺼내기');
+    one.type = 'button';
+    one.addEventListener('click', function () {
+      if (side === 'bag') boxPut(r.kind, r.id, 1);
+      else boxTake(r.kind, r.id, 1);
+    });
+    act.appendChild(one);
+    if (r.n > 1) {
+      const all = el('button', 'mini', '전부');
+      all.type = 'button';
+      all.addEventListener('click', function () {
+        if (side === 'bag') boxPut(r.kind, r.id, r.n);
+        else boxTake(r.kind, r.id, r.n);
+      });
+      act.appendChild(all);
+    }
+    row.appendChild(wrap);
+    row.appendChild(info);
+    row.appendChild(act);
+    return row;
+  }
+
+  function renderBox() {
+    if (!dom.boxModal) return;
+    const house = boxHouse || sceneId;
+    const store = boxStore(house);
+    const bagRows = bagRowsList();
+    const boxRows = boxRowsList(house);
+    dom.boxBagTotal.textContent = bagTotal() + '/' + BAG_MAX;
+    dom.boxStoreTotal.textContent = boxTotal(house) + '/' + BOX_MAX;
+    dom.boxBagList.innerHTML = '';
+    dom.boxStoreList.innerHTML = '';
+    bagRows.forEach(function (r) { dom.boxBagList.appendChild(boxItemRow(r, 'bag')); });
+    boxRows.forEach(function (r) { dom.boxStoreList.appendChild(boxItemRow(r, 'box')); });
+    if (dom.boxBagEmpty) dom.boxBagEmpty.hidden = bagRows.length > 0;
+    if (dom.boxStoreEmpty) dom.boxStoreEmpty.hidden = boxRows.length > 0;
+    if (!store) return;
+  }
+
+  function renderBoxIfOpen() {
+    if (dom.boxModal && !dom.boxModal.hidden) renderBox();
+  }
+
+  // 가방 → 보관함
+  function boxPut(kind, id, n) {
+    const house = boxHouse || sceneId;
+    const store = boxStore(house);
+    if (!store) return;
+    const have = bagCountOf(kind, id);
+    let cnt = Math.min(Math.max(1, Math.floor(Number(n) || 1)), have);
+    if (!cnt) return;
+    const room = BOX_MAX - boxTotal(house);
+    if (room <= 0) { toast('📦 보관함이 가득 찾어요 · 잠시 꺼내서 자리를 만들어 주세요'); return; }
+    if (cnt > room) {
+      cnt = room;
+      toast('📦 보관함에 ' + cnt + '개만 들어가요');
+    }
+    bagRemoveOf(kind, id, cnt);
+    const map = kind === 'fish' ? store.fish : store.items;
+    map[id] = boxCountOf(store, kind, id) + cnt;
+    persist();
+    updateBag();
+    renderBox();
+    sfx.pickup();
+    toast('📦 ' + itemName(kind, id) + ' ' + cnt + '개를 보관함에 넣었어요');
+  }
+
+  // 보관함 → 가방
+  function boxTake(kind, id, n) {
+    const house = boxHouse || sceneId;
+    const store = boxStore(house);
+    if (!store) return;
+    const have = boxCountOf(store, kind, id);
+    let cnt = Math.min(Math.max(1, Math.floor(Number(n) || 1)), have);
+    if (!cnt) return;
+    const room = BAG_MAX - bagTotal();
+    if (room <= 0) { toast('🎒 가방이 가득 찾어요 · 잡화점에서 팔거나 보관함에 더 넣어 두세요'); return; }
+    if (cnt > room) {
+      cnt = room;
+      toast('🎒 가방에 ' + cnt + '개만 들어가요');
+    }
+    const map = kind === 'fish' ? store.fish : store.items;
+    const left = have - cnt;
+    if (left > 0) map[id] = left; else delete map[id];
+    bagAddOf(kind, id, cnt);
+    persist();
+    updateBag();
+    renderBox();
+    sfx.pickup();
+    toast('🎒 ' + itemName(kind, id) + ' ' + cnt + '개를 꺼냈어요');
+  }
+
+  function openBox(house) {
+    boxHouse = String(house || sceneId);
+    boxStore(boxHouse);
+    renderBox();
+    dom.boxModal.hidden = false;
+    S.boxOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+  }
+
+  function closeBox() {
+    if (!dom.boxModal) return;
+    dom.boxModal.hidden = true;
+    S.boxOpen = false;
+  }
+
+  if (dom.boxClose) dom.boxClose.addEventListener('click', closeBox);
+  if (dom.boxModal) dom.boxModal.addEventListener('click', function (e) { if (e.target === dom.boxModal) closeBox(); });
+
+  /* ------------------------------------------------------------------ 🎁 이웃끼리 선물 */
+  // 같은 공간에 있는 사람 가까이 가면 [🎁 선물하기]가 뜨고, 상대를 톡 누르면 그 사람에게 바로 선물 창이 열립니다.
+  // 보낸 사람은 바로 가방·지갑에서 뺴고, 받는 사람이 받으면(가방이 가득 차지 않았으면) toast·말풍선·반짝이가 뜨고,
+  // 받지 못하면 gift_result로 돌려받아 사라지지 않습니다.
+  let giftTarget = null;
+  let giftPick = null;
+  let giftQty = 1;
+  let pendingGift = null;
+  const giftsOut = new Map();
+
+  function peersHere() {
+    const out = [];
+    players.forEach(function (p) { if (p.scene === sceneId) out.push(p); });
+    return out;
+  }
+
+  function nearestPeer(radius) {
+    let best = null, bestD = radius;
+    peersHere().forEach(function (p) {
+      const d = Math.hypot(p.x - self.x, (p.y - 6) - (self.y - 6));
+      if (d < bestD) { bestD = d; best = p; }
+    });
+    return best ? { player: best, d: bestD } : null;
+  }
+
+  // 화면에서 다른 사람을 골랐을 때 — 캐릭터 그림(발끝에서 머리 위까지) 안이면 그 사람
+  function playerAtPoint(wx, wy) {
+    let best = null, bestD = 1e9;
+    peersHere().forEach(function (p) {
+      if (wx < p.x - 11 || wx > p.x + 11) return;
+      if (wy < p.y - 26 || wy > p.y + 6) return;
+      const d = Math.hypot(wx - p.x, wy - p.y);
+      if (d < bestD) { bestD = d; best = p; }
+    });
+    return best;
+  }
+
+  function updateGiftNear() {
+    if (!dom.giftNear) return;
+    const near = (S.joined && !self.pose && !anyOverlayOpen()) ? nearestPeer(GIFT_NEAR) : null;
+    dom.giftNear.hidden = !near;
+    if (near) {
+      dom.giftNearName.textContent = near.player.nickname + '님 선물';
+      dom.giftNear.dataset.peer = near.player.id;
+    } else {
+      dom.giftNear.dataset.peer = '';
+    }
+  }
+
+  if (dom.giftNear) {
+    dom.giftNear.addEventListener('click', function () {
+      const id = dom.giftNear.dataset.peer || '';
+      const p = id ? players.get(id) : null;
+      const near = p ? p : (nearestPeer(GIFT_NEAR) || {}).player;
+      if (near) openGift(near);
+    });
+  }
+
+  // 가방에서 선물할 수 있는 것 — 개수가 있는 것만
+  function giftItemRows() {
+    const rows = bagRowsList();
+    return rows.filter(function (r) { return r.n > 0; });
+  }
+
+  function renderGift() {
+    if (!dom.giftModal || dom.giftModal.hidden) return;
+    dom.giftTo.textContent = giftTarget ? giftTarget.nickname : '—';
+    dom.giftCoins.textContent = '🪙 ' + S.coins;
+    // 🪙 코인 선물 버튼 — 가진 만큼만 보여 줍니다
+    dom.giftCoinRow.innerHTML = '';
+    const amounts = [100, 500, 1000];
+    if (S.coins > 0) amounts.push(S.coins);
+    const seen = {};
+    amounts.forEach(function (amt) {
+      if (amt <= 0 || amt > S.coins || seen[amt]) return;
+      seen[amt] = 1;
+      const b = el('button', 'gift-coin', (amt === S.coins ? '전액 ' : '') + amt.toLocaleString() + '🪙');
+      b.type = 'button';
+      b.addEventListener('click', function () { sendGiftCoins(amt); });
+      dom.giftCoinRow.appendChild(b);
+    });
+    if (!dom.giftCoinRow.children.length) {
+      dom.giftCoinRow.appendChild(el('p', 'shop-empty', '보낼 코인이 없어요'));
+    }
+    // 🎒 가방 아이템
+    const rows = giftItemRows();
+    dom.giftList.innerHTML = '';
+    if (!rows.length) {
+      dom.giftList.appendChild(el('p', 'shop-empty', '가방이 비어 있어요 · 마을에서 과일·야채를 캐 보세요!'));
+    }
+    rows.forEach(function (r) {
+      const row = el('div', 'shop-row pick' + (giftPick && giftPick.kind === r.kind && giftPick.id === r.id ? ' picked' : ''));
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
+      const wrap = el('div', 'icon-wrap');
+      if (r.kind === 'bread') {
+        wrap.classList.add('emoji');
+        wrap.textContent = BAGUETTE.icon;
+      } else {
+        wrap.appendChild(iconCanvas(r.id, 30));
+      }
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', itemName(r.kind, r.id)));
+      info.appendChild(el('div', 'meta', r.n + '개'));
+      row.appendChild(wrap);
+      row.appendChild(info);
+      const pick = function () {
+        giftPick = { kind: r.kind, id: r.id, n: r.n };
+        giftQty = 1;
+        renderGift();
+      };
+      row.addEventListener('click', pick);
+      row.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+      dom.giftList.appendChild(row);
+    });
+    // 고른 것 — 수량 고르고 보내기
+    const has = !!(giftPick && giftPick.n > 0);
+    dom.giftBar.hidden = !has;
+    if (has) {
+      giftQty = Math.max(1, Math.min(giftQty, giftPick.n));
+      dom.giftPickName.textContent = itemName(giftPick.kind, giftPick.id);
+      dom.giftQty.textContent = String(giftQty);
+      dom.giftSend.textContent = '🎁 ' + giftQty + '개 선물 보내기';
+      dom.giftMinus.disabled = giftQty <= 1;
+      dom.giftPlus.disabled = giftQty >= giftPick.n;
+    }
+  }
+
+  function openGift(peer) {
+    if (!peer || !peer.id) return;
+    giftTarget = { id: peer.id, nickname: peer.nickname || '이웃' };
+    giftPick = null;
+    giftQty = 1;
+    dom.giftTo.textContent = giftTarget.nickname;
+    dom.giftModal.hidden = false;
+    S.giftOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+    renderGift();
+  }
+
+  function closeGift() {
+    if (!dom.giftModal) return;
+    dom.giftModal.hidden = true;
+    S.giftOpen = false;
+    giftTarget = null;
+    giftPick = null;
+    giftQty = 1;
+  }
+
+  if (dom.giftClose) dom.giftClose.addEventListener('click', closeGift);
+  if (dom.giftModal) dom.giftModal.addEventListener('click', function (e) { if (e.target === dom.giftModal) closeGift(); });
+  if (dom.giftMinus) dom.giftMinus.addEventListener('click', function () { if (giftPick) { giftQty = Math.max(1, giftQty - 1); renderGift(); } });
+  if (dom.giftPlus) dom.giftPlus.addEventListener('click', function () { if (giftPick) { giftQty = Math.min(giftPick.n, giftQty + 1); renderGift(); } });
+  if (dom.giftSend) dom.giftSend.addEventListener('click', sendGiftItem);
+
+  function sendGiftItem() {
+    if (!giftTarget || !giftPick) return;
+    const cnt = Math.max(1, Math.min(giftQty, bagCountOf(giftPick.kind, giftPick.id)));
+    if (cnt < 1) { toast('가방에 그만큼 없어요'); return; }
+    if (!net.send) return;
+    const nm = itemName(giftPick.kind, giftPick.id);
+    const kind = giftPick.kind;
+    const id = giftPick.id;
+    bagRemoveOf(kind, id, cnt);
+    persist();
+    updateBag();
+    dispatchGift({ kind: 'item', item: id, itemKind: kind, n: cnt, nick: giftTarget.nickname, label: nm + ' ' + cnt + '개' });
+  }
+
+  function sendGiftCoins(coins) {
+    if (!giftTarget) return;
+    const amt = Math.max(0, Math.floor(Number(coins) || 0));
+    if (amt <= 0) return;
+    if (S.coins < amt) { toast('🪙 코인이 모자라요'); return; }
+    S.coins -= amt;
+    updateWallet();
+    persist();
+    dispatchGift({ kind: 'coin', coins: amt, nick: giftTarget.nickname, label: amt.toLocaleString() + '코인' });
+  }
+
+  function dispatchGift(o) {
+    const target = giftTarget;
+    if (!target) return;
+    const giftId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const entry = {
+      kind: o.kind,
+      item: o.item || '',
+      itemKind: o.itemKind || 'gather',
+      n: o.n || 0,
+      coins: o.coins || 0,
+      nick: o.nick || target.nickname,
+      label: o.label || '선물'
+    };
+    entry.timer = setTimeout(function () {
+      if (!giftsOut.has(giftId)) return;
+      giftsOut.delete(giftId);
+      restoreGift(entry);
+      toast('🎁 ' + entry.nick + '님께 전하지 못해 ' + entry.label + '이(가) 가방으로 돌아왔어요');
+    }, GIFT_PENDING_MS);
+    giftsOut.set(giftId, entry);
+    const sent = net.send({ t: 'gift', giftId: giftId, to: target.id, kind: o.kind, item: o.item || '', itemKind: o.itemKind || 'gather', n: o.n || 0, coins: o.coins || 0 });
+    if (!sent) {
+      giftsOut.delete(giftId);
+      clearTimeout(entry.timer);
+      restoreGift(entry);
+      toast('지금은 연결이 끊겨 선물을 보낼 수 없어요');
+      return;
+    }
+    self.bubble = { text: '🎁 ' + entry.label + ' 선물!', until: performance.now() + BUBBLE_MS };
+    closeGift();
+  }
+
+  // 보내지 못한 선물을 가방·지갑으로 되돌립니다 (증발 방지)
+  function restoreGift(entry) {
+    if (!entry) return;
+    if (entry.kind === 'coin') {
+      addCoins(entry.coins || 0);
+      updateWallet();
+    } else if (entry.n > 0) {
+      bagAddOf(entry.itemKind, entry.item, entry.n);
+    }
+    persist();
+    updateBag();
+  }
+
+  /* ------------------------------------------------------------------ 🪑 앉기 · 🛏️ 눕기 */
+  // 집 안 의자·소파(앉기)·침대(눕기), 마피아홀 의자, 홀덤펍 스툴, 마을 벤치 앞에서 앉고 누워요.
+  // 자세는 서버로 함께 알려 같은 공간의 다른 사람 화면에도 그대로 보입니다.
+  function towardDir(fromX, fromY, toX, toY) {
+    const dx = toX - fromX, dy = toY - fromY;
+    if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'left' : 'right';
+    return dy < 0 ? 'up' : 'down';
+  }
+
+  function seatsHere() {
+    const out = [];
+    const push = function (s) { out.push(s); };
+    if (sceneId === 'outside') {
+      scene.objects.forEach(function (o) {
+        if (o.kind !== 'bench') return;
+        push({ kind: 'sit', x: o.x, y: o.y, lift: 11, dir: 'down', key: 'bench:' + o.x + ',' + o.y });
+      });
+    } else if (sceneId === 'mafia') {
+      scene.objects.forEach(function (o) {
+        if (o.kind !== 'mafia_chair') return;
+        push({ kind: 'sit', x: o.x, y: o.y, lift: 7, dir: towardDir(o.x, o.y, 9.0, 7.0),
+          key: 'mchair:' + o.x + ',' + o.y });
+      });
+    } else if (sceneId === 'holdem') {
+      scene.objects.forEach(function (o) {
+        if (o.kind !== 'holdem_stool') return;
+        push({ kind: 'sit', x: o.x, y: o.y, lift: 18, dir: towardDir(o.x, o.y, 10.4, 7.6),
+          key: 'stool:' + o.x + ',' + o.y });
+      });
+    } else if (sceneId === 'bakery') {
+      scene.objects.forEach(function (o) {
+        if (o.kind !== 'chair') return;
+        push({ kind: 'sit', x: o.x, y: o.y, lift: 11, dir: 'down', key: 'bchair:' + o.x + ',' + o.y });
+      });
+    } else if (sceneId !== 'shop') {
+      // 집 안 — 내가 놓은 가구 중 앉거나 누울 수 있는 것
+      placedFor(sceneId).forEach(function (f) {
+        const def = FURN[f.id];
+        if (!def || !def.sit) return;
+        const span = furnSize(f);
+        const cx = f.x + span.w / 2;
+        if (def.sit === 'lie') {
+          push({ kind: 'lie', x: cx, y: f.y + span.h - 0.5, lift: 0, dir: 'down',
+            key: 'lie:' + f.x + ',' + f.y + ',' + f.id });
+        } else {
+          push({ kind: 'sit', x: cx, y: f.y + span.h, lift: 11, dir: 'down',
+            key: 'sit:' + f.x + ',' + f.y + ',' + f.id });
+        }
+      });
+    }
+    return out;
+  }
+
+  function nearSeat() {
+    let best = null;
+    seatsHere().forEach(function (s) {
+      const d = Math.hypot(s.x * TILE - self.x, s.y * TILE - (self.y - 2));
+      if (d > SEAT_RADIUS) return;
+      if (!best || d < best.d) best = Object.assign({}, s, { d: d });
+    });
+    return best;
+  }
+
+  // 📦 집 안 보관함 상자 앞인지 — 내 집 보관함만 열 수 있습니다
+  function isHouseScene(id) { return HOUSE_IDS.indexOf(id) !== -1; }
+
+  function canUseBoxHere() {
+    if (!isHouseScene(sceneId)) return false;
+    return !!S.claims[sceneId] && S.claims[sceneId].nick === S.nickname;
+  }
+
+  function nearBox() {
+    if (!canUseBoxHere()) return null;
+    let best = null;
+    placedFor(sceneId).forEach(function (f) {
+      if (f.id !== BOX_ID) return;
+      const span = furnSize(f);
+      const cx = (f.x + span.w / 2) * TILE;
+      const cy = (f.y + span.h) * TILE;
+      const d = Math.hypot(cx - self.x, cy - (self.y - 2));
+      if (d > BOX_RADIUS) return;
+      if (!best || d < best.d) best = { f: f, d: d, x: cx, y: cy };
+    });
+    return best;
+  }
+
+  /* ----- 앉은 자세 그림 (20×28) -----
+     서 있는 그림의 머리·몸통(0~19행)을 그대로 쓰고, 다리만 무릎을 굽힌 모습으로 다시 그립니다. */
+  const poseCache = new Map();
+
+  function avatarPalette(index, outfitId) {
+    const list = window.AVATARS || [];
+    const base = list[Math.max(0, Math.min(list.length - 1, index | 0))];
+    if (!base) return null;
+    const p = Object.assign({}, base.pal, { cut: base.cut });
+    const o = outfitId ? OUTFIT_BY_ID[outfitId] : null;
+    if (o) {
+      if (o.pal) Object.assign(p, o.pal);
+      if (o.cut) p.cut = o.cut;
+    }
+    return p;
+  }
+
+  function drawSeatLegs(g, pal, view) {
+    const LINE = '#3a2a24';
+    const P = pal.pants || '#37456c';
+    const PD = pal.pantsDark || P;
+    const SH = pal.shoe || '#2b2c35';
+    const SK = pal.skin || '#f2c8a4';
+    const SKD = pal.skinDark || SK;
+    const skirt = pal.cut === 'skirt' || pal.cut === 'coat';
+    const cells = new Map();
+    const put = function (x, y, col) {
+      if (x < 0 || x >= SPR.width || y < 0 || y >= SEAT_SPR_H) return;
+      cells.set(x + ',' + y, col);
+    };
+    const box = function (x0, y0, w, h, col) {
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, col);
+    };
+    if (view === 'side') {
+      // 옆모습 — 허벅지가 앞(오른쪽)으로, 정강이가 아래로
+      box(7, 20, 8, 2, P);
+      box(7, 20, 1, 2, PD);
+      box(13, 20, 2, 2, PD);
+      box(11, 22, 3, 3, skirt ? SK : P);
+      box(11, 22, 1, 3, skirt ? SKD : PD);
+      box(10, 25, 5, 2, SH);
+      box(14, 25, 1, 2, '#1f2028');
+    } else {
+      box(6, 20, 8, 2, P);
+      box(6, 20, 1, 2, PD);
+      box(13, 20, 1, 2, PD);
+      box(6, 22, 3, 3, skirt ? SK : P);
+      box(11, 22, 3, 3, skirt ? SK : P);
+      box(6, 22, 1, 3, skirt ? SKD : PD);
+      box(11, 22, 1, 3, skirt ? SKD : PD);
+      box(5, 25, 4, 2, SH);
+      box(11, 25, 4, 2, SH);
+    }
+    // 실루엣 외곽선
+    const edge = [];
+    cells.forEach(function (c, k) {
+      const q = k.split(',');
+      const x = +q[0], y = +q[1];
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        if (!cells.has((x + d[0]) + ',' + (y + d[1]))) edge.push([x + d[0], y + d[1]]);
+      });
+    });
+    g.fillStyle = LINE;
+    edge.forEach(function (q) { g.fillRect(q[0], q[1], 1, 1); });
+    cells.forEach(function (c, k) {
+      const q = k.split(',');
+      g.fillStyle = c;
+      g.fillRect(+q[0], +q[1], 1, 1);
+    });
+  }
+
+  function seatedSprite(index, dir, outfitId) {
+    const list = window.AVATARS || [];
+    const i = Math.max(0, Math.min(list.length - 1, index | 0));
+    const d = (dir === 'left' || dir === 'right' || dir === 'up') ? dir : 'down';
+    const oid = (typeof outfitId === 'string' && OUTFIT_BY_ID[outfitId]) ? outfitId : '';
+    const key = 'sit:' + i + ':' + oid + ':' + d;
+    if (poseCache.has(key)) return poseCache.get(key);
+    const base = SPR.canvas(i, d, 0, oid);
+    const pal = avatarPalette(i, oid) || {};
+    const c = document.createElement('canvas');
+    c.width = SPR.width;
+    c.height = SEAT_SPR_H;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(base, 0, 0, SPR.width, 20, 0, 0, SPR.width, 20);
+    drawSeatLegs(g, pal, (d === 'left' || d === 'right') ? 'side' : d);
+    poseCache.set(key, c);
+    return c;
+  }
+
+  // 자리에 맞는 앉는 높이(좌판까지 픽셀) — 다른 사람 자세도 근처 자리에서 알아냅니다
+  function seatLiftFor(p) {
+    let best = null, bestD = 40;
+    seatsHere().forEach(function (s) {
+      const d = Math.hypot(s.x * TILE - p.x, s.y * TILE - p.y);
+      if (d < bestD) { bestD = d; best = s; }
+    });
+    if (best) return best.lift;
+    return p.pose === 'lie' ? 0 : 11;
+  }
+
+  function drawSeated(p, t) {
+    const sp = seatedSprite(p.avatar | 0, p.dir, p.outfit || '');
+    const lift = seatLiftFor(p);
+    const ox = Math.round(p.x - SPR.width / 2);
+    let oy = Math.round(p.y - lift - 19);
+    oy = Math.min(oy, Math.round(p.y) + 2 - 27);
+    ctx.fillStyle = 'rgba(40,64,36,.16)';
+    ctx.fillRect(Math.round(p.x - 8), Math.round(p.y - 2), 16, 3);
+    ctx.drawImage(sp, ox, oy);
+    if (p.hat && HAT_SPRITES) {
+      const hs = HAT_SPRITES.canvas(p.hat, p.dir);
+      if (hs) ctx.drawImage(hs, ox, oy);
+    }
+  }
+
+  function drawLying(p, t) {
+    const sp = SPR.canvas(p.avatar | 0, 'down', 0, p.outfit || '');
+    const hs = (p.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(p.hat, 'down') : null;
+    const cx = Math.round(p.x);
+    const cy = Math.round(p.y - 8);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(p.poseFlip ? Math.PI / 2 : -Math.PI / 2);
+    ctx.drawImage(sp, -Math.round(SPR.width / 2), -Math.round(SPR.height / 2));
+    if (hs) ctx.drawImage(hs, -Math.round(SPR.width / 2), -Math.round(SPR.height / 2));
+    ctx.restore();
+    // 살금살금 떼오는 z
+    const k = (performance.now() % 2400) / 2400;
+    ctx.font = '700 10px ' + FONT_STACK;
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * (1 - k)).toFixed(2) + ')';
+    ctx.fillText('z', cx + 7 + k * 7, cy - 11 - k * 10);
+  }
+
+  // 앉을 때는 자리 위로, 일어날 때는 앞쪽 빈 칸으로
+  function freeSpotNear(x, y) {
+    if (canStand(x, y)) return { x: x, y: y };
+    for (let r = 6; r <= 54; r += 6) {
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const nx = x + Math.cos(a) * r;
+        const ny = y + Math.sin(a) * r;
+        if (canStand(nx, ny)) return { x: nx, y: ny };
+      }
+    }
+    return { x: x, y: y };
+  }
+
+  function sitOn(seat) {
+    if (!seat || !S.joined) return;
+    self.pose = seat.kind === 'lie' ? 'lie' : 'sit';
+    self.poseKey = seat.key || '';
+    self.poseFlip = false;
+    self.x = seat.x * TILE;
+    self.y = seat.y * TILE;
+    if (seat.dir) self.dir = seat.dir;
+    self.moving = false;
+    self.animT = 0;
+    walkPath = null;
+    fishing = null;
+    net.send({ t: 'pose', k: self.pose, x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10 });
+    sfx.chat();
+    if (self.pose === 'lie') toast('🛏️ 누웠어요 · 움직이면 바로 일어나요');
+    else toast('🪑 앉았어요 · 움직이면 바로 일어나요');
+    updateActionButton();
+  }
+
+  function standUp(silent) {
+    if (!self.pose) return;
+    const wasLie = self.pose === 'lie';
+    self.pose = '';
+    self.poseKey = '';
+    self.poseFlip = false;
+    const spot = freeSpotNear(self.x, self.y + 12);
+    self.x = spot.x;
+    self.y = spot.y;
+    net.send({ t: 'pose', k: '', x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10 });
+    net.send({ t: 'move', x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir });
+    if (!silent) toast(wasLie ? '🛏️ 일어났어요' : '🪑 일어났어요');
+    updateActionButton();
+  }
 
   function renderBook() {
     dom.bookGrid.innerHTML = '';
@@ -8003,7 +8916,19 @@
       drawGhost(p.x, p.y, p.dir, t, (p.x * 0.021 + p.y * 0.013) % 6.28);
       return;
     }
+    // 🪑 의자·벤치에 앉은 모습, 🛏️ 침대에 누운 모습
+    if (p.pose === 'sit') {
+      drawSeated(p, t);
+      drawSparkles(p, t);
+      return;
+    }
+    if (p.pose === 'lie') {
+      drawLying(p, t);
+      drawSparkles(p, t);
+      return;
+    }
     const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '');
+    // 🪑 앉기·눕기 자세는 아래에서 따로 그립니다
     // 그림자
     ctx.fillStyle = 'rgba(40,64,36,.24)';
     const sw = 12;
@@ -8281,10 +9206,11 @@
       const span = furnSize(f);
       drawables.push({ sortY: (f.y + span.h) * TILE, type: 'furn', f: f, def: def, span: span });
     });
-    drawables.push({ sortY: self.y, type: 'player', p: self });
+    // 침대에 누운 사람은 침대 그림(발치 기준)보다 위에 그려지도록 아래쪽 정렬값을 살짝 더 줍니다
+    drawables.push({ sortY: self.pose === 'lie' ? self.y + 40 : self.y, type: 'player', p: self });
     players.forEach(function (p) {
       if (p.scene !== sceneId) return;
-      drawables.push({ sortY: p.y, type: 'player', p: p });
+      drawables.push({ sortY: p.pose === 'lie' ? p.y + 40 : p.y, type: 'player', p: p });
     });
     drawables.sort(function (a, b) { return a.sortY - b.sortY; });
 
@@ -8399,6 +9325,7 @@
     if (sceneId !== 'outside') drawCookingLabel();
 
     updateActionButton();
+    updateGiftNear();
 
     drawConfetti();
   }
@@ -9047,6 +9974,8 @@
       !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
       !dom.questModal.hidden || !dom.shopModal.hidden || !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden ||
       !dom.updateModal.hidden ||
+      (dom.boxModal && !dom.boxModal.hidden) ||
+      (dom.giftModal && !dom.giftModal.hidden) ||
       (dom.cookModal && !dom.cookModal.hidden) ||
       (dom.catModal && !dom.catModal.hidden) || (dom.seedModal && !dom.seedModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) ||
@@ -9220,6 +10149,7 @@
     collect: function () { doCollect(true); },
     chat: function (text) { dom.chatInput.value = text; sendChat(); },
     openBook: openBook,
+    openShopBuy: function (cat) { openShop('buy', cat || 'furniture'); return !dom.shopModal.hidden; },
     scene: function () { return sceneId; },
     roomSize: function () { return { id: sceneId, w: scene.width, h: scene.height, wallRows: scene.wallRows }; },
     screenOf: function (wx, wy) {
@@ -10168,6 +11098,82 @@
         }
       });
       return out;
-    }
+    },
+    /* ----- 📦 보관함 · 🎁 선물 · 🪑 앉기 검수용 ----- */
+    setClaimsForTest: function (houses) { S.claims = houses || {}; updateFurnishButton(); updateActionButton(); return S.claims; },
+    giveCoins: function (n) { addCoins(Number(n) || 0); updateWallet(); persist(); return S.coins; },
+    giveItems: function (obj) {
+      Object.keys(obj || {}).forEach(function (k) { const v = Math.floor(Number(obj[k]) || 0); if (v > 0) S.inv[k] = v; });
+      persist(); updateBag(); return S.inv;
+    },
+    giveFishBag: function (obj) {
+      Object.keys(obj || {}).forEach(function (k) { const v = Math.floor(Number(obj[k]) || 0); if (v > 0) S.fishBag[k] = v; });
+      persist(); updateBag(); return S.fishBag;
+    },
+    giveFurniture: function (obj) {
+      Object.keys(obj || {}).forEach(function (k) {
+        const v = Math.max(0, Math.floor(Number(obj[k]) || 0));
+        S.owned[k] = v;
+      });
+      persist(); return S.owned;
+    },
+    placeFurniture: function (house, list) {
+      if (!house) return null;
+      S.placed[house] = normalizePlaced(list);
+      persist();
+      if (house === sceneId) rebuildFurnSolid();
+      return S.placed[house];
+    },
+    seats: function () { return seatsHere().map(function (s) { return { kind: s.kind, x: s.x, y: s.y, lift: s.lift, key: s.key }; }); },
+    nearSeat: function () { const s = nearSeat(); return s ? { kind: s.kind, x: s.x, y: s.y, d: Math.round(s.d) } : null; },
+    sit: function () { const s = nearSeat(); if (!s) return false; sitOn(s); return self.pose; },
+    stand: function () { standUp(true); return self.pose; },
+    pose: function () {
+      return {
+        self: { pose: self.pose, key: self.poseKey, x: Math.round(self.x), y: Math.round(self.y) },
+        others: Array.from(players.values()).map(function (p) { return { id: p.id, nickname: p.nickname, pose: p.pose || '', x: Math.round(p.x), y: Math.round(p.y) }; })
+      };
+    },
+    boxState: function (house) {
+      const h = house || sceneId;
+      return { house: h, total: boxTotal(h), max: BOX_MAX, items: (S.box[h] || {}).items || {}, fish: (S.box[h] || {}).fish || {} };
+    },
+    openBox: function (house) { openBox(house || sceneId); return !dom.boxModal.hidden; },
+    closeBox: function () { closeBox(); return dom.boxModal.hidden; },
+    boxPut: function (kind, id, n) { boxPut(kind, id, n); return boxTotal(sceneId); },
+    boxTake: function (kind, id, n) { boxTake(kind, id, n); return boxTotal(sceneId); },
+    boxNear: function () { const b = nearBox(); return b ? { id: b.f.id, d: Math.round(b.d) } : null; },
+    giftToNick: function (nick) {
+      const p = Array.from(players.values()).filter(function (x) { return x.nickname === nick; })[0];
+      if (!p) return false;
+      openGift(p);
+      return !dom.giftModal.hidden;
+    },
+    giftState: function () {
+      return {
+        open: dom.giftModal ? !dom.giftModal.hidden : false,
+        target: giftTarget ? giftTarget.nickname : null,
+        pick: giftPick ? { kind: giftPick.kind, id: giftPick.id, n: giftPick.n } : null,
+        qty: giftQty,
+        coins: S.coins,
+        bag: { total: bagTotal(), inv: S.inv, fish: S.fishBag },
+        pending: giftsOut.size,
+        nearBtn: dom.giftNear ? !dom.giftNear.hidden : false,
+        toast: dom.toast ? dom.toast.textContent : ''
+      };
+    },
+    giftPick: function (kind, id, qty) {
+      const rows = giftItemRows().filter(function (r) { return r.kind === kind && r.id === id; });
+      if (!rows.length) return false;
+      giftPick = { kind: rows[0].kind, id: rows[0].id, n: rows[0].n };
+      giftQty = Math.max(1, Math.min(Number(qty) || 1, giftPick.n));
+      renderGift();
+      return true;
+    },
+    giftSend: function () { sendGiftItem(); return dom.giftModal.hidden; },
+    giftCoins: function (n) { sendGiftCoins(n); return dom.giftModal.hidden; },
+    openGiftTo: function (id) { const p = players.get(id); if (!p) return false; openGift(p); return !dom.giftModal.hidden; },
+    closeGift: function () { closeGift(); return dom.giftModal.hidden; },
+    refreshGift: function () { renderGift(); return true; }
   };
 })();

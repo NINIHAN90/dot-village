@@ -21,6 +21,13 @@ const SPARKLE_MS = 10 * 60 * 1000;
 const WORLD_W = 1024;
 const WORLD_H = 704;
 
+// 🎁 이웃끼리 선물 — 가까이(같은 장면, 110px 안) 있는 사람에게만, 코인은 한 번에 5,000코인까지,
+// 아이템은 99개까지 보낼 수 있습니다. 두 번 연달아 보내도 GIFT_GAP_MS만큼 쉬어 갑니다.
+const GIFT_RADIUS = 110;
+const GIFT_GAP_MS = 500;
+const GIFT_MAX_COINS = 5000;
+const GIFT_MAX_ITEMS = 99;
+
 const SCENES = ['outside', 'shop', 'bakery', 'mafia', 'holdem', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5'];
 
@@ -230,7 +237,8 @@ const FURNITURE = {
   desk: { w: 2, h: 1 },
   round_table: { w: 2, h: 2 },
   bookshelf: { w: 2, h: 1 },
-  stove: { w: 1, h: 1 }
+  stove: { w: 1, h: 1 },
+  box: { w: 1, h: 1 }
 };
 const ROOM_W = 14, ROOM_H = 10;
 // 한 집에 놓을 수 있는 가구 수 — 종류별로 여러 개를 쌓아도 넉넉하게
@@ -411,7 +419,9 @@ export class VillageRoom {
       lastMail: 0,
       lastCrop: 0,
       // 🍳 요리를 먹은 뒤 반짝이가 끝나는 시각(ms) — 같은 장면의 다른 사람 화면에도 보입니다
-      sparkleUntil: 0
+      sparkleUntil: 0,
+      // 🪑 앉기·눕기 자세 — '' | 'sit' | 'lie' (같은 장면의 다른 사람 화면에도 보입니다)
+      pose: ''
     });
   }
 
@@ -448,6 +458,11 @@ export class VillageRoom {
       case 'world_pick': return this.onWorldPick(ws, st, msg);
       // 🍳 요리 먹기 — 반짝이 시간을 같은 장면 사람들에게 알립니다
       case 'sparkle': return this.onSparkle(ws, st, msg);
+      // 🪑 앉기·눕기 자세를 같은 장면 사람들에게 알립니다
+      case 'pose': return this.onPose(ws, st, msg);
+      // 🎁 이웃끼리 선물 — 서버가 사이에서 받는 사람에게 전해 줍니다
+      case 'gift': return this.onGift(ws, st, msg);
+      case 'gift_result': return this.onGiftResult(ws, st, msg);
       case 'rare_fish': return this.onRareFish(ws, st, msg);
       case 'leave_mail': return this.onLeaveMail(ws, st, msg);
       case 'read_mail': return this.onReadMail(ws, st, msg);
@@ -663,6 +678,97 @@ export class VillageRoom {
     try { ws.send(JSON.stringify(obj)); } catch (e) {}
   }
 
+  /* ------------------------------ 🪑 앉기·눕기 ------------------------------ */
+
+  // 의자·벤치에 앉거나 침대에 누른 자세를 기억해 두고, 같은 장면의 다른 사람 화면에도 알립니다.
+  // 자세를 풀 때('')는 서 있는 자리만 알립니다(위치는 클라이언트가 move로도 계속 맞춥니다).
+  onPose(ws, st, msg) {
+    if (!st.joined) return;
+    const k = msg.k === 'sit' || msg.k === 'lie' ? msg.k : '';
+    st.pose = k;
+    if (k) {
+      const x = Number(msg.x), y = Number(msg.y);
+      if (isFinite(x) && isFinite(y)) {
+        st.x = Math.max(0, Math.min(WORLD_W, Math.round(x * 10) / 10));
+        st.y = Math.max(0, Math.min(WORLD_H, Math.round(y * 10) / 10));
+      }
+    }
+    ws.serializeAttachment(st);
+    this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
+  }
+
+  /* ------------------------------ 🎁 이웃끼리 선물 ------------------------------ */
+
+  // 선물은 보낸 사람의 가방·지갑과 받는 사람의 가방·지갑이 각자 브라우저에 있어서,
+  // 서버는 두 사람 사이에서 [누가 누구에게 무엇을] 전달만 해 줍니다.
+  // 받는 사람이 가방이 가득 차 받지 못하면 gift_result(ok:false)로 보낸 사람에게 돌려줘 증발을 막습니다.
+  socketById(id) {
+    let found = null;
+    this.ctx.getWebSockets().forEach(function (w) {
+      if (found) return;
+      const s = safeState(w);
+      if (s && s.joined && !s.kicked && s.id === id) found = w;
+    });
+    return found;
+  }
+
+  onGift(ws, st, msg) {
+    if (!st.joined) return;
+    const now = Date.now();
+    if (now - (st.lastGift || 0) < GIFT_GAP_MS) return;
+    st.lastGift = now;
+    ws.serializeAttachment(st);
+
+    const toId = String(msg.to || '').slice(0, 24);
+    const kind = msg.kind === 'coin' ? 'coin' : 'item';
+    const earlyId = String(msg.giftId || '').slice(0, 16);
+    const fail = (reason) => this.sendTo(ws, { t: 'gift_fail', reason: reason, to: toId, giftId: earlyId });
+
+    const target = this.socketById(toId);
+    if (!target) return fail('gone');
+    const ts = safeState(target);
+    if (!ts || !ts.joined) return fail('gone');
+    if (!sameScene(ts, st)) return fail('far');
+    const dist = Math.hypot((Number(ts.x) || 0) - (Number(st.x) || 0), (Number(ts.y) || 0) - (Number(st.y) || 0));
+    if (dist > GIFT_RADIUS) return fail('far');
+
+    const giftId = earlyId || crypto.randomUUID().slice(0, 8);
+    const out = { t: 'gift_in', giftId: giftId, fromId: st.id, fromNick: st.nickname, kind: kind };
+    if (kind === 'coin') {
+      const coins = clampInt(msg.coins, 1, GIFT_MAX_COINS, 0);
+      if (!coins) return fail('amount');
+      out.coins = coins;
+    } else {
+      const item = String(msg.item || '').slice(0, 24).replace(/[^a-z_]/g, '');
+      if (!item) return fail('item');
+      const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : 'gather');
+      const n = clampInt(msg.n, 1, GIFT_MAX_ITEMS, 0);
+      if (!n) return fail('item');
+      out.item = item;
+      out.itemKind = ik;
+      out.n = n;
+    }
+    this.sendTo(target, out);
+    this.sendTo(ws, { t: 'gift_sent', giftId: giftId });
+  }
+
+  // 받는 사람이 알려 준 결과를 보낸 사람에게 그대로 전합니다.
+  onGiftResult(ws, st, msg) {
+    if (!st.joined) return;
+    const toId = String(msg.to || '').slice(0, 24);
+    const giftId = String(msg.giftId || '').slice(0, 16);
+    if (!toId || !giftId) return;
+    const from = this.socketById(toId);
+    if (!from) return;
+    this.sendTo(from, {
+      t: 'gift_result',
+      giftId: giftId,
+      ok: !!msg.ok,
+      reason: typeof msg.reason === 'string' ? msg.reason.slice(0, 24) : '',
+      nick: st.nickname
+    });
+  }
+
   // 닉네임을 바꾼 사람이 보낸 예전 이름들(prevNicks)로 남아 있는 집을 새 닉네임으로 승계합니다.
   // 한 사람 한 채 규칙은 그대로 — 새 닉네임이 이미 집을 가졌으면 아무것도 바꾸지 않고,
   // 예전 이름이 여러 집에 남아 있어도 가장 최근에 가진 한 채만 넘겨줍니다.
@@ -789,6 +895,8 @@ export class VillageRoom {
     if (SCENES.indexOf(next) === -1 || st.scene === next) return;
     const prev = st.scene || 'outside';
     st.scene = next;
+    // 다른 공간으로 옮기면 앉기·눕기 자세는 풀립니다(가구는 그 공간에만 있으니까요)
+    st.pose = '';
     ws.serializeAttachment(st);
     if (prev === MAFIA_SCENE) this.mafiaLeave(st);
     if (next === MAFIA_SCENE) this.mafiaJoin(ws, st);
@@ -2591,6 +2699,8 @@ function publicPlayer(st) {
     y: st.y,
     dir: st.dir,
     count: st.collected ? st.collected.length : 0,
+    // 🪑 지금 자세 — '' (서 있음) · 'sit' · 'lie'
+    pose: st.pose === 'sit' || st.pose === 'lie' ? st.pose : '',
     // 🍳 요리를 먹은 뒤 남은 반짝이 시간(ms) — 0이면 반짝이 없음
     sparkleLeftMs: Math.max(0, (st.sparkleUntil || 0) - Date.now())
   };

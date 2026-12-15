@@ -4583,12 +4583,105 @@ window.ART = (function () {
     });
   }
 
+  /* --- 📦 나무 보관함 (1×1, 네 방향) --- */
+  // 바닥 나무색과 확실히 구분되도록 진한 원목 + 1px 외곽선, 철제 테와 놋쇠 잠금장치가 달린 도트 상자.
+  // 앞면(rot 0)에는 열쇠구멍이 보이고, 뒤(rot 2)는 매끈한 뒷판입니다.
+  function furnBox(rot) {
+    const LINE = '#5c3d26';
+    const BODY = '#bb8550', BODYT = '#d5a26c', BODYD = '#96703f';
+    const LID = '#a97642', LIDHI = '#c99a6b', LIDD = '#7d5632';
+    const BAND = '#7d8a92', BANDHI = '#aebac1', BANDD = '#5f6a71';
+    const BRASS = '#dcb264', BRASSD = '#8a6320';
+    const LEG = '#6f4a32';
+    const grain = function (g, x0, x1, y0, y1) {
+      for (let x = x0 + 2; x <= x1 - 3; x += 4) rect(g, x, y0, 1, y1 - y0, 'rgba(90,58,34,.30)');
+    };
+    if (rot === 1 || rot === 3) {
+      return sprite('furn:box:' + rot, 26, 30, function (g) {
+        shadow(g, 8.2, 2.2, 0.24);
+        if (rot === 3) g.scale(-1, 1);
+        // 외곽선 → 몸통 → 뚜껑 순서로 채웁니다
+        rect(g, -10, -22, 20, 20, LINE);
+        rect(g, -9, -17, 18, 14, BODY);
+        rect(g, -9, -17, 1, 14, BODYT);
+        rect(g, 8, -17, 1, 14, BODYD);
+        grain(g, -9, 9, -16, -4);
+        rect(g, -9, -21, 18, 4, LID);
+        rect(g, -9, -21, 18, 1, LIDHI);
+        rect(g, -9, -18, 18, 1, LIDD);
+        rect(g, -9, -11, 18, 2, BAND);
+        rect(g, -9, -11, 18, 1, BANDHI);
+        rect(g, -9, -10, 18, 1, BANDD);
+        rect(g, 3, -21, 2, 8, BAND);
+        rect(g, 4, -13, 2, 5, BAND);
+        rect(g, 3, -6, 2, 3, BAND);
+        rect(g, 4, -13, 5, 6, LINE);
+        rect(g, 5, -12, 3, 4, BRASS);
+        rect(g, 6, -11, 1, 2, BRASSD);
+        rect(g, -8, -3, 3, 3, LEG);
+        rect(g, 5, -3, 3, 3, LEG);
+      });
+    }
+    if (rot === 2) {
+      return sprite('furn:box:2', 26, 30, function (g) {
+        shadow(g, 8.6, 2.2, 0.24);
+        rect(g, -11, -22, 22, 20, LINE);
+        rect(g, -10, -17, 20, 14, BODY);
+        rect(g, -10, -17, 1, 14, BODYD);
+        rect(g, 9, -17, 1, 14, BODYD);
+        grain(g, -10, 10, -16, -4);
+        rect(g, -10, -21, 20, 4, LID);
+        rect(g, -10, -21, 20, 1, LIDHI);
+        rect(g, -10, -18, 20, 1, LIDD);
+        rect(g, -10, -11, 20, 2, BAND);
+        rect(g, -10, -11, 20, 1, BANDHI);
+        rect(g, -10, -10, 20, 1, BANDD);
+        rect(g, -1, -21, 2, 18, BAND);
+        rect(g, -9, -3, 3, 3, LEG);
+        rect(g, 6, -3, 3, 3, LEG);
+      });
+    }
+    return sprite('furn:box:0', 28, 32, function (g) {
+      shadow(g, 9, 2.4, 0.24);
+      rect(g, -11, -22, 22, 20, LINE);
+      rect(g, -10, -17, 20, 14, BODY);
+      rect(g, -10, -17, 1, 14, BODYT);
+      rect(g, 9, -17, 1, 14, BODYD);
+      grain(g, -10, 10, -16, -4);
+      // 뚜껑 — 몸통보다 살짝 넓게 얹어 덮개처럼
+      rect(g, -11, -21, 22, 4, LID);
+      rect(g, -11, -21, 22, 1, LIDHI);
+      rect(g, -11, -18, 22, 1, LIDD);
+      rect(g, -11, -21, 1, 4, LINE);
+      rect(g, 10, -21, 1, 4, LINE);
+      // 철제 테 — 가로 한 줄, 세로 두 줄
+      rect(g, -10, -11, 20, 2, BAND);
+      rect(g, -10, -11, 20, 1, BANDHI);
+      rect(g, -10, -10, 20, 1, BANDD);
+      rect(g, -7, -17, 2, 14, BAND);
+      rect(g, -7, -17, 1, 14, BANDHI);
+      rect(g, 5, -17, 2, 14, BAND);
+      rect(g, 6, -17, 1, 14, BANDD);
+      // 놋쇠 잠금장치와 열쇠구멍
+      rect(g, -3, -14, 7, 7, LINE);
+      rect(g, -2, -13, 5, 5, BRASS);
+      rect(g, -2, -13, 5, 1, '#f0d69a');
+      rect(g, -2, -9, 5, 1, BRASSD);
+      rect(g, 0, -12, 1, 3, BRASSD);
+      rect(g, -2, -8, 2, 1, BRASSD);
+      rect(g, 1, -8, 2, 1, BRASSD);
+      // 다리
+      rect(g, -9, -3, 3, 3, LEG);
+      rect(g, 6, -3, 3, 3, LEG);
+    });
+  }
+
   const FURN_DRAW = {
     bed: furnBed, sofa: furnSofa, table: furnTable, plant: furnPlant, rug: furnRug,
     fridge: furnFridge, sink: furnSink, coffee: furnCoffee, vanity: furnVanity,
     wardrobe: furnWardrobe, hanger: furnHanger, tv: furnTv, chair: furnChair,
     desk: furnDesk, round_table: furnRoundTable, bookshelf: furnBookshelf,
-    stove: furnStove
+    stove: furnStove, box: furnBox
   };
 
   // rot 0~3 (없거나 이상한 값은 0). 방향마다 다른 도트를 돌려줍니다.

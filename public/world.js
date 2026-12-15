@@ -601,6 +601,9 @@
       { kind: 'holdem_stool', x: 13.9, y: 6.9 },
       { kind: 'holdem_stool', x: 8.4, y: 8.9 },
       { kind: 'holdem_stool', x: 12.2, y: 8.9 },
+      // 바 카운터 앞 스툴 — 테이블 게임 착석과 상관없이 걸터앉아 쉬는 자리
+      { kind: 'holdem_stool', x: 4.1, y: 5.9 },
+      { kind: 'holdem_stool', x: 6.3, y: 5.9 },
       // 구석 소품 — 술통·상자·화분
       { kind: 'pub_barrel', x: 16.5, y: 5.2 },
       { kind: 'pub_barrel', x: 1.9, y: 9.4 },

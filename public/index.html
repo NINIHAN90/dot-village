@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261215g">
+<link rel="stylesheet" href="./style.css?v=20261215h">
 </head>
 <body>
 <div id="app">
@@ -243,6 +243,9 @@
     <span class="action-sub">Space</span>
   </button>
 
+  <!-- 🎁 가까이 있는 이웃에게 선물하기 — 붙어 있으면 행동 버튼 위에 뜹니다 -->
+  <button id="giftNear" class="chip btn gift-near" type="button" hidden>🎁 <span id="giftNearName">선물</span></button>
+
   <div id="placeBanner" hidden role="group" aria-label="가구 놓기">
     <span class="place-banner-label">🪑 <b id="placeBannerName">가구</b></span>
     <button id="placeRotate" type="button" aria-label="가구 돌리기">🔄 돌리기<kbd aria-hidden="true">R</kbd></button>
@@ -312,7 +315,7 @@
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
-      <p id="updateVersion" class="update-version">ver. 20261215g</p>
+      <p id="updateVersion" class="update-version">ver. 20261215h</p>
       <ul id="updateList" class="update-list"></ul>
       <div class="modal-actions">
         <button id="updateOk" class="primary">확인</button>
@@ -411,7 +414,7 @@
         <div id="shopCats" class="shop-cats" role="tablist" aria-label="사기 카테고리"></div>
         <p id="buyCatNote" class="buy-cat-note"></p>
         <div id="buyList" class="shop-list"></div>
-        <p class="shop-tip">모자·의상은 한 번 사면 계속 가져요. 내 캐릭터 창에서 변경권 없이 언제든 갈아입을 수 있어요.<br>가구는 산 만큼 여러 개 놓을 수 있어요. 산 가구는 내 집에서 [🪑 가구 배치]로 꾸며 보세요.<br>가스레인지를 집에 놓으면 목장 재료로 요리를 만들 수 있어요.<br>텃밭은 호미가 있어야 갈 수 있어요. 우물가 고양이에게 츄르를 주면 고양이 모자를 받아요.</p>
+        <p class="shop-tip">모자·의상은 한 번 사면 계속 가져요. 내 캐릭터 창에서 변경권 없이 언제든 갈아입을 수 있어요.<br>가구는 산 만큼 여러 개 놓을 수 있어요. 산 가구는 내 집에서 [🪑 가구 배치]로 꾸며 보세요.<br>나무 보관함을 놓으면 가방(30칸)이 넘칠 때 물건을 맡겨 둘 수 있어요(보관함 45칸).<br>가스레인지를 집에 놓으면 목장 재료로 요리를 만들 수 있어요.<br>텃밭은 호미가 있어야 갈 수 있어요. 우물가 고양이에게 츄르를 주면 고양이 모자를 받아요.</p>
       </div>
     </div>
   </div>
@@ -449,6 +452,52 @@
       </div>
       <div id="bagFishList" class="shop-list bag-fish"></div>
       <p class="shop-tip">가방에 든 물건은 마을 오른쪽 <b>동네 잡화점</b> 안 상인에게 팔 수 있어요. 만든 요리는 [먹기]로 먹으면 5분 동안 반짝여요.</p>
+    </div>
+  </div>
+
+  <div id="boxModal" class="overlay" hidden>
+    <div class="panel box-panel" role="dialog" aria-modal="true" aria-labelledby="boxTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">집 안 보관함</p>
+          <h2 id="boxTitle">📦 나무 보관함</h2>
+        </div>
+        <button class="close" id="boxClose" aria-label="보관함 닫기">✕</button>
+      </div>
+      <p class="shop-wallet">🎒 가방 <b id="boxBagTotal">0/30</b> · 📦 보관함 <b id="boxStoreTotal">0/45</b></p>
+      <p class="price-title">🎒 내 가방 → 보관함</p>
+      <div id="boxBagList" class="shop-list"></div>
+      <p id="boxBagEmpty" class="shop-empty" hidden>가방이 비어 있어요 · 마을에서 과일·야채를 캐 보세요!</p>
+      <p class="price-title">📦 보관함 → 내 가방</p>
+      <div id="boxStoreList" class="shop-list"></div>
+      <p id="boxStoreEmpty" class="shop-empty" hidden>보관함이 비어 있어요 · 가방 물건을 넣어 두세요</p>
+      <p class="shop-tip">한 개씩 넣고 뺄거나 [전부]로 한까번에 옮길 수 있어요. 보관함은 45칸까지, 가방은 30칸까지예요.</p>
+    </div>
+  </div>
+
+  <div id="giftModal" class="overlay" hidden>
+    <div class="panel gift-panel" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">이웃에게 선물</p>
+          <h2 id="giftTitle">🎁 선물하기</h2>
+        </div>
+        <button class="close" id="giftClose" aria-label="선물 창 닫기">✕</button>
+      </div>
+      <p class="gift-to">받는 사람 <b id="giftTo">—</b></p>
+      <p class="shop-wallet">내 지갑 <b id="giftCoins">🪙 0</b></p>
+      <p class="price-title">🪙 코인 선물</p>
+      <div id="giftCoinRow" class="gift-coins"></div>
+      <p class="price-title">🎒 가방에서 고르기</p>
+      <div id="giftList" class="shop-list"></div>
+      <div id="giftBar" class="gift-bar" hidden>
+        <span id="giftPickName" class="gift-pick-name">—</span>
+        <button id="giftMinus" class="gift-step" type="button" aria-label="수량 줄이기">−</button>
+        <b id="giftQty" class="gift-qty">1</b>
+        <button id="giftPlus" class="gift-step" type="button" aria-label="수량 늘리기">＋</button>
+        <button id="giftSend" class="primary" type="button">🎁 1개 선물 보내기</button>
+      </div>
+      <p class="shop-tip">선물은 같은 공간에서 가까이 있을 때만 보낼 수 있어요. 받는 사람 가방이 가득 차면 보낸 물건은 내 가방으로 돌아옵니다.</p>
     </div>
   </div>
 
@@ -614,12 +663,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261215g"></script>
-<script src="./avatars.js?v=20261215g"></script>
-<script src="./hats.js?v=20261215g"></script>
-<script src="./world.js?v=20261215g"></script>
-<script src="./items.js?v=20261215g"></script>
-<script src="./shop-data.js?v=20261215g"></script>
-<script src="./game.js?v=20261215g"></script>
+<script src="./art.js?v=20261215h"></script>
+<script src="./avatars.js?v=20261215h"></script>
+<script src="./hats.js?v=20261215h"></script>
+<script src="./world.js?v=20261215h"></script>
+<script src="./items.js?v=20261215h"></script>
+<script src="./shop-data.js?v=20261215h"></script>
+<script src="./game.js?v=20261215h"></script>
 </body>
 </html>
