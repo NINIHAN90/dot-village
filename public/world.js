@@ -346,8 +346,9 @@
       // 홀덤펍 자리에 있던 큰 나무는 펍 서쪽 잔디로 비켜 두었습니다 (2026-12-15)
       { kind: 'tree', x: 31.2, y: 8.8, size: 'big' },
       { kind: 'tree', x: 42.9, y: 15.6, size: 'small' },
-      { kind: 'tree', x: 41.5, y: 9.0, size: 'big' },
-      { kind: 'tree', x: 44.5, y: 8.0, size: 'small' },
+      // 홀덤펍·마피아 회관 사이 위쪽 통로를 막던 나무 2그루를 동쪽 빈 잔디로 옮겼습니다 (2026-12-15)
+      { kind: 'tree', x: 55.5, y: 6.0, size: 'big' },
+      { kind: 'tree', x: 59.0, y: 10.5, size: 'small' },
       { kind: 'tree', x: 53.5, y: 9.0, size: 'small' },
       { kind: 'tree', x: 60.5, y: 31.0, size: 'small' },
       { kind: 'tree', x: 56.5, y: 24.0, size: 'big' },
