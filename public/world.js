@@ -221,7 +221,7 @@
       { kind: 'parasol', x: 21.0, y: 46.4, tint: 'coral' },
       { kind: 'parasol', x: 42.0, y: 46.9, tint: 'mint' },
       { kind: 'beachtowel', flat: true, x: 24.4, y: 47.9, tint: 'coral' },
-      { kind: 'sandcastle', x: 34.6, y: 47.4 },
+      { kind: 'sandcastle', x: 37.8, y: 47.8 },
       { kind: 'driftwood', x: 6.2, y: 47.6 },
       { kind: 'beachsign', x: 28.4, y: 45.4 },
       { kind: 'rock', x: 55.5, y: 48.4 },
