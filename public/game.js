@@ -13025,6 +13025,17 @@
       Object.keys(obj || {}).forEach(function (k) { const v = Math.floor(Number(obj[k]) || 0); if (v > 0) S.inv[k] = v; });
       persist(); updateBag(); return S.inv;
     },
+    /* ----- 🥖 빵집 검수용 — 모은 밀·퀘스트 상태를 바로 맞춥니다 ----- */
+    setWheat: function (n) {
+      S.wheatCount = Math.max(0, Math.floor(Number(n) || 0));
+      persist(); updateQuestHud(); updateBag(); renderQuestModal();
+      return S.wheatCount;
+    },
+    setQuest: function (v) {
+      S.quest = (v === 'active' || v === 'done') ? v : 'none';
+      persist(); updateQuestHud(); renderQuestModal();
+      return S.quest;
+    },
     giveFishBag: function (obj) {
       Object.keys(obj || {}).forEach(function (k) { const v = Math.floor(Number(obj[k]) || 0); if (v > 0) S.fishBag[k] = v; });
       persist(); updateBag(); return S.fishBag;
