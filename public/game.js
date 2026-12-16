@@ -24,14 +24,14 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261216e';
+  const APP_VERSION = '20261216f';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
   const HOLDEM_REFUND_NICK = '거봉맘';
   const HOLDEM_REFUND_COINS = 5000;
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
-  // 접속할 때 저절로 뜨지 않고, 내 캐릭터 창의 [📢 업데이트 소식]에서만 열립니다.
+  // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
     {
       date: '2026-12-16',
@@ -9348,6 +9348,10 @@
     });
     setChatOpen(false);
     net.connect();
+    if (seenVersion() !== APP_VERSION) {
+      rememberSeenVersion();
+      openUpdate();
+    }
     // 첫 소리 재생을 위해 오디오 준비
     sfx.chat();
   }
