@@ -137,7 +137,22 @@ export function vNearestSafe(px, py) {
 // 구간을 합쳐 점 목록으로 돌려줍니다. 막힌 곳으로는 길이 없습니다(null).
 export function vPath(fromX, fromY, toX, toY) {
   const w = V_GRID_W, h = V_GRID_H;
-  const sx = Math.floor(fromX / V_TILE), sy = Math.floor(fromY / V_TILE);
+  let sx = Math.floor(fromX / V_TILE), sy = Math.floor(fromY / V_TILE);
+  if (vSolid(sx, sy)) {
+    let bestS = null;
+    for (let r = 1; r <= 4 && !bestS; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+          if (!vCanStand((sx + dx + 0.5) * V_TILE, (sy + dy + 0.5) * V_TILE)) continue;
+          const d = dx * dx + dy * dy;
+          if (!bestS || d < bestS.d) bestS = { x: sx + dx, y: sy + dy, d: d };
+        }
+      }
+    }
+    if (!bestS) return null;
+    sx = bestS.x; sy = bestS.y;
+  }
   let tx = Math.floor(toX / V_TILE), ty = Math.floor(toY / V_TILE);
   if (vSolid(tx, ty) || !vCanStand((tx + 0.5) * V_TILE + 0.2, (ty + 0.5) * V_TILE + 0.2)) {
     let best = null;
@@ -161,7 +176,6 @@ export function vPath(fromX, fromY, toX, toY) {
 
   const prev = new Int32Array(w * h).fill(-1);
   const start = sy * w + sx, goal = ty * w + tx;
-  if (vSolid(sx, sy)) return null;
   const queue = [start];
   prev[start] = start;
   const dirs = [1, -1, w, -w];

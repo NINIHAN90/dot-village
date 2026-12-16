@@ -2087,12 +2087,18 @@ export class VillageRoom {
       await this.ctx.storage.put(V_FURN_KEY, true);
     }
     const saved = await this.ctx.storage.get(V_POS_KEY);
-    if (saved && isFinite(saved.x) && isFinite(saved.y) && vCanStand(Number(saved.x), Number(saved.y))) {
+    if (saved && saved.unstuck20261217c && isFinite(saved.x) && isFinite(saved.y) && vCanStand(Number(saved.x), Number(saved.y))) {
       this.villager.x = Number(saved.x);
       this.villager.y = Number(saved.y);
       if (saved.dir === 'up' || saved.dir === 'down' || saved.dir === 'left' || saved.dir === 'right') {
         this.villager.dir = saved.dir;
       }
+    } else {
+      // 돌뿌리 등 끼임 해소를 위해 광장 안전 지점으로 이동해 시작합니다
+      this.villager.x = V_SPOTS[0].x * 16;
+      this.villager.y = V_SPOTS[0].y * 16;
+      this.villager.dir = 'down';
+      await this.ctx.storage.put(V_POS_KEY, { x: this.villager.x, y: this.villager.y, dir: this.villager.dir, unstuck20261217c: true });
     }
   }
 
@@ -2199,13 +2205,23 @@ export class VillageRoom {
 
   villagerStroll(now, dt) {
     const v = this.villager;
+    if (!vCanStand(v.x, v.y)) {
+      const safe = vNearestSafe(v.x, v.y) || { x: V_SPOTS[0].x * 16, y: V_SPOTS[0].y * 16 };
+      v.x = safe.x; v.y = safe.y;
+      v.path = null;
+      this.villagerSendMove();
+    }
     if (v.mode === 'pause') {
       if (now < v.pauseUntil) return;
       v.mode = 'walk';
       // 쉬는 시간이 끝나면 다음 산책 자리로 길을 냅니다
       if (!this.villagerPickSpot()) {
+        v.x = V_SPOTS[0].x * 16;
+        v.y = V_SPOTS[0].y * 16;
+        v.path = null;
+        this.villagerSendMove();
         v.mode = 'pause';
-        v.pauseUntil = now + 2500 + Math.random() * 2000;
+        v.pauseUntil = now + 1500;
         return;
       }
     }
@@ -2322,7 +2338,7 @@ export class VillageRoom {
     }
     if (now - (v.saveAt || 0) > 25000) {
       v.saveAt = now;
-      this.ctx.storage.put(V_POS_KEY, { x: v.x, y: v.y, dir: v.dir }).catch(function () {});
+      this.ctx.storage.put(V_POS_KEY, { x: v.x, y: v.y, dir: v.dir, unstuck20261217c: true }).catch(function () {});
     }
   }
 
