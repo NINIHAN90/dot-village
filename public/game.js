@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261216k';
+  const APP_VERSION = '20261216l';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,10 +36,18 @@
     {
       date: '2026-12-16',
       title: '12월 16일 업데이트',
-      summary: '💇 동네 미용실 · 헤어스타일 15종(남자 머리 3종) · 머리색 10색 · 🥐 빵집 바게트·소금빵 · 🏃 바통터치 술래잡기',
+      summary: '💇 동네 미용실 · 헤어스타일 15종(남자 머리 3종) · 머리색 10색 · 🥐 빵집 바게트·소금빵 · 🏃 바통터치 술래잡기(건물 잠금·방향 힌트·추격전 BGM)',
       items: [
         { icon: '🏃', title: '바통터치 술래잡기',
           body: '야외 상단 [🏃 술래잡기] 버튼으로 모집을 열고, 동의한 참가자끼리 5초 카운트다운 뒤 90초 동안 술래잡기를 즐겨요. 술래는 1.15배 빠르게 뛰고 닿으면 자동으로 잡히며 [✋ 잡기!] 버튼도 있어요. 방금 술래였던 사람은 3초 무적! 90초가 끝나면 도망자 승리 — 10판을 마치면 한정 🧢 뒤로 쓴 노란 캡모자를 받아요.' },
+        { icon: '🔒', title: '술래잡기 중엔 건물 출입 잠금',
+          body: '카운트다운부터 경기가 끝날 때까지 참가자는 집·잡화점·빵집·미용실·마피아방·홀덤펍 같은 건물 문으로 들어갈 수 없어요. 문 앞에서 [들어가기]를 누르면 🏃 술래잡기 중엔 건물에 들어갈 수 없어요! 안내가 뜨고, 구경하는 사람은 평소처럼 드나들 수 있어요.' },
+        { icon: '🧭', title: '술래 화면 밖 도망자 힌트',
+          body: '술래가 된 사람 화면 가장자리에 붉은 화살표가 떠서 화면 밖 도망자가 어느 쪽에 있는지 알려 줘요. 조이스틱·채팅창·상단 HUD를 피해 캔버스 가장자리에 놓이고, 거리(칸)도 함께 보여요. 도망자가 화면 안에 보이면 화살표는 사라져요.' },
+        { icon: '🗺️', title: '지도에 참가자 표시',
+          body: '술래잡기 중에 🗺️ 지도를 열면 참가자 위치가 점으로 찍혀요. 술래는 붉은 점, 도망자는 주황 점이고 이름표와 범례도 함께 나와서 어디로 쫓아갈지 한눈에 보여요.' },
+        { icon: '🎵', title: '술래잡기 추격전 BGM',
+          body: '술래잡기 참가자가 되면 마을 BGM이 잠기고 BPM 144의 긴장감 넘치는 추격전 음악으로 바뀌어요. 스타카토 베이스·신스 리드·드럼이 8마디를 돌고, 경기가 끝나면 여운을 남기며 평소 마을 BGM으로 돌아와요. 🔊 소리 버튼을 끄면 다른 소리와 함께 조용해져요.' },
         { icon: '🥖', title: '빵집에서 빵 고르기',
           body: '빵집 제빵사에게 밀 10개를 가져가면 이제 🥖 바게트와 🥐 소금빵 중 하나를 골라 구울 수 있어요. 제빵사 창에 두 버튼이 나란히 나오고, 누른 빵이 가방에 딱 하나 들어와요.' },
         { icon: '🥐', title: '새 빵 소금빵',
@@ -5422,6 +5430,11 @@
 
   function enterBuilding(o) {
     if (!o || !o.scene) return;
+    // 🏃 술래잡기 중에는 참가자가 건물로 숨을 수 없어요 (구경하는 사람은 평소처럼 출입)
+    if (tagBuildingLocked()) {
+      toast('🏃 술래잡기 중엔 건물에 들어갈 수 없어요!');
+      return;
+    }
     const target = SCENES[o.scene];
     if (!target) return;
     enterScene(o.scene, target.spawn, {
@@ -5705,9 +5718,10 @@
       on: false,      // 소리 버튼이 켜져 BGM을 돌리는 중
       paused: false,  // 탭이 백그라운드라 잠시 멈춤
       duck: false,    // (예전 호환) 마피아방에서는 마을 BGM을 낮춥니다
-      theme: 'village', // 'village' | 'mafia' — 지금 흐르는 배경음악
+      theme: 'village', // 'village' | 'mafia' | 'tag' — 지금 흐르는 배경음악
       bus: null,
       bar: 0,
+      tagBar: 0,      // 🏃 술래잡기 테마의 마디 번호
       nextBar: 0,
       timer: null,
       notes: 0
@@ -5820,6 +5834,140 @@
       return had;
     }
 
+    /* ----- 🏃 술래잡기 스릴 BGM (Web Audio로 직접 연주) -----
+       · BPM 144 · D 단조 · 8마디 루프 — 스타카토 베이스 + 긴장감 있는 신스 리드 + 킥·스네어·하이햇
+       · 술래잡기 참가자가 되어 카운트다운·경기 중일 때 마을 BGM이 잠기고 이 곡이 올라오며,
+         경기가 끝나면 여운을 조금 남기고 마을 BGM이 다시 올라옵니다(크로스페이드).
+       · 음소거(소리 버튼)·탭 가림·볼륨(BGM_LEVEL)은 마을 BGM·마피아 테마와 똑같이 따릅니다. */
+    const TAG_BGM_BPM = 144;
+    const TAG_BGM_BEAT = 60 / TAG_BGM_BPM;      // 0.4167초
+    const TAG_BGM_BAR = TAG_BGM_BEAT * 4;       // 1.667초
+    const TAG_BGM_LEVEL = 0.40;                 // 마을 BGM과 비슷한 세기 (음이 많아 컴프레서가 받아 줍니다)
+    // 한 마디의 화음 — [근음, 단3도, 5도, 7도] (MIDI) · Dm → B♭ → Gm → A7
+    const TAG_BGM_CHORDS = [
+      [50, 53, 57, 60],  // Dm
+      [46, 50, 53, 57],  // B♭
+      [43, 46, 50, 53],  // Gm
+      [45, 49, 52, 55],  // A7
+      [50, 53, 57, 60],  // Dm
+      [46, 50, 53, 57],  // B♭
+      [43, 46, 50, 53],  // Gm
+      [45, 49, 52, 57]   // A7(♭9) — 다음 바퀴로 넘어가는 긴장
+    ];
+    // 리드 리프 — [화음 구성음 번호, 시작 박, 길이 박, 세기, (선택) 반음 이동]
+    const TAG_BGM_RIFF = [
+      [[3, 0, 0.45, 0.085], [2, 0.5, 0.35, 0.07], [3, 1, 0.45, 0.085], [1, 1.75, 0.3, 0.06], [2, 2, 0.55, 0.08], [3, 3, 0.45, 0.085], [2, 3.5, 0.35, 0.07]],
+      [[3, 0, 0.4, 0.09], [3, 0.5, 0.35, 0.075], [2, 1, 0.45, 0.085], [3, 1.5, 0.35, 0.075], [1, 2, 0.55, 0.08], [0, 2.75, 0.4, 0.07], [2, 3, 0.65, 0.085]],
+      [[3, 0, 0.45, 0.085], [2, 0.5, 0.35, 0.07], [3, 1, 0.45, 0.085], [1, 1.75, 0.3, 0.06], [2, 2, 0.55, 0.08], [3, 3, 0.45, 0.085], [2, 3.5, 0.35, 0.07]],
+      [[3, 0, 0.4, 0.09], [1, 0.5, 0.35, 0.08], [3, 1, 0.4, 0.09], [1, 1.5, 0.3, 0.075], [2, 2, 0.45, 0.08], [1, 2.5, 0.3, 0.07], [0, 3, 0.4, 0.075], [1, 3.5, 0.35, 0.08, 1]],
+      [[3, 0, 0.45, 0.085], [2, 0.5, 0.35, 0.07], [3, 1, 0.45, 0.085], [1, 1.75, 0.3, 0.06], [2, 2, 0.55, 0.08], [3, 3, 0.45, 0.085], [2, 3.5, 0.35, 0.07]],
+      [[3, 0, 0.4, 0.09], [3, 0.5, 0.35, 0.075], [2, 1, 0.45, 0.085], [3, 1.5, 0.35, 0.075], [1, 2, 0.55, 0.08], [0, 2.75, 0.4, 0.07], [2, 3, 0.65, 0.085]],
+      [[3, 0, 0.45, 0.085], [2, 0.5, 0.35, 0.07], [3, 1, 0.45, 0.085], [1, 1.75, 0.3, 0.06], [2, 2, 0.55, 0.08], [3, 3, 0.45, 0.085], [2, 3.5, 0.35, 0.07]],
+      [[3, 0, 0.35, 0.095], [2, 0.25, 0.3, 0.085], [3, 0.5, 0.35, 0.095], [1, 0.75, 0.3, 0.08], [2, 1, 0.35, 0.09], [3, 1.25, 0.3, 0.085], [1, 2, 0.4, 0.09], [0, 2.5, 0.35, 0.08], [1, 3, 0.5, 0.09, 1]]
+    ];
+    // 음색 — 짧게 끊는 스타카토 베이스, 톱니 같은 신스 리드, 낮게 깔리는 드론
+    const TAG_BGM_VOICE = {
+      bass: { parts: [{ type: 'sawtooth', mul: 1, gain: 0.5 }, { type: 'square', mul: 0.5, gain: 0.42 }, { type: 'sine', mul: 0.5, gain: 0.3 }],
+              atk: 0.005, sustain: 0.20, tail: 0.07, cutMul: 5.5, cutTop: 1500 },
+      lead: { parts: [{ type: 'square', mul: 1, gain: 0.62 }, { type: 'sawtooth', mul: 2.004, gain: 0.17 }, { type: 'sine', mul: 3, gain: 0.05 }],
+              atk: 0.006, sustain: 0.26, tail: 0.15, cutMul: 7, cutTop: 3400 },
+      drone: { parts: [{ type: 'sine', mul: 1, gain: 0.8 }, { type: 'sawtooth', mul: 1.002, gain: 0.12 }],
+               atk: 0.22, sustain: 0.75, tail: 0.35, cutMul: 3.4, cutTop: 760 }
+    };
+
+    let tagBus = null;
+    let tagNoiseBuf = null;
+
+    function tagBusNode(a) {
+      if (!tagBus) tagBus = bgmMakeBus(a, 0.0001);
+      return tagBus;
+    }
+    function tagLevel() { return tagBus ? Math.round(tagBus.gain.value * 1000) / 1000 : 0; }
+    function rampTag(a, target, secs) {
+      if (!a || !tagBus) return;
+      const g = tagBus.gain;
+      const now = a.currentTime;
+      try {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
+      } catch (e) { g.value = target; }
+    }
+    // 짧은 잡음(하이햇·스네어)을 만들 버퍼 — 한 번만 만들어 둡니다
+    function tagNoise(a) {
+      if (tagNoiseBuf && tagNoiseBuf.sampleRate === a.sampleRate) return tagNoiseBuf;
+      const len = Math.max(1, Math.round(a.sampleRate * 0.25));
+      const buf = a.createBuffer(1, len, a.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      tagNoiseBuf = buf;
+      return buf;
+    }
+    // 킥 — 낮게 떨어지는 사인 한 방
+    function tagKick(a, bus, t, vol) {
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(152, t);
+      o.frequency.exponentialRampToValueAtTime(46, t + 0.13);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      o.connect(g).connect(bus);
+      o.start(t); o.stop(t + 0.24);
+    }
+    // 하이햇·스네어 — 잡음을 걸러 짧게 때립니다
+    function tagHit(a, bus, t, vol, dur, type, freq) {
+      const src = a.createBufferSource();
+      src.buffer = tagNoise(a);
+      const f = a.createBiquadFilter();
+      f.type = type;
+      f.frequency.setValueAtTime(freq, t);
+      f.Q.setValueAtTime(0.7, t);
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f).connect(g).connect(bus);
+      try { src.start(t); src.stop(t + dur + 0.03); } catch (e) { /* 무시 */ }
+    }
+
+    // 한 마디 — 스타카토 베이스·드론·신스 리드·드럼 (OfflineAudioContext에서도 그대로 씁니다)
+    function tagBgmScheduleBar(a, bus, idx, t0) {
+      const bar = idx % TAG_BGM_CHORDS.length;
+      const ch = TAG_BGM_CHORDS[bar];
+      let n = 0;
+
+      // ① 스타카토 베이스 — 8분음표마다 짧게 끊어 밀어붙입니다 (근음 · 옥타브 · 5도)
+      const steps = [ch[0], ch[0], ch[0] + 12, ch[0], ch[2], ch[0], ch[0] + 7, ch[2] - 12];
+      for (let i = 0; i < 8; i++) {
+        n += bgmVoice(a, bus, steps[i], t0 + i * TAG_BGM_BEAT * 0.5, TAG_BGM_BEAT * 0.32, i % 2 ? 0.085 : 0.115, TAG_BGM_VOICE.bass);
+      }
+
+      // ② 드론 — 마디 내내 낮은 근음·5도를 깔아 불안감을 만듭니다
+      n += bgmVoice(a, bus, ch[0] - 12, t0, TAG_BGM_BAR * 0.92, 0.05, TAG_BGM_VOICE.drone);
+      n += bgmVoice(a, bus, ch[2] - 12, t0, TAG_BGM_BAR * 0.92, 0.028, TAG_BGM_VOICE.drone);
+
+      // ③ 신스 리드 — 8분·16분 스타카토 리프로 긴장을 이어 갑니다
+      TAG_BGM_RIFF[bar].forEach(function (note) {
+        const midi = ch[note[0]] + 12 + (note[4] || 0);
+        n += bgmVoice(a, bus, midi, t0 + note[1] * TAG_BGM_BEAT, note[2] * TAG_BGM_BEAT, note[3] || 0.075, TAG_BGM_VOICE.lead);
+      });
+
+      // ④ 리듬 — 킥(1·3박) · 스네어(2·4박) · 하이햇(8분마다)
+      tagKick(a, bus, t0, 0.26);
+      tagKick(a, bus, t0 + TAG_BGM_BEAT * 2, 0.21);
+      if (bar % 2 === 1) tagKick(a, bus, t0 + TAG_BGM_BEAT * 3.5, 0.13);
+      tagHit(a, bus, t0 + TAG_BGM_BEAT * 1, 0.10, 0.13, 'bandpass', 1900);
+      tagHit(a, bus, t0 + TAG_BGM_BEAT * 3, 0.10, 0.13, 'bandpass', 1900);
+      for (let i = 0; i < 8; i++) {
+        tagHit(a, bus, t0 + i * TAG_BGM_BEAT * 0.5, i % 2 ? 0.016 : 0.028, 0.035, 'highpass', 7200);
+      }
+
+      bgm.notes += n;
+      return n;
+    }
+
     function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
     // 한 음 — 여러 파형을 겹치고 저역 통과를 건 뒤 완만한 어택·여운을 붙입니다
@@ -5852,6 +6000,28 @@
     }
 
     // 마스터 버스 — 세기 조절 → 안전한 컴프레서(여러 겹이 겹쳐도 클리핑 없이) → 스피커
+    // 한 줄 PCM을 WAV(dataURL)로 묶습니다 (검수·미리듣기용)
+    function wavDataUrl(d, sr) {
+      const n = d.length;
+      const ab = new ArrayBuffer(44 + n * 2);
+      const v = new DataView(ab);
+      const str = function (off, s) { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+      str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE');
+      str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      str(36, 'data'); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) {
+        const x = Math.max(-1, Math.min(1, d[i]));
+        v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true);
+      }
+      const u8 = new Uint8Array(ab);
+      let s = '';
+      for (let i = 0; i < u8.length; i += 0x8000) {
+        s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+      }
+      return 'data:audio/wav;base64,' + btoa(s);
+    }
+
     function bgmMakeBus(a, level) {
       const input = a.createGain();
       input.gain.value = level;
@@ -5924,8 +6094,8 @@
       return n;
     }
 
-    // 마을 BGM 세기 — 마피아방에서는 마을 곡을 잠기게 하고 마피아 테마가 이어받습니다
-    function busTarget() { return bgm.theme === 'mafia' ? 0.0001 : BGM_LEVEL; }
+    // 마을 BGM 세기 — 마피아방·술래잡기에서는 마을 곡을 잠기게 하고 그 테마가 이어받습니다
+    function busTarget() { return bgm.theme === 'village' ? BGM_LEVEL : 0.0001; }
 
     function rampBus(a, target, secs) {
       if (!bgm.bus) return;
@@ -5940,14 +6110,20 @@
 
     function bgmTick() {
       const a = ac;
-      if (!bgm.on || bgm.paused || !a || !bgm.bus) return;
-      if (bgm.theme !== 'village') return;   // 마피아방에서는 마을 곡을 새로 예약하지 않습니다
+      if (!bgm.on || bgm.paused || !a) return;
+      const theme = bgm.theme;
+      if (theme === 'mafia') return;        // 마피아방에서는 마을·술래잡기 곡을 새로 예약하지 않습니다
+      const bus = theme === 'tag' ? tagBus : bgm.bus;
+      if (!bus) return;
+      const barLen = theme === 'tag' ? TAG_BGM_BAR : BGM_BAR;
       if (a.state !== 'running') return;   // 잠들어 있으면 깨어난 다음 틱에
       if (bgm.nextBar < a.currentTime - 0.25) bgm.nextBar = a.currentTime + 0.05;  // 오래 멈췄으면 지금부터
       while (bgm.nextBar < a.currentTime + 1.5) {
-        bgmScheduleBar(a, bgm.bus, bgm.bar, bgm.nextBar);
-        bgm.bar += 1;
-        bgm.nextBar += BGM_BAR;
+        if (theme === 'tag') tagBgmScheduleBar(a, bus, bgm.tagBar, bgm.nextBar);
+        else bgmScheduleBar(a, bus, bgm.bar, bgm.nextBar);
+        if (theme === 'tag') bgm.tagBar += 1;
+        else bgm.bar += 1;
+        bgm.nextBar += barLen;
       }
     }
 
@@ -5962,6 +6138,10 @@
       bgm.paused = false;
       if (bgm.theme === 'mafia') {
         mafiaStart(a);                         // 마피아방이면 마피아 테마만
+      } else if (bgm.theme === 'tag') {
+        tagBusNode(a);                         // 🏃 술래잡기면 추격전 테마
+        rampTag(a, TAG_BGM_LEVEL, wasOn ? 0.7 : 1.0);
+        if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.12;
       } else {
         rampBus(a, busTarget(), wasOn ? 0.9 : 1.6);
         if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
@@ -5978,6 +6158,7 @@
       const a = ac;
       if (a && bgm.bus) rampBus(a, 0.0001, 0.35);
       if (a && mafiaBgm.src) mafiaStop(a, 0.35);
+      if (a && tagBus) rampTag(a, 0.0001, 0.35);
       return true;
     }
 
@@ -5988,6 +6169,7 @@
       const a = ac;
       if (a && bgm.bus) rampBus(a, 0.0001, 0.2);
       if (a && mafiaBgm.src) mafiaStop(a, 0.25);
+      if (a && tagBus) rampTag(a, 0.0001, 0.2);
       return true;
     }
 
@@ -5998,6 +6180,9 @@
       if (a && a.state === 'suspended' && a.resume) { try { a.resume().catch(function () {}); } catch (e) {} }
       if (bgm.theme === 'mafia') {
         mafiaStart(a);
+      } else if (bgm.theme === 'tag') {
+        if (a) { tagBusNode(a); rampTag(a, TAG_BGM_LEVEL, 0.6); }
+        if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.12;
       } else {
         if (a) rampBus(a, busTarget(), 1.0);
         if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
@@ -6007,28 +6192,53 @@
       return true;
     }
 
-    // 방을 옮길 때 — 마피아방이면 마피아 테마로, 나가면 평온한 마을 BGM으로 자연스럽게 바꿉니다
-    function bgmScene(id) {
-      const next = id === 'mafia' ? 'mafia' : 'village';
+    // 지금 흘러야 할 테마 — 마피아방 > 술래잡기(참가자·야외) > 마을
+    function tagThemeWanted() {
+      return !!(T.on && (T.phase === 'countdown' || T.phase === 'playing') && tagIAmParticipant() && sceneId === 'outside');
+    }
+    function desiredTheme() {
+      if (sceneId === 'mafia') return 'mafia';
+      if (tagThemeWanted()) return 'tag';
+      return 'village';
+    }
+
+    // 테마를 바꿉니다 — 마을 곡·마피아 테마·술래잡기 진곡을 서로 크로스페이드합니다
+    function applyTheme(next) {
+      const prev = bgm.theme;
       bgm.duck = next === 'mafia';
-      if (next === bgm.theme) return bgm.theme;
+      if (next === prev) return bgm.theme;
       bgm.theme = next;
       const a = ac || ctx();
       if (!a) return bgm.theme;
       if (next === 'mafia') {
         // 마을 곡은 서서히 잠기고(이미 예약된 음은 여운으로 사라집니다) 마피아 테마가 올라옵니다
+        if (tagBus) rampTag(a, 0.0001, 0.4);
         if (bgm.bus) rampBus(a, 0.0001, 1.2);
         if (bgm.on && !bgm.paused) mafiaStart(a);
         else mafiaLoad();
+      } else if (next === 'tag') {
+        // 🏃 추격전 — 마을 곡을 잠시 잠기게 하고 스릴 BGM을 올립니다
+        if (mafiaBgm.src) mafiaStop(a, 0.5);
+        tagBusNode(a);
+        bgm.nextBar = a.currentTime + 0.12;
+        if (bgm.on && !bgm.paused) rampTag(a, TAG_BGM_LEVEL, 0.7);
+        if (bgm.bus) rampBus(a, 0.0001, 0.7);
       } else {
+        // 경기가 끝나면 추격전 곡은 여운을 남기며 잠기고 마을 BGM이 부드럽게 돌아옵니다
         if (mafiaBgm.src) mafiaStop(a, 1.0);
+        if (tagBus) rampTag(a, 0.0001, 0.9);
         if (bgm.on && !bgm.paused && bgm.bus) {
-          bgm.nextBar = a.currentTime + 0.25;
-          rampBus(a, busTarget(), 1.2);
+          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : 0.25);
+          rampBus(a, BGM_LEVEL, 1.2);
         }
       }
       return bgm.theme;
     }
+
+    // 방을 옮길 때 — 방·경기 상태에 맞는 테마로 자연스럽게 바꿉니다
+    function bgmScene() { return applyTheme(desiredTheme()); }
+    // 술래잡기 상태가 바뀔 때마다 — 참가자가 되면 추격전 테마, 끝나면 마을 BGM
+    function bgmTag() { return applyTheme(desiredTheme()); }
 
     return {
       unlock: unlock,
@@ -6090,6 +6300,8 @@
       bgmPause: bgmPause,
       bgmResume: bgmResume,
       bgmScene: bgmScene,
+      // 🏃 술래잡기 상태가 바뀔 때 — 추격전 테마 ↔ 마을 BGM
+      bgmTag: bgmTag,
       bgmStatus: function () {
         return {
           on: bgm.on,
@@ -6100,12 +6312,22 @@
           notes: bgm.notes,
           level: bgm.bus ? Math.round(bgm.bus.gain.value * 1000) / 1000 : 0,
           target: Math.round(busTarget() * 1000) / 1000,
-          scheduledAheadMs: ac && bgm.bus ? Math.round((bgm.nextBar - ac.currentTime) * 1000) : 0,
+          scheduledAheadMs: ac && (bgm.bus || tagBus) ? Math.round((bgm.nextBar - ac.currentTime) * 1000) : 0,
           ctxState: ac ? ac.state : 'none',
           bpm: BGM_BPM,
           bars: BGM_CHORDS.length,
           barSeconds: Math.round(BGM_BAR * 100) / 100,
           maxNoteHz: BGM_MAX_HZ,
+          // 🏃 술래잡기 추격전 테마 — 실제로 이 곡이 흐르고 있는지 검수용
+          tag: {
+            wanted: tagThemeWanted(),
+            level: tagLevel(),
+            bar: bgm.tagBar,
+            bpm: TAG_BGM_BPM,
+            bars: TAG_BGM_CHORDS.length,
+            barSeconds: Math.round(TAG_BGM_BAR * 100) / 100,
+            busy: !!tagBus
+          },
           // 🕵 마피아방 테마 — 승인된 시안 오디오가 실제로 실렸는지 검수용
           mafia: {
             url: MAFIA_BGM_URL,
@@ -6186,6 +6408,56 @@
             s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
           }
           return 'data:audio/wav;base64,' + btoa(s);
+        });
+      },
+      // 🏃 술래잡기 추격전 BGM을 오프라인으로 렌더해 실제로 소리가 나는지(진폭) 확인
+      renderTagBgm: function (seconds) {
+        const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!O) return Promise.resolve(null);
+        const sr = 44100;
+        const dur = Math.max(2, Math.min(60, Number(seconds) || 12));
+        const o = new O(1, Math.round(sr * dur), sr);
+        const bus = bgmMakeBus(o, TAG_BGM_LEVEL);
+        bgm.notes = 0;
+        let t = 0.02, bars = 0;
+        while (t < dur - 0.05) {
+          tagBgmScheduleBar(o, bus, bars, t);
+          bars += 1;
+          t += TAG_BGM_BAR;
+        }
+        const notes = bgm.notes;
+        return o.startRendering().then(function (buf) {
+          const d = buf.getChannelData(0);
+          let peak = 0, sum = 0, loud = 0;
+          for (let i = 0; i < d.length; i++) {
+            const v = Math.abs(d[i]);
+            if (v > peak) peak = v;
+            sum += d[i] * d[i];
+            if (v > 0.005) loud += 1;
+          }
+          return {
+            peak: Math.round(peak * 10000) / 10000,
+            rms: Math.round(Math.sqrt(sum / d.length) * 10000) / 10000,
+            seconds: Math.round((d.length / sr) * 100) / 100,
+            bars: bars,
+            notes: notes,
+            bpm: TAG_BGM_BPM,
+            soundingRatio: Math.round((loud / d.length) * 1000) / 1000
+          };
+        });
+      },
+      // 추격전 BGM을 WAV(dataURL)로 — 사용자에게 들려줄 미리듣기 파일
+      renderTagBgmWav: function (seconds) {
+        const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!O) return Promise.resolve(null);
+        const sr = 44100;
+        const dur = Math.max(2, Math.min(90, Number(seconds) || 15.5));
+        const o = new O(1, Math.round(sr * dur), sr);
+        const bus = bgmMakeBus(o, Math.min(1, TAG_BGM_LEVEL * 1.7));
+        let t = 0.02, bars = 0;
+        while (t < dur - 0.05) { tagBgmScheduleBar(o, bus, bars, t); bars += 1; t += TAG_BGM_BAR; }
+        return o.startRendering().then(function (buf) {
+          return wavDataUrl(buf.getChannelData(0), sr);
         });
       }
     };
@@ -7347,6 +7619,30 @@
   function tagIAmTagger() {
     return !!(S.selfId && T.taggerId === S.selfId);
   }
+  // 🏃 술래잡기 참가 중(카운트다운·경기)에는 야외 건물 문으로 들어갈 수 없습니다
+  function tagBuildingLocked() {
+    return !!(T.on && (T.phase === 'countdown' || T.phase === 'playing') && tagIAmParticipant() && sceneId === 'outside');
+  }
+  // 🗺️ 미니맵에 찍을 술래잡기 참가자 점 — 같은 야외에 있는 사람만 (나는 따로 '나' 마커)
+  function tagMapDots() {
+    const out = [];
+    if (!(T.on && (T.phase === 'countdown' || T.phase === 'playing') && tagIAmParticipant())) return out;
+    const parts = Array.isArray(T.participants) ? T.participants : [];
+    for (let i = 0; i < parts.length; i++) {
+      const pt = parts[i];
+      if (!pt || !pt.id || pt.id === S.selfId) continue;
+      const p = players.get(pt.id);
+      if (!p || p.scene !== 'outside') continue;
+      out.push({
+        id: pt.id,
+        nick: pt.nickname || p.nickname || '이웃',
+        x: p.x / TILE,
+        y: p.y / TILE,
+        tagger: pt.id === T.taggerId
+      });
+    }
+    return out;
+  }
   function tagImmuneLeft(id) {
     return id ? Math.max(0, (T.immuneUntil[id] || 0) - Date.now()) : 0;
   }
@@ -7371,6 +7667,7 @@
       T.hostId = ''; T.hostNick = ''; T.participants = [];
       T.taggerId = ''; T.taggerNick = ''; T.deadline = 0; T.immuneUntil = {};
       tagRender();
+      sfx.bgmTag();   // 🏃 경기가 끝났으면 마을 BGM으로 돌아옵니다
       return;
     }
     const prevPhase = T.phase;
@@ -7399,6 +7696,7 @@
       tagShowBanner('🏃 술래잡기 시작! 5초 뒤 ' + (T.taggerNick || '?') + '님이 술래로 출발해요', 2500);
     }
     tagRender();
+    sfx.bgmTag();   // 🏃 참가자가 되면 추격전 BGM으로
   }
 
   function tagApplyGo(msg) {
@@ -7415,6 +7713,7 @@
       sfx.join();
     }
     tagRender();
+    sfx.bgmTag();
   }
 
   function tagApplyTouch(msg) {
@@ -7467,7 +7766,7 @@
       winners: Array.isArray(msg.winners) ? msg.winners : [],
       wasPart: wasPart
     };
-    if (!wasPart) { tagRender(); return; }   // 구경하던 사람은 조용히 지나갑니다
+    if (!wasPart) { tagRender(); sfx.bgmTag(); return; }   // 구경하던 사람은 조용히 지나갑니다
     let gave = false;
     if (reason === 'time') gave = tagCountCompleted();
     tagShowResult(T.result, gave);
@@ -7480,6 +7779,7 @@
       }, 2600);
     }
     tagRender();
+    sfx.bgmTag();   // 🏃 경기 종료 — 추격전 BGM을 닫고 마을 BGM으로
   }
 
   function tagShowBanner(text, ms) {
@@ -9652,6 +9952,47 @@
       g.fillText(lb.text, cx, cy + 0.5);
     });
 
+    // 🏃 술래잡기 — 참가자 위치를 점으로 (술래는 붉은 점 · 도망자는 주황 점)
+    const tagDots = tagMapDots();
+    if (tagDots.length) {
+      tagDots.forEach(function (d) {
+        const cx = ox + d.x * sc, cy = oy + d.y * sc;
+        g.fillStyle = '#fffaf0';
+        g.beginPath(); g.arc(cx, cy, Math.max(3.6, sc * 1.2), 0, Math.PI * 2); g.fill();
+        g.fillStyle = d.tagger ? '#c81e1e' : '#f0862f';
+        g.beginPath(); g.arc(cx, cy, Math.max(2.5, sc * 0.88), 0, Math.PI * 2); g.fill();
+      });
+      // 이름표는 점 위에 작은 글씨로 — 겹치면 뒤엣것은 생략합니다
+      const placedLabels = [];
+      tagDots.forEach(function (d) {
+        const cx = ox + d.x * sc, cy = oy + d.y * sc;
+        const text = (d.tagger ? '👹 ' : '') + (d.nick || '이웃');
+        g.font = '800 9px ' + FONT_STACK;
+        const tw = g.measureText(text).width + 6;
+        const lx = cx, ly = cy - Math.max(8, sc * 1.6) - 4;
+        if (placedLabels.some(function (q) { return Math.abs(q.x - lx) < (q.w + tw) / 2 && Math.abs(q.y - ly) < 10; })) return;
+        placedLabels.push({ x: lx, y: ly, w: tw });
+        g.fillStyle = d.tagger ? 'rgba(200,30,30,.92)' : 'rgba(122,78,26,.88)';
+        mapRR(g, lx - tw / 2, ly - 6, tw, 12, 6);
+        g.fill();
+        g.fillStyle = '#fff8ec';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(text, lx, ly + 0.5);
+      });
+      // 범례
+      const legend = '👹 술래  ·  😱 도망자';
+      g.font = '800 9.5px ' + FONT_STACK;
+      const lw = g.measureText(legend).width + 14;
+      g.fillStyle = 'rgba(255,250,241,.94)';
+      mapRR(g, 6, cssH - 24, lw, 18, 9);
+      g.fill();
+      g.fillStyle = '#8a3a24';
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillText(legend, 13, cssH - 14.5);
+    }
+
     // 현재 내 위치 — 반짝이는 마커
     const mk = mapMarker();
     const mx = ox + mk.x * sc, my = oy + mk.y * sc;
@@ -9677,7 +10018,8 @@
     g.fillText(lbl, nx, ny + 0.5);
 
     const where = mapWhereText();
-    if (dom.mapWhere.textContent !== where) dom.mapWhere.textContent = where;
+    const whereText = tagMapDots().length ? where + ' · 🏃 술래잡기 참가자 표시' : where;
+    if (dom.mapWhere.textContent !== whereText) dom.mapWhere.textContent = whereText;
   }
 
   function mapLoop() {
@@ -11516,6 +11858,8 @@
     if (sceneId === 'outside') drawAnimalBubble(t);
     if (sceneId === 'outside') drawRanchLabel(t);
     drawInteractHint();
+    // 🏃 술래 화면 밖 도망자 방향 화살표
+    if (sceneId === 'outside') drawTagDirectionHint(t);
 
     if (sceneId === 'outside') drawSignLabels();
     if (sceneId === 'outside') drawWheatTimers();
@@ -11557,6 +11901,190 @@
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+  }
+
+  // 🏃 술래 화면 가장자리 방향 힌트 — 화면 밖에 있는 가장 가까운 도망자를 가리킵니다
+  const tagHintView = { visible: false, x: 0, y: 0, angle: 0, dist: 0, targetNick: '', offscreen: 0, onScreen: 0, clamped: false };
+
+  // 술래잡기 참가자 중 나(술래)를 뺀 도망자 목록 — 같은 장면에 있는 사람만
+  function tagHintTargets() {
+    const out = [];
+    if (!tagPlaying() || !tagIAmTagger() || sceneId !== 'outside') return out;
+    players.forEach(function (p) {
+      if (p.scene !== sceneId) return;
+      if (!p.id || p.id === S.selfId) return;
+      if (!tagIdIsParticipant(p.id)) return;
+      if (p.id === T.taggerId) return;
+      out.push(p);
+    });
+    return out;
+  }
+
+  // 화살표를 피해야 할 화면 요소(상단 HUD·술래 HUD·채팅창·조이스틱·행동 버튼·입력줄)의 사각형
+  //   · 매 프레임 getBoundingClientRect를 부르면 모바일이 버벅여 400ms마다만 읽습니다
+  let tagHintRectsCache = { at: -1e9, list: [] };
+  function tagHintAvoidRects() {
+    const now = performance.now();
+    if (now - tagHintRectsCache.at < 400) return tagHintRectsCache.list;
+    const rects = [];
+    const add = function (el, pad) {
+      if (!el || el.hidden) return;
+      let st = null;
+      try { st = getComputedStyle(el); } catch (e) { return; }
+      if (!st || st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      rects.push({ x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 });
+    };
+    add(dom.hud, 6);
+    add(dom.tagHud, 6);
+    add(dom.tagLobby, 6);
+    add(dom.chatPanel, 6);
+    add(dom.chatBar, 6);
+    add(dom.stick, 6);
+    add(dom.actionBtn, 8);
+    tagHintRectsCache = { at: now, list: rects };
+    return rects;
+  }
+
+  function tagHintHits(x, y, hw, hh, rects) {
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      if (x + hw > r.x && x - hw < r.x + r.w && y + hh > r.y && y - hh < r.y + r.h) return true;
+    }
+    return false;
+  }
+
+  // 화면 공간 — 술래에게만, 도망자가 화면 밖에 있을 때만
+  function drawTagDirectionHint(t) {
+    tagHintView.visible = false;
+    if (!tagPlaying() || !tagIAmTagger() || sceneId !== 'outside') return;
+    if (mapOpen) return;   // 지도를 보고 있을 때는 미니맵이 안내합니다
+    const list = tagHintTargets();
+    if (!list.length) return;
+
+    const seenMargin = 24;
+    const selfPt = project(self.x, self.y - 10);
+    let nearest = null, nearestD = Infinity, onScreen = 0;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      const pt = project(p.x, p.y - 10);
+      const visible = pt.x >= -seenMargin && pt.x <= viewW + seenMargin && pt.y >= -seenMargin && pt.y <= viewH + seenMargin;
+      if (visible) { onScreen += 1; continue; }
+      const d = Math.hypot(p.x - self.x, p.y - self.y);
+      if (d < nearestD) { nearestD = d; nearest = p; }
+    }
+    tagHintView.offscreen = list.length - onScreen;
+    tagHintView.onScreen = onScreen;
+    if (onScreen > 0 || !nearest) return;   // 도망자가 이미 화면에 보이면 화살표 숨김
+
+    const tp = project(nearest.x, nearest.y - 10);
+    const ang = Math.atan2(tp.y - selfPt.y, tp.x - selfPt.x);
+    const cs = Math.cos(ang), sn = Math.sin(ang);
+
+    // 화살표 알맹이(원형 배지) 크기와 화면 가장자리 여백
+    const rad = 19, halfW = rad + 4, halfH = rad + 4;
+    const margin = 10;
+    const minX = margin + halfW, maxX = viewW - margin - halfW;
+    const minY = margin + halfH, maxY = viewH - margin - halfH;
+    if (maxX <= minX || maxY <= minY) return;
+
+    const ox = Math.max(minX, Math.min(maxX, selfPt.x));
+    const oy = Math.max(minY, Math.min(maxY, selfPt.y));
+    let tMax = Infinity;
+    if (cs > 0.0001) tMax = Math.min(tMax, (maxX - ox) / cs);
+    else if (cs < -0.0001) tMax = Math.min(tMax, (minX - ox) / cs);
+    if (sn > 0.0001) tMax = Math.min(tMax, (maxY - oy) / sn);
+    else if (sn < -0.0001) tMax = Math.min(tMax, (minY - oy) / sn);
+    if (!isFinite(tMax) || tMax < 0) return;
+
+    // 가장자리부터 안쪽으로 물러나며 HUD·조이스틱·채팅창과 겹치지 않는 자리를 찾습니다
+    const rects = tagHintAvoidRects();
+    let bx = ox + cs * tMax, by = oy + sn * tMax, placed = false;
+    tagHintView.clamped = false;
+    for (let k = 0; k < 70; k++) {
+      const tt = tMax - k * 7;
+      if (tt < 6) break;
+      const qx = ox + cs * tt, qy = oy + sn * tt;
+      if (!tagHintHits(qx, qy, halfW, halfH, rects)) {
+        bx = qx; by = qy; placed = true;
+        tagHintView.clamped = k > 0;
+        break;
+      }
+    }
+    if (!placed) { bx = Math.max(minX, Math.min(maxX, bx)); by = Math.max(minY, Math.min(maxY, by)); }
+
+    // 깜빡임 — 시선을 끌되 과하지 않게
+    const pulse = 0.5 + 0.5 * Math.sin(t * 7.4);
+    const scale = 1 + 0.07 * pulse;
+
+    ctx.save();
+    ctx.translate(bx, by);
+    // 배지 그림자
+    ctx.fillStyle = 'rgba(60,10,10,.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, rad * 0.72, rad * 1.02, rad * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 붉은 원 — 테두리는 크림색으로 마을 UI와 맞춥니다
+    const glow = ctx.createRadialGradient(-rad * 0.3, -rad * 0.35, rad * 0.25, 0, 0, rad);
+    glow.addColorStop(0, '#ff6b5e');
+    glow.addColorStop(0.6, '#e02b28');
+    glow.addColorStop(1, '#a4161a');
+    ctx.scale(scale, scale);
+    ctx.fillStyle = glow;
+    ctx.strokeStyle = 'rgba(255,246,232,' + (0.82 + 0.18 * pulse).toFixed(2) + ')';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, rad, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 방향 삼각형 — 대상을 향해 바깥을 가리킵니다
+    ctx.rotate(ang);
+    ctx.fillStyle = '#fff8ee';
+    ctx.beginPath();
+    ctx.moveTo(rad * 0.62, 0);
+    ctx.lineTo(-rad * 0.26, -rad * 0.42);
+    ctx.lineTo(-rad * 0.06, 0);
+    ctx.lineTo(-rad * 0.26, rad * 0.42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.rotate(-ang);
+    // 👹 표식 — 배지 위쪽에 작은 원
+    ctx.fillStyle = 'rgba(255,248,238,.96)';
+    ctx.beginPath();
+    ctx.arc(0, -rad - 8, 8.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '900 12px ' + FONT_STACK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#b0261f';
+    ctx.fillText('👹', 0, -rad - 7.4);
+    ctx.restore();
+
+    // 거리 — 배지 안쪽에 작은 알약 (방향과 반대로 조금 들어간 자리)
+    const distTiles = Math.max(1, Math.round(nearestD / TILE));
+    const label = distTiles + '칸';
+    const lx = Math.max(minX - halfW + 24, Math.min(maxX + halfW - 24, bx - cs * (rad + 18)));
+    const ly = Math.max(minY - halfH + 10, Math.min(maxY + halfH - 10, by - sn * (rad + 18)));
+    ctx.save();
+    ctx.font = '900 10.5px ' + FONT_STACK;
+    const tw = ctx.measureText(label).width;
+    const pw = tw + 14, ph = 18;
+    ctx.fillStyle = 'rgba(150,20,20,.90)';
+    roundRect(lx - pw / 2, ly - ph / 2, pw, ph, ph / 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff6ea';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, lx, ly + 0.5);
+    ctx.restore();
+
+    tagHintView.visible = true;
+    tagHintView.x = Math.round(bx);
+    tagHintView.y = Math.round(by);
+    tagHintView.angle = Math.round(ang * 100) / 100;
+    tagHintView.dist = distTiles;
+    tagHintView.targetNick = nearest.nickname || '';
   }
 
   function drawNameTag(p, isSelf) {
@@ -12469,6 +12997,16 @@
           hudOpen: dom.tagHud ? !dom.tagHud.hidden : false,
           countOpen: dom.tagCount ? !dom.tagCount.hidden : false,
           result: T.result, speedMul: tagSelfSpeedMul(), locked: tagSelfLocked(),
+          buildingLocked: tagBuildingLocked(),
+          // 🧭 화면 밖 도망자 방향 화살표 (검수용)
+          hint: {
+            visible: tagHintView.visible, x: tagHintView.x, y: tagHintView.y,
+            angle: tagHintView.angle, distTiles: tagHintView.dist,
+            target: tagHintView.targetNick, offscreen: tagHintView.offscreen,
+            onScreen: tagHintView.onScreen, clamped: tagHintView.clamped,
+            view: { w: viewW, h: viewH }
+          },
+          mapDots: tagMapDots(),
           lobbyText: dom.tgLobbyText ? dom.tgLobbyText.textContent : '',
           taggerText: dom.tgTagger ? dom.tgTagger.textContent : '',
           timerText: dom.tgTimer ? dom.tgTimer.textContent : '',
@@ -13303,6 +13841,10 @@
     bgmPause: function () { return sfx.bgmPause(); },
     bgmResume: function () { return sfx.bgmResume(); },
     bgmMafiaLoad: function () { return sfx.bgmMafiaLoad(); },
+    // 🏃 술래잡기 추격전 BGM (검수·미리듣기용)
+    renderTagBgm: function (s) { return sfx.renderTagBgm(s); },
+    renderTagBgmWav: function (s) { return sfx.renderTagBgmWav(s); },
+    bgmTag: function () { return sfx.bgmTag(); },
     renderBgm: function (s) { return sfx.renderBgm(s); },
     // BGM을 WAV(dataURL)로 — 미리듣기 파일용
     renderBgmWav: function (s) { return sfx.renderBgmWav(s); },
