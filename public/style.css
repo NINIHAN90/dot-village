@@ -2688,10 +2688,12 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   word-break: keep-all;
   line-height: 1.35;
 }
-.tg-lobby-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.tg-lobby-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.tg-lobby-btns .tg-btn,
 .tg-btn {
-  height: 30px;
-  padding: 0 12px;
+  min-width: 94px;
+  height: 32px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid #d9b25a;
   background: #fffdf7;
@@ -2699,20 +2701,37 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   font: inherit;
   font-size: 12px;
   font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
   white-space: nowrap;
+  box-sizing: border-box;
 }
-.tg-btn:hover { background: #fff; }
-.tg-btn:active { transform: scale(.96); }
-.tg-btn[hidden] { display: none; }
+.tg-lobby-btns .tg-btn:hover, .tg-btn:hover { background: #fff; }
+.tg-lobby-btns .tg-btn:active, .tg-btn:active { transform: scale(.96); }
+.tg-lobby-btns .tg-btn[hidden], .tg-btn[hidden] { display: none; }
+.tg-lobby-btns .tg-btn.join, .tg-lobby-btns .tg-btn.start,
 .tg-btn.join, .tg-btn.start {
   background: linear-gradient(180deg, #ffe88f, #f5c542);
   border-color: #d9a520;
   color: #5b3d06;
   box-shadow: 0 3px 8px rgba(150, 110, 20, .22);
 }
+.tg-lobby-btns .tg-btn.start.wait, .tg-lobby-btns .tg-btn:disabled,
 .tg-btn.start.wait, .tg-btn:disabled { opacity: .55; cursor: not-allowed; }
-.tg-btn.ghost { background: #fffdf7; color: #7a6a58; border-color: #d9cdb8; }
+.tg-lobby-btns .tg-btn.ghost,
+.tg-btn.ghost {
+  background: #fffdf7;
+  color: #7a6a58;
+  border: 1px solid #d9cdb8;
+  border-radius: 999px;
+  min-width: 94px;
+  height: 32px;
+  padding: 0 14px;
+}
 
 /* 진행 HUD — 참가자에게만 보이는 술래·남은 시간 배지 */
 .tag-hud {
