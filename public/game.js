@@ -7427,7 +7427,6 @@
     if (!tagIAmParticipant()) return;   // 구경하는 사람은 방해되지 않도록
     const text = '🏃 ' + (msg.fromNick || '이웃') + '님이 ' + (msg.toNick || '이웃') + '님을 잡았어요! 👹 새 술래: ' + (msg.toNick || '이웃');
     tagShowBanner(text, 2600);
-    toast(text);
     if (msg.toId === S.selfId) {
       self.bubble = { text: '👹 내가 술래!', until: performance.now() + 2200 };
       sfx.join();
@@ -7472,7 +7471,6 @@
     let gave = false;
     if (reason === 'time') gave = tagCountCompleted();
     tagShowResult(T.result, gave);
-    toast(T.result.message);
     if (reason === 'time') sfx.fanfare();
     if (gave) {
       setTimeout(function () {
@@ -7551,11 +7549,13 @@
     if (dom.tgRole) {
       let role = '';
       if (!iAmPart) role = '👀 구경 중';
-      else if (iAmTagger && T.phase === 'countdown') role = '👹 당신이 술래! 5초 동안 기다렸다 출발해요';
+      else if (iAmTagger && T.phase === 'countdown') role = '👹 당신이 술래! 5초 동안 기다려요';
       else if (iAmTagger) {
         role = tagNearCatch()
-          ? '👹 당신이 술래! 지금 [✋ 잡기!]를 누르거나 닿으면 바통터치!'
-          : '👹 당신이 술래! 도망자를 쫓아가세요';
+          ? '👹 술래! [✋ 잡기!]를 누르거나 닿으면 바통터치'
+          : '👹 당신이 술래! 도망자를 잡아요';
+      } else if (T.phase === 'countdown') {
+        role = '😱 도망자! 흩어질 준비!';
       } else {
         const im = tagImmuneLeft(S.selfId);
         role = im > 0 ? '😱 도망자 · 🛡️ 무적 ' + Math.ceil(im / 1000) + '초' : '😱 도망자! 술래에게서 도망쳐요';
