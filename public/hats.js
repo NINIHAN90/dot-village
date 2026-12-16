@@ -36,7 +36,10 @@ window.HATS = [
   // 🕵️ 마피아 퀘스트(5판 완주) 보상 — 이것도 잡화점에서는 팔지 않아요
   // 🐱 고양이 퀘스트(츄르 10번) 보상 — 잡화점에서는 팔지 않아요
   { id: 'cat_hat', name: '고양이 모자', price: 0, questOnly: true,
-    desc: '우물가 고양이와 하트 10개를 채우면 받는 치즈태비 고양이 니트 모자. 포근한 크림빛 모자에 연분홍 귀와 시보리가 있어요.' }
+    desc: '우물가 고양이와 하트 10개를 채우면 받는 치즈태비 고양이 니트 모자. 포근한 크림빛 모자에 연분홍 귀와 시보리가 있어요.' },
+  // 🏃 바통터치 술래잡기 10판 완료 보상 — 잡화점에서는 팔지 않아요
+  { id: 'backcap', name: '뒤로 쓴 노란 캡모자', price: 0, emoji: '🧢', questOnly: true,
+    desc: '바통터치 술래잡기를 10판 마치면 받는 한정 노란 캡모자. 챙을 뒤로 돌려 쓴 스포티한 모습이에요.' }
 ];
 
 (function () {
@@ -342,6 +345,44 @@ window.HATS = [
         rect(6, 5, 8, 1, shade);
         set(7, 5, deep); set(9, 5, deep); set(11, 5, deep); set(13, 5, deep);
         set(8, 1, shade); set(13, 1, shade); set(4, 3, shade);
+        break;
+      }
+
+      /* ---------------- 🏃 뒤로 쓴 노란 캡모자 (술래잡기 10판 보상) */
+      // 선명한 노란 야구모자. 챙을 뒤로 돌려 써서 앞에는 조절 구멍·스트랩이,
+      // 뒤에는 챙이 길게 뻗고, 옆모습은 크라운 뒤쪽으로 챙이 삐죽 나옵니다.
+      case 'backcap': {
+        const main = '#f5c542';
+        const light = '#ffe680';
+        const dark = '#d29a1c';
+        const deep = '#a87412';
+        const hole = '#3a2f22';
+        // 둥근 노란 모자 크라운
+        rect(7, 2, 6, 1, main);
+        rect(6, 3, 8, 1, main);
+        rect(5, 4, 10, 2, main);
+        rect(6, 4, 2, 1, light);
+        rect(5, 6, 10, 1, dark);
+        set(10, 1, dark);                  // 꼭지 단추
+        if (view === 'down') {
+          // 정면 — 챙이 없고 뒤판의 반원 조절 구멍·스트랩이 보입니다
+          rect(8, 4, 4, 1, hole);
+          set(7, 4, main); set(12, 4, main);
+          rect(7, 5, 6, 1, deep);
+          rect(9, 5, 2, 1, light);         // 작은 버클
+        } else if (view === 'up') {
+          // 뒷면 — 뒤로 돌린 챙이 아래로 길게 뻗어요
+          rect(4, 6, 12, 1, main);
+          rect(3, 7, 14, 1, main);
+          rect(4, 8, 12, 1, dark);
+          rect(6, 9, 8, 1, deep);
+        } else {
+          // 옆모습(오른쪽 보기) — 크라운 뒤쪽(왼쪽)으로 챙이 삐죽
+          rect(2, 6, 11, 1, main);
+          rect(1, 7, 10, 1, dark);
+          rect(3, 8, 7, 1, deep);
+          rect(11, 5, 3, 1, deep);         // 앞쪽 스트랩 끝
+        }
         break;
       }
 

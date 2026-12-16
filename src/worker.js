@@ -52,7 +52,7 @@ const NICK_HISTORY_MAX = 10;
 // hats.js의 HATS와 같은 모자 id — 서버도 알아야 다른 사람 화면에 그 모자가 보입니다.
 const HAT_IDS = [
   'cap_red', 'cap_blue', 'flower_crown', 'sunglasses', 'straw_hat',
-  'beanie', 'beret', 'bunny_ears', 'star_pin', 'crown', 'chef_hat', 'mafia_hat', 'cat_hat'
+  'beanie', 'beret', 'bunny_ears', 'star_pin', 'crown', 'chef_hat', 'mafia_hat', 'cat_hat', 'backcap'
 ];
 
 // avatars.js의 OUTFITS와 같은 의상 id — 서버도 알아야 다른 사람 화면에 그 옷이 보입니다.
@@ -86,6 +86,17 @@ const MAFIA_EARLY_MS = 2000;       // 모두 행동을 마쳤을 때 아침까�
 const MAFIA_BRIEF_MS = 3500;       // 아침·처형 결과를 보여 주는 시간
 const MAFIA_END_MS = 9000;         // 결과 화면 뒤 대기실로
 const MAFIA_ROLE_NAME = { mafia: '마피아', police: '경찰', doctor: '의사', citizen: '시민' };
+
+/* ------------------------------ 🏃 바통터치 술래잡기 규칙 ------------------------------ */
+// 야외(outside) 마을 전체가 무대. 동의한 참가자(participants)끼리만 플레이합니다.
+const TAG_SCENE = 'outside';
+const TAG_MIN = 2;                    // 참가 동의한 사람이 이만큼 모여야 시작
+const TAG_COUNTDOWN_MS = 5000;        // 술래 대기·도망자 흩어지기
+const TAG_PLAY_MS = 90 * 1000;        // 본 경기 90초
+const TAG_TOUCH_RADIUS = 26;          // 이 안에 닿으면 자동 바통터치
+const TAG_CATCH_TOLERANCE = 44;       // [✋ 잡기!] 판정 — 클라이언트 34px 버튼에 이동 지연 여유를 더함
+const TAG_IMMUNE_MS = 3000;           // 바통을 넘겨준 옛 술래는 3초 동안 다시 잡히지 않음
+const TAG_SPEED_MUL = 1.15;           // 술래 이동속도 보정 (클라이언트와 같은 값)
 
 /* ------------------------------ ♠️ 홀덤펍 (텍사스 홀덤) ------------------------------ */
 // 2~6인 테이블. 블라인드는 10/20코인으로 작게 잡고, 사람이 적으면 AI 봇이 함께 앉습니다.
@@ -389,6 +400,8 @@ export class VillageRoom {
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
     // ♠️ 홀덤펍 — 테이블 하나. 서버가 판을 진행하고, 화면은 상태를 그립니다.
     this.holdem = this.holdemEmpty();
+    // 🏃 바통터치 술래잡기 — 모집(lobby) → 카운트다운 → 90초 본 경기. ctx.storage('tag')에 저장합니다.
+    this.tag = tagEmpty();
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).
     this.mafia = {
       phase: 'lobby', round: 0, endsAt: 0, timer: null,
@@ -414,6 +427,15 @@ export class VillageRoom {
       const mailboxes = await ctx.storage.get('mailboxes');
       if (mailboxes && typeof mailboxes === 'object') this.mailboxes = mailboxes;
       this.pruneItems(null);
+      // 🏃 술래잡기 — 잠들었다 깨어도 진행 중이던 모집·카운트다운·본 경기가 이어지도록 되살립니다
+      const savedTag = await ctx.storage.get('tag');
+      if (savedTag) this.tag = normalizeTag(savedTag);
+      if (this.tag.phase === 'countdown' || this.tag.phase === 'playing') {
+        const tagAt = this.tag.phase === 'countdown' ? this.tag.phaseEndsAt : this.tag.endsAt;
+        if (tagAt > 0) {
+          try { await ctx.storage.setAlarm(Math.max(Date.now() + 10, tagAt)); } catch (e) {}
+        }
+      }
       // 옛 닉네임으로 남은 집 소유권을 지금 닉네임으로 옮겨 저장합니다(바뀐 게 있을 때만).
       if (this.migrateLegacyClaims()) {
         await this.ctx.storage.put('claims', this.claims);
@@ -481,6 +503,9 @@ export class VillageRoom {
     const st = ws.deserializeAttachment();
     if (!st) return;
 
+    // 🏃 술래잡기 — 알람이 늦게 울리거나 잠들었다 깨어난 뒤라도 시간 경과를 바로 반영합니다
+    if (this.tag.phase !== 'idle') { try { await this.tagAdvance(Date.now()); } catch (e) {} }
+
     // 마피아방 메시지는 방에 들어와 있는 사람만 — 잠들었다 깨어난 뒤에도 자리를 되찾게 합니다
     if ((st.scene || 'outside') === MAFIA_SCENE && msg.t.indexOf('mafia_') === 0) {
       if (this.mafia.members.indexOf(st.id) === -1 && !this.mafia.spectators[st.id]) {
@@ -530,6 +555,15 @@ export class VillageRoom {
       case 'holdem_act': return this.onHoldemAct(ws, st, msg);
       // 서버가 잠들었다 깨어난 뒤에도 화면이 테이블과 어긋나지 않게 상태를 다시 받습니다
       case 'holdem_sync': return this.holdemSendState(ws, st);
+      // 🏃 바통터치 술래잡기
+      case 'tag_lobby': return this.onTagLobby(ws, st);
+      case 'tag_join': return this.onTagJoin(ws, st);
+      case 'tag_leave': return this.onTagLeave(ws, st);
+      case 'tag_start': return this.onTagStart(ws, st);
+      case 'tag_cancel': return this.onTagQuit(ws, st);
+      case 'tag_catch': return this.onTagCatch(ws, st);
+      case 'tag_quit': return this.onTagQuit(ws, st);
+      case 'tag_sync': return this.tagSendState(ws, st);
       case 'ping': {
         try { ws.send(JSON.stringify({ t: 'pong', t0: msg.t0 || 0 })); } catch (e) {}
         return;
@@ -544,6 +578,8 @@ export class VillageRoom {
     if (st && (st.scene || 'outside') === MAFIA_SCENE) this.mafiaLeave(st);
     // 홀덤펍 자리도 정리합니다
     if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemLeave(st);
+    // 🏃 술래잡기 — 야외에서 끊긴 참가자는 판에서 빠집니다
+    if (st && (st.scene || 'outside') === TAG_SCENE) this.tagLeaveGame(st);
     // 새 연결에게 자리를 비켜 준 소켓(kicked)은 이미 내보내기를 알렸습니다
     if (st && st.joined && !st.kicked) {
       this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
@@ -555,6 +591,7 @@ export class VillageRoom {
     const st = safeState(ws);
     if (st && (st.scene || 'outside') === MAFIA_SCENE) this.mafiaLeave(st);
     if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemLeave(st);
+    if (st && (st.scene || 'outside') === TAG_SCENE) this.tagLeaveGame(st);
     if (st && st.joined && !st.kicked) {
       this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
     }
@@ -957,11 +994,15 @@ export class VillageRoom {
     this.broadcastScene({ t: 'player_join', player: player }, st.scene, ws);
     if (st.scene === MAFIA_SCENE) { this.mafiaJoin(ws, st); this.mafiaSendState(ws, st); }
     if (st.scene === HOLDEM_SCENE) { this.holdemEnter(ws, st); this.holdemSendState(ws, st); }
+    // 🏃 술래잡기 — 야외로 들어온 사람에게 모집·진행 상태를 알려 줍니다(끊겼다 돌아온 참가자 자리도 승계)
+    if (st.scene === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
   }
 
   onMove(ws, st, msg) {
     if (!st.joined) return;
     const now = Date.now();
+    // 🏃 술래잡기 — 5초 카운트다운 동안 술래는 제자리에 대기합니다(서버에서도 이동을 받지 않아요)
+    if (this.tag.phase === 'countdown' && this.tag.taggerId === st.id) return;
     if (now - st.lastMove < 25) return;
     const x = Number(msg.x), y = Number(msg.y);
     if (!isFinite(x) || !isFinite(y)) return;
@@ -971,6 +1012,10 @@ export class VillageRoom {
     if (msg.dir === 'up' || msg.dir === 'down' || msg.dir === 'left' || msg.dir === 'right') st.dir = msg.dir;
     ws.serializeAttachment(st);
     this.broadcastScene({ t: 'player_move', id: st.id, x: st.x, y: st.y, dir: st.dir }, st.scene, ws);
+    // 🏃 술래잡기 — 참가자끼리 26px 안에 닿으면 자동으로 바통터치
+    if ((st.scene || 'outside') === TAG_SCENE && this.tag.phase === 'playing') {
+      this.tagTryAutoTouch(now);
+    }
   }
 
   onChat(ws, st, msg) {
@@ -1001,6 +1046,8 @@ export class VillageRoom {
     // ♠️ 홀덤펍 — 들어오면 테이블 상태를, 나가면 자리를 정리합니다
     if (prev === HOLDEM_SCENE) this.holdemLeave(st);
     if (next === HOLDEM_SCENE) this.holdemEnter(ws, st);
+    // 🏃 술래잡기 — 야외를 떠난 참가자는 판에서 빠집니다
+    if (prev === TAG_SCENE) this.tagLeaveGame(st);
     this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, prev, ws);
     this.broadcastScene({ t: 'player_join', player: publicPlayer(st) }, next, ws);
     // 새 장면에 있는 사람 목록을 다시 알려 줍니다
@@ -1013,6 +1060,7 @@ export class VillageRoom {
     try { ws.send(JSON.stringify({ t: 'scene_ok', scene: next, players: others })); } catch (e) {}
     if (next === MAFIA_SCENE) this.mafiaSendState(ws, st);
     if (next === HOLDEM_SCENE) this.holdemSendState(ws, st);
+    if (next === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
   }
 
   // 빈집 소유권 — 한 사람(닉네임)당 한 채만
@@ -1852,6 +1900,466 @@ export class VillageRoom {
       return;
     }
     this.mafiaSendInfo(st.id, '지금은 이야기할 수 없어요', false);
+  }
+
+  /* ------------------------------ 🏃 바통터치 술래잡기 ------------------------------ */
+
+  // 야외 마을 전체가 무대인 바통터치 술래잡이.
+  //  · 누구든 [🏃 술래잡기]를 누르면 모집(lobby)을 열고, 동의한 참가자(participants)만 함께합니다.
+  //  · 모집자가 [▶️ 시작하기]를 누르면 참가자 중 무작위 1명이 술래 — 5초 카운트다운 동안 술래는 대기.
+  //  · 90초 동안 술래가 다른 참가자에게 닿으면(자동 26px / [✋ 잡기!] 34px) 바통터치 — 옛 술래는 3초 무적.
+  //  · 90초가 끝나면 마지막 술래가 아닌 참가자 전원 승리 (결과 알림만, 코인 보상 없음).
+  //  · 진행 상태는 ctx.storage('tag')에 저장하고 ctx.storage.setAlarm으로 카운트다운·종료를 정확히 맞춥니다.
+
+  tagIsActive() {
+    const g = this.tag;
+    return !!g && (g.phase === 'lobby' || g.phase === 'countdown' || g.phase === 'playing');
+  }
+
+  tagSave() {
+    try { return this.ctx.storage.put('tag', this.tag); } catch (e) { return Promise.resolve(); }
+  }
+
+  tagHasParticipant(g, id) {
+    return !!(g && Array.isArray(g.participants) && g.participants.some(function (p) { return p.id === id; }));
+  }
+
+  // 야외에 지금 접속해 있는 사람들 — excludeId는 나가는 중인 소켓을 빼기 위해
+  tagLiveOutside(excludeId) {
+    const out = [];
+    this.ctx.getWebSockets().forEach(function (w) {
+      const s = safeState(w);
+      if (!s || !s.joined || s.kicked) return;
+      if ((s.scene || 'outside') !== TAG_SCENE) return;
+      if (excludeId && s.id === excludeId) return;
+      out.push({ ws: w, st: s });
+    });
+    return out;
+  }
+
+  // 모집·진행 중인 판의 참가자 중 지금 야외에 있는 사람들
+  tagLiveParticipants(excludeId) {
+    const g = this.tag;
+    const ids = (g && Array.isArray(g.participants)) ? g.participants.map(function (p) { return p.id; }) : [];
+    return this.tagLiveOutside(excludeId).filter(function (x) {
+      return ids.indexOf(x.st.id) !== -1;
+    });
+  }
+
+  tagParticipantList() {
+    const g = this.tag;
+    const live = {};
+    this.tagLiveOutside().forEach(function (x) { live[x.st.id] = x.st.nickname || '이웃'; });
+    return (Array.isArray(g.participants) ? g.participants : []).map(function (p) {
+      return { id: p.id, nickname: live[p.id] || p.nick || '이웃' };
+    });
+  }
+
+  // 화면에 보낼 지금 상태 한 장
+  tagStatePayload() {
+    const g = this.tag;
+    const now = Date.now();
+    if (!g || g.phase === 'idle') return { t: 'tag_state', phase: 'idle' };
+    const immune = {};
+    Object.keys(g.immune || {}).forEach(function (id) {
+      const left = g.immune[id] - now;
+      if (left > 0) immune[id] = Math.round(left);
+    });
+    return {
+      t: 'tag_state',
+      phase: g.phase,
+      gameId: g.gameId || '',
+      hostId: g.hostId || '',
+      hostNick: g.hostNick || '',
+      participants: this.tagParticipantList(),
+      taggerId: g.taggerId || '',
+      taggerNick: g.taggerNick || '',
+      countdownLeftMs: g.phase === 'countdown' ? Math.max(0, g.phaseEndsAt - now) : 0,
+      playLeftMs: g.phase === 'playing' ? Math.max(0, g.endsAt - now) : 0,
+      playTotalMs: TAG_PLAY_MS,
+      immune: immune,
+      speedMul: TAG_SPEED_MUL
+    };
+  }
+
+  tagBroadcast() {
+    this.broadcastScene(this.tagStatePayload(), TAG_SCENE);
+  }
+
+  tagSendState(ws, st) {
+    if (!ws || !st || (st.scene || 'outside') !== TAG_SCENE) return;
+    this.sendTo(ws, this.tagStatePayload());
+  }
+
+  // 같은 사람이 새로고침·재접속으로 새 소켓 id를 받으면, 끊긴 옛 참가자 자리를 새 id로 승계합니다
+  tagAdoptReconnect(st) {
+    const g = this.tag;
+    if (!this.tagIsActive() || (st.scene || 'outside') !== TAG_SCENE) return;
+    const liveIds = {};
+    this.tagLiveOutside(st.id).forEach(function (x) { liveIds[x.st.id] = true; });
+    let oldId = '';
+    g.participants.forEach(function (p) {
+      if (oldId || p.id === st.id) return;
+      if (p.nick !== (st.nickname || '이웃')) return;
+      if (liveIds[p.id]) return;   // 옛 소켓이 아직 살아 있으면 건드리지 않음
+      oldId = p.id;
+    });
+    if (!oldId) return;
+    g.participants.forEach(function (p) {
+      if (p.id === oldId) { p.id = st.id; p.nick = st.nickname || '이웃'; }
+    });
+    if (g.hostId === oldId) { g.hostId = st.id; g.hostNick = st.nickname || '이웃'; }
+    if (g.startedBy === oldId) g.startedBy = st.id;
+    if (g.taggerId === oldId) { g.taggerId = st.id; g.taggerNick = st.nickname || '이웃'; }
+    if (g.immune && g.immune[oldId]) { g.immune[st.id] = g.immune[oldId]; delete g.immune[oldId]; }
+    this.tagSave();
+    this.tagBroadcast();
+  }
+
+  // ---- 모집(lobby) ----
+
+  async onTagLobby(ws, st) {
+    if (!st.joined || (st.scene || 'outside') !== TAG_SCENE) return;
+    if (this.tagIsActive()) {
+      this.tagSendState(ws, st);
+      if (this.tag.phase === 'lobby' && !this.tagHasParticipant(this.tag, st.id)) {
+        this.sendTo(ws, { t: 'tag_info', text: '🏃 ' + (this.tag.hostNick || '이웃') + '님이 술래잡기를 모집 중이에요 · 배너의 [🙋 참가하기]를 눌러 주세요', toast: true });
+      }
+      return;
+    }
+    const live = this.tagLiveOutside();
+    if (live.length < TAG_MIN) {
+      this.sendTo(ws, { t: 'tag_info', text: '야외에 2명 이상 있어야 시작할 수 있어요', toast: true });
+      return;
+    }
+    const g = tagEmpty();
+    g.phase = 'lobby';
+    g.hostId = st.id;
+    g.hostNick = st.nickname || '이웃';
+    g.startedBy = st.id;
+    g.participants = [{ id: st.id, nick: st.nickname || '이웃' }];
+    this.tag = g;
+    await this.tagSave();
+    this.tagBroadcast();
+    this.broadcastScene({
+      t: 'system',
+      text: '🏃 ' + g.hostNick + '님이 바통터치 술래잡기를 모집하고 있어요! 참가하려면 [🙋 참가하기]를 눌러 주세요.'
+    }, TAG_SCENE);
+  }
+
+  async onTagJoin(ws, st) {
+    if (!st.joined || (st.scene || 'outside') !== TAG_SCENE) return;
+    const g = this.tag;
+    if (g.phase !== 'lobby') { this.tagSendState(ws, st); return; }
+    if (this.tagHasParticipant(g, st.id)) return;
+    g.participants.push({ id: st.id, nick: st.nickname || '이웃' });
+    await this.tagSave();
+    this.tagBroadcast();
+    this.broadcastScene({ t: 'tag_banner', kind: 'join', text: '🙋 ' + (st.nickname || '이웃') + '님이 술래잡기에 참가했어요!' }, TAG_SCENE);
+  }
+
+  // 모집 중인데 참가자가 스스로 취소 (모집자는 [취소] = onTagQuit)
+  async onTagLeave(ws, st) {
+    if (!st.joined) return;
+    const g = this.tag;
+    if (g.phase !== 'lobby') return;
+    if (st.id === g.hostId) { await this.onTagQuit(ws, st); return; }
+    if (!this.tagHasParticipant(g, st.id)) return;
+    g.participants = g.participants.filter(function (p) { return p.id !== st.id; });
+    await this.tagSave();
+    this.tagBroadcast();
+    this.broadcastScene({ t: 'tag_banner', kind: 'leave', text: '👋 ' + (st.nickname || '이웃') + '님이 참가를 취소했어요' }, TAG_SCENE);
+  }
+
+  async onTagStart(ws, st) {
+    if (!st.joined || (st.scene || 'outside') !== TAG_SCENE) return;
+    const g = this.tag;
+    if (g.phase !== 'lobby') { this.tagSendState(ws, st); return; }
+    if (g.hostId !== st.id) {
+      this.sendTo(ws, { t: 'tag_info', text: '모집한 사람만 시작할 수 있어요', toast: true });
+      return;
+    }
+    // 야외에 있는 참가자만 남깁니다
+    const live = this.tagLiveParticipants();
+    const liveIds = {};
+    live.forEach(function (x) { liveIds[x.st.id] = true; });
+    g.participants = g.participants.filter(function (p) { return liveIds[p.id]; });
+    if (live.length < TAG_MIN) {
+      this.tagSave();
+      this.tagBroadcast();
+      this.sendTo(ws, { t: 'tag_info', text: '참가자가 2명 이상 모여야 시작할 수 있어요', toast: true });
+      return;
+    }
+    const now = Date.now();
+    const pick = live[Math.floor(Math.random() * live.length)];
+    g.phase = 'countdown';
+    g.gameId = crypto.randomUUID().slice(0, 8);
+    g.taggerId = pick.st.id;
+    g.taggerNick = pick.st.nickname || '이웃';
+    g.startedAt = now;
+    g.phaseEndsAt = now + TAG_COUNTDOWN_MS;
+    g.endsAt = 0;
+    g.immune = {};
+    await this.tagSave();
+    try { await this.ctx.storage.setAlarm(g.phaseEndsAt); } catch (e) {}
+    this.broadcastScene({
+      t: 'tag_start', gameId: g.gameId,
+      taggerId: g.taggerId, taggerNick: g.taggerNick,
+      countdownMs: TAG_COUNTDOWN_MS, playMs: TAG_PLAY_MS
+    }, TAG_SCENE);
+    this.tagBroadcast();
+    this.broadcastScene({ t: 'system', text: '🏃 바통터치 술래잡기 시작! 5초 뒤 ' + g.taggerNick + '님이 술래로 출발해요' }, TAG_SCENE);
+  }
+
+  // 참가자의 [그만하기] · 모집자의 [취소]
+  async onTagQuit(ws, st) {
+    if (!st.joined || (st.scene || 'outside') !== TAG_SCENE) return;
+    const g = this.tag;
+    if (!this.tagIsActive()) return;
+    if (!this.tagHasParticipant(g, st.id)) return;
+    if (g.phase === 'lobby') {
+      await this.tagEndNow({ reason: 'cancel', by: st.nickname || '이웃', now: Date.now() });
+      return;
+    }
+    await this.tagEndNow({ reason: 'quit', by: st.nickname || '이웃', now: Date.now() });
+  }
+
+  // ---- 진행: 카운트다운 → 90초 → 종료 ----
+
+  // 시간이 된 단계 전환을 처리합니다. 알람이 늦거나 잠들었다 깨어난 뒤 메시지에서도 불립니다.
+  async tagAdvance(now) {
+    const g = this.tag;
+    if (!g || g.phase === 'idle' || g.phase === 'lobby') return;
+    let changed = false;
+    Object.keys(g.immune || {}).forEach(function (id) {
+      if (!(g.immune[id] > now)) { delete g.immune[id]; changed = true; }
+    });
+    const live = this.tagLiveParticipants();
+    const liveIds = {};
+    live.forEach(function (x) { liveIds[x.st.id] = true; });
+    const beforeN = g.participants.length;
+    g.participants = g.participants.filter(function (p) { return liveIds[p.id]; });
+    if (g.participants.length !== beforeN) changed = true;
+    if (live.length < TAG_MIN) {
+      await this.tagEndNow({ reason: 'empty', now: now });
+      return;
+    }
+    if (g.phase === 'countdown') {
+      if (now >= g.phaseEndsAt) {
+        if (!liveIds[g.taggerId]) {
+          const pick = live[Math.floor(Math.random() * live.length)];
+          g.taggerId = pick.st.id;
+          g.taggerNick = pick.st.nickname || '이웃';
+          delete g.immune[g.taggerId];
+        }
+        g.phase = 'playing';
+        g.endsAt = g.phaseEndsAt + TAG_PLAY_MS;
+        await this.tagSave();
+        try { await this.ctx.storage.setAlarm(g.endsAt); } catch (e) {}
+        this.broadcastScene({
+          t: 'tag_go', gameId: g.gameId, taggerId: g.taggerId, taggerNick: g.taggerNick,
+          playMs: TAG_PLAY_MS, endsInMs: Math.max(0, g.endsAt - now)
+        }, TAG_SCENE);
+        this.tagBroadcast();
+        this.broadcastScene({ t: 'system', text: '👹 ' + g.taggerNick + '님이 술래예요! 90초 동안 도망쳐요!' }, TAG_SCENE);
+        changed = false;
+        // 알람이 오래 늦어 90초까지 지났다면 바로 종료합니다
+        if (now >= g.endsAt) { await this.tagEndNow({ reason: 'time', now: now }); return; }
+      }
+    } else if (g.phase === 'playing') {
+      if (!liveIds[g.taggerId]) {
+        const pick = live[Math.floor(Math.random() * live.length)];
+        g.taggerId = pick.st.id;
+        g.taggerNick = pick.st.nickname || '이웃';
+        delete g.immune[g.taggerId];
+        changed = true;
+        this.broadcastScene({ t: 'tag_banner', kind: 'tagger', text: '👹 술래가 ' + g.taggerNick + '님으로 바뀌었어요' }, TAG_SCENE);
+        this.broadcastScene({ t: 'system', text: '👹 술래가 ' + g.taggerNick + '님으로 바뀌었어요' }, TAG_SCENE);
+      }
+      if (now >= g.endsAt) {
+        await this.tagEndNow({ reason: 'time', now: now });
+        return;
+      }
+    }
+    if (changed && this.tagIsActive() && this.tag.phase !== 'idle') {
+      this.tagSave();
+      this.tagBroadcast();
+    }
+  }
+
+  async tagEndNow(opts) {
+    const g = this.tag;
+    if (!this.tagIsActive()) return;
+    const now = (opts && opts.now) || Date.now();
+    const reason = (opts && opts.reason) || 'time';
+    const prev = {
+      gameId: g.gameId || '',
+      taggerId: g.taggerId || '',
+      taggerNick: g.taggerNick || '이웃',
+      phase: g.phase
+    };
+    const live = this.tagLiveParticipants();
+    const winners = reason === 'time'
+      ? live.filter(function (x) { return x.st.id !== prev.taggerId; })
+          .map(function (x) { return { id: x.st.id, nickname: x.st.nickname || '이웃' }; })
+      : [];
+    const participants = this.tagParticipantList();
+    // 상태를 먼저 비워(await 사이에 다른 메시지가 끼어들어도 두 번 끝나지 않게)
+    this.tag = tagEmpty();
+    try { await this.ctx.storage.put('tag', this.tag); } catch (e) {}
+    try { await this.ctx.storage.deleteAlarm(); } catch (e) {}
+    if (reason === 'time') {
+      const msg = '🏁 도망자 승리! 마지막 술래: ' + prev.taggerNick;
+      this.broadcastScene({
+        t: 'tag_end', gameId: prev.gameId, reason: 'time',
+        lastTaggerId: prev.taggerId, lastTaggerNick: prev.taggerNick,
+        winners: winners, participants: participants, message: msg
+      }, TAG_SCENE);
+      const names = winners.map(function (w) { return w.nickname; }).join(', ');
+      this.broadcastScene({ t: 'system', text: msg + (names ? ' · 도망자: ' + names : '') }, TAG_SCENE);
+    } else if (reason === 'quit') {
+      const by = (opts && opts.by) || '참가자';
+      const msg = '🏃 ' + by + '님이 그만하기를 눌러 술래잡기를 종료했어요';
+      this.broadcastScene({
+        t: 'tag_end', gameId: prev.gameId, reason: 'quit',
+        lastTaggerId: prev.taggerId, lastTaggerNick: prev.taggerNick,
+        winners: [], participants: participants, message: msg
+      }, TAG_SCENE);
+      this.broadcastScene({ t: 'system', text: msg }, TAG_SCENE);
+    } else if (reason === 'cancel') {
+      const by = (opts && opts.by) || '모집자';
+      const msg = prev.phase === 'lobby'
+        ? '🏃 ' + by + '님이 술래잡기 모집을 취소했어요'
+        : '🏃 ' + by + '님이 술래잡기를 취소했어요';
+      this.broadcastScene({
+        t: 'tag_end', gameId: prev.gameId, reason: 'cancel',
+        lastTaggerId: prev.taggerId, lastTaggerNick: prev.taggerNick,
+        winners: [], participants: participants, message: msg
+      }, TAG_SCENE);
+      this.broadcastScene({ t: 'system', text: msg }, TAG_SCENE);
+    } else {
+      const msg = prev.phase === 'lobby' ? '술래잡기 모집이 취소되었어요' : '참가자가 부족해 술래잡기를 종료했어요';
+      this.broadcastScene({
+        t: 'tag_end', gameId: prev.gameId, reason: prev.phase === 'lobby' ? 'cancel' : 'empty',
+        lastTaggerId: prev.taggerId, lastTaggerNick: prev.taggerNick,
+        winners: [], participants: participants, message: msg
+      }, TAG_SCENE);
+      this.broadcastScene({ t: 'system', text: msg }, TAG_SCENE);
+    }
+  }
+
+  // 야외를 떠나거나 연결이 끊긴 참가자 정리
+  tagLeaveGame(st) {
+    const g = this.tag;
+    if (!st || !this.tagIsActive()) return;
+    const id = st.id;
+    const now = Date.now();
+    if (g.immune && g.immune[id]) delete g.immune[id];
+    if (!this.tagHasParticipant(g, id)) return;
+    if (g.phase === 'lobby') {
+      g.participants = g.participants.filter(function (p) { return p.id !== id; });
+      if (id === g.hostId || !g.participants.length) {
+        this.tagEndNow({ reason: 'cancel', by: st.nickname || '이웃', now: now });
+        return;
+      }
+      this.tagSave();
+      this.tagBroadcast();
+      this.broadcastScene({ t: 'tag_banner', kind: 'leave', text: '👋 ' + (st.nickname || '이웃') + '님이 참가를 취소했어요' }, TAG_SCENE);
+      return;
+    }
+    g.participants = g.participants.filter(function (p) { return p.id !== id; });
+    const live = this.tagLiveParticipants(id);
+    if (live.length < TAG_MIN) {
+      this.tagEndNow({ reason: 'empty', now: now });
+      return;
+    }
+    if (g.taggerId === id) {
+      const pick = live[Math.floor(Math.random() * live.length)];
+      g.taggerId = pick.st.id;
+      g.taggerNick = pick.st.nickname || '이웃';
+      delete g.immune[g.taggerId];
+      this.tagSave();
+      this.tagBroadcast();
+      this.broadcastScene({ t: 'tag_banner', kind: 'tagger', text: '👹 술래가 ' + g.taggerNick + '님으로 바뀌었어요' }, TAG_SCENE);
+      this.broadcastScene({ t: 'system', text: '👹 술래가 ' + g.taggerNick + '님으로 바뀌었어요' }, TAG_SCENE);
+      return;
+    }
+    this.tagSave();
+    this.tagBroadcast();
+  }
+
+  // 바통터치 — 옛 술래는 3초 무적, 새 술래가 바통을 이어받습니다
+  tagTouchNow(taggerSt, runnerSt, now, how) {
+    const g = this.tag;
+    if (!g || g.phase !== 'playing') return false;
+    if (!this.tagHasParticipant(g, runnerSt.id) || runnerSt.id === g.taggerId) return false;
+    if ((g.immune[runnerSt.id] || 0) > now) return false;
+    const fromNick = taggerSt.nickname || '이웃';
+    const toNick = runnerSt.nickname || '이웃';
+    g.immune[taggerSt.id] = now + TAG_IMMUNE_MS;
+    g.taggerId = runnerSt.id;
+    g.taggerNick = toNick;
+    delete g.immune[runnerSt.id];
+    this.tagSave();
+    this.broadcastScene({
+      t: 'tag_touch', gameId: g.gameId,
+      fromId: taggerSt.id, fromNick: fromNick,
+      toId: runnerSt.id, toNick: toNick,
+      immuneId: taggerSt.id, immuneMs: TAG_IMMUNE_MS,
+      leftMs: Math.max(0, g.endsAt - now), how: how || 'auto'
+    }, TAG_SCENE);
+    this.broadcastScene(this.tagStatePayload(), TAG_SCENE);
+    return true;
+  }
+
+  // 자동 바통터치 — 술래가 참가자와 26px 안에 닿으면 이동 메시지를 받을 때마다 확인
+  tagTryAutoTouch(now) {
+    const g = this.tag;
+    if (!g || g.phase !== 'playing') return false;
+    const live = this.tagLiveParticipants();
+    let tagger = null;
+    for (let i = 0; i < live.length; i++) if (live[i].st.id === g.taggerId) { tagger = live[i]; break; }
+    if (!tagger) return false;
+    let target = null, best = TAG_TOUCH_RADIUS + 0.01;
+    for (let i = 0; i < live.length; i++) {
+      const x = live[i];
+      if (x.st.id === g.taggerId) continue;
+      if ((g.immune[x.st.id] || 0) > now) continue;
+      const d = Math.hypot((Number(x.st.x) || 0) - (Number(tagger.st.x) || 0), (Number(x.st.y) || 0) - (Number(tagger.st.y) || 0));
+      if (d <= best) { best = d; target = x; }
+    }
+    if (!target) return false;
+    return this.tagTouchNow(tagger.st, target.st, now, 'auto');
+  }
+
+  // [✋ 잡기!] 버튼 — 술래만, 참가자·무적 아닌 도망자에게만 (서버 위치로 한 번 더 확인)
+  async onTagCatch(ws, st) {
+    if (!st.joined || (st.scene || 'outside') !== TAG_SCENE) return;
+    const g = this.tag;
+    const now = Date.now();
+    if (!g || g.phase !== 'playing' || g.taggerId !== st.id) return;
+    const live = this.tagLiveParticipants();
+    let target = null, best = TAG_CATCH_TOLERANCE + 0.01;
+    for (let i = 0; i < live.length; i++) {
+      const x = live[i];
+      if (x.st.id === st.id) continue;
+      if ((g.immune[x.st.id] || 0) > now) continue;
+      const d = Math.hypot((Number(x.st.x) || 0) - (Number(st.x) || 0), (Number(x.st.y) || 0) - (Number(st.y) || 0));
+      if (d <= best) { best = d; target = x; }
+    }
+    if (!target) return;
+    this.tagTouchNow(st, target.st, now, 'catch');
+  }
+
+  // Cloudflare Durable Object 알람 — 카운트다운 전환과 90초 종료를 정확히 맞춥니다
+  async alarm() {
+    try { await this.ready; } catch (e) {}
+    try {
+      await this.tagAdvance(Date.now());
+      const g = this.tag;
+      if (g.phase === 'countdown') await this.ctx.storage.setAlarm(Math.max(Date.now() + 10, g.phaseEndsAt));
+      else if (g.phase === 'playing') await this.ctx.storage.setAlarm(Math.max(Date.now() + 10, g.endsAt));
+    } catch (e) { /* 알람 하나가 실패해도 마을은 계속됩니다 */ }
   }
 
   /* ------------------------------ ♠️ 홀덤펍 (텍사스 홀덤) ------------------------------ */
@@ -2796,6 +3304,60 @@ export class VillageRoom {
 }
 
 /* ------------------------------ 순수 함수 ------------------------------ */
+
+// 🏃 바통터치 술래잡이의 빈 상태 — 서버 메모리와 ctx.storage('tag')에 같은 모양으로 저장합니다.
+function tagEmpty() {
+  return {
+    phase: 'idle',        // idle | lobby | countdown | playing
+    gameId: '',
+    hostId: '',
+    hostNick: '',
+    startedBy: '',
+    participants: [],     // [{ id, nick }] — 동의한 참가자
+    taggerId: '',
+    taggerNick: '',
+    startedAt: 0,
+    phaseEndsAt: 0,       // countdown 종료 = playing 시작 시각
+    endsAt: 0,            // playing 종료 시각
+    immune: {}            // id -> 무적 종료 시각(ms)
+  };
+}
+
+function normalizeTag(v) {
+  const out = tagEmpty();
+  if (!v || typeof v !== 'object') return out;
+  const phase = (v.phase === 'lobby' || v.phase === 'countdown' || v.phase === 'playing') ? v.phase : 'idle';
+  if (phase === 'idle') return out;
+  out.phase = phase;
+  out.gameId = typeof v.gameId === 'string' ? v.gameId.slice(0, 32) : '';
+  out.hostId = typeof v.hostId === 'string' ? v.hostId.slice(0, 24) : '';
+  out.hostNick = cleanNickname(v.hostNick || '') || '이웃';
+  out.startedBy = typeof v.startedBy === 'string' ? v.startedBy.slice(0, 24) : '';
+  out.taggerId = typeof v.taggerId === 'string' ? v.taggerId.slice(0, 24) : '';
+  out.taggerNick = cleanNickname(v.taggerNick || '') || '이웃';
+  out.startedAt = Number.isFinite(Number(v.startedAt)) ? Number(v.startedAt) : 0;
+  out.phaseEndsAt = Number.isFinite(Number(v.phaseEndsAt)) ? Number(v.phaseEndsAt) : 0;
+  out.endsAt = Number.isFinite(Number(v.endsAt)) ? Number(v.endsAt) : 0;
+  const seen = {};
+  (Array.isArray(v.participants) ? v.participants : []).forEach(function (p) {
+    if (!p || typeof p !== 'object') return;
+    const id = typeof p.id === 'string' ? p.id.slice(0, 24) : '';
+    if (!id || seen[id]) return;
+    seen[id] = true;
+    out.participants.push({ id: id, nick: cleanNickname(p.nick || p.nickname || '') || '이웃' });
+  });
+  const now = Date.now();
+  if (v.immune && typeof v.immune === 'object') {
+    Object.keys(v.immune).forEach(function (id) {
+      const t = Number(v.immune[id]);
+      if (isFinite(t) && t > now) out.immune[id] = t;
+    });
+  }
+  if (phase === 'lobby' && !out.participants.length) return tagEmpty();
+  if (phase === 'countdown' && (!out.taggerId || !out.participants.length || !(out.phaseEndsAt > 0))) return tagEmpty();
+  if (phase === 'playing' && (!out.taggerId || !out.participants.length || !(out.endsAt > 0))) return tagEmpty();
+  return out;
+}
 
 function safeState(ws) {
   try { return ws.deserializeAttachment(); } catch (e) { return null; }

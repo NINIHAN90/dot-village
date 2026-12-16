@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261216i';
+  const APP_VERSION = '20261216j';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,8 +36,10 @@
     {
       date: '2026-12-16',
       title: '12월 16일 업데이트',
-      summary: '💇 동네 미용실 · 헤어스타일 15종(남자 머리 3종) · 머리색 10색 · 🥐 빵집 바게트·소금빵',
+      summary: '💇 동네 미용실 · 헤어스타일 15종(남자 머리 3종) · 머리색 10색 · 🥐 빵집 바게트·소금빵 · 🏃 바통터치 술래잡기',
       items: [
+        { icon: '🏃', title: '바통터치 술래잡기',
+          body: '야외 상단 [🏃 술래잡기] 버튼으로 모집을 열고, 동의한 참가자끼리 5초 카운트다운 뒤 90초 동안 술래잡기를 즐겨요. 술래는 1.15배 빠르게 뛰고 닿으면 자동으로 잡히며 [✋ 잡기!] 버튼도 있어요. 방금 술래였던 사람은 3초 무적! 90초가 끝나면 도망자 승리 — 10판을 마치면 한정 🧢 뒤로 쓴 노란 캡모자를 받아요.' },
         { icon: '🥖', title: '빵집에서 빵 고르기',
           body: '빵집 제빵사에게 밀 10개를 가져가면 이제 🥖 바게트와 🥐 소금빵 중 하나를 골라 구울 수 있어요. 제빵사 창에 두 버튼이 나란히 나오고, 누른 빵이 가방에 딱 하나 들어와요.' },
         { icon: '🥐', title: '새 빵 소금빵',
@@ -442,6 +444,8 @@
         // 마피아 게임을 끝까지 마친 횟수 (5판이면 🕵️ 마피아 모자)
         mafiaGamesPlayed: S.mafiaGames,
         mafiaHatGiven: S.mafiaHatGiven,
+        // 🏃 바통터치 술래잡기를 90초까지 마친 횟수 (10판이면 한정 모자)
+        tagPlays: S.tagPlays,
         // ♠️ 홀덤펍 — 테이블에 맡긴 칩(앉아 있는 동안). 새로고침·앱 종료로 판이 끊기면
         // 다음에 들어올 때 지갑으로 돌려받습니다.
         holdemStack: S.holdemStack || 0,
@@ -484,6 +488,13 @@
     dpad: $('#dpad'), actionBtn: $('#actionBtn'), actionKey: $('#actionBtn .action-key'),
     stick: $('#stick'), stickBase: $('#stickBase'), stickKnob: $('#stickKnob'),
     hud: $('#hud'),
+    // 🏃 바통터치 술래잡기
+    btnTag: $('#btnTag'), tagLobby: $('#tagLobby'), tgLobbyText: $('#tgLobbyText'),
+    tgJoin: $('#tgJoin'), tgLeave: $('#tgLeave'), tgStart: $('#tgStart'), tgCancel: $('#tgCancel'),
+    tagHud: $('#tagHud'), tgTagger: $('#tgTagger'), tgTimer: $('#tgTimer'), tgRole: $('#tgRole'), tgQuit: $('#tgQuit'),
+    tagCount: $('#tagCount'), tgCountNum: $('#tgCountNum'), tgCountSub: $('#tgCountSub'),
+    tagBanner: $('#tagBanner'),
+    tagResult: $('#tagResult'), tgResultTitle: $('#tgResultTitle'), tgResultSub: $('#tgResultSub'), tgResultPlays: $('#tgResultPlays'),
     toast: $('#toast'), sceneFade: $('#sceneFade'),
     entry: $('#entry'), nickInput: $('#nickInput'), avatarList: $('#avatarList'), enterBtn: $('#enterBtn'),
     bookModal: $('#bookModal'), bookClose: $('#bookClose'), bookGrid: $('#bookGrid'),
@@ -750,6 +761,8 @@
     mafiaGames: Number.isFinite(save.mafiaGamesPlayed) ? Math.max(0, Math.floor(save.mafiaGamesPlayed))
       : (Number.isFinite(save.mafiaGames) ? Math.max(0, Math.floor(save.mafiaGames)) : 0),
     mafiaHatGiven: !!save.mafiaHatGiven,
+    // 🏃 바통터치 술래잡이 — 90초 정상 종료까지 참가한 횟수
+    tagPlays: Number.isFinite(save.tagPlays) ? Math.max(0, Math.floor(save.tagPlays)) : 0,
     // ♠️ 홀덤펍 — 테이블에 맡긴 칩과 무료 칩 받은 날
     holdemStack: Number.isFinite(save.holdemStack) ? Math.max(0, Math.floor(save.holdemStack)) : 0,
     freeChipDay: Number.isFinite(save.freeChipDay) ? Math.max(0, Math.floor(save.freeChipDay)) : 0,
@@ -1687,6 +1700,10 @@
       return;
     }
 
+    // 🏃 술래잡기 — 5초 카운트다운 동안 술래는 제자리에 대기합니다
+    const tagLocked = tagSelfLocked();
+    if (tagLocked) walkPath = null;
+
     if (dx || dy) {
       walkPath = null;
       pendingSign = null;
@@ -1694,19 +1711,21 @@
       pendingGift = null;
       catWalk = false;
       const len = Math.hypot(dx, dy) || 1;
-      // 🥖 바게트 효과가 남아 있으면 걷는 속도가 1.4배 — 한 번에 벽을 넘지 않게 잘게 나눠 옮깁니다.
-      const step = SPEED * speedMul() * dt * Math.min(1, len);
-      moveStep((dx / len) * step, (dy / len) * step);
-      self.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
-      moving = true;
-    } else if (walkPath && walkPath.length) {
+      // 🥖 바게트 1.4배 · 🏃 술래 1.15배 — 한 번에 벽을 넘지 않게 잘게 나눠 옮깁니다.
+      const step = SPEED * speedMul() * tagSelfSpeedMul() * dt * Math.min(1, len);
+      if (!tagLocked) {
+        moveStep((dx / len) * step, (dy / len) * step);
+        self.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+        moving = true;
+      }
+    } else if (walkPath && walkPath.length && !tagLocked) {
       const target = walkPath[0];
       const ddx = target.x - self.x, ddy = target.y - self.y;
       const dist = Math.hypot(ddx, ddy);
       if (dist < 3) {
         walkPath.shift();
       } else {
-        const step = Math.min(SPEED * speedMul() * dt, dist);
+        const step = Math.min(SPEED * speedMul() * tagSelfSpeedMul() * dt, dist);
         const nx = self.x + (ddx / dist) * step;
         const ny = self.y + (ddy / dist) * step;
         if (canStand(nx, ny)) {
@@ -1742,7 +1761,7 @@
     }
 
     if (moving) {
-      self.animT += SPEED * speedMul() * dt;
+      self.animT += SPEED * speedMul() * tagSelfSpeedMul() * dt;
     } else {
       self.animT = 0;
     }
@@ -5168,6 +5187,9 @@
     // 앉아 있거나 누워 있으면 먼저 [일어나기]
     if (self.pose) return { kind: 'stand', label: '일어나기' };
     if (sceneId === 'outside') {
+      // 🏃 술래잡기 — 술래가 참가자 도망자 34px 안에 있으면 [✋ 잡기!]
+      const tagTarget = tagNearCatch();
+      if (tagTarget) return { kind: 'tagCatch', label: '✋ 잡기!', target: tagTarget };
       // 우편함 바로 앞 한 칸 안쪽에 서면, 옆에 다른 것이 있어도 편지함이 먼저 잡힙니다.
       const box = nearMailbox();
       if (box && box.dist <= 18) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
@@ -5360,6 +5382,7 @@
     }
     switch (it.kind) {
       case 'item': doCollect(true); break;
+      case 'tagCatch': tagDoCatch(); break;
       case 'gather': harvestGather(it.plot); break;
       case 'fruit': pickFruit(it.tree); break;
       case 'fish': startFishing(); break;
@@ -7285,6 +7308,386 @@
     dom.hdRaiseRange.dispatchEvent(new Event('change'));
   });
 
+  /* ------------------------------------------------------------------ 🏃 바통터치 술래잡기 */
+  // 야외(outside) 마을이 무대. 서버가 모집(lobby) → 5초 카운트다운 → 90초 본 경기를 진행하고,
+  // 이 화면은 같은 장면의 상태를 그대로 그립니다. 참가 동의(participants)한 사람들끼리만 놀고,
+  // 구경하는 사람은 평소처럼 걷고 캐서·낚시를 계속합니다. 90초가 끝나면 도망자 승리(코인 보상 없음).
+  const TAG_PLAY_MS = 90 * 1000;
+  const TAG_SPEED_MUL = 1.15;          // 술래는 기본 이동속도의 1.15배
+  const TAG_CATCH_BTN = 34;            // 이 안에 도망자가 있으면 [✋ 잡기!] 버튼이 떠요 (자동 터치는 서버 26px)
+  const TAG_GOAL = 10;                 // 90초까지 마친 10판이면 한정 모자
+  const TAG_REWARD_HAT = 'backcap';    // 🧢 뒤로 쓴 노란 캡모자
+
+  const T = {
+    on: false,
+    phase: 'idle',            // idle | lobby | countdown | playing
+    gameId: '',
+    hostId: '', hostNick: '',
+    participants: [],         // [{ id, nickname }]
+    taggerId: '', taggerNick: '',
+    deadline: 0,              // 이 기기 시계 기준 카운트다운·경기 종료 시각
+    immuneUntil: {},          // id -> 이 기기 시계 기준 무적 종료 시각
+    result: null
+  };
+  let tagUiKey = '';
+  let tagBannerTimer = null;
+  let tagResultTimer = null;
+
+  function tagFmt(ms) {
+    const left = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(left / 60), s = left % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function tagIdIsParticipant(id) {
+    return !!(id && T.participants.some(function (p) { return p.id === id; }));
+  }
+  function tagIAmParticipant() {
+    return !!(S.selfId && tagIdIsParticipant(S.selfId));
+  }
+  function tagIAmTagger() {
+    return !!(S.selfId && T.taggerId === S.selfId);
+  }
+  function tagImmuneLeft(id) {
+    return id ? Math.max(0, (T.immuneUntil[id] || 0) - Date.now()) : 0;
+  }
+  function tagPlaying() {
+    return T.on && T.phase === 'playing';
+  }
+  // 카운트다운 동안 술래는 제자리에 대기 (서버도 이동 메시지를 받지 않습니다)
+  function tagSelfLocked() {
+    return !!(T.on && T.phase === 'countdown' && tagIAmTagger());
+  }
+  function tagSelfSpeedMul() {
+    return (tagPlaying() && tagIAmTagger()) ? TAG_SPEED_MUL : 1;
+  }
+  function tagParticipantNick(id) {
+    const p = T.participants.filter(function (x) { return x.id === id; })[0];
+    return p ? (p.nickname || '이웃') : '';
+  }
+
+  function tagApplyState(msg) {
+    if (!msg || !msg.phase || msg.phase === 'idle') {
+      T.on = false; T.phase = 'idle'; T.gameId = '';
+      T.hostId = ''; T.hostNick = ''; T.participants = [];
+      T.taggerId = ''; T.taggerNick = ''; T.deadline = 0; T.immuneUntil = {};
+      tagRender();
+      return;
+    }
+    const prevPhase = T.phase;
+    T.on = true;
+    T.phase = msg.phase;
+    T.gameId = msg.gameId || '';
+    T.hostId = msg.hostId || '';
+    T.hostNick = msg.hostNick || '이웃';
+    T.participants = Array.isArray(msg.participants) ? msg.participants.map(function (p) {
+      return { id: p.id || '', nickname: p.nickname || '이웃' };
+    }) : [];
+    T.taggerId = msg.taggerId || '';
+    T.taggerNick = msg.taggerNick || '';
+    const now = Date.now();
+    if (T.phase === 'countdown') T.deadline = now + (Number(msg.countdownLeftMs) || 0);
+    else if (T.phase === 'playing') T.deadline = now + (Number(msg.playLeftMs) || 0);
+    else T.deadline = 0;
+    T.immuneUntil = {};
+    if (msg.immune && typeof msg.immune === 'object') {
+      Object.keys(msg.immune).forEach(function (id) {
+        const left = Number(msg.immune[id]) || 0;
+        if (left > 0) T.immuneUntil[id] = now + left;
+      });
+    }
+    if (T.phase === 'countdown' && prevPhase !== 'countdown' && tagIAmParticipant()) {
+      tagShowBanner('🏃 술래잡기 시작! 5초 뒤 ' + (T.taggerNick || '?') + '님이 술래로 출발해요', 2500);
+    }
+    tagRender();
+  }
+
+  function tagApplyGo(msg) {
+    if (!T.on) return;
+    T.phase = 'playing';
+    T.gameId = msg.gameId || T.gameId;
+    T.taggerId = msg.taggerId || T.taggerId;
+    T.taggerNick = msg.taggerNick || T.taggerNick;
+    const ms = (msg.endsInMs !== undefined && msg.endsInMs !== null) ? Number(msg.endsInMs) : Number(msg.playMs || TAG_PLAY_MS);
+    T.deadline = Date.now() + Math.max(0, ms || TAG_PLAY_MS);
+    T.immuneUntil = {};
+    if (tagIAmParticipant()) {
+      tagShowBanner('👹 ' + (T.taggerNick || '?') + '님이 술래! 90초 동안 도망쳐요!', 2500);
+      sfx.join();
+    }
+    tagRender();
+  }
+
+  function tagApplyTouch(msg) {
+    if (!T.on) return;
+    T.taggerId = msg.toId || T.taggerId;
+    T.taggerNick = msg.toNick || T.taggerNick || '';
+    if (msg.immuneId) T.immuneUntil[msg.immuneId] = Date.now() + (Number(msg.immuneMs) || 3000);
+    if (msg.toId) delete T.immuneUntil[msg.toId];
+    if (typeof msg.leftMs === 'number' && T.phase === 'playing') T.deadline = Date.now() + Math.max(0, msg.leftMs);
+    if (!tagIAmParticipant()) return;   // 구경하는 사람은 방해되지 않도록
+    const text = '🏃 ' + (msg.fromNick || '이웃') + '님이 ' + (msg.toNick || '이웃') + '님을 잡았어요! 👹 새 술래: ' + (msg.toNick || '이웃');
+    tagShowBanner(text, 2600);
+    toast(text);
+    if (msg.toId === S.selfId) {
+      self.bubble = { text: '👹 내가 술래!', until: performance.now() + 2200 };
+      sfx.join();
+    } else if (msg.fromId === S.selfId) {
+      self.bubble = { text: '🏃 바통터치!', until: performance.now() + 2200 };
+      sfx.pickup();
+    } else {
+      sfx.chat();
+    }
+    tagRender();
+  }
+
+  // 90초 정상 종료까지 참가한 판 수 +1. 10판째에 한정 모자를 자동으로 받습니다.
+  function tagCountCompleted() {
+    S.tagPlays = Math.min(99999, (S.tagPlays || 0) + 1);
+    let gave = false;
+    if (S.tagPlays >= TAG_GOAL && !S.hats.has(TAG_REWARD_HAT) && HAT_BY_ID[TAG_REWARD_HAT]) {
+      S.hats.add(TAG_REWARD_HAT);
+      gave = true;
+    }
+    persist();
+    renderHatListIfOpen();
+    return gave;
+  }
+
+  function tagApplyEnd(msg) {
+    const myId = S.selfId;
+    const parts = Array.isArray(msg.participants) ? msg.participants : [];
+    const wasPart = !!(myId && parts.some(function (p) { return p.id === myId; }));
+    const reason = msg.reason || 'time';
+    T.on = false; T.phase = 'idle'; T.gameId = '';
+    T.hostId = ''; T.hostNick = ''; T.participants = [];
+    T.taggerId = ''; T.taggerNick = ''; T.deadline = 0; T.immuneUntil = {};
+    T.result = {
+      reason: reason,
+      message: msg.message || '술래잡기 종료',
+      lastTaggerNick: msg.lastTaggerNick || '',
+      winners: Array.isArray(msg.winners) ? msg.winners : [],
+      wasPart: wasPart
+    };
+    if (!wasPart) { tagRender(); return; }   // 구경하던 사람은 조용히 지나갑니다
+    let gave = false;
+    if (reason === 'time') gave = tagCountCompleted();
+    tagShowResult(T.result, gave);
+    toast(T.result.message);
+    if (reason === 'time') sfx.fanfare();
+    if (gave) {
+      setTimeout(function () {
+        toast('🎉 술래잡기 10판 완료! 한정 \'🧢 뒤로 쓴 노란 캡모자\'를 받았어요!');
+        sfx.fanfare();
+        burst(self.x, self.y - 30, '#ffe06a', 26);
+      }, 2600);
+    }
+    tagRender();
+  }
+
+  function tagShowBanner(text, ms) {
+    if (!dom.tagBanner) return;
+    dom.tagBanner.textContent = text;
+    dom.tagBanner.hidden = false;
+    dom.tagBanner.classList.remove('show');
+    void dom.tagBanner.offsetWidth;
+    dom.tagBanner.classList.add('show');
+    clearTimeout(tagBannerTimer);
+    tagBannerTimer = setTimeout(function () {
+      dom.tagBanner.classList.remove('show');
+      setTimeout(function () { if (!dom.tagBanner.classList.contains('show')) dom.tagBanner.hidden = true; }, 260);
+    }, ms || 2400);
+  }
+
+  function tagShowResult(res, gave) {
+    if (!dom.tagResult) return;
+    if (res.reason === 'time') {
+      dom.tgResultTitle.textContent = '🏁 도망자 승리!';
+      const names = res.winners.map(function (w) { return w.nickname; }).join(', ');
+      dom.tgResultSub.textContent = '마지막 술래: ' + (res.lastTaggerNick || '?') + (names ? ' · 도망자: ' + names : '');
+      const owned = S.hats.has(TAG_REWARD_HAT);
+      dom.tgResultPlays.textContent = '술래잡기 누적 ' + S.tagPlays + '/' + TAG_GOAL + '판' +
+        (owned ? (gave ? ' · 🎉 한정 🧢 뒤로 쓴 노란 캡모자 획득!' : ' · 한정 🧢 모자 획득 완료')
+          : ' · ' + Math.max(0, TAG_GOAL - S.tagPlays) + '판 더 하면 한정 🧢 뒤로 쓴 노란 캡모자!');
+      dom.tgResultPlays.hidden = false;
+    } else {
+      dom.tgResultTitle.textContent = '🏁 술래잡기 종료';
+      dom.tgResultSub.textContent = res.message;
+      dom.tgResultPlays.hidden = true;
+      dom.tgResultPlays.textContent = '';
+    }
+    dom.tagResult.hidden = false;
+    dom.tagResult.classList.remove('show');
+    void dom.tagResult.offsetWidth;
+    dom.tagResult.classList.add('show');
+    clearTimeout(tagResultTimer);
+    tagResultTimer = setTimeout(function () {
+      dom.tagResult.classList.remove('show');
+      setTimeout(function () { if (!dom.tagResult.classList.contains('show')) dom.tagResult.hidden = true; }, 260);
+    }, res.reason === 'time' ? 8500 : 4500);
+  }
+
+  function tagSyncChatTop() {
+    const app = document.getElementById('app');
+    if (!app || !app.classList.contains('tag-ui-on')) {
+      document.documentElement.style.setProperty('--tag-h', '0px');
+      return;
+    }
+    let h = 0;
+    if (dom.tagLobby && !dom.tagLobby.hidden) h = Math.max(h, dom.tagLobby.offsetHeight);
+    if (dom.tagHud && !dom.tagHud.hidden) h = Math.max(h, dom.tagHud.offsetHeight);
+    document.documentElement.style.setProperty('--tag-h', Math.ceil(h) + 'px');
+  }
+
+  function tagUpdateHud() {
+    const now = Date.now();
+    const left = Math.max(0, T.deadline - now);
+    const iAmPart = tagIAmParticipant();
+    const iAmTagger = tagIAmTagger();
+    if (dom.tgTagger) dom.tgTagger.textContent = '👹 술래: ' + (T.taggerNick || '—');
+    if (dom.tgTimer) {
+      dom.tgTimer.textContent = (T.phase === 'countdown' ? '⏳ ' : '⏱️ ') + tagFmt(left);
+      dom.tgTimer.classList.toggle('urgent', T.phase === 'playing' && left <= 10000);
+    }
+    if (dom.tgRole) {
+      let role = '';
+      if (!iAmPart) role = '👀 구경 중';
+      else if (iAmTagger && T.phase === 'countdown') role = '👹 당신이 술래! 5초 동안 기다렸다 출발해요';
+      else if (iAmTagger) {
+        role = tagNearCatch()
+          ? '👹 당신이 술래! 지금 [✋ 잡기!]를 누르거나 닿으면 바통터치!'
+          : '👹 당신이 술래! 도망자를 쫓아가세요';
+      } else {
+        const im = tagImmuneLeft(S.selfId);
+        role = im > 0 ? '😱 도망자 · 🛡️ 무적 ' + Math.ceil(im / 1000) + '초' : '😱 도망자! 술래에게서 도망쳐요';
+      }
+      dom.tgRole.textContent = role;
+    }
+    if (dom.tgQuit) dom.tgQuit.hidden = !iAmPart;
+    if (dom.tagCount) {
+      if (T.phase === 'countdown' && iAmPart) {
+        const n = Math.max(1, Math.ceil(left / 1000));
+        dom.tagCount.hidden = false;
+        if (dom.tgCountNum) dom.tgCountNum.textContent = String(n);
+        if (dom.tgCountSub) dom.tgCountSub.textContent = iAmTagger ? '👹 술래는 잠시 기다려요!' : '도망갈 준비!';
+      } else {
+        dom.tagCount.hidden = true;
+      }
+    }
+    tagSyncChatTop();
+  }
+
+  function tagRender() {
+    const outside = S.joined && sceneId === 'outside';
+    const app = document.getElementById('app');
+    const lobbyOn = !!(outside && T.on && T.phase === 'lobby');
+    const hudOn = !!(outside && T.on && tagIAmParticipant() && (T.phase === 'countdown' || T.phase === 'playing'));
+    if (dom.btnTag) dom.btnTag.hidden = !outside;
+    if (dom.tagLobby) {
+      dom.tagLobby.hidden = !lobbyOn;
+      if (lobbyOn) {
+        const n = T.participants.length;
+        const host = T.hostNick || tagParticipantNick(T.hostId) || '이웃';
+        dom.tgLobbyText.textContent = '🏃 ' + host + '님이 술래잡기 모집 중 (현재 ' + n + '명)';
+        const iAmHost = !!(S.selfId && T.hostId === S.selfId);
+        const joined = tagIAmParticipant();
+        if (dom.tgJoin) dom.tgJoin.hidden = joined;
+        if (dom.tgLeave) dom.tgLeave.hidden = !joined || iAmHost;
+        if (dom.tgStart) {
+          dom.tgStart.hidden = !iAmHost;
+          dom.tgStart.disabled = n < 2;
+          dom.tgStart.classList.toggle('wait', n < 2);
+        }
+        if (dom.tgCancel) dom.tgCancel.hidden = !iAmHost;
+      }
+    }
+    if (dom.tagHud) dom.tagHud.hidden = !hudOn;
+    if (dom.tagCount && !hudOn) dom.tagCount.hidden = true;
+    if (hudOn) tagUpdateHud();
+    if (app) app.classList.toggle('tag-ui-on', lobbyOn || hudOn);
+    tagSyncChatTop();
+  }
+
+  // 프레임마다 — 버튼 표시와 초 단위 타이머 갱신
+  function tagTick() {
+    const outside = S.joined && sceneId === 'outside';
+    if (dom.btnTag) dom.btnTag.hidden = !outside;
+    if (!outside) {
+      if (dom.tagLobby && !dom.tagLobby.hidden) dom.tagLobby.hidden = true;
+      if (dom.tagHud && !dom.tagHud.hidden) dom.tagHud.hidden = true;
+      if (dom.tagCount && !dom.tagCount.hidden) dom.tagCount.hidden = true;
+      const app = document.getElementById('app');
+      if (app) app.classList.remove('tag-ui-on');
+      tagUiKey = '';
+      return;
+    }
+    const now = Date.now();
+    if (T.on && T.phase === 'lobby') {
+      const key = 'L|' + T.hostId + '|' + T.participants.map(function (p) { return p.id; }).join(',') + '|' + (tagIAmParticipant() ? 1 : 0);
+      if (key !== tagUiKey) { tagUiKey = key; tagRender(); }
+    } else if (T.on && tagIAmParticipant() && (T.phase === 'countdown' || T.phase === 'playing')) {
+      const left = Math.max(0, T.deadline - now);
+      const im = Math.ceil(tagImmuneLeft(S.selfId) / 1000);
+      const near = tagIAmTagger() ? (tagNearCatch() ? 1 : 0) : 0;
+      const key = 'G|' + T.phase + '|' + T.taggerId + '|' + Math.ceil(left / 1000) + '|' + im + '|' + near;
+      if (key !== tagUiKey) { tagUiKey = key; tagRender(); }
+    } else {
+      if (dom.tagLobby && !dom.tagLobby.hidden) dom.tagLobby.hidden = true;
+      if (dom.tagHud && !dom.tagHud.hidden) dom.tagHud.hidden = true;
+      if (dom.tagCount && !dom.tagCount.hidden) dom.tagCount.hidden = true;
+      const app = document.getElementById('app');
+      if (app) app.classList.remove('tag-ui-on');
+      tagUiKey = '';
+    }
+  }
+
+  // 술래가 [✋ 잡기!]를 누르면 잡히는 참가자 도망자 (34px 안, 무적 아닌 사람)
+  function tagNearCatch() {
+    if (!tagPlaying() || !tagIAmTagger()) return null;
+    let best = null, bestD = TAG_CATCH_BTN + 0.01;
+    players.forEach(function (p) {
+      if (p.scene !== sceneId) return;
+      if (!tagIdIsParticipant(p.id)) return;
+      if (tagImmuneLeft(p.id) > 0) return;
+      const d = Math.hypot(p.x - self.x, p.y - self.y);
+      if (d <= bestD) { bestD = d; best = p; }
+    });
+    return best;
+  }
+
+  function tagDoCatch() {
+    if (!tagPlaying() || !tagIAmTagger()) return;
+    const target = tagNearCatch();
+    if (!target) return;
+    net.send({ t: 'tag_catch' });
+  }
+
+  if (dom.btnTag) dom.btnTag.addEventListener('click', function () {
+    if (!S.joined) return;
+    if (sceneId !== 'outside') { toast('야외에서만 술래잡기를 할 수 있어요'); return; }
+    if (T.on && T.phase === 'lobby') {
+      if (tagIAmParticipant()) {
+        if (S.selfId && T.hostId === S.selfId) toast('🏃 모집 중이에요 · 배너의 [▶️ 시작하기]를 눌러 주세요');
+        else toast('🏃 이미 참가 중이에요 · 배너의 [참가 취소]로 빠질 수 있어요');
+      } else {
+        net.send({ t: 'tag_join' });
+      }
+      return;
+    }
+    if (T.on && (T.phase === 'countdown' || T.phase === 'playing')) {
+      toast('🏃 술래잡기가 진행 중이에요 · 이번 판이 끝나면 다시 모집할 수 있어요');
+      return;
+    }
+    if (!net.send({ t: 'tag_lobby' })) toast('연결이 끊겼어요 · 잠시 뒤 다시 시도해 주세요');
+  });
+  if (dom.tgJoin) dom.tgJoin.addEventListener('click', function () { net.send({ t: 'tag_join' }); });
+  if (dom.tgLeave) dom.tgLeave.addEventListener('click', function () { net.send({ t: 'tag_leave' }); });
+  if (dom.tgStart) dom.tgStart.addEventListener('click', function () {
+    if (T.participants.length < 2) { toast('참가자가 2명 이상 모여야 시작할 수 있어요'); return; }
+    net.send({ t: 'tag_start' });
+  });
+  if (dom.tgCancel) dom.tgCancel.addEventListener('click', function () { net.send({ t: 'tag_cancel' }); });
+  if (dom.tgQuit) dom.tgQuit.addEventListener('click', function () { net.send({ t: 'tag_quit' }); });
+
   /* ------------------------------------------------------------------ 네트워크 */
   const net = (function () {
     let ws = null;
@@ -7605,6 +8008,37 @@
         }
         case 'holdem_state': {
           holdemApply(msg);
+          break;
+        }
+        /* ----- 🏃 바통터치 술래잡기 ----- */
+        case 'tag_state': {
+          tagApplyState(msg);
+          break;
+        }
+        case 'tag_go': {
+          tagApplyGo(msg);
+          break;
+        }
+        case 'tag_touch': {
+          tagApplyTouch(msg);
+          break;
+        }
+        case 'tag_end': {
+          tagApplyEnd(msg);
+          break;
+        }
+        case 'tag_banner': {
+          if (msg.text && sceneId === 'outside' && ((T.on && T.phase === 'lobby') || tagIAmParticipant())) {
+            tagShowBanner(msg.text, 2400);
+            toast(msg.text);
+          }
+          break;
+        }
+        case 'tag_info': {
+          if (msg.text) {
+            if (msg.toast) toast(msg.text);
+            appendChat({ system: true, text: msg.text });
+          }
           break;
         }
         case 'holdem_seated': {
@@ -10668,6 +11102,11 @@
       drawGhost(p.x, p.y, p.dir, t, (p.x * 0.021 + p.y * 0.013) % 6.28);
       return;
     }
+    // 🏃 술래잡기 — 술래 발밑에 붉은 링 (참가자에게만 보입니다)
+    if (T.on && (T.phase === 'countdown' || T.phase === 'playing') && tagIAmParticipant()) {
+      const pid = (p === self) ? S.selfId : p.id;
+      if (pid && pid === T.taggerId && tagIdIsParticipant(pid)) drawTaggerRing(p, t);
+    }
     // 🪑 의자·벤치에 앉은 모습, 🛏️ 침대에 누운 모습
     if (p.pose === 'sit') {
       drawSeated(p, t);
@@ -11105,19 +11544,38 @@
     ctx.closePath();
   }
 
+  // 🏃 술래 발밑에 그리는 붉은 링 — 맥박처럼 살짝 커졌다 작아집니다 (월드 좌표)
+  function drawTaggerRing(p, t) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 6.2);
+    const cx = p.x, cy = p.y - 1;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,64,64,' + (0.14 + 0.10 * pulse).toFixed(2) + ')';
+    ctx.strokeStyle = 'rgba(255,58,58,' + (0.72 + 0.26 * pulse).toFixed(2) + ')';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 1, 11.5 + pulse * 1.4, 5.4 + pulse * 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawNameTag(p, isSelf) {
     if (!S.joined) return;
     const foot = project(p.x, p.y);
     if (foot.y < -40 || foot.y > viewH + 40 || foot.x < -60 || foot.x > viewW + 60) return;
-    const label = (p.ghost ? '👻 ' : '') + ((isSelf ? p.nickname + ' (나)' : p.nickname) || '이웃');
+    const pid = isSelf ? S.selfId : p.id;
+    const tagOn = !!(T.on && (T.phase === 'countdown' || T.phase === 'playing') && tagIAmParticipant() && pid && tagIdIsParticipant(pid));
+    const isTagger = !!(tagOn && pid === T.taggerId);
+    const immune = !!(tagOn && !isTagger && tagImmuneLeft(pid) > 0);
+    const label = (p.ghost ? '👻 ' : '') + ((isSelf ? p.nickname + ' (나)' : p.nickname) || '이웃') + (immune ? ' 🛡️' : '');
     ctx.font = FONT_11;
     const tw = ctx.measureText(label).width;
     const w = tw + 12, h = 17;
     const x = foot.x - w / 2, y = foot.y + 5;
-    ctx.fillStyle = isSelf ? 'rgba(95,158,90,.92)' : 'rgba(48,39,31,.68)';
+    ctx.fillStyle = isTagger ? 'rgba(204,48,48,.95)' : (isSelf ? 'rgba(95,158,90,.92)' : 'rgba(48,39,31,.68)');
     roundRect(x, y, w, h, 8);
     ctx.fill();
-    if (isSelf) {
+    if (isSelf || isTagger) {
       ctx.strokeStyle = 'rgba(255,255,255,.75)';
       ctx.lineWidth = 1;
       ctx.stroke();
@@ -11126,6 +11584,22 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, foot.x, y + h / 2 + 0.5);
+    // 👹 술래 — 머리 위에 붉은 배지
+    if (isTagger) {
+      const head = project(p.x, p.y - SPR.height);
+      const badge = '👹 술래';
+      ctx.font = FONT_11B;
+      const bw = ctx.measureText(badge).width + 14, bh = 18;
+      const bx = head.x - bw / 2, by = head.y - bh - 6;
+      ctx.fillStyle = 'rgba(214,48,48,.96)';
+      ctx.strokeStyle = 'rgba(255,255,255,.88)';
+      ctx.lineWidth = 1;
+      roundRect(bx, by, bw, bh, 9);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff8ec';
+      ctx.fillText(badge, head.x, by + bh / 2 + 0.5);
+    }
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }
@@ -11480,6 +11954,8 @@
       // 홀덤펍 테이블 위에 안내 말품을 띄워 둔다
       const t = scene.objects.filter(function (o) { return o.kind === 'holdem_table'; })[0];
       if (t) { px = t.x * TILE; py = (t.y - 1.6) * TILE; }
+    } else if (interaction.kind === 'tagCatch') {
+      px = interaction.target.x; py = interaction.target.y - 26;
     }
     const head = project(px, py);
     if (head.x < -80 || head.x > viewW + 80 || head.y < -40 || head.y > viewH + 40) return;
@@ -11733,6 +12209,7 @@
     holdemTick();
     refreshTime();
     updateBuffHud();
+    tagTick();
     render(t);
     requestAnimationFrame(frame);
   }
@@ -11979,6 +12456,23 @@
           startAt: H.startAt || 0,
           sitPending: !!(H.sitAt && Date.now() - H.sitAt < 9000),
           result: H.result
+        },
+        bagText: dom.bagCount.textContent,
+        tag: {
+          on: T.on, phase: T.phase, gameId: T.gameId, hostId: T.hostId, hostNick: T.hostNick,
+          participants: T.participants.slice(), taggerId: T.taggerId, taggerNick: T.taggerNick,
+          iAmParticipant: tagIAmParticipant(), iAmTagger: tagIAmTagger(),
+          leftMs: Math.round(Math.max(0, T.deadline - Date.now())),
+          immuneLeftMs: Math.round(tagImmuneLeft(S.selfId)),
+          plays: S.tagPlays, hasBackcap: S.hats.has(TAG_REWARD_HAT),
+          lobbyOpen: dom.tagLobby ? !dom.tagLobby.hidden : false,
+          hudOpen: dom.tagHud ? !dom.tagHud.hidden : false,
+          countOpen: dom.tagCount ? !dom.tagCount.hidden : false,
+          result: T.result, speedMul: tagSelfSpeedMul(), locked: tagSelfLocked(),
+          lobbyText: dom.tgLobbyText ? dom.tgLobbyText.textContent : '',
+          taggerText: dom.tgTagger ? dom.tgTagger.textContent : '',
+          timerText: dom.tgTimer ? dom.tgTimer.textContent : '',
+          roleText: dom.tgRole ? dom.tgRole.textContent : ''
         },
         bagText: dom.bagCount.textContent,
         bagMaxText: dom.bagMax ? dom.bagMax.textContent : null,

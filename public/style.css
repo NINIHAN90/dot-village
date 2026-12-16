@@ -2645,3 +2645,226 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   .hair-opt canvas { width: 36px; height: 47px; }
   .hair-color .swatch { width: 22px; height: 22px; }
 }
+
+/* ---------- 🏃 바통터치 술래잡기 ---------- */
+.chip.tag-btn {
+  background: linear-gradient(180deg, #fff4cf, #ffe08a);
+  border-color: #e3bb58;
+  color: #6b4512;
+  font-weight: 800;
+}
+.chip.btn.tag-btn:hover { background: linear-gradient(180deg, #fff8e0, #ffe9a8); }
+.chip.btn.tag-btn .lbl { display: inline; }
+@media (max-width: 560px) {
+  .chip.btn.tag-btn .lbl { display: inline; }
+}
+
+/* 모집 배너 — 야외에서 동의한 참가자만 시작 */
+.tag-lobby {
+  position: absolute;
+  top: calc(var(--hud-h, 96px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: rgba(255, 248, 228, .97);
+  border: 1.5px solid #e7c26a;
+  box-shadow: 0 8px 22px rgba(60, 44, 16, .24);
+  text-align: center;
+}
+.tag-lobby[hidden] { display: none; }
+.tg-lobby-text {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #6b4512;
+  word-break: keep-all;
+  line-height: 1.35;
+}
+.tg-lobby-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.tg-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #d9b25a;
+  background: #fffdf7;
+  color: #6b4a13;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tg-btn:hover { background: #fff; }
+.tg-btn:active { transform: scale(.96); }
+.tg-btn[hidden] { display: none; }
+.tg-btn.join, .tg-btn.start {
+  background: linear-gradient(180deg, #ffe88f, #f5c542);
+  border-color: #d9a520;
+  color: #5b3d06;
+  box-shadow: 0 3px 8px rgba(150, 110, 20, .22);
+}
+.tg-btn.start.wait, .tg-btn:disabled { opacity: .55; cursor: not-allowed; }
+.tg-btn.ghost { background: #fffdf7; color: #7a6a58; border-color: #d9cdb8; }
+
+/* 진행 HUD — 참가자에게만 보이는 술래·남은 시간 배지 */
+.tag-hud {
+  position: absolute;
+  top: calc(var(--hud-h, 96px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 20px);
+  padding: 7px 12px;
+  border-radius: 16px;
+  background: rgba(255, 250, 241, .96);
+  border: 1.5px solid #eaa3a0;
+  box-shadow: 0 8px 20px rgba(60, 20, 20, .22);
+  pointer-events: none;
+  text-align: center;
+}
+.tag-hud[hidden] { display: none; }
+.tg-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #9c2a2a;
+  white-space: nowrap;
+}
+.tg-timer {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fbe3e0;
+  color: #b22c2c;
+  font-variant-numeric: tabular-nums;
+}
+.tg-timer.urgent { background: #d63838; color: #fff; animation: pulse .8s ease-in-out infinite; }
+.tg-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5c463a;
+}
+.tg-role { white-space: normal; word-break: keep-all; line-height: 1.35; }
+.tg-quit {
+  pointer-events: auto;
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #d9cdb8;
+  background: #fffdf7;
+  color: #7a6a58;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tg-quit[hidden] { display: none; }
+.tg-quit:active { transform: scale(.96); }
+
+/* 카운트다운 큰 숫자 */
+.tag-count {
+  position: absolute;
+  left: 50%;
+  top: 32%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  pointer-events: none;
+  text-align: center;
+}
+.tag-count[hidden] { display: none; }
+.tag-count b {
+  display: block;
+  font-size: 76px;
+  line-height: 1;
+  font-weight: 900;
+  color: #fffdf6;
+  text-shadow: 0 4px 0 rgba(180, 40, 40, .92), 0 10px 24px rgba(0, 0, 0, .45);
+}
+.tag-count small {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(40, 30, 26, .8);
+  color: #fff6e6;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* 바통터치 알림 배너 */
+.tag-banner {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%) scale(.96);
+  z-index: 10;
+  max-width: calc(100% - 28px);
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: rgba(150, 32, 32, .93);
+  color: #fff8ec;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: center;
+  word-break: keep-all;
+  box-shadow: 0 10px 26px rgba(20, 8, 8, .35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.tag-banner[hidden] { display: none; }
+.tag-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+/* 결과 알림 카드 */
+.tag-result {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%) scale(.96);
+  z-index: 11;
+  width: min(92vw, 380px);
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: rgba(255, 250, 241, .98);
+  border: 2px solid #f0c15a;
+  box-shadow: 0 14px 34px rgba(50, 30, 10, .32);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .24s ease, transform .24s ease;
+}
+.tag-result[hidden] { display: none; }
+.tag-result.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.tag-result b { display: block; font-size: 20px; font-weight: 900; color: #3f2e1f; }
+.tg-result-sub { margin: 6px 0 0; font-size: 13px; font-weight: 800; color: #8a4a24; word-break: keep-all; }
+.tg-result-plays { margin: 8px 0 0; font-size: 11.5px; font-weight: 700; color: #6c5a48; word-break: keep-all; }
+
+@media (pointer: coarse), (max-width: 820px) {
+  #app.tag-ui-on #chatPanel { top: calc(var(--hud-h, 96px) + var(--tag-h, 0px) + 16px); }
+  .tg-head { font-size: 12.5px; }
+  .tg-sub { flex-wrap: wrap; justify-content: center; }
+  .tag-lobby { padding: 7px 10px; }
+}
+@media (max-width: 380px) {
+  .td-none { display: none; }
+  .tag-count b { font-size: 62px; }
+  .tag-result b { font-size: 18px; }
+}
