@@ -13,7 +13,6 @@
  * 이동·채팅·입장 알림은 같은 장면에 있는 사람에게만 전달됩니다.
  * 마피아방(mafia)은 따로 상태 머신을 돌립니다 — 아래 VillageRoom의 마피아 절을 보세요.
  */
-import { VILLAGER, V_SPOTS, vCanStand, vNearestSafe, vPath, vMurmur, vAnswer, vTopic, vRecallLine, vShortName, vGreet } from './villager.js';
 
 const ROOM_NAME = 'main-village';
 const RESPAWN_MS = 90 * 1000;
@@ -46,6 +45,11 @@ const LEGACY_NICKS = {};
 // 빈집과 그 집의 벽지·바닥재 기록을 되돌립니다. 다른 이름의 집은 건드리지 않습니다.
 const TEST_CLAIM_NICKS = ['빵굽', '검수B'];
 const TEST_CLAIM_FLAG = 'testClaimsCleared20261215t';
+// 2026-12-17 한 번만 하는 정리 — 7번 집(보랏빛 집)에 남은 소소의 소유권·실내 가구·우편함을 지워
+// 원래의 빈집으로 돌립니다. 다른 집의 소유권·가구·벽지/바닥재·우편함은 절대 건드리지 않습니다.
+const RESET_HOUSE7_ID = 'house-7';
+const RESET_HOUSE7_FLAG = 'resetHouse7_20261217';
+const SOSO_ID = 'villager-soso';
 
 const NICK_HISTORY_MAX = 10;
 
@@ -97,33 +101,6 @@ const TAG_TOUCH_RADIUS = 26;          // 이 안에 닿으면 자동 바통터�
 const TAG_CATCH_TOLERANCE = 44;       // [✋ 잡기!] 판정 — 클라이언트 34px 버튼에 이동 지연 여유를 더함
 const TAG_IMMUNE_MS = 3000;           // 바통을 넘겨준 옛 술래는 3초 동안 다시 잡히지 않음
 const TAG_SPEED_MUL = 1.15;           // 술래 이동속도 보정 (클라이언트와 같은 값)
-
-/* ------------------------------ 🏡 동네 주민 '소소' ------------------------------
-   · 야외에서만 살아 움직이는 0원 내장 주민입니다(소켓 없음). 플레이어에게는 다른 사람과
-     똑같이 `player_join`·`player_move`·`chat`으로 보이므로 이름표·말풍선·채팅 발신자가 그대로 뜹니다.
-   · 한 걸음마다 public/world.js의 충돌 격자(villager.js)에서 BFS로 길을 찾고,
-     플레이어와 같은 발밑 판정(vCanStand)을 통과할 때만 움직입니다 — 건물·나무·울타리·물을 뚫지 않습니다.
-   · 야외에 사람이 있을 때만 ctx.storage 알람으로 한 걸음씩(0.4초) 진행합니다. */
-const V_TICK_MS = VILLAGER.tickMs;          // 한 걸음 계산 간격
-const V_STROLL_PX = VILLAGER.speed;         // 평상시 산책 속도(px/초)
-const V_TAG_PX = 96;                        // 술래일 때 추격 속도(플레이어 술래 108보다 조금 느리게)
-const V_RUN_PX = 84;                        // 도망자일 때 도망 속도(플레이어 94보다 조금 느리게)
-const V_TALK_MIN_MS = 17000;                // 혼잣말 최소 간격
-const V_TALK_MAX_MS = 36000;
-const V_GREET_MS = 50000;                   // 가까이 온 사람에게 인사하는 간격
-const V_POS_KEY = 'villagerPos';
-const V_FURN_KEY = 'villagerHomeFurnished';
-// 7번 집(보랏빛 집) 실내 기본 가구 — 침대·원목 책상·원목 의자·러그·화분·테이블·소파
-const VILLAGER_FURNITURE = [
-  { id: 'bed', x: 1, y: 5, rot: 0 },
-  { id: 'desk', x: 4, y: 3, rot: 0 },
-  { id: 'chair', x: 4, y: 4, rot: 0 },
-  { id: 'rug', x: 6, y: 6, rot: 0 },
-  { id: 'table', x: 9, y: 6, rot: 0 },
-  { id: 'sofa', x: 2, y: 8, rot: 0 },
-  { id: 'plant', x: 11, y: 8, rot: 0 },
-  { id: 'vanity', x: 11, y: 3, rot: 0 }
-];
 
 /* ------------------------------ ♠️ 홀덤펍 (텍사스 홀덤) ------------------------------ */
 // 2~6인 테이블. 블라인드는 10/20코인으로 작게 잡고, 사람이 적으면 AI 봇이 함께 앉습니다.
@@ -425,9 +402,6 @@ export class VillageRoom {
     this.farmPlots = {};   // plot-1~12·fplot-1~8 -> { item, left, plantedAt }
     this.worldPicks = {};  // w1~w12·g1~g6·ft1~ft6 -> { at: 수확 시각(ms) } — 60초 뒤 함께 리젠
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
-    // 🏡 동네 주민 '소소' — 야외를 걷고, 말을 걸면 대답하고, 이웃별 기억을 쌓습니다
-    this.villager = this.villagerFresh();
-    this.sosoMemories = {};   // 닉네임 -> { memories: [{topic, snippet, at, recalled, recalledAt}], playedTagCount, at, visits, lastRecallAt }
     // ♠️ 홀덤펍 — 테이블 하나. 서버가 판을 진행하고, 화면은 상태를 그립니다.
     this.holdem = this.holdemEmpty();
     // 🏃 바통터치 술래잡기 — 모집(lobby) → 카운트다운 → 90초 본 경기. ctx.storage('tag')에 저장합니다.
@@ -474,10 +448,8 @@ export class VillageRoom {
       if (await this.migrateDefaultFurniture()) { /* 안에서 저장합니다 */ }
       // 검수용 임시 이름이 잡아 둔 빈집을 한 번만 되돌립니다.
       if (await this.clearTestClaims()) { /* 안에서 저장합니다 */ }
-      // 🏡 소소의 집(7번)과 실내 가구, 마지막 산책 자리를 되살립니다.
-      const memories = await ctx.storage.get('sosoMemories');
-      if (memories && typeof memories === 'object') this.sosoMemories = memories;
-      await this.villagerSeed();
+      // 7번 집에 남아 있는 소소의 흔적(소유권·실내 가구·우편함)을 한 번만 지워 빈집으로 돌립니다.
+      if (await this.resetHouse7()) { /* 안에서 저장합니다 */ }
     });
   }
 
@@ -539,9 +511,6 @@ export class VillageRoom {
 
     // 🏃 술래잡기 — 알람이 늦게 울리거나 잠들었다 깨어난 뒤라도 시간 경과를 바로 반영합니다
     if (this.tag.phase !== 'idle') { try { await this.tagAdvance(Date.now()); } catch (e) {} }
-    // 🏡 소소 — 잠들었다 깨어난 뒤에도 산책 알람이 살아 있도록 확인합니다
-    this.villagerEnsureLoop();
-
     // 마피아방 메시지는 방에 들어와 있는 사람만 — 잠들었다 깨어난 뒤에도 자리를 되찾게 합니다
     if ((st.scene || 'outside') === MAFIA_SCENE && msg.t.indexOf('mafia_') === 0) {
       if (this.mafia.members.indexOf(st.id) === -1 && !this.mafia.spectators[st.id]) {
@@ -576,8 +545,6 @@ export class VillageRoom {
       case 'leave_mail': return this.onLeaveMail(ws, st, msg);
       case 'read_mail': return this.onReadMail(ws, st, msg);
       case 'delete_mail': return this.onDeleteMail(ws, st, msg);
-      // 🏡 동네 주민 소소에게 말 걸기 — 가까이 있으면 인사와 함께 지난 기억을 꺼냅니다
-      case 'talk_npc': return this.onTalkNpc(ws, st, msg);
       // 🕵️ 마피아방
       case 'mafia_ready': return this.onMafiaReady(ws, st, msg);
       case 'mafia_action': return this.onMafiaAction(ws, st, msg);
@@ -654,6 +621,41 @@ export class VillageRoom {
       await this.ctx.storage.put('houseDecor', this.decor);
     }
     await this.ctx.storage.put(TEST_CLAIM_FLAG, true);
+    return changed;
+  }
+
+  // 7번 집을 빈집으로 되돌립니다(한 번만). 소소가 잡고 있던 소유권과 소소용으로 넣어 둔 실내 가구,
+  // 7번 집 우편함만 비우고, 혹시 그 사이 다른 이웃이 7번 집을 가졌다면 그 소유권은 그대로 둡니다.
+  async resetHouse7() {
+    const done = await this.ctx.storage.get(RESET_HOUSE7_FLAG);
+    if (done) return false;
+    let changed = false;
+    const c = this.claims[RESET_HOUSE7_ID];
+    if (c && (c.npc || c.id === SOSO_ID)) {
+      delete this.claims[RESET_HOUSE7_ID];
+      changed = true;
+    }
+    if (Array.isArray(this.furniture[RESET_HOUSE7_ID]) && this.furniture[RESET_HOUSE7_ID].length) {
+      this.furniture[RESET_HOUSE7_ID] = [];
+      changed = true;
+    }
+    if (Array.isArray(this.mailboxes[RESET_HOUSE7_ID]) && this.mailboxes[RESET_HOUSE7_ID].length) {
+      this.mailboxes[RESET_HOUSE7_ID] = [];
+      changed = true;
+    }
+    if (changed) {
+      await this.ctx.storage.put('claims', this.claims);
+      await this.ctx.storage.put('houseFurniture', this.furniture);
+      await this.ctx.storage.put('mailboxes', this.mailboxes);
+    }
+    // 소소가 쓰던 기록(마지막 자리·집 가구 시딩 표시·이웃별 기억)은 더 이상 필요 없습니다.
+    try {
+      await this.ctx.storage.delete('villagerPos');
+      await this.ctx.storage.delete('villagerHomeFurnished');
+      await this.ctx.storage.delete('sosoMemories');
+    } catch (e) { /* 지울 것이 없으면 그만입니다 */ }
+    await this.ctx.storage.put(RESET_HOUSE7_FLAG, true);
+    if (changed) this.broadcastAll({ t: 'houses', houses: this.claims });
     return changed;
   }
 
@@ -888,26 +890,6 @@ export class VillageRoom {
     const earlyId = String(msg.giftId || '').slice(0, 16);
     const fail = (reason) => this.sendTo(ws, { t: 'gift_fail', reason: reason, to: toId, giftId: earlyId });
 
-    // 🏡 소소에게 보내는 선물 — 소소는 늘 받아 주고, 다음에 그 선물을 기억합니다
-    if (toId === VILLAGER.id) {
-      if ((st.scene || 'outside') !== 'outside') return fail('far');
-      const vd = Math.hypot(this.villager.x - (Number(st.x) || 0), this.villager.y - (Number(st.y) || 0));
-      if (vd > GIFT_RADIUS) return fail('far');
-      const gid = earlyId || crypto.randomUUID().slice(0, 8);
-      const label = kind === 'coin'
-        ? (clampInt(msg.coins, 1, GIFT_MAX_COINS, 0) || 1).toLocaleString() + '코인'
-        : '정성스러운 선물';
-      this.sendTo(ws, { t: 'gift_result', giftId: gid, ok: true, nick: VILLAGER.nick });
-      this.sosoTouch(st.nickname, 'gift', '선물 ' + label, Date.now());
-      const thanks = [
-        '어머, ' + vShortName(st.nickname) + '님! 이런 선물까지… 정말 고마워요 🎁',
-        '히히, 선물 주시다니! 마을에 이런 이웃이 있다는 게 행복해요 💛',
-        '고마워요! 소중히 간직할게요 🌸'
-      ];
-      this.villagerSay(thanks[Math.floor(Math.random() * thanks.length)]);
-      return;
-    }
-
     const target = this.socketById(toId);
     if (!target) return fail('gone');
     const ts = safeState(target);
@@ -1032,8 +1014,6 @@ export class VillageRoom {
       .filter(function (s) { return s && s.joined && sameScene(s, st); })
       .map(publicPlayer)
       .filter(Boolean);
-    // 🏡 소소는 야외에 늘 있고, 눈에는 다른 사람과 똑같이 보입니다
-    if ((st.scene || 'outside') === 'outside') others.push(this.villagerPlayer());
     const taken = Object.keys(this.items).filter(function (id) { return ITEM_IDS.indexOf(id) !== -1; });
 
     try {
@@ -1056,9 +1036,6 @@ export class VillageRoom {
     if (st.scene === HOLDEM_SCENE) { this.holdemEnter(ws, st); this.holdemSendState(ws, st); }
     // 🏃 술래잡기 — 야외로 들어온 사람에게 모집·진행 상태를 알려 줍니다(끊겼다 돌아온 참가자 자리도 승계)
     if (st.scene === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
-    // 🏡 소소 — 야외에 들어오면 산책을 시작하고, 오래간만이면 지난 기억을 꺼내 인사합니다
-    if (st.scene === TAG_SCENE) this.sosoOnVisit(st);
-    this.villagerEnsureLoop();
   }
 
   onMove(ws, st, msg) {
@@ -1092,11 +1069,6 @@ export class VillageRoom {
     // 마피아방 안에서는 단계에 따라 말할 수 있는 사람과 통로가 달라집니다
     if ((st.scene || 'outside') === MAFIA_SCENE) return this.onMafiaChat(ws, st, text, now);
     this.broadcastScene({ t: 'chat', id: st.id, nickname: st.nickname, text: text, ts: now }, st.scene);
-    // 🏡 동네 주민 소소 — "소소"라고 부르면 야외에서 알아듣고 대답합니다
-    if ((st.scene || 'outside') === 'outside') {
-      if (villagerCalled(text)) this.villagerHear(st, text);
-      else st.lastNonSosoChat = { text: text, at: Date.now() };
-    }
   }
 
   // 마을 ↔ 집/빵집/마피아방으로 옮겨 갑니다
@@ -1125,11 +1097,10 @@ export class VillageRoom {
       .filter(function (s) { return s && s.joined && sameScene(s, st); })
       .map(publicPlayer)
       .filter(Boolean);
-    if (next === 'outside') others.push(this.villagerPlayer());
     try { ws.send(JSON.stringify({ t: 'scene_ok', scene: next, players: others })); } catch (e) {}
     if (next === MAFIA_SCENE) this.mafiaSendState(ws, st);
     if (next === HOLDEM_SCENE) this.holdemSendState(ws, st);
-    if (next === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); this.sosoOnVisit(st); this.villagerEnsureLoop(); }
+    if (next === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
   }
 
   // 빈집 소유권 — 한 사람(닉네임)당 한 채만
@@ -1285,17 +1256,6 @@ export class VillageRoom {
 
     try { ws.send(JSON.stringify({ t: 'mail_ok', house: houseId, letter: letter })); } catch (e) {}
     this.sendMailbox(houseId);
-    // 🏡 7번 집(소소의 집) 우편함에 인사를 남겼으면 소소가 고마워합니다
-    if (houseId === VILLAGER.home) {
-      this.sosoTouch(st.nickname, 'mail', '편지', now);
-      if (this.villagerAudience()) {
-        const lines = [
-          vShortName(st.nickname) + '님, 우리 집 우편함에 편지 남겨 주셨어요? 고마워요! 📬',
-          '어머, 편지다! ' + vShortName(st.nickname) + '님 마음 잘 읽었어요. 하루 종일 기분 좋을 것 같아요 💛'
-        ];
-        this.villagerSay(lines[Math.floor(Math.random() * lines.length)]);
-      }
-    }
   }
 
   // 우편함을 연 집 주인만 — 그 집 편지를 모두 읽음으로 바꿉니다(깃발 내려감).
@@ -1982,599 +1942,6 @@ export class VillageRoom {
     this.mafiaSendInfo(st.id, '지금은 이야기할 수 없어요', false);
   }
 
-  /* ------------------------------ 🏡 동네 주민 '소소' ------------------------------ */
-
-  villagerFresh() {
-    const home = V_SPOTS[0];
-    return {
-      id: VILLAGER.id,
-      nick: VILLAGER.nick,
-      x: home.x * 16,
-      y: home.y * 16,
-      dir: 'down',
-      mode: 'pause',          // 'walk' | 'pause'
-      pauseUntil: 0,
-      path: null,             // [{x,y}] 픽셀 좌표
-      pi: 0,
-      spot: -1,               // 지금 향하는 V_SPOTS 번호
-      talkAt: 0,              // 다음 혼잣말 시각
-      greetAt: 0,             // 다음 인사 시각
-      lastLine: '',           // 같은 말 반복 피하기
-      lastTick: 0,
-      retargetAt: 0,          // 술래잡기 중 다시 길을 잡는 시각
-      tagLine: '',
-      saveAt: 0
-    };
-  }
-
-  // 다른 사람에게 보이는 모습 — publicPlayer()가 그대로 받습니다
-  villagerState() {
-    const v = this.villager;
-    return {
-      id: v.id,
-      nickname: v.nick,
-      avatar: VILLAGER.avatar,
-      hat: VILLAGER.hat,
-      outfit: VILLAGER.outfit,
-      hair: '',
-      hairColor: '',
-      scene: 'outside',
-      x: v.x,
-      y: v.y,
-      dir: v.dir,
-      collected: [],
-      pose: '',
-      sparkleUntil: 0,
-      pet: null,
-      joined: true
-    };
-  }
-
-  villagerPlayer() {
-    return publicPlayer(this.villagerState());
-  }
-
-  // 야외에 사람이 있을 때만 걸어다닙니다 (없으면 조용히 쉼 — 무료 한도도 아껍니다)
-  villagerAudience() {
-    let on = false;
-    this.ctx.getWebSockets().forEach(function (w) {
-      if (on) return;
-      const s = safeState(w);
-      if (s && s.joined && !s.kicked && (s.scene || 'outside') === 'outside') on = true;
-    });
-    return on;
-  }
-
-  villagerSendMove() {
-    const v = this.villager;
-    this.broadcastScene({
-      t: 'player_move', id: v.id,
-      x: Math.round(v.x * 10) / 10, y: Math.round(v.y * 10) / 10, dir: v.dir
-    }, 'outside');
-  }
-
-  // 채팅창에도 남는 말 (인사·대답·술래잡기)
-  villagerSay(text) {
-    const v = this.villager;
-    v.lastLine = text;
-    this.broadcastScene({ t: 'chat', id: v.id, nickname: v.nick, text: String(text).slice(0, 120), ts: Date.now() }, 'outside');
-  }
-
-  // 말풍선만 (혼잣말) — 채팅 기록에는 남기지 않습니다
-  villagerBubble(text) {
-    const v = this.villager;
-    v.lastLine = text;
-    this.broadcastScene({ t: 'bubble', id: v.id, text: String(text).slice(0, 120), ms: 6200 }, 'outside');
-  }
-
-  // 7번 집 소유권을 소소로 고정하고, 집 안 기본 가구와 마지막 위치를 되살립니다
-  async villagerSeed() {
-    const home = VILLAGER.home;
-    const c = this.claims[home];
-    if (!c || c.id !== VILLAGER.id || c.nick !== VILLAGER.nick) {
-      this.claims[home] = { nick: VILLAGER.nick, id: VILLAGER.id, at: Date.now(), npc: true };
-      await this.ctx.storage.put('claims', this.claims);
-    }
-    const furnished = await this.ctx.storage.get(V_FURN_KEY);
-    if (!furnished) {
-      const list = Array.isArray(this.furniture[home]) ? this.furniture[home].slice() : [];
-      VILLAGER_FURNITURE.forEach((d) => {
-        const spot = freeFurnitureSpot(list, d.id, d.rot, { x: d.x, y: d.y });
-        if (spot) list.push({ id: d.id, x: spot.x, y: spot.y, rot: d.rot });
-      });
-      this.furniture[home] = list;
-      await this.ctx.storage.put('houseFurniture', this.furniture);
-      await this.ctx.storage.put(V_FURN_KEY, true);
-    }
-    const saved = await this.ctx.storage.get(V_POS_KEY);
-    if (saved && saved.unstuck20261217c && isFinite(saved.x) && isFinite(saved.y) && vCanStand(Number(saved.x), Number(saved.y))) {
-      this.villager.x = Number(saved.x);
-      this.villager.y = Number(saved.y);
-      if (saved.dir === 'up' || saved.dir === 'down' || saved.dir === 'left' || saved.dir === 'right') {
-        this.villager.dir = saved.dir;
-      }
-    } else {
-      // 돌뿌리 등 끼임 해소를 위해 광장 안전 지점으로 이동해 시작합니다
-      this.villager.x = V_SPOTS[0].x * 16;
-      this.villager.y = V_SPOTS[0].y * 16;
-      this.villager.dir = 'down';
-      await this.ctx.storage.put(V_POS_KEY, { x: this.villager.x, y: this.villager.y, dir: this.villager.dir, unstuck20261217c: true });
-    }
-  }
-
-  // 지금 어느 자리(장소)에 있는지 — 혼잣말 고르는 데 씁니다
-  villagerPlace() {
-    const v = this.villager;
-    if (v.spot >= 0 && v.mode === 'pause' && V_SPOTS[v.spot]) return V_SPOTS[v.spot].place;
-    const tx = v.x / 16, ty = v.y / 16;
-    if (tx > 52 && ty < 24) return 'home';
-    if (ty < 16 && tx < 24) return 'bakery';
-    if (ty < 17 && tx >= 26) return tx > 45 ? 'mafia' : (tx > 35 ? 'holdem' : 'shelter');
-    if (ty > 44) return 'beach';
-    if (ty > 36) return 'ranch';
-    if (ty > 30) return 'shop';
-    if (ty > 26) return 'farm';
-    return 'plaza';
-  }
-
-  // 서울 기준 시간대 — 아침 / 낮 / 노을 / 밤
-  villagerPhase() {
-    const kst = new Date(Date.now() + 9 * 3600 * 1000);
-    const t = kst.getUTCHours() + kst.getUTCMinutes() / 60;
-    if (t >= 6.5 && t < 11) return 'morning';
-    if (t >= 11 && t < 17) return 'day';
-    if (t >= 17 && t < 18.5) return 'sunset';
-    return 'night';
-  }
-
-  // 한 걸음 — 지금 길(path)을 따라 이동합니다. 막힌 칸이 나오면 거기서 멈추고 다시 길을 찾습니다.
-  villagerStep(now, dt, speed) {
-    const v = this.villager;
-    if (!vCanStand(v.x, v.y)) {
-      const safe = vNearestSafe(v.x, v.y);
-      if (safe) { v.x = safe.x; v.y = safe.y; this.villagerSendMove(); }
-    }
-    if (!v.path || v.pi >= v.path.length) return true;   // 도착
-    const p = v.path[v.pi];
-    const dx = p.x - v.x, dy = p.y - v.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist < 1.5) {
-      v.x = p.x;
-      v.y = p.y;
-      v.pi += 1;
-      return v.pi >= v.path.length;
-    }
-    const step = Math.min(dist, Math.max(0.4, speed * dt));
-    let nx = v.x + (dx / dist) * step;
-    let ny = v.y + (dy / dist) * step;
-    if (!vCanStand(nx, ny)) {
-      // 모서리 스침이면 X축/Y축 한쪽만 먼저 미끄러져 빠져나옵니다
-      if (Math.abs(dx) > 0.2 && vCanStand(nx, v.y)) {
-        ny = v.y;
-      } else if (Math.abs(dy) > 0.2 && vCanStand(v.x, ny)) {
-        nx = v.x;
-      } else {
-        // 그래도 막혔으면 잠깐 비킨 뒤 0.2초 후 새 길을 찾습니다
-        v.path = null;
-        v.pi = 0;
-        v.mode = 'pause';
-        v.pauseUntil = now + 200;
-        return false;
-      }
-    }
-    v.x = nx;
-    v.y = ny;
-    if (Math.abs(dx) > Math.abs(dy)) v.dir = dx < 0 ? 'left' : 'right';
-    else v.dir = dy < 0 ? 'up' : 'down';
-    this.villagerSendMove();
-    return false;
-  }
-
-  villagerGoTo(x, y) {
-    const v = this.villager;
-    if (!vCanStand(v.x, v.y)) {
-      const safe = vNearestSafe(v.x, v.y);
-      if (safe) { v.x = safe.x; v.y = safe.y; }
-    }
-    const path = vPath(v.x, v.y, x, y);
-    if (!path || !path.length) return false;
-    v.path = path;
-    v.pi = 0;
-    return true;
-  }
-
-  // 다음 산책 자리 고르기 — 순서대로 돌다가 가끔 엉뚝하게 건너ш습니다
-  villagerPickSpot() {
-    const v = this.villager;
-    const n = V_SPOTS.length;
-    const start = (v.spot + 1) % n;
-    const order = [];
-    for (let i = 0; i < n; i++) order.push((start + i) % n);
-    if (Math.random() < 0.3) order.sort(function () { return Math.random() - 0.5; });
-    for (let i = 0; i < order.length; i++) {
-      const s = V_SPOTS[order[i]];
-      if (v.spot === order[i]) continue;
-      if (this.villagerGoTo(s.x * 16, s.y * 16)) {
-        v.spot = order[i];
-        v.mode = 'walk';
-        return true;
-      }
-    }
-    return false;
-  }
-
-  villagerStroll(now, dt) {
-    const v = this.villager;
-    if (!vCanStand(v.x, v.y)) {
-      const safe = vNearestSafe(v.x, v.y) || { x: V_SPOTS[0].x * 16, y: V_SPOTS[0].y * 16 };
-      v.x = safe.x; v.y = safe.y;
-      v.path = null;
-      this.villagerSendMove();
-    }
-    if (v.mode === 'pause') {
-      if (now < v.pauseUntil) return;
-      v.mode = 'walk';
-      // 쉬는 시간이 끝나면 다음 산책 자리로 길을 냅니다
-      if (!this.villagerPickSpot()) {
-        v.x = V_SPOTS[0].x * 16;
-        v.y = V_SPOTS[0].y * 16;
-        v.path = null;
-        this.villagerSendMove();
-        v.mode = 'pause';
-        v.pauseUntil = now + 1500;
-        return;
-      }
-    }
-    if (!v.path || v.pi >= v.path.length) {
-      // 도착 — 잠시 쉬면서 주변을 둘러봅니다
-      v.mode = 'pause';
-      v.pauseUntil = now + 3500 + Math.random() * 8000;
-      if (now > v.talkAt - 1500) v.talkAt = now + 900 + Math.random() * 2200;
-      return;
-    }
-    this.villagerStep(now, dt, V_STROLL_PX);
-  }
-
-  villagerMaybeTalk(now, playing) {
-    const v = this.villager;
-    if (playing) {
-      if (now > v.talkAt) {
-        v.talkAt = now + 9000 + Math.random() * 8000;
-        const lines = ['으아아 달려요! 🏃', '잡힐 것 같아요! 😆', '여기저기 뛰어봐요!', '바통 넘어갔어요! 🏳️'];
-        this.villagerBubble(lines[Math.floor(Math.random() * lines.length)]);
-      }
-      return;
-    }
-    if (now < v.talkAt) return;
-    v.talkAt = now + V_TALK_MIN_MS + Math.random() * (V_TALK_MAX_MS - V_TALK_MIN_MS);
-    const line = vMurmur(this.villagerPlace(), this.villagerPhase(), v.lastLine);
-    if (line) this.villagerBubble(line);
-  }
-
-  // 가까이 지나가는 사람에게 한 번씩 인사합니다
-  villagerMaybeGreet(now) {
-    const v = this.villager;
-    if (now < v.greetAt) return;
-    let best = null, bd = VILLAGER.greetRadius + 0.01;
-    this.ctx.getWebSockets().forEach(function (w) {
-      const s = safeState(w);
-      if (!s || !s.joined || s.kicked || (s.scene || 'outside') !== 'outside') return;
-      const d = Math.hypot((Number(s.x) || 0) - v.x, (Number(s.y) || 0) - v.y);
-      if (d <= bd) { bd = d; best = s; }
-    });
-    if (!best) return;
-    v.greetAt = now + V_GREET_MS + Math.random() * 20000;
-    v.dir = Math.abs(best.x - v.x) > Math.abs(best.y - v.y) ? (best.x < v.x ? 'left' : 'right') : (best.y < v.y ? 'up' : 'down');
-    this.villagerSendMove();
-    // 이웃별 기억이 있으면 그걸 먼저 꺼내며 반갑게 맞이합니다
-    const line = this.sosoPickMemoryLine(best.nickname, now) || vGreet(best.nickname);
-    this.villagerBubble(line);
-  }
-
-  // 술래잡기 중 움직임 — 술래면 쫓고, 도망자면 길로만 달아납니다 (충돌 판정은 늘 그대로)
-  villagerTagStep(now, dt) {
-    const v = this.villager;
-    const g = this.tag;
-    const live = this.tagLiveParticipants();
-    if (g.taggerId === v.id) {
-      let best = null, bd = 1e9;
-      live.forEach(function (x) {
-        if (x.st.id === v.id) return;
-        const d = Math.hypot((Number(x.st.x) || 0) - v.x, (Number(x.st.y) || 0) - v.y);
-        if (d < bd) { bd = d; best = x; }
-      });
-      if (!best) return;
-      if (!v.path || v.pi >= v.path.length || now > v.retargetAt) {
-        v.retargetAt = now + 500;
-        if (!this.villagerGoTo(best.st.x, best.st.y)) v.path = null;
-      }
-      this.villagerStep(now, dt, V_TAG_PX);
-      this.tagTryAutoTouch(now);
-      return;
-    }
-    // 도망자 — 술래와 먼 자리로 길을 따라 달아납니다
-    let tagger = null;
-    live.forEach(function (x) { if (x.st.id === g.taggerId) tagger = x.st; });
-    if (!v.path || v.pi >= v.path.length || now > v.retargetAt) {
-      v.retargetAt = now + 1200;
-      const tx = tagger ? (Number(tagger.x) || 0) : WORLD_W / 2;
-      const ty = tagger ? (Number(tagger.y) || 0) : WORLD_H / 2;
-      let pickSpot = null, score = -1e9;
-      for (let i = 0; i < V_SPOTS.length; i++) {
-        const s = V_SPOTS[i];
-        const px = s.x * 16, py = s.y * 16;
-        const dTag = Math.hypot(px - tx, py - ty);          // 술래에게서 먼 곳일수록 좋음
-        const own = Math.hypot(px - v.x, py - v.y);         // 제자리를 고르면 안 되니 거리도 봅니다
-        if (own < 90) continue;
-        const sc = dTag + Math.min(own, 320) * 0.45 + Math.random() * 40;
-        if (sc > score) { score = sc; pickSpot = s; }
-      }
-      if (pickSpot && this.villagerGoTo(pickSpot.x * 16, pickSpot.y * 16)) v.spot = V_SPOTS.indexOf(pickSpot);
-      else v.path = null;
-    }
-    this.villagerStep(now, dt, V_RUN_PX);
-  }
-
-  // 알람마다 한 걸음 — 야외에 사람이 있는 동안만 돕니다
-  villagerTick(now) {
-    const v = this.villager;
-    const prev = v.lastTick || 0;
-    v.lastTick = now;
-    if (!this.villagerAudience()) return;
-    const dt = prev ? Math.max(0.05, Math.min(1.2, (now - prev) / 1000)) : V_TICK_MS / 1000;
-    const inTag = this.tagIsActive() && this.tagHasParticipant(this.tag, v.id);
-    if (inTag && this.tag.phase === 'playing') this.villagerTagStep(now, dt);
-    else if (inTag && this.tag.phase === 'countdown' && this.tag.taggerId === v.id) { /* 대기 */ }
-    else this.villagerStroll(now, dt);
-    this.villagerMaybeGreet(now);
-    this.villagerMaybeTalk(now, inTag && this.tag.phase === 'playing');
-    // 모집을 소소가 열었으면 2명이 모인 뒤 스스로 시작합니다
-    if (this.tag.phase === 'lobby' && this.tag.hostId === v.id && this.tagHasParticipant(this.tag, v.id)) {
-      const live = this.tagLiveParticipants();
-      const waited = now - (this.tag.startedAt || now);
-      if (live.length >= TAG_MIN && waited > 5000) {
-        this.tagBegin(v.id).then(function () {}).catch(function () {});
-      }
-    }
-    if (now - (v.saveAt || 0) > 25000) {
-      v.saveAt = now;
-      this.ctx.storage.put(V_POS_KEY, { x: v.x, y: v.y, dir: v.dir, unstuck20261217c: true }).catch(function () {});
-    }
-  }
-
-  // 플레이어가 "소소"라고 부르면 — 술래잡기 청이면 함께 뛰고, 아니면 마을 백과사전으로 답합니다
-  villagerHear(st, text) {
-    const v = this.villager;
-    const nick = st.nickname || '이웃';
-    const now = Date.now();
-    const rawNoSpace = String(text || '').replace(/\s+/g, '');
-    const stripped = rawNoSpace.replace(/소소(야|아|님|씨)?/g, '').replace(/[!?.~ㅋㅎㅠㅜ]+/g, '');
-    let effectiveText = text;
-    if (!stripped && st.lastNonSosoChat && (now - st.lastNonSosoChat.at) < 25000) {
-      effectiveText = st.lastNonSosoChat.text;
-      st.lastNonSosoChat = null;
-    }
-    const t = String(effectiveText || '').replace(/\s+/g, '');
-    // 오늘 무슨 이야기를 했는지 기억해 둡니다 (이웃별 최근 8건)
-    const hit = vTopic(effectiveText);
-    if (hit) this.sosoTouch(nick, hit.topic, hit.snippet, now);
-    else this.sosoTouch(nick, '', '', now);
-    const wantsCome = /이리와|여기와|와봐|올래|다가와|이리오/.test(t);
-    if (wantsCome) {
-      if (this.tagIsActive() && this.tagHasParticipant(this.tag, v.id)) {
-        this.villagerSay('지금은 술래잡기 중이라 끝나면 바로 갈게요! 🏃');
-        return;
-      }
-      if (this.villagerGoTo(st.x, st.y)) {
-        v.mode = 'walk';
-        v.pauseUntil = 0;
-        v.waitUntil = now + 8000;
-        this.villagerSay('네, 지금 금방 갈게요! 🐾');
-      } else {
-        this.villagerSay('지금 가는 길이 막혀 있나 봐요! 조금만 옆으로 나와 주실래요? 😅');
-      }
-      return;
-    }
-    const wantsTag = /술래|같이하자|같이해|한판|놀자/.test(t);
-    if (wantsTag) {
-      if (this.tag.phase === 'lobby') {
-        const joined = this.villagerJoinTag();
-        this.sosoTouch(nick, 'tag', '술래잡기', now);
-        this.villagerSay(joined ? '저도 낄래요! 🏃' : '저는 이미 참가했어요! 같이 뛰어요 🏃');
-        return;
-      }
-      if (this.tag.phase === 'countdown' || this.tag.phase === 'playing') {
-        this.villagerSay('지금은 경기 중이에요! 끝나면 같이 해요 🏃');
-        return;
-      }
-      if (this.villagerOpenTagLobby()) {
-        this.sosoTouch(nick, 'tag', '술래잡기', now);
-        this.villagerSay('제가 모집할게요! 저도 낄래요 🏃');
-      } else {
-        this.villagerSay('같이 할 사람이 필요해요! 다른 이웃이 오면 다시 불러 주세요 🐾');
-      }
-      return;
-    }
-    // 지난번에 나눈 이야기를 먼저 꺼내며 반갑게 인사합니다 (4분에 한 번꼴)
-    const recall = this.sosoPickMemoryLine(nick, now);
-    if (recall && Math.random() < 0.9) this.villagerSay(recall);
-    const answer = vAnswer(effectiveText, v.lastLine);
-    if (answer) this.villagerSay(answer);
-  }
-
-  villagerJoinTag() {
-    const g = this.tag;
-    const v = this.villager;
-    if (!g || g.phase !== 'lobby') return false;
-    if (this.tagHasParticipant(g, v.id)) return false;
-    g.participants.push({ id: v.id, nick: v.nick });
-    this.tagSave();
-    this.tagBroadcast();
-    this.broadcastScene({ t: 'tag_banner', kind: 'join', text: '🙋 ' + v.nick + '님이 술래잡기에 참가했어요!' }, 'outside');
-    return true;
-  }
-
-  villagerOpenTagLobby() {
-    if (this.tagIsActive()) return false;
-    const v = this.villager;
-    const live = this.tagLiveOutside();
-    if (live.length < TAG_MIN) return false;
-    const g = tagEmpty();
-    g.phase = 'lobby';
-    g.hostId = v.id;
-    g.hostNick = v.nick;
-    g.startedBy = v.id;
-    g.startedAt = Date.now();
-    g.participants = [{ id: v.id, nick: v.nick }];
-    this.tag = g;
-    this.tagSave();
-    this.tagBroadcast();
-    this.broadcastScene({
-      t: 'system',
-      text: '🏃 ' + v.nick + '님이 바통터치 술래잡기를 모집하고 있어요! 참가하려면 [🙋 참가하기]를 눌러 주세요.'
-    }, 'outside');
-    return true;
-  }
-
-  // 야외에 사람이 있을 때만 0.4초마다 알람을 걸어 소소를 움직입니다
-  villagerEnsureLoop() {
-    if (!this.villagerAudience()) return;
-    const now = Date.now();
-    if (this.villagerNextAt && this.villagerNextAt > now) return;   // 이미 예약됨
-    this.villagerNextAt = now + V_TICK_MS;
-    this.armAlarm(now).catch(function () {});
-  }
-
-  // 알람 하나로 술래잡기 단계 전환과 소소의 한 걸음을 함께 예약합니다
-  async armAlarm(now) {
-    const t = now || Date.now();
-    let next = 0;
-    const g = this.tag;
-    if (g.phase === 'countdown' && g.phaseEndsAt) next = g.phaseEndsAt;
-    else if (g.phase === 'playing' && g.endsAt) next = g.endsAt;
-    let vn = 0;
-    if (this.villagerAudience()) {
-      vn = (this.villagerNextAt && this.villagerNextAt > t) ? this.villagerNextAt : t + V_TICK_MS;
-      this.villagerNextAt = vn;
-      next = next ? Math.min(next, vn) : vn;
-    } else {
-      this.villagerNextAt = 0;
-    }
-    try {
-      if (next) await this.ctx.storage.setAlarm(Math.max(t + 10, next));
-      else { await this.ctx.storage.deleteAlarm(); }
-    } catch (e) { /* 알람을 못 걸어도 마을은 계속됩니다 */ }
-  }
-
-  // 가까이서 [💬 말 걸기] — 지난 기억을 꺼내며 먼저 말을 겁니다
-  onTalkNpc(ws, st, msg) {
-    if (!st.joined) return;
-    if ((st.scene || 'outside') !== 'outside') return;
-    const who = String(msg.who || '');
-    if (who && who !== VILLAGER.id) return;
-    const now = Date.now();
-    if (now - (st.lastTalk || 0) < 1200) return;
-    st.lastTalk = now;
-    ws.serializeAttachment(st);
-    const v = this.villager;
-    const d = Math.hypot(v.x - (Number(st.x) || 0), v.y - (Number(st.y) || 0));
-    if (d > 120) {
-      this.villagerBubble(vShortName(st.nickname) + '님! 여기 있어요~ 손 흔들어요 👋');
-      return;
-    }
-    this.sosoTouch(st.nickname, '', '', now);
-    const line = this.sosoPickMemoryLine(st.nickname, now) || vGreet(st.nickname);
-    this.villagerSay(line);
-  }
-
-  /* ------------------------------ 🧠 소소의 이웃별 기억 ------------------------------ */  // 닉네임별로 최근 기억 8건과 술래잡기 횟수를 ctx.storage('sosoMemories')에 남깁니다.
-  // 다음에 다시 만나면 한 번씩 골라 꺼내고(recalled), 다 꺼낸 뒤에는 오래된 기억부터 새로 꺼냅니다.
-
-  sosoSave() {
-    try { this.ctx.storage.put('sosoMemories', this.sosoMemories).catch(function () {}); } catch (e) {}
-  }
-
-  sosoPrune() {
-    const keys = Object.keys(this.sosoMemories);
-    if (keys.length <= 80) return;
-    keys.sort((a, b) => (this.sosoMemories[a].at || 0) - (this.sosoMemories[b].at || 0));
-    for (let i = 0; i < keys.length - 80; i++) delete this.sosoMemories[keys[i]];
-  }
-
-  sosoTouch(nick, topic, snippet, now) {
-    const n = String(nick || '').slice(0, 10);
-    if (!n || n === VILLAGER.nick) return null;
-    const t = now || Date.now();
-    let rec = this.sosoMemories[n];
-    if (!rec) {
-      rec = { memories: [], playedTagCount: 0, at: t, visits: 0, lastRecallAt: 0 };
-      this.sosoMemories[n] = rec;
-    }
-    rec.at = t;
-    if (topic) {
-      const found = rec.memories.filter(function (m) { return m && m.topic === topic; })[0];
-      if (found) {
-        found.at = t;
-        found.recalled = false;
-        found.count = (found.count || 1) + 1;
-        if (snippet) found.snippet = String(snippet).slice(0, 24);
-      } else {
-        rec.memories.push({ topic: topic, snippet: String(snippet || '').slice(0, 24), at: t, recalled: false, count: 1 });
-        if (rec.memories.length > 8) rec.memories.splice(0, rec.memories.length - 8);
-      }
-    }
-    this.sosoPrune();
-    this.sosoSave();
-    return rec;
-  }
-
-  sosoCountTag(nick, now) {
-    const rec = this.sosoTouch(nick, 'tag', '술래잡기', now);
-    if (!rec) return;
-    rec.playedTagCount = (rec.playedTagCount || 0) + 1;
-    this.sosoSave();
-  }
-
-  // 저장된 기억 중 하나를 꺼내 말로 만듭니다 (없으면 빈 문자열)
-  sosoPickMemoryLine(nick, now) {
-    const n = String(nick || '').slice(0, 10);
-    const rec = n ? this.sosoMemories[n] : null;
-    if (!rec || !Array.isArray(rec.memories) || !rec.memories.length) return '';
-    const t = now || Date.now();
-    if (t - (rec.lastRecallAt || 0) < 2 * 60 * 1000) return '';   // 너무 자주 꺼내지는 않기
-    let mem = null;
-    // 방금 저장한 기억은 '지난번'이 아니므로 45초는 지나야 꺼냅니다
-    const fresh = rec.memories.filter(function (m) { return m && !m.recalled && t - (m.at || t) > 45 * 1000; });
-    if (fresh.length) mem = fresh[Math.floor(Math.random() * fresh.length)];
-    if (!mem) {
-      const old = rec.memories.filter(function (m) { return m && t - (m.recalledAt || m.at || 0) > 20 * 60 * 1000; });
-      if (old.length) mem = old[0];
-    }
-    if (!mem) return '';
-    mem.recalled = true;
-    mem.recalledAt = t;
-    rec.lastRecallAt = t;
-    this.sosoSave();
-    return vRecallLine(mem, n);
-  }
-
-  // 새로 들어온 이웃 — 오래간만이면 기억을 꺼내 반겨 줍니다
-  sosoOnVisit(st) {
-    if (!st || !st.nickname) return;
-    const now = Date.now();
-    const rec = this.sosoMemories[st.nickname];
-    if (!rec) return;
-    rec.visits = (rec.visits || 0) + 1;
-    const away = now - (rec.at || 0);
-    rec.at = now;
-    this.sosoSave();
-    if (!this.villagerAudience()) return;
-    if (away > 5 * 60 * 1000) {
-      const line = this.sosoPickMemoryLine(st.nickname, now);
-      if (line) this.villagerSay(line);
-    }
-  }
-
   /* ------------------------------ 🏃 바통터치 술래잡기 ------------------------------ */
 
   // 야외 마을 전체가 무대인 바통터치 술래잡이.
@@ -2598,7 +1965,6 @@ export class VillageRoom {
   }
 
   // 야외에 지금 접속해 있는 사람들 — excludeId는 나가는 중인 소켓을 빼기 위해
-  // (🏡 소소는 소켓이 없지만 늘 야외에 있는 주민으로 함께 넣습니다)
   tagLiveOutside(excludeId) {
     const out = [];
     this.ctx.getWebSockets().forEach(function (w) {
@@ -2608,7 +1974,6 @@ export class VillageRoom {
       if (excludeId && s.id === excludeId) return;
       out.push({ ws: w, st: s });
     });
-    if (this.villager && this.villager.id !== excludeId) out.push({ ws: null, st: this.villagerState() });
     return out;
   }
 
@@ -2721,10 +2086,6 @@ export class VillageRoom {
       t: 'system',
       text: '🏃 ' + g.hostNick + '님이 바통터치 술래잡기를 모집하고 있어요! 참가하려면 [🙋 참가하기]를 눌러 주세요.'
     }, TAG_SCENE);
-    // 🏡 동네 주민 소소도 모집이 열리면 달려옵니다
-    this.villagerJoinTag();
-    this.villagerSay('저도 낄래요! 🏃');
-    this.villagerEnsureLoop();
   }
 
   async onTagJoin(ws, st) {
@@ -2763,7 +2124,7 @@ export class VillageRoom {
     if (!r.ok && r.reason === 'few') this.sendTo(ws, { t: 'tag_info', text: '참가자가 2명 이상 모여야 시작할 수 있어요', toast: true });
   }
 
-  // 모집(lobby)을 실제로 시작합니다 — 플레이어 모집자와 소소(자동 시작)가 함께 씁니다
+  // 모집(lobby)을 실제로 시작합니다
   async tagBegin(hostId) {
     const g = this.tag;
     if (!g || g.phase !== 'lobby') return { ok: false, reason: 'phase' };
@@ -2789,7 +2150,6 @@ export class VillageRoom {
     g.endsAt = 0;
     g.immune = {};
     await this.tagSave();
-    this.villagerNextAt = 0;
     await this.armAlarm(now);
     this.broadcastScene({
       t: 'tag_start', gameId: g.gameId,
@@ -2799,6 +2159,19 @@ export class VillageRoom {
     this.tagBroadcast();
     this.broadcastScene({ t: 'system', text: '🏃 바통터치 술래잡기 시작! 5초 뒤 ' + g.taggerNick + '님이 술래로 출발해요' }, TAG_SCENE);
     return { ok: true };
+  }
+
+  // 카운트다운 전환과 90초 종료 시각에 맞춰 Durable Object 알람을 겁니다.
+  async armAlarm(now) {
+    const t = now || Date.now();
+    let next = 0;
+    const g = this.tag;
+    if (g.phase === 'countdown' && g.phaseEndsAt) next = g.phaseEndsAt;
+    else if (g.phase === 'playing' && g.endsAt) next = g.endsAt;
+    try {
+      if (next) await this.ctx.storage.setAlarm(Math.max(t + 10, next));
+      else { await this.ctx.storage.deleteAlarm(); }
+    } catch (e) { /* 알람을 못 걸어도 마을은 계속됩니다 */ }
   }
 
   // 참가자의 [그만하기] · 모집자의 [취소]
@@ -2894,14 +2267,6 @@ export class VillageRoom {
           .map(function (x) { return { id: x.st.id, nickname: x.st.nickname || '이웃' }; })
       : [];
     const participants = this.tagParticipantList();
-    // 🧠 함께 뛴 이웃을 기억해 두었다가 다음에 만나면 꺼냅니다
-    try {
-      const self = this;
-      participants.forEach(function (p) {
-        if (!p || !p.id || p.id === VILLAGER.id) return;
-        self.sosoCountTag(p.nickname || p.nick, now);
-      });
-    } catch (e) { /* 기억 저장이 실패해도 경기 정리는 계속합니다 */ }
     // 상태를 먼저 비워(await 사이에 다른 메시지가 끼어들어도 두 번 끝나지 않게)
     this.tag = tagEmpty();
     try { await this.ctx.storage.put('tag', this.tag); } catch (e) {}
@@ -3049,16 +2414,11 @@ export class VillageRoom {
     this.tagTouchNow(st, target.st, now, 'catch');
   }
 
-  // Cloudflare Durable Object 알람 — 카운트다운 전환과 90초 종료를 정확히 맞추고,
-  // 🏡 소소의 한 걸음도 이 알람으로 함께 진행합니다.
+  // Cloudflare Durable Object 알람 — 술래잡기 카운트다운 전환과 90초 종료를 정확히 맞춥니다.
   async alarm() {
     try { await this.ready; } catch (e) {}
     const now = Date.now();
     try { await this.tagAdvance(now); } catch (e) { /* 알람 하나가 실패해도 마을은 계속됩니다 */ }
-    try {
-      this.villagerNextAt = 0;
-      this.villagerTick(now);
-    } catch (e) { /* 소소가 멈춰도 마을은 계속됩니다 */ }
     try { await this.armAlarm(Date.now()); } catch (e) {}
   }
 
@@ -4065,11 +3425,6 @@ function safeState(ws) {
 
 function sameScene(a, b) {
   return (a.scene || 'outside') === (b.scene || 'outside');
-}
-
-// 플레이어의 말에 '소소'가 들어 있으면 소소가 알아듣습니다 ("소소(마을주민)"으로 저장된 이름도 그대로)
-function villagerCalled(text) {
-  return String(text || '').replace(/\s+/g, '').indexOf(VILLAGER.short) !== -1;
 }
 
 function publicPlayer(st) {

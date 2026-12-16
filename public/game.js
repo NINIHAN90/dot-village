@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217c';
+  const APP_VERSION = '20261217d';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,20 +36,10 @@
     {
       date: '2026-12-17',
       title: '12월 17일 업데이트',
-      summary: '🏡 동네 주민 \'소소\' 이사(7번 집) · 💬 마을 백과사전 대화 · 🧠 이웃별 기억 · 🏃 같이 술래잡기 · 🎷 홀덤펍 재즈 BGM 업그레이드',
+      summary: '🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM',
       items: [
-        { icon: '🏡', title: '동네 주민 \'소소\' 이사 (7번 집)',
-          body: '마피아 회관 오른쪽 아래 보랏빛 집(7번)에 마을 주민 소소가 이사 왔어요. 이름표·집 표지판·지도에 소소(마을주민)으로 표시되고, 7번 집은 소소의 집이라 다른 사람이 가져갈 수 없어요. 집 안에는 침대·원목 책상·원목 의자·러그·화분·테이블·소파를 아기자기하게 놓아 두었어요.' },
-        { icon: '🚶', title: '소소가 길로만 산책해요',
-          body: '소소는 플레이어와 똑같은 충돌 판정으로 건물·나무·울타리·물을 뚫지 않고 길·광장·밭·해변으로만 천천히 걸어 다녀요. 광장·빵집 앞·분양소·홀덤펍·마피아 회관·밭·목장·해변·미용실·우리 집 앞을 돌아다니며, 시간대와 장소에 맞는 혼잣말을 말풍선으로 띄웁니다. 가까이 가면 이름을 불러 인사해요.' },
-        { icon: '💬', title: '말 걸기 · 마을 백과사전',
-          body: '채팅에 "소소"가 들어가거나 소소 바로 옆에서 [💬 말 걸기]를 누르면 대답해요. 빵집(바게트 10분 걷기 1.4배·소금빵 10분 낚시 입질 절반·250코인), 낚시와 물고기, 밭·목장·요리 판매가, 미용실, 홀덤펍·마피아·술래잡기 규칙, 집 꾸미기·보관함·분양소·해변까지 마을의 거의 모든 것을 알려 줘요.' },
-        { icon: '🧠', title: '이웃별 기억',
-          body: '소소는 이웃과 나눈 이야기를 기억해요. 낚시·빵·밭·동물·술래잡기·홀덤펍·피곤했던 날까지 주제별로 최근 8건을 저장해 두었다가, 다음에 다시 만나면 "○○님! 저번에 낚시 얘기 하셨잖아요, 요즘도 큰 거 잡히나요? 🎣"처럼 먼저 꺼냅니다. 한 번 꺼낸 기억은 표시해 두어 같은 말만 반복하지 않아요.' },
-        { icon: '🏃', title: '소소와 같이 술래잡기',
-          body: '술래잡기 모집이 열리면 소소가 "저도 낄래요! 🏃" 하며 참가해요. 채팅에 "소소 같이 하자"라고 하면 소소가 직접 모집을 열고 두 명이 모이면 스스로 시작해요. 술래일 땐 길을 따라 도망자를 쫓고, 도망자일 땐 길로만 달아나며 3초 무적·바통터치 규칙은 똑같아요.' },
-        { icon: '🎁', title: '소소에게 선물 · 편지',
-          body: '가까이서 [🎁 선물]로 코인이나 물건을 주면 소소가 고맙다고 인사하고 그 선물을 기억해요. 7번 집 우편함에 편지를 남겨도 소소가 마을에서 고마워한답니다.' },
+        { icon: '🏡', title: '7번 집이 다시 빈집이에요',
+          body: '마피아 회관 오른쪽 아래 보랏빛 집(7번)이 다시 빈집으로 돌아왔어요. 안에 있던 가구와 우편함도 모두 비워 두었으니, 표지판에서 주인을 정하면 다른 집처럼 가구·우편함·벽지까지 똑같이 쓸 수 있어요.' },
         { icon: '🎷', title: '홀덤펍 재즈 라운지 BGM 2차',
           body: '홀덤펍 음악이 한층 재즈스럽고 풍성해졌어요. 블루노트와 9th·13th 텐션이 살아있는 멜로디에 비브라토가 들어간 뮤트 트럼펫·색소폰 느낌의 브라스 리드, 잔향이 붙은 로즈 피아노, 더 묵직해진 업라이트 워킹 베이스가 어우러진 라운지 바 사운드예요.' }
       ]
@@ -268,9 +258,6 @@
   // 🎁 선물 — 같은 공간에서 이만큼 안에 있는 사람에게 보낼 수 있습니다
   const GIFT_NEAR = 72;
   const GIFT_PENDING_MS = 12000;
-  // 🏡 동네 주민 소소 — 서버가 보내는 주민 id 와 [💬 말 걸기] 거리
-  const SOSO_ID = 'villager-soso';
-  const SOSO_TALK_RADIUS = 46;
   const HAT_BY_ID = {};
   HATS.forEach(function (h) { HAT_BY_ID[h.id] = h; });
   const HAT_IDS = HATS.map(function (h) { return h.id; });
@@ -5222,9 +5209,6 @@
       // 🏃 술래잡기 — 술래가 참가자 도망자 34px 안에 있으면 [✋ 잡기!]
       const tagTarget = tagNearCatch();
       if (tagTarget) return { kind: 'tagCatch', label: '✋ 잡기!', target: tagTarget };
-      // 🏡 동네 주민 소소 — 바로 옆에 있으면 먼저 [💬 말 걸기]
-      const sosoNear = nearSoso();
-      if (sosoNear) return { kind: 'talkSoso', label: '💬 말 걸기', soso: sosoNear };
       // 우편함 바로 앞 한 칸 안쪽에 서면, 옆에 다른 것이 있어도 편지함이 먼저 잡힙니다.
       const box = nearMailbox();
       if (box && box.dist <= 18) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
@@ -5418,11 +5402,6 @@
     switch (it.kind) {
       case 'item': doCollect(true); break;
       case 'tagCatch': tagDoCatch(); break;
-      case 'talkSoso': {
-        if (!S.connected) { toast('마을 서버에 연결되면 말을 걸 수 있어요'); break; }
-        net.send({ t: 'talk_npc', who: SOSO_ID });
-        break;
-      }
       case 'gather': harvestGather(it.plot); break;
       case 'fruit': pickFruit(it.tree); break;
       case 'fish': startFishing(); break;
@@ -6113,7 +6092,7 @@
                atk: 0.018, sustain: 0.42, tail: 0.5, cutMul: 6, cutTop: 4500 }
     };
 
-    const HOLDEM_BGM_URL = './bgm/holdem-jazz.mp3?v=20261217c';
+    const HOLDEM_BGM_URL = './bgm/holdem-jazz.mp3?v=20261217d';
     const holdemBgm = {
       buf: null,
       loading: false,
@@ -9846,18 +9825,6 @@
     return best ? { player: best, d: bestD } : null;
   }
 
-  // 🏡 동네 주민 소소 — 바로 옆에 있으면 [💬 말 걸기]
-  function nearSoso() {
-    if (sceneId !== 'outside') return null;
-    let best = null, bestD = SOSO_TALK_RADIUS;
-    peersHere().forEach(function (p) {
-      if (p.id !== SOSO_ID) return;
-      const d = Math.hypot(p.x - self.x, (p.y - 6) - (self.y - 6));
-      if (d < bestD) { bestD = d; best = p; }
-    });
-    return best;
-  }
-
   // 화면에서 다른 사람을 골랐을 때 — 캐릭터 그림(발끝에서 머리 위까지) 안이면 그 사람
   function playerAtPoint(wx, wy) {
     let best = null, bestD = 1e9;
@@ -10454,7 +10421,7 @@
     if (o.kind === 'salon') return '💇 미용실';
     const n = HOUSE_IDS.indexOf(o.id) + 1;
     const c = S.claims[o.id];
-    // 지도 라벨은 좁아서 "소소(마을주민)"처럼 괄호가 붙은 이름은 앞부분만 씁니다 — 집7 · 소소
+    // 지도 라벨은 좁아서 괄호가 붙은 이름은 앞부분만 씁니다
     const owner = (c && c.nick) ? String(c.nick).replace(/\s*\([^)]*\)\s*/g, ' ').trim().slice(0, 6) : '빈집';
     return '집' + n + ' · ' + owner;
   }
@@ -11330,8 +11297,6 @@
       dom.signTitle.textContent = claim.nick + '의 집';
       if (claim.nick === S.nickname) {
         dom.signText.textContent = '내가 소유한 집이에요. 문 앞에서 [들어가기]를 눌러 들어가 보세요.';
-      } else if (claim.npc) {
-        dom.signText.textContent = claim.nick + '님이 사는 마을 주민의 집이에요. 문 앞에 인사를 남기거나 편지를 넣어 두세요 🏡';
       } else {
         dom.signText.textContent = claim.nick + '님이 살고 있는 집이에요. 다른 빈집을 찾아보세요.';
       }
@@ -12790,7 +12755,7 @@
   }
 
   // 집 표지판 위에 "빈집" 또는 "{이름}의 집"을 그립니다
-  // 이름이 길면(예: 소소(마을주민)) 두 줄로 나눠 표지판 위에 얹습니다.
+  // 이름이 길면 두 줄로 나눠 표지판 위에 얹습니다.
   function signLabelLines(label, maxW) {
     let size = 9 * Math.min(1.6, Math.max(1, zoom / 2.2));
     ctx.font = '800 ' + size.toFixed(1) + 'px ' + FONT_STACK;
@@ -13717,19 +13682,6 @@
     },
     /* ----- 이동·통로 검사 (검수용) ----- */
     walkable: function (tx, ty) { return canStand((tx + 0.5) * TILE, (ty + 0.5) * TILE); },
-    // 🏡 동네 주민 소소 — 화면이 그리고 있는 위치와 발밑 충돌 판정 (검수용)
-    soso: function () {
-      const p = players.get(SOSO_ID);
-      if (!p) return null;
-      return {
-        id: p.id, nick: p.nickname, scene: p.scene,
-        x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10,
-        tx: Math.round(p.tx * 10) / 10, ty: Math.round(p.ty * 10) / 10,
-        dir: p.dir, bubble: p.bubble ? p.bubble.text : null,
-        canStand: canStand(p.x, p.y), canStandNext: canStand(p.tx, p.ty),
-        near: !!nearSoso(), interaction: interaction ? interaction.kind : null
-      };
-    },
     pathTest: function (ax, ay, bx, by) {
       const p = findPath((ax + 0.5) * TILE, (ay + 0.5) * TILE, (bx + 0.5) * TILE, (by + 0.5) * TILE);
       return p ? p.length : 0;
