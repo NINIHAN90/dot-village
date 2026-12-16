@@ -1093,7 +1093,10 @@ export class VillageRoom {
     if ((st.scene || 'outside') === MAFIA_SCENE) return this.onMafiaChat(ws, st, text, now);
     this.broadcastScene({ t: 'chat', id: st.id, nickname: st.nickname, text: text, ts: now }, st.scene);
     // 🏡 동네 주민 소소 — "소소"라고 부르면 야외에서 알아듣고 대답합니다
-    if ((st.scene || 'outside') === 'outside' && villagerCalled(text)) this.villagerHear(st, text);
+    if ((st.scene || 'outside') === 'outside') {
+      if (villagerCalled(text)) this.villagerHear(st, text);
+      else st.lastNonSosoChat = { text: text, at: Date.now() };
+    }
   }
 
   // 마을 ↔ 집/빵집/마피아방으로 옮겨 갑니다
@@ -2313,11 +2316,33 @@ export class VillageRoom {
     const v = this.villager;
     const nick = st.nickname || '이웃';
     const now = Date.now();
-    const t = String(text || '').replace(/\s+/g, '');
+    const rawNoSpace = String(text || '').replace(/\s+/g, '');
+    const stripped = rawNoSpace.replace(/소소(야|아|님|씨)?/g, '').replace(/[!?.~ㅋㅎㅠㅜ]+/g, '');
+    let effectiveText = text;
+    if (!stripped && st.lastNonSosoChat && (now - st.lastNonSosoChat.at) < 25000) {
+      effectiveText = st.lastNonSosoChat.text;
+      st.lastNonSosoChat = null;
+    }
+    const t = String(effectiveText || '').replace(/\s+/g, '');
     // 오늘 무슨 이야기를 했는지 기억해 둡니다 (이웃별 최근 8건)
-    const hit = vTopic(text);
+    const hit = vTopic(effectiveText);
     if (hit) this.sosoTouch(nick, hit.topic, hit.snippet, now);
     else this.sosoTouch(nick, '', '', now);
+    const wantsCome = /이리와|여기와|와봐|올래|다가와|이리오/.test(t);
+    if (wantsCome) {
+      if (this.tagIsActive() && this.tagHasParticipant(this.tag, v.id)) {
+        this.villagerSay('지금은 술래잡기 중이라 끝나면 바로 갈게요! 🏃');
+        return;
+      }
+      if (this.villagerGoTo(st.x, st.y)) {
+        v.pauseUntil = 0;
+        v.waitUntil = now + 8000;
+        this.villagerSay('네, 지금 금방 갈게요! 🐾');
+      } else {
+        this.villagerSay('지금 가는 길이 막혀 있나 봐요! 조금만 옆으로 나와 주실래요? 😅');
+      }
+      return;
+    }
     const wantsTag = /술래|같이하자|같이해|한판|놀자/.test(t);
     if (wantsTag) {
       if (this.tag.phase === 'lobby') {
@@ -2341,7 +2366,7 @@ export class VillageRoom {
     // 지난번에 나눈 이야기를 먼저 꺼내며 반갑게 인사합니다 (4분에 한 번꼴)
     const recall = this.sosoPickMemoryLine(nick, now);
     if (recall && Math.random() < 0.9) this.villagerSay(recall);
-    const answer = vAnswer(text, v.lastLine);
+    const answer = vAnswer(effectiveText, v.lastLine);
     if (answer) this.villagerSay(answer);
   }
 

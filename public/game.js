@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217b';
+  const APP_VERSION = '20261217c';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -6113,23 +6113,93 @@
                atk: 0.018, sustain: 0.42, tail: 0.5, cutMul: 6, cutTop: 4500 }
     };
 
+    const HOLDEM_BGM_URL = './bgm/holdem-jazz.mp3?v=20261217c';
+    const holdemBgm = {
+      buf: null,
+      loading: false,
+      failed: false,
+      src: null,
+      gain: null,
+      offset: 0,
+      startedAt: 0
+    };
     let holdemBus = null;
     let holdemNoiseBuf = null;
 
     function holdemBusNode(a) {
-      if (!holdemBus) holdemBus = bgmMakeBus(a, 0.0001);
-      return holdemBus;
+      if (!holdemBgm.gain) {
+        const g = a.createGain();
+        g.gain.value = 0.0001;
+        g.connect(a.destination);
+        holdemBgm.gain = g;
+      }
+      return holdemBgm.gain;
     }
-    function holdemLevel() { return holdemBus ? Math.round(holdemBus.gain.value * 1000) / 1000 : 0; }
+    function holdemLevel() { return holdemBgm.gain ? Math.round(holdemBgm.gain.gain.value * 1000) / 1000 : 0; }
     function rampHoldem(a, target, secs) {
-      if (!a || !holdemBus) return;
-      const g = holdemBus.gain;
+      if (!a || !holdemBgm.gain) return;
+      const g = holdemBgm.gain.gain;
       const now = a.currentTime;
       try {
         g.cancelScheduledValues(now);
         g.setValueAtTime(Math.max(0.0001, g.value), now);
         g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
       } catch (e) { g.value = target; }
+    }
+    function holdemLoad() {
+      if (holdemBgm.buf || holdemBgm.loading || holdemBgm.failed) return holdemBgm.buf;
+      const a = ac;
+      if (!a || typeof fetch !== 'function') return null;
+      holdemBgm.loading = true;
+      fetch(HOLDEM_BGM_URL).then(function (r) {
+        if (!r.ok) throw new Error('holdem bgm ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (res, rej) { a.decodeAudioData(buf, res, rej); });
+      }).then(function (decoded) {
+        holdemBgm.buf = decoded;
+        holdemBgm.loading = false;
+        if (bgm.theme === 'holdem' && bgm.on && !bgm.paused) holdemStart(a);
+      }).catch(function () {
+        holdemBgm.failed = true;
+        holdemBgm.loading = false;
+      });
+      return null;
+    }
+    function holdemStart(a) {
+      const A = a || ac;
+      if (!A) return false;
+      holdemLoad();
+      holdemBusNode(A);
+      if (!holdemBgm.buf) return false;
+      if (!holdemBgm.src) {
+        const src = A.createBufferSource();
+        src.buffer = holdemBgm.buf;
+        src.loop = true;
+        src.connect(holdemBgm.gain);
+        const dur = holdemBgm.buf.duration || 0;
+        const off = dur > 0.5 ? (holdemBgm.offset % dur) : 0;
+        try { src.start(A.currentTime, off); } catch (e) { try { src.start(); } catch (e2) {} }
+        holdemBgm.src = src;
+        holdemBgm.startedAt = A.currentTime - off;
+      }
+      rampHoldem(A, HOLDEM_BGM_LEVEL, 1.2);
+      return true;
+    }
+    function holdemStop(a, secs) {
+      const A = a || ac;
+      if (!A) return false;
+      const had = !!holdemBgm.src;
+      if (holdemBgm.src) {
+        const dur = (holdemBgm.buf && holdemBgm.buf.duration) || 0;
+        const played = A.currentTime - holdemBgm.startedAt;
+        holdemBgm.offset = dur > 0.5 ? (played % dur) : 0;
+        const src = holdemBgm.src;
+        holdemBgm.src = null;
+        try { src.stop(A.currentTime + Math.max(0.05, secs || 0.9)); } catch (e) { try { src.stop(); } catch (e2) {} }
+      }
+      rampHoldem(A, 0.0001, secs || 0.9);
+      return had;
     }
     // 짧은 잡음(드럼) 버퍼 — 한 번만 만들어 둡니다
     function holdemNoise(a) {
@@ -6596,17 +6666,7 @@
       const a = ac;
       if (!bgm.on || bgm.paused || !a) return;
       const theme = bgm.theme;
-      if (theme === 'mafia') return;        // 마피아방에서는 마을·술래잡기 곡을 새로 예약하지 않습니다
-      if (theme === 'holdem') {              // ♠️ 홀덤펍 — 재즈 라운지 테마만 이어서 연주
-        if (!holdemBus) return;
-        if (bgm.nextBar < a.currentTime - 0.25) bgm.nextBar = a.currentTime + 0.05;
-        while (bgm.nextBar < a.currentTime + 1.5) {
-          holdemBgmScheduleBar(a, holdemBus, bgm.holdemBar, bgm.nextBar);
-          bgm.holdemBar += 1;
-          bgm.nextBar += HOLDEM_BGM_BAR;
-        }
-        return;
-      }
+      if (theme === 'mafia' || theme === 'holdem') return;  // 전용 오디오 파일 재생 중엔 마디 예약 불필요
       const bus = theme === 'tag' ? tagBus : bgm.bus;
       if (!bus) return;
       const barLen = theme === 'tag' ? TAG_BGM_BAR : BGM_BAR;
@@ -6637,9 +6697,7 @@
         rampTag(a, TAG_BGM_LEVEL, wasOn ? 0.7 : 1.0);
         if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.12;
       } else if (bgm.theme === 'holdem') {
-        holdemBusNode(a);                      // ♠️ 홀덤펍이면 재즈 라운지 테마
-        rampHoldem(a, HOLDEM_BGM_LEVEL, wasOn ? 0.7 : 1.0);
-        if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.15;
+        holdemStart(a);                        // ♠️ 홀덤펍이면 스모키 재즈 라운지 곡
       } else {
         rampBus(a, busTarget(), wasOn ? 0.9 : 1.6);
         if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
@@ -6657,7 +6715,7 @@
       if (a && bgm.bus) rampBus(a, 0.0001, 0.35);
       if (a && mafiaBgm.src) mafiaStop(a, 0.35);
       if (a && tagBus) rampTag(a, 0.0001, 0.35);
-      if (a && holdemBus) rampHoldem(a, 0.0001, 0.35);
+      if (a && holdemBgm.src) holdemStop(a, 0.35);
       return true;
     }
 
@@ -6669,7 +6727,7 @@
       if (a && bgm.bus) rampBus(a, 0.0001, 0.2);
       if (a && mafiaBgm.src) mafiaStop(a, 0.25);
       if (a && tagBus) rampTag(a, 0.0001, 0.2);
-      if (a && holdemBus) rampHoldem(a, 0.0001, 0.2);
+      if (a && holdemBgm.src) holdemStop(a, 0.25);
       return true;
     }
 
@@ -6684,8 +6742,7 @@
         if (a) { tagBusNode(a); rampTag(a, TAG_BGM_LEVEL, 0.6); }
         if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.12;
       } else if (bgm.theme === 'holdem') {
-        if (a) { holdemBusNode(a); rampHoldem(a, HOLDEM_BGM_LEVEL, 0.6); }
-        if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.15;
+        holdemStart(a);
       } else {
         if (a) rampBus(a, busTarget(), 1.0);
         if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
@@ -6717,31 +6774,30 @@
       if (next === 'mafia') {
         // 마을 곡은 서서히 잠기고(이미 예약된 음은 여운으로 사라집니다) 마피아 테마가 올라옵니다
         if (tagBus) rampTag(a, 0.0001, 0.4);
-        if (holdemBus) rampHoldem(a, 0.0001, 0.4);
+        if (holdemBgm.src) holdemStop(a, 0.4);
         if (bgm.bus) rampBus(a, 0.0001, 1.2);
         if (bgm.on && !bgm.paused) mafiaStart(a);
         else mafiaLoad();
       } else if (next === 'tag') {
         // 🏃 추격전 — 마을 곡을 잠시 잠기게 하고 스릴 BGM을 올립니다
         if (mafiaBgm.src) mafiaStop(a, 0.5);
-        if (holdemBus) rampHoldem(a, 0.0001, 0.5);
+        if (holdemBgm.src) holdemStop(a, 0.5);
         tagBusNode(a);
         bgm.nextBar = a.currentTime + 0.12;
         if (bgm.on && !bgm.paused) rampTag(a, TAG_BGM_LEVEL, 0.7);
         if (bgm.bus) rampBus(a, 0.0001, 0.7);
       } else if (next === 'holdem') {
-        // ♠️ 홀덤펍 — 마을 곡을 서서히 잠기게 하고 재즈 라운지 테마를 올립니다
+        // ♠️ 홀덤펍 — 마을 곡을 서서히 잠기게 하고 스모키 재즈 라운지 곡을 올립니다
         if (mafiaBgm.src) mafiaStop(a, 0.5);
         if (tagBus) rampTag(a, 0.0001, 0.5);
-        holdemBusNode(a);
-        bgm.nextBar = a.currentTime + 0.15;
-        if (bgm.on && !bgm.paused) rampHoldem(a, HOLDEM_BGM_LEVEL, 0.8);
         if (bgm.bus) rampBus(a, 0.0001, 0.8);
+        if (bgm.on && !bgm.paused) holdemStart(a);
+        else holdemLoad();
       } else {
         // 경기가 끝나거나 펍을 나오면 전용 곡은 여운을 남기며 잠기고 마을 BGM이 부드럽게 돌아옵니다
         if (mafiaBgm.src) mafiaStop(a, 1.0);
         if (tagBus) rampTag(a, 0.0001, 0.9);
-        if (holdemBus) rampHoldem(a, 0.0001, 0.9);
+        if (holdemBgm.src) holdemStop(a, 0.9);
         if (bgm.on && !bgm.paused && bgm.bus) {
           bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : 0.25);
           rampBus(a, BGM_LEVEL, 1.2);
