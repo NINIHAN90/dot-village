@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261216g';
+  const APP_VERSION = '20261216h';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -8713,8 +8713,17 @@
             key: 'lie:' + f.x + ',' + f.y + ',' + f.id });
         } else {
           // 의자·소파도 놓인 방향(rot)을 따라 앉습니다 — 등받이가 있는 쪽에 몸을 두고 그 반대를 바라봐요
-          const dir = rot === 2 ? 'up' : rot === 1 ? 'left' : rot === 3 ? 'right' : 'down';
-          const off = rot === 2 ? { x: 0, y: -0.5 } : rot === 1 ? { x: -0.5, y: 0 } : rot === 3 ? { x: 0.5, y: 0 } : { x: 0, y: 0.5 };
+          // (원목 의자(chair)는 rot=1이 오른쪽 보기, rot=3이 왼쪽 보기라 소파와 좌우가 반대입니다)
+          const chairSide = f.id === 'chair';
+          const dir = rot === 2 ? 'up'
+            : rot === 1 ? (chairSide ? 'right' : 'left')
+            : rot === 3 ? (chairSide ? 'left' : 'right')
+            : 'down';
+          const sx = chairSide ? 0.3 : 0.5;
+          const off = rot === 2 ? { x: 0, y: -0.5 }
+            : rot === 1 ? { x: chairSide ? sx : -sx, y: 0 }
+            : rot === 3 ? { x: chairSide ? -sx : sx, y: 0 }
+            : { x: 0, y: 0.5 };
           push({ kind: 'sit', x: cx + off.x, y: cy + off.y, lift: 11, dir: dir, rot: rot,
             key: 'sit:' + f.x + ',' + f.y + ',' + f.id + ',' + rot });
         }
