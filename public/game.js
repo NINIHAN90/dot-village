@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261216m';
+  const APP_VERSION = '20261217a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,15 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-17',
+      title: '12월 17일 업데이트',
+      summary: '🎷 홀덤펍 재즈 라운지 BGM — 스윙 워킹 베이스·일렉피아노 코드·비브라폰 멜로디',
+      items: [
+        { icon: '🎷', title: '홀덤펍 재즈 라운지 BGM',
+          body: '♠️ 홀덤펍에 들어가면 마을 BGM이 서서히 잠기고 BPM 112의 재즈 라운지 음악이 흘러요. 따뜻한 일렉피아노 코드 컴핑(Fmaj7–Dm7–Gm7–C13–Am7–Dm7–Gm7–C13, 8마디) 위에 둥근 업라이트 워킹 베이스, 비브라폰 결의 여유로운 멜로디, 라이드 심벌·브러시 스네어·페달 하이햇의 스윙 리듬이 어우러집니다. 펍을 나가면 여운을 남기며 평소 마을 BGM으로 돌아오고, 🔊 소리 버튼을 끄면 다른 소리와 함께 조용해져요.' }
+      ]
+    },
     {
       date: '2026-12-16',
       title: '12월 16일 업데이트',
@@ -5718,10 +5727,11 @@
       on: false,      // 소리 버튼이 켜져 BGM을 돌리는 중
       paused: false,  // 탭이 백그라운드라 잠시 멈춤
       duck: false,    // (예전 호환) 마피아방에서는 마을 BGM을 낮춥니다
-      theme: 'village', // 'village' | 'mafia' | 'tag' — 지금 흐르는 배경음악
+      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' — 지금 흐르는 배경음악
       bus: null,
       bar: 0,
       tagBar: 0,      // 🏃 술래잡기 테마의 마디 번호
+      holdemBar: 0,   // ♠️ 홀덤펍 재즈 라운지 테마의 마디 번호
       nextBar: 0,
       timer: null,
       notes: 0
@@ -6024,6 +6034,215 @@
       return n;
     }
 
+    /* ----- ♠️ 홀덤펍 재즈 라운지 BGM (Web Audio로 직접 연주) -----
+       · BPM 112 · F 장조 · 스윙 2/3+1/3 · 8마디 루프 — Fmaj7 → Dm7 → Gm7 → C13 → Am7 → Dm7 → Gm7 → C13
+       · 따뜻한 로즈/일렉피아노 코드 컴핑 + 둥근 업라이트 워킹 베이스 + 비브라폰 결의 여유로운 멜로디
+       · 라이드 심벌 스윙 패턴·브러시 스네어·페달 하이햇·아주 여린 페더링 킥으로 바(펍) 라운지 분위기
+       · 홀덤펍에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 이어받으며, 나가면 마을 BGM이 다시 올라옵니다.
+       · 음소거(소리 버튼)·탭 가림·볼륨(BGM_LEVEL)은 마을 BGM·마피아 테마·술래잡기 테마와 똑같이 따릅니다. */
+    const HOLDEM_BGM_BPM = 112;
+    const HOLDEM_BGM_BEAT = 60 / HOLDEM_BGM_BPM;   // 0.536초
+    const HOLDEM_BGM_BAR = HOLDEM_BGM_BEAT * 4;    // 2.143초
+    const HOLDEM_BGM_SWING = 2 / 3;                // 스윙 8분음표: 앞 2/3 · 뒤 1/3
+    const HOLDEM_BGM_LEVEL = 0.46;
+    // 화음 — [로즈 보이싱 4음(MIDI)] + [워킹 베이스 4박]
+    const HOLDEM_BGM_CHORDS = [
+      { v: [57, 60, 64, 67], b: [41, 43, 45, 49] },  // Fmaj7(9)  — F G A C#(→D)
+      { v: [53, 57, 60, 64], b: [50, 48, 45, 44] },  // Dm7(9)    — D C A G#(→G)
+      { v: [55, 58, 62, 65], b: [43, 46, 50, 49] },  // Gm7       — G Bb D C#(→C)
+      { v: [52, 57, 58, 62], b: [48, 50, 52, 46] },  // C13       — C D E Bb(→A)
+      { v: [57, 60, 64, 67], b: [45, 48, 52, 49] },  // Am7       — A C E C#(→D)
+      { v: [53, 57, 60, 64], b: [50, 48, 46, 44] },  // Dm7(9)    — D C Bb G#(→G)
+      { v: [58, 62, 65, 69], b: [43, 46, 50, 49] },  // Gm9       — G Bb D C#(→C)
+      { v: [52, 55, 58, 62], b: [48, 46, 43, 40] }   // C9        — C Bb G E(→F)
+    ];
+    // 멜로디 — 스윙 8분음표 자리(0~7)에서 [음(MIDI), 자리, 길이(박)]
+    const HOLDEM_BGM_MELODY = [
+      [[69, 0, 1.35], [72, 2, 0.6], [76, 3, 0.85], [74, 4, 0.6], [72, 5, 0.6], [69, 6, 1.35]],
+      [[74, 0, 1.3], [72, 2, 0.6], [69, 3, 0.6], [65, 4, 1.3], [67, 6, 0.6], [69, 7, 0.5]],
+      [[70, 0, 1.3], [74, 2, 0.6], [77, 3, 0.6], [79, 4, 0.6], [77, 5, 0.6], [74, 6, 1.3]],
+      [[72, 0, 1.3], [70, 2, 0.6], [69, 3, 0.6], [67, 4, 0.6], [69, 5, 0.6], [72, 6, 0.6], [76, 7, 0.6]],
+      [[76, 0, 1.3], [79, 2, 0.6], [81, 3, 0.6], [79, 4, 0.6], [76, 5, 0.6], [72, 6, 1.3]],
+      [[77, 0, 1.3], [76, 2, 0.6], [74, 3, 0.6], [69, 4, 1.3], [72, 6, 0.6], [74, 7, 0.6]],
+      [[74, 0, 1.3], [70, 2, 0.6], [67, 3, 0.6], [69, 4, 0.6], [70, 5, 0.6], [72, 6, 0.6], [74, 7, 0.6]],
+      [[76, 0, 1.3], [74, 2, 0.6], [72, 3, 0.6], [69, 4, 1.3], [67, 6, 0.6], [64, 7, 0.5]]
+    ];
+    // 코드 컴핑 — 스윙 8분음표 자리에서 [자리, 길이(박), 세기]
+    const HOLDEM_BGM_COMP_A = [[0, 1.25, 1.0], [5, 0.5, 0.72]];        // 찰스턴: 1박 길게 → 2박 뒤(스윙)
+    const HOLDEM_BGM_COMP_B = [[0, 0.75, 0.9], [3, 0.42, 0.64], [6, 0.55, 0.8]];
+    // 음색 — 로즈/일렉피아노·업라이트 베이스·비브라폰 결 리드
+    const HOLDEM_BGM_VOICE = {
+      rhodes: { parts: [{ type: 'sine', mul: 1, gain: 1 }, { type: 'triangle', mul: 1.003, gain: 0.24, detune: 6 },
+                         { type: 'sine', mul: 2, gain: 0.24 }, { type: 'sine', mul: 3, gain: 0.08 }],
+                atk: 0.012, sustain: 0.55, tail: 0.5, cutMul: 5, cutTop: 3200 },
+      bass: { parts: [{ type: 'sine', mul: 1, gain: 1 }, { type: 'triangle', mul: 1, gain: 0.28 }, { type: 'sine', mul: 2, gain: 0.16 }],
+              atk: 0.014, sustain: 0.36, tail: 0.14, cutMul: 3.8, cutTop: 900 },
+      vibes: { parts: [{ type: 'sine', mul: 1, gain: 0.9 }, { type: 'sine', mul: 1.003, gain: 0.22, detune: 5 },
+                        { type: 'triangle', mul: 1, gain: 0.2 }, { type: 'sine', mul: 2, gain: 0.16 }, { type: 'sine', mul: 4, gain: 0.09 }],
+               atk: 0.018, sustain: 0.42, tail: 0.5, cutMul: 6, cutTop: 4500 }
+    };
+
+    let holdemBus = null;
+    let holdemNoiseBuf = null;
+
+    function holdemBusNode(a) {
+      if (!holdemBus) holdemBus = bgmMakeBus(a, 0.0001);
+      return holdemBus;
+    }
+    function holdemLevel() { return holdemBus ? Math.round(holdemBus.gain.value * 1000) / 1000 : 0; }
+    function rampHoldem(a, target, secs) {
+      if (!a || !holdemBus) return;
+      const g = holdemBus.gain;
+      const now = a.currentTime;
+      try {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
+      } catch (e) { g.value = target; }
+    }
+    // 짧은 잡음(드럼) 버퍼 — 한 번만 만들어 둡니다
+    function holdemNoise(a) {
+      if (holdemNoiseBuf && holdemNoiseBuf.sampleRate === a.sampleRate) return holdemNoiseBuf;
+      const len = Math.max(1, Math.round(a.sampleRate * 0.5));
+      const buf = a.createBuffer(1, len, a.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      holdemNoiseBuf = buf;
+      return buf;
+    }
+    // 스윙 자리(0~7) → 마디 안 시간(초): 앞 8분음표 2/3박 · 뒤 8분음표 1/3박
+    function holdemSwingSec(pos) {
+      const beat = Math.floor(pos / 2) + ((pos % 2) ? HOLDEM_BGM_SWING : 0);
+      return beat * HOLDEM_BGM_BEAT;
+    }
+    // 라이드 심벌 — 야금야금 울리는 고역 잡음 + 금속 "팅" 성분
+    function holdemRide(a, bus, t, vol) {
+      const src = a.createBufferSource();
+      src.buffer = holdemNoise(a);
+      const f = a.createBiquadFilter();
+      f.type = 'highpass';
+      f.frequency.setValueAtTime(4200, t);
+      f.Q.setValueAtTime(0.7, t);
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      src.connect(f).connect(g).connect(bus);
+      try { src.start(t); src.stop(t + 0.26); } catch (e) { /* 무시 */ }
+      // 심벌의 맑은 금속 성분
+      [3350, 5120, 6940].forEach(function (freq, i) {
+        const o = a.createOscillator();
+        const og = a.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, t);
+        og.gain.setValueAtTime(0.0001, t);
+        og.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * (i === 0 ? 0.55 : (i === 1 ? 0.34 : 0.22))), t + 0.003);
+        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
+        o.connect(og).connect(bus);
+        o.start(t); o.stop(t + 0.22);
+      });
+    }
+    // 브러시 스네어 — 부드럽게 쓸어 내리는 대역 잡음(어택이 완만하고 꼬리가 길게)
+    function holdemBrush(a, bus, t, vol, dur) {
+      const src = a.createBufferSource();
+      src.buffer = holdemNoise(a);
+      const f = a.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(1750, t);
+      f.Q.setValueAtTime(0.75, t);
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(Math.max(0.0002, vol), t + 0.028);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f).connect(g).connect(bus);
+      try { src.start(t); src.stop(t + dur + 0.03); } catch (e) { /* 무시 */ }
+      // 브러시 끝이 닿는 작은 "탁"
+      const src2 = a.createBufferSource();
+      src2.buffer = holdemNoise(a);
+      const f2 = a.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.frequency.setValueAtTime(2900, t);
+      f2.Q.setValueAtTime(1.1, t);
+      const g2 = a.createGain();
+      g2.gain.setValueAtTime(0.0001, t + 0.02);
+      g2.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.45), t + 0.026);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+      src2.connect(f2).connect(g2).connect(bus);
+      try { src2.start(t + 0.018); src2.stop(t + 0.15); } catch (e) { /* 무시 */ }
+    }
+    // 페달 하이햇 "칫" — 아주 짧은 고역 잡음
+    function holdemHat(a, bus, t, vol) {
+      const src = a.createBufferSource();
+      src.buffer = holdemNoise(a);
+      const f = a.createBiquadFilter();
+      f.type = 'highpass';
+      f.frequency.setValueAtTime(5200, t);
+      f.Q.setValueAtTime(0.8, t);
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      src.connect(f).connect(g).connect(bus);
+      try { src.start(t); src.stop(t + 0.07); } catch (e) { /* 무시 */ }
+    }
+    // 페더링 킥 — 재즈 드러머가 아주 여리게 밟는 둥근 저음
+    function holdemKick(a, bus, t, vol) {
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(96, t);
+      o.frequency.exponentialRampToValueAtTime(50, t + 0.1);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+      o.connect(g).connect(bus);
+      o.start(t); o.stop(t + 0.2);
+    }
+
+    // 한 마디 — 재즈 라운지 스윙 (OfflineAudioContext에서도 그대로 씁니다)
+    function holdemBgmScheduleBar(a, bus, idx, t0) {
+      const bar = idx % HOLDEM_BGM_CHORDS.length;
+      const ch = HOLDEM_BGM_CHORDS[bar];
+      let n = 0;
+
+      // ① 로즈/일렉피아노 코드 컴핑 — 3도·5도·7도·9도 보이싱을 부드럽게
+      const comp = (bar % 2 === 0) ? HOLDEM_BGM_COMP_A : HOLDEM_BGM_COMP_B;
+      comp.forEach(function (hit) {
+        const at = t0 + holdemSwingSec(hit[0]);
+        const dur = hit[1] * HOLDEM_BGM_BEAT;
+        for (let i = 0; i < ch.v.length; i++) {
+          n += bgmVoice(a, bus, ch.v[i], at, dur, (i === 3 ? 0.036 : 0.042) * hit[2], HOLDEM_BGM_VOICE.rhodes);
+        }
+      });
+
+      // ② 업라이트 워킹 베이스 — 4박을 걸어가며 다음 근음으로 반음·온음 접근
+      for (let b = 0; b < 4; b++) {
+        const at = t0 + b * HOLDEM_BGM_BEAT;
+        const vol = (b === 0) ? 0.115 : (b === 2 ? 0.100 : 0.092);
+        n += bgmVoice(a, bus, ch.b[b], at, HOLDEM_BGM_BEAT * 0.86, vol, HOLDEM_BGM_VOICE.bass);
+      }
+
+      // ③ 멜로디 — 비브라폰 결의 여유로운 라인
+      HOLDEM_BGM_MELODY[bar].forEach(function (note) {
+        const at = t0 + holdemSwingSec(note[1]);
+        n += bgmVoice(a, bus, note[0], at, note[2] * HOLDEM_BGM_BEAT, 0.15, HOLDEM_BGM_VOICE.vibes);
+      });
+
+      // ④ 드럼 — 라이드 스윙 패턴(1 · 2 · 2& · 3 · 4 · 4&) + 2·4박 브러시 스네어·페달 하이햇 + 여린 킥
+      const rideHits = [[0, 0.046], [2, 0.064], [3, 0.031], [4, 0.046], [6, 0.064], [7, 0.033]];
+      rideHits.forEach(function (h) { holdemRide(a, bus, t0 + holdemSwingSec(h[0]), h[1]); n += 1; });
+      if (bar % 4 === 3) { holdemRide(a, bus, t0 + holdemSwingSec(1), 0.022); n += 1; }  // 가끔 1& 작은 라이드
+      holdemBrush(a, bus, t0 + holdemSwingSec(2), 0.046, 0.26); n += 1;   // 2박 브러시
+      holdemBrush(a, bus, t0 + holdemSwingSec(6), 0.052, 0.28); n += 1;   // 4박 브러시
+      holdemHat(a, bus, t0 + holdemSwingSec(2), 0.030); n += 1;
+      holdemHat(a, bus, t0 + holdemSwingSec(6), 0.032); n += 1;
+      holdemKick(a, bus, t0, 0.085); n += 1;
+      holdemKick(a, bus, t0 + holdemSwingSec(4), 0.074); n += 1;
+
+      bgm.notes += n;
+      return n;
+    }
+
     function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
     // 한 음 — 여러 파형을 겹치고 저역 통과를 건 뒤 완만한 어택·여운을 붙입니다
@@ -6169,6 +6388,16 @@
       if (!bgm.on || bgm.paused || !a) return;
       const theme = bgm.theme;
       if (theme === 'mafia') return;        // 마피아방에서는 마을·술래잡기 곡을 새로 예약하지 않습니다
+      if (theme === 'holdem') {              // ♠️ 홀덤펍 — 재즈 라운지 테마만 이어서 연주
+        if (!holdemBus) return;
+        if (bgm.nextBar < a.currentTime - 0.25) bgm.nextBar = a.currentTime + 0.05;
+        while (bgm.nextBar < a.currentTime + 1.5) {
+          holdemBgmScheduleBar(a, holdemBus, bgm.holdemBar, bgm.nextBar);
+          bgm.holdemBar += 1;
+          bgm.nextBar += HOLDEM_BGM_BAR;
+        }
+        return;
+      }
       const bus = theme === 'tag' ? tagBus : bgm.bus;
       if (!bus) return;
       const barLen = theme === 'tag' ? TAG_BGM_BAR : BGM_BAR;
@@ -6198,6 +6427,10 @@
         tagBusNode(a);                         // 🏃 술래잡기면 추격전 테마
         rampTag(a, TAG_BGM_LEVEL, wasOn ? 0.7 : 1.0);
         if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.12;
+      } else if (bgm.theme === 'holdem') {
+        holdemBusNode(a);                      // ♠️ 홀덤펍이면 재즈 라운지 테마
+        rampHoldem(a, HOLDEM_BGM_LEVEL, wasOn ? 0.7 : 1.0);
+        if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.15;
       } else {
         rampBus(a, busTarget(), wasOn ? 0.9 : 1.6);
         if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
@@ -6215,6 +6448,7 @@
       if (a && bgm.bus) rampBus(a, 0.0001, 0.35);
       if (a && mafiaBgm.src) mafiaStop(a, 0.35);
       if (a && tagBus) rampTag(a, 0.0001, 0.35);
+      if (a && holdemBus) rampHoldem(a, 0.0001, 0.35);
       return true;
     }
 
@@ -6226,6 +6460,7 @@
       if (a && bgm.bus) rampBus(a, 0.0001, 0.2);
       if (a && mafiaBgm.src) mafiaStop(a, 0.25);
       if (a && tagBus) rampTag(a, 0.0001, 0.2);
+      if (a && holdemBus) rampHoldem(a, 0.0001, 0.2);
       return true;
     }
 
@@ -6239,6 +6474,9 @@
       } else if (bgm.theme === 'tag') {
         if (a) { tagBusNode(a); rampTag(a, TAG_BGM_LEVEL, 0.6); }
         if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.12;
+      } else if (bgm.theme === 'holdem') {
+        if (a) { holdemBusNode(a); rampHoldem(a, HOLDEM_BGM_LEVEL, 0.6); }
+        if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.15;
       } else {
         if (a) rampBus(a, busTarget(), 1.0);
         if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
@@ -6248,12 +6486,13 @@
       return true;
     }
 
-    // 지금 흘러야 할 테마 — 마피아방 > 술래잡기(참가자·야외) > 마을
+    // 지금 흘러야 할 테마 — 마피아방 > 홀덤펍 > 술래잡기(참가자·야외) > 마을
     function tagThemeWanted() {
       return !!(T.on && (T.phase === 'countdown' || T.phase === 'playing') && tagIAmParticipant() && sceneId === 'outside');
     }
     function desiredTheme() {
       if (sceneId === 'mafia') return 'mafia';
+      if (sceneId === 'holdem') return 'holdem';
       if (tagThemeWanted()) return 'tag';
       return 'village';
     }
@@ -6269,22 +6508,33 @@
       if (next === 'mafia') {
         // 마을 곡은 서서히 잠기고(이미 예약된 음은 여운으로 사라집니다) 마피아 테마가 올라옵니다
         if (tagBus) rampTag(a, 0.0001, 0.4);
+        if (holdemBus) rampHoldem(a, 0.0001, 0.4);
         if (bgm.bus) rampBus(a, 0.0001, 1.2);
         if (bgm.on && !bgm.paused) mafiaStart(a);
         else mafiaLoad();
       } else if (next === 'tag') {
         // 🏃 추격전 — 마을 곡을 잠시 잠기게 하고 스릴 BGM을 올립니다
         if (mafiaBgm.src) mafiaStop(a, 0.5);
+        if (holdemBus) rampHoldem(a, 0.0001, 0.5);
         tagBusNode(a);
         bgm.nextBar = a.currentTime + 0.12;
         if (bgm.on && !bgm.paused) rampTag(a, TAG_BGM_LEVEL, 0.7);
         if (bgm.bus) rampBus(a, 0.0001, 0.7);
+      } else if (next === 'holdem') {
+        // ♠️ 홀덤펍 — 마을 곡을 서서히 잠기게 하고 재즈 라운지 테마를 올립니다
+        if (mafiaBgm.src) mafiaStop(a, 0.5);
+        if (tagBus) rampTag(a, 0.0001, 0.5);
+        holdemBusNode(a);
+        bgm.nextBar = a.currentTime + 0.15;
+        if (bgm.on && !bgm.paused) rampHoldem(a, HOLDEM_BGM_LEVEL, 0.8);
+        if (bgm.bus) rampBus(a, 0.0001, 0.8);
       } else {
-        // 경기가 끝나면 추격전 곡은 여운을 남기며 잠기고 마을 BGM이 부드럽게 돌아옵니다
+        // 경기가 끝나거나 펍을 나오면 전용 곡은 여운을 남기며 잠기고 마을 BGM이 부드럽게 돌아옵니다
         if (mafiaBgm.src) mafiaStop(a, 1.0);
         if (tagBus) rampTag(a, 0.0001, 0.9);
+        if (holdemBus) rampHoldem(a, 0.0001, 0.9);
         if (bgm.on && !bgm.paused && bgm.bus) {
-          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : 0.25);
+          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : 0.25);
           rampBus(a, BGM_LEVEL, 1.2);
         }
       }
@@ -6383,6 +6633,15 @@
             bars: TAG_BGM_CHORDS.length,
             barSeconds: Math.round(TAG_BGM_BAR * 100) / 100,
             busy: !!tagBus
+          },
+          // ♠️ 홀덤펍 재즈 라운지 테마 — 실제로 이 곡이 흐르고 있는지 검수용
+          holdem: {
+            level: holdemLevel(),
+            bar: bgm.holdemBar,
+            bpm: HOLDEM_BGM_BPM,
+            bars: HOLDEM_BGM_CHORDS.length,
+            barSeconds: Math.round(HOLDEM_BGM_BAR * 100) / 100,
+            busy: !!holdemBus
           },
           // 🕵 마피아방 테마 — 승인된 시안 오디오가 실제로 실렸는지 검수용
           mafia: {
@@ -6514,6 +6773,59 @@
         const o = new O(1, Math.round(sr * dur), sr);
         const bus = bgmMakeBus(o, Math.min(1, TAG_BGM_LEVEL * 1.7));
         for (let i = 0; i < bars; i++) tagBgmScheduleBar(o, bus, i, 0.02 + i * TAG_BGM_BAR);
+        return o.startRendering().then(function (buf) {
+          return wavDataUrl(buf.getChannelData(0), sr);
+        });
+      },
+      // ♠️ 홀덤펍 재즈 라운지 BGM을 오프라인으로 렌더해 실제로 소리가 나는지(진폭) 확인
+      renderHoldemBgm: function (seconds) {
+        const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!O) return Promise.resolve(null);
+        const sr = 44100;
+        const dur = Math.max(2, Math.min(60, Number(seconds) || 12));
+        const o = new O(1, Math.round(sr * dur), sr);
+        const bus = bgmMakeBus(o, HOLDEM_BGM_LEVEL);
+        bgm.notes = 0;
+        let t = 0.02, bars = 0;
+        while (t < dur - 0.05) {
+          holdemBgmScheduleBar(o, bus, bars, t);
+          bars += 1;
+          t += HOLDEM_BGM_BAR;
+        }
+        const notes = bgm.notes;
+        return o.startRendering().then(function (buf) {
+          const d = buf.getChannelData(0);
+          let peak = 0, sum = 0, loud = 0;
+          for (let i = 0; i < d.length; i++) {
+            const v = Math.abs(d[i]);
+            if (v > peak) peak = v;
+            sum += d[i] * d[i];
+            if (v > 0.005) loud += 1;
+          }
+          return {
+            peak: Math.round(peak * 10000) / 10000,
+            rms: Math.round(Math.sqrt(sum / d.length) * 10000) / 10000,
+            seconds: Math.round((d.length / sr) * 100) / 100,
+            bars: bars,
+            notes: notes,
+            bpm: HOLDEM_BGM_BPM,
+            soundingRatio: Math.round((loud / d.length) * 1000) / 1000
+          };
+        });
+      },
+      // 홀덤펍 BGM을 WAV(dataURL)로 — 사용자에게 들려줄 미리듣기 파일
+      renderHoldemBgmWav: function (seconds) {
+        const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!O) return Promise.resolve(null);
+        const sr = 44100;
+        // 마디 단위로 딱 맞춰 렌더합니다 — 실제 게임 루프 그대로 + 여운
+        const want = Math.max(4, Math.min(90, Number(seconds) || 13.6));
+        const tail = 0.7;
+        let bars = Math.max(1, Math.round((want - tail) / HOLDEM_BGM_BAR));
+        const dur = bars * HOLDEM_BGM_BAR + tail;
+        const o = new O(1, Math.round(sr * dur), sr);
+        const bus = bgmMakeBus(o, Math.min(1, HOLDEM_BGM_LEVEL * 1.45));
+        for (let i = 0; i < bars; i++) holdemBgmScheduleBar(o, bus, i, 0.02 + i * HOLDEM_BGM_BAR);
         return o.startRendering().then(function (buf) {
           return wavDataUrl(buf.getChannelData(0), sr);
         });
@@ -13903,6 +14215,8 @@
     renderTagBgm: function (s) { return sfx.renderTagBgm(s); },
     renderTagBgmWav: function (s) { return sfx.renderTagBgmWav(s); },
     bgmTag: function () { return sfx.bgmTag(); },
+    renderHoldemBgm: function (s) { return sfx.renderHoldemBgm(s); },
+    renderHoldemBgmWav: function (s) { return sfx.renderHoldemBgmWav(s); },
     renderBgm: function (s) { return sfx.renderBgm(s); },
     // BGM을 WAV(dataURL)로 — 미리듣기 파일용
     renderBgmWav: function (s) { return sfx.renderBgmWav(s); },
