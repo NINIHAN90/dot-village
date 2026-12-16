@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261216l';
+  const APP_VERSION = '20261216m';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -47,7 +47,7 @@
         { icon: '🗺️', title: '지도에 참가자 표시',
           body: '술래잡기 중에 🗺️ 지도를 열면 참가자 위치가 점으로 찍혀요. 술래는 붉은 점, 도망자는 주황 점이고 이름표와 범례도 함께 나와서 어디로 쫓아갈지 한눈에 보여요.' },
         { icon: '🎵', title: '술래잡기 추격전 BGM',
-          body: '술래잡기 참가자가 되면 마을 BGM이 잠기고 BPM 144의 긴장감 넘치는 추격전 음악으로 바뀌어요. 스타카토 베이스·신스 리드·드럼이 8마디를 돌고, 경기가 끝나면 여운을 남기며 평소 마을 BGM으로 돌아와요. 🔊 소리 버튼을 끄면 다른 소리와 함께 조용해져요.' },
+          body: '술래잡기 참가자가 되면 마을 BGM이 잠기고 BPM 160의 박진감 넘치는 추격전 음악으로 바뀌어요. 16분음표로 달리는 베이스·고음 옥타브 포인트가 있는 스타카토 신스 리드·킥·스네어·16비트 하이햇에 마지막 마디 라이저까지 8마디를 몰아치고, 경기가 끝나면 여운을 남기며 평소 마을 BGM으로 돌아와요. 🔊 소리 버튼을 끄면 다른 소리와 함께 조용해져요.' },
         { icon: '🥖', title: '빵집에서 빵 고르기',
           body: '빵집 제빵사에게 밀 10개를 가져가면 이제 🥖 바게트와 🥐 소금빵 중 하나를 골라 구울 수 있어요. 제빵사 창에 두 버튼이 나란히 나오고, 누른 빵이 가방에 딱 하나 들어와요.' },
         { icon: '🥐', title: '새 빵 소금빵',
@@ -5835,14 +5835,16 @@
     }
 
     /* ----- 🏃 술래잡기 스릴 BGM (Web Audio로 직접 연주) -----
-       · BPM 144 · D 단조 · 8마디 루프 — 스타카토 베이스 + 긴장감 있는 신스 리드 + 킥·스네어·하이햇
+       · BPM 160 · D 단조 · 8마디 루프 — 16분음표로 달리는 스타카토 베이스 + 고음 옥타브 포인트 신스 리드
+       · 킥·스네어·16비트 하이햇에 마지막 마디 라이저·스네어 롤로 박진감을 올립니다
        · 술래잡기 참가자가 되어 카운트다운·경기 중일 때 마을 BGM이 잠기고 이 곡이 올라오며,
          경기가 끝나면 여운을 조금 남기고 마을 BGM이 다시 올라옵니다(크로스페이드).
        · 음소거(소리 버튼)·탭 가림·볼륨(BGM_LEVEL)은 마을 BGM·마피아 테마와 똑같이 따릅니다. */
-    const TAG_BGM_BPM = 144;
-    const TAG_BGM_BEAT = 60 / TAG_BGM_BPM;      // 0.4167초
-    const TAG_BGM_BAR = TAG_BGM_BEAT * 4;       // 1.667초
-    const TAG_BGM_LEVEL = 0.40;                 // 마을 BGM과 비슷한 세기 (음이 많아 컴프레서가 받아 줍니다)
+    const TAG_BGM_BPM = 160;
+    const TAG_BGM_BEAT = 60 / TAG_BGM_BPM;      // 0.375초
+    const TAG_BGM_BAR = TAG_BGM_BEAT * 4;       // 1.5초
+    const TAG_BGM_16 = TAG_BGM_BEAT * 0.25;     // 16분음표
+    const TAG_BGM_LEVEL = 0.42;                 // 마을 BGM과 비슷한 세기 (음이 많아 컴프레서가 받아 줍니다)
     // 한 마디의 화음 — [근음, 단3도, 5도, 7도] (MIDI) · Dm → B♭ → Gm → A7
     const TAG_BGM_CHORDS = [
       [50, 53, 57, 60],  // Dm
@@ -5854,25 +5856,35 @@
       [43, 46, 50, 53],  // Gm
       [45, 49, 52, 57]   // A7(♭9) — 다음 바퀴로 넘어가는 긴장
     ];
-    // 리드 리프 — [화음 구성음 번호, 시작 박, 길이 박, 세기, (선택) 반음 이동]
+    // 베이스 오스티나토 — 근음 기준 반음 거리 16칸 (16분음표로 달립니다)
+    const TAG_BGM_BASS_PAT = [0, 0, 12, 0, 0, 12, 0, 7, 0, 0, 12, 0, 7, 12, 0, 12];
+    // 리드 리프 — [화음 구성음 번호, 시작 박, 길이 박, 세기, (선택) 반음 이동, (선택) 옥타브↑]
     const TAG_BGM_RIFF = [
-      [[3, 0, 0.45, 0.085], [2, 0.5, 0.35, 0.07], [3, 1, 0.45, 0.085], [1, 1.75, 0.3, 0.06], [2, 2, 0.55, 0.08], [3, 3, 0.45, 0.085], [2, 3.5, 0.35, 0.07]],
-      [[3, 0, 0.4, 0.09], [3, 0.5, 0.35, 0.075], [2, 1, 0.45, 0.085], [3, 1.5, 0.35, 0.075], [1, 2, 0.55, 0.08], [0, 2.75, 0.4, 0.07], [2, 3, 0.65, 0.085]],
-      [[3, 0, 0.45, 0.085], [2, 0.5, 0.35, 0.07], [3, 1, 0.45, 0.085], [1, 1.75, 0.3, 0.06], [2, 2, 0.55, 0.08], [3, 3, 0.45, 0.085], [2, 3.5, 0.35, 0.07]],
-      [[3, 0, 0.4, 0.09], [1, 0.5, 0.35, 0.08], [3, 1, 0.4, 0.09], [1, 1.5, 0.3, 0.075], [2, 2, 0.45, 0.08], [1, 2.5, 0.3, 0.07], [0, 3, 0.4, 0.075], [1, 3.5, 0.35, 0.08, 1]],
-      [[3, 0, 0.45, 0.085], [2, 0.5, 0.35, 0.07], [3, 1, 0.45, 0.085], [1, 1.75, 0.3, 0.06], [2, 2, 0.55, 0.08], [3, 3, 0.45, 0.085], [2, 3.5, 0.35, 0.07]],
-      [[3, 0, 0.4, 0.09], [3, 0.5, 0.35, 0.075], [2, 1, 0.45, 0.085], [3, 1.5, 0.35, 0.075], [1, 2, 0.55, 0.08], [0, 2.75, 0.4, 0.07], [2, 3, 0.65, 0.085]],
-      [[3, 0, 0.45, 0.085], [2, 0.5, 0.35, 0.07], [3, 1, 0.45, 0.085], [1, 1.75, 0.3, 0.06], [2, 2, 0.55, 0.08], [3, 3, 0.45, 0.085], [2, 3.5, 0.35, 0.07]],
-      [[3, 0, 0.35, 0.095], [2, 0.25, 0.3, 0.085], [3, 0.5, 0.35, 0.095], [1, 0.75, 0.3, 0.08], [2, 1, 0.35, 0.09], [3, 1.25, 0.3, 0.085], [1, 2, 0.4, 0.09], [0, 2.5, 0.35, 0.08], [1, 3, 0.5, 0.09, 1]]
+      [[3, 0, 0.22, 0.09], [2, 0.25, 0.18, 0.075], [3, 0.5, 0.22, 0.09], [1, 0.75, 0.18, 0.07],
+       [2, 1, 0.22, 0.085], [3, 1.25, 0.18, 0.075], [2, 1.5, 0.2, 0.08], [3, 1.75, 0.18, 0.09, 0, 1],
+       [1, 2, 0.22, 0.085], [2, 2.25, 0.18, 0.075], [3, 2.5, 0.22, 0.09], [2, 2.75, 0.18, 0.075],
+       [0, 3, 0.2, 0.08], [1, 3.25, 0.18, 0.075], [2, 3.5, 0.44, 0.09]],
+      [[3, 0, 0.2, 0.095], [3, 0.25, 0.18, 0.08], [2, 0.5, 0.22, 0.09], [3, 0.75, 0.18, 0.08, 0, 1],
+       [1, 1, 0.22, 0.085], [2, 1.25, 0.18, 0.075], [3, 1.5, 0.44, 0.09], [2, 2, 0.22, 0.085],
+       [1, 2.25, 0.18, 0.075], [0, 2.5, 0.2, 0.08], [1, 2.75, 0.18, 0.075, 0, 1],
+       [2, 3, 0.22, 0.09], [3, 3.25, 0.18, 0.08], [1, 3.5, 0.44, 0.095, 0, 1]],
+      [[3, 0, 0.22, 0.09], [2, 0.25, 0.18, 0.075], [3, 0.5, 0.22, 0.09], [1, 0.75, 0.18, 0.07],
+       [2, 1, 0.22, 0.085], [3, 1.25, 0.18, 0.075], [2, 1.5, 0.2, 0.08], [3, 1.75, 0.18, 0.09, 0, 1],
+       [1, 2, 0.22, 0.085], [2, 2.25, 0.18, 0.075], [3, 2.5, 0.22, 0.09], [1, 2.75, 0.18, 0.08],
+       [0, 3, 0.2, 0.08], [1, 3.25, 0.18, 0.075], [2, 3.5, 0.44, 0.09]],
+      [[3, 0, 0.2, 0.095], [1, 0.25, 0.18, 0.085], [3, 0.5, 0.2, 0.095], [1, 0.75, 0.18, 0.085],
+       [2, 1, 0.22, 0.09], [1, 1.25, 0.18, 0.08], [0, 1.5, 0.2, 0.085], [1, 1.75, 0.18, 0.08],
+       [3, 2, 0.22, 0.095], [2, 2.25, 0.18, 0.085], [1, 2.5, 0.2, 0.09], [0, 2.75, 0.18, 0.08, 1],
+       [1, 3, 0.22, 0.095], [2, 3.25, 0.18, 0.085], [1, 3.5, 0.44, 0.1, 1]]
     ];
     // 음색 — 짧게 끊는 스타카토 베이스, 톱니 같은 신스 리드, 낮게 깔리는 드론
     const TAG_BGM_VOICE = {
-      bass: { parts: [{ type: 'sawtooth', mul: 1, gain: 0.5 }, { type: 'square', mul: 0.5, gain: 0.42 }, { type: 'sine', mul: 0.5, gain: 0.3 }],
-              atk: 0.005, sustain: 0.20, tail: 0.07, cutMul: 5.5, cutTop: 1500 },
-      lead: { parts: [{ type: 'square', mul: 1, gain: 0.62 }, { type: 'sawtooth', mul: 2.004, gain: 0.17 }, { type: 'sine', mul: 3, gain: 0.05 }],
-              atk: 0.006, sustain: 0.26, tail: 0.15, cutMul: 7, cutTop: 3400 },
+      bass: { parts: [{ type: 'sawtooth', mul: 1, gain: 0.55 }, { type: 'square', mul: 0.5, gain: 0.4 }, { type: 'sine', mul: 0.5, gain: 0.34 }],
+              atk: 0.004, sustain: 0.16, tail: 0.05, cutMul: 6, cutTop: 1700 },
+      lead: { parts: [{ type: 'square', mul: 1, gain: 0.6 }, { type: 'sawtooth', mul: 2.004, gain: 0.2 }, { type: 'sine', mul: 3, gain: 0.06 }],
+              atk: 0.004, sustain: 0.22, tail: 0.12, cutMul: 8, cutTop: 4200 },
       drone: { parts: [{ type: 'sine', mul: 1, gain: 0.8 }, { type: 'sawtooth', mul: 1.002, gain: 0.12 }],
-               atk: 0.22, sustain: 0.75, tail: 0.35, cutMul: 3.4, cutTop: 760 }
+               atk: 0.18, sustain: 0.72, tail: 0.3, cutMul: 3.4, cutTop: 760 }
     };
 
     let tagBus = null;
@@ -5896,25 +5908,35 @@
     // 짧은 잡음(하이햇·스네어)을 만들 버퍼 — 한 번만 만들어 둡니다
     function tagNoise(a) {
       if (tagNoiseBuf && tagNoiseBuf.sampleRate === a.sampleRate) return tagNoiseBuf;
-      const len = Math.max(1, Math.round(a.sampleRate * 0.25));
+      const len = Math.max(1, Math.round(a.sampleRate * 0.4));
       const buf = a.createBuffer(1, len, a.sampleRate);
       const d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       tagNoiseBuf = buf;
       return buf;
     }
-    // 킥 — 낮게 떨어지는 사인 한 방
+    // 킥 — 낮게 떨어지는 사인 한 방 (어택을 세워 타격감을 올립니다)
     function tagKick(a, bus, t, vol) {
       const o = a.createOscillator();
       const g = a.createGain();
       o.type = 'sine';
-      o.frequency.setValueAtTime(152, t);
-      o.frequency.exponentialRampToValueAtTime(46, t + 0.13);
+      o.frequency.setValueAtTime(168, t);
+      o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
       o.connect(g).connect(bus);
-      o.start(t); o.stop(t + 0.24);
+      o.start(t); o.stop(t + 0.22);
+      // 클릭 성분 — 킥 앞머리를 또렷하게
+      const cl = a.createOscillator();
+      const cg = a.createGain();
+      cl.type = 'triangle';
+      cl.frequency.setValueAtTime(1100, t);
+      cg.gain.setValueAtTime(0.0001, t);
+      cg.gain.exponentialRampToValueAtTime(vol * 0.30, t + 0.002);
+      cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+      cl.connect(cg).connect(bus);
+      cl.start(t); cl.stop(t + 0.04);
     }
     // 하이햇·스네어 — 잡음을 걸러 짧게 때립니다
     function tagHit(a, bus, t, vol, dur, type, freq) {
@@ -5926,42 +5948,76 @@
       f.Q.setValueAtTime(0.7, t);
       const g = a.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.002);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(f).connect(g).connect(bus);
       try { src.start(t); src.stop(t + dur + 0.03); } catch (e) { /* 무시 */ }
     }
+    // 라이저 — 마지막 마디에서 숨을 몰아쉬는 잡음 상승(빌드업)
+    function tagRiser(a, bus, t0, dur, vol) {
+      const src = a.createBufferSource();
+      src.buffer = tagNoise(a);
+      src.loop = true;
+      const f = a.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.setValueAtTime(1.1, t0);
+      f.frequency.setValueAtTime(420, t0);
+      f.frequency.exponentialRampToValueAtTime(6800, t0 + dur);
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + dur * 0.94);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f).connect(g).connect(bus);
+      try { src.start(t0); src.stop(t0 + dur + 0.03); } catch (e) { /* 무시 */ }
+    }
 
-    // 한 마디 — 스타카토 베이스·드론·신스 리드·드럼 (OfflineAudioContext에서도 그대로 씁니다)
+    // 한 마디 — 16분 베이스 펌핑·드론·스타카토 리드·드럼 (OfflineAudioContext에서도 그대로 씁니다)
     function tagBgmScheduleBar(a, bus, idx, t0) {
       const bar = idx % TAG_BGM_CHORDS.length;
       const ch = TAG_BGM_CHORDS[bar];
+      const last = bar === TAG_BGM_CHORDS.length - 1;   // 8번째 마디 = 빌드업
       let n = 0;
 
-      // ① 스타카토 베이스 — 8분음표마다 짧게 끊어 밀어붙입니다 (근음 · 옥타브 · 5도)
-      const steps = [ch[0], ch[0], ch[0] + 12, ch[0], ch[2], ch[0], ch[0] + 7, ch[2] - 12];
-      for (let i = 0; i < 8; i++) {
-        n += bgmVoice(a, bus, steps[i], t0 + i * TAG_BGM_BEAT * 0.5, TAG_BGM_BEAT * 0.32, i % 2 ? 0.085 : 0.115, TAG_BGM_VOICE.bass);
+      // ① 16분음표 베이스 — 근음·옥타브·5도를 오가며 달립니다 (박마다 강세)
+      for (let i = 0; i < 16; i++) {
+        const accent = (i % 4 === 0) ? 0.105 : (i % 2 === 0 ? 0.078 : 0.062);
+        const vol = last ? accent * 1.08 : accent;
+        n += bgmVoice(a, bus, ch[0] + TAG_BGM_BASS_PAT[i], t0 + i * TAG_BGM_16, TAG_BGM_16 * 0.62, vol, TAG_BGM_VOICE.bass);
       }
 
       // ② 드론 — 마디 내내 낮은 근음·5도를 깔아 불안감을 만듭니다
-      n += bgmVoice(a, bus, ch[0] - 12, t0, TAG_BGM_BAR * 0.92, 0.05, TAG_BGM_VOICE.drone);
-      n += bgmVoice(a, bus, ch[2] - 12, t0, TAG_BGM_BAR * 0.92, 0.028, TAG_BGM_VOICE.drone);
+      n += bgmVoice(a, bus, ch[0] - 12, t0, TAG_BGM_BAR * 0.94, 0.05, TAG_BGM_VOICE.drone);
+      n += bgmVoice(a, bus, ch[2] - 12, t0, TAG_BGM_BAR * 0.94, 0.028, TAG_BGM_VOICE.drone);
 
-      // ③ 신스 리드 — 8분·16분 스타카토 리프로 긴장을 이어 갑니다
-      TAG_BGM_RIFF[bar].forEach(function (note) {
-        const midi = ch[note[0]] + 12 + (note[4] || 0);
+      // ③ 신스 리드 — 16분 스타카토 리프 + 고음 옥타브 포인트
+      TAG_BGM_RIFF[bar % TAG_BGM_RIFF.length].forEach(function (note) {
+        const midi = ch[note[0]] + 12 + (note[4] || 0) + (note[5] ? 12 : 0);
         n += bgmVoice(a, bus, midi, t0 + note[1] * TAG_BGM_BEAT, note[2] * TAG_BGM_BEAT, note[3] || 0.075, TAG_BGM_VOICE.lead);
       });
 
-      // ④ 리듬 — 킥(1·3박) · 스네어(2·4박) · 하이햇(8분마다)
-      tagKick(a, bus, t0, 0.26);
-      tagKick(a, bus, t0 + TAG_BGM_BEAT * 2, 0.21);
-      if (bar % 2 === 1) tagKick(a, bus, t0 + TAG_BGM_BEAT * 3.5, 0.13);
-      tagHit(a, bus, t0 + TAG_BGM_BEAT * 1, 0.10, 0.13, 'bandpass', 1900);
-      tagHit(a, bus, t0 + TAG_BGM_BEAT * 3, 0.10, 0.13, 'bandpass', 1900);
-      for (let i = 0; i < 8; i++) {
-        tagHit(a, bus, t0 + i * TAG_BGM_BEAT * 0.5, i % 2 ? 0.016 : 0.028, 0.035, 'highpass', 7200);
+      // ④ 드럼 — 킥 4방 + 싱커페이션, 스네어 2·4박, 16비트 하이햇, 오픈햇
+      tagKick(a, bus, t0, 0.30);
+      tagKick(a, bus, t0 + TAG_BGM_BEAT * 1.5, 0.24);
+      tagKick(a, bus, t0 + TAG_BGM_BEAT * 2, 0.27);
+      tagKick(a, bus, t0 + TAG_BGM_BEAT * 3.5, 0.23);
+      if (bar % 2 === 1) tagKick(a, bus, t0 + TAG_BGM_BEAT * 0.75, 0.13);
+      tagHit(a, bus, t0 + TAG_BGM_BEAT * 1, 0.15, 0.12, 'bandpass', 2100);   // 스네어
+      tagHit(a, bus, t0 + TAG_BGM_BEAT * 3, 0.16, 0.12, 'bandpass', 2100);
+      tagHit(a, bus, t0 + TAG_BGM_BEAT * 2.5, 0.055, 0.07, 'bandpass', 2600); // 고스트 스네어
+      for (let i = 0; i < 16; i++) {
+        const accentHat = (i % 4 === 2);
+        tagHit(a, bus, t0 + i * TAG_BGM_16, accentHat ? 0.034 : (i % 2 === 0 ? 0.022 : 0.012), 0.03, 'highpass', 7600);
+      }
+      tagHit(a, bus, t0 + TAG_BGM_BEAT * 1.5, 0.042, 0.12, 'highpass', 6600);  // 오픈햇
+      tagHit(a, bus, t0 + TAG_BGM_BEAT * 3.75, 0.038, 0.09, 'highpass', 6600);
+      // 4마디마다 첫 박에 크래시
+      if (bar % 4 === 0) tagHit(a, bus, t0, 0.05, 0.34, 'highpass', 5200);
+      // 마지막 마디는 라이저 + 스네어 롤로 다음 바퀴를 몰아칩니다
+      if (last) {
+        tagRiser(a, bus, t0, TAG_BGM_BAR, 0.05);
+        for (let i = 0; i < 8; i++) {
+          tagHit(a, bus, t0 + TAG_BGM_BEAT * 2 + i * TAG_BGM_16 * 2, 0.05 + i * 0.008, 0.06, 'bandpass', 2300);
+        }
       }
 
       bgm.notes += n;
@@ -6451,11 +6507,13 @@
         const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
         if (!O) return Promise.resolve(null);
         const sr = 44100;
-        const dur = Math.max(2, Math.min(90, Number(seconds) || 15.5));
+        // 마디 단위로 딱 맞춰 렌더합니다 — 실제 게임 루프(8마디) + 여운 0.6초
+        const want = Math.max(4, Math.min(90, Number(seconds) || 12.6));
+        let bars = Math.max(1, Math.round((want - 0.6) / TAG_BGM_BAR));
+        const dur = bars * TAG_BGM_BAR + 0.6;
         const o = new O(1, Math.round(sr * dur), sr);
         const bus = bgmMakeBus(o, Math.min(1, TAG_BGM_LEVEL * 1.7));
-        let t = 0.02, bars = 0;
-        while (t < dur - 0.05) { tagBgmScheduleBar(o, bus, bars, t); bars += 1; t += TAG_BGM_BAR; }
+        for (let i = 0; i < bars; i++) tagBgmScheduleBar(o, bus, i, 0.02 + i * TAG_BGM_BAR);
         return o.startRendering().then(function (buf) {
           return wavDataUrl(buf.getChannelData(0), sr);
         });
