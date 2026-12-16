@@ -770,6 +770,193 @@ window.ART = (function () {
     return c;
   }
 
+  /* ---------------- ❄️ 눈 덮인 풍경 (화이트 크리스마스) ---------------- */
+  // 12월 23~25일(한국 시각)에만 game.js가 씁니다. 여기서는 눈 그림만 만듭니다.
+  // 땅은 눈밭 톤으로 덮고, 지붕·나무에는 소복이 앉은 눈을 따로 그려 겹쳐 그립니다.
+
+  // 지붕 모양 — 각 건물 함수가 그리는 지붕 사다리꼴과 같은 수치입니다.
+  // eaveY는 처마(지붕 아랫변) 높이, topK는 용마루 쪽 반폭 비율입니다.
+  // sign은 지붕 앞에 걸린 간판 자리 — 눈이 간판을 덮지 않도록 빼 놓습니다.
+  const SNOW_ROOFS = {
+    house:      { w: 126, h: 114, half: 50, eave: 9,  roofH: 34, topK: 0.50, eaveY: -45 },
+    bakery:     { w: 150, h: 122, half: 62, eave: 9,  roofH: 34, topK: 0.50, eaveY: -53, sign: [-25, -83, 25, -53] },
+    shop:       { w: 150, h: 122, half: 62, eave: 9,  roofH: 34, topK: 0.50, eaveY: -53, sign: [-37, -79, 37, -55] },
+    mafia_hall: { w: 158, h: 140, half: 64, eave: 11, roofH: 40, topK: 0.46, eaveY: -59, sign: [-42, -87, 42, -57] },
+    holdem_pub: { w: 146, h: 130, half: 58, eave: 11, roofH: 34, topK: 0.46, eaveY: -55, sign: [-43, -83, 43, -53] },
+    shelter:    { w: 144, h: 124, half: 58, eave: 10, roofH: 36, topK: 0.52, eaveY: -51 },
+    salon:      { w: 116, h: 92,  half: 48, eave: 8,  roofH: 24, topK: 0.50, eaveY: -40 }
+  };
+
+  // 지붕 위에 소복이 앉은 눈 — 지붕 사다리꼴을 그대로 따라 그립니다.
+  function snowRoof(o) {
+    const kind = o.kind === 'house' ? 'house' : o.kind;
+    const s = SNOW_ROOFS[kind];
+    if (!s) return null;
+    return sprite('snowroof:' + kind + ':' + (o.flip ? 1 : 0), s.w, s.h, function (g) {
+      if (o.flip) g.scale(-1, 1);
+      const half = s.half, eave = s.eave;
+      const rB = s.eaveY, rT = rB - s.roofH;
+
+      // 지붕 윗면 안쪽을 하얗게 — 위는 눈처럼 밝고 아래로 갈수록 살짝 푸른 그늘
+      g.save();
+      g.beginPath();
+      g.moveTo(-half - eave + 2, rB - 2);
+      g.lineTo(half + eave - 2, rB - 2);
+      g.lineTo(half * s.topK, rT + 1);
+      g.lineTo(-half * s.topK, rT + 1);
+      g.closePath();
+      // 지붕 앞에 걸린 간판 자리는 눈에서 빼 둡니다(가운데를 비운 채로 클립)
+      if (s.sign) {
+        g.moveTo(s.sign[0], s.sign[1]);
+        g.lineTo(s.sign[2], s.sign[1]);
+        g.lineTo(s.sign[2], s.sign[3]);
+        g.lineTo(s.sign[0], s.sign[3]);
+        g.closePath();
+      }
+      g.clip('evenodd');
+      const grd = g.createLinearGradient(0, rT, 0, rB);
+      grd.addColorStop(0, 'rgba(255,255,255,.97)');
+      grd.addColorStop(0.55, 'rgba(246,251,255,.94)');
+      grd.addColorStop(1, 'rgba(219,234,249,.90)');
+      g.fillStyle = grd;
+      g.fillRect(-half - eave, rT - 2, (half + eave) * 2 + 4, s.roofH + 6);
+      // 눈결 — 옅은 그늘과 반짝임을 섞어 밋밋하지 않게
+      for (let i = 0; i < 90; i++) {
+        const px = -half - eave + Math.floor(hash2(i, 1, 131) * (half + eave) * 2);
+        const py = rT + Math.floor(hash2(i, 2, 137) * (s.roofH - 2));
+        if (hash2(i, 3, 139) > 0.55) rect(g, px, py, 2, 1, 'rgba(206,224,242,.42)');
+        else rect(g, px, py, 1, 1, 'rgba(255,255,255,.9)');
+      }
+      g.restore();
+
+      // 용마루에 살짝 솟은 눈
+      rect(g, -half * s.topK - 1, rT + 1, half * s.topK * 2 + 2, 2, 'rgba(255,255,255,.96)');
+      rect(g, -half * s.topK + 3, rT, half * s.topK * 2 - 6, 1, 'rgba(255,255,255,.9)');
+      // 처마 끝에 매달린 눈 — 들쭉날쭉한 눈 턱
+      for (let x = -half - eave + 1; x < half + eave - 3; x += 4) {
+        const n = hash2(x, 11, 151);
+        if (n > 0.4) {
+          const th = 1 + Math.round(n * 1.6);
+          rect(g, x, rB - 3, 3, th + 1, 'rgba(252,255,255,.94)');
+          rect(g, x, rB - 3 + th + 1, 2, 1, 'rgba(226,240,252,.55)');
+        }
+      }
+      // 양쪽 처마 모서리에 뭉친 눈
+      rect(g, -half - eave + 1, rB - 4, 5, 3, 'rgba(253,255,255,.96)');
+      rect(g, half + eave - 6, rB - 4, 5, 3, 'rgba(253,255,255,.96)');
+    });
+  }
+
+  // 나무 위에 쌓인 눈 — 그림이 있는 곳에만(source-atop) 잎 덩어리 윗부분을 하얗게 덮습니다.
+  function snowDust(base, edgeY, seed) {
+    const c = document.createElement('canvas');
+    c.width = base.canvas.width; c.height = base.canvas.height;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(base.canvas, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    const w = c.width;
+    const yBase = base.ay + edgeY;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(w, 0);
+    for (let x = w; x >= 0; x -= 2) {
+      g.lineTo(x, yBase + Math.round((hash2(x, 1, seed) - 0.5) * 3));
+    }
+    g.closePath();
+    g.fillStyle = 'rgba(250,254,255,.93)';
+    g.fill();
+    // 눈 아래 그늘 한 줄과 반짝임 — 하얀 덩어리가 납작해 보이지 않게
+    g.fillStyle = 'rgba(206,226,244,.35)';
+    for (let x = 1; x < w; x += 3) {
+      if (hash2(x, 7, seed + 1) > 0.55) g.fillRect(x, yBase + 1, 2, 1);
+    }
+    g.fillStyle = 'rgba(255,255,255,.95)';
+    for (let i = 0; i < 16; i++) {
+      g.fillRect(Math.floor(hash2(i, 2, seed + 2) * w), Math.floor(hash2(i, 3, seed + 3) * (yBase - 2)), 1, 1);
+    }
+    return { canvas: c, ax: base.ax, ay: base.ay };
+  }
+
+  // 어떤 오브젝트에 눈을 얹을지 — 건물은 지붕, 나무는 잎 윗부분
+  function snowCapFor(o, base) {
+    if (!o || !base) return null;
+    if (o.kind === 'tree' || o.kind === 'cherry') {
+      const big = o.size === 'big';
+      return snowDust(base, big ? -27 : -21, big ? 3 : 5);
+    }
+    return snowRoof(o);
+  }
+
+  // 눈 덮인 땅 — 원래 바닥 위에 눈밭 톤을 덮고, 물가에 눈둑을 둘러 만듭니다.
+  function buildSnowGround(world) {
+    const base = buildGround(world);
+    const c = document.createElement('canvas');
+    c.width = base.width; c.height = base.height;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(base, 0, 0);
+
+    // 타일 종류별 눈 톤 — 잔디가 가장 하얗고, 밟고 다니는 흙길·광장은 살짝 회청색
+    const TONES = {
+      '.': 'rgba(251,254,255,.92)',
+      '#': 'rgba(237,244,251,.88)',
+      '=': 'rgba(240,247,253,.89)',
+      ':': 'rgba(252,251,245,.89)',
+      'v': 'rgba(244,248,252,.86)',
+      'V': 'rgba(246,248,251,.85)'
+    };
+    const at = (tx, ty) => tileChar(world, tx, ty);
+
+    for (let ty = 0; ty < world.height; ty++) {
+      for (let tx = 0; tx < world.width; tx++) {
+        const ch = at(tx, ty);
+        if (ch === '~') continue;                       // 물은 그대로 — 겨울 바다·연못
+        const x = tx * TILE, y = ty * TILE;
+        if (ch === 'b') {                               // 나무다리엔 얇게 눈발만
+          rect(g, x, y, TILE, TILE, 'rgba(250,253,255,.52)');
+          continue;
+        }
+        rect(g, x, y, TILE, TILE, TONES[ch] || TONES['.']);
+        // 타일마다 아주 조금씩 다른 눈결 — 넓은 눈밭이 판처럼 보이지 않게
+        const n = hash2(tx, ty, 211);
+        if (n > 0.55) {
+          rect(g, x + Math.floor(hash2(tx, ty, 212) * 10),
+               y + Math.floor(hash2(tx, ty, 213) * 10), 4, 3, 'rgba(255,255,255,.5)');
+        }
+        if (n < 0.4) {
+          rect(g, x + Math.floor(hash2(tx, ty, 214) * 11),
+               y + Math.floor(hash2(tx, ty, 215) * 11), 3, 2, 'rgba(214,230,246,.28)');
+        }
+        // 물가에 쌓인 눈둑 — 물과 맞닿은 쪽은 눈이 살짝 두껍게 덮입니다
+        if (at(tx, ty - 1) === '~') {
+          rect(g, x, y, TILE, 2, 'rgba(252,255,255,.95)');
+          rect(g, x + 2, y + 1, 5, 1, 'rgba(240,250,255,.8)');
+        }
+        if (at(tx, ty + 1) === '~') {
+          rect(g, x, y + TILE - 2, TILE, 2, 'rgba(252,255,255,.95)');
+          for (let i = 0; i < 3; i++) {
+            const bx = x + 1 + Math.floor(hash2(tx, ty, 220 + i) * 12);
+            rect(g, bx, y + TILE - 3, 2, 1, 'rgba(255,255,255,.85)');
+          }
+        }
+        if (at(tx - 1, ty) === '~') rect(g, x, y, 2, TILE, 'rgba(252,255,255,.95)');
+        if (at(tx + 1, ty) === '~') rect(g, x + TILE - 2, y, 2, TILE, 'rgba(252,255,255,.95)');
+      }
+    }
+
+    // 눈결 반짝임 — 눈 위에 아주 작게 흩뿌립니다
+    for (let i = 0; i < 900; i++) {
+      const px = Math.floor(hash2(i, 5, 231) * c.width);
+      const py = Math.floor(hash2(i, 6, 233) * c.height);
+      const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
+      if (at(tx, ty) === '~') continue;
+      if (hash2(i, 8, 237) > 0.55) rect(g, px, py, 1, 1, 'rgba(255,255,255,.85)');
+      else rect(g, px, py, 1, 1, 'rgba(206,224,242,.35)');
+    }
+    return c;
+  }
+
   /* ---------------- 오브젝트 스프라이트 ---------------- */
   const cache = new Map();
 
@@ -6333,6 +6520,8 @@ window.ART = (function () {
     poly: poly,
     line: line,
     buildGround: buildGround,
+    buildSnowGround: buildSnowGround,
+    snowCapFor: snowCapFor,
     backdrop: backdrop,
     buildObjects: buildObjects,
     objectSprite: objectSprite,

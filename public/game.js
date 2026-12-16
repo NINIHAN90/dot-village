@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217d';
+  const APP_VERSION = '20261217e';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,8 +36,10 @@
     {
       date: '2026-12-17',
       title: '12월 17일 업데이트',
-      summary: '🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM',
+      summary: '❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM',
       items: [
+        { icon: '❄️', title: '12월 23·24·25일은 눈 내리는 마을',
+          body: '한국 시간 12월 23일 0시부터 25일 밤까지 사흘 동안 마을 풀밭·길이 하얀 눈밭으로 바뀌고, 집·빵집·잡화점·마피아 회관·홀덤펍·분양소·미용실 지붕과 나무 위에 눈이 소복이 쌓여요. 하늘에서는 굵은 함박눈이 부드럽게 내립니다. 12월 26일 0시가 되면 눈과 크리스마스 트리·눈사람·선물상자가 모두 깔끔하게 정리되고 원래의 푸른 마을로 돌아와요.' },
         { icon: '🏡', title: '7번 집이 다시 빈집이에요',
           body: '마피아 회관 오른쪽 아래 보랏빛 집(7번)이 다시 빈집으로 돌아왔어요. 안에 있던 가구와 우편함도 모두 비워 두었으니, 표지판에서 주인을 정하면 다른 집처럼 가구·우편함·벽지까지 똑같이 쓸 수 있어요.' },
         { icon: '🎷', title: '홀덤펍 재즈 라운지 BGM 2차',
@@ -240,8 +242,11 @@
   // 🍊 나무 과일 — 다가가 [과일 따기]로 한 개씩 따고 60초 뒤에 다시 열립니다.
   const FRUIT_REGEN_MS = 60 * 1000;
   const FRUIT_RADIUS = 36;
-  // 🎄 12월 크리스마스 광장 소품은 겨울(12월)에만 보입니다.
-  const XMAS_MONTHS = [12, 1];
+  // ❄️ 연말 계절 규칙 — 모두 한국 시각(Asia/Seoul) 달력 날짜로 판정합니다.
+  // 🎄 크리스마스 장식(트리·눈사람·선물·포인세티아)은 12월 1일 ~ 12월 25일까지 보입니다.
+  // ❄️ 눈 쌓인 화이트 크리스마스(눈밭·지붕·나무 눈·함박눈)는 12월 23일 ~ 12월 25일 사흘만입니다.
+  const XMAS_DECOR_FROM = [12, 1], XMAS_DECOR_TO = [12, 25];
+  const SNOW_FROM = [12, 23], SNOW_TO = [12, 25];
   // 🐱 우물가 고양이 — 츄르를 먹여 하트를 채우면 고양이 모자를 받아요.
   const CAT_FEED_MAX = 10;
   const CHURU = 'churu';
@@ -356,32 +361,64 @@
   ];
 
   /* ------------------------------------------------------------------ 🌙 실제 시간 (낮·노을·밤) */
-  // 서울(Asia/Seoul) 벽시계를 기준으로 마을의 시간대를 정합니다.
-  // 검수용 훅(setTestHour·setTestMonth)을 쓰면 그 값이 시계보다 우선합니다.
+  // 서울(Asia/Seoul) 벽시계를 기준으로 마을의 시간대·계절을 정합니다.
+  // 검수용 훅(setTestHour·setTestDate, 주소의 ?testDate=)을 쓰면 그 값이 시계보다 우선합니다.
   let testHour = null;    // 0~24 (예: 22.5 = 밤 10시 30분)
-  let testMonth = null;   // 1~12
-  const TIME = { hour: 12, month: 12, phase: 'day', xmas: true };
+  let testDate = null;    // { y, m, d } — 이 날짜의 서울 달력으로 계절을 판정합니다
+  const TIME = { year: 2026, month: 12, day: 17, hour: 12, phase: 'day', xmas: true, snowy: false };
 
   function seoulDate() {
     const now = new Date();
-    // 브라우저 시간대와 상관없이 서울 벽시계로 맞춘 Date (연·월·시·분만 씁니다)
+    // 브라우저 시간대와 상관없이 서울 벽시계로 맞춘 Date (연·월·일·시·분만 씁니다)
     return new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 9 * 3600000);
   }
+
+  // 'YYYY-MM-DD' → { y, m, d } (형식이 틀리면 null)
+  function parseYmd(s) {
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s == null ? '' : s).trim());
+    if (!m) return null;
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    if (!isFinite(y) || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    return { y: y, m: mo, d: d };
+  }
+  function dateLabel(p) {
+    return p.y + '-' + (p.m < 10 ? '0' : '') + p.m + '-' + (p.d < 10 ? '0' : '') + p.d;
+  }
+
+  // [월, 일] 범위 비교 (연말이라 해를 넘기지 않습니다)
+  function mdFrom(md, from) { return md.m > from[0] || (md.m === from[0] && md.d >= from[1]); }
+  function mdTo(md, to) { return md.m < to[0] || (md.m === to[0] && md.d <= to[1]); }
 
   function refreshTime() {
     const d = seoulDate();
     const realHour = d.getHours() + d.getMinutes() / 60;
+    TIME.year = testDate ? testDate.y : d.getFullYear();
+    TIME.month = testDate ? testDate.m : (d.getMonth() + 1);
+    TIME.day = testDate ? testDate.d : d.getDate();
     TIME.hour = (testHour == null) ? realHour : ((testHour % 24) + 24) % 24;
-    TIME.month = (testMonth == null) ? (d.getMonth() + 1) : testMonth;
     // ☀️ 낮 06:30~16:59 · 🌅 노을 17:00~18:29 · 🌙 밤 18:30~06:29
     TIME.phase = (TIME.hour >= 6.5 && TIME.hour < 17) ? 'day'
       : (TIME.hour >= 17 && TIME.hour < 18.5) ? 'dusk' : 'night';
-    TIME.xmas = XMAS_MONTHS.indexOf(TIME.month) !== -1;
+    const md = { m: TIME.month, d: TIME.day };
+    // 🎄 12월 1일~25일: 트리·눈사람·선물 등 크리스마스 장식
+    TIME.xmas = mdFrom(md, XMAS_DECOR_FROM) && mdTo(md, XMAS_DECOR_TO);
+    // ❄️ 12월 23일~25일: 눈 쌓인 마을 + 함박눈
+    TIME.snowy = mdFrom(md, SNOW_FROM) && mdTo(md, SNOW_TO);
+    TIME.seasonKey = (TIME.xmas ? 'x' : '-') + (TIME.snowy ? 's' : '-');
     return TIME;
   }
   refreshTime();
 
-  // 12월 크리스마스 소품인지 (아니면 화면·충돌에서 빠집니다)
+  // 검수용 — 주소에 ?testDate=2026-12-24 처럼 날짜를 넣으면 그 날짜로 그려 봅니다.
+  // (일반 접속은 늘 실제 서울 날짜를 씁니다)
+  (function readTestDateFromUrl() {
+    let q = null;
+    try { q = new URLSearchParams(location.search).get('testDate'); } catch (e) { return; }
+    const p = parseYmd(q);
+    if (p) { testDate = p; refreshTime(); }
+  })();
+
+  // 크리스마스 소품인지 — 장식 기간(12월 25일까지)이 아니면 화면·충돌에서 빠집니다
   function seasonHidden(o) { return !!o && o.season === 'xmas' && !TIME.xmas; }
 
   /* ------------------------------------------------------------------ 저장 */
@@ -1116,6 +1153,29 @@
 
   let GFX = gfxFor(SCENES.outside, '');
   SOLID = GFX.solid;
+
+  // ❄️ 화이트 크리스마스(12월 23~25일) — 눈 덮인 땅과 지붕·나무 위의 눈은 처음 필요할 때 한 번만 만듭니다
+  let snowGroundGfx = null;
+  const snowCapCache = new Map();
+  function snowGround() {
+    if (!snowGroundGfx) snowGroundGfx = ART.buildSnowGround(SCENES.outside);
+    return snowGroundGfx;
+  }
+  function snowCapOf(b) {
+    if (!b || !b.sprite) return null;
+    if (snowCapCache.has(b.sprite)) return snowCapCache.get(b.sprite);
+    let sp = null;
+    try { sp = ART.snowCapFor(b.o, b.sprite); } catch (e) { sp = null; }
+    snowCapCache.set(b.sprite, sp || null);
+    return sp || null;
+  }
+  // 계절이 바뀌면 벺 판정을 다시 만듭니다 — 12월 26일 0시에 트리 자리가 바로 걸어갈 수 있게
+  let solidSeasonKey = TIME.seasonKey;
+  function syncSolidSeason() {
+    if (TIME.seasonKey === solidSeasonKey) return;
+    solidSeasonKey = TIME.seasonKey;
+    SOLID = buildSolidMap(scene);
+  }
 
   function solidAt(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= scene.width || ty >= scene.height) return true;
@@ -6092,7 +6152,7 @@
                atk: 0.018, sustain: 0.42, tail: 0.5, cutMul: 6, cutTop: 4500 }
     };
 
-    const HOLDEM_BGM_URL = './bgm/holdem-jazz.mp3?v=20261217d';
+    const HOLDEM_BGM_URL = './bgm/holdem-jazz.mp3?v=20261217e';
     const holdemBgm = {
       buf: null,
       loading: false,
@@ -12298,8 +12358,8 @@
       drawInteriorWindows(t);
       drawRoomFrame(rw, rh);
     } else {
-      ctx.drawImage(GFX.ground, 0, 0);
-      drawGrassSway(t);
+      ctx.drawImage(TIME.snowy ? snowGround() : GFX.ground, 0, 0);
+      if (!TIME.snowy) drawGrassSway(t);   // 눈이 쌓인 동안엔 잔디가 흔들리지 않습니다
       drawWaterSparkles(t);
     }
 
@@ -12381,7 +12441,13 @@
       const d = drawables[i];
       if (d.type === 'obj') {
         const b = d.b;
-        ctx.drawImage(b.sprite.canvas, Math.round(b.x - b.sprite.ax), Math.round(b.y - b.sprite.ay));
+        const ox = Math.round(b.x - b.sprite.ax), oy = Math.round(b.y - b.sprite.ay);
+        ctx.drawImage(b.sprite.canvas, ox, oy);
+        // ❄️ 지붕·나무 위에 소복이 앉은 눈
+        if (TIME.snowy) {
+          const cap = snowCapOf(b);
+          if (cap) ctx.drawImage(cap.canvas, ox, oy);
+        }
       } else if (d.type === 'item') {
         drawItem(d.it, t);
       } else if (d.type === 'wheat') {
@@ -13163,31 +13229,33 @@
   /* ------------------------------------------------------------------ 🌙 낮·노을·밤과 불빛 */
   // 화면 색조는 화면 좌표에서, 가로등·집 창문·크리스마스 트리 불빛은 마을 좌표에서 그립니다.
   // 서울 시계가 06:30~16:59 낮, 17:00~18:29 노을, 18:30~06:29 밤입니다.
+  // ❄️ 함박눈 — 화이트 크리스마스(12월 23~25일) 사흘 동안 화면에 부드럽게 내립니다
   const snowFlakes = [];
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 58; i++) {
     snowFlakes.push({
       x: Math.random(),
       y0: Math.random() * 1.1,
-      spd: 0.028 + Math.random() * 0.05,   // 화면 높이 대비 초당
-      r: Math.random() < 0.7 ? 1.5 : 2.5,
+      spd: 0.020 + Math.random() * 0.038,   // 화면 높이 대비 초당 — 굵은 눈이라 조금 느리게
+      r: Math.random() < 0.55 ? 2 : 3,
       drift: 0.4 + Math.random() * 1.1,
       phase: Math.random() * Math.PI * 2
     });
   }
 
   function drawSnow(t) {
-    if (scene.interior || !TIME.xmas) return;   // 실내·마피아방에서는 내리지 않습니다
+    if (scene.interior || !TIME.snowy) return;   // 실내·마피아방·눈 없는 날에는 내리지 않습니다
     ctx.save();
     for (let i = 0; i < snowFlakes.length; i++) {
       const f = snowFlakes[i];
       const y = ((f.y0 + t * f.spd) % 1.08) * viewH;
-      const x = f.x * viewW + Math.sin(t * f.drift + f.phase) * 9;
+      const x = f.x * viewW + Math.sin(t * f.drift + f.phase) * 11;
       const tw = 0.5 + 0.5 * Math.sin(t * 1.6 + f.phase);
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.42 + 0.4 * tw).toFixed(2) + ')';
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.42 * tw).toFixed(2) + ')';
       ctx.fillRect(Math.round(x), Math.round(y), f.r, f.r);
       if (f.r > 2) {
-        ctx.fillStyle = 'rgba(236,246,255,.55)';
+        ctx.fillStyle = 'rgba(236,246,255,.6)';
         ctx.fillRect(Math.round(x) - 1, Math.round(y) + 1, f.r + 2, 1);
+        ctx.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, f.r + 1);
       }
     }
     ctx.restore();
@@ -13387,6 +13455,7 @@
     mafiaTick();
     holdemTick();
     refreshTime();
+    syncSolidSeason();   // 날짜가 바뀌어 크리스마스 소품이 빠지면 그 자리도 바로 열어 줍니다
     updateBuffHud();
     tagTick();
     render(t);
@@ -13920,9 +13989,11 @@
         return !seasonHidden(o) && ['lamp', 'house', 'bakery', 'shop', 'mafia_hall', 'xmas_tree'].indexOf(o.kind) !== -1;
       }).length;
       return {
-        phase: TIME.phase, hour: Math.round(TIME.hour * 100) / 100, month: TIME.month,
-        xmas: TIME.xmas, testHour: testHour, testMonth: testMonth,
-        snowy: sceneId === 'outside' && TIME.xmas,
+        phase: TIME.phase, hour: Math.round(TIME.hour * 100) / 100,
+        year: TIME.year, month: TIME.month, day: TIME.day,
+        xmas: TIME.xmas, snowy: TIME.snowy,
+        testHour: testHour, testDate: testDate ? dateLabel(testDate) : null,
+        snowScene: sceneId === 'outside' && TIME.snowy,
         snowflakes: snowFlakes.length,
         litObjects: lights,
         seoulHour: (function () {
@@ -13938,9 +14009,16 @@
       refreshTime();
       return TIME.phase;
     },
+    // 검수용 — '2026-12-24'처럼 날짜를 고정합니다(null이면 실제 서울 날짜)
+    setTestDate: function (d) {
+      testDate = (d == null || d === '') ? null : parseYmd(d);
+      refreshTime();
+      return { xmas: TIME.xmas, snowy: TIME.snowy, date: testDate ? dateLabel(testDate) : null };
+    },
+    // 예전 이름 — 달만 바꾸면 그 달 17일로 그려 봅니다
     setTestMonth: function (m) {
-      testMonth = (m == null || m === '') ? null : Math.max(1, Math.min(12, Math.round(Number(m))));
-      if (testMonth != null && !isFinite(testMonth)) testMonth = null;
+      const mo = (m == null || m === '') ? null : Math.max(1, Math.min(12, Math.round(Number(m))));
+      testDate = (mo == null || !isFinite(mo)) ? null : { y: TIME.year || 2026, m: mo, d: 17 };
       refreshTime();
       return TIME.xmas;
     },
@@ -13948,6 +14026,23 @@
       return scene.objects.filter(function (o) { return o.season === 'xmas'; }).map(function (o) {
         return { kind: o.kind, x: o.x, y: o.y, hidden: seasonHidden(o), solid: solidAt(Math.floor(o.x), Math.floor(o.y - 0.6)) };
       });
+    },
+    // 검수용 — 눈이 어디에 얼마나 쌓였는지 (땅·지붕·나무 눈 확인)
+    snow: function () {
+      const kinds = {};
+      let capped = 0;
+      GFX.objects.forEach(function (b) {
+        if (!snowCapOf(b)) return;
+        capped++;
+        kinds[b.o.kind] = (kinds[b.o.kind] || 0) + 1;
+      });
+      return {
+        snowy: TIME.snowy,
+        groundBuilt: !!snowGroundGfx,
+        groundSize: snowGroundGfx ? { w: snowGroundGfx.width, h: snowGroundGfx.height } : null,
+        capped: capped, objects: GFX.objects.length, capKinds: kinds,
+        flakes: snowFlakes.length
+      };
     },
     fruitTrees: function () {
       return fruitTrees.map(function (o) {
