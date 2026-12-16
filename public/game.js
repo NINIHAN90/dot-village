@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217a';
+  const APP_VERSION = '20261217b';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,10 +36,22 @@
     {
       date: '2026-12-17',
       title: '12월 17일 업데이트',
-      summary: '🎷 홀덤펍 재즈 라운지 BGM — 스윙 워킹 베이스·일렉피아노 코드·비브라폰 멜로디',
+      summary: '🏡 동네 주민 \'소소\' 이사(7번 집) · 💬 마을 백과사전 대화 · 🧠 이웃별 기억 · 🏃 같이 술래잡기 · 🎷 홀덤펍 재즈 BGM 업그레이드',
       items: [
-        { icon: '🎷', title: '홀덤펍 재즈 라운지 BGM',
-          body: '♠️ 홀덤펍에 들어가면 마을 BGM이 서서히 잠기고 BPM 112의 재즈 라운지 음악이 흘러요. 따뜻한 일렉피아노 코드 컴핑(Fmaj7–Dm7–Gm7–C13–Am7–Dm7–Gm7–C13, 8마디) 위에 둥근 업라이트 워킹 베이스, 비브라폰 결의 여유로운 멜로디, 라이드 심벌·브러시 스네어·페달 하이햇의 스윙 리듬이 어우러집니다. 펍을 나가면 여운을 남기며 평소 마을 BGM으로 돌아오고, 🔊 소리 버튼을 끄면 다른 소리와 함께 조용해져요.' }
+        { icon: '🏡', title: '동네 주민 \'소소\' 이사 (7번 집)',
+          body: '마피아 회관 오른쪽 아래 보랏빛 집(7번)에 마을 주민 소소가 이사 왔어요. 이름표·집 표지판·지도에 소소(마을주민)으로 표시되고, 7번 집은 소소의 집이라 다른 사람이 가져갈 수 없어요. 집 안에는 침대·원목 책상·원목 의자·러그·화분·테이블·소파를 아기자기하게 놓아 두었어요.' },
+        { icon: '🚶', title: '소소가 길로만 산책해요',
+          body: '소소는 플레이어와 똑같은 충돌 판정으로 건물·나무·울타리·물을 뚫지 않고 길·광장·밭·해변으로만 천천히 걸어 다녀요. 광장·빵집 앞·분양소·홀덤펍·마피아 회관·밭·목장·해변·미용실·우리 집 앞을 돌아다니며, 시간대와 장소에 맞는 혼잣말을 말풍선으로 띄웁니다. 가까이 가면 이름을 불러 인사해요.' },
+        { icon: '💬', title: '말 걸기 · 마을 백과사전',
+          body: '채팅에 "소소"가 들어가거나 소소 바로 옆에서 [💬 말 걸기]를 누르면 대답해요. 빵집(바게트 10분 걷기 1.4배·소금빵 10분 낚시 입질 절반·250코인), 낚시와 물고기, 밭·목장·요리 판매가, 미용실, 홀덤펍·마피아·술래잡기 규칙, 집 꾸미기·보관함·분양소·해변까지 마을의 거의 모든 것을 알려 줘요.' },
+        { icon: '🧠', title: '이웃별 기억',
+          body: '소소는 이웃과 나눈 이야기를 기억해요. 낚시·빵·밭·동물·술래잡기·홀덤펍·피곤했던 날까지 주제별로 최근 8건을 저장해 두었다가, 다음에 다시 만나면 "○○님! 저번에 낚시 얘기 하셨잖아요, 요즘도 큰 거 잡히나요? 🎣"처럼 먼저 꺼냅니다. 한 번 꺼낸 기억은 표시해 두어 같은 말만 반복하지 않아요.' },
+        { icon: '🏃', title: '소소와 같이 술래잡기',
+          body: '술래잡기 모집이 열리면 소소가 "저도 낄래요! 🏃" 하며 참가해요. 채팅에 "소소 같이 하자"라고 하면 소소가 직접 모집을 열고 두 명이 모이면 스스로 시작해요. 술래일 땐 길을 따라 도망자를 쫓고, 도망자일 땐 길로만 달아나며 3초 무적·바통터치 규칙은 똑같아요.' },
+        { icon: '🎁', title: '소소에게 선물 · 편지',
+          body: '가까이서 [🎁 선물]로 코인이나 물건을 주면 소소가 고맙다고 인사하고 그 선물을 기억해요. 7번 집 우편함에 편지를 남겨도 소소가 마을에서 고마워한답니다.' },
+        { icon: '🎷', title: '홀덤펍 재즈 라운지 BGM 2차',
+          body: '홀덤펍 음악이 한층 재즈스럽고 풍성해졌어요. 블루노트와 9th·13th 텐션이 살아있는 멜로디에 비브라토가 들어간 뮤트 트럼펫·색소폰 느낌의 브라스 리드, 잔향이 붙은 로즈 피아노, 더 묵직해진 업라이트 워킹 베이스가 어우러진 라운지 바 사운드예요.' }
       ]
     },
     {
@@ -256,6 +268,9 @@
   // 🎁 선물 — 같은 공간에서 이만큼 안에 있는 사람에게 보낼 수 있습니다
   const GIFT_NEAR = 72;
   const GIFT_PENDING_MS = 12000;
+  // 🏡 동네 주민 소소 — 서버가 보내는 주민 id 와 [💬 말 걸기] 거리
+  const SOSO_ID = 'villager-soso';
+  const SOSO_TALK_RADIUS = 46;
   const HAT_BY_ID = {};
   HATS.forEach(function (h) { HAT_BY_ID[h.id] = h; });
   const HAT_IDS = HATS.map(function (h) { return h.id; });
@@ -5207,6 +5222,9 @@
       // 🏃 술래잡기 — 술래가 참가자 도망자 34px 안에 있으면 [✋ 잡기!]
       const tagTarget = tagNearCatch();
       if (tagTarget) return { kind: 'tagCatch', label: '✋ 잡기!', target: tagTarget };
+      // 🏡 동네 주민 소소 — 바로 옆에 있으면 먼저 [💬 말 걸기]
+      const sosoNear = nearSoso();
+      if (sosoNear) return { kind: 'talkSoso', label: '💬 말 걸기', soso: sosoNear };
       // 우편함 바로 앞 한 칸 안쪽에 서면, 옆에 다른 것이 있어도 편지함이 먼저 잡힙니다.
       const box = nearMailbox();
       if (box && box.dist <= 18) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
@@ -5400,6 +5418,11 @@
     switch (it.kind) {
       case 'item': doCollect(true); break;
       case 'tagCatch': tagDoCatch(); break;
+      case 'talkSoso': {
+        if (!S.connected) { toast('마을 서버에 연결되면 말을 걸 수 있어요'); break; }
+        net.send({ t: 'talk_npc', who: SOSO_ID });
+        break;
+      }
       case 'gather': harvestGather(it.plot); break;
       case 'fruit': pickFruit(it.tree); break;
       case 'fish': startFishing(); break;
@@ -6040,37 +6063,45 @@
        · 라이드 심벌 스윙 패턴·브러시 스네어·페달 하이햇·아주 여린 페더링 킥으로 바(펍) 라운지 분위기
        · 홀덤펍에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 이어받으며, 나가면 마을 BGM이 다시 올라옵니다.
        · 음소거(소리 버튼)·탭 가림·볼륨(BGM_LEVEL)은 마을 BGM·마피아 테마·술래잡기 테마와 똑같이 따릅니다. */
+    // ♠️ 홀덤펍 재즈 라운지 BGM 2차 — 2026-12-17
+    //  · BPM 112 · F 장조 · 스윙 2/3+1/3 · 8마디 (Fmaj9 → Dm9 → Gm9 → C13 → Am9 → Dm9 → Gm9 → C13alt)
+    //  · 블루노트(A♭·E♭·B)와 9th·13th 텐션이 살아있는 멜로디를 뮤트 트럼펫/색소폰 느낌의 브라스 리드가
+    //    비브라토와 함께 노래하고, 비브라폰이 같은 선율을 받쳐 줍니다.
+    //  · 로즈 피아노는 9th·13th까지 쌓은 보이싱에 짧은 딜레이 잔향을 얹고,
+    //    업라이트 베이스는 100~180Hz 바디를 올려 더 묵직하고 따뜻하게 걷습니다.
+    //  · 호른 섹션 패드·그레이스 노트·브러시 고스트로 라운지 바의 공기를 채웁니다.
     const HOLDEM_BGM_BPM = 112;
     const HOLDEM_BGM_BEAT = 60 / HOLDEM_BGM_BPM;   // 0.536초
     const HOLDEM_BGM_BAR = HOLDEM_BGM_BEAT * 4;    // 2.143초
     const HOLDEM_BGM_SWING = 2 / 3;                // 스윙 8분음표: 앞 2/3 · 뒤 1/3
     const HOLDEM_BGM_LEVEL = 0.46;
-    // 화음 — [로즈 보이싱 4음(MIDI)] + [워킹 베이스 4박]
+    // 화음 — [로즈 보이싱(9th·13th까지)] + [워킹 베이스 4박]
     const HOLDEM_BGM_CHORDS = [
-      { v: [57, 60, 64, 67], b: [41, 43, 45, 49] },  // Fmaj7(9)  — F G A C#(→D)
-      { v: [53, 57, 60, 64], b: [50, 48, 45, 44] },  // Dm7(9)    — D C A G#(→G)
-      { v: [55, 58, 62, 65], b: [43, 46, 50, 49] },  // Gm7       — G Bb D C#(→C)
-      { v: [52, 57, 58, 62], b: [48, 50, 52, 46] },  // C13       — C D E Bb(→A)
-      { v: [57, 60, 64, 67], b: [45, 48, 52, 49] },  // Am7       — A C E C#(→D)
-      { v: [53, 57, 60, 64], b: [50, 48, 46, 44] },  // Dm7(9)    — D C Bb G#(→G)
-      { v: [58, 62, 65, 69], b: [43, 46, 50, 49] },  // Gm9       — G Bb D C#(→C)
-      { v: [52, 55, 58, 62], b: [48, 46, 43, 40] }   // C9        — C Bb G E(→F)
+      { v: [57, 60, 64, 67, 72], b: [41, 44, 45, 47] },  // Fmaj9    — F A C E G
+      { v: [53, 57, 60, 64, 67], b: [50, 53, 48, 46] },  // Dm9      — D F A C E
+      { v: [55, 58, 62, 65, 69], b: [43, 46, 50, 48] },  // Gm9      — G B♭ D F A
+      { v: [52, 55, 58, 62, 64], b: [48, 50, 52, 46] },  // C13      — C E♭ B♭ D E
+      { v: [57, 60, 64, 67, 71], b: [45, 48, 52, 50] },  // Am9      — A C E G B
+      { v: [53, 57, 60, 64, 67], b: [50, 53, 55, 49] },  // Dm9      — D F A C E
+      { v: [55, 58, 60, 62, 65], b: [43, 46, 49, 48] },  // Gm9(11)  — G B♭ C D F
+      { v: [52, 55, 59, 62, 64], b: [48, 46, 43, 45] }   // C13(♭9)  — C E♭ B D E
     ];
-    // 멜로디 — 스윙 8분음표 자리(0~7)에서 [음(MIDI), 자리, 길이(박)]
+    // 멜로디 — 스윙 8분음표 자리(0~7)에서 [음(MIDI), 자리, 길이(박), 세기]
+    //  A♭(68)·E♭(75)·B(71) 같은 블루노트와 9th·13th 텐션을 섞어 재즈 어법을 살렸습니다.
     const HOLDEM_BGM_MELODY = [
-      [[69, 0, 1.35], [72, 2, 0.6], [76, 3, 0.85], [74, 4, 0.6], [72, 5, 0.6], [69, 6, 1.35]],
-      [[74, 0, 1.3], [72, 2, 0.6], [69, 3, 0.6], [65, 4, 1.3], [67, 6, 0.6], [69, 7, 0.5]],
-      [[70, 0, 1.3], [74, 2, 0.6], [77, 3, 0.6], [79, 4, 0.6], [77, 5, 0.6], [74, 6, 1.3]],
-      [[72, 0, 1.3], [70, 2, 0.6], [69, 3, 0.6], [67, 4, 0.6], [69, 5, 0.6], [72, 6, 0.6], [76, 7, 0.6]],
-      [[76, 0, 1.3], [79, 2, 0.6], [81, 3, 0.6], [79, 4, 0.6], [76, 5, 0.6], [72, 6, 1.3]],
-      [[77, 0, 1.3], [76, 2, 0.6], [74, 3, 0.6], [69, 4, 1.3], [72, 6, 0.6], [74, 7, 0.6]],
-      [[74, 0, 1.3], [70, 2, 0.6], [67, 3, 0.6], [69, 4, 0.6], [70, 5, 0.6], [72, 6, 0.6], [74, 7, 0.6]],
-      [[76, 0, 1.3], [74, 2, 0.6], [72, 3, 0.6], [69, 4, 1.3], [67, 6, 0.6], [64, 7, 0.5]]
+      [[69, 0, 1.25, 0.15], [72, 2, 0.55, 0.12], [75, 3, 0.5, 0.12], [76, 4, 0.55, 0.13], [72, 5, 0.5, 0.11], [69, 6, 1.3, 0.15]],
+      [[74, 0, 1.2, 0.15], [72, 2, 0.5, 0.12], [70, 3, 0.5, 0.12], [69, 4, 1.1, 0.14], [67, 6, 0.5, 0.11], [65, 7, 0.45, 0.1]],
+      [[70, 0, 1.2, 0.15], [74, 2, 0.5, 0.12], [77, 3, 0.5, 0.13], [79, 4, 0.55, 0.14], [77, 5, 0.5, 0.12], [74, 6, 1.25, 0.15]],
+      [[76, 0, 1.1, 0.15], [75, 2, 0.5, 0.12], [72, 3, 0.5, 0.12], [70, 4, 0.55, 0.12], [72, 5, 0.5, 0.11], [76, 6, 0.5, 0.13], [79, 7, 0.4, 0.12]],
+      [[76, 0, 1.15, 0.15], [79, 2, 0.5, 0.12], [81, 3, 0.5, 0.13], [79, 4, 0.55, 0.13], [76, 5, 0.5, 0.11], [72, 6, 1.25, 0.15]],
+      [[77, 0, 1.1, 0.15], [76, 2, 0.5, 0.12], [74, 3, 0.5, 0.12], [70, 4, 1.2, 0.14], [69, 6, 0.5, 0.11], [67, 7, 0.45, 0.1]],
+      [[74, 0, 1.1, 0.15], [70, 2, 0.5, 0.12], [67, 3, 0.5, 0.12], [69, 4, 0.55, 0.12], [70, 5, 0.5, 0.12], [74, 6, 0.5, 0.13], [75, 7, 0.5, 0.13]],
+      [[76, 0, 1.1, 0.15], [75, 2, 0.5, 0.13], [72, 3, 0.5, 0.12], [70, 4, 0.95, 0.13], [68, 6, 0.6, 0.12], [67, 7, 0.5, 0.12]]
     ];
     // 코드 컴핑 — 스윙 8분음표 자리에서 [자리, 길이(박), 세기]
-    const HOLDEM_BGM_COMP_A = [[0, 1.25, 1.0], [5, 0.5, 0.72]];        // 찰스턴: 1박 길게 → 2박 뒤(스윙)
-    const HOLDEM_BGM_COMP_B = [[0, 0.75, 0.9], [3, 0.42, 0.64], [6, 0.55, 0.8]];
-    // 음색 — 로즈/일렉피아노·업라이트 베이스·비브라폰 결 리드
+    const HOLDEM_BGM_COMP_A = [[0, 1.15, 1.0], [5, 0.55, 0.74]];        // 찰스턴: 1박 길게 → 2박 뒤(스윙)
+    const HOLDEM_BGM_COMP_B = [[0, 0.7, 0.92], [3, 0.45, 0.66], [6, 0.6, 0.82]];
+    // 음색 — 로즈/일렉피아노·업라이트 베이스·비브라폰 결 리드 (브라스는 holdemBrass가 따로 그립니다)
     const HOLDEM_BGM_VOICE = {
       rhodes: { parts: [{ type: 'sine', mul: 1, gain: 1 }, { type: 'triangle', mul: 1.003, gain: 0.24, detune: 6 },
                          { type: 'sine', mul: 2, gain: 0.24 }, { type: 'sine', mul: 3, gain: 0.08 }],
@@ -6199,45 +6230,223 @@
       o.start(t); o.stop(t + 0.2);
     }
 
-    // 한 마디 — 재즈 라운지 스윙 (OfflineAudioContext에서도 그대로 씁니다)
+    /* ----- 홀덤펍 2차 음색 — 로즈 잔향·브라스 비브라토·묵직한 업라이트 베이스 ----- */
+    // 짧은 공간 잔향(딜레이 탭 한 벌) — 컨텍스트마다 하나만 만들어 재사용합니다
+    const holdemFxMap = new WeakMap();
+    function holdemFx(a, bus) {
+      if (!a || !bus) return null;
+      if (holdemFxMap.has(a)) return holdemFxMap.get(a);
+      try {
+        const send = a.createGain();
+        send.gain.value = 0.30;
+        const d1 = a.createDelay(1.5);
+        d1.delayTime.value = 0.263;
+        const d2 = a.createDelay(1.5);
+        d2.delayTime.value = 0.402;
+        const fb = a.createGain();
+        fb.gain.value = 0.24;
+        const lp = a.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 2700;
+        const hp = a.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 340;
+        send.connect(d1);
+        send.connect(d2);
+        d1.connect(lp);
+        d2.connect(lp);
+        lp.connect(hp);
+        hp.connect(fb);
+        fb.connect(d1);
+        fb.connect(d2);
+        hp.connect(bus);
+        holdemFxMap.set(a, send);
+        return send;
+      } catch (e) { return null; }
+    }
+
+    // 로즈/일렉피아노 한 음 — 두 겹 사인 + 살짝 어긋난 삼각파 + 배음, 짧은 잔향을 함께 보냅니다
+    function holdemRhodes(a, bus, midi, t0, dur, vol) {
+      const f = midiHz(midi);
+      const g = a.createGain();
+      const lp = a.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(Math.min(3400, f * 5.6), t0);
+      lp.frequency.linearRampToValueAtTime(Math.min(2300, f * 4), t0 + Math.max(0.3, dur));
+      lp.Q.setValueAtTime(0.7, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0004, vol), t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.52), t0 + Math.max(0.09, dur * 0.55));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.55);
+      const parts = [
+        [1, 1, 'sine', 0], [1.004, 0.3, 'triangle', 5], [2, 0.26, 'sine', 0], [3, 0.1, 'sine', 0], [4.02, 0.05, 'sine', 0]
+      ];
+      for (let i = 0; i < parts.length; i++) {
+        const o = a.createOscillator();
+        o.type = parts[i][2];
+        o.frequency.setValueAtTime(f * parts[i][0], t0);
+        if (parts[i][3] && o.detune) o.detune.setValueAtTime(parts[i][3], t0);
+        const pg = a.createGain();
+        pg.gain.setValueAtTime(parts[i][1], t0);
+        o.connect(pg).connect(g);
+        o.start(t0);
+        o.stop(t0 + dur + 0.6);
+      }
+      g.connect(lp).connect(bus);
+      const fx = holdemFx(a, bus);
+      if (fx) lp.connect(fx);
+      return 1;
+    }
+
+    // 업라이트 워킹 베이스 한 음 — 100~180Hz 바디를 올려 묵직하고 따뜻하게
+    function holdemBass(a, bus, midi, t0, dur, vol) {
+      const f = midiHz(midi);
+      const g = a.createGain();
+      const lp = a.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(Math.min(1150, f * 6.5), t0);
+      lp.frequency.linearRampToValueAtTime(Math.min(760, f * 4.4), t0 + dur);
+      lp.Q.setValueAtTime(0.8, t0);
+      const body = a.createBiquadFilter();
+      body.type = 'peaking';
+      body.frequency.setValueAtTime(142, t0);
+      body.Q.setValueAtTime(1.1, t0);
+      body.gain.setValueAtTime(6.5, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0004, vol), t0 + 0.016);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.42), t0 + Math.max(0.06, dur * 0.55));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.16);
+      const parts = [[1, 1, 'sine'], [1.002, 0.34, 'triangle'], [2, 0.18, 'sine'], [0.5, 0.16, 'sine']];
+      for (let i = 0; i < parts.length; i++) {
+        const o = a.createOscillator();
+        o.type = parts[i][2];
+        o.frequency.setValueAtTime(f * parts[i][0], t0);
+        const pg = a.createGain();
+        pg.gain.setValueAtTime(parts[i][1], t0);
+        o.connect(pg).connect(g);
+        o.start(t0);
+        o.stop(t0 + dur + 0.2);
+      }
+      // 업라이트 특유의 살짝 거친 결 — 아주 옅은 톱니
+      const growl = a.createOscillator();
+      growl.type = 'sawtooth';
+      growl.frequency.setValueAtTime(f, t0);
+      const gg = a.createGain();
+      gg.gain.setValueAtTime(0.028, t0);
+      growl.connect(gg).connect(g);
+      growl.start(t0);
+      growl.stop(t0 + dur + 0.1);
+      g.connect(body).connect(lp).connect(bus);
+      return 1;
+    }
+
+    // 뮤트 트럼펫·색소폰 느낌의 브라스 리드 — 낮게 깔린 컷오프가 열렸다 닫히고, 비브라토가 늦게 들어옵니다
+    function holdemBrass(a, bus, midi, t0, dur, vol) {
+      const f = midiHz(midi);
+      const g = a.createGain();
+      const lp = a.createBiquadFilter();
+      lp.type = 'lowpass';
+      const cut = Math.min(3000, f * 7);
+      lp.frequency.setValueAtTime(cut * 0.72, t0);
+      lp.frequency.linearRampToValueAtTime(cut, t0 + 0.07);
+      lp.frequency.linearRampToValueAtTime(cut * 0.55, t0 + Math.max(0.26, dur));
+      lp.Q.setValueAtTime(1.5, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0004, vol), t0 + 0.035);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.78), t0 + Math.max(0.12, dur * 0.62));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.24);
+      // 비브라토 — 살짝 늦게 깊어지는 5.2Hz
+      const lfo = a.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(5.2, t0);
+      const depth = a.createGain();
+      depth.gain.setValueAtTime(0, t0);
+      depth.gain.linearRampToValueAtTime(14, t0 + 0.32);
+      depth.gain.linearRampToValueAtTime(9, t0 + dur + 0.2);
+      lfo.connect(depth);
+      lfo.start(t0);
+      lfo.stop(t0 + dur + 0.3);
+      const parts = [[1, 0.52, 'sawtooth'], [1.003, 0.24, 'square'], [2, 0.16, 'sine'], [3.008, 0.05, 'sine']];
+      for (let i = 0; i < parts.length; i++) {
+        const o = a.createOscillator();
+        o.type = parts[i][2];
+        o.frequency.setValueAtTime(f * parts[i][0], t0);
+        if (o.detune) depth.connect(o.detune);
+        const pg = a.createGain();
+        pg.gain.setValueAtTime(parts[i][1], t0);
+        o.connect(pg).connect(g);
+        o.start(t0);
+        o.stop(t0 + dur + 0.3);
+      }
+      g.connect(lp).connect(bus);
+      const fx = holdemFx(a, bus);
+      if (fx) { const sg = a.createGain(); sg.gain.setValueAtTime(0.5, t0); lp.connect(sg).connect(fx); }
+      return 1;
+    }
+
+    // 한 마디 — 재즈 라운지 스윙 2차 (OfflineAudioContext에서도 그대로 씁니다)
     function holdemBgmScheduleBar(a, bus, idx, t0) {
       const bar = idx % HOLDEM_BGM_CHORDS.length;
       const ch = HOLDEM_BGM_CHORDS[bar];
       let n = 0;
 
-      // ① 로즈/일렉피아노 코드 컴핑 — 3도·5도·7도·9도 보이싱을 부드럽게
+      // ① 로즈/일렉피아노 코드 컴핑 — 9th·13th까지 쌓은 보이싱, 짧은 잔향과 함께
       const comp = (bar % 2 === 0) ? HOLDEM_BGM_COMP_A : HOLDEM_BGM_COMP_B;
       comp.forEach(function (hit) {
         const at = t0 + holdemSwingSec(hit[0]);
         const dur = hit[1] * HOLDEM_BGM_BEAT;
         for (let i = 0; i < ch.v.length; i++) {
-          n += bgmVoice(a, bus, ch.v[i], at, dur, (i === 3 ? 0.036 : 0.042) * hit[2], HOLDEM_BGM_VOICE.rhodes);
+          n += holdemRhodes(a, bus, ch.v[i], at, dur, (i === ch.v.length - 1 ? 0.030 : 0.036) * hit[2]);
+        }
+      });
+      // 마디 중간에 살짝 얹는 13th 장식 (2·4마디마다)
+      if (bar % 2 === 1) {
+        n += holdemRhodes(a, bus, ch.v[ch.v.length - 1] + 12, t0 + holdemSwingSec(4), HOLDEM_BGM_BEAT * 0.4, 0.022);
+      }
+
+      // ② 업라이트 워킹 베이스 — 4박을 걸어가며 다음 근음으로 반음·온음 접근, 2박 뒤 가끔 옥타브 팝
+      for (let b = 0; b < 4; b++) {
+        const at = t0 + b * HOLDEM_BGM_BEAT;
+        const vol = (b === 0) ? 0.125 : (b === 2 ? 0.108 : 0.098);
+        n += holdemBass(a, bus, ch.b[b], at, HOLDEM_BGM_BEAT * 0.9, vol);
+      }
+      if (bar % 4 === 3) n += holdemBass(a, bus, ch.b[3] + 12, t0 + holdemSwingSec(7), HOLDEM_BGM_BEAT * 0.35, 0.07);
+
+      // ③ 멜로디 — 브라스 리드가 블루노트로 노래하고 비브라폰이 한 옥타브 위에서 받쳐 줍니다
+      HOLDEM_BGM_MELODY[bar].forEach(function (note, i) {
+        const at = t0 + holdemSwingSec(note[1]);
+        const dur = note[2] * HOLDEM_BGM_BEAT;
+        const vol = note[3] || 0.13;
+        n += holdemBrass(a, bus, note[0], at, dur, vol);
+        n += bgmVoice(a, bus, note[0] + 12, at, dur * 0.92, vol * 0.42, HOLDEM_BGM_VOICE.vibes);
+        // 그레이스 노트 — 긴 음 앞에 살짝 미끄러지는 한 음
+        if (i > 0 && note[2] >= 1 && Math.abs(note[0] - HOLDEM_BGM_MELODY[bar][i - 1][0]) > 1) {
+          n += holdemBrass(a, bus, note[0] - 1, Math.max(t0 - 0.1, at - 0.075), 0.07, vol * 0.55);
         }
       });
 
-      // ② 업라이트 워킹 베이스 — 4박을 걸어가며 다음 근음으로 반음·온음 접근
-      for (let b = 0; b < 4; b++) {
-        const at = t0 + b * HOLDEM_BGM_BEAT;
-        const vol = (b === 0) ? 0.115 : (b === 2 ? 0.100 : 0.092);
-        n += bgmVoice(a, bus, ch.b[b], at, HOLDEM_BGM_BEAT * 0.86, vol, HOLDEM_BGM_VOICE.bass);
-      }
+      // ④ 호른 섹션 패드 — 마디 첫머리에 3도·7도를 길게 깔아 공기를 채웁니다
+      n += holdemBrass(a, bus, ch.v[1], t0, HOLDEM_BGM_BEAT * 1.7, 0.030);
+      n += holdemBrass(a, bus, ch.v[3], t0, HOLDEM_BGM_BEAT * 1.7, 0.024);
 
-      // ③ 멜로디 — 비브라폰 결의 여유로운 라인
-      HOLDEM_BGM_MELODY[bar].forEach(function (note) {
-        const at = t0 + holdemSwingSec(note[1]);
-        n += bgmVoice(a, bus, note[0], at, note[2] * HOLDEM_BGM_BEAT, 0.15, HOLDEM_BGM_VOICE.vibes);
-      });
-
-      // ④ 드럼 — 라이드 스윙 패턴(1 · 2 · 2& · 3 · 4 · 4&) + 2·4박 브러시 스네어·페달 하이햇 + 여린 킥
+      // ⑤ 드럼 — 라이드 스윙(1 · 2 · 2& · 3 · 4 · 4&) + 2·4박 브러시 스네어 + 페달 하이햇 + 여린 킥
       const rideHits = [[0, 0.046], [2, 0.064], [3, 0.031], [4, 0.046], [6, 0.064], [7, 0.033]];
       rideHits.forEach(function (h) { holdemRide(a, bus, t0 + holdemSwingSec(h[0]), h[1]); n += 1; });
-      if (bar % 4 === 3) { holdemRide(a, bus, t0 + holdemSwingSec(1), 0.022); n += 1; }  // 가끔 1& 작은 라이드
-      holdemBrush(a, bus, t0 + holdemSwingSec(2), 0.046, 0.26); n += 1;   // 2박 브러시
-      holdemBrush(a, bus, t0 + holdemSwingSec(6), 0.052, 0.28); n += 1;   // 4박 브러시
+      if (bar % 4 === 3) { holdemRide(a, bus, t0 + holdemSwingSec(1), 0.024); n += 1; }
+      holdemBrush(a, bus, t0 + holdemSwingSec(2), 0.048, 0.27); n += 1;   // 2박 브러시
+      holdemBrush(a, bus, t0 + holdemSwingSec(6), 0.054, 0.29); n += 1;   // 4박 브러시
+      // 고스트 브러시 — 1&·3& 에 아주 여리게
+      holdemBrush(a, bus, t0 + holdemSwingSec(1), 0.020, 0.16); n += 1;
+      holdemBrush(a, bus, t0 + holdemSwingSec(5), 0.018, 0.15); n += 1;
       holdemHat(a, bus, t0 + holdemSwingSec(2), 0.030); n += 1;
       holdemHat(a, bus, t0 + holdemSwingSec(6), 0.032); n += 1;
+      if (bar % 2 === 1) { holdemHat(a, bus, t0 + holdemSwingSec(4), 0.022); n += 1; }
       holdemKick(a, bus, t0, 0.085); n += 1;
       holdemKick(a, bus, t0 + holdemSwingSec(4), 0.074); n += 1;
+      // 8마디 끝 — 다음 바퀴로 넘어가는 부드러운 브러시 휘슬
+      if (bar === HOLDEM_BGM_CHORDS.length - 1) {
+        holdemBrush(a, bus, t0 + holdemSwingSec(7), 0.05, 0.4); n += 1;
+      }
 
       bgm.notes += n;
       return n;
@@ -8672,6 +8881,13 @@
           if (msg.id !== S.selfId && !whisper) sfx.chat();
           break;
         }
+        // 🏡 동네 주민의 혼잣말 — 말풍선만 띄우고 채팅 기록에는 남기지 않습니다
+        case 'bubble': {
+          const p = players.get(msg.id);
+          const text = String(msg.text || '').slice(0, 120);
+          if (p && text) p.bubble = { text: text, until: performance.now() + (Number(msg.ms) || 6000) };
+          break;
+        }
         case 'mafia_state': {
           mafiaApply(msg);
           break;
@@ -9574,6 +9790,18 @@
     return best ? { player: best, d: bestD } : null;
   }
 
+  // 🏡 동네 주민 소소 — 바로 옆에 있으면 [💬 말 걸기]
+  function nearSoso() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = SOSO_TALK_RADIUS;
+    peersHere().forEach(function (p) {
+      if (p.id !== SOSO_ID) return;
+      const d = Math.hypot(p.x - self.x, (p.y - 6) - (self.y - 6));
+      if (d < bestD) { bestD = d; best = p; }
+    });
+    return best;
+  }
+
   // 화면에서 다른 사람을 골랐을 때 — 캐릭터 그림(발끝에서 머리 위까지) 안이면 그 사람
   function playerAtPoint(wx, wy) {
     let best = null, bestD = 1e9;
@@ -10170,7 +10398,8 @@
     if (o.kind === 'salon') return '💇 미용실';
     const n = HOUSE_IDS.indexOf(o.id) + 1;
     const c = S.claims[o.id];
-    const owner = (c && c.nick) ? String(c.nick).slice(0, 6) : '빈집';
+    // 지도 라벨은 좁아서 "소소(마을주민)"처럼 괄호가 붙은 이름은 앞부분만 씁니다 — 집7 · 소소
+    const owner = (c && c.nick) ? String(c.nick).replace(/\s*\([^)]*\)\s*/g, ' ').trim().slice(0, 6) : '빈집';
     return '집' + n + ' · ' + owner;
   }
 
@@ -11045,6 +11274,8 @@
       dom.signTitle.textContent = claim.nick + '의 집';
       if (claim.nick === S.nickname) {
         dom.signText.textContent = '내가 소유한 집이에요. 문 앞에서 [들어가기]를 눌러 들어가 보세요.';
+      } else if (claim.npc) {
+        dom.signText.textContent = claim.nick + '님이 사는 마을 주민의 집이에요. 문 앞에 인사를 남기거나 편지를 넣어 두세요 🏡';
       } else {
         dom.signText.textContent = claim.nick + '님이 살고 있는 집이에요. 다른 빈집을 찾아보세요.';
       }
@@ -12503,6 +12734,30 @@
   }
 
   // 집 표지판 위에 "빈집" 또는 "{이름}의 집"을 그립니다
+  // 이름이 길면(예: 소소(마을주민)) 두 줄로 나눠 표지판 위에 얹습니다.
+  function signLabelLines(label, maxW) {
+    let size = 9 * Math.min(1.6, Math.max(1, zoom / 2.2));
+    ctx.font = '800 ' + size.toFixed(1) + 'px ' + FONT_STACK;
+    let lines = [label];
+    if (ctx.measureText(label).width > maxW) {
+      // "○○의 집" 은 이름과 "의 집"을 나눠 두 줄로 — 이름이 길어도 표지판 위에서 읽힙니다
+      if (label.slice(-3) === '의 집' && label.length > 5) lines = [label.slice(0, -3).trim(), '의 집'];
+      else {
+        const cut = label.indexOf('(');
+        if (cut > 0 && cut < label.length - 1) lines = [label.slice(0, cut), label.slice(cut)];
+        else {
+          const sp = label.lastIndexOf(' ');
+          if (sp > 0) lines = [label.slice(0, sp), label.slice(sp + 1)];
+        }
+      }
+    }
+    while (size > 5.5 && lines.some(function (l) { return ctx.measureText(l).width > maxW; })) {
+      size -= 0.5;
+      ctx.font = '800 ' + size.toFixed(1) + 'px ' + FONT_STACK;
+    }
+    return { lines: lines, size: size };
+  }
+
   function drawSignLabels() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -12512,16 +12767,21 @@
       const p = project(o.x * TILE, o.y * TILE - 23);
       if (p.x < -80 || p.x > viewW + 80 || p.y < -40 || p.y > viewH + 40) continue;
       const label = signLabel(o.house);
-      let size = 9 * Math.min(1.6, Math.max(1, zoom / 2.2));
       const maxW = 26 * zoom - 6;
-      ctx.font = '800 ' + size.toFixed(1) + 'px ' + FONT_STACK;
-      while (ctx.measureText(label).width > maxW && size > 6) {
-        size -= 0.5;
-        ctx.font = '800 ' + size.toFixed(1) + 'px ' + FONT_STACK;
-      }
+      ctx.font = '800 ' + (9 * Math.min(1.6, Math.max(1, zoom / 2.2))).toFixed(1) + 'px ' + FONT_STACK;
+      const laid = signLabelLines(label, maxW);
       const mine = S.claims[o.house] && S.claims[o.house].nick === S.nickname;
-      ctx.fillStyle = mine ? '#4a7a3c' : (S.claims[o.house] ? '#5b4a3c' : '#8d7c66');
-      ctx.fillText(label, p.x, p.y);
+      const lineH = laid.size * 1.12;
+      const y0 = p.y - (laid.lines.length - 1) * lineH;
+      // 잔디·벽 위에서도 읽히도록 밝은 테두리를 살짝 두릅니다
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(1.4, laid.size * 0.34);
+      ctx.strokeStyle = 'rgba(255,250,238,.92)';
+      for (let k = 0; k < laid.lines.length; k++) ctx.strokeText(laid.lines[k], p.x, y0 + k * lineH);
+      ctx.restore();
+      ctx.fillStyle = mine ? '#3f6f33' : (S.claims[o.house] ? '#4a3a2c' : '#8d7c66');
+      for (let k = 0; k < laid.lines.length; k++) ctx.fillText(laid.lines[k], p.x, y0 + k * lineH);
     }
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -13401,6 +13661,19 @@
     },
     /* ----- 이동·통로 검사 (검수용) ----- */
     walkable: function (tx, ty) { return canStand((tx + 0.5) * TILE, (ty + 0.5) * TILE); },
+    // 🏡 동네 주민 소소 — 화면이 그리고 있는 위치와 발밑 충돌 판정 (검수용)
+    soso: function () {
+      const p = players.get(SOSO_ID);
+      if (!p) return null;
+      return {
+        id: p.id, nick: p.nickname, scene: p.scene,
+        x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10,
+        tx: Math.round(p.tx * 10) / 10, ty: Math.round(p.ty * 10) / 10,
+        dir: p.dir, bubble: p.bubble ? p.bubble.text : null,
+        canStand: canStand(p.x, p.y), canStandNext: canStand(p.tx, p.ty),
+        near: !!nearSoso(), interaction: interaction ? interaction.kind : null
+      };
+    },
     pathTest: function (ax, ay, bx, by) {
       const p = findPath((ax + 0.5) * TILE, (ay + 0.5) * TILE, (bx + 0.5) * TILE, (by + 0.5) * TILE);
       return p ? p.length : 0;
