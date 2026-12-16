@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261216f';
+  const APP_VERSION = '20261216g';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -7291,6 +7291,7 @@
     let reconnectTimer = null;
     let downTimer = null;
     let leaving = false;
+    let hasState = false;
 
     function url() {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -7353,7 +7354,14 @@
         S.offline = false;
         S.connected = true;
         setConn('ok', '연결됨');
-        send({ t: 'join', nickname: S.nickname, avatar: S.avatar, hair: S.hair, hairColor: S.hairColor, hat: S.hat, outfit: S.outfit, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID, pet: syncSelfPet() });
+        const joinMsg = { t: 'join', nickname: S.nickname, avatar: S.avatar, hair: S.hair, hairColor: S.hairColor, hat: S.hat, outfit: S.outfit, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID, pet: syncSelfPet() };
+        if (hasState) {
+          joinMsg.rejoin = true;
+          joinMsg.x = Math.round(self.x * 10) / 10;
+          joinMsg.y = Math.round(self.y * 10) / 10;
+          joinMsg.dir = self.dir;
+        }
+        send(joinMsg);
         // 요리를 먹은 반짝이가 아직 남아 있으면 새로 접속한 마을에도 알립니다
         const sparkle = sparkleLeftMs();
         if (sparkle > 0) send({ t: 'sparkle', leftMs: sparkle });
@@ -7465,15 +7473,18 @@
               self.sparkleUntil = S.sparkleUntil;
               persist();
             }
-            if (typeof msg.you.scene === 'string' && SCENES[msg.you.scene] && msg.you.scene !== sceneId) {
-              enterScene(msg.you.scene, { x: msg.you.x / TILE, y: msg.you.y / TILE }, { fade: false });
+            if (!hasState) {
+              if (typeof msg.you.scene === 'string' && SCENES[msg.you.scene] && msg.you.scene !== sceneId) {
+                enterScene(msg.you.scene, { x: msg.you.x / TILE, y: msg.you.y / TILE }, { fade: false });
+              }
+              // 사람마다 살짝 다른 자리에 서도록 서버가 정해 준 자리를 따릅니다
+              const sx = Number(msg.you.x), sy = Number(msg.you.y);
+              if (isFinite(sx) && isFinite(sy) && canStand(sx, sy)) {
+                self.x = sx;
+                self.y = sy;
+              }
             }
-            // 사람마다 살짝 다른 자리에 서도록 서버가 정해 준 자리를 따릅니다
-            const sx = Number(msg.you.x), sy = Number(msg.you.y);
-            if (isFinite(sx) && isFinite(sy) && canStand(sx, sy)) {
-              self.x = sx;
-              self.y = sy;
-            }
+            hasState = true;
           }
           applyClaims(msg.houses);
           S.mailboxes = (msg.mailboxes && typeof msg.mailboxes === 'object') ? msg.mailboxes : {};

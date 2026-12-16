@@ -906,19 +906,22 @@ export class VillageRoom {
     }
 
     const spawn = this.spawnPoint(live.length);
+    const reqScene = (msg.rejoin && typeof msg.scene === 'string' && SCENES.indexOf(msg.scene) !== -1) ? msg.scene : 'outside';
+    const reqX = Number(msg.x), reqY = Number(msg.y);
+    const hasPos = !!(msg.rejoin && isFinite(reqX) && isFinite(reqY));
     st.nickname = nickname;
     st.avatar = avatar;
     st.hat = validHat(msg.hat);
     st.outfit = validOutfit(msg.outfit);
     st.hair = validHairStyle(msg.hair);
     st.hairColor = validHairColor(msg.hairColor);
-    st.scene = 'outside';
+    st.scene = reqScene;
     st.joined = true;
     st.joinedAt = Date.now();
     st.pet = cleanPet(msg.pet);
-    st.x = spawn.x;
-    st.y = spawn.y;
-    st.dir = 'down';
+    st.x = hasPos ? Math.max(0, Math.min(WORLD_W, Math.round(reqX * 10) / 10)) : spawn.x;
+    st.y = hasPos ? Math.max(0, Math.min(WORLD_H, Math.round(reqY * 10) / 10)) : spawn.y;
+    st.dir = (msg.rejoin && (msg.dir === 'up' || msg.dir === 'down' || msg.dir === 'left' || msg.dir === 'right')) ? msg.dir : 'down';
     ws.serializeAttachment(st);
 
     // 닉네임을 바꾼 사람이 예전 이름으로 남은 집을 그대로 찾을 수 있게 승계합니다.
@@ -952,6 +955,8 @@ export class VillageRoom {
     } catch (e) { return; }
 
     this.broadcastScene({ t: 'player_join', player: player }, st.scene, ws);
+    if (st.scene === MAFIA_SCENE) { this.mafiaJoin(ws, st); this.mafiaSendState(ws, st); }
+    if (st.scene === HOLDEM_SCENE) { this.holdemEnter(ws, st); this.holdemSendState(ws, st); }
   }
 
   onMove(ws, st, msg) {
