@@ -857,23 +857,24 @@ window.ART = (function () {
     g.globalCompositeOperation = 'source-atop';
     const w = c.width;
     const yBase = base.ay + edgeY;
+    const edgeAt = function (x) { return yBase + Math.round((hash2(x, 1, seed) - 0.5) * 3); };
+    // 눈덮개 본체 — 잎이 비처 보이지 않도록 거의 불투명한 흰색
     g.beginPath();
     g.moveTo(0, 0);
     g.lineTo(w, 0);
-    for (let x = w; x >= 0; x -= 2) {
-      g.lineTo(x, yBase + Math.round((hash2(x, 1, seed) - 0.5) * 3));
-    }
+    for (let x = w; x >= 0; x -= 2) g.lineTo(x, edgeAt(x));
     g.closePath();
-    g.fillStyle = 'rgba(250,254,255,.93)';
+    g.fillStyle = 'rgba(255,255,255,.97)';
     g.fill();
-    // 눈 아래 그늘 한 줄과 반짝임 — 하얀 덩어리가 납작해 보이지 않게
-    g.fillStyle = 'rgba(206,226,244,.35)';
-    for (let x = 1; x < w; x += 3) {
-      if (hash2(x, 7, seed + 1) > 0.55) g.fillRect(x, yBase + 1, 2, 1);
+    // 눈 밑단 그늘 한 줄 — 하얀 덮개가 잎 위에 앉은 것이 도드라지게
+    g.fillStyle = 'rgba(198,220,242,.6)';
+    for (let x = 0; x < w; x += 2) {
+      if (hash2(x, 4, seed + 1) > 0.25) g.fillRect(x, edgeAt(x), 2, 1);
     }
-    g.fillStyle = 'rgba(255,255,255,.95)';
-    for (let i = 0; i < 16; i++) {
-      g.fillRect(Math.floor(hash2(i, 2, seed + 2) * w), Math.floor(hash2(i, 3, seed + 3) * (yBase - 2)), 1, 1);
+    // 밑단에 맺힌 눈 뭉치
+    g.fillStyle = 'rgba(252,255,255,.95)';
+    for (let x = 1; x < w - 2; x += 3) {
+      if (hash2(x, 7, seed + 1) > 0.6) g.fillRect(x, edgeAt(x) + 1, 2, 1);
     }
     return { canvas: c, ax: base.ax, ay: base.ay };
   }
@@ -883,8 +884,11 @@ window.ART = (function () {
     if (!o || !base) return null;
     if (o.kind === 'tree' || o.kind === 'cherry') {
       const big = o.size === 'big';
-      return snowDust(base, big ? -27 : -21, big ? 3 : 5);
+      return snowDust(base, big ? -24 : -18, big ? 3 : 5);
     }
+    // 우물 지붕과 벤치 등빡이에도 눈이 앉습니다
+    if (o.kind === 'well') return snowDust(base, -33, 7);
+    if (o.kind === 'bench') return snowDust(base, -17, 9);
     return snowRoof(o);
   }
 
