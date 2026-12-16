@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261216h';
+  const APP_VERSION = '20261216i';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -8719,11 +8719,11 @@
             : rot === 1 ? (chairSide ? 'right' : 'left')
             : rot === 3 ? (chairSide ? 'left' : 'right')
             : 'down';
-          const sx = chairSide ? 0.3 : 0.5;
-          const off = rot === 2 ? { x: 0, y: -0.5 }
-            : rot === 1 ? { x: chairSide ? sx : -sx, y: 0 }
-            : rot === 3 ? { x: chairSide ? -sx : sx, y: 0 }
-            : { x: 0, y: 0.5 };
+          const sideY = chairSide ? 0.45 : 0.7;
+          const off = rot === 2 ? { x: 0, y: chairSide ? 0.15 : -0.05 }
+            : rot === 1 ? { x: chairSide ? 0.1 : -0.1, y: sideY }
+            : rot === 3 ? { x: chairSide ? -0.1 : 0.1, y: sideY }
+            : { x: 0, y: 0.48 };
           push({ kind: 'sit', x: cx + off.x, y: cy + off.y, lift: 11, dir: dir, rot: rot,
             key: 'sit:' + f.x + ',' + f.y + ',' + f.id + ',' + rot });
         }
@@ -8791,14 +8791,16 @@
     const SKD = pal.skinDark || SK;
     const skirt = pal.cut === 'skirt' || pal.cut === 'coat';
     const cells = new Map();
+    const flipX = view === 'left';
     const put = function (x, y, col) {
-      if (x < 0 || x >= SPR.width || y < 0 || y >= SEAT_SPR_H) return;
-      cells.set(x + ',' + y, col);
+      const px = flipX ? (SPR.width - 1 - x) : x;
+      if (px < 0 || px >= SPR.width || y < 0 || y >= SEAT_SPR_H) return;
+      cells.set(px + ',' + y, col);
     };
     const box = function (x0, y0, w, h, col) {
       for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, col);
     };
-    if (view === 'side') {
+    if (view === 'left' || view === 'right') {
       // 옆모습 — 허벅지가 앞(오른쪽)으로, 정강이가 아래로
       box(7, 20, 8, 2, P);
       box(7, 20, 1, 2, PD);
@@ -8853,7 +8855,7 @@
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
     g.drawImage(base, 0, 0, SPR.width, 20, 0, 0, SPR.width, 20);
-    drawSeatLegs(g, pal, (d === 'left' || d === 'right') ? 'side' : d);
+    drawSeatLegs(g, pal, d);
     poseCache.set(key, c);
     return c;
   }
