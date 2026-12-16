@@ -13,7 +13,7 @@
  * 이동·채팅·입장 알림은 같은 장면에 있는 사람에게만 전달됩니다.
  * 마피아방(mafia)은 따로 상태 머신을 돌립니다 — 아래 VillageRoom의 마피아 절을 보세요.
  */
-import { VILLAGER, V_SPOTS, vCanStand, vPath, vMurmur, vAnswer, vTopic, vRecallLine, vShortName, vGreet } from './villager.js';
+import { VILLAGER, V_SPOTS, vCanStand, vNearestSafe, vPath, vMurmur, vAnswer, vTopic, vRecallLine, vShortName, vGreet } from './villager.js';
 
 const ROOM_NAME = 'main-village';
 const RESPAWN_MS = 90 * 1000;
@@ -2124,6 +2124,10 @@ export class VillageRoom {
   // 한 걸음 — 지금 길(path)을 따라 이동합니다. 막힌 칸이 나오면 거기서 멈추고 다시 길을 찾습니다.
   villagerStep(now, dt, speed) {
     const v = this.villager;
+    if (!vCanStand(v.x, v.y)) {
+      const safe = vNearestSafe(v.x, v.y);
+      if (safe) { v.x = safe.x; v.y = safe.y; this.villagerSendMove(); }
+    }
     if (!v.path || v.pi >= v.path.length) return true;   // 도착
     const p = v.path[v.pi];
     const dx = p.x - v.x, dy = p.y - v.y;
@@ -2135,15 +2139,22 @@ export class VillageRoom {
       return v.pi >= v.path.length;
     }
     const step = Math.min(dist, Math.max(0.4, speed * dt));
-    const nx = v.x + (dx / dist) * step;
-    const ny = v.y + (dy / dist) * step;
+    let nx = v.x + (dx / dist) * step;
+    let ny = v.y + (dy / dist) * step;
     if (!vCanStand(nx, ny)) {
-      // 길이 막혔습니다 — 이 자리에서 멈추고 잠시 뒤 새 길을 찾습니다.
-      v.path = null;
-      v.pi = 0;
-      v.mode = 'pause';
-      v.pauseUntil = now + 700;
-      return false;
+      // 모서리 스침이면 X축/Y축 한쪽만 먼저 미끄러져 빠져나옵니다
+      if (Math.abs(dx) > 0.2 && vCanStand(nx, v.y)) {
+        ny = v.y;
+      } else if (Math.abs(dy) > 0.2 && vCanStand(v.x, ny)) {
+        nx = v.x;
+      } else {
+        // 그래도 막혔으면 잠깐 비킨 뒤 0.2초 후 새 길을 찾습니다
+        v.path = null;
+        v.pi = 0;
+        v.mode = 'pause';
+        v.pauseUntil = now + 200;
+        return false;
+      }
     }
     v.x = nx;
     v.y = ny;
@@ -2155,6 +2166,10 @@ export class VillageRoom {
 
   villagerGoTo(x, y) {
     const v = this.villager;
+    if (!vCanStand(v.x, v.y)) {
+      const safe = vNearestSafe(v.x, v.y);
+      if (safe) { v.x = safe.x; v.y = safe.y; }
+    }
     const path = vPath(v.x, v.y, x, y);
     if (!path || !path.length) return false;
     v.path = path;
@@ -2335,6 +2350,7 @@ export class VillageRoom {
         return;
       }
       if (this.villagerGoTo(st.x, st.y)) {
+        v.mode = 'walk';
         v.pauseUntil = 0;
         v.waitUntil = now + 8000;
         this.villagerSay('네, 지금 금방 갈게요! 🐾');

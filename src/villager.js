@@ -112,12 +112,25 @@ export function vCanStand(px, py) {
 
 function vSegmentClear(x0, y0, x1, y1) {
   const d = Math.hypot(x1 - x0, y1 - y0);
-  const steps = Math.max(1, Math.ceil(d / 5));
+  const steps = Math.max(1, Math.ceil(d / 2));
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     if (!vCanStand(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)) return false;
   }
   return true;
+}
+
+export function vNearestSafe(px, py) {
+  if (vCanStand(px, py)) return { x: px, y: py };
+  for (let r = 2; r <= 28; r += 2) {
+    for (let a = 0; a < 8; a++) {
+      const rad = (a * Math.PI) / 4;
+      const nx = px + Math.cos(rad) * r;
+      const ny = py + Math.sin(rad) * r;
+      if (vCanStand(nx, ny)) return { x: nx, y: ny };
+    }
+  }
+  return null;
 }
 
 // 플레이어 이동(public/game.js findPath)과 같은 방식 — 타일 BFS(4방향) 뒤 곧게 걸을 수 있는
@@ -141,7 +154,10 @@ export function vPath(fromX, fromY, toX, toY) {
     if (!best) return null;
     tx = best.x; ty = best.y;
   }
-  if (sx === tx && sy === ty) return [{ x: toX, y: toY }];
+  if (sx === tx && sy === ty) {
+    const safeEnd = vNearestSafe(toX, toY);
+    return safeEnd ? [safeEnd] : [{ x: (tx + 0.5) * V_TILE, y: (ty + 0.5) * V_TILE }];
+  }
 
   const prev = new Int32Array(w * h).fill(-1);
   const start = sy * w + sx, goal = ty * w + tx;
