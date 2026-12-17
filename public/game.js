@@ -1808,6 +1808,8 @@
     useGFX(gfxFor(scene, sceneGfxKey(id)));
     furnSolid = new Set();
     rebuildFurnSolid();
+    // 🏡 업그레이드한 내 집이면 계단 자리에 놓여 있던 가구를 비켜 둡니다
+    if (isHouseScene(id) && myHouseHere()) dislodgeFromStairs(id);
 
     const p = at || sc.spawn;
     self.x = p.x * TILE;
@@ -3209,7 +3211,7 @@
     const lv = houseLevel(mine);
     const head = el('div', 'upgrade-head');
     head.appendChild(el('div', 'upgrade-house', '🏡 ' + houseName(mine)));
-    head.appendChild(el('div', 'upgrade-now', '지금 ' + lv + '층집 · ' + (lv === 1 ? '기본 집' : lv === 2 ? '2층집' : '3층집')));
+    head.appendChild(el('div', 'upgrade-now', '지금 ' + lv + '층집' + (lv === 1 ? ' · 기본 집' : '') + (lv === 3 ? ' · 다락방까지 있어요' : '')));
     box.appendChild(head);
     const next = lv + 1;
     const info = HOUSE_UPGRADE[next];
@@ -3922,6 +3924,93 @@
     if (changed) persist();
   }
 
+  // 계단이 차지하는 칸 — 바닥에는 계단만 놓입니다 (가구는 비켜 놓습니다)
+  function stairReserveCells(house) {
+    const out = new Set();
+    if (!isHouseScene(house)) return out;
+    const sc = SCENES[house];
+    if (!sc) return out;
+    const W = sc.width;
+    const add = function (x0, y0, x1, y1) {
+      for (let ty = Math.max(3, Math.floor(y0)); ty <= Math.floor(y1); ty++) {
+        for (let tx = Math.max(0, Math.floor(x0)); tx <= Math.min(W - 1, Math.floor(x1)); tx++) {
+          out.add(ty * W + tx);
+        }
+      }
+    };
+    const floor = houseFloorOf(house);
+    const lv = houseLevel(house);
+    if (floor === 1) {
+      if (lv >= 2) add(11.0, 7.9, 13.9, 9.9);      // 1층 → 2층 계단(오른쪽 아래)
+    } else if (floor === 2) {
+      add(10.8, 7.9, 13.9, 9.9);                    // 2층 → 1층 계단
+      if (lv >= 3) add(0.4, 7.8, 3.2, 9.9);         // 2층 → 3층 계단
+    } else if (floor === 3) {
+      add(0.4, 7.8, 3.2, 9.9);                      // 3층 → 2층 계단
+    }
+    return out;
+  }
+
+  // 계단 자리에 놓여 있던 가구를 가장 가까운 빈 자리로 옮깁니다 (집 주인 화면에서만)
+  function dislodgeFromStairs(house) {
+    if (!isHouseScene(house) || sceneId !== house) return false;
+    const reserve = stairReserveCells(house);
+    if (!reserve.size) return false;
+    const list = placedFor(house);
+    if (!list.length) return false;
+    const W = scene.width;
+    const occOf = function (arr) {
+      const occ = new Set();
+      arr.forEach(function (f) {
+        const def = FURN[f.id];
+        if (!def || def.flat) return;
+        const span = furnSize(f);
+        for (let dy = 0; dy < span.h; dy++) for (let dx = 0; dx < span.w; dx++) occ.add((f.y + dy) * W + (f.x + dx));
+      });
+      return occ;
+    };
+    const keep = [];
+    let moved = 0;
+    list.forEach(function (f) {
+      const span = furnSize(f);
+      let hit = false;
+      for (let dy = 0; dy < span.h && !hit; dy++) {
+        for (let dx = 0; dx < span.w; dx++) {
+          if (reserve.has((f.y + dy) * W + (f.x + dx))) { hit = true; break; }
+        }
+      }
+      if (!hit) { keep.push(f); return; }
+      const occ = occOf(keep);
+      const cands = [];
+      for (let y = scene.wallRows; y + span.h <= scene.height; y++) {
+        for (let x = 0; x + span.w <= scene.width; x++) {
+          let bad = false;
+          for (let dy = 0; dy < span.h && !bad; dy++) {
+            for (let dx = 0; dx < span.w; dx++) {
+              const key = (y + dy) * W + (x + dx);
+              if (occ.has(key) || reserve.has(key) || solidAt(x + dx, y + dy)) { bad = true; break; }
+            }
+          }
+          if (!bad) cands.push({ x: x, y: y, d: Math.abs(x - f.x) + Math.abs(y - f.y) });
+        }
+      }
+      cands.sort(function (a, b) { return a.d - b.d; });
+      if (cands.length) {
+        keep.push({ id: f.id, x: cands[0].x, y: cands[0].y, rot: furnRot(f.rot) });
+        moved++;
+      } else {
+        keep.push(f);   // 빈 자리가 없으면 그대로 둡니다
+      }
+    });
+    if (!moved) return false;
+    S.placed[house] = keep;
+    rebuildFurnSolid();
+    persist();
+    sendFurniture(house);
+    toast('🏡 계단이 생겨서 그 자리에 있던 가구를 옮겨 두었어요');
+    return true;
+  }
+
   function canDecorate() {
     return scene.interior && !!myHouseHere();
   }
@@ -4301,10 +4390,13 @@
       return { ok: false, why: 'room' };
     }
     const occ = furnitureOccupancy(ignore);
+    // 🏡 계단 자리에는 가구를 놓지 않습니다 (계단을 가리거나 오르내리길 막지 않게)
+    const reserve = isHouseScene(sceneId) ? stairReserveCells(sceneId) : null;
     for (let dy = 0; dy < span.h; dy++) {
       for (let dx = 0; dx < span.w; dx++) {
         const x = tx + dx, y = ty + dy;
         if (solidAt(x, y) || occ.has(y * scene.width + x)) return { ok: false, why: 'taken' };
+        if (reserve && reserve.has(y * scene.width + x)) return { ok: false, why: 'stairs' };
       }
     }
     return { ok: true, why: '' };
@@ -4355,7 +4447,9 @@
     const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
     const chk = placeCheck(tx, ty, ignore);
     if (!chk.ok) {
-      toast(chk.why === 'room' ? '방 안쪽 빈 바닥에 놓아 주세요' : '여기에는 놓을 수 없어요. 다른 칸을 골라 주세요');
+      toast(chk.why === 'room' ? '방 안쪽 빈 바닥에 놓아 주세요'
+        : chk.why === 'stairs' ? '계단 자리에는 가구를 놓을 수 없어요'
+        : '여기에는 놓을 수 없어요. 다른 칸을 골라 주세요');
       return false;
     }
     const prev = placedFor(sceneId).map(function (f) { return { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) }; });
