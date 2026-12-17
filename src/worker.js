@@ -704,7 +704,16 @@ export class VillageRoom {
         }
         return new Response(JSON.stringify({ results }, null, 1), { headers: { 'content-type': 'application/json; charset=utf-8' } });
       }
+      // ?ping=1 이면 DO 안에서 실제 Gemini 왕복을 한 번 해 봅니다 (검수용)
+      if (u.searchParams.get('ping') === '1') {
+        let r = null, err = null;
+        try {
+          r = await this.jazzGemini('[지금 바 안]\n손님 1명\n[지시]\n손님이 "안녕하세요"라고 했다. 한 문장으로 답하라. {"say":"...","memo":""}');
+        } catch (e) { err = String((e && e.message) || e); }
+        return new Response(JSON.stringify({ code: 'g1', ping: r, diag: this.jazzDiag || null, err: err }, null, 1), { headers: { 'content-type': 'application/json; charset=utf-8' } });
+      }
       return new Response(JSON.stringify({
+        code: 'g1',
         hasKey: !!(this.env && this.env.GEMINI_API_KEY),
         keyLen: this.env && this.env.GEMINI_API_KEY ? String(this.env.GEMINI_API_KEY).length : 0,
         model: JAZZ_MODEL,
