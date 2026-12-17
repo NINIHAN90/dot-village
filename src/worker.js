@@ -100,7 +100,10 @@ const JAZZ_MEMO_MAX = 10;            // 핵심 기억 메모
 const JAZZ_MEMO_LEN = 60;
 const JAZZ_TIMEOUT_MS = 9000;        // Gemini가 이 시간 안에 답하지 않으면 과묵한 대사로
 const JAZZ_GREET_GAP_MS = 20000;     // 들어올 때 인사는 20초에 한 번만
-const JAZZ_MODEL = 'gemini-2.5-flash';
+// 2026-12-17: gemini-2.5-flash는 신규 사용자에게 닫혀(404) 3.5-flash-lite로 옮겼습니다.
+// 혹시 그 모델도 닫히면 다음 후보로 한 번 더 시도합니다 (JAZZ_MODEL_FALLBACK).
+const JAZZ_MODEL = 'gemini-3.5-flash-lite';
+const JAZZ_MODEL_FALLBACK = 'gemini-3.5-flash';
 const JAZZ_MEMORY_KEY = 'jazzMemories';
 // AI가 잠시 답하지 못해도 마스터가 입을 다물지 않도록 — 과묵한 바텐더 톤의 짧은 대사
 const JAZZ_FALLBACK = [
@@ -410,10 +413,11 @@ async function jazzToken(env) {
 }
 
 // Gemini 호출 한 번 — 워커 런타임(대행 경로)과 Durable Object가 같은 규칙을 씁니다
-async function geminiOnce(env, prompt, thinking) {
+async function geminiOnce(env, prompt, thinking, model) {
   const key = env && env.GEMINI_API_KEY;
   if (!key || !prompt) return { ok: false, rejected: true, error: 'no-key' };
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + JAZZ_MODEL + ':generateContent?key=' + encodeURIComponent(key);
+  const useModel = model || JAZZ_MODEL;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + useModel + ':generateContent?key=' + encodeURIComponent(key);
   const gen = {
     temperature: 0.9,
     maxOutputTokens: 512,
@@ -441,7 +445,11 @@ async function geminiOnce(env, prompt, thinking) {
     if (!res.ok) {
       let body = '';
       try { body = (await res.text()).slice(0, 300); } catch (e) {}
-      return { ok: false, status: res.status, body: body, thinking: !!thinking };
+      // 모델이 닫혔으면(404) 대체 모델로 한 번만 다시
+      if (res.status === 404 && useModel !== JAZZ_MODEL_FALLBACK) {
+        return geminiOnce(env, prompt, thinking, JAZZ_MODEL_FALLBACK);
+      }
+      return { ok: false, status: res.status, body: body, thinking: !!thinking, model: useModel };
     }
     const data = await res.json();
     const cand = data && data.candidates && data.candidates[0];
