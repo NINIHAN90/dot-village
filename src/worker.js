@@ -419,11 +419,11 @@ async function jazzToken(env) {
 }
 
 // Gemini 호출 한 번 — 워커 런타임(대행 경로)과 Durable Object가 같은 규칙을 씁니다
-async function geminiOnce(env, prompt, thinking, model, maxTok) {
+async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer) {
   const key = env && env.GEMINI_API_KEY;
   if (!key || !prompt) return { ok: false, rejected: true, error: 'no-key' };
   const useModel = model || JAZZ_MODEL;
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + useModel + ':generateContent?key=' + encodeURIComponent(key);
+  const url = 'https://generativelanguage.googleapis.com/' + (apiVer || 'v1beta') + '/models/' + useModel + ':generateContent?key=' + encodeURIComponent(key);
   const gen = {
     temperature: 0.9,
     maxOutputTokens: maxTok || 900,   // 생각(thinking) 토큰도 이 안에서 쓰므로 넉넉히
@@ -554,11 +554,13 @@ export default {
     // 🥃 진단용 — 어떤 모델이 지금 살아 있는지 확인합니다 (임시)
     if (url.pathname === '/jazz-models') {
       if (url.searchParams.get('k') !== JAZZ_DIAG_KEY) return new Response('not found', { status: 404 });
-      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+      const list = url.searchParams.get('models');
+      const models = list ? list.split(',') : ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+      const api = url.searchParams.get('v') || 'v1beta';
       const out = [];
       for (const m of models) {
         const t0 = Date.now();
-        const r = await geminiOnce(env, '손님: 오늘 좀 지쳤어요\n[지시] 짧게 한마디 답하라.', false, m, 400);
+        const r = await geminiOnce(env, '손님: 오늘 좀 지쳤어요\n[지시] 짧게 한마디 답하라.', false, m, 400, api);
         out.push({ model: m, ms: Date.now() - t0, ok: !!r.ok, status: r.status || null, err: r.error || null, say: (r.say || '').slice(0, 60) });
       }
       return json({ at: Date.now(), results: out });
