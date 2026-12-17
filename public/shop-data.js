@@ -316,14 +316,28 @@
   ];
 
   /* ------------------------------------------------------------ 잡화점 '사기' 카테고리 */
+  // 2026-12-18 — 가구·벽지·바닥재 판매는 새로 생긴 「공방 가구점」으로 옮겼습니다.
+  // 잡화점에는 도구·의상·액세서리·생활용품(보관함)·잡화만 남깁니다.
   window.SHOP_CATS = [
     { id: 'tool', name: '🔧 도구', desc: '한 번 사면 평생 써요' },
     { id: 'outfit', name: '👕 의상', desc: '한 번 사면 영구 보유 · 언제든 갈아입어요' },
-    { id: 'furniture', name: '🪑 가구', desc: '산 만큼 여러 개 놓아요 · 네 방향 회전' },
-    { id: 'decor', name: '🧱 벽지·바닥재', desc: '한 번 사면 영구 보유 · 내 집에서 바로 적용' },
     { id: 'hat', name: '🎩 액세서리', desc: '한 번 사면 영구 보유 · 중복 구매 없음' },
+    { id: 'home', name: '📦 생활용품', desc: '집에 놓고 쓰는 살림살이' },
     { id: 'goods', name: '🍬 잡화', desc: '쓰면 줄어드는 소모품' }
   ];
+
+  /* ------------------------------------------------------------ 🪑 공방 가구점 '사기' 카테고리 */
+  // 가구·벽지·바닥재는 공방에서만 팔고, 집 업그레이드도 공방 털보 아저씨가 맡습니다.
+  window.WORKSHOP_CATS = [
+    { id: 'furniture', name: '🪑 가구', desc: '산 만큼 여러 개 놓아요 · 네 방향 회전' },
+    { id: 'decor', name: '🧱 벽지·바닥재', desc: '한 번 사면 영구 보유 · 내 집에 바로 적용' },
+    { id: 'upgrade', name: '🏡 집 업그레이드', desc: '2층집 10,000코인 · 3층집 50,000코인' }
+  ];
+  // 집 업그레이드 가격 — 공방 털보 아저씨가 맡습니다
+  window.HOUSE_UPGRADE = {
+    2: { price: 10000, name: '2층집', desc: '2층 창문과 발코니가 생기고, 1층 구석 계단으로 올라가는 2층 방이 생겨요. 2층 방은 1층과 따로 가구·벽지·바닥재를 꾸밀 수 있어요.' },
+    3: { price: 50000, name: '3층집', desc: '다락 지붕과 테라스가 있는 3층집이에요. 2층 방 구석 계단으로 아늑한 다락방에 올라가고, 세 층을 각각 꾸밀 수 있어요.' }
+  };
 
   /* ------------------------------------------------------------ 텃밭 작물 */
   // 가방에 있는 채집물을 밭에 심습니다. 한 번 심으면 다섯 번까지 수확할 수 있어요.
@@ -361,6 +375,9 @@
       desc: '연못가에서 물고기를 낚을 수 있어요. 한 번 사면 계속 써요.' },
     { id: 'hoe', kind: 'hoe', cat: 'tool', name: '호미', price: 120, once: true,
       desc: '텃밭을 갈아 작물을 심고 수확할 수 있어요. 한 번 사면 계속 써요.' },
+    // 📦 생활용품 — 보관함 상자는 잡화점에 남습니다 (공방은 가구·벽지·바닥재만)
+    { id: 'box', kind: 'furniture', cat: 'home', name: '나무 보관함', price: 200,
+      desc: '내 집에 놓고 채집물·물고기·바게트·요리를 맡겨 두는 나무 상자예요. 가방이 넘칠 때 앞에서 [📦 보관함 열기]로 넣고 빼요. 보관함은 45칸까지 들어가요.' },
     // 🍬 잡화
     { id: 'churu', kind: 'churu', cat: 'goods', name: '고양이 간식 츄르', price: 70,
       desc: '우물가 고양이에게 주면 호감도가 올라요. 하트 10개를 채우면 고양이 모자!' },
@@ -368,10 +385,15 @@
       desc: '내 캐릭터 창에서 닉네임을 한 번 바꿀 수 있어요. 한 장에 한 번.' },
     { id: 'ticket-avatar', kind: 'ticket', cat: 'goods', item: 'avatar', icon: '🎫', name: '아바타 변경권', price: 200,
       desc: '내 캐릭터 창에서 아바타를 한 번 바꿀 수 있어요. 한 장에 한 번.' }
-  ].concat(OUTFIT_STOCK).concat(HAT_STOCK).concat(WALL_STOCK).concat(FLOOR_STOCK).concat(Object.keys(window.FURNITURE).map(function (id) {
-    var f = window.FURNITURE[id];
-    return { id: id, kind: 'furniture', cat: 'furniture', name: f.name, price: f.price, desc: f.desc };
-  }));
+  ].concat(OUTFIT_STOCK).concat(HAT_STOCK);
+
+  // 🪑 공방 가구점 판매 목록 — 가구(보관함 상자 제외) + 벽지 + 바닥재
+  window.WORKSHOP_STOCK = WALL_STOCK.concat(FLOOR_STOCK).concat(
+    Object.keys(window.FURNITURE).filter(function (id) { return id !== 'box'; }).map(function (id) {
+      var f = window.FURNITURE[id];
+      return { id: id, kind: 'furniture', cat: 'furniture', name: f.name, price: f.price, desc: f.desc };
+    })
+  );
 
   /* ------------------------------------------------------------ 🐾 유기동물 분양소 */
   // 분양소에서 데려올 수 있는 동물 4종 × 색상 4가지. 가격은 150~320코인.

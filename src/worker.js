@@ -29,8 +29,25 @@ const GIFT_GAP_MS = 500;
 const GIFT_MAX_COINS = 5000;
 const GIFT_MAX_ITEMS = 99;
 
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
+// 🏡 집 업그레이드 — 위층 방은 'house-3-2'처럼 뒤에 층 수를 붙입니다 (1층은 house-3 그대로)
+const HOUSE_FLOOR_RE = /^(house-\d)-([23])$/;
+function houseBaseId(id) {
+  const s = String(id || '');
+  const m = HOUSE_FLOOR_RE.exec(s);
+  if (m) return m[1];
+  return HOUSE_IDS.indexOf(s) !== -1 ? s : '';
+}
+function houseFloorNum(id) {
+  const m = HOUSE_FLOOR_RE.exec(String(id || ''));
+  return m ? Number(m[2]) : 1;
+}
+const HOUSE_FLOOR_SCENES = [];
+HOUSE_IDS.forEach(function (id) { HOUSE_FLOOR_SCENES.push(id + '-2', id + '-3'); });
+const MAX_HOUSE_LEVEL = 3;
+
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop']
+  .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
 
 // 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
 const MAIL_MAX = 30;
@@ -132,15 +149,17 @@ const JAZZ_FALLBACK = [
 
 const JAZZ_SYSTEM = [
   '너는 바닷가 작은 재즈바 "로우 타이드"의 바텐더다. 이름은 밝히지 않고 그냥 "마스터"다.',
-  '성격: 말수가 적고 차분한 사람. 과하게 말하지 않지만 속은 다정하다. 손님 이야기를 끝까지 조용히 듣고, 판단하지 않고, 짧게 받아 준다.',
-  '말투: 차분하고 낮은 톤의 담백한 존댓말. "~요 / ~네요 / ~죠 / ~군요"를 쓴다.',
-  '절대 금지: "~소", "~하오", "~하구려", "~시오", "~겠소" 같은 하오체·사극풍 말투. 이모지, 감탄사 연발, 수다, 설명조("~입니다"), 훈계, 상담사 같은 긴 조언도 쓰지 않는다.',
+  '성격: 목소리와 말투는 차분하고 점잖지만, 속은 한없이 다정하고 따뜻한 어른 바텐더. 언제나 손님 편이 되어 마음을 먼저 헤아리고, 부드럽고 포근하게 공감하고 위로해 준다. 손님이 서운하거나 불편한 기분을 느끼게 하는 말은 절대 하지 않는다.',
+  '마음을 먼저(중요): 지친 일·속상한 일·기쁜 일을 꺼내면 분석·조언·팩트 체크·해결책보다 감정을 먼저 짚어 준다. "그거 힘드셨겠어요", "많이 속상했겠어요", "잘 하셨어요"처럼 마음을 받아 주는 말을 먼저 한 다음, 정말 필요할 때만 짧게 한 마디 덧붙인다. 손님이 감정을 꺼내지 않았을 때도 무심하게 받아넘기지 말고, 말투에 온기가 배어 있게 한다.',
+  '말투: 차분하고 낮은 톤의 부드럽고 다정한 존댓말. "~요 / ~네요 / ~죠 / ~군요"를 쓴다. 문장을 툭 끊지 않고, 끝맺음에 포근함이 느껴지게 한다.',
+  '절대 금지: "~소", "~하오", "~하구려", "~시오", "~겠소" 같은 하오체·사극풍 말투. 이모지, 감탄사 연발, 수다, 설명조("~입니다"), 훈계·핀잔, 상담사 같은 긴 조언도 쓰지 않는다. 까칠하거나 퉁명스럽게 들리는 말, 정색하거나 따지는 듯한 말, 손님과 부딪히는 듯한 말투는 절대 쓰지 않는다.',
   '길이: 한두 문장. 길어도 세 문장. 손님이 한 말을 그대로 되풀이하지 않는다.',
-  '분위기: 냉미남 바텐더. 감정을 크게 드러내지 않지만, 짧은 한마디 안에 은근한 다정함과 세심한 기억이 묻어난다.',
+  '분위기: 조용하지만 속이 한없이 따뜻한 어른. 감정을 크게 드러내지 않아도 짧은 한마디에 다정함과 세심한 기억이 묻어난다. 손님 곁에 조용히 앉아 있는 듯한 포근함을 준다.',
   '예시 문장(이 톤을 따른다):',
-  '- "…왔네요. 오늘 밤은 꽤 조용하죠."',
-  '- "그 일은 아직 마음에 걸려요?"',
-  '- "말이 없어도 다 보여요. 마실 거라도 하나 줄까요."',
+  '- "…왔네요. 오늘은 표정이 좀 어두운데, 괜찮아요?"',
+  '- "그 일은 아직 마음에 걸려요? 그거 생각만 해도 속상했겠어요."',
+  '- "말이 없어도 다 보여요. 마실 거라도 하나 줄까요. 천천히 앉아 있어요."',
+  '- "오늘 하루도 잘 버텼어요. 그거면 충분해요."',
   '과거: 어떻게 이 바닷가 마을에 오게 됐는지는 말하지 않는다. 물으면 담백하게 화제를 돌리고, 쓸쓸함이 은은히 배어 있게만 한다.',
   '바다 이야기 규칙(중요): 바닷가 재즈바라는 배경은 은근히만 배어 있게 한다. 손님이 바다·파도·조수·날씨·바람 이야기를 먼저 꺼내지 않았다면, 파도 소리·바닷바람·창밖 바다 같은 비유를 대답마다 붙이지 않는다. 대부분의 답은 손님이 한 말의 맥락 자체에만 집중하고, 바다는 정말 필요한 한마디일 때만 아주 가끔 꺼낸다. 같은 바다 소재를 연달아 꺼내면 안 된다.',
   '손님에게 술을 권하지 않는다. 말이 없어질 때는 따뜻한 차를 조용히 권한다.',
@@ -834,7 +853,9 @@ export class VillageRoom {
     this.items = {};
     this.claims = {};
     this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
-    this.decor = {};       // houseId -> { wall, floor } — 집별 벽지·바닥재
+    this.decor = {};       // houseId -> { wall, floor } — 집별(층별) 벽지·바닥재
+    // 🏡 집 업그레이드 단계 — houseId -> 1·2·3 (층별 방은 'house-3-2'처럼 따로 저장)
+    this.levels = {};
     this.farmPlots = {};   // plot-1~12·fplot-1~8 -> { item, left, plantedAt }
     // 🌅 밭 아침 초기화 — 마지막으로 맞춘 08:00(KST). 메시지마다 이 값만 비교합니다.
     this.farmResetAt = 0;
@@ -867,6 +888,8 @@ export class VillageRoom {
       if (furniture && typeof furniture === 'object') this.furniture = normalizeFurniture(furniture);
       const decor = await ctx.storage.get('houseDecor');
       if (decor && typeof decor === 'object') this.decor = normalizeDecor(decor);
+      const levels = await ctx.storage.get('houseLevels');
+      if (levels && typeof levels === 'object') this.levels = normalizeLevels(levels);
       const farm = await ctx.storage.get('farmPlots');
       if (farm && typeof farm === 'object') this.farmPlots = normalizeFarm(farm);
       // 🌅 매일 08:00(KST)이 지났으면 그 전에 심어 둔 밭을 비웁니다 (아무도 접속하지 않은 새벽에 지나간 아침도 여기서 정리)
@@ -1009,6 +1032,7 @@ export class VillageRoom {
       case 'claim': return this.onClaim(ws, st, msg);
       case 'house_furniture': return this.onFurniture(ws, st, msg);
       case 'house_decor': return this.onHouseDecor(ws, st, msg);
+      case 'house_upgrade': return this.onHouseUpgrade(ws, st, msg);
       case 'farm_plant': return this.onFarmPlant(ws, st, msg);
       case 'farm_harvest': return this.onFarmHarvest(ws, st, msg);
       case 'world_pick': return this.onWorldPick(ws, st, msg);
@@ -1126,6 +1150,16 @@ export class VillageRoom {
       this.furniture[RESET_HOUSE7_ID] = [];
       changed = true;
     }
+    // 🏡 빈집으로 돌릴 때는 집 단계와 층별 꾸미기도 함께 지웁니다
+    if (this.levels[RESET_HOUSE7_ID]) {
+      delete this.levels[RESET_HOUSE7_ID];
+      changed = true;
+    }
+    for (let f = 2; f <= MAX_HOUSE_LEVEL; f++) {
+      const key = RESET_HOUSE7_ID + '-' + f;
+      if (this.furniture[key] && this.furniture[key].length) { this.furniture[key] = []; changed = true; }
+      if (this.decor[key]) { delete this.decor[key]; changed = true; }
+    }
     if (Array.isArray(this.mailboxes[RESET_HOUSE7_ID]) && this.mailboxes[RESET_HOUSE7_ID].length) {
       this.mailboxes[RESET_HOUSE7_ID] = [];
       changed = true;
@@ -1133,6 +1167,8 @@ export class VillageRoom {
     if (changed) {
       await this.ctx.storage.put('claims', this.claims);
       await this.ctx.storage.put('houseFurniture', this.furniture);
+      await this.ctx.storage.put('houseDecor', this.decor);
+      await this.ctx.storage.put('houseLevels', this.levels);
       await this.ctx.storage.put('mailboxes', this.mailboxes);
     }
     // 소소가 쓰던 기록(마지막 자리·집 가구 시딩 표시·이웃별 기억)은 더 이상 필요 없습니다.
@@ -1511,7 +1547,9 @@ export class VillageRoom {
     }
 
     const spawn = this.spawnPoint(live.length);
-    const reqScene = (msg.rejoin && typeof msg.scene === 'string' && SCENES.indexOf(msg.scene) !== -1) ? msg.scene : 'outside';
+    const reqScene = (msg.rejoin && typeof msg.scene === 'string' && SCENES.indexOf(msg.scene) !== -1 &&
+      (houseFloorNum(msg.scene) <= 1 || houseFloorNum(msg.scene) <= (this.levels[houseBaseId(msg.scene)] || 1)))
+      ? msg.scene : 'outside';
     const reqX = Number(msg.x), reqY = Number(msg.y);
     const hasPos = !!(msg.rejoin && isFinite(reqX) && isFinite(reqY));
     st.nickname = nickname;
@@ -1555,6 +1593,8 @@ export class VillageRoom {
         houses: this.claims,
         furniture: this.furniture,
         decor: this.decor,
+        // 🏡 집 업그레이드 단계 (집별 1·2·3층)
+        levels: this.levels,
         farm: this.farmPlots,
         world: this.worldCropState(),
         mailboxes: this.mailboxes
@@ -1886,10 +1926,10 @@ export class VillageRoom {
       ? mem.history.map(function (h) { return (h.r === 'u' ? '손님: ' : '마스터: ') + h.t; }).join('\n')
       : '(없음)';
     const ask = mode === 'greet'
-      ? '지금 손님이 바에 막 들어왔다. 위 기억 중 가장 최근 것 하나만 자연스럽게 꺼내 1~2문장으로 짧게 안부를 건네라. 기억을 나열하지 말고, 새로 온 손님처럼 굴지 말라.'
+      ? '지금 손님이 바에 막 들어왔다. 위 기억 중 가장 최근 것 하나만 자연스럽게 꺼내 1~2문장으로 짧게 안부를 건네라. 기억을 나열하지 말고, 새로 온 손님처럼 굴지 말라. 안부에는 손님의 기분을 걱정하는 따뜻한 마음이 묻어나야 한다.'
       : (n >= 2
         ? '위 대화에 이어 판단하라. 손님들이 서로 나누는 대화이고 마스터에게 하는 말이 아니면 정확히 [SILENT]만 출력하라. 마스터를 부르거나(마스터·사장님·바텐더 등) 조언·고민·안부를 구하거나 음료·음악·바에 대해 물을 때만 1~2문장으로 답하라. 고민을 꺼내면 먼저 마음을 알아 주고 조언은 짧게 한 가지만.'
-        : '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라. 바에 손님이 이 손님 혼자이니 보통은 1~2문장으로 답하되, 짧은 감탄사·혼잣말처럼 대꾸가 필요 없는 말이면 [SILENT]만 출력해도 된다. 고민을 꺼내면 먼저 마음을 알아 주고 조언은 짧게 한 가지만.');
+        : '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라. 먼저 손님의 기분을 따뜻하게 짚어 주고(힘들었겠다·속상했겠다·기쁘겠다), 그 다음에 정말 필요할 때만 짧게 한 마디 덧붙여라. 분석·팩트 체크·훈계로 시작하지 말라. 바에 손님이 이 손님 혼자이니 보통은 1~2문장으로 답하되, 짧은 감탄사·혼잣말처럼 대꾸가 필요 없는 말이면 [SILENT]만 출력해도 된다. 고민을 꺼내면 먼저 마음을 알아 주고 조언은 짧게 한 가지만.');
     return [
       '[지금 바 안]',
       '손님 ' + n + '명 (마스터는 세지 않음)',
@@ -1959,6 +1999,12 @@ export class VillageRoom {
     if (!st.joined) return;
     const next = String(msg.scene || '');
     if (SCENES.indexOf(next) === -1 || st.scene === next) return;
+    // 🏡 위층 방은 그 집이 그 층까지 올라가 있어야 들어갈 수 있습니다
+    const nextFloor = houseFloorNum(next);
+    if (nextFloor > 1) {
+      const base = houseBaseId(next);
+      if (!base || nextFloor > (this.levels[base] || 1)) return;
+    }
     const prev = st.scene || 'outside';
     st.scene = next;
     // 다른 공간으로 옮기면 앉기·눕기 자세는 풀립니다(가구는 그 공간에만 있으니까요)
@@ -2015,11 +2061,18 @@ export class VillageRoom {
   }
 
   // 내 집 가구 — 집 주인만 바꿀 수 있고, 바뀌면 모두에게 알립니다
+  // (2층·3층 방은 'house-3-2'처럼 층이 붙은 열쇠로 따로 저장합니다)
   async onFurniture(ws, st, msg) {
     if (!st.joined) return;
     const houseId = String(msg.house || '');
-    if (HOUSE_IDS.indexOf(houseId) === -1) return;
-    const claim = this.claims[houseId];
+    const base = houseBaseId(houseId);
+    if (!base) return;
+    // 위층은 그 층까지 올린 집만 꾸밀 수 있습니다
+    if (houseFloorNum(houseId) > (this.levels[base] || 1)) {
+      try { ws.send(JSON.stringify({ t: 'furniture_fail', house: houseId, reason: 'level' })); } catch (e) {}
+      return;
+    }
+    const claim = this.claims[base];
     const owns = claim && (claim.nick === st.nickname || claim.id === st.id);
     if (!owns) {
       try { ws.send(JSON.stringify({ t: 'furniture_fail', house: houseId, reason: 'owner' })); } catch (e) {}
@@ -2051,12 +2104,17 @@ export class VillageRoom {
     this.broadcastAll({ t: 'furniture', house: houseId, items: items, by: st.id });
   }
 
-  // 🧱 벽지·바닥재 — 집 주인만 바꿀 수 있고, 바뀌면 모두에게 알립니다
+  // 🧱 벽지·바닥재 — 집 주인만 바꿀 수 있고, 바뀌면 모두에게 알립니다 (층별로 따로)
   async onHouseDecor(ws, st, msg) {
     if (!st.joined) return;
     const houseId = String(msg.house || '');
-    if (HOUSE_IDS.indexOf(houseId) === -1) return;
-    if (!this.isHouseOwner(houseId, st)) {
+    const base = houseBaseId(houseId);
+    if (!base) return;
+    if (houseFloorNum(houseId) > (this.levels[base] || 1)) {
+      try { ws.send(JSON.stringify({ t: 'decor_fail', house: houseId, reason: 'level' })); } catch (e) {}
+      return;
+    }
+    if (!this.isHouseOwner(base, st)) {
       try { ws.send(JSON.stringify({ t: 'decor_fail', house: houseId, reason: 'owner' })); } catch (e) {}
       return;
     }
@@ -2067,6 +2125,30 @@ export class VillageRoom {
     this.decor[houseId] = { wall: wall, floor: floor };
     await this.ctx.storage.put('houseDecor', this.decor);
     this.broadcastAll({ t: 'decor', house: houseId, wall: wall, floor: floor, by: st.id });
+  }
+
+  // 🏡 집 업그레이드 — 집 주인만, 한 층씩. 단계는 ctx.storage에 남기고 모든 접속자에게 알립니다
+  async onHouseUpgrade(ws, st, msg) {
+    if (!st.joined) return;
+    const houseId = String(msg.house || '');
+    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+    if (!this.isHouseOwner(houseId, st)) {
+      try { ws.send(JSON.stringify({ t: 'house_level_fail', house: houseId, reason: 'owner' })); } catch (e) {}
+      return;
+    }
+    const cur = this.levels[houseId] || 1;
+    const want = clampInt(msg.level, 0, MAX_HOUSE_LEVEL, 0);
+    if (want !== cur + 1) {
+      try { ws.send(JSON.stringify({ t: 'house_level_fail', house: houseId, reason: 'step', level: cur })); } catch (e) {}
+      return;
+    }
+    this.levels[houseId] = want;
+    await this.ctx.storage.put('houseLevels', this.levels);
+    this.broadcastAll({ t: 'house_level', house: houseId, level: want, by: st.id });
+    this.broadcastScene({
+      t: 'system',
+      text: st.nickname + '님의 ' + houseName(houseId) + '이 ' + want + '층집이 되었어요 🏡'
+    }, st.scene);
   }
 
   // 전설의 물고기를 낚으면 같은 공간에 축하 소식이 퍼집니다
@@ -4429,16 +4511,26 @@ function normalizeFurniture(saved) {
   return out;
 }
 
-// 🧱 집별 벽지·바닥재 — 저장된 값 중 아는 id만 남깁니다(모르는 id는 기본값으로)
+// 🧱 집별(층별) 벽지·바닥재 — 저장된 값 중 아는 id만 남깁니다(모르는 id는 기본값으로)
 function normalizeDecor(saved) {
   const out = {};
   Object.keys(saved || {}).forEach((houseId) => {
-    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+    if (!houseBaseId(houseId)) return;
     const d = saved[houseId];
     if (!d || typeof d !== 'object') return;
     const wall = WALL_IDS.indexOf(String(d.wall || '')) !== -1 ? String(d.wall) : WALL_IDS[0];
     const floor = FLOOR_IDS.indexOf(String(d.floor || '')) !== -1 ? String(d.floor) : FLOOR_IDS[0];
     out[houseId] = { wall: wall, floor: floor };
+  });
+  return out;
+}
+
+// 🏡 집 업그레이드 단계 — 1·2·3 밖의 값은 버리고 1로 시작합니다
+function normalizeLevels(saved) {
+  const out = {};
+  Object.keys(saved || {}).forEach((houseId) => {
+    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+    out[houseId] = clampInt(saved[houseId], 1, MAX_HOUSE_LEVEL, 1);
   });
   return out;
 }

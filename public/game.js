@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218y';
+  const APP_VERSION = '20261218z';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,31 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-18',
+      title: '12월 18일 새벽 업데이트 (2)',
+      summary: '🪑 공방 가구점(털보 아저씨) 문 열었어요 · ♠️ 홀덤펍·🕵️ 마피아 회관을 오른쪽 아래 해변 ‘밤 거리’로 · 🏡 내 집 2층(10,000)·3층(50,000) 업그레이드 · 📋 잡화점 오늘의 가격표는 접어 둠 · 🌎 마스터가 휴대폰 회선에서도 답하기',
+      items: [
+        { icon: '🪑', title: '공방 가구점이 문을 열었어요',
+          body: '기존 홀덤펍 자리(마을 북쪽 광장 길)에 수염 난 목수 「공방 털보 아저씨」의 가구점이 들어왔어요. 안에는 목공 작업대·나무 더미·가구 견본(침대·의자·탁자)·벽지와 바닥재 견본판이 있어요. 카운터나 작업대 앞에서 [🪑 가구점 보기]를 누르면 가구 17종과 벽지·바닥재를 살 수 있고, 집 업그레이드도 여기서 맡아요. 잡화점은 이제 도구·의상·모자·생활용품(나무 보관함)·잡화만 팔아요.'
+        },
+        { icon: '♠️', title: '홀덤펍과 마피아 회관이 남쪽 해변가로 이사했어요',
+          body: '왼쪽 아래 바닷가 재즈바 「로우 타이드」와 좌우 대칭이 되도록, 오른쪽 아래 해변 길 위에 홀덤펍과 마피아 회관을 나란히 세웠어요. 해변 길을 동쪽 끝까지 이어 붙이고 가로등·벤치도 놓아서, 밤이 되면 왼쪽 로우 타이드와 오른쪽 홀덤펍·마피아 회관이 마을 양 끝의 밤 거리가 돼요. 두 건물 문은 해변 길을 향해 있어요.'
+        },
+        { icon: '🏡', title: '내 집을 2층·3층으로 올릴 수 있어요',
+          body: '공방 털보 아저씨의 [🏡 집 업그레이드]에서 2층집(10,000코인)과 3층집(50,000코인)으로 한 층씩 올릴 수 있어요. 2층집은 2층 창문과 발코니가, 3층집은 테라스와 다락 지붕·다락창이 생겨서 마을 지도에서도 확실히 구분돼요. 1층 구석 계단을 밟으면 2층 방으로 올라가고, 3층집이면 2층 구석 계단으로 아늑한 다락방까지 올라가요. 계단은 밟기만 해도 오르내려지고 버튼으로도 오갈 수 있어요. 1층·2층·3층은 가구·벽지·바닥재를 각각 따로 꾸미고 따로 저장해요.'
+        },
+        { icon: '📋', title: '잡화점 오늘의 가격표는 접어 두었어요',
+          body: '잡화점 [팔기] 창을 열 때마다 시세표가 길게 펼쳐져 있던 것을, [📋 오늘의 가격표 보기 ▾] 버튼을 눌렀을 때만 펼쳐지도록 바꿨어요. 창이 짧아져 가방 목록을 보기 편해졌어요.'
+        },
+        { icon: '💛', title: '마스터가 한층 더 다정해졌어요',
+          body: '차분하고 점잖은 말투는 그대로지만, 이제는 언제나 손님 편에서 마음을 먼저 헤아려요. 지친 일이나 속상한 일을 꺼내면 \"힘드셨겠어요\" 같은 말을 먼저 건네고, 필요할 때만 짧게 한 마디 덧붙여요. 까칠하거나 툭툭 끊는 말투는 쓰지 않고, 조용히 곁에 앉아 있는 듯 포근하게 말해요.'
+        },
+        { icon: '🌎', title: '마스터가 휴대폰 회선에서도 답해요',
+          body: '재즈바 마스터가 어떤 날은 갑자기 짧은 대사만 남기던 원인은, 휴대폰이 접속한 인터넷 회선 지역에서 AI 호출이 막히는 것이었어요. 이제 마스터의 대화는 미국 서부에 둔 전용 통로로 나가서, 어느 회선으로 접속해도 똑같이 답해요. 혹시 또 답이 막히면 그 사유가 서버에 기록돼 바로 확인할 수 있어요.'
+        }
+      ]
+    },
     {
       date: '2026-12-18',
       title: '12월 18일 새벽 업데이트',
@@ -265,6 +290,20 @@
   const WHEAT_GOAL = 10;
   const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
 
+  /* 🏡 집 업그레이드 — 층별 방 이름 규칙 ---------------------------------- */
+  // 'house-3' → 1층, 'house-3-2' → 2층, 'house-3-3' → 3층. 집 밖 장면 id는 그대로 house-3.
+  const FLOOR_SCENE_RE = /^(house-\d)-([23])$/;
+  function houseBaseOf(id) {
+    const s = String(id || '');
+    const m = FLOOR_SCENE_RE.exec(s);
+    if (m) return m[1];
+    return HOUSE_IDS.indexOf(s) !== -1 ? s : '';
+  }
+  function houseFloorOf(id) {
+    const m = FLOOR_SCENE_RE.exec(String(id || ''));
+    return m ? Number(m[2]) : 1;
+  }
+
   /* 잡화점·채집·낚시·가구 (shop-data.js) */
   const GATHER_ITEMS = window.GATHER_ITEMS || {};
   const FISH = window.FISH || [];
@@ -324,6 +363,10 @@
   const CAT_FEED_MAX = 10;
   const CHURU = 'churu';
   const SHOP_CATS = window.SHOP_CATS || [{ id: 'tool', name: '🔧 도구' }];
+  // 🪑 공방 가구점 — 가구·벽지·바닥재 판매와 집 업그레이드를 맡습니다 (shop-data.js)
+  const WORKSHOP_CATS = window.WORKSHOP_CATS || [{ id: 'furniture', name: '🪑 가구' }];
+  const WORKSHOP_STOCK = window.WORKSHOP_STOCK || [];
+  const HOUSE_UPGRADE = window.HOUSE_UPGRADE || {};
   // 가방은 채집물·나무 과일·물고기·🥖 바게트를 모두 합쳐 30칸까지 담습니다. (상단 🎒 n/30)
   const BAG_MAX = 30;
   // 📦 집 안 보관함 상자 — 한 개에 45칸, 집에 놓은 개수만큼 칸이 늘어요(2개 90칸). 앞에서 가방과 서로 넣고 뺴요.
@@ -564,6 +607,8 @@
         wallOwned: Array.from(S.wallOwned),
         floorOwned: Array.from(S.floorOwned),
         decor: S.decor,
+        // 🏡 집 업그레이드 단계 (집별 1·2·3층) — 서버가 진짜지만 화면 첫 그림에도 먼저 입힙니다
+        levels: S.levels,
         furnMigrated: S.furnMigrated,
         tickets: S.tickets,
         // 내가 가진 집과 예전 닉네임들 — 닉네임을 바꾸거나 기기를 바꿔도
@@ -674,6 +719,13 @@
     shopSellPane: $('#shopSellPane'), shopBuyPane: $('#shopBuyPane'),
     sellList: $('#sellList'), priceTable: $('#priceTable'), sellAllBtn: $('#sellAllBtn'), buyList: $('#buyList'),
     shopCats: $('#shopCats'), buyCatNote: $('#buyCatNote'),
+    // 📋 잡화점 오늘의 가격표 접기
+    priceToggle: $('#priceToggle'), priceTableWrap: $('#priceTableWrap'),
+    // 🪑 공방 가구점
+    workshopModal: $('#workshopModal'), workshopClose: $('#workshopClose'),
+    workshopCoins: $('#workshopCoins'), workshopCats: $('#workshopCats'),
+    workshopCatNote: $('#workshopCatNote'), workshopList: $('#workshopList'),
+    workshopUpgrade: $('#workshopUpgrade'), upgradeCard: $('#upgradeCard'),
     catModal: $('#catModal'), catClose: $('#catClose'), catPet: $('#catPet'), catFeed: $('#catFeed'),
     catHearts: $('#catHearts'), catLoveText: $('#catLoveText'), catNote: $('#catNote'), catArt: $('#catArt'),
     seedModal: $('#seedModal'), seedClose: $('#seedClose'), seedList: $('#seedList'), seedNote: $('#seedNote'),
@@ -882,6 +934,7 @@
     bagOpen: false,
     walletOpen: false,
     furnishOpen: false,
+    workshopOpen: false,
     decorOpen: false,
     mapOpen: false,
     catOpen: false,
@@ -954,7 +1007,8 @@
       nick: (save.tickets && Number.isFinite(save.tickets.nick)) ? Math.max(0, Math.floor(save.tickets.nick)) : 0,
       avatar: (save.tickets && Number.isFinite(save.tickets.avatar)) ? Math.max(0, Math.floor(save.tickets.avatar)) : 0
     },
-    // 내가 가진 집(서버 승계 안전장치)과 지금까지 썼던 예전 닉네임들(최신이 앞, 최대 10개)
+    // 🏡 집 업그레이드 단계 — 집별 1·2·3층. 서버(VillageRoom)가 진짜이고 여기는 화면용 사본입니다.
+    levels: (save.levels && typeof save.levels === 'object') ? save.levels : {},
     ownedHouse: (typeof save.ownedHouse === 'string' && HOUSE_IDS.indexOf(save.ownedHouse) !== -1) ? save.ownedHouse : '',
     nickHistory: cleanNickHistory(save.nickHistory),
     // 🕵️ 마피아 퀘스트 — 끝까지 마친 판 수와 모자 지급 여부
@@ -1199,6 +1253,8 @@
 
   /* ------------------------------------------------------------------ 장면 그림·충돌 */
   const gfxCache = new Map();
+  // 🏡 집 업그레이드 단계의 서명 — 바뀔 때만 마을 그림을 다시 만듭니다
+  let outsideLevelSig = '';
 
   // 오브젝트가 실제로 땅에 딛고 서 있는 부분(기단·벽·밑동·기둥)만 감싸는 충돌 상자입니다.
   // 예전에는 이 상자를 16px 타일로 올림해서 1~2px만 걸쳐도 칸 전체가 막혔고, 일부 상자는
@@ -1208,9 +1264,25 @@
     const x = o.x * TILE, y = o.y * TILE;
     switch (o.kind) {
       // 🏠 건물 — 벽 폭·벽 높이 그대로 (지붕 처마는 땅을 덮지 않으므로 뺍니다)
-      case 'house': return { x0: x - 50, x1: x + 50, y0: y - 46, y1: y - 1 };
+      // 2층·3층으로 올리면 벽이 그만큼 높아집니다(층마다 30px)
+      case 'house': {
+        const lv = Math.max(1, Math.min(3, Math.round(Number(o.level) || 1)));
+        return { x0: x - 50, x1: x + 50, y0: y - 46 - (lv - 1) * 30, y1: y - 1 };
+      }
+      // 🪑 공방 가구점 — 잡화점과 같은 크기
+      case 'workshop':
       case 'bakery':
       case 'shop': return { x0: x - 62, x1: x + 62, y0: y - 54, y1: y - 1 };
+      // 🪑 공방 실내 소품 — 딛고 선 부분만
+      case 'workshop_counter': return { x0: x - 36, x1: x + 36, y0: y - 20, y1: y - 4 };
+      case 'craftsman': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
+      case 'workbench': return { x0: x - 23, x1: x + 23, y0: y - 26, y1: y - 2 };
+      case 'wood_pile': return { x0: x - 15, x1: x + 15, y0: y - 14, y1: y };
+      case 'furn_showcase': return { x0: x - 17, x1: x + 17, y0: y - 16, y1: y };
+      case 'floor_sample': return { x0: x - 22, x1: x + 22, y0: y - 16, y1: y };
+      // 🏡 집 계단 — 밟고 지나가는 자리라 발밑을 막지 않습니다
+      case 'stairs_up':
+      case 'stairs_down': return null;
       case 'mafia_hall': return { x0: x - 64, x1: x + 64, y0: y - 60, y1: y - 1 };
       // 🐾 유기동물 분양소 — 건물과 실내 소품
       case 'shelter': return { x0: x - 58, x1: x + 58, y0: y - 52, y1: y - 1 };
@@ -1423,7 +1495,17 @@
     SOLID = COL.solid;
   }
 
-  let GFX = gfxFor(SCENES.outside, '');
+  // 저장해 둔 집 업그레이드 단계를 첫 그림에 먼저 입혀 둡니다 (서버 값은 접속하며 도착)
+  (function stampHouseLevels() {
+    let sig = '';
+    SCENES.outside.objects.forEach(function (o) {
+      if (o.kind !== 'house') return;
+      o.level = houseLevel(o.id);
+      sig += o.id + o.level + ',';
+    });
+    outsideLevelSig = sig;
+  })();
+  let GFX = gfxFor(SCENES.outside, 'lv' + outsideLevelSig);
   useGFX(GFX);
 
   // ❄️ 화이트 크리스마스(12월 23~25일) — 눈 덮인 땅과 지붕·나무 위의 눈은 처음 필요할 때 한 번만 만듭니다
@@ -1651,18 +1733,57 @@
   }
 
   // 집 장면이면 벽지·바닥재를 입힌 사본을, 아니면 원래 장면을 그대로
+  // 🏡 업그레이드한 집이면 계단을 더합니다 — 1층(2층 이상이면 올라가는 계단),
+  // 2층(내려가는 계단 + 3층이면 올라가는 계단), 3층(내려가는 계단)
   function themedScene(id) {
     const base = SCENES[id];
-    if (!base || !isHouseScene(id) || !decorOf(id)) return base;
-    return Object.assign({}, base, { theme: houseThemeFor(id, base.theme) });
+    if (!base || !isHouseScene(id)) return base;
+    const lv = houseLevel(id);
+    const floor = houseFloorOf(id);
+    let objects = base.objects;
+    if (floor === 1 && lv >= 2) {
+      objects = base.objects.concat([{ kind: 'stairs_up', x: 12.4, y: 8.9, to: houseBaseOf(id) + '-2' }]);
+    } else if (floor === 2 && lv < 3) {
+      objects = base.objects.filter(function (o) { return o.kind !== 'stairs_up'; });
+    }
+    const theme = decorOf(id) ? houseThemeFor(id, base.theme) : base.theme;
+    if (!objects.length && !theme) return base;
+    return Object.assign({}, base, { theme: theme, objects: objects });
+  }
+
+  // 집 장면 그림 열쇠 — 벽지·바닥재 + 업그레이드 단계(계단이 생기거나 빠지면 다시 그립니다)
+  // 마을(밖)은 집 업그레이드 서명을 함께 넣어, 집이 커지면 그림·충돌이 함께 새로 만들어집니다.
+  function sceneGfxKey(id) {
+    if (id === 'outside') return 'lv' + outsideLevelSig;
+    return decorKey(id) + (isHouseScene(id) ? '|L' + houseLevel(id) : '');
   }
 
   // 벽지·바닥재가 바뀌면 지금 서 있는 방을 바로 다시 그립니다
   function applyDecorToScene() {
     if (!isHouseScene(sceneId)) return;
     scene = themedScene(sceneId);
-    useGFX(gfxFor(scene, decorKey(sceneId)));
+    useGFX(gfxFor(scene, sceneGfxKey(sceneId)));
     if (typeof rebuildFurnSolid === 'function') rebuildFurnSolid();
+  }
+
+  /* ------------------------------------------------------------------ 🏡 집 업그레이드 (외관) */
+  // 서버가 알려 준 집별 단계를 마을 지도 건물에 입히고, 그림·충돌 상자를 다시 만듭니다.
+  // (2층집·3층집은 벽이 높아져 발밑 상자도 함께 커집니다)
+  function applyHouseLevels() {
+    let sig = '';
+    SCENES.outside.objects.forEach(function (o) {
+      if (o.kind !== 'house') return;
+      const lv = houseLevel(o.id);
+      o.level = lv;
+      sig += o.id + lv + ',';
+    });
+    if (sig === outsideLevelSig) return false;
+    outsideLevelSig = sig;
+    if (sceneId === 'outside') {
+      scene = SCENES.outside;
+      useGFX(gfxFor(scene, 'lv' + sig));
+      rebuildFurnSolid();
+    }    return true;
   }
 
   function enterScene(id, at, opts) {
@@ -1684,7 +1805,7 @@
     particles.length = 0;
     // 🧱 내 집 벽지·바닥재가 적용되어 있으면 그 테마로 방을 그립니다
     scene = themedScene(id);
-    useGFX(gfxFor(scene, decorKey(id)));
+    useGFX(gfxFor(scene, sceneGfxKey(id)));
     furnSolid = new Set();
     rebuildFurnSolid();
 
@@ -1822,6 +1943,7 @@
       if (S.walletOpen) { closeWallet(); return; }
       if (S.mapOpen) { closeMap(); return; }
       if (S.furnishOpen) { closeFurnish(); return; }
+      if (S.workshopOpen) { closeWorkshop(); return; }
       if (S.signOpen) { closeSign(); return; }
       if (S.mailOpen) { closeMailbox(); return; }
       if (S.questOpen) { closeQuest(); return; }
@@ -2557,7 +2679,7 @@
   }
 
   function buyStock(id) {
-    const row = STOCK.filter(function (s) { return s.id === id; })[0];
+    const row = STOCK.concat(WORKSHOP_STOCK).filter(function (s) { return s.id === id; })[0];
     if (!row) return false;
     if (row.kind === 'rod' && S.rod) { toast('낚시대는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hoe' && S.hoe) { toast('호미는 이미 가지고 있어요'); return false; }
@@ -2583,7 +2705,7 @@
     else if (row.kind === 'wall') S.wallOwned.add(row.item);
     else if (row.kind === 'floor') S.floorOwned.add(row.item);
     else S.owned[id] = (S.owned[id] || 0) + 1;
-    persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
+    persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen(); renderWorkshopIfOpen();
     if (row.kind === 'rod') {
       sfx.fanfare();
       toast('🎣 낚시대를 샀어요! 연못가에서 낚시해 보세요');
@@ -2608,7 +2730,7 @@
       toast('👕 ' + row.name + josa(row.name, '을', '를') + ' 샀어요! 바로 입어 봤어요 · 내 캐릭터 창에서 바꿀 수 있어요');
     } else if (row.kind === 'wall' || row.kind === 'floor') {
       // 산 벽지·바닥재는 바로 적용해 보고, 내 집에서 언제든 다시 바꿀 수 있게 합니다.
-      const house = canDecorate() ? sceneId : (myHouse() || '');
+      const house = myHouseHere() ? sceneId : (myHouse() || '');
       sfx.fanfare();
       if (house) {
         applyDecor(row.kind, row.item, house);
@@ -2952,6 +3074,193 @@
   dom.shopTabSell.addEventListener('click', function () { setShopTab('sell'); });
   dom.shopTabBuy.addEventListener('click', function () { setShopTab('buy'); });
   dom.sellAllBtn.addEventListener('click', function () { sellEverything(); });
+
+  // 📋 오늘의 가격표는 기본으로 접어 둡니다 — 보고 싶은 사람만 펼쳐요 (창이 길어지지 않게)
+  let priceTableOpen = false;
+  function syncPriceTable() {
+    if (!dom.priceTableWrap) return;
+    dom.priceTableWrap.hidden = !priceTableOpen;
+    if (dom.priceToggle) {
+      dom.priceToggle.textContent = priceTableOpen ? '📋 오늘의 가격표 접기 ▴' : '📋 오늘의 가격표 보기 ▾';
+      dom.priceToggle.setAttribute('aria-expanded', String(priceTableOpen));
+      dom.priceToggle.classList.toggle('open', priceTableOpen);
+    }
+  }
+  if (dom.priceToggle) dom.priceToggle.addEventListener('click', function () {
+    priceTableOpen = !priceTableOpen;
+    syncPriceTable();
+  });
+  syncPriceTable();
+
+  /* ------------------------------------------------------------------ 🪑 공방 가구점 화면 */
+  // 가구·벽지·바닥재 판매와 집 업그레이드를 털보 아저씨가 맡습니다.
+  let workshopCat = 'furniture';
+
+  function openWorkshop(cat) {
+    if (!S.joined) return false;
+    if (!dom.workshopModal) { toast('공방 가구점 화면을 불러오지 못했어요'); return false; }
+    if (cat && WORKSHOP_CATS.some(function (c) { return c.id === cat; })) workshopCat = cat;
+    renderWorkshop();
+    dom.workshopModal.hidden = false;
+    S.workshopOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+    return true;
+  }
+
+  function closeWorkshop() {
+    if (!dom.workshopModal) return;
+    dom.workshopModal.hidden = true;
+    S.workshopOpen = false;
+  }
+
+  function renderWorkshopIfOpen() {
+    if (S.workshopOpen) renderWorkshop();
+  }
+
+  function setWorkshopCat(cat) {
+    if (!WORKSHOP_CATS.some(function (c) { return c.id === cat; })) return;
+    workshopCat = cat;
+    renderWorkshop();
+  }
+
+  // 공방 아이콘 — 가구·벽지·바닥재 그림을 그대로 보여 줍니다
+  function workshopIcon(s) {
+    const wrap = el('div', 'icon-wrap');
+    if (s.kind === 'wall' || s.kind === 'floor') {
+      const pc = decorPreviewCanvas(s.kind, s.item, 38);
+      if (pc) wrap.appendChild(pc);
+      else { wrap.classList.add('emoji'); wrap.textContent = s.icon || '🧱'; }
+    } else {
+      const c = furnCanvas(s.id, 32);
+      if (c) wrap.appendChild(c);
+      else { wrap.classList.add('emoji'); wrap.textContent = '🪑'; }
+    }
+    return wrap;
+  }
+
+  function renderWorkshop() {
+    if (!dom.workshopModal) return;
+    if (dom.workshopCoins) dom.workshopCoins.textContent = '🪙 ' + S.coins.toLocaleString('ko-KR');
+    if (dom.workshopCats) {
+      dom.workshopCats.innerHTML = '';
+      WORKSHOP_CATS.forEach(function (c) {
+        const b = el('button', 'shop-cat' + (workshopCat === c.id ? ' active' : ''), c.name);
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(workshopCat === c.id));
+        b.addEventListener('click', function () { setWorkshopCat(c.id); });
+        dom.workshopCats.appendChild(b);
+      });
+    }
+    const catDef = WORKSHOP_CATS.filter(function (c) { return c.id === workshopCat; })[0] || {};
+    if (dom.workshopCatNote) dom.workshopCatNote.textContent = catDef.desc || '';
+    const isUpgrade = workshopCat === 'upgrade';
+    if (dom.workshopList) dom.workshopList.hidden = isUpgrade;
+    if (dom.workshopUpgrade) dom.workshopUpgrade.hidden = !isUpgrade;
+    if (isUpgrade) { renderUpgradePane(); return; }
+    if (!dom.workshopList) return;
+    dom.workshopList.innerHTML = '';
+    const rows = WORKSHOP_STOCK.filter(function (s) { return (s.cat || 'furniture') === workshopCat; });
+    if (!rows.length) {
+      dom.workshopList.appendChild(el('p', 'shop-empty', '지금은 이 칸에 파는 물건이 없어요.'));
+      return;
+    }
+    rows.forEach(function (s) {
+      const row = el('div', 'shop-row');
+      row.appendChild(workshopIcon(s));
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', s.name + (s.kind === 'furniture' && FURN[s.id] ? ' · ' + FURN[s.id].w + '×' + FURN[s.id].h + '칸' : '')));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'price', s.price + '코인'));
+      const ownedDecor = (s.kind === 'wall' && S.wallOwned.has(s.item)) ||
+        (s.kind === 'floor' && S.floorOwned.has(s.item));
+      if (s.kind === 'furniture') {
+        const n = S.owned[s.id] || 0;
+        const placed = housePlacedCount(s.id, myHouse() || '');
+        meta.appendChild(el('span', 'have', ' · 보유 ' + n + '개' + (placed ? ' (놓은 ' + placed + '개)' : '')));
+      } else if (ownedDecor) {
+        meta.appendChild(el('span', 'have', ' · 보유 중'));
+      } else {
+        meta.appendChild(el('span', 'desc', ' · 한 번 사면 계속 써요'));
+      }
+      info.appendChild(meta);
+      const act = el('div', 'act');
+      const b = el('button', ownedDecor ? 'mini' : 'mini accent', ownedDecor ? '가지고 있어요' : '사기');
+      b.disabled = !!ownedDecor;
+      b.addEventListener('click', function () { buyStock(s.id); });
+      act.appendChild(b);
+      row.appendChild(info); row.appendChild(act);
+      dom.workshopList.appendChild(row);
+    });
+  }
+
+  // 🏡 집 업그레이드 칸 — 지금 층수와 다음 단계, 코인을 보여 줍니다
+  function renderUpgradePane() {
+    if (!dom.upgradeCard) return;
+    const box = dom.upgradeCard;
+    box.innerHTML = '';
+    const mine = myHouse();
+    if (mine && S.coins !== undefined) { /* 코인 표시는 위 지갑에 */ }
+    if (!mine) {
+      box.appendChild(el('p', 'shop-empty', '아직 내 집이 없어요. 마을에서 빈집 문 옆 표지판을 눌러 집을 먼저 가져오세요.'));
+      return;
+    }
+    const lv = houseLevel(mine);
+    const head = el('div', 'upgrade-head');
+    head.appendChild(el('div', 'upgrade-house', '🏡 ' + houseName(mine)));
+    head.appendChild(el('div', 'upgrade-now', '지금 ' + lv + '층집 · ' + (lv === 1 ? '기본 집' : lv === 2 ? '2층집' : '3층집')));
+    box.appendChild(head);
+    const next = lv + 1;
+    const info = HOUSE_UPGRADE[next];
+    if (!info) {
+      box.appendChild(el('p', 'upgrade-done', '이미 3층집이에요! 1층·2층·3층을 각각 가구와 벽지로 꾸며 보세요.'));
+      return;
+    }
+    const card = el('div', 'upgrade-tier');
+    card.appendChild(el('div', 'upgrade-name', info.name + ' · ' + info.price.toLocaleString('ko-KR') + '코인'));
+    card.appendChild(el('div', 'upgrade-desc', info.desc));
+    const can = S.coins >= info.price;
+    const b = el('button', 'upgrade-btn' + (can ? '' : ' off'),
+      can ? (info.name + '으로 올리기') : ('코인 ' + (info.price - S.coins).toLocaleString('ko-KR') + '개 부족'));
+    b.type = 'button';
+    b.disabled = !can;
+    b.addEventListener('click', function () { upgradeHouse(next); });
+    card.appendChild(b);
+    box.appendChild(card);
+    const third = HOUSE_UPGRADE[3];
+    if (next === 2 && third) {
+      box.appendChild(el('p', 'upgrade-next', '그다음 ' + third.name + '은 ' + third.price.toLocaleString('ko-KR') + '코인이에요.'));
+    }
+  }
+
+  // 한 층씩 올립니다 — 코인을 먼저 내고, 서버에 알려 모든 접속자 화면에 바로 반영합니다
+  function upgradeHouse(level) {
+    const mine = myHouse();
+    if (!mine) { toast('먼저 마을에서 내 집을 가져와야 해요'); return false; }
+    const info = HOUSE_UPGRADE[level];
+    if (!info) return false;
+    const cur = houseLevel(mine);
+    if (level !== cur + 1) { toast('집은 한 층씩 올릴 수 있어요'); return false; }
+    if (S.coins < info.price) { toast('🪙 코인이 ' + (info.price - S.coins).toLocaleString('ko-KR') + '개 모자라요'); return false; }
+    addCoins(-info.price);
+    S.levels[mine] = level;
+    persist();
+    applyHouseLevels();
+    if (isHouseScene(sceneId) && houseBaseOf(sceneId) === mine) applyDecorToScene();
+    net.send({ t: 'house_upgrade', house: mine, level: level });
+    sfx.fanfare();
+    toast('🏡 ' + houseName(mine) + '이 ' + info.name + '이 되었어요! ' +
+      (level === 2 ? '1층 구석 계단을 밟으면 2층 방으로 올라가요' : '2층 구석 계단을 밟으면 다락방으로 올라가요'));
+    renderWorkshop();
+    updateFurnishButton();
+    updateWallet();
+    return true;
+  }
+
+
+  if (dom.workshopClose) dom.workshopClose.addEventListener('click', closeWorkshop);
+  if (dom.workshopModal) dom.workshopModal.addEventListener('click', function (e) { if (e.target === dom.workshopModal) closeWorkshop(); });
 
   /* ------------------------------------------------------------------ 내 지갑(변경권 상점·시세표) */
   // 상단 코인 칩/내 캐릭터 창에서는 변경권만 사고, 오늘의 시세는 보기만 합니다.
@@ -3560,6 +3869,18 @@
     return placedFor(house).filter(function (f) { return f.id === id; }).length;
   }
 
+  // 🏡 그 집의 모든 층(1층·2층·3층)에 놓인 같은 가구의 수 — 층마다 따로 놓아도 보유 수량을 넘지 않게
+  function housePlacedCount(id, house) {
+    const base = houseBaseOf(house) || house;
+    if (!base) return 0;
+    let n = 0;
+    for (let f = 1; f <= 3; f++) {
+      const key = f === 1 ? base : base + '-' + f;
+      n += placedCount(id, key);
+    }
+    return n;
+  }
+
   function rebuildFurnSolid() {
     furnSolid = new Set();
     const list = placedFor(sceneId);
@@ -3586,10 +3907,14 @@
     const mine = myHouse();
     if (!mine) return;
     const counts = {};
-    placedFor(mine).forEach(function (f) {
-      if (!FURN[f.id]) return;
-      counts[f.id] = (counts[f.id] || 0) + 1;
-    });
+    // 🏡 층별로 놓은 가구를 모두 셀니다 (1층·2층·3층 합계)
+    for (let f = 1; f <= 3; f++) {
+      const key = f === 1 ? mine : mine + '-' + f;
+      placedFor(key).forEach(function (it) {
+        if (!FURN[it.id]) return;
+        counts[it.id] = (counts[it.id] || 0) + 1;
+      });
+    }
     let changed = false;
     Object.keys(counts).forEach(function (id) {
       if ((S.owned[id] || 0) < counts[id]) { S.owned[id] = counts[id]; changed = true; }
@@ -3598,7 +3923,7 @@
   }
 
   function canDecorate() {
-    return scene.interior && myHouse() === sceneId;
+    return scene.interior && !!myHouseHere();
   }
 
   function updateFurnishButton() {
@@ -3684,7 +4009,7 @@
       row.appendChild(wrap);
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', it.name + (it.free ? ' · 기본' : '')));
-      info.appendChild(el('div', 'desc', have ? (it.desc || '') : (it.price + '코인 · 잡화점에서 살 수 있어요')));
+      info.appendChild(el('div', 'desc', have ? (it.desc || '') : (it.price + '코인 · 공방 가구점에서 살 수 있어요')));
       row.appendChild(info);
       const act = el('div', 'act');
       if (curId === it.id) {
@@ -3697,7 +4022,7 @@
       } else {
         const b = el('button', 'mini', it.price + '코인');
         b.type = 'button';
-        b.addEventListener('click', function () { closeDecor(); openShop('buy', 'decor'); });
+        b.addEventListener('click', function () { closeDecor(); openWorkshop('decor'); });
         act.appendChild(b);
       }
       row.appendChild(act);
@@ -3710,20 +4035,21 @@
     }
   }
 
-  // 벽지·바닥재 적용 — 집 주인만. 서버에 알려 집별로 남깁니다
+  // 벽지·바닥재 적용 — 집 주인만. 서버에 알려 층별로 남깁니다 (1층·2층·3층 따로)
   function applyDecor(kind, id, houseArg) {
-    const house = houseArg || sceneId;
-    if (!isHouseScene(house)) return false;
-    if (myHouse() !== house) { toast('내 집에서만 벽지·바닥재를 바꿀 수 있어요'); return false; }
-    const cur = decorOf(house) || {};
+    const key = houseArg || sceneId;
+    if (!isHouseScene(key)) return false;
+    const base = houseBaseOf(key) || key;
+    if (myHouse() !== base) { toast('내 집에서만 벽지·바닥재를 바꿀 수 있어요'); return false; }
+    const cur = decorOf(key) || {};
     const next = { wall: cur.wall || DEFAULT_WALL, floor: cur.floor || DEFAULT_FLOOR };
     if (kind === 'wall') next.wall = id; else next.floor = id;
     if (next.wall === cur.wall && next.floor === cur.floor) return true;
-    S.decor[house] = next;
+    S.decor[key] = next;
     persist();
-    if (house === sceneId) applyDecorToScene();
+    if (key === sceneId) applyDecorToScene();
     if (S.decorOpen) renderDecor();
-    net.send({ t: 'house_decor', house: house, wall: next.wall, floor: next.floor });
+    net.send({ t: 'house_decor', house: key, wall: next.wall, floor: next.floor });
     return true;
   }
 
@@ -3748,12 +4074,12 @@
     const house = sceneId;
     const ownedIds = Object.keys(FURN).filter(function (id) { return (S.owned[id] || 0) > 0; });
     if (!ownedIds.length) {
-      dom.ownList.appendChild(el('p', 'shop-empty', '아직 산 가구가 없어요. 동네 잡화점에서 가구를 사 보세요.'));
+      dom.ownList.appendChild(el('p', 'shop-empty', '아직 산 가구가 없어요. 마을 북쪽 공방 가구점에서 가구를 사 보세요.'));
     }
     ownedIds.forEach(function (id) {
       const def = FURN[id];
       const total = S.owned[id] || 0;
-      const used = placedCount(id, house);
+      const used = housePlacedCount(id, house);
       const row = el('div', 'shop-row');
       const wrap = el('div', 'icon-wrap');
       const c = furnCanvas(id, 30);
@@ -5753,6 +6079,69 @@
     return d < MERCHANT_RADIUS ? m : null;
   }
 
+  // 🪑 공방 가구점 안 — 털보 아저씨(카운터)나 작업대 앞에 서면 가게 창이 열립니다
+  function nearCraftsman() {
+    if (sceneId !== 'workshop') return null;
+    let best = null, bestD = 46;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'craftsman' && o.kind !== 'workbench' && o.kind !== 'furn_showcase') return;
+      const d = Math.hypot(o.x * TILE - self.x, o.y * TILE - (self.y - 2));
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+
+  /* ------------------------------------------------------------------ 🏡 집 계단 */
+  // 1층 구석 계단을 밟으면 2층 방으로, 2층 구석 계단을 밟으면 3층 다락으로 올라갑니다.
+  // 내려가는 계단도 똑같이 밟으면 내려옵니다. (버튼으로도 오르내릴 수 있어요)
+  let stairCooldownUntil = 0;
+
+  function stairsHere() {
+    if (!isHouseScene(sceneId)) return [];
+    return scene.objects.filter(function (o) { return o.kind === 'stairs_up' || o.kind === 'stairs_down'; });
+  }
+
+  function stairNear() {
+    let best = null;
+    stairsHere().forEach(function (o) {
+      const d = Math.hypot(o.x * TILE - self.x, (o.y * TILE - 8) - (self.y - 2));
+      if (!best || d < best.d) best = { o: o, d: d };
+    });
+    return best && best.d < 34 ? best : null;
+  }
+
+  function stairLabel(o) {
+    const f = houseFloorOf(sceneId);
+    if (o.kind === 'stairs_up') return f === 1 ? '⬆️ 2층으로' : '⬆️ 3층 다락으로';
+    return f === 2 ? '⬇️ 1층으로' : '⬇️ 2층으로';
+  }
+
+  function useStairs(o) {
+    if (!o || !o.to || !SCENES[o.to]) return false;
+    const target = SCENES[o.to];
+    const f = houseFloorOf(o.to);
+    const notice = f === 3 ? '⬆️ 3층 다락방으로 올라왔어요 · 세 층을 각각 꾸밀 수 있어요'
+      : f === 2 ? (houseFloorOf(sceneId) === 3 ? '⬇️ 2층 방으로 내려왔어요' : '⬆️ 2층 방으로 올라왔어요 · 1층과 따로 꾸밀 수 있어요')
+      : '⬇️ 1층으로 내려왔어요';
+    stairCooldownUntil = performance.now() + 1100;
+    enterScene(o.to, target.spawn, { notice: notice });
+    sfx.door();
+    return true;
+  }
+
+  // 계단 발치를 실제로 밟았는지 — 좌우 ±15px, 앞뒤 -6~+10px 안이면 바로 오르내립니다
+  function maybeStepStairs() {
+    if (!isHouseScene(sceneId)) return;
+    if (performance.now() < stairCooldownUntil) return;
+    if (placing) return;
+    const best = stairNear();
+    if (!best) return;
+    const o = best.o;
+    const dx = Math.abs(o.x * TILE - self.x);
+    const dy = self.y - o.y * TILE;
+    if (dx <= 15 && dy >= -7 && dy <= 11) useStairs(o);
+  }
+
   // 💇 미용실 안 — 미용사나 전신 거울 앞에 서면 [머리 바꾸기]가 떨어집니다
   function nearSalonSpot() {
     if (sceneId !== 'salon') return null;
@@ -5903,6 +6292,23 @@
       live.sort(function (a, b) { return a.d - b.d; });
       return live[0].make();
     }
+    if (sceneId === 'workshop') {
+      // 🪑 공방 가구점 — 나가기 · 털보 아저씨 · 작업대/견본 중 가까운 것
+      const cwCands = [];
+      const exW = nearExit();
+      if (exW) {
+        cwCands.push({ d: Math.hypot(exW.x * TILE - self.x, exW.y * TILE - (self.y - 2)),
+          make: function () { return { kind: 'exit', label: '나가기', exit: exW }; } });
+      }
+      const cw = nearCraftsman();
+      if (cw) {
+        cwCands.push({ d: Math.hypot(cw.x * TILE - self.x, cw.y * TILE - (self.y - 2)),
+          make: function () { return { kind: 'craftsman', label: '🪑 가구점 보기', npc: cw }; } });
+      }
+      if (!cwCands.length) return null;
+      cwCands.sort(function (a, b) { return a.d - b.d; });
+      return cwCands[0].make();
+    }
     if (sceneId === 'salon') {
       // 미용실 안 — 미용사·거울·나가기 중 가장 가까운 것
       const cands = [];
@@ -5953,8 +6359,13 @@
       cands.sort(function (a, b) { return a.d - b.d; });
       return cands[0].make();
     }
-    // 집 안 — 가스레인지 · 보관함 상자 · 의자/침대 · 나가기 중 가장 가까운 것
+    // 집 안 — 가스레인지 · 보관함 상자 · 계단 · 의자/침대 · 나가기 중 가장 가까운 것
     const cands = [];
+    const st = stairNear();
+    if (st) {
+      cands.push({ d: st.d - 6,
+        make: function () { return { kind: 'stairs', label: stairLabel(st.o), stair: st.o }; } });
+    }
     const ex = nearExit();
     if (ex) {
       cands.push({ d: Math.hypot(ex.x * TILE - self.x, ex.y * TILE - (self.y - 2)),
@@ -6056,6 +6467,8 @@
       case 'door': enterBuilding(it.door); break;
       case 'baker': openQuest(); break;
       case 'merchant': openShop(); break;
+      case 'craftsman': openWorkshop('furniture'); break;
+      case 'stairs': useStairs(it.stair); break;
       case 'holdem': {
         const seated = !!(H.you && H.you.seated);
         if (!seated) openHoldemBuyin('sit');
@@ -6082,6 +6495,7 @@
     enterScene(o.scene, target.spawn, {
       notice: o.scene === 'bakery' ? '빵집 안으로 들어왔어요'
         : o.scene === 'shop' ? '동네 잡화점에 들어왔어요'
+        : o.scene === 'workshop' ? '🪑 공방 가구점에 들어왔어요 · 털보 아저씨에게 가구·벽지·바닥재와 집 업그레이드를 맡길 수 있어요'
         : o.scene === 'shelter' ? '🐾 유기동물 분양소에 들어왔어요 · 카운터나 우리 앞에서 [🐾 분양소 상담]을 눌러 보세요'
         : o.scene === 'mafia' ? '🕵️ 마피아 게임방에 들어왔어요 · [시작(준비)]를 눌러 게임을 시작하세요'
         : o.scene === 'holdem' ? '♠️ 홀덤펍에 들어왔어요 · [🪑 앉기]로 테이블에 앉아 보세요'
@@ -6099,6 +6513,7 @@
     enterScene(to, at, {
       notice: leaving === 'bakery' ? '빵집에서 나왔어요'
         : leaving === 'shop' ? '잡화점에서 나왔어요'
+        : leaving === 'workshop' ? '🪑 공방 가구점에서 나왔어요'
         : leaving === 'shelter' ? '🐾 분양소에서 나왔어요 · 데리고 온 동물도 함께 나왔어요'
         : leaving === 'mafia' ? '마피아방에서 나왔어요'
         : leaving === 'holdem' ? '♠️ 홀덤펍에서 나왔어요 · 테이블 칩은 지갑으로 돌려받았어요'
@@ -6311,6 +6726,11 @@
       '어서 오세요. 필요한 게 있으면 말씀만 하세요.',
       '오늘은 새로 들어온 물건이 꽤 있어요.',
       '무거운 건 제가 챙겨 드릴게요.'
+    ] },
+    workshop: { who: '공방 털보 아저씨', npc: 'craftsman', lines: [
+      '어서 와요. 가구는 직접 짜야 제맛이지.',
+      '벽지·바닥재 견본은 저쪽에 있어요. 천천히 보세요.',
+      '집을 2층으로 올릴 생각이면 말만 해요. 내가 계단까지 짜 줄게.'
     ] },
     shelter: { who: '분양소 직원', npc: 'shelter_staff', lines: [
       '어서 오세요. 아이들이 기다리고 있었어요.',
@@ -9985,6 +10405,14 @@
             if (isHouseScene(sceneId)) applyDecorToScene();
             if (S.decorOpen) renderDecor();
           }
+          // 🏡 집 업그레이드 단계 — 서버가 진짜입니다
+          if (msg.levels && typeof msg.levels === 'object') {
+            S.levels = msg.levels;
+            persist();
+            applyHouseLevels();
+            if (isHouseScene(sceneId)) applyDecorToScene();
+            renderWorkshopIfOpen();
+          }
           if (msg.world && typeof msg.world === 'object') applyServerWorld(msg.world);
           if (S.mailOpen) renderMailbox();
           const localPlaced = S.placed;
@@ -10355,6 +10783,23 @@
           }
           break;
         }
+        // 🏡 누군가 집을 올리면 마을의 집 그림이 바로 바뀝니다 (모든 접속자)
+        case 'house_level': {
+          if (typeof msg.house === 'string' && HOUSE_IDS.indexOf(msg.house) !== -1) {
+            const lv = Math.max(1, Math.min(3, Math.round(Number(msg.level) || 1)));
+            S.levels[msg.house] = lv;
+            persist();
+            applyHouseLevels();
+            if (isHouseScene(sceneId) && houseBaseOf(sceneId) === msg.house) applyDecorToScene();
+            if (S.workshopOpen) renderWorkshop();
+            if (msg.by !== S.selfId) toast('🏡 ' + houseName(msg.house) + '이 ' + lv + '층집이 되었어요');
+          }
+          break;
+        }
+        case 'house_level_fail': {
+          toast('집 업그레이드를 저장하지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+          break;
+        }
         case 'decor': {
           // 누군가 집 주인이 벽지·바닥재를 바꾸면 같은 집에 있는 사람 화면도 함께 바뀝니다
           if (typeof msg.house === 'string' && isHouseScene(msg.house)) {
@@ -10514,21 +10959,24 @@
   /* ------------------------------------------------------------------ 👥 접속자 목록 */
   // 왼쪽 위 'N명 접속'을 누르면 지금 마을에 있는 사람과 그 자리를 보여 줍니다.
   // (서버가 닉네임과 장면만 보내 주고, 이름은 이 화면에서 붙입니다)
-  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃' };
+  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃' };
   let whoTimer = null;
 
   function whoWhere(sc) {
     if (!sc || sc === 'outside') return '마을 광장';
     if (isHouseScene(sc)) {
-      const c = S.claims && S.claims[sc];
-      const base = houseName(sc).replace(/\s*집$/, '');
-      return c && c.nick ? c.nick + '의 집' : base + ' 빈집';
+      const base = houseBaseOf(sc);
+      const c = S.claims && S.claims[base];
+      const nm = houseName(base);
+      const floor = houseFloorOf(sc);
+      const where = c && c.nick ? c.nick + '의 집' : nm.replace(/\s*집$/, '') + ' 빈집';
+      return floor > 1 ? where + ' ' + floor + '층' : where;
     }
     return WHO_LABEL[sc] || '마을';
   }
 
   const WHO_LABEL = {
-    bakery: '동네 빵집', shop: '동네 잡화점', shelter: '분양소',
+    bakery: '동네 빵집', shop: '동네 잡화점', workshop: '공방 가구점', shelter: '분양소',
     salon: '동네 미용실', holdem: '홀덤펍', mafia: '마피아 회관', jazzbar: '로우 타이드'
   };
 
@@ -10623,9 +11071,13 @@
     if (sceneId === 'outside') return '마을';
     if (sceneId === 'bakery') return '빵집';
     if (sceneId === 'shop') return '잡화점';
+    if (sceneId === 'workshop') return '공방 가구점';
     if (sceneId === 'shelter') return '분양소';
     if (sceneId === 'mafia') return '마피아방';
+    if (sceneId === 'holdem') return '홀덤펍';
+    if (sceneId === 'jazzbar') return '로우 타이드';
     if (sceneId === 'salon') return '미용실';
+    if (isHouseScene(sceneId)) return houseName(sceneId);
     return '집';
   }
 
@@ -11428,7 +11880,19 @@
   }
 
   // 📦 집 안 보관함 상자 앞인지 — 내 집 보관함만 열 수 있습니다
-  function isHouseScene(id) { return HOUSE_IDS.indexOf(id) !== -1; }
+  function isHouseScene(id) { return houseBaseOf(id) !== ''; }
+
+  // 그 집의 업그레이드 단계(1·2·3)
+  function houseLevel(id) {
+    const base = houseBaseOf(id);
+    const n = Math.round(Number(S.levels && S.levels[base]) || 1);
+    return Math.max(1, Math.min(3, n));
+  }
+  // 지금 장면이 내가 꾸밀 수 있는 층인지 (1층·2층·3층 모두)
+  function myHouseHere() {
+    const base = houseBaseOf(sceneId);
+    return base && myHouse() === base ? base : '';
+  }
 
   function canUseBoxHere() {
     if (!isHouseScene(sceneId)) return false;
@@ -11745,6 +12209,7 @@
   function mapBuildingText(o) {
     if (o.kind === 'bakery') return '빵집';
     if (o.kind === 'shop') return '잡화점';
+    if (o.kind === 'workshop') return '🪑 공방';
     if (o.kind === 'shelter') return '🐾 분양소';
     if (o.kind === 'mafia_hall') return '🕵️ 마피아방';
     if (o.kind === 'holdem_pub') return '♠️ 홀덤펍';
@@ -12579,7 +13044,12 @@
     'house-4': '살구색 집', 'house-5': '라일락색 집',
     'house-6': '하늘색 집', 'house-7': '보랏빛 집'
   };
-  function houseName(id) { return HOUSE_NAMES[id] || '집'; }
+  function houseName(id) {
+    const base = houseBaseOf(id) || id;
+    const nm = HOUSE_NAMES[base] || '집';
+    const f = houseFloorOf(id);
+    return f > 1 ? nm + ' ' + f + '층' : nm;
+  }
 
   function myHouse() {
     const nick = S.nickname;
@@ -14831,6 +15301,7 @@
 
     if (S.joined) {
       updateSelf(dt);
+      maybeStepStairs();   // 🏡 계단 발치를 밟으면 위·아래층으로
       nearItem = findNearItem();
       interaction = findInteraction();
       updateFishing(now);
@@ -14949,7 +15420,9 @@
   function anyOverlayOpen() {
     return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden ||
       !dom.avatarModal.hidden || !dom.celebrate.hidden || !dom.signModal.hidden ||
-      !dom.questModal.hidden || !dom.shopModal.hidden || !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden ||
+      !dom.questModal.hidden ||
+      (dom.shopModal && !dom.shopModal.hidden) || (dom.workshopModal && !dom.workshopModal.hidden) ||
+      !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden ||
       !dom.updateModal.hidden ||
       (dom.boxModal && !dom.boxModal.hidden) ||
       (dom.giftModal && !dom.giftModal.hidden) ||
@@ -15216,6 +15689,22 @@
     chat: function (text) { dom.chatInput.value = text; sendChat(); },
     openBook: openBook,
     openShopBuy: function (cat) { openShop('buy', cat || 'furniture'); return !dom.shopModal.hidden; },
+    // 🪑 공방 가구점 검수용 — 창을 열고 카테고리를 고릅니다
+    openWorkshop: function (cat) { return openWorkshop(cat || 'furniture'); },
+    workshopOpen: function () { return !!(dom.workshopModal && !dom.workshopModal.hidden); },
+    // 🏡 집 업그레이드 검수용 — 단계 확인·설정
+    houseLevel: function (id) { return houseLevel(id); },
+    setHouseLevel: function (id, lv) {
+      S.levels[id] = Math.max(1, Math.min(3, Math.round(Number(lv) || 1)));
+      persist();
+      applyHouseLevels();
+      if (isHouseScene(sceneId)) applyDecorToScene();
+      return houseLevel(id);
+    },
+    stairs: function () {
+      return stairsHere().map(function (o) { return { kind: o.kind, x: o.x, y: o.y, to: o.to, label: stairLabel(o) }; });
+    },
+    priceTableOpen: function () { return !!(dom.priceTableWrap && !dom.priceTableWrap.hidden); },
     scene: function () { return sceneId; },
     roomSize: function () { return { id: sceneId, w: scene.width, h: scene.height, wallRows: scene.wallRows }; },
     screenOf: function (wx, wy) {

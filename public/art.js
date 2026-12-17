@@ -721,6 +721,26 @@ window.ART = (function () {
         ellipse(g, px, py, 1.8, 1.2, i % 2 ? shade(base, 0.10) : shade(base, -0.10));
       }
       rect(g, x, y + 15, TILE, 1, 'rgba(120,112,96,.16)');
+    } else if (floorStyle === 'sawdust') {
+      // 🪑 공방 바닥 — 나무 마루에 톱밥·나뭇 조각이 흘어져 있는 바닥
+      const base = th.floorBase || '#c79a6a';
+      for (let k = 0; k < 2; k++) {
+        const py = y + k * 8;
+        const row = ty * 2 + k;
+        rect(g, x, py, TILE, 8, shade(base, (hash2(row, 3, 7) - 0.5) * 0.10));
+        rect(g, x, py, TILE, 1, 'rgba(96,64,42,.26)');
+        rect(g, x, py + 1, TILE, 1, 'rgba(255,240,214,.18)');
+        rect(g, x, py + 7, TILE, 1, 'rgba(96,64,42,.12)');
+      }
+      for (let i = 0; i < 3; i++) {
+        if (hash2(tx, ty, 120 + i) > 0.55) {
+          const px = x + 2 + Math.floor(hash2(tx, ty, 130 + i) * 12);
+          const py2 = y + 2 + Math.floor(hash2(tx, ty, 140 + i) * 12);
+          rect(g, px, py2, 3, 1, 'rgba(230,212,176,.65)');
+          rect(g, px + 1, py2 - 1, 1, 1, 'rgba(240,226,196,.55)');
+        }
+      }
+      if (n > 0.93) rect(g, x + 5, y + 9, 5, 1, 'rgba(120,84,52,.35)');
     } else {
       // 사각 타일 (예전 잡화점 바닥과 같은 모양)
       const base = th.floorBase || '#e6d7b4';
@@ -797,9 +817,12 @@ window.ART = (function () {
   // 지붕 위에 소복이 앉은 눈 — 지붕 사다리꼴을 그대로 따라 그립니다.
   function snowRoof(o) {
     const kind = o.kind === 'house' ? 'house' : o.kind;
-    const s = SNOW_ROOFS[kind];
-    if (!s) return null;
-    return sprite('snowroof:' + kind + ':' + (o.flip ? 1 : 0), s.w, s.h, function (g) {
+    const base = SNOW_ROOFS[kind];
+    if (!base) return null;
+    // 🏡 2·3층집은 지붕이 그만큼 위에 있습니다 — 눈도 그 높이에 앉힙니다
+    const lv = kind === 'house' ? Math.max(0, Math.min(2, (Math.round(Number(o.level) || 1)) - 1)) : 0;
+    const s = lv ? Object.assign({}, base, { h: base.h + lv * 30, eaveY: base.eaveY - lv * 30 }) : base;
+    return sprite('snowroof:' + kind + ':' + (o.flip ? 1 : 0) + ':L' + lv, s.w, s.h, function (g) {
       if (o.flip) g.scale(-1, 1);
       const half = s.half, eave = s.eave;
       const rB = s.eaveY, rT = rB - s.roofH;
@@ -1337,8 +1360,7 @@ window.ART = (function () {
     });
   }
 
-  /* --- 집 --- */
-  const WALLS = {
+  /* --- 집 --- */  const WALLS = {
     cream: ['#f6e9cf', '#e8d8b9'],
     butter: ['#f7e3b4', '#e7cf9b'],
     mint: ['#d5e8d3', '#bdd6bb'],
@@ -1356,9 +1378,13 @@ window.ART = (function () {
   function house(o) {
     const kind = o.kind === 'bakery' ? 'bakery' : o.kind === 'shop' ? 'shop' : 'house';
     const big = kind !== 'house';
-    const key = kind + ':' + (o.wall || 'cream') + ':' + (o.roof || 'terracotta') + ':' + (o.flip ? 1 : 0);
+    // 🏡 집 업그레이드 단계 — 1층 기본, 2층(2층 창문·발코니), 3층(테라스·다락 지붕)
+    const level = kind === 'house' ? Math.max(1, Math.min(3, Math.round(Number(o.level) || 1))) : 1;
+    const key = kind + ':' + (o.wall || 'cream') + ':' + (o.roof || 'terracotta') + ':' + (o.flip ? 1 : 0) + ':L' + level;
     const wallW = big ? 124 : 100;
-    const wallH = big ? 54 : 46;
+    const floorH = big ? 54 : 46;
+    const bandH = 30;                      // 층 하나의 높이(위층 칸)
+    const wallH = floorH + (level - 1) * bandH;
     const roofH = 34;
     const w = wallW + 26, h = wallH + roofH + 34;
     return sprite(key, w, h, function (g) {
@@ -1385,6 +1411,15 @@ window.ART = (function () {
       rect(g, half - 3, -wallH, 3, wallH - 6, '#a9825c');
       rect(g, -half, -wallH + 3, wallW, 1, '#8f6a48');
 
+      // 위층 경계선 — 층마다 놓인 나무 띠(층 사이를 또렷하게)
+      for (let lv = 1; lv < level; lv++) {
+        const by = -floorH - lv * bandH;
+        rect(g, -half, by, wallW, 3, '#a9825c');
+        rect(g, -half, by + 3, wallW, 1, '#8f6a48');
+        rect(g, -half - 2, by - 2, 4, 3, '#96704b');
+        rect(g, half - 2, by - 2, 4, 3, '#96704b');
+      }
+
       // 지붕
       const rh = roofH;
       const rBottom = -wallH + 1;
@@ -1405,8 +1440,52 @@ window.ART = (function () {
       // 처마 그늘
       rect(g, -half - 9, rBottom, wallW + 18, 2, 'rgba(60,40,30,.24)');
 
-      // 창문
-      const winY = big ? -wallH + 10 : -wallH + 12;
+      // ── 위층 창문 · 발코니 · 테라스 ──
+      // 2층부터: 층마다 창문 두 개. 맨 위층(3층)은 테라스 난간과 화분, 지붕에는 다락창.
+      for (let lv = 1; lv < level; lv++) {
+        const top = -floorH - lv * bandH;          // 그 층의 바닥 높이
+        const wy = top + 9;
+        const winW = 16, winH = 13;
+        [-half + 14, half - 30].forEach(function (wx) {
+          rect(g, wx - 2, wy - 2, winW + 4, winH + 4, '#a9825c');
+          rect(g, wx, wy, winW, winH, '#ffe9b4');
+          rect(g, wx, wy + winH - 4, winW, 4, '#f5d38c');
+          rect(g, wx + winW / 2 - 1, wy, 2, winH, '#a9825c');
+          rect(g, wx, wy + winH / 2 - 1, winW, 2, '#a9825c');
+          rect(g, wx + 2, wy + 2, 4, 2, 'rgba(255,255,255,.75)');
+        });
+        // 발코니 / 테라스 — 맨 위층은 난간 + 화분, 그 아래는 좁은 난간
+        const railY = top + bandH - 4;
+        const railW = wallW - 20;
+        rect(g, -half + 10, railY, railW, 2, '#a9825c');
+        rect(g, -half + 10, railY, railW, 1, '#c09569');
+        for (let k = -half + 12; k < half - 12; k += 6) rect(g, k, railY + 2, 1, 5, '#96704b');
+        rect(g, -half + 10, railY + 7, railW, 1, 'rgba(60,40,30,.22)');
+        if (lv === level - 1 && level >= 3) {
+          // 3층 테라스 — 난간 위 화분 두 개와 작은 의자
+          rect(g, -half + 16, railY - 4, 6, 4, '#b0695a');
+          rect(g, -half + 17, railY - 7, 4, 3, '#6cbb6e');
+          rect(g, half - 23, railY - 4, 6, 4, '#b0695a');
+          rect(g, half - 22, railY - 7, 4, 3, '#6cbb6e');
+        } else {
+          // 2층 발코니 — 난간 앞 화분 하나와 빨랫줄
+          rect(g, half - 22, railY - 3, 6, 3, '#b0695a');
+          rect(g, half - 21, railY - 6, 4, 3, '#6cbb6e');
+          rect(g, -half + 14, railY - 3, 5, 3, '#cf9e6a');
+        }
+      }
+      // 3층 다락 지붕 — 지붕 한가운데 작은 다락창
+      if (level >= 3) {
+        const dy = rBottom - rh * 0.52;
+        rect(g, -9, dy - 1, 18, 12, '#8f6a48');
+        rect(g, -7, dy + 1, 14, 9, '#ffe9b4');
+        rect(g, -1, dy + 1, 2, 9, '#a9825c');
+        rect(g, -7, dy + 5, 14, 2, '#a9825c');
+        rect(g, -11, dy + 11, 22, 2, roof[1]);
+      }
+
+      // 창문 (1층)
+      const winY = big ? -floorH + 10 : -floorH + 12;
       const winW = 16, winH = big ? 12 : 14;
       const winXs = big ? [-half + 12, half - 30] : [-half + 10, half - 28];
       winXs.forEach(function (wx, idx) {
@@ -1446,7 +1525,7 @@ window.ART = (function () {
         const board = shop ? '#6b5b46' : '#8a5f3f';
         const panel = shop ? '#f6f2e0' : '#f8ecd4';
         // 차양 — 창문과 문 사이에
-        const ay = -wallH + 22;
+        const ay = -floorH + 22;
         rect(g, -half - 2, ay, wallW + 4, 9, awning2);
         for (let i = 0; i < 12; i++) {
           if (i % 2 === 0) rect(g, -half - 2 + i * 11, ay, 11, 9, awning);
@@ -1459,7 +1538,7 @@ window.ART = (function () {
         }
         // 간판
         if (shop) {
-          const sy = -wallH - 22;
+          const sy = -floorH - 22;
           rect(g, -20, sy + 17, 3, 10, board);
           rect(g, 17, sy + 17, 3, 10, board);
           rect(g, -34, sy, 68, 18, board);
@@ -1477,7 +1556,7 @@ window.ART = (function () {
           ellipse(g, 13, sy + 11, 2.4, 2.4, '#f2c14e');
         } else {
           // 빵집 간판 — 도트 식빵 일러스트 (글자 없음)
-          const sy = -wallH - 26;
+          const sy = -floorH - 26;
           rect(g, -13, sy + 23, 3, 8, board);
           rect(g, 10, sy + 23, 3, 8, board);
           rect(g, -21, sy, 42, 24, board);
@@ -1536,6 +1615,120 @@ window.ART = (function () {
           rect(g, half - 28, rTopY - 6, 14, 3, '#8f5245');
         }
       }
+    });
+  }
+
+  /* --- 🪑 공방 가구점 --- */
+  // 세로 나무널 벽 + 널 지붕, 큰 두 짝 문, 톱·대패 그림이 새겨진 나무 간판, 옆에 쌓아 둔 목재.
+  // 다른 건물과 같은 발밑 기준·같은 크기입니다.
+  function workshopBuilding(o) {
+    const wallW = 124, wallH = 54, roofH = 34;
+    const w = wallW + 26, h = wallH + roofH + 34;
+    return sprite('workshop', w, h, function (g) {
+      const half = wallW / 2;
+      const wall = '#d8b98e', wallDark = '#c6a678';
+      const beam = '#8a6444', beamLight = '#a9825c', plum = '#8a5a3c';
+      shadow(g, half + 6, 7, 0.22);
+
+      // 기단 — 돌
+      rect(g, -half - 3, -9, wallW + 6, 9, '#b6a992');
+      rect(g, -half - 3, -9, wallW + 6, 2, '#c8bca6');
+      for (let i = 0; i < 8; i++) rect(g, -half + i * 17, -6, 1, 5, '#a2957f');
+
+      // 벽 — 세로 나무널
+      rect(g, -half, -wallH, wallW, wallH - 6, wall);
+      for (let x = -half + 8; x < half; x += 8) rect(g, x, -wallH, 1, wallH - 6, 'rgba(120,88,56,.18)');
+      rect(g, half - 12, -wallH, 12, wallH - 6, wallDark);
+      // 나뭇결
+      for (let i = 0; i < 14; i++) {
+        const px = -half + 4 + Math.floor(hash2(i, 1, 311) * (wallW - 8));
+        const py = -wallH + 8 + Math.floor(hash2(i, 2, 313) * (wallH - 20));
+        rect(g, px, py, 5, 1, 'rgba(120,84,52,.16)');
+      }
+      // 벽 상단 보와 기둥
+      rect(g, -half, -wallH, wallW, 4, beam);
+      rect(g, -half, -wallH + 4, wallW, 1, '#6f4f36');
+      rect(g, -half, -wallH, 3, wallH - 6, beam);
+      rect(g, half - 3, -wallH, 3, wallH - 6, beam);
+      // 가로 띠 (벽 중간)
+      rect(g, -half, -32, wallW, 2, 'rgba(120,88,56,.28)');
+
+      // 지붕 — 나무 널 지붕
+      const rBottom = -wallH + 1;
+      const rTopY = rBottom - roofH;
+      poly(g, [[-half - 9, rBottom], [half + 9, rBottom], [half * 0.5, rTopY], [-half * 0.5, rTopY]], '#7d5334');
+      poly(g, [[-half - 6, rBottom - 2], [half + 6, rBottom - 2], [half * 0.48, rTopY + 2], [-half * 0.48, rTopY + 2]], '#a3744d');
+      for (let i = 1; i < 7; i++) {
+        const t = i / 7;
+        const y = rBottom - roofH * t;
+        const hw = (half + 6) * (1 - t * 0.52);
+        rect(g, -hw, y, hw * 2, 1, '#7d5334');
+        for (let k = -hw + 2; k < hw - 2; k += 9) rect(g, k, y + 1, 1, 3, 'rgba(40,26,16,.18)');
+      }
+      rect(g, -half * 0.5, rTopY - 1, half, 3, '#c9a476');
+      rect(g, -6, rTopY - 4, 12, 3, '#a9825c');
+      rect(g, -half - 9, rBottom, wallW + 18, 2, 'rgba(60,40,30,.24)');
+      // 굴뚝 + 톱밥 냄새 대신 연기 한 줌
+      rect(g, half - 30, rTopY - 2, 10, 14, '#a3744d');
+      rect(g, half - 32, rTopY - 4, 14, 3, '#8a5f3f');
+      for (let i = 0; i < 8; i++) {
+        const sx = half - 27 + Math.round(Math.sin(i) * 4), sy = rTopY - 8 - i * 4;
+        ellipse(g, sx, sy, 3 - i * 0.2, 2.4 - i * 0.16, 'rgba(226,220,208,' + (0.34 - i * 0.03) + ')');
+      }
+
+      // 창문 두 개 — 나무 덧창
+      [-half + 12, half - 30].forEach(function (wx) {
+        const wy = -wallH + 14;
+        rect(g, wx - 3, wy - 3, 22, 20, beam);
+        rect(g, wx, wy, 16, 14, '#ffe9b4');
+        rect(g, wx, wy + 10, 16, 4, '#f5d38c');
+        rect(g, wx + 7, wy, 2, 14, beam);
+        rect(g, wx, wy + 6, 16, 2, beam);
+        rect(g, wx + 2, wy + 2, 4, 2, 'rgba(255,255,255,.8)');
+        // 덧창 (위로 열린 나무 판)
+        poly(g, [[wx - 3, wy - 3], [wx + 19, wy - 3], [wx + 16, wy - 9], [wx, wy - 9]], '#b98a60');
+      });
+
+      // 큰 두 짝 문 — 공방 출입문
+      const doorW = 26, doorH = 30, dx = 8;
+      rect(g, dx - 3, -doorH - 3, doorW + 6, doorH + 3, beam);
+      rect(g, dx, -doorH, doorW, doorH, '#a97a52');
+      rect(g, dx + 2, -doorH + 2, doorW - 4, doorH - 4, '#b98a60');
+      rect(g, dx + doorW / 2 - 1, -doorH, 2, doorH, '#8a6444');
+      for (let y = -doorH + 4; y < -3; y += 5) rect(g, dx + 2, y, doorW - 4, 1, 'rgba(120,84,52,.22)');
+      rect(g, dx + 4, -doorH + 10, 4, 3, '#c9a469');
+      rect(g, dx + doorW - 8, -doorH + 10, 4, 3, '#c9a469');
+      rect(g, dx - 3, -3, doorW + 6, 3, '#cbbba0');
+
+      // 간판 — 나무 판에 톱과 대패 그림
+      const sy = -wallH - 26;
+      rect(g, -18, sy + 24, 3, 8, beam);
+      rect(g, 15, sy + 24, 3, 8, beam);
+      rect(g, -26, sy, 52, 24, beam);
+      rect(g, -24, sy + 2, 48, 20, '#f0dfbc');
+      // 톱 — 등이 굵은 톱날
+      poly(g, [[-18, sy + 6], [2, sy + 6], [2, sy + 13], [-18, sy + 9]], '#8f989b');
+      rect(g, -18, sy + 5, 20, 2, '#6b5b46');
+      for (let x = -16; x < 1; x += 3) rect(g, x, sy + 13, 1, 1, '#6b5b46');
+      rect(g, 1, sy + 8, 6, 3, '#8a5f3f');
+      // 대패
+      rect(g, 8, sy + 9, 14, 4, '#a97a52');
+      rect(g, 9, sy + 8, 12, 2, '#c9a469');
+      rect(g, 12, sy + 6, 3, 3, '#6b5b46');
+      rect(g, 10, sy + 12, 9, 1, '#8a6444');
+      // 톱밥 점
+      rect(g, -14, sy + 17, 2, 1, '#c9a469');
+      rect(g, 4, sy + 18, 3, 1, '#c9a469');
+      rect(g, 16, sy + 17, 2, 1, '#c9a469');
+
+      // 문 옆에 쌓아 둔 목재와 공구 상자
+      rect(g, -half + 2, -14, 18, 4, '#b98a60');
+      rect(g, -half + 2, -18, 18, 4, '#c9a469');
+      rect(g, -half + 5, -13, 3, 1, 'rgba(110,78,48,.4)');
+      rect(g, -half + 18, -12, 9, 12, '#8a6444');
+      rect(g, -half + 18, -12, 9, 2, '#a97a52');
+      ellipse(g, half - 16, -16, 5, 2.4, '#c9a469');
+      ellipse(g, half - 22, -16, 4, 2.2, '#b98a60');
     });
   }
 
@@ -7413,6 +7606,240 @@ window.ART = (function () {
     });
   }
 
+  /* --- 🪑 공방 가구점 실내 소품 --- */
+  // 팔기·업그레이드를 맡는 카운터 — 두툼한 나무 상판에 바이스와 대패를 올려 두었습니다.
+  function workshopCounter() {
+    return sprite('workshop_counter', 76, 34, function (g) {
+      shadow(g, 34, 3, 0.2);
+      rect(g, -36, -20, 72, 18, '#a3744d');
+      rect(g, -36, -20, 72, 3, '#c09569');
+      rect(g, -36, -4, 72, 2, '#8a5f3f');
+      // 앞면 판자
+      for (let x = -34; x < 34; x += 12) rect(g, x, -16, 1, 12, 'rgba(90,58,36,.28)');
+      rect(g, -20, -14, 14, 8, '#b98a60');
+      rect(g, -20, -14, 14, 1, '#c9a469');
+      rect(g, -2, -14, 14, 8, '#b98a60');
+      rect(g, -2, -14, 14, 1, '#c9a469');
+      // 상판 위 — 바이스와 대패, 톱밥
+      rect(g, 18, -27, 8, 7, '#7d8790');
+      rect(g, 16, -25, 12, 3, '#8f989b');
+      rect(g, 20, -30, 4, 4, '#6b747c');
+      rect(g, -26, -25, 16, 5, '#c9a469');
+      rect(g, -25, -26, 14, 2, '#e0c79a');
+      rect(g, -21, -28, 3, 3, '#8a6444');
+      for (let i = 0; i < 9; i++) rect(g, -34 + i * 8, -22 + (i % 3), 2, 1, 'rgba(226,206,168,.75)');
+    });
+  }
+
+  // 공방 털보 아저씨 — 수염 난 목수. 플레이어와 같은 20×26 도트·같은 발밑 기준.
+  function craftsman() {
+    return npcSprite('craftsman', 1, function (g) {
+      apron(g, '#a9793f', '#8a5f2f', true);
+      // 목수 모자 (베레모 같은 납작 모자)
+      rect(g, -5, -18, 10, 3, '#6b5b46');
+      rect(g, -5, -18, 10, 1, '#8a7458');
+      rect(g, -3, -21, 6, 3, '#6b5b46');
+      rect(g, -3, -21, 2, 1, '#8a7458');
+      // 수염 — 턱 밑까지 빽빽하게
+      rect(g, -4, -14, 8, 4, '#e6ded2');
+      rect(g, -3, -11, 6, 2, '#d8cfc2');
+      rect(g, -2, -9, 4, 1, '#c9bfb0');
+      rect(g, -1, -15, 2, 1, '#f2ece4');
+      // 눈썹·눈
+      rect(g, -3, -17, 2, 1, '#efeeea');
+      rect(g, 1, -17, 2, 1, '#efeeea');
+      rect(g, -3, -16, 1, 1, '#3a2f28');
+      rect(g, 2, -16, 1, 1, '#3a2f28');
+      // 허리끈과 망치
+      rect(g, -4, -8, 8, 1, '#6b5b46');
+      rect(g, 5, -9, 2, 2, '#8f989b');
+      rect(g, 5, -12, 2, 4, '#8a6444');
+      // 팔짱 대신 앞에 모아 쥐는 손
+      rect(g, -6, -8, 2, 3, '#f0c8a2');
+      rect(g, 4, -8, 2, 3, '#f0c8a2');
+    });
+  }
+
+  // 목공 작업대 — 두꺼운 상판과 다리, 그 위에 나무 판과 톱
+  function workbench() {
+    return sprite('workbench', 50, 38, function (g) {
+      shadow(g, 22, 3, 0.2);
+      rect(g, -23, -10, 46, 6, '#8a5f3f');
+      rect(g, -23, -10, 46, 2, '#a3744d');
+      rect(g, -20, -4, 4, 4, '#7d5334');
+      rect(g, 16, -4, 4, 4, '#7d5334');
+      rect(g, -23, -26, 46, 3, '#c09569');
+      rect(g, -23, -26, 46, 1, '#d8af83');
+      rect(g, -20, -24, 4, 14, '#a3744d');
+      rect(g, 16, -24, 4, 14, '#a3744d');
+      // 판자와 톱
+      rect(g, -18, -30, 26, 4, '#d8af83');
+      rect(g, -18, -30, 26, 1, '#e8c79c');
+      rect(g, 6, -34, 14, 3, '#8f989b');
+      rect(g, 6, -37, 14, 3, '#6b5b46');
+      for (let x = 8; x < 19; x += 3) rect(g, x, -33, 1, 1, '#6b5b46');
+      // 바이스
+      rect(g, -22, -33, 6, 7, '#7d8790');
+      rect(g, -24, -31, 10, 3, '#8f989b');
+      // 톱밥
+      for (let i = 0; i < 10; i++) rect(g, -20 + i * 4, -8 + (i % 2), 2, 1, 'rgba(226,206,168,.8)');
+    });
+  }
+
+  // 나무 더미 — 켜 둔 판자와 통나무
+  function woodPile() {
+    return sprite('wood_pile', 34, 26, function (g) {
+      shadow(g, 15, 3, 0.2);
+      rect(g, -15, -6, 30, 6, '#b98a60');
+      rect(g, -15, -6, 30, 1, '#c9a469');
+      rect(g, -13, -10, 26, 4, '#c9a469');
+      rect(g, -13, -10, 26, 1, '#d8af83');
+      rect(g, -15, -15, 30, 5, '#d8af83');
+      rect(g, -15, -15, 30, 1, '#e8c79c');
+      // 통나무 두 개
+      ellipse(g, -10, -19, 5, 3.4, '#c09569');
+      ellipse(g, -10, -19, 2.4, 1.6, '#a9793f');
+      ellipse(g, 1, -20, 4.4, 3, '#c09569');
+      ellipse(g, 1, -20, 2, 1.4, '#a9793f');
+      rect(g, -5, -22, 12, 3, '#b98a60');
+    });
+  }
+
+  // 가구 견본 — 낮은 목재 받침에 놓아 둔 침대·의자·탁자 견본
+  function furnShowcase(sample) {
+    return sprite('furn_showcase:' + (sample || 'chair'), 40, 34, function (g) {
+      shadow(g, 17, 3, 0.18);
+      rect(g, -17, -6, 34, 6, '#a9793f');
+      rect(g, -17, -6, 34, 1, '#c09569');
+      if (sample === 'bed') {
+        rect(g, -15, -14, 30, 8, '#e8dcc2');
+        rect(g, -15, -14, 30, 2, '#f6efe0');
+        rect(g, -13, -20, 8, 5, '#fdf8ef');
+        rect(g, -15, -26, 30, 6, '#c96e5a');
+        rect(g, -15, -26, 30, 2, '#dd8a72');
+      } else if (sample === 'table') {
+        rect(g, -15, -17, 30, 4, '#c9a469');
+        rect(g, -15, -17, 30, 1, '#ddb98a');
+        rect(g, -12, -13, 3, 7, '#a9793f');
+        rect(g, 9, -13, 3, 7, '#a9793f');
+        rect(g, -9, -20, 6, 3, '#b0695a');
+        rect(g, -8, -22, 4, 2, '#6cbb6e');
+      } else {
+        rect(g, -11, -14, 22, 4, '#c9a469');
+        rect(g, -11, -14, 22, 1, '#ddb98a');
+        rect(g, -11, -20, 3, 6, '#b98a60');
+        rect(g, -11, -20, 22, 3, '#c09569');
+        rect(g, -14, -24, 28, 2, '#8a6444');
+        rect(g, -12, -10, 3, 4, '#a9793f');
+        rect(g, 9, -10, 3, 4, '#a9793f');
+      }
+    });
+  }
+
+  // 벽지·바닥재 견본대 — 세워 놓은 나무 틀에 여섯 가지 무늬 조각
+  function floorSample() {
+    return sprite('floor_sample', 52, 38, function (g) {
+      shadow(g, 20, 3, 0.18);
+      rect(g, -22, -32, 44, 30, '#8a6444');
+      rect(g, -20, -30, 40, 26, '#f2e6cf');
+      const sw = [
+        ['#f2e1c6', '#e8d5b6'], ['#fdf3e3', '#f4dfc2'], ['#dcecf3', '#c2dde9'],
+        ['#dfe7d5', '#ecd9b9'], ['#c99b6c', '#8a6448'], ['#d8bfae', '#e4e2dd']
+      ];
+      for (let i = 0; i < 6; i++) {
+        const c = i % 2, r = (i / 2) | 0;
+        const x = -17 + c * 13, y = -27 + r * 9;
+        rect(g, x, y, 11, 7, sw[i][0]);
+        rect(g, x, y + 5, 11, 2, sw[i][1]);
+        rect(g, x, y, 11, 1, 'rgba(255,255,255,.5)');
+      }
+      // 발 — 나무 다리
+      rect(g, -18, -2, 4, 2, '#7d5334');
+      rect(g, 14, -2, 4, 2, '#7d5334');
+    });
+  }
+
+  // 벽에 건 톱·대패·자 그림판
+  function wallTools() {
+    return sprite('wall_tools', 40, 26, function (g) {
+      rect(g, -18, -24, 36, 22, '#8a6444');
+      rect(g, -16, -22, 32, 18, '#e8dcc2');
+      poly(g, [[-13, -19], [3, -19], [3, -13], [-13, -15]], '#8f989b');
+      rect(g, -13, -20, 16, 2, '#6b5b46');
+      for (let x = -11; x < 2; x += 3) rect(g, x, -13, 1, 1, '#6b5b46');
+      rect(g, 7, -15, 9, 4, '#c9a469');
+      rect(g, 8, -17, 7, 2, '#a9793f');
+      rect(g, -12, -9, 26, 2, '#c9a469');
+      for (let x = -11; x < 13; x += 3) rect(g, x, -11, 1, 2, '#8a6444');
+    }, 0);
+  }
+
+  // 벽지·바닥재 안내판 (벽) — 무늬 견본과 작은 메모
+  function sampleBoard() {
+    return sprite('sample_board', 44, 30, function (g) {
+      rect(g, -20, -26, 40, 24, '#a9793f');
+      rect(g, -18, -24, 36, 20, '#f6efe0');
+      const sw = [['#f2e1c6', '#e8d5b6'], ['#dcecf3', '#c2dde9'], ['#f5f1de', '#e2ddc2'], ['#d8bfae', '#cfc7b4']];
+      for (let i = 0; i < 4; i++) {
+        const x = -16 + (i % 2) * 17, y = -22 + ((i / 2) | 0) * 8;
+        rect(g, x, y, 14, 6, sw[i][0]);
+        rect(g, x, y + 4, 14, 2, sw[i][1]);
+        rect(g, x, y, 14, 1, 'rgba(255,255,255,.55)');
+      }
+      rect(g, -16, -4, 30, 1, 'rgba(120,84,52,.35)');
+    }, 0);
+  }
+
+  // 위층으로 올라가는 계단 — 밟으면 바로 올라갑니다(발밑을 막지 않아요)
+  function stairsUp() {
+    return sprite('stairs_up', 40, 44, function (g) {
+      ellipse(g, 0, -2, 16, 3, 'rgba(40,30,20,.16)');
+      // 계단 네 칸 — 오른쪽으로 한 칸씩 올라가는 디딤판
+      for (let i = 0; i < 4; i++) {
+        const y = -3 - i * 7;
+        const x0 = 12 - i * 7 - 6;
+        const w = 20 + i * 2;
+        // 올라간 벽면(층)
+        rect(g, x0, y - 6, w, 6, i % 2 ? '#a97b4e' : '#b9895a');
+        // 디딤판 — 위에서 보는 밝은 면
+        rect(g, x0, y - 7, w, 2, '#e0c79a');
+        rect(g, x0 + 1, y - 6, w - 3, 1, '#c9a469');
+        // 그림자 줄
+        rect(g, x0, y, w, 1, 'rgba(80,54,34,.35)');
+      }
+      // 난간 — 오른쪽으로 비스듬하게 올라가는 손잡이
+      poly(g, [[-16, -4], [-14, -5], [14, -27], [12, -28]], '#8a6444');
+      // 난간 기둥
+      rect(g, -16, -10, 2, 8, '#a9793f');
+      rect(g, -6, -17, 2, 8, '#a9793f');
+      rect(g, 4, -24, 2, 8, '#a9793f');
+      // 위층으로 이어지는 어두운 틈 (올라간 뒤 모습을 암시)
+      rect(g, 6, -34, 8, 10, 'rgba(46,32,20,.30)');
+      rect(g, 6, -34, 8, 2, 'rgba(226,206,168,.35)');
+    });
+  }
+
+  // 아래층으로 내려가는 계단 — 어두운 구멍과 내려가는 디딤판, 난간
+  function stairsDown() {
+    return sprite('stairs_down', 40, 44, function (g) {
+      ellipse(g, 0, -2, 16, 3, 'rgba(40,30,20,.16)');
+      // 계단 구멍 — 아래로 갈수록 어두습니다
+      rect(g, -15, -22, 30, 20, '#5a3f2c');
+      for (let i = 0; i < 4; i++) {
+        const y = -4 - i * 4.5;
+        const inset = 2 + i * 2;
+        rect(g, -15 + inset, y - 4, 30 - inset * 2, 4, i % 2 ? '#8a6444' : '#7a5636');
+        rect(g, -15 + inset, y - 4, 30 - inset * 2, 1, 'rgba(226,206,168,.40)');
+      }
+      rect(g, -15, -22, 30, 2, 'rgba(30,20,12,.4)');
+      // 난간
+      rect(g, -17, -26, 2, 22, '#8a6444');
+      rect(g, 15, -26, 2, 22, '#8a6444');
+      rect(g, -17, -26, 34, 2, '#a9793f');
+      rect(g, -17, -26, 34, 1, '#c09569');
+    });
+  }
+
   function objectSprite(o) {
     switch (o.kind) {
       case 'tree': return o.fruit ? fruitTree(o.size, o.fruit) : tree(o.size);
@@ -7426,6 +7853,19 @@ window.ART = (function () {
       case 'bakery':
       case 'shop': return house(o);
       case 'mafia_hall': return mafiaHall(o);
+      // 🪑 공방 가구점 — 건물과 실내 소품·털보 아저씨
+      case 'workshop': return workshopBuilding(o);
+      case 'workshop_counter': return workshopCounter();
+      case 'craftsman': return craftsman();
+      case 'workbench': return workbench();
+      case 'wood_pile': return woodPile();
+      case 'furn_showcase': return furnShowcase(o.sample);
+      case 'floor_sample': return floorSample();
+      case 'wall_tools': return wallTools();
+      case 'sample_board': return sampleBoard();
+      // 🏡 집 계단 — 밟으면 위·아래층으로
+      case 'stairs_up': return stairsUp();
+      case 'stairs_down': return stairsDown();
       // 🐾 유기동물 분양소 — 건물과 실내 소품
       case 'shelter': return shelterBuilding(o);
       case 'quest_npc': return questNpc();

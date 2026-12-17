@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261218y">
+<link rel="stylesheet" href="./style.css?v=20261218z">
 </head>
 <body>
 <div id="app">
@@ -489,15 +489,38 @@
           <button id="sellAllBtn" class="mini primary-mini">가방 전부 팔기</button>
         </div>
         <div id="sellList" class="shop-list"></div>
-        <p class="price-title">오늘의 가격표</p>
-        <div id="priceTable" class="price-table"></div>
+        <button id="priceToggle" class="price-toggle" type="button" aria-expanded="false">📋 오늘의 가격표 보기 ▾</button>
+        <div id="priceTableWrap" class="price-table-wrap" hidden>
+          <div id="priceTable" class="price-table"></div>
+        </div>
       </div>
       <div id="shopBuyPane" hidden>
         <div id="shopCats" class="shop-cats" role="tablist" aria-label="사기 카테고리"></div>
         <p id="buyCatNote" class="buy-cat-note"></p>
         <div id="buyList" class="shop-list"></div>
-        <p class="shop-tip">모자·의상은 한 번 사면 계속 가져요. 내 캐릭터 창에서 변경권 없이 언제든 갈아입을 수 있어요.<br>가구는 산 만큼 여러 개 놓을 수 있어요. 산 가구는 내 집에서 [🪑 가구 배치]로 꾸며 보세요.<br>나무 보관함을 놓으면 가방(30칸)이 넘칠 때 물건을 맡겨 둘 수 있어요(보관함 한 개 45칸, 놓은 개수만큼 칸이 늘어나요).<br>가스레인지를 집에 놓으면 목장 재료로 요리를 만들 수 있어요.<br>텃밭은 호미가 있어야 갈 수 있어요. 우물가 고양이에게 츄르를 주면 고양이 모자를 받아요.</p>
+        <p class="shop-tip">모자·의상은 한 번 사면 계속 가져요. 내 캐릭터 창에서 변경권 없이 언제든 갈아입을 수 있어요.<br>가구·벽지·바닥재는 마을 북쪽 <b>공방 가구점</b>에서 팔아요. 집 업그레이드(2층·10,000 / 3층·50,000)도 공방 털보 아저씨가 맡아요.<br>나무 보관함을 놓으면 가방(30칸)이 넘칠 때 물건을 맡겨 둘 수 있어요(보관함 한 개 45칸, 놓은 개수만큼 칸이 늘어나요).<br>가스레인지를 집에 놓으면 목장 재료로 요리를 만들 수 있어요.<br>텃밭은 호미가 있어야 갈 수 있어요. 우물가 고양이에게 츄르를 주면 고양이 모자를 받아요.</p>
       </div>
+    </div>
+  </div>
+
+  <div id="workshopModal" class="overlay" hidden>
+    <div class="panel shop-panel" role="dialog" aria-modal="true" aria-labelledby="workshopTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">공방 가구점 · 털보 아저씨</p>
+          <h2 id="workshopTitle">가구도 집도 맡겨 주세요</h2>
+        </div>
+        <button class="close" id="workshopClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="shop-wallet">내 지갑 <b id="workshopCoins">🪙 0</b></p>
+      <div id="workshopCats" class="shop-cats" role="tablist" aria-label="공방 카테고리"></div>
+      <p id="workshopCatNote" class="buy-cat-note"></p>
+      <div id="workshopList" class="shop-list"></div>
+      <div id="workshopUpgrade" hidden>
+        <div id="upgradeCard"></div>
+        <p class="shop-tip">업그레이드하면 마을 지도 위 집 외관이 2층·3층으로 바뀌고, 1층 구석에 올라가는 계단이 생겨요. 층마다 가구·벽지·바닥재를 따로 꾸밀 수 있어요.</p>
+      </div>
+      <p class="shop-tip">가구는 산 만큼 여러 개 놓을 수 있어요. 산 가구는 내 집에서 [🪑 가구 배치]로 꾸며 보세요.<br>벽지·바닥재는 산 뒤에 집 안 [🎨 벽지·바닥]에서 층별로 골라 적용해요.</p>
     </div>
   </div>
 
@@ -936,12 +959,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261218y"></script>
-<script src="./avatars.js?v=20261218y"></script>
-<script src="./hats.js?v=20261218y"></script>
-<script src="./world.js?v=20261218y"></script>
-<script src="./items.js?v=20261218y"></script>
-<script src="./shop-data.js?v=20261218y"></script>
-<script src="./game.js?v=20261218y"></script>
+<script src="./art.js?v=20261218z"></script>
+<script src="./avatars.js?v=20261218z"></script>
+<script src="./hats.js?v=20261218z"></script>
+<script src="./world.js?v=20261218z"></script>
+<script src="./items.js?v=20261218z"></script>
+<script src="./shop-data.js?v=20261218z"></script>
+<script src="./game.js?v=20261218z"></script>
 </body>
 </html>

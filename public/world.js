@@ -78,7 +78,7 @@
       '.........:bb:::.................##..............................',
       '................................##..............................',
       '................................##..............................',
-      '..........................::::###################...............',
+      '..........................::::#################################.',
       '....................::::::::::::##::::::::::....................',
       '...............:::::::::::::::::##:::::::::::::::...............',
       '..........::::::::::::::::::::::##::::::::::::::::::::..........',
@@ -99,11 +99,16 @@
       { kind: 'bakery', x: 18.2, y: 13.2, scene: 'bakery', doorAt: { x: 18.9, y: 14.1 } },
       // 동네 잡화점 — 광장 동쪽 길에서 골목으로 이어집니다
       { kind: 'shop', x: 45.8, y: 30.0, roof: 'moss', wall: 'butter', scene: 'shop', doorAt: { x: 46.4, y: 30.35 } },
-      // 마피아 게임방(마을 회관) — 북동쪽 넓은 자리, 광장에서 이어지는 길 끝
-      { kind: 'mafia_hall', x: 47.6, y: 12.2,
-        scene: 'mafia', doorAt: { x: 48.2, y: 13.45 } },
-      // ♠️ 홀덤펍 — 마피아 회관 바로 옆(서쪽) 같은 길목, 광장 북동쪽에서 걸어 들어갑니다
-      { kind: 'holdem_pub', x: 37.8, y: 12.2, scene: 'holdem',
+      // 🕵️ 마피아 게임방(마을 회관) — 2026-12-18 오른쪽 아래 해변가 ‘밤 거리’로 옮겼습니다.
+      // 왼쪽 아래 재즈바 「로우 타이드」와 좌우 대칭이 되도록 해변 길(44행) 위에 나란히 섭니다.
+      { kind: 'mafia_hall', x: 58.6, y: 42.4,
+        scene: 'mafia', doorAt: { x: 59.2, y: 43.65 } },
+      // ♠️ 홀덤펍 — 마피아 회관 바로 옆(서쪽) 같은 밤 거리, 문은 해변 길을 향합니다
+      { kind: 'holdem_pub', x: 49.0, y: 42.4, scene: 'holdem',
+        doorAt: { x: 49.8, y: 43.65 } },
+      // 🪑 공방 가구점 — 옛 홀덤펍 자리. 가구·벽지·바닥재를 팔고 집 업그레이드도 맡습니다.
+      // 문은 마피아 회관·분양소와 같은 광장 북쪽 길(13~14행)을 향합니다.
+      { kind: 'workshop', x: 37.8, y: 12.2, scene: 'workshop',
         doorAt: { x: 38.6, y: 13.45 } },
       // 🐾 유기동물 분양소 — 광장 북쪽, 빵집과 홀덤펍 사이 (문은 광장을 향해 남쪽)
       // 지붕이 다른 건물과 겹치지 않도록 북쪽 줄에 나란히 세웠습니다.
@@ -158,7 +163,8 @@
       { kind: 'mailbox', house: 'house-2', tint: 'butter', x: 11.5, y: 27.5 },
       { kind: 'mailbox', house: 'house-3', tint: 'mint', x: 53.5, y: 29.5 },
       { kind: 'mailbox', house: 'house-4', tint: 'rose', x: 39.5, y: 38.5 },
-      { kind: 'mailbox', house: 'house-5', tint: 'lilac', x: 60.5, y: 38.5 },
+      // 🏡 5번 집 우편함 — 마피아 회관이 아래로 내려가면서 5번 집 왼쪽 앞잔디로 비켜 두었습니다 (2026-12-18)
+      { kind: 'mailbox', house: 'house-5', tint: 'lilac', x: 54.0, y: 38.6 },
 
       // 밀밭 — 가로 4 × 세로 3 = 열두 포기 (1분마다 다시 자랍니다)
       // 흙 밭(V)은 x23~30 · y27~32. 밀 이삭이 밭 밖으로 나가지 않도록 포기마다 여백을 두었습니다.
@@ -370,7 +376,7 @@
       { kind: 'flower', x: 31.35, y: 30.4, tint: 'yellow' },
       // 살구색 집 서쪽 길목을 막던 벚나무와 나무들을 남쪽·동쪽 빈 잔디로 띄웠습니다 (2026-12-14)
       // 🎀 벚나무 — 미용실이 들어온 자리라 옛 미용실 자리 잔디로 옮겼습니다 (2026-12-16)
-      { kind: 'cherry', x: 48.4, y: 39.8 },
+      { kind: 'cherry', x: 49.4, y: 46.2 },
       { kind: 'cherry', x: 47.8, y: 33.6 },
       { kind: 'tree', x: 2.5, y: 5.0, size: 'big' },
       { kind: 'tree', x: 2.8, y: 6.5, size: 'small' },
@@ -391,15 +397,15 @@
       { kind: 'tree', x: 61.5, y: 13.0, size: 'big' },
       { kind: 'tree', x: 52.6, y: 24.8, size: 'small' },
       { kind: 'tree', x: 61.5, y: 23.0, size: 'small' },
-      { kind: 'tree', x: 61.5, y: 42.5, size: 'big' },
-      { kind: 'tree', x: 57.5, y: 42.0, size: 'small' },
+      { kind: 'tree', x: 62.3, y: 45.8, size: 'big' },
+      { kind: 'tree', x: 60.2, y: 46.8, size: 'small' },
       // 미용실 자리에 있던 나무 2그루는 동쪽 빈 잔디로 비켜 두었습니다 (2026-12-16)
-      { kind: 'tree', x: 58.6, y: 40.8, size: 'small' },
-      { kind: 'tree', x: 57.2, y: 42.8, size: 'small' },
+      { kind: 'tree', x: 46.6, y: 45.4, size: 'small' },
+      { kind: 'tree', x: 22.2, y: 42.9, size: 'small' },
       { kind: 'tree', id: 'ft6', x: 43.7, y: 42.0, size: 'big', fruit: 'pear' },
       // 미용실 새 자리에 있던 나무들은 옛 미용실 자리(48~54열 잔디)로 옮겨 심었습니다 (2026-12-16)
-      { kind: 'tree', x: 49.2, y: 42.6, size: 'small' },
-      { kind: 'tree', x: 51.4, y: 43.2, size: 'small' },
+      { kind: 'tree', x: 30.4, y: 42.4, size: 'small' },
+      { kind: 'tree', x: 30.6, y: 41.0, size: 'small' },
       { kind: 'tree', x: 26.5, y: 42.4, size: 'small' },
       { kind: 'tree', id: 'ft5', x: 17.6, y: 41.4, size: 'big', fruit: 'tangerine' },
       { kind: 'tree', x: 16.5, y: 44.0, size: 'small' },
@@ -423,15 +429,15 @@
       // 살구색 집 서쪽 길목을 막던 나무 — 길을 비켜 북쪽 잔디와 길 건너 잔디로 옮겼습니다 (2026-12-14)
       { kind: 'tree', x: 36.6, y: 30.4, size: 'small' },
       // 미용실이 들어온 자리라 옛 미용실 자리로 옮겨 심었습니다 (2026-12-16)
-      { kind: 'tree', x: 50.0, y: 40.6, size: 'small' },
+      { kind: 'tree', x: 44.2, y: 45.2, size: 'small' },
       { kind: 'tree', id: 'ft4', x: 20.5, y: 34.0, size: 'big', fruit: 'cherry' },
       // 집(크림색)·빵집 사이 골목을 막고 있던 나무를 북쪽 여백으로 옮겼습니다 (2026-12-14)
       { kind: 'tree', x: 3.2, y: 9.6, size: 'small' },
       { kind: 'tree', x: 17.5, y: 31.0, size: 'small' },
       // 목장 동쪽 길가·살구색 집 사이 통로를 막던 나무를 남쪽 빈 들판으로 옮겼습니다 (2026-12-14)
-      { kind: 'tree', x: 52.6, y: 41.4, size: 'small' },
+      { kind: 'tree', x: 20.8, y: 42.6, size: 'small' },
       { kind: 'tree', x: 57.5, y: 13.0, size: 'big' },
-      { kind: 'tree', x: 53.8, y: 43.0, size: 'small' },
+      { kind: 'tree', x: 24.6, y: 43.2, size: 'small' },
       { kind: 'tree', x: 44.5, y: 43.0, size: 'small' },
       { kind: 'bush', x: 22.5, y: 30.9 },
       // 연못 동쪽 모래톱으로 걸어 들어갈 수 있게 덤불을 연못 북쪽 잔디로 비켜 두었습니다 (2026-12-17)
@@ -570,6 +576,60 @@
       objects: def.objects,
       exit: { x: 7, y: 9.45, scene: 'outside' }
     };
+
+    // 🏡 2층 · 3층 방 — 집을 업그레이드하면 1층 구석 계단으로 올라갑니다.
+    // 각 층은 따로 꾸미고(가구·벽지·바닥재) 따로 저장합니다. 계단은 밟으면 바로 오르내립니다.
+    // (층 장면 id는 'house-3-2'처럼 뒤에 층 수를 붙입니다 — 서버도 이 이름을 압니다)
+    const upper = function (floor) {
+      const attic = floor === 3;
+      const theme = attic
+        ? { wall: '#e6d3b6', wall2: '#d6bf9d', trim: '#8a6444',
+            floor: 'wood', floorBase: '#b98f63', wallStyle: 'plankwall', floorStyle: 'plank' }
+        : Object.assign({}, def.theme);
+      const objects = attic
+        ? [
+            // 아늑한 다락방 — 낮은 창 하나와 들보, 책과 화분, 러그
+            { kind: 'window', x: 7.0, y: 2.0 },
+            { kind: 'wall_frame', x: 3.4, y: 1.6 }, { kind: 'wall_frame', x: 10.6, y: 1.6 },
+            { kind: 'wall_clock', x: 5.2, y: 2.05 },
+            { kind: 'shelf', x: 12.2, y: 3.9 },
+            { kind: 'plant', x: 1.6, y: 3.8 },
+            { kind: 'rug', flat: true, x: 7.0, y: 6.6 },
+            { kind: 'chair', x: 9.8, y: 6.2 },
+            { kind: 'pot', x: 12.8, y: 8.8 },
+            { kind: 'lamp_floor', x: 2.0, y: 6.4 },
+            { kind: 'stairs_down', x: 1.8, y: 8.8, to: id + '-2' }
+          ]
+        : [
+            // 2층 — 창 두 개, 벽시계·액자·선반, 바닥 등·러그, 내려가는 계단(오른쪽 아래)과
+            // 3층이면 올라가는 계단(왼쪽 아래)
+            { kind: 'window', x: 4.2, y: 2.0 }, { kind: 'window', x: 9.8, y: 2.0 },
+            { kind: 'wall_clock', x: 6.9, y: 2.05 },
+            { kind: 'wall_frame', x: 8.6, y: 1.6 },
+            { kind: 'wall_shelf', x: 12.4, y: 2.0 },
+            { kind: 'lamp_floor', x: 3.0, y: 3.8 },
+            { kind: 'rug', flat: true, x: 7.0, y: 6.4 },
+            { kind: 'plant', x: 12.6, y: 3.9 },
+            { kind: 'stairs_down', x: 12.2, y: 8.8, to: id },
+            { kind: 'stairs_up', x: 1.8, y: 8.8, to: id + '-3' }
+          ];
+      scenes[id + '-' + floor] = {
+        id: id + '-' + floor,
+        name: def.name + ' ' + floor + '층',
+        interior: true,
+        theme: theme,
+        width: w,
+        height: h,
+        wallRows: 3,
+        spawn: { x: attic ? 3.8 : 9.8, y: 8.4 },
+        walkableTiles: 'ws',
+        solidTiles: '~W',
+        map: room(w, h, 'w'),
+        objects: objects
+      };
+    };
+    upper(2);
+    upper(3);
   });
 
   /* ------------------------------------------------------------------ 빵집 실내 */
@@ -631,6 +691,46 @@
       { kind: 'produce_bin', x: 3.0, y: 7.2 },
       { kind: 'produce_bin', x: 13.2, y: 8.6 },
       { kind: 'pot', x: 14.6, y: 4.0 },
+      { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
+    ],
+    exit: { x: 8, y: 10.3, scene: 'outside' }
+  };
+
+  /* ------------------------------------------------------------------ 🪑 공방 가구점 실내 */
+  // 목공 작업대와 가구 견본, 벽지·바닥재 샘플판이 있는 공방. 주인은 수염 난 「공방 털보 아저씨」.
+  // 가구·벽지·바닥재를 팔고, 내 집 2층·3층 업그레이드도 여기서 맡습니다.
+  scenes.workshop = {
+    id: 'workshop',
+    name: '공방 가구점',
+    interior: true,
+    theme: { wall: '#efe3cd', wall2: '#e0d2b6', trim: '#8a6444', floor: 'wood', floorBase: '#c79a6a', wallStyle: 'plankwall', floorStyle: 'sawdust' },
+    width: 16,
+    height: 11,
+    wallRows: 3,
+    spawn: { x: 8, y: 9.4 },
+    walkableTiles: 's',
+    solidTiles: '~W',
+    map: room(16, 11, 's'),
+    objects: [
+      { kind: 'window', x: 4.2, y: 2.0 }, { kind: 'window', x: 11.8, y: 2.0 },
+      { kind: 'wall_clock', x: 6.4, y: 2.05 },
+      // 벽에 건 톱·대패 그림판과 벽지·바닥재 샘플판
+      { kind: 'wall_tools', x: 8.9, y: 2.0 },
+      { kind: 'sample_board', x: 13.4, y: 2.0 },
+      // 가운데 카운터와 그 뒤에 선 털보 아저씨
+      { kind: 'workshop_counter', x: 8.0, y: 5.6 },
+      { kind: 'craftsman', x: 8.0, y: 4.2 },
+      // 왼쪽 — 목공 작업대와 나무 더미, 톱밥
+      { kind: 'workbench', x: 2.6, y: 4.4 },
+      { kind: 'wood_pile', x: 1.6, y: 7.6 },
+      { kind: 'wood_pile', x: 3.4, y: 7.9 },
+      // 오른쪽 — 가구 견본(침대·의자·탁자)과 벽지·바닥재 견본대
+      { kind: 'furn_showcase', x: 13.0, y: 5.4, sample: 'bed' },
+      { kind: 'furn_showcase', x: 10.4, y: 8.4, sample: 'chair' },
+      { kind: 'furn_showcase', x: 13.2, y: 8.6, sample: 'table' },
+      { kind: 'floor_sample', x: 5.4, y: 8.5 },
+      { kind: 'rug', flat: true, x: 8.0, y: 8.0 },
+      { kind: 'pot', x: 14.6, y: 3.9 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
