@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217u';
+  const APP_VERSION = '20261217v';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,8 +36,18 @@
     {
       date: '2026-12-17',
       title: '12월 17일 업데이트',
-      summary: '🎅 잡화점 산타모자(130코인) · 🏷️ 제빵·게임·홀덤 칭호 12종 추가(모두 20종) · 🌱 밭 수확 5번 · 🌅 매일 아침 8시 밭 새로 시작 · 🪧 집 푯말 글씨 가운데 정렬 · ❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM · 👣 마을 곳곳의 투명 벽 제거',
+      summary: '🥃 남쪽 해변 재즈바 「로우 타이드」 · 🎹 느린 피아노 재즈 BGM · 🍸 칵테일·음료 5종 · 🥃 바텐더 마스터(AI 대화·기억) · 🎅 잡화점 산타모자(130코인) · 🏷️ 제빵·게임·홀덤 칭호 12종 추가(모두 20종) · 🌱 밭 수확 5번 · 🌅 매일 아침 8시 밭 새로 시작 · 🪧 집 푯말 글씨 가운데 정렬 · ❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM · 👣 마을 곳곳의 투명 벽 제거',
       items: [
+        { icon: '🥃', title: '남쪽 해변에 재즈바 「로우 타이드」가 문을 열었어요',
+          body: '남쪽 해변 가장 왼쪽, 모래사장 위쪽 경계에 아담한 바닷가 재즈바 「로우 타이드」를 지었어요. 뾰족한 지붕 대신 네모난 평지붕 건물이라 지붕이 통행을 가리지 않고, 어두운 벽돌 벽에 따뜻한 호박색 창문 두 개와 지붕 위로 내민 「LOW TIDE」 간판이 걸려 있어요. 문은 남쪽 모래사장을 향하고, 문 앞에는 나무 푯말이 서 있어요. 지도(🗺️)에도 🥃 로우 타이드로 표시됩니다.' },
+        { icon: '🎹', title: '들어서면 느린 피아노 재즈가 흐르고, 그랜드 피아노가 있어요',
+          body: '재즈바에 들어서면 홀덤펍 라운지와는 확실히 다른, 느리고 운치 있는 피아노 재즈 연주가 흘러요(마을 BGM이 서서히 잠기고 이 곡이 이어받으며, 나가면 다시 마을 음악으로 돌아옵니다). 방을 나갔다 다시 들어와도 곡이 이어지고, 🔊 소리 버튼을 끄면 다른 소리와 함께 조용해져요. 왼쪽에는 그랜드 피아노가 있어서 다가가 [🎹 피아노 치기]를 누르면 건반 소리가 몇 음 울려요.' },
+        { icon: '🍸', title: '칵테일·음료 5종을 코인으로 한 잔',
+          body: '바 카운터 앞에서 [🍸 바에서 한 잔]을 누르면 오늘의 잔이 나와요 — 미드나잇 에스프레소(22) · 블루 라군(24) · 올드 패션드(32) · 진저 하이볼(26) · 따뜻한 얼그레이(15). 한 잔을 고르면 그 자리에서 마시고 잔 주위로 반짝이가 떠요. 술을 못 마셔도 괜찮도록 따뜻한 얼그레이도 넣어 두었어요.' },
+        { icon: '🥃', title: '과묵한 바텐더 「마스터」와 이야기해 보세요',
+          body: '카운터 안쪽에 어두운 조끼와 앞치마 차림의 마스터가 서 있어요. [🥃 마스터와 이야기]로 말을 걸거나, 재즈바 안에서 그냥 채팅을 쳐도 마스터가 대화에 참여해요. 답은 채팅창과 마스터 머리 위 말풍선에 함께 떠요. 고민을 털어놓으면 조용히 들어 주고, 이름을 묻거나 몇 번 왔는지로 사람을 판단하지 않아요.' },
+        { icon: '🧠', title: '마스터는 지난번 이야기를 기억해요',
+          body: '마스터는 지난 대화와 기억할 만한 이야기(요즘 고민·좋아하는 음료 같은 것)를 닉네임별로 남겨 두어요. 그래서 며칠 뒤 다시 들어가면 "어, 왔소." 하고 지난번 이야기를 꺼내 안부를 물어요. 나중에 다시 말을 걸어도 이어지는 이야기로 받아 줘요.' },
         { icon: '👣', title: '빈 땅인데 막히던 투명 벽을 없앴어요',
           body: '미용실 옆·간판 왼쪽, 빵집 북서쪽 나무, 오늘의 의뢰 NPC와 우물가, 크리스마스 트리, 목장 푯말과 돌뿌리 주변처럼 빈 땅인데 캐릭터가 가지 않던 곳을 마을 전체에서 찾아 고쳤어요. 원인은 건물·나무·소품의 충돌 범위를 16px 칸 단위로 넓게 잡고 있던 것이라, 그림이 칸 경계에 1~2px만 걸쳐도 그 칸 전체가 막히고 있었어요. 이제는 실제로 땅에 딛고 있는 부분(벽·기단·나무 밑동·표지판 기둥)만 픽셀 단위로 정확히 막고, 캐릭터는 그림 바로 옆까지 붙어서 걸을 수 있어요. 길찾기도 칸이 아니라 실제로 걸어갈 수 있는 자리를 따라가고, 칸 경계에 살짝 걸리면 미끄러지듯 지나갑니다.' },
         { icon: '🎅', title: '산타모자가 잡화점에 나왔어요',
@@ -689,6 +699,12 @@
     salonStyleName: $('#salonStyleName'), salonStyleList: $('#salonStyleList'),
     salonColorList: $('#salonColorList'), salonNote: $('#salonNote'), salonCoins: $('#salonCoins'),
     salonReset: $('#salonReset'), salonDone: $('#salonDone'),
+    // 🥃 바닷가 재즈바 「로우 타이드」 — 칵테일·음료와 마스터 대화
+    jazzModal: $('#jazzModal'), jazzClose: $('#jazzClose'), jazzDrinks: $('#jazzDrinks'),
+    jazzCoins: $('#jazzCoins'), jazzNote: $('#jazzNote'), jazzPianoBtn: $('#jazzPianoBtn'),
+    jazzTalkOpen: $('#jazzTalkOpen'), jazzTalkModal: $('#jazzTalkModal'), jazzTalkClose: $('#jazzTalkClose'),
+    jazzTalkLog: $('#jazzTalkLog'), jazzTalkInput: $('#jazzTalkInput'), jazzTalkSend: $('#jazzTalkSend'),
+    jazzTalkNote: $('#jazzTalkNote'),
     // 📋 우물 옆 마을 안내원 · 일일 의뢰
     dailyModal: $('#dailyModal'), dailyClose: $('#dailyClose'), dailyArt: $('#dailyArt'),
     dailyDate: $('#dailyDate'), dailyTitleText: $('#dailyTitleText'), dailyDesc: $('#dailyDesc'),
@@ -1154,6 +1170,17 @@
       case 'shelter': return { x0: x - 58, x1: x + 58, y0: y - 52, y1: y - 1 };
       // 💇 동네 미용실 — 건물과 실내 소품
       case 'salon': return { x0: x - 48, x1: x + 48, y0: y - 41, y1: y - 1 };
+      // 🥃 바닷가 재즈바 — 평지붕 네모 건물이라 벽 폭·높이 그대로 (지붕이 땅을 덮지 않습니다)
+      case 'jazzbar': return { x0: x - 54, x1: x + 54, y0: y - 56, y1: y - 0.5 };
+      // 앞쪽 푯말·실내 소품 — 그림에 딛고 서 있는 부분만
+      case 'jazzsign': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
+      case 'jazz_shelf': return { x0: x - 22, x1: x + 22, y0: y - 46, y1: y - 2 };
+      case 'jazz_bar': return { x0: x - 72, x1: x + 72, y0: y - 38, y1: y - 4 };
+      case 'jazz_stool': return null;   // 스툴은 장식 — 카운터 앞을 자유롭게 걷습니다
+      case 'jazz_piano': return { x0: x - 46, x1: x + 46, y0: y - 44, y1: y - 2 };
+      case 'jazz_table': return { x0: x - 20, x1: x + 20, y0: y - 26, y1: y - 2 };
+      case 'jazz_chair': return { x0: x - 8, x1: x + 8, y0: y - 10, y1: y };
+      case 'jazz_master': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
       // ♠️ 홀덤펍 — 건물·테이블·바 카운터는 지나갈 수 없고, 스툴은 장식입니다
       case 'holdem_pub': return { x0: x - 58, x1: x + 58, y0: y - 56, y1: y - 1 };
       case 'quest_npc': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
@@ -1673,6 +1700,13 @@
       net.send({ t: 'scene', scene: id });
       lastMoveSent = { x: -99, y: -99, dir: '', t: 0 };
       net.send({ t: 'move', x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir });
+      // 🥃 재즈바에 들어서면 마스터에게 인사를 청합니다 — 지난 기억이 있으면 안부를 건네요
+      if (id === 'jazzbar') {
+        jazzTalk = null;
+        jazzWaitUntil = performance.now() + 1500;
+        net.send({ t: 'jazz_hello' });
+        jazzHelloAt = performance.now();
+      }
     }
 
     if (opts && opts.fade !== false) fadeScene();
@@ -1728,6 +1762,8 @@
       if (S.mailOpen) { closeMailbox(); return; }
       if (S.questOpen) { closeQuest(); return; }
       if (dom.salonModal && !dom.salonModal.hidden) { closeSalon(); return; }
+      if (dom.jazzTalkModal && !dom.jazzTalkModal.hidden) { closeJazzTalk(); return; }
+      if (dom.jazzModal && !dom.jazzModal.hidden) { closeJazzDrinks(); return; }
     }
     if (anyOverlayOpen()) return;
     const dir = KEYMAP[e.key];
@@ -4983,6 +5019,8 @@
   if (dom.salonModal) dom.salonModal.addEventListener('click', function (e) { if (e.target === dom.salonModal) closeSalon(); });
   if (dom.salonReset) dom.salonReset.addEventListener('click', resetSalonLook);
   if (dom.salonDone) dom.salonDone.addEventListener('click', closeSalon);
+  // 🥃 바닷가 재즈바 — 칵테일·음료 창, 마스터 대화창, 피아노
+  initJazzUI();
   if (dom.shelterModal) dom.shelterModal.addEventListener('click', function (e) { if (e.target === dom.shelterModal) closeShelter(); });
   if (dom.shelterTabAdopt) dom.shelterTabAdopt.addEventListener('click', function () { setShelterTab('adopt'); });
   if (dom.shelterTabFood) dom.shelterTabFood.addEventListener('click', function () { setShelterTab('food'); });
@@ -5818,6 +5856,37 @@
       cands.sort(function (a, b) { return a.d - b.d; });
       return cands[0].make();
     }
+    if (sceneId === 'jazzbar') {
+      // 🥃 재즈바 안 — 나가기 · 바 카운터 · 피아노 · 마스터 중 가장 가까운 것
+      const cands = [];
+      const exJ = nearExit();
+      if (exJ) {
+        cands.push({ d: Math.hypot(exJ.x * TILE - self.x, exJ.y * TILE - (self.y - 2)),
+          make: function () { return { kind: 'exit', label: '나가기', exit: exJ }; } });
+      }
+      const jbar = jazzBarNear();
+      if (jbar) {
+        const x0 = jbar.x * TILE - 72, x1 = jbar.x * TILE + 72;
+        const y0 = jbar.y * TILE - 38, y1 = jbar.y * TILE - 4;
+        const px = Math.max(x0, Math.min(self.x, x1));
+        const py = Math.max(y0, Math.min(self.y - 2, y1));
+        cands.push({ d: Math.hypot(px - self.x, py - (self.y - 2)) + 4,
+          make: function () { return { kind: 'jazzdrink', label: '🍸 바에서 한 잔' }; } });
+      }
+      const jm = jazzMasterDist();
+      if (jm <= JAZZ_MASTER_RADIUS) {
+        cands.push({ d: jm,
+          make: function () { return { kind: 'jazzmaster', label: '🥃 마스터와 이야기' }; } });
+      }
+      const jp = jazzPianoNear();
+      if (jp) {
+        cands.push({ d: Math.hypot(jp.x * TILE - self.x, jp.y * TILE - 16 - (self.y - 2)) + 10,
+          make: function () { return { kind: 'jazzpiano', label: '🎹 피아노 치기' }; } });
+      }
+      if (!cands.length) return null;
+      cands.sort(function (a, b) { return a.d - b.d; });
+      return cands[0].make();
+    }
     // 집 안 — 가스레인지 · 보관함 상자 · 의자/침대 · 나가기 중 가장 가까운 것
     const cands = [];
     const ex = nearExit();
@@ -5901,6 +5970,9 @@
       case 'mailbox': openMailbox(it.box); break;
       case 'daily': openDailyQuest(); break;
       case 'shelter': openShelter(); break;
+      case 'jazzdrink': openJazzDrinks(); break;
+      case 'jazzmaster': openJazzTalk(); break;
+      case 'jazzpiano': playJazzPiano(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -5936,6 +6008,7 @@
         : o.scene === 'shelter' ? '🐾 유기동물 분양소에 들어왔어요 · 카운터나 우리 앞에서 [🐾 분양소 상담]을 눌러 보세요'
         : o.scene === 'mafia' ? '🕵️ 마피아 게임방에 들어왔어요 · [시작(준비)]를 눌러 게임을 시작하세요'
         : o.scene === 'holdem' ? '♠️ 홀덤펍에 들어왔어요 · [🪑 앉기]로 테이블에 앉아 보세요'
+        : o.scene === 'jazzbar' ? '🥃 재즈바 「로우 타이드」에 들어왔어요 · 카운터 앞에서 [🍸 바에서 한 잔]'
         : '집 안으로 들어왔어요'
     });
     sfx.door();
@@ -5952,12 +6025,276 @@
         : leaving === 'shelter' ? '🐾 분양소에서 나왔어요 · 데리고 온 동물도 함께 나왔어요'
         : leaving === 'mafia' ? '마피아방에서 나왔어요'
         : leaving === 'holdem' ? '♠️ 홀덤펍에서 나왔어요 · 테이블 칩은 지갑으로 돌려받았어요'
+        : leaving === 'jazzbar' ? '🥃 로우 타이드에서 나왔어요 · 파도 소리가 다시 크게 들려요'
         : '집 밖으로 나왔어요'
     });
     sfx.door();
   }
 
-  /* ------------------------------------------------------------------ 파티클 */
+  /* ---------------------------------------------------------------- 🥃 로우 타이드 재즈바 */
+  // 바 카운터에서 코인으로 한 잔 — 마시면 그 자리에서 잔이 비고, 마스터가 짧게 한마디 건넵니다.
+  // 대화는 서버(VillageRoom)가 Gemini로 답하고, 닉네임별 기억을 남겨 다음 방문에 안부를 묻습니다.
+  const JAZZ_DRINKS = [
+    { id: 'midnight', name: '미드나잇 에스프레소', icon: '☕', price: 22, tint: '#6b4632',
+      note: '차가운 에스프레소에 달콤한 거품. 늦은 밤 잠을 깨우는 한 잔.',
+      master: '늦은 밤엔 이 잔이 낫소.' },
+    { id: 'bluelagoon', name: '블루 라군', icon: '💙', price: 24, tint: '#3fb6d8',
+      note: '바다처럼 파란 빛. 한 모금에 바닷바람이 나는 듯한 기분.',
+      master: '바다를 닮은 색이오.' },
+    { id: 'oldfashioned', name: '올드 패션드', icon: '🥃', price: 32, tint: '#b4702a',
+      note: '진한 위스키에 오렌지 껍질. 마스터가 오래 젓어 만드는 잔.',
+      master: '천천히, 드시오.' },
+    { id: 'gingerhighball', name: '진저 하이볼', icon: '🥂', price: 26, tint: '#e0c070',
+      note: '생강 향이 톡 쏘는 시원한 하이볼. 머리를 맑게.',
+      master: '오늘은 이게 시원할 거요.' },
+    { id: 'earlgrey', name: '따뜻한 얼그레이', icon: '🍵', price: 15, tint: '#c08a4a',
+      note: '베르가못 향이 은은한 따뜻한 홍차. 술 없이도 앉아 있기 좋아요.',
+      master: '따뜻한 게 좋겠소.' }
+  ];
+  const JAZZ_MASTER_RADIUS = 46;    // 마스터 앞까지
+  const JAZZ_BAR_RADIUS = 26;       // 카운터 모서리에서
+  const JAZZ_BUBBLE_MS = 7200;      // 마스터 말풍선이 떠 있는 시간
+
+  let jazzTalk = null;              // { text, until } — 마스터 머리 위 말풍선
+  let jazzWaitUntil = 0;            // 답을 기다리는 동안의 "…" 말풍선
+  let jazzHelloAt = 0;              // 마지막으로 들어와서 인사를 청한 때
+  let jazzLastGlass = 0;            // 마지막으로 마신 시각(잔 반짝임)
+
+  function jazzObj(kind) {
+    if (sceneId !== 'jazzbar') return null;
+    const list = scene.objects.filter(function (o) { return o.kind === kind; });
+    return list.length ? list[0] : null;
+  }
+
+  // 마스터와의 거리 — 그의 얼굴께(m.y*TILE-12)에서 잽니다
+  function jazzMasterDist() {
+    const m = jazzObj('jazz_master');
+    if (!m) return 1e9;
+    return Math.hypot(m.x * TILE - self.x, m.y * TILE - 12 - (self.y - 2));
+  }
+
+  // 바 카운터에 바짝 서 있는지 — 상판 모서리에서 26px 안
+  function jazzBarNear() {
+    const b = jazzObj('jazz_bar');
+    if (!b) return null;
+    const x0 = b.x * TILE - 72, x1 = b.x * TILE + 72;
+    const y0 = b.y * TILE - 38, y1 = b.y * TILE - 4;
+    const px = Math.max(x0, Math.min(self.x, x1));
+    const py = Math.max(y0, Math.min(self.y - 2, y1));
+    return Math.hypot(px - self.x, py - (self.y - 2)) <= JAZZ_BAR_RADIUS ? b : null;
+  }
+
+  function jazzPianoNear() {
+    const p = jazzObj('jazz_piano');
+    if (!p) return null;
+    return Math.hypot(p.x * TILE - self.x, p.y * TILE - 16 - (self.y - 2)) <= 44 ? p : null;
+  }
+
+  function jazzMasterSay(text, ms) {
+    const t = String(text || '').trim();
+    if (!t) return;
+    jazzTalk = { text: t, until: performance.now() + (ms || JAZZ_BUBBLE_MS) };
+  }
+
+  // 마스터의 말 — 채팅창과 말풍선에 함께 남깁니다
+  function jazzMasterSpeak(text, ms) {
+    jazzMasterSay(text, ms);
+    appendChat({ who: '마스터', text: text });
+  }
+
+  /* ----- 칵테일 · 음료 ----- */
+  function openJazzDrinks() {
+    if (!S.joined || !dom.jazzModal) return false;
+    dom.jazzModal.hidden = false;
+    walkPath = null;
+    setChatOpen(false);
+    renderJazzDrinks();
+    return true;
+  }
+
+  function closeJazzDrinks() {
+    if (dom.jazzModal) dom.jazzModal.hidden = true;
+  }
+
+  function renderJazzDrinks() {
+    if (!dom.jazzDrinks) return;
+    dom.jazzCoins.textContent = '🪙 ' + S.coins.toLocaleString('ko-KR');
+    dom.jazzDrinks.innerHTML = '';
+    JAZZ_DRINKS.forEach(function (d) {
+      const card = document.createElement('div');
+      card.className = 'jazz-drink';
+      card.setAttribute('role', 'button');
+      card.dataset.drink = d.id;
+      const can = S.coins >= d.price;
+      card.innerHTML =
+        '<span class="jazz-drink-icon" style="background:' + d.tint + '22;border-color:' + d.tint + '55">' + d.icon + '</span>' +
+        '<span class="jazz-drink-body"><b class="jazz-drink-name">' + d.name + '</b>' +
+        '<span class="jazz-drink-note">' + d.note + '</span></span>' +
+        '<span class="jazz-drink-buy' + (can ? '' : ' off') + '">' + (can ? '🪙 ' + d.price : '코인 부족') + '</span>';
+      card.addEventListener('click', function () { buyJazzDrink(d.id); });
+      dom.jazzDrinks.appendChild(card);
+    });
+  }
+
+  function buyJazzDrink(id) {
+    const d = JAZZ_DRINKS.filter(function (x) { return x.id === id; })[0];
+    if (!d) return;
+    if (S.coins < d.price) { toast('🪙 코인이 모자라요 · ' + d.name + '은 ' + d.price + '코인이에요'); return; }
+    addCoins(-d.price);
+    updateWallet();
+    persist();
+    jazzLastGlass = performance.now();
+    // 그 자리에서 한 모금 — 잔 주위로 반짝이
+    burst(self.x, self.y - 14, d.tint, 14);
+    sfx.eat();
+    toast(d.icon + ' ' + d.name + ' 한 잔 · 🪙 ' + S.coins.toLocaleString('ko-KR') + ' 남았어요');
+    // 마스터의 짧은 한마디 — 말풍선과 채팅창에 함께
+    jazzMasterSpeak(d.master);
+    renderJazzDrinks();
+  }
+
+  /* ----- 마스터와 이야기 ----- */
+  let jazzLogLines = [];
+
+  function openJazzTalk() {
+    if (!S.joined || !dom.jazzTalkModal) return false;
+    closeJazzDrinks();
+    dom.jazzTalkModal.hidden = false;
+    walkPath = null;
+    renderJazzTalk();
+    if (dom.jazzTalkInput) dom.jazzTalkInput.focus();
+    return true;
+  }
+
+  function closeJazzTalk() {
+    if (dom.jazzTalkModal) dom.jazzTalkModal.hidden = true;
+    if (dom.jazzTalkInput) dom.jazzTalkInput.blur();
+  }
+
+  function jazzLog(who, text) {
+    jazzLogLines.push({ who: who, text: text });
+    while (jazzLogLines.length > 40) jazzLogLines.shift();
+    renderJazzTalk();
+  }
+
+  function renderJazzTalk() {
+    if (!dom.jazzTalkLog) return;
+    dom.jazzTalkLog.innerHTML = '';
+    if (!jazzLogLines.length) {
+      const p = document.createElement('p');
+      p.className = 'jazz-talk-empty';
+      p.textContent = '마스터가 잔을 닦다가 조용히 고개를 듭니다.';
+      dom.jazzTalkLog.appendChild(p);
+      return;
+    }
+    jazzLogLines.forEach(function (l) {
+      const row = document.createElement('div');
+      row.className = 'jazz-line ' + (l.who === 'me' ? 'me' : 'master');
+      const who = document.createElement('span');
+      who.className = 'jazz-line-who';
+      who.textContent = l.who === 'me' ? (S.nickname || '나') : '마스터';
+      const body = document.createElement('span');
+      body.className = 'jazz-line-body';
+      body.textContent = l.text;
+      row.appendChild(who);
+      row.appendChild(body);
+      dom.jazzTalkLog.appendChild(row);
+    });
+    dom.jazzTalkLog.scrollTop = dom.jazzTalkLog.scrollHeight;
+  }
+
+  function sendJazzTalk() {
+    if (!dom.jazzTalkInput) return;
+    const text = String(dom.jazzTalkInput.value || '').trim().slice(0, 120);
+    if (!text) return;
+    if (sceneId !== 'jazzbar') { toast('재즈바 안에서만 마스터와 이야기할 수 있어요'); return; }
+    dom.jazzTalkInput.value = '';
+    jazzLog('me', text);
+    const ok = net.send({ t: 'jazz_talk', text: text });
+    if (!ok) { toast('연결이 잠깐 끊겼어요 · 잠시 뒤 다시 말을 걸어 주세요'); return; }
+    jazzWaitUntil = performance.now() + 1200;
+  }
+
+  function initJazzUI() {
+    if (dom.jazzClose) dom.jazzClose.addEventListener('click', closeJazzDrinks);
+    if (dom.jazzModal) dom.jazzModal.addEventListener('click', function (e) { if (e.target === dom.jazzModal) closeJazzDrinks(); });
+    if (dom.jazzTalkOpen) dom.jazzTalkOpen.addEventListener('click', openJazzTalk);
+    if (dom.jazzTalkClose) dom.jazzTalkClose.addEventListener('click', closeJazzTalk);
+    if (dom.jazzTalkModal) dom.jazzTalkModal.addEventListener('click', function (e) { if (e.target === dom.jazzTalkModal) closeJazzTalk(); });
+    if (dom.jazzTalkSend) dom.jazzTalkSend.addEventListener('click', sendJazzTalk);
+    if (dom.jazzTalkInput) {
+      dom.jazzTalkInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); sendJazzTalk(); }
+        e.stopPropagation();
+      });
+    }
+    if (dom.jazzPianoBtn) dom.jazzPianoBtn.addEventListener('click', playJazzPiano);
+  }
+
+  // 피아노 앞에서 건반을 몇 번 두드리는 연출 — 소리와 함께 마스터가 살짝 고개를 끄덕습니다
+  function playJazzPiano() {
+    if (sceneId !== 'jazzbar') return false;
+    const notes = [523.25, 659.25, 783.99, 987.77, 783.99];
+    notes.forEach(function (f, i) { sfx.piano(f, i * 0.16); });
+    burst(self.x, self.y - 10, '#9ed8e2', 6);
+    return true;
+  }
+
+  // 마스터 머리 위 이름표와 말풍선 — 재즈바 안에서만
+  function drawJazzMaster() {
+    if (sceneId !== 'jazzbar') return;
+    const m = jazzObj('jazz_master');
+    if (!m) return;
+    const now = performance.now();
+    const head = project(m.x * TILE, m.y * TILE - 26);
+    if (head.x < -120 || head.x > viewW + 120 || head.y < -60 || head.y > viewH + 60) return;
+    const talking = jazzTalk && jazzTalk.until > now;
+    const waiting = !talking && now < jazzWaitUntil;
+    const near = jazzMasterDist() <= JAZZ_MASTER_RADIUS + 26;
+    // 이름표 — 늘 조용히 붙어 있습니다
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 10px ' + FONT_STACK;
+    const label = '마스터';
+    const lw = ctx.measureText(label).width + 12;
+    ctx.fillStyle = 'rgba(24,26,30,.72)';
+    roundRect(head.x - lw / 2, head.y - 6, lw, 14, 7);
+    ctx.fill();
+    ctx.fillStyle = '#f4e6c8';
+    ctx.fillText(label, head.x, head.y + 1.5);
+    if (!talking && !waiting) return;
+    // 말풍선 — 어두운 바에 어울리는 짙은 남색 판
+    const text = talking ? jazzTalk.text : '……';
+    const lines = wrapText(text, Math.min(196, viewW - 40), '600 11.5px ' + FONT_STACK);
+    let maxW = 0;
+    ctx.font = '600 11.5px ' + FONT_STACK;
+    lines.forEach(function (l) { maxW = Math.max(maxW, ctx.measureText(l).width); });
+    const padX = 10, lineH = 15;
+    const bw = maxW + padX * 2, bh = lines.length * lineH + 10;
+    const bx = head.x - bw / 2, by = head.y - 14 - bh;
+    ctx.fillStyle = 'rgba(20,28,34,.94)';
+    ctx.strokeStyle = 'rgba(158,216,226,.42)';
+    ctx.lineWidth = 1;
+    roundRect(bx, by, bw, bh, 9);
+    ctx.fill();
+    ctx.stroke();
+    // 꼬리
+    ctx.beginPath();
+    ctx.moveTo(head.x - 5, by + bh);
+    ctx.lineTo(head.x, by + bh + 6);
+    ctx.lineTo(head.x + 5, by + bh);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(20,28,34,.94)';
+    ctx.fill();
+    ctx.fillStyle = '#eef4f2';
+    ctx.font = '600 11.5px ' + FONT_STACK;
+    lines.forEach(function (l, i) {
+      ctx.fillText(l, head.x, by + 6 + i * lineH + lineH / 2 - 1);
+    });
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
   const particles = [];
   let lastBakerySmoke = 0;
   let lastPetal = 0;
@@ -6211,7 +6548,7 @@
       on: false,      // 소리 버튼이 켜져 BGM을 돌리는 중
       paused: false,  // 탭이 백그라운드라 잠시 멈춤
       duck: false,    // (예전 호환) 마피아방에서는 마을 BGM을 낮춥니다
-      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' — 지금 흐르는 배경음악
+      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' | 'lowtide' — 지금 흐르는 배경음악
       bus: null,
       bar: 0,
       tagBar: 0,      // 🏃 술래잡기 테마의 마디 번호
@@ -6662,6 +6999,106 @@
       rampHoldem(A, 0.0001, secs || 0.9);
       return had;
     }
+    /* ----- 🥃 바닷가 재즈바 피아노 BGM (public/bgm/lowtide-piano.mp3) -----
+       · 느리고 운치 있는 피아노 재즈 연주 — 홀덤펍 라운지(빠른 스윙)와 확실히 다른 곡입니다.
+       · 재즈바(jazzbar)에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 이어받으며,
+         방을 나오면 이 곡이 잠기고 마을 BGM이 다시 올라옵니다.
+       · 음소거(소리 버튼)·탭 가림·볼륨은 마피아 테마·홀덤펍과 똑같이 따릅니다. */
+    const LOWTIDE_BGM_URL = './bgm/lowtide-piano.mp3?v=20261217v';
+    const LOWTIDE_BGM_LEVEL = 0.5;
+    const lowtideBgm = {
+      buf: null,
+      loading: false,
+      failed: false,
+      src: null,
+      gain: null,
+      offset: 0,
+      startedAt: 0
+    };
+
+    function lowtideBusNode(a) {
+      if (!lowtideBgm.gain) {
+        const g = a.createGain();
+        g.gain.value = 0.0001;
+        g.connect(a.destination);
+        lowtideBgm.gain = g;
+      }
+      return lowtideBgm.gain;
+    }
+    function lowtideLevel() { return lowtideBgm.gain ? Math.round(lowtideBgm.gain.gain.value * 1000) / 1000 : 0; }
+    function rampLowtide(a, target, secs) {
+      if (!a || !lowtideBgm.gain) return;
+      const g = lowtideBgm.gain.gain;
+      const now = a.currentTime;
+      try {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
+      } catch (e) { g.value = target; }
+    }
+    function lowtideLoad() {
+      if (lowtideBgm.buf || lowtideBgm.loading || lowtideBgm.failed) return lowtideBgm.buf;
+      const a = ac;
+      if (!a || typeof fetch !== 'function') return null;
+      lowtideBgm.loading = true;
+      fetch(LOWTIDE_BGM_URL).then(function (r) {
+        if (!r.ok) throw new Error('lowtide bgm ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (res, rej) { a.decodeAudioData(buf, res, rej); });
+      }).then(function (decoded) {
+        lowtideBgm.buf = decoded;
+        lowtideBgm.loading = false;
+        if (bgm.theme === 'lowtide' && bgm.on && !bgm.paused) lowtideStart(a);
+      }).catch(function () {
+        lowtideBgm.failed = true;
+        lowtideBgm.loading = false;
+        // 곡을 못 받아도 재즈바가 무음이 되지 않게 마을 BGM을 다시 올립니다
+        if (bgm.theme === 'lowtide' && bgm.on && !bgm.paused && ac && bgm.bus) {
+          bgm.theme = 'village';
+          bgm.nextBar = ac.currentTime + 0.2;
+          rampBus(ac, BGM_LEVEL, 1.2);
+          bgmTick();
+        }
+      });
+      return null;
+    }
+    function lowtideStart(a) {
+      const A = a || ac;
+      if (!A) return false;
+      lowtideLoad();
+      lowtideBusNode(A);
+      if (!lowtideBgm.buf) return false;
+      if (!lowtideBgm.src) {
+        const src = A.createBufferSource();
+        src.buffer = lowtideBgm.buf;
+        src.loop = true;
+        src.connect(lowtideBgm.gain);
+        const dur = lowtideBgm.buf.duration || 0;
+        const off = dur > 0.5 ? (lowtideBgm.offset % dur) : 0;
+        try { src.start(A.currentTime, off); } catch (e) { try { src.start(); } catch (e2) {} }
+        lowtideBgm.src = src;
+        lowtideBgm.startedAt = A.currentTime - off;
+      }
+      rampLowtide(A, LOWTIDE_BGM_LEVEL, 1.4);
+      return true;
+    }
+    function lowtideStop(a, secs) {
+      const A = a || ac;
+      if (!A) return false;
+      const had = !!lowtideBgm.src;
+      if (lowtideBgm.src) {
+        const dur = (lowtideBgm.buf && lowtideBgm.buf.duration) || 0;
+        const played = A.currentTime - lowtideBgm.startedAt;
+        lowtideBgm.offset = dur > 0.5 ? (played % dur) : 0;
+        const src = lowtideBgm.src;
+        lowtideBgm.src = null;
+        try { src.stop(A.currentTime + Math.max(0.05, secs || 0.9)); } catch (e) { try { src.stop(); } catch (e2) {} }
+      }
+      rampLowtide(A, 0.0001, secs || 0.9);
+      return had;
+    }
+
     // 짧은 잡음(드럼) 버퍼 — 한 번만 만들어 둡니다
     function holdemNoise(a) {
       if (holdemNoiseBuf && holdemNoiseBuf.sampleRate === a.sampleRate) return holdemNoiseBuf;
@@ -7127,7 +7564,7 @@
       const a = ac;
       if (!bgm.on || bgm.paused || !a) return;
       const theme = bgm.theme;
-      if (theme === 'mafia' || theme === 'holdem') return;  // 전용 오디오 파일 재생 중엔 마디 예약 불필요
+      if (theme === 'mafia' || theme === 'holdem' || theme === 'lowtide') return;  // 전용 오디오 파일 재생 중엔 마디 예약 불필요
       const bus = theme === 'tag' ? tagBus : bgm.bus;
       if (!bus) return;
       const barLen = theme === 'tag' ? TAG_BGM_BAR : BGM_BAR;
@@ -7159,6 +7596,8 @@
         if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.12;
       } else if (bgm.theme === 'holdem') {
         holdemStart(a);                        // ♠️ 홀덤펍이면 스모키 재즈 라운지 곡
+      } else if (bgm.theme === 'lowtide') {
+        lowtideStart(a);                       // 🥃 재즈바면 느린 피아노 재즈
       } else {
         rampBus(a, busTarget(), wasOn ? 0.9 : 1.6);
         if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
@@ -7177,6 +7616,7 @@
       if (a && mafiaBgm.src) mafiaStop(a, 0.35);
       if (a && tagBus) rampTag(a, 0.0001, 0.35);
       if (a && holdemBgm.src) holdemStop(a, 0.35);
+      if (a && lowtideBgm.src) lowtideStop(a, 0.35);
       return true;
     }
 
@@ -7189,6 +7629,7 @@
       if (a && mafiaBgm.src) mafiaStop(a, 0.25);
       if (a && tagBus) rampTag(a, 0.0001, 0.2);
       if (a && holdemBgm.src) holdemStop(a, 0.25);
+      if (a && lowtideBgm.src) lowtideStop(a, 0.25);
       return true;
     }
 
@@ -7204,6 +7645,8 @@
         if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.12;
       } else if (bgm.theme === 'holdem') {
         holdemStart(a);
+      } else if (bgm.theme === 'lowtide') {
+        lowtideStart(a);
       } else {
         if (a) rampBus(a, busTarget(), 1.0);
         if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
@@ -7213,13 +7656,14 @@
       return true;
     }
 
-    // 지금 흘러야 할 테마 — 마피아방 > 홀덤펍 > 술래잡기(참가자·야외) > 마을
+    // 지금 흘러야 할 테마 — 마피아방 > 홀덤펍 > 재즈바 > 술래잡기(참가자·야외) > 마을
     function tagThemeWanted() {
       return !!(T.on && (T.phase === 'countdown' || T.phase === 'playing') && tagIAmParticipant() && sceneId === 'outside');
     }
     function desiredTheme() {
       if (sceneId === 'mafia') return 'mafia';
       if (sceneId === 'holdem') return 'holdem';
+      if (sceneId === 'jazzbar') return 'lowtide';
       if (tagThemeWanted()) return 'tag';
       return 'village';
     }
@@ -7236,6 +7680,7 @@
         // 마을 곡은 서서히 잠기고(이미 예약된 음은 여운으로 사라집니다) 마피아 테마가 올라옵니다
         if (tagBus) rampTag(a, 0.0001, 0.4);
         if (holdemBgm.src) holdemStop(a, 0.4);
+        if (lowtideBgm.src) lowtideStop(a, 0.4);
         if (bgm.bus) rampBus(a, 0.0001, 1.2);
         if (bgm.on && !bgm.paused) mafiaStart(a);
         else mafiaLoad();
@@ -7243,6 +7688,7 @@
         // 🏃 추격전 — 마을 곡을 잠시 잠기게 하고 스릴 BGM을 올립니다
         if (mafiaBgm.src) mafiaStop(a, 0.5);
         if (holdemBgm.src) holdemStop(a, 0.5);
+        if (lowtideBgm.src) lowtideStop(a, 0.5);
         tagBusNode(a);
         bgm.nextBar = a.currentTime + 0.12;
         if (bgm.on && !bgm.paused) rampTag(a, TAG_BGM_LEVEL, 0.7);
@@ -7250,17 +7696,27 @@
       } else if (next === 'holdem') {
         // ♠️ 홀덤펍 — 마을 곡을 서서히 잠기게 하고 스모키 재즈 라운지 곡을 올립니다
         if (mafiaBgm.src) mafiaStop(a, 0.5);
+        if (lowtideBgm.src) lowtideStop(a, 0.5);
         if (tagBus) rampTag(a, 0.0001, 0.5);
         if (bgm.bus) rampBus(a, 0.0001, 0.8);
         if (bgm.on && !bgm.paused) holdemStart(a);
         else holdemLoad();
+      } else if (next === 'lowtide') {
+        // 🥃 재즈바 — 마을 곡과 다른 전용 곡을 잠기게 하고 느린 피아노 재즈를 올립니다
+        if (mafiaBgm.src) mafiaStop(a, 1.0);
+        if (holdemBgm.src) holdemStop(a, 0.8);
+        if (tagBus) rampTag(a, 0.0001, 0.8);
+        if (bgm.bus) rampBus(a, 0.0001, 1.0);
+        if (bgm.on && !bgm.paused) lowtideStart(a);
+        else lowtideLoad();
       } else {
-        // 경기가 끝나거나 펍을 나오면 전용 곡은 여운을 남기며 잠기고 마을 BGM이 부드럽게 돌아옵니다
+        // 경기가 끝나거나 펍·재즈바를 나오면 전용 곡은 여운을 남기며 잠기고 마을 BGM이 부드럽게 돌아옵니다
         if (mafiaBgm.src) mafiaStop(a, 1.0);
         if (tagBus) rampTag(a, 0.0001, 0.9);
         if (holdemBgm.src) holdemStop(a, 0.9);
+        if (lowtideBgm.src) lowtideStop(a, 1.1);
         if (bgm.on && !bgm.paused && bgm.bus) {
-          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : 0.25);
+          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : prev === 'lowtide' ? 1.0 : 0.25);
           rampBus(a, BGM_LEVEL, 1.2);
         }
       }
@@ -7293,6 +7749,13 @@
       cookDone: function () { [1047, 1319, 1568].forEach(function (f, i) { tone(f, 0.16, 'sine', 0.04, i * 0.1); }); },
       // ✨ 먹기 — 반짝이는 세 음
       eat: function () { [784, 988, 1245, 1568].forEach(function (f, i) { tone(f, 0.16, 'sine', 0.035, i * 0.08); }); },
+      // 🎹 재즈바 피아노 — 건반 하나를 두드린 소리(잔향 있는 사인+삼각파)
+      piano: function (freq, delay) {
+        const f = freq || 523.25;
+        tone(f, 0.5, 'sine', 0.05, delay || 0);
+        tone(f * 2, 0.3, 'triangle', 0.02, (delay || 0) + 0.01);
+        tone(f * 0.5, 0.6, 'sine', 0.025, delay || 0);
+      },
       // 🐱 야옹~ — 쓰다듬을 때도 츄르를 먹일 때도 이 소리를 씁니다
       meow: function () {
         const ok = play(function (a, now) { meowNodes(a, now); });
@@ -7368,6 +7831,14 @@
             bars: HOLDEM_BGM_CHORDS.length,
             barSeconds: Math.round(HOLDEM_BGM_BAR * 100) / 100,
             busy: !!holdemBus
+          },
+          // 🥃 재즈바 피아노 테마 — 실제로 이 곡이 흐르고 있는지 검수용
+          lowtide: {
+            level: lowtideLevel(),
+            loaded: !!lowtideBgm.buf,
+            playing: !!lowtideBgm.src,
+            failed: !!lowtideBgm.failed,
+            seconds: lowtideBgm.buf ? Math.round(lowtideBgm.buf.duration * 10) / 10 : 0
           },
           // 🕵 마피아방 테마 — 승인된 시안 오디오가 실제로 실렸는지 검수용
           mafia: {
@@ -9423,6 +9894,17 @@
           if (msg.id !== S.selfId && !whisper) sfx.chat();
           break;
         }
+        // 🥃 재즈바 마스터 — 채팅창과 머리 위 말풍선에 함께 뜨는 한마디
+        case 'jazz_say': {
+          const jtext = String(msg.text || '').slice(0, 220);
+          if (!jtext) break;
+          jazzTalk = { text: jtext, until: performance.now() + (Number(msg.ms) || JAZZ_BUBBLE_MS) };
+          jazzWaitUntil = 0;
+          appendChat({ who: msg.nick || '마스터', text: jtext });
+          jazzLog('master', jtext);
+          if (sceneId === 'jazzbar') sfx.chat();
+          break;
+        }
         // 🏡 동네 주민의 혼잣말 — 말풍선만 띄우고 채팅 기록에는 남기지 않습니다
         case 'bubble': {
           const p = players.get(msg.id);
@@ -9908,6 +10390,8 @@
       appendChat({ who: self.nickname, text: text, me: true, whisper: whisper });
     }
     setChatOpen(true);
+    // 🥃 재즈바 안에서 말을 걸면 마스터가 대화에 참여합니다 — 답을 기다리는 동안 "…" 말풍선
+    if (sceneId === 'jazzbar' && !whisper) jazzWaitUntil = performance.now() + 1400;
     // 보내고 나면 바로 다시 걸어다닐 수 있게 입력에서 손을 뗍니다
     dom.chatInput.blur();
   }
@@ -10931,6 +11415,7 @@
     if (o.kind === 'mafia_hall') return '🕵️ 마피아방';
     if (o.kind === 'holdem_pub') return '♠️ 홀덤펍';
     if (o.kind === 'salon') return '💇 미용실';
+    if (o.kind === 'jazzbar') return '🥃 로우 타이드';
     const n = HOUSE_IDS.indexOf(o.id) + 1;
     const c = S.claims[o.id];
     // 지도 라벨은 좁아서 괄호가 붙은 이름은 앞부분만 씁니다
@@ -11026,7 +11511,7 @@
     const labels = [];
     // 건물 — 지붕·벽·문을 작게 그립니다
     outside.objects.forEach(function (o) {
-      if (o.kind !== 'house' && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'mafia_hall' && o.kind !== 'holdem_pub' && o.kind !== 'shelter' && o.kind !== 'salon') return;
+      if (o.kind !== 'house' && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'mafia_hall' && o.kind !== 'holdem_pub' && o.kind !== 'shelter' && o.kind !== 'salon' && o.kind !== 'jazzbar') return;
       const big = o.kind !== 'house';
       const w = big ? 7.6 : 6.2;
       const h = big ? 4.6 : 3.8;
@@ -11035,9 +11520,18 @@
       g.fillStyle = 'rgba(40,32,22,.18)';
       mapRR(g, x0 + 1, y0 + 1.6, ww, hh, Math.max(2, sc * 0.55));
       g.fill();
-      g.fillStyle = o.kind === 'mafia_hall' ? '#4a4254' : (o.kind === 'holdem_pub' ? '#6d4034' : (o.kind === 'shelter' ? '#f4e6cd' : (o.kind === 'salon' ? '#fbeade' : (MAP_WALL[o.wall] || '#f6e9cf'))));
+      g.fillStyle = o.kind === 'mafia_hall' ? '#4a4254' : (o.kind === 'holdem_pub' ? '#6d4034' : (o.kind === 'jazzbar' ? '#4b3a32' : (o.kind === 'shelter' ? '#f4e6cd' : (o.kind === 'salon' ? '#fbeade' : (MAP_WALL[o.wall] || '#f6e9cf')))));
       mapRR(g, x0, y0, ww, hh, Math.max(2, sc * 0.55));
       g.fill();
+      if (o.kind === 'jazzbar') {
+        // 평지붕 네모 건물 — 뾰족한 지붕 없이 지붕선만 얇은 네모 띠로 (2026-12-17)
+        g.fillStyle = '#333c40';
+        g.fillRect(x0 - sc * 0.3, y0 - sc * 0.5, ww + sc * 0.6, Math.max(1.6, sc * 0.7));
+        g.fillStyle = '#ffce7a';
+        g.fillRect(x0 + ww * 0.22, y0 + hh * 0.42, sc * 0.9, sc * 0.7);
+        labels.push({ x: o.x, y: o.y + 1.5, text: mapBuildingText(o), kind: 'jazzbar' });
+        return;
+      }
       g.fillStyle = o.kind === 'bakery' ? '#d4785c'
         : o.kind === 'mafia_hall' ? '#8c3034'
         : o.kind === 'holdem_pub' ? '#2f4a3a'
@@ -12997,6 +13491,7 @@
     players.forEach(function (p) { if (p.scene === sceneId) drawBubble(p); });
     drawPetLabels(t);
     if (sceneId === 'outside') drawCatBubble(t);
+    if (sceneId === 'jazzbar') drawJazzMaster();
     if (sceneId === 'outside') drawAnimalBubble(t);
     if (sceneId === 'outside') drawRanchLabel(t);
     drawInteractHint();
@@ -14057,6 +14552,8 @@
       (dom.catModal && !dom.catModal.hidden) || (dom.seedModal && !dom.seedModal.hidden) ||
       (dom.shelterModal && !dom.shelterModal.hidden) || (dom.dailyModal && !dom.dailyModal.hidden) ||
       (dom.salonModal && !dom.salonModal.hidden) ||
+      (dom.jazzModal && !dom.jazzModal.hidden) ||
+      (dom.jazzTalkModal && !dom.jazzTalkModal.hidden) ||
       (dom.petNameModal && !dom.petNameModal.hidden) ||
       (dom.decorModal && !dom.decorModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) ||
@@ -14150,6 +14647,18 @@
         hairStyles: HAIR_STYLES.map(function (h) { return { id: h.id, name: h.name }; }),
         hairColors: HAIR_COLORS.map(function (c) { return { id: c.id, name: c.name }; }),
         salonOpen: !!(dom.salonModal && !dom.salonModal.hidden),
+        // 🥃 재즈바 — 칵테일 창·마스터 대화·마스터 말풍선(검수용)
+        jazz: {
+          drinksOpen: !!(dom.jazzModal && !dom.jazzModal.hidden),
+          talkOpen: !!(dom.jazzTalkModal && !dom.jazzTalkModal.hidden),
+          bubble: jazzTalk && jazzTalk.until > performance.now() ? jazzTalk.text : null,
+          lines: jazzLogLines.length,
+          chatLines: dom.chatLog.children.length,
+          masterNear: Math.round(jazzMasterDist()),
+          barNear: !!jazzBarNear(),
+          pianoNear: !!jazzPianoNear(),
+          talkText: dom.jazzTalkInput ? dom.jazzTalkInput.value : null
+        },
         outfitOptions: OUTFITS.map(function (o) { return { id: o.id, name: o.name, price: o.price, cut: o.cut, collar: o.collar }; }),
         baguettes: breadCount(),
         bag: { total: bagTotal(), max: BAG_MAX, inv: S.inv, fish: S.fishBag, wheat: S.wheatCount },

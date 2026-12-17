@@ -132,6 +132,14 @@
       { kind: 'salon', x: 38.2, y: 44.02, scene: 'salon',
         doorAt: { x: 38.2, y: 44.45 } },
 
+      // 🥃 바닷가 재즈바 「로우 타이드 (Low Tide)」 — 남쪽 해변 가장 왼쪽, 모래사장 위쪽 경계에
+      // 살짝 걸치게 앉혔습니다(기단 아래 3px만 모래). 평지붕 네모 건물이라 지붕이 사방 통행을 막지 않고,
+      // 문은 남쪽 모래사장 쪽을 향합니다. 서쪽 잔디·동쪽 모래사장 어느 쪽으로도 돌아갈 수 있어요.
+      { kind: 'jazzbar', x: 7.0, y: 48.3, scene: 'jazzbar',
+        doorAt: { x: 7.0, y: 48.55 } },
+      // 앞쪽 안내 푯말 — 문에서 동쪽으로 세 칸, 모래사장 가장자리에 세웠습니다(기둥만 막힘)
+      { kind: 'jazzsign', x: 10.3, y: 49.1 },
+
       // 집마다 문 옆 표지판 (소유자 이름이 여기에 붙습니다)
       { kind: 'sign', house: 'house-1', x: 6.4, y: 16.9 },
       { kind: 'sign', house: 'house-6', x: 5.0, y: 9.6 },
@@ -773,6 +781,57 @@
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
+  };
+
+  /* ------------------------------------------------------------------ 🥃 바닷가 재즈바 「로우 타이드」 실내 */
+  // 어두운 밤바다 톤 — 뒤쪽 벽에 술병 진열장과 「LOW TIDE」 네온, 가운데 바 카운터와 마스터,
+  // 왼쪽에 그랜드 피아노, 오른쪽에 촛불 놓인 작은 테이블 두 개. 바닷가 쪽 큰 창은 game.js가
+  // 실제 시간(낮·노을·밤)에 맞춰 밤바다 달빛으로 그려 줍니다.
+  scenes.jazzbar = {
+    id: 'jazzbar',
+    name: '로우 타이드',
+    interior: true,
+    theme: {
+      wall: '#2b3a44', wall2: '#22303a', trim: '#8a6a3c',
+      floor: 'wood', floorBase: '#5b4130', wallStyle: 'jazz', floorStyle: 'darkPlank'
+    },
+    width: 18,
+    height: 12,
+    wallRows: 3,
+    spawn: { x: 9, y: 10.4 },   // 문을 들어서면 카운터와 출입문 사이의 트인 바닥
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(18, 12, 'w'),
+    objects: [
+      // 벽 — 바닷가 쪽 큰 창 두 개와 네온 간판
+      { kind: 'window', x: 2.6, y: 2.0 }, { kind: 'window', x: 15.4, y: 2.0 },
+      { kind: 'jazz_wall_sign', x: 9.0, y: 2.08 },
+      // 뒤쪽 술병 진열장 — 마스터를 사이에 두고 양옆에
+      { kind: 'jazz_shelf', x: 5.4, y: 4.5 },
+      { kind: 'jazz_shelf', x: 12.6, y: 4.5 },
+      // 마스터 — 카운터 안쪽에 상주
+      { kind: 'jazz_master', x: 9.0, y: 5.35 },
+      // 바 카운터와 그 앞 스툴(장식 — 지나다닐 수 있어요)
+      { kind: 'jazz_bar', x: 9.0, y: 6.25 },
+      { kind: 'jazz_stool', x: 6.4, y: 7.5 },
+      { kind: 'jazz_stool', x: 11.6, y: 7.5 },
+      // 왼쪽 — 그랜드 피아노와 연주 의자
+      { kind: 'jazz_piano', x: 3.2, y: 9.5 },
+      { kind: 'jazz_chair', x: 3.2, y: 10.6, face: 'up' },
+      // 오른쪽 — 촛불 놓인 작은 테이블 두 개와 의자
+      { kind: 'jazz_table', x: 14.3, y: 8.5 },
+      { kind: 'jazz_chair', x: 13.2, y: 9.1, face: 'up' },
+      { kind: 'jazz_chair', x: 15.4, y: 9.1, face: 'up' },
+      { kind: 'jazz_table', x: 14.3, y: 11.0 },
+      { kind: 'jazz_chair', x: 13.2, y: 11.5, face: 'up' },
+      { kind: 'jazz_chair', x: 15.4, y: 11.5, face: 'up' },
+      // 구석 소품 — 화분·러그·나가는 매트
+      { kind: 'pot', x: 1.0, y: 4.4 },
+      { kind: 'pot', x: 17.0, y: 4.4 },
+      { kind: 'rug', flat: true, x: 9.0, y: 9.6 },
+      { kind: 'exitmat', flat: true, x: 9, y: 11.4 }
+    ],
+    exit: { x: 9, y: 11.3, scene: 'outside' }
   };
 
   window.WORLD = outside;

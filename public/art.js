@@ -579,6 +579,13 @@ window.ART = (function () {
           rect(g, x, by, TILE, 1, 'rgba(255,236,220,.12)');
           if (hash2(tx, ty, 48 + r) > 0.7) rect(g, bx + 3, by + 3, 4, 1, 'rgba(120,60,44,.14)');
         }
+      } else if (wallStyle === 'jazz') {
+        // 🥃 재즈바 — 짙은 밤바다 벽에 얇은 놋쇠 선과 원목 판넬
+        rect(g, x, y, 1, TILE, 'rgba(12,16,20,.34)');
+        rect(g, x + 8, y, 1, TILE, 'rgba(12,16,20,.20)');
+        rect(g, x, y + 12, TILE, 1, 'rgba(216,172,78,.14)');
+        if (n > 0.7) rect(g, x + 3 + Math.floor(hash2(tx, ty, 51) * 8), y + 4, 2, 1, 'rgba(140,190,205,.10)');
+        if (n < 0.16) rect(g, x + 2, y + 7, 1, 4, 'rgba(10,14,18,.22)');
       } else if (wallStyle === 'wave') {
         // 잔물결 벽지 — 물결 두 줄과 물빛 반짝임
         for (let r = 0; r < 2; r++) {
@@ -879,6 +886,35 @@ window.ART = (function () {
     return { canvas: c, ax: base.ax, ay: base.ay };
   }
 
+  // 평지붕 건물(재즈바) 위에 얇게 앉은 눈 — 처마 윗면만 하얗게 덮습니다
+  function snowLid(base, topY, halfW, seed) {
+    const c = document.createElement('canvas');
+    c.width = base.canvas.width; c.height = base.canvas.height;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(base.canvas, 0, 0);
+    const y = base.ay + topY;
+    const x0 = base.ax - halfW, w = halfW * 2;
+    g.fillStyle = 'rgba(253,255,255,.96)';
+    g.fillRect(x0, y - 2, w, 4);
+    g.fillStyle = 'rgba(219,234,249,.75)';
+    g.fillRect(x0, y + 1, w, 1);
+    // 들쭉날쭉한 눈 턱 — 처마 아래로 조금씩 흘러내린 눈
+    for (let x = x0; x < x0 + w; x += 3) {
+      const n = hash2(x, 7, seed);
+      if (n > 0.45) {
+        g.fillStyle = 'rgba(252,255,255,.92)';
+        g.fillRect(x, y + 2, 2, 1 + Math.round(n * 2));
+      }
+    }
+    // 반짝임
+    for (let i = 0; i < 30; i++) {
+      g.fillStyle = 'rgba(255,255,255,.9)';
+      g.fillRect(x0 + Math.floor(hash2(i, 3, seed) * w), y - 2 + Math.floor(hash2(i, 4, seed) * 3), 1, 1);
+    }
+    return { canvas: c, ax: base.ax, ay: base.ay };
+  }
+
   // 어떤 오브젝트에 눈을 얹을지 — 건물은 지붕, 나무는 잎 윗부분
   function snowCapFor(o, base) {
     if (!o || !base) return null;
@@ -889,6 +925,8 @@ window.ART = (function () {
     // 우물 지붕과 벤치 등빡이에도 눈이 앉습니다
     if (o.kind === 'well') return snowDust(base, -33, 7);
     if (o.kind === 'bench') return snowDust(base, -17, 9);
+    // 🥃 재즈바는 평지붕 — 처마 윗면에 얇게 앉은 눈만
+    if (o.kind === 'jazzbar') return snowLid(base, -65, 60, 11);
     return snowRoof(o);
   }
 
@@ -1787,6 +1825,15 @@ window.ART = (function () {
     A: ['010', '101', '111', '101', '101'],
     F: ['111', '100', '110', '100', '100'],
     I: ['111', '010', '010', '010', '111'],
+    // 🥃 바닷가 재즈바 「LOW TIDE」 간판에 쓰는 글자
+    W: ['101', '101', '111', '111', '101'],
+    T: ['111', '010', '010', '010', '010'],
+    S: ['011', '100', '010', '001', '110'],
+    Y: ['101', '101', '010', '010', '010'],
+    C: ['011', '100', '100', '100', '011'],
+    G: ['011', '100', '101', '101', '011'],
+    K: ['101', '101', '110', '101', '101'],
+    V: ['101', '101', '101', '101', '010'],
     "'": ['010', '010', '000', '000', '000']
   };
 
@@ -6401,6 +6448,397 @@ window.ART = (function () {
     });
   }
 
+  /* ------------------------------------------------------------------ 🥃 바닷가 재즈바 「로우 타이드」 */
+  // 평지붕(네모) 건물 — 지붕이 뾰족하지 않은 네모난 상자 형태라 해변 통행을 가리지 않습니다.
+  // 어두운 벽돌 벽 + 아래쪽 세로 원목 널, 따뜻한 호박색 창문, 지붕 위로 내민 「LOW TIDE」 간판.
+
+  // 칵테일 잔 도트 글리프 — cx, cy는 잔의 윗변 가운데
+  function cocktailGlyph(g, cx, cy, glass, drink) {
+    // 잔(역삼각형) — 위가 넓고 아래가 좁은 마티니 잔
+    for (let i = 0; i < 4; i++) rect(g, cx - 4 + i, cy + i, 9 - i * 2, 1, glass);
+    rect(g, cx - 4, cy, 9, 1, glass);
+    rect(g, cx - 1, cy + 4, 2, 1, glass);      // 잔줄기
+    rect(g, cx, cy + 5, 1, 2, glass);
+    rect(g, cx - 3, cy + 7, 7, 1, glass);      // 받침
+    // 잔 안의 술빛
+    rect(g, cx - 3, cy + 1, 7, 1, drink);
+    rect(g, cx - 2, cy + 2, 5, 1, drink);
+    // 올리브
+    ellipse(g, cx + 1, cy + 2, 1.2, 1.2, '#a8c46a');
+  }
+
+  // 음표 글리프 — x, y는 왼쪽 위
+  function noteGlyph(g, x, y, color) {
+    ellipse(g, x + 1, y + 6, 1.8, 1.4, color);
+    rect(g, x + 2, y, 1, 7, color);
+    rect(g, x + 3, y, 2, 1, color);
+    rect(g, x + 4, y + 1, 1, 2, color);
+  }
+
+  function jazzBarBuilding(o) {
+    const key = 'jazzbar';
+    const wallW = 108, wallH = 54, roof = 11;
+    const w = wallW + 36, h = wallH + roof + 46;
+    return sprite(key, w, h, function (g) {
+      const half = wallW / 2;
+      const brick = '#453734', brickDark = '#362b29', brickLight = '#5a463e';
+      const mortar = 'rgba(22,16,14,.44)';
+      const wood = '#3a2a22', woodLight = '#513a2c', woodDark = '#241a15';
+      const brass = '#d8ac4e', brassDark = '#a97f2e', brassLight = '#ffe6a8';
+      shadow(g, half + 10, 9, 0.3);
+
+      // 기단 — 모래에 살짝 잠긴 낮은 석재
+      rect(g, -half - 5, -9, wallW + 10, 9, '#4b4038');
+      rect(g, -half - 5, -9, wallW + 10, 2, '#61544b');
+      for (let i = 0; i < 8; i++) rect(g, -half + i * 14, -6, 1, 5, '#3d342d');
+
+      // 아래쪽 — 세로 원목 널 벽 (허리 높이)
+      rect(g, -half, -20, wallW, 12, wood);
+      for (let x = -half; x < half; x += 9) {
+        rect(g, x, -20, 1, 12, woodDark);
+        rect(g, x + 1, -20, 1, 12, 'rgba(255,220,180,.07)');
+      }
+      rect(g, -half, -20, wallW, 2, brassDark);
+      rect(g, -half, -19, wallW, 1, brass);
+      // 널 벽 아래 그늘
+      rect(g, -half, -10, wallW, 2, 'rgba(16,10,8,.34)');
+
+      // 위쪽 — 어두운 벽돌 벽
+      rect(g, -half, -wallH, wallW, wallH - 20, brick);
+      for (let y = -wallH + 4; y < -22; y += 6) {
+        rect(g, -half, y, wallW, 1, mortar);
+        const off = (((y + wallH) / 6) | 0) % 2 ? 0 : 7;
+        for (let x = -half + off; x < half; x += 14) rect(g, x, y, 1, 6, mortar);
+      }
+      // 벽돌 결 — 드문드문 밝은 벽돌과 그늘
+      for (let i = 0; i < 30; i++) {
+        const bx = -half + 1 + Math.floor(hash2(i, 1, 77) * (wallW - 4));
+        const by = -wallH + 2 + Math.floor(hash2(i, 2, 78) * (wallH - 24));
+        rect(g, bx, by, 3, 1, hash2(i, 3, 79) > 0.62 ? 'rgba(255,190,150,.10)' : 'rgba(16,10,8,.20)');
+      }
+      // 벽 모서리 기둥
+      rect(g, -half, -wallH, 4, wallH, woodDark);
+      rect(g, half - 4, -wallH, 4, wallH, woodDark);
+      rect(g, -half + 1, -wallH, 1, wallH - 10, woodLight);
+      rect(g, half - 3, -wallH, 1, wallH - 10, 'rgba(0,0,0,.28)');
+
+      // 창문 두 개 — 호박색 불빛, 나무 창틀 십자 살대, 창턱 화분
+      [ -46, 24 ].forEach(function (wx, idx) {
+        rect(g, wx - 3, -48, 28, 24, woodDark);
+        rect(g, wx - 2, -47, 26, 22, woodLight);
+        rect(g, wx, -45, 22, 18, '#ffce7a');
+        rect(g, wx, -45, 22, 5, '#ffe6b0');
+        rect(g, wx + 10, -45, 2, 18, woodLight);
+        rect(g, wx, -37, 22, 2, woodLight);
+        // 유리에 비친 불빛
+        rect(g, wx + 2, -43, 5, 2, 'rgba(255,255,255,.55)');
+        rect(g, wx + 14, -34, 4, 1, 'rgba(255,255,255,.35)');
+        // 창턱과 작은 화분
+        rect(g, wx - 4, -25, 30, 2, woodLight);
+        if (idx === 0) {
+          rect(g, wx + 2, -28, 3, 3, '#5f9e5a');
+          rect(g, wx + 9, -29, 2, 4, '#6cbb6e');
+          rect(g, wx + 16, -27, 3, 2, '#4f8f56');
+        } else {
+          ellipse(g, wx + 5, -27, 3, 2, '#c9544a');
+          ellipse(g, wx + 14, -27, 2.6, 2, '#e8b64c');
+        }
+      });
+
+      // 문 — 짙은 원목, 가운데 둥근 창, 놋쇠 손잡이
+      const doorW = 26, doorH = 32;
+      rect(g, -doorW / 2 - 4, -doorH - 4, doorW + 8, doorH + 4, woodDark);
+      rect(g, -doorW / 2 - 2, -doorH - 2, doorW + 4, doorH + 2, woodLight);
+      rect(g, -doorW / 2, -doorH, doorW, doorH, '#4d3325');
+      rect(g, -doorW / 2 + 3, -doorH + 3, doorW - 6, 11, '#5d3f2d');
+      rect(g, -doorW / 2 + 3, -doorH + 17, doorW - 6, 11, '#5d3f2d');
+      for (let i = 0; i < 3; i++) rect(g, -doorW / 2 + 3, -doorH + 6 + i * 9, doorW - 6, 1, 'rgba(24,14,10,.45)');
+      // 문 위 둥근 창 — 따뜻한 빛
+      ellipse(g, 0, -doorH + 9, 5, 4, '#ffd98a');
+      ellipse(g, 0, -doorH + 9, 3.4, 2.6, '#fff0c8');
+      rect(g, -5, -doorH + 9, 10, 1, woodLight);
+      // 손잡이
+      rect(g, doorW / 2 - 8, -doorH + 18, 2, 3, brass);
+      rect(g, doorW / 2 - 9, -doorH + 21, 4, 1, brassDark);
+      // 문틈 불빛과 현관 발판
+      rect(g, -doorW / 2, -1, doorW, 1, 'rgba(255,206,120,.6)');
+      rect(g, -doorW / 2 - 5, -4, doorW + 10, 4, '#6b5d4d');
+      rect(g, -doorW / 2 - 5, -4, doorW + 10, 1, 'rgba(232,182,76,.45)');
+
+      // 문 위 어닝(차양) — 바닷빛 줄무늬 캔버스
+      poly(g, [[-34, -33], [34, -33], [30, -41], [-30, -41]], '#2f5a5e');
+      for (let x = -28; x < 28; x += 10) {
+        poly(g, [[x, -33], [x + 5, -33], [x + 5, -41], [x, -41]], '#e8dfc4');
+      }
+      rect(g, -34, -34, 68, 2, 'rgba(16,26,26,.42)');
+      rect(g, -34, -33, 68, 1, 'rgba(255,255,255,.20)');
+      // 어닝 끝 물방울 술
+      for (let x = -33; x < 34; x += 6) rect(g, x, -33, 2, 3, 'rgba(232,223,196,.85)');
+
+      // 어닝 아래 벽등 두 개 — 따뜻한 등불
+      [ -22, 22 ].forEach(function (lx) {
+        rect(g, lx - 1, -26, 2, 5, brassDark);
+        rect(g, lx - 4, -21, 8, 2, brassDark);
+        rect(g, lx - 3, -19, 6, 6, '#2b211a');
+        rect(g, lx - 2, -18, 4, 4, '#ffcf6e');
+        rect(g, lx - 1, -17, 2, 2, '#fff3c4');
+        rect(g, lx - 3, -13, 6, 1, brassDark);
+      });
+
+      // ── 지붕 처마(평지붕) — 네모난 상자 윗면, 놋쇠 마감 ──
+      rect(g, -half - 6, -wallH - roof, wallW + 12, roof, '#2f3b3f');
+      rect(g, -half - 6, -wallH - roof, wallW + 12, 3, '#3d4b50');
+      rect(g, -half - 6, -wallH - 2, wallW + 12, 2, 'rgba(10,14,16,.42)');
+      rect(g, -half - 6, -wallH - roof + 3, wallW + 12, 1, 'rgba(216,172,78,.35)');
+      // 처마 아래 전구 줄
+      for (let x = -half + 3; x < half - 2; x += 9) {
+        rect(g, x, -wallH + 1, 1, 2, brassDark);
+        rect(g, x - 1, -wallH + 3, 3, 2, (Math.round((x + half) / 9) % 2) ? '#ffd98a' : '#ffeec2');
+      }
+
+      // ── 「LOW TIDE」 간판 — 지붕 위로 네모나게 내민 판 ──
+      rect(g, -50, -84, 100, 19, '#171e22');
+      rect(g, -50, -84, 100, 1, brassDark);
+      rect(g, -50, -66, 100, 1, brassDark);
+      rect(g, -50, -84, 1, 19, brassDark);
+      rect(g, 49, -84, 1, 19, brassDark);
+      rect(g, -48, -82, 96, 15, 'rgba(120,196,210,.08)');
+      // 간판을 떠받치는 기둥 두 개
+      rect(g, -30, -66, 2, 4, brassDark);
+      rect(g, 28, -66, 2, 4, brassDark);
+      // 칵테일 잔 + LOW TIDE
+      cocktailGlyph(g, -36, -81, '#9ed8e2', '#e8b64c');
+      pixelText(g, 'LOW TIDE', -22, -79, 1, '#9ed8e2');
+      pixelText(g, 'LOW TIDE', -22, -79, 1, 'rgba(226,250,255,.45)');
+      noteGlyph(g, 32, -81, 'rgba(158,216,226,.75)');
+      // 간판 은은한 빛 번짐
+      rect(g, -46, -81, 92, 1, 'rgba(190,238,248,.28)');
+    }, 6);
+  }
+
+  // 앞쪽 안내 푯말 — 모래에 꽂은 나무 팻말 (기둥만 막힘)
+  function jazzSign() {
+    return sprite('jazzsign', 34, 44, function (g) {
+      ellipse(g, 0, 0, 8, 2, 'rgba(90,70,44,.20)');
+      rect(g, -1, -18, 2, 18, '#5b3f2b');
+      rect(g, -1, -18, 1, 18, '#6f4f37');
+      // 판
+      rect(g, -16, -40, 32, 24, '#3a2a22');
+      rect(g, -16, -40, 32, 2, '#54392b');
+      rect(g, -16, -18, 32, 2, '#241a15');
+      rect(g, -15, -39, 30, 20, '#20180f');
+      // 칵테일 잔 + LOW TIDE
+      cocktailGlyph(g, -10, -37, '#f2d7a0', '#e8b64c');
+      pixelText(g, 'LOW', -4, -38, 1, '#ffe6a8');
+      pixelText(g, 'TIDE', -4, -31, 1, '#ffe6a8');
+      noteGlyph(g, 9, -30, 'rgba(158,216,226,.9)');
+      // 판못
+      rect(g, -13, -38, 1, 1, '#d8ac4e');
+      rect(g, 12, -38, 1, 1, '#d8ac4e');
+    }, 3);
+  }
+
+  // 뒤쪽 술병 진열장 — 등불이 비치는 두 단 선반과 병들
+  function jazzShelf() {
+    return sprite('jazz_shelf', 48, 56, function (g) {
+      rect(g, -22, -46, 44, 46, '#2a211c');
+      rect(g, -22, -46, 44, 2, '#3d2f27');
+      rect(g, -20, -44, 40, 40, 'rgba(255,190,110,.12)');   // 등불이 비치는 배경
+      // 선반 세 단
+      [ -34, -22, -10 ].forEach(function (sy, row) {
+        rect(g, -22, sy, 44, 2, '#6b4a32');
+        rect(g, -22, sy, 44, 1, '#8a6344');
+        // 병들
+        const cols = ['#c9544a', '#7fb6bf', '#e8b64c', '#8fc27a', '#a9a0dc', '#e08a92'];
+        for (let i = 0; i < 5; i++) {
+          const bx = -19 + i * 8 + (row % 2 ? 2 : 0);
+          const bh = 6 + ((i + row) % 3);
+          const col = cols[(i + row * 2) % cols.length];
+          rect(g, bx, sy - bh, 4, bh, col);
+          rect(g, bx, sy - bh, 4, 1, 'rgba(255,255,255,.30)');
+          rect(g, bx, sy - bh - 3, 1, 3, col);
+          rect(g, bx + 3, sy - bh - 3, 1, 3, shade(col, -0.2));
+          rect(g, bx - 1, sy - bh - 4, 6, 1, shade(col, -0.15));
+        }
+      });
+      // 위쪽 등불 하나 — 병 뒤에서 비치는 따뜻한 빛
+      rect(g, -18, -44, 36, 2, 'rgba(255,214,150,.55)');
+      // 아래쪽 서랍장
+      rect(g, -22, -10, 44, 10, '#3a2a22');
+      rect(g, -22, -10, 44, 1, '#54392b');
+      rect(g, -18, -7, 12, 5, '#4a3529');
+      rect(g, 6, -7, 12, 5, '#4a3529');
+      rect(g, -13, -5, 2, 1, '#d8ac4e');
+      rect(g, 11, -5, 2, 1, '#d8ac4e');
+      ellipse(g, 0, -0.2, 22, 2, 'rgba(10,8,6,.30)');
+    }, 3);
+  }
+
+  // 바 카운터 — 짙은 원목 상판 + 놋쇠 발치기 + 잔·병 소품
+  function jazzBarCounter() {
+    return sprite('jazz_bar', 148, 56, function (g) {
+      ellipse(g, 0, -0.5, 74, 4, 'rgba(10,8,6,.32)');
+      // 앞면 — 세로 널
+      rect(g, -70, -30, 140, 30, '#3a2a22');
+      for (let x = -70; x < 70; x += 10) {
+        rect(g, x, -30, 1, 30, '#241a15');
+        rect(g, x + 1, -30, 1, 30, 'rgba(255,220,180,.05)');
+      }
+      // 발치기 놋쇠 관
+      rect(g, -68, -9, 136, 2, '#a97f2e');
+      rect(g, -68, -9, 136, 1, '#e8c470');
+      for (let x = -64; x < 68; x += 22) rect(g, x, -12, 2, 3, '#8a682a');
+      // 상판 — 짙은 나무, 두꺼운 앞 코
+      rect(g, -74, -38, 148, 9, '#6b4a32');
+      rect(g, -74, -38, 148, 2, '#8a6344');
+      rect(g, -74, -30, 148, 2, '#4a3529');
+      rect(g, -74, -38, 148, 1, 'rgba(255,230,190,.28)');
+      // 상판 위 소품 — 잔 두 개, 병, 작은 촛불, 영수증
+      rect(g, -58, -46, 4, 8, 'rgba(200,240,245,.75)');
+      rect(g, -58, -46, 4, 1, '#f4feff');
+      rect(g, -52, -44, 5, 6, 'rgba(200,240,245,.65)');
+      rect(g, -52, -44, 5, 1, '#f4feff');
+      rect(g, 24, -50, 5, 12, '#3f5f52');
+      rect(g, 24, -52, 5, 2, '#d8ac4e');
+      rect(g, 25, -48, 3, 5, 'rgba(255,255,255,.20)');
+      // 촛불 (유리잔 속)
+      rect(g, 6, -47, 6, 9, 'rgba(255,214,150,.22)');
+      rect(g, 8, -45, 2, 4, '#fff0c0');
+      ellipse(g, 9, -47, 1.6, 2.4, '#ffd070');
+      rect(g, 6, -38, 6, 1, 'rgba(216,172,78,.6)');
+      // 영수증·작은 접시
+      rect(g, -12, -40, 7, 3, '#efe7d2');
+      ellipse(g, -30, -40, 6, 2, '#d9cfb8');
+      ellipse(g, -30, -41, 4, 1.4, '#c9bda2');
+    }, 4);
+  }
+
+  // 바 스툴 — 가죽 방석 + 놋쇠 다리 (장식)
+  function jazzStool() {
+    return sprite('jazz_stool', 22, 32, function (g) {
+      ellipse(g, 0, 0, 9, 2, 'rgba(10,8,6,.26)');
+      rect(g, -7, -18, 2, 18, '#6b4a32');
+      rect(g, 5, -18, 2, 18, '#6b4a32');
+      rect(g, -8, -22, 16, 1, '#a97f2e');
+      // 방석
+      ellipse(g, 0, -24, 9, 4, '#4a2f2a');
+      ellipse(g, 0, -25, 8, 3.4, '#7d3f3a');
+      ellipse(g, 0, -26, 7, 2.6, '#944a42');
+      rect(g, -6, -27, 4, 1, 'rgba(255,200,160,.28)');
+    }, 3);
+  }
+
+  // 그랜드 피아노 — 검은 광택 몸통, 열린 뚜껑, 건반, 악보대
+  function jazzPiano() {
+    return sprite('jazz_piano', 108, 76, function (g) {
+      ellipse(g, 0, -0.5, 52, 5, 'rgba(6,6,8,.34)');
+      // 다리 세 개
+      rect(g, -40, -16, 3, 16, '#1d1b1f');
+      rect(g, 37, -16, 3, 16, '#1d1b1f');
+      rect(g, -2, -14, 3, 14, '#1d1b1f');
+      rect(g, -41, -3, 5, 3, '#a97f2e');
+      rect(g, 36, -3, 5, 3, '#a97f2e');
+      // 몸통 — 옆에서 비스듬히 본 그랜드 (왼쪽이 뚜껑 열린 쪽)
+      poly(g, [[-46, -18], [30, -18], [44, -26], [44, -44], [-30, -44], [-46, -30]], '#141216');
+      poly(g, [[-44, -20], [28, -20], [40, -28], [40, -42], [-29, -42], [-44, -29]], '#232026');
+      // 광택
+      poly(g, [[-38, -27], [-24, -40], [8, -40], [-14, -28]], 'rgba(255,255,255,.09)');
+      // 열린 뚜껑
+      poly(g, [[-44, -44], [6, -44], [-8, -62], [-52, -58]], '#1b191d');
+      poly(g, [[-42, -45], [3, -45], [-9, -59], [-48, -56]], '#2a272d');
+      rect(g, -44, -45, 48, 2, '#0e0d10');
+      // 뚜껑 받침대
+      rect(g, 6, -52, 2, 9, '#8a682a');
+      // 건반 — 앞쪽 아래, 흰 건반과 검은 건반
+      rect(g, -38, -22, 56, 8, '#0f0e11');
+      rect(g, -37, -21, 54, 5, '#f2ecdd');
+      for (let i = 0; i < 18; i++) rect(g, -36 + i * 3, -21, 1, 5, 'rgba(60,52,44,.55)');
+      for (let i = 0; i < 12; i++) {
+        if (i % 7 === 2 || i % 7 === 6) continue;
+        rect(g, -35 + i * 3, -21, 2, 3, '#15141a');
+      }
+      // 악보대
+      rect(g, -18, -34, 26, 2, '#2c2830');
+      rect(g, -16, -40, 22, 7, '#e9e0cb');
+      rect(g, -14, -38, 14, 1, 'rgba(120,104,84,.6)');
+      rect(g, -14, -36, 10, 1, 'rgba(120,104,84,.5)');
+      // 금장 명판
+      rect(g, -6, -27, 12, 2, '#a97f2e');
+    }, 4);
+  }
+
+  // 작은 테이블 — 둥근 상판 + 촛불
+  function jazzTable() {
+    return sprite('jazz_table', 48, 40, function (g) {
+      ellipse(g, 0, 0, 16, 3, 'rgba(10,8,6,.26)');
+      rect(g, -2, -18, 4, 18, '#3a2a22');
+      ellipse(g, 0, -18, 12, 3, '#2a1f1a');
+      // 상판
+      ellipse(g, 0, -24, 20, 7, '#4a3529');
+      ellipse(g, 0, -25, 18, 6, '#6b4a32');
+      ellipse(g, 0, -26, 16, 5, '#7d5a3e');
+      // 촛불 (유리잔)
+      rect(g, -2, -34, 5, 8, 'rgba(255,214,150,.20)');
+      rect(g, 0, -32, 1, 4, '#fff0c0');
+      ellipse(g, 0.5, -34, 1.4, 2, '#ffd070');
+      rect(g, -2, -26, 5, 1, 'rgba(216,172,78,.55)');
+      // 잔 하나
+      rect(g, 9, -30, 3, 4, 'rgba(200,240,245,.7)');
+      rect(g, 9, -30, 3, 1, '#f4feff');
+      rect(g, 10, -26, 1, 2, 'rgba(200,240,245,.7)');
+    }, 4);
+  }
+
+  // 벤토우 의자 — 짙은 원목, 둥근 등받이
+  function jazzChair(o) {
+    const face = (o && o.face) || 'up';
+    return sprite('jazz_chair:' + face, 26, 34, function (g) {
+      ellipse(g, 0, 0, 8, 2, 'rgba(10,8,6,.22)');
+      rect(g, -7, -8, 2, 8, '#3a2a22');
+      rect(g, 5, -8, 2, 8, '#3a2a22');
+      rect(g, -8, -10, 16, 3, '#6b4a32');
+      rect(g, -8, -10, 16, 1, '#8a6344');
+      // 등받이 — 위쪽(뒤쪽)으로
+      rect(g, -7, -26, 2, 16, '#4a3529');
+      rect(g, 5, -26, 2, 16, '#4a3529');
+      rect(g, -8, -30, 16, 5, '#6b4a32');
+      rect(g, -8, -30, 16, 1, '#8a6344');
+      rect(g, -6, -28, 12, 1, 'rgba(20,14,10,.28)');
+    }, 3);
+  }
+
+  // 벽에 거는 「LOW TIDE」 네온 명판 — 작은 음표와 함께
+  function jazzWallSign() {
+    return sprite('jazz_wall_sign', 72, 26, function (g) {
+      rect(g, -34, -20, 68, 18, '#141a1e');
+      rect(g, -34, -20, 68, 1, '#3a4c54');
+      rect(g, -34, -3, 68, 1, '#3a4c54');
+      rect(g, -34, -20, 1, 18, '#3a4c54');
+      rect(g, 33, -20, 1, 18, '#3a4c54');
+      rect(g, -32, -18, 64, 14, 'rgba(120,196,210,.10)');
+      cocktailGlyph(g, -24, -17, '#9ed8e2', '#e8b64c');
+      pixelText(g, 'LOW TIDE', -12, -16, 1, '#9ed8e2');
+      pixelText(g, 'LOW TIDE', -12, -16, 1, 'rgba(226,250,255,.35)');
+      noteGlyph(g, 22, -17, 'rgba(158,216,226,.8)');
+    }, 0);
+  }
+
+  // 과묵한 바텐더 「마스터」 — 어두운 조끼에 앞치마, 다른 NPC와 같은 20×26 비율
+  function jazzMaster() {
+    return npcSprite('jazz-master', 1, function (g) {
+      // 짙은 조끼와 검은 앞치마, 흰 셔츠 깃
+      vest(g, '#2c3440', '#1b2128');
+      apron(g, '#22262b', '#14171b', true);
+      rect(g, -3, -12, 6, 1, '#f2ead8');   // 셔츠 깃
+      rect(g, -1, -11, 2, 1, '#8a3a3a');   // 작은 넥타이
+      // 팔에 건 수건
+      rect(g, 5, -7, 3, 5, '#d9d2c2');
+      rect(g, 5, -7, 3, 1, '#efe9db');
+      // 어깨에 걸친 그림자 — 조용한 분위기
+      rect(g, -5, -9, 1, 9, 'rgba(10,10,14,.25)');
+    });
+  }
+
   function objectSprite(o) {
     switch (o.kind) {
       case 'tree': return o.fruit ? fruitTree(o.size, o.fruit) : tree(o.size);
@@ -6427,6 +6865,17 @@ window.ART = (function () {
       case 'salon_basin': return salonBasin();
       case 'salon_products': return salonProducts();
       case 'stylist': return stylist();
+      // 🥃 바닷가 재즈바 「로우 타이드」 — 건물과 실내 소품·마스터
+      case 'jazzbar': return jazzBarBuilding(o);
+      case 'jazzsign': return jazzSign();
+      case 'jazz_shelf': return jazzShelf();
+      case 'jazz_bar': return jazzBarCounter();
+      case 'jazz_stool': return jazzStool();
+      case 'jazz_piano': return jazzPiano();
+      case 'jazz_table': return jazzTable();
+      case 'jazz_chair': return jazzChair(o);
+      case 'jazz_wall_sign': return jazzWallSign();
+      case 'jazz_master': return jazzMaster();
       case 'feed_sack': return feedSack();
       case 'wall_paw': return wallPaw();
       // ♠️ 홀덤펍 — 건물과 실내 소품
