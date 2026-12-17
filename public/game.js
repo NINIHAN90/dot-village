@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217r';
+  const APP_VERSION = '20261217s';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,8 +36,10 @@
     {
       date: '2026-12-17',
       title: '12월 17일 업데이트',
-      summary: '🎅 잡화점 산타모자(130코인) · 🏷️ 제빵·게임·홀덤 칭호 12종 추가(모두 20종) · 🌱 밭 수확 5번 · 🌅 매일 아침 8시 밭 새로 시작 · 🪧 집 푯말 글씨 가운데 정렬 · ❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM',
+      summary: '🎅 잡화점 산타모자(130코인) · 🏷️ 제빵·게임·홀덤 칭호 12종 추가(모두 20종) · 🌱 밭 수확 5번 · 🌅 매일 아침 8시 밭 새로 시작 · 🪧 집 푯말 글씨 가운데 정렬 · ❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM · 👣 마을 곳곳의 투명 벽 제거',
       items: [
+        { icon: '👣', title: '빈 땅인데 막히던 투명 벽을 없앴어요',
+          body: '미용실 옆·간판 왼쪽, 빵집 북서쪽 나무, 오늘의 의뢰 NPC와 우물가, 크리스마스 트리, 목장 푯말과 돌뿌리 주변처럼 빈 땅인데 캐릭터가 가지 않던 곳을 마을 전체에서 찾아 고쳤어요. 원인은 건물·나무·소품의 충돌 범위를 16px 칸 단위로 넓게 잡고 있던 것이라, 그림이 칸 경계에 1~2px만 걸쳐도 그 칸 전체가 막히고 있었어요. 이제는 실제로 땅에 딛고 있는 부분(벽·기단·나무 밑동·표지판 기둥)만 픽셀 단위로 정확히 막고, 캐릭터는 그림 바로 옆까지 붙어서 걸을 수 있어요. 길찾기도 칸이 아니라 실제로 걸어갈 수 있는 자리를 따라가고, 칸 경계에 살짝 걸리면 미끄러지듯 지나갑니다.' },
         { icon: '🎅', title: '산타모자가 잡화점에 나왔어요',
           body: '12월 기분을 내라고 잡화점 🎩 액세서리에 🎅 산타모자(130코인)를 들여놨어요. 새하얀 털 테두리 위로 빨간 고깔이 살짝 옆으로 기울어 올라가고, 끝에는 동그란 흰 방울이 달려 있어요. 잡화점 👕 의상의 산타 코트(350코인)와 함께 입으면 마을에서 제일 크리스마스 같은 차림이 됩니다. 한 번 사면 영구 보유라 내 캐릭터 창에서 변경권 없이 언제든 쓰고 벗을 수 있고, 같은 자리에 있는 마을 사람들 화면에도 그대로 보여요.' },
         { icon: '🏷️', title: '제빵·게임·홀덤 칭호 12종이 더 생겼어요',
@@ -1133,99 +1135,183 @@
   /* ------------------------------------------------------------------ 장면 그림·충돌 */
   const gfxCache = new Map();
 
+  // 오브젝트가 실제로 땅에 딛고 서 있는 부분(기단·벽·밑동·기둥)만 감싸는 충돌 상자입니다.
+  // 예전에는 이 상자를 16px 타일로 올림해서 1~2px만 걸쳐도 칸 전체가 막혔고, 일부 상자는
+  // 그림보다 훨씬 위(빈 하늘·잔디)까지 잡혀 있어 마을 곳곳에 '투명 벽'이 생겼습니다.
+  // 이제 이 상자와 캐릭터 발밑 상자를 픽셀 단위로 정확히 겹쳐 보고, 칸 올림은 하지 않습니다.
   function footprint(o) {
     const x = o.x * TILE, y = o.y * TILE;
     switch (o.kind) {
-      case 'house': return { x0: x - 48, x1: x + 48, y0: y - 46, y1: y - 2 };
+      // 🏠 건물 — 벽 폭·벽 높이 그대로 (지붕 처마는 땅을 덮지 않으므로 뺍니다)
+      case 'house': return { x0: x - 50, x1: x + 50, y0: y - 46, y1: y - 1 };
       case 'bakery':
-      case 'shop': return { x0: x - 60, x1: x + 60, y0: y - 56, y1: y - 2 };
-      case 'mafia_hall': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
+      case 'shop': return { x0: x - 62, x1: x + 62, y0: y - 54, y1: y - 1 };
+      case 'mafia_hall': return { x0: x - 64, x1: x + 64, y0: y - 60, y1: y - 1 };
       // 🐾 유기동물 분양소 — 건물과 실내 소품
-      case 'shelter': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
-      case 'quest_npc': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
-      case 'shelter_staff': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
+      case 'shelter': return { x0: x - 58, x1: x + 58, y0: y - 52, y1: y - 1 };
       // 💇 동네 미용실 — 건물과 실내 소품
-      case 'salon': return { x0: x - 46, x1: x + 44, y0: y - 48, y1: y - 2 };
+      case 'salon': return { x0: x - 48, x1: x + 48, y0: y - 41, y1: y - 1 };
+      // ♠️ 홀덤펍 — 건물·테이블·바 카운터는 지나갈 수 없고, 스툴은 장식입니다
+      case 'holdem_pub': return { x0: x - 58, x1: x + 58, y0: y - 56, y1: y - 1 };
+      case 'quest_npc': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
+      case 'shelter_staff': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
       case 'salon_mirror': return { x0: x - 9, x1: x + 9, y0: y - 36, y1: y - 2 };
       case 'salon_chair': return { x0: x - 9, x1: x + 9, y0: y - 18, y1: y };
       case 'salon_basin': return { x0: x - 11, x1: x + 11, y0: y - 16, y1: y };
       case 'salon_products': return { x0: x - 11, x1: x + 11, y0: y - 30, y1: y - 2 };
-      case 'stylist': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
+      case 'stylist': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
       case 'cage': return { x0: x - 24, x1: x + 24, y0: y - 30, y1: y - 2 };
       case 'shelter_counter': return { x0: x - 36, x1: x + 36, y0: y - 20, y1: y - 4 };
       case 'feed_sack': return { x0: x - 9, x1: x + 9, y0: y - 10, y1: y };
-      // ♠️ 홀덤펍 — 건물·테이블·바 카운터는 지나갈 수 없고, 스툴은 장식입니다
-      case 'holdem_pub': return { x0: x - 64, x1: x + 64, y0: y - 54, y1: y - 2 };
       case 'holdem_table': return { x0: x - 50, x1: x + 50, y0: y - 30, y1: y - 2 };
       case 'holdem_stool': return null;   // 스툴은 장식 — 테이블 주변을 자유롭게 걷도록 막지 않습니다
       case 'pub_bar': return { x0: x - 50, x1: x + 50, y0: y - 30, y1: y - 4 };
       case 'pub_barrel': return { x0: x - 9, x1: x + 9, y0: y - 18, y1: y };
       case 'mafia_table': return { x0: x - 50, x1: x + 50, y0: y - 30, y1: y - 2 };
       case 'mafia_chair': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
-      case 'crate': return { x0: x - 14, x1: x + 14, y0: y - 24, y1: y };
+      case 'crate': return { x0: x - 13, x1: x + 13, y0: y - 18, y1: y };
       case 'fishspot': return { x0: x - 9, x1: x + 9, y0: y - 9, y1: y - 1 };
-      case 'merchant': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
-      case 'well': return { x0: x - 17, x1: x + 17, y0: y - 18, y1: y };
-      case 'bench': return { x0: x - 15, x1: x + 15, y0: y - 8, y1: y };
-      case 'lamp': return { x0: x - 4, x1: x + 4, y0: y - 5, y1: y };
+      case 'merchant': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
+      // 우물 — 돌 테두리(가로 40px)만 땅을 덮습니다. 기둥·지붕은 위쪽이라 뺍니다
+      case 'well': return { x0: x - 20, x1: x + 20, y0: y - 12, y1: y };
+      case 'bench': return { x0: x - 14, x1: x + 14, y0: y - 8, y1: y };
+      case 'lamp': return { x0: x - 4, x1: x + 4, y0: y - 3, y1: y };
       case 'lamp_floor': return { x0: x - 5, x1: x + 5, y0: y - 4, y1: y };
-      case 'postbox': return { x0: x - 6, x1: x + 6, y0: y - 6, y1: y };
+      case 'postbox': return { x0: x - 7, x1: x + 7, y0: y - 8, y1: y };
       case 'fence_h': return { x0: x - 8, x1: x + 8, y0: y - 6, y1: y };
       case 'fence_v': return { x0: x - 4, x1: x + 4, y0: y - 12, y1: y };
+      // 🌳 나무는 그림자가 지는 밑동(기둥)만 막습니다 — 잎 그늘 아래로는 걸어갈 수 있어요
       case 'tree': {
-        const w = o.size === 'big' ? 10 : 7;
-        return { x0: x - w, x1: x + w, y0: y - 9, y1: y };
+        const w = o.size === 'big' ? 4.5 : 3.5;
+        return { x0: x - w, x1: x + w, y0: y - (o.size === 'big' ? 13 : 10), y1: y };
       }
-      // 🎄 크리스마스 소품 — 큰 트리는 가로 3 × 세로 3칸, 눈사람은 한 칸
-      case 'xmas_tree': return { x0: x - 24, x1: x + 24, y0: y - 48, y1: y - 2 };
-      case 'snowman': return { x0: x - 7, x1: x + 7, y0: y - 18, y1: y - 2 };
-      case 'cherry': return { x0: x - 10, x1: x + 10, y0: y - 10, y1: y };
-      case 'bush': return { x0: x - 10, x1: x + 10, y0: y - 7, y1: y };
-      case 'rock': return { x0: x - 8, x1: x + 8, y0: y - 7, y1: y };
+      // 🎄 크리스마스 소품 — 트리는 밑동과 선물 받침만, 눈사람은 몸통 아래만
+      case 'xmas_tree': return { x0: x - 14, x1: x + 14, y0: y - 14, y1: y };
+      case 'snowman': return { x0: x - 8, x1: x + 8, y0: y - 14, y1: y };
+      case 'cherry': return { x0: x - 3.5, x1: x + 3.5, y0: y - 12, y1: y };
+      case 'bush': return { x0: x - 11, x1: x + 11, y0: y - 9, y1: y };
+      case 'rock': return { x0: x - 9, x1: x + 9, y0: y - 9, y1: y };
       case 'pot': case 'plant': return { x0: x - 6, x1: x + 6, y0: y - 7, y1: y };
-      case 'signpost': return { x0: x - 5, x1: x + 5, y0: y - 8, y1: y };
-      case 'sign': return { x0: x - 8, x1: x + 8, y0: y - 7, y1: y };
-      case 'mailbox': return { x0: x - 5, x1: x + 5, y0: y - 6, y1: y };
+      // 표지판·푯말은 기둥만 — 판넬은 위로 떠 있어서 발밑을 막지 않습니다
+      case 'signpost': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
+      case 'sign': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
+      case 'ranchname': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
+      case 'mailbox': return { x0: x - 6, x1: x + 6, y0: y - 8, y1: y };
       case 'bed': return { x0: x - 17, x1: x + 17, y0: y - 33, y1: y - 6 };
       // 🐄 목장 소품 — 동물(cow·chicken)은 고양이처럼 충돌 없이 지나다닐 수 있습니다
-      case 'hay': return { x0: x - 10, x1: x + 10, y0: y - 8, y1: y };
-      case 'trough': return { x0: x - 12, x1: x + 12, y0: y - 9, y1: y };
-      case 'ranchname': return { x0: x - 14, x1: x + 14, y0: y - 5, y1: y };
+      case 'hay': return { x0: x - 10, x1: x + 10, y0: y - 14, y1: y };
+      case 'trough': return { x0: x - 13, x1: x + 13, y0: y - 9, y1: y };
       case 'table': return { x0: x - 15, x1: x + 15, y0: y - 16, y1: y - 4 };
       case 'chair': return { x0: x - 7, x1: x + 7, y0: y - 8, y1: y };
       case 'shelf': return { x0: x - 16, x1: x + 16, y0: y - 34, y1: y - 4 };
       case 'counter': return { x0: x - 34, x1: x + 34, y0: y - 20, y1: y - 4 };
       case 'oven': return { x0: x - 19, x1: x + 19, y0: y - 36, y1: y - 4 };
-      case 'baker': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
+      case 'baker': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
       // 🏖️ 해변 소품 — 파라솔 기둥·모래성·유목·표지판은 지나가면 막히고, 돗자리는 flat이라 비켜 갑니다
-      case 'parasol': return { x0: x - 3, x1: x + 3, y0: y - 5, y1: y };
-      case 'sandcastle': return { x0: x - 13, x1: x + 13, y0: y - 16, y1: y - 2 };
-      case 'driftwood': return { x0: x - 16, x1: x + 14, y0: y - 8, y1: y };
-      case 'beachsign': return { x0: x - 6, x1: x + 6, y0: y - 6, y1: y };
+      case 'parasol': return { x0: x - 3, x1: x + 3, y0: y - 4, y1: y };
+      case 'sandcastle': return { x0: x - 13, x1: x + 13, y0: y - 14, y1: y };
+      case 'driftwood': return { x0: x - 21, x1: x + 14, y0: y - 9, y1: y };
+      case 'beachsign': return { x0: x - 3, x1: x + 3, y0: y - 6, y1: y };
       default: return null;
     }
   }
 
-  function buildSolidMap(sc) {
-    const solid = new Uint8Array(sc.width * sc.height);
-    for (let y = 0; y < sc.height; y++) {
-      for (let x = 0; x < sc.width; x++) {
-        if (sc.solidTiles.indexOf(sc.map[y][x]) !== -1) solid[y * sc.width + x] = 1;
+  /* 픽셀 정밀 충돌 — 캐릭터 발밑 상자(가로 9 × 세로 6.5)가 지나갈 자리를 그대로 봅니다 */
+  const BODY_HW = 4.5, BODY_HH = 7, BODY_HB = 0.5;
+  // 한 칸 안에서 설 수 있는 자리 후보 (칸 기준 좌표) — 길찾기는 이 중 실제로 설 수 있는 점을 씁니다
+  const STAND_SPOTS = [[8, 13], [4, 13], [12, 13], [8, 10], [8, 15], [4, 10], [12, 10], [4, 15], [12, 15]];
+
+  let COL = null;   // 지금 장면의 충돌 정보 { w, h, pxW, pxH, terrain, boxes, buckets, solid, spots }
+
+  // 장면 하나의 충돌 정보를 만듭니다 — 지형(물·벽) / 오브젝트 픽셀 상자 / 길찾기용 칸
+  function makeCollision(sc) {
+    const w = sc.width, h = sc.height;
+    const terrain = new Uint8Array(w * h);
+    const solidChars = String(sc.solidTiles || '');
+    for (let ty = 0; ty < h; ty++) {
+      const row = sc.map[ty] || '';
+      for (let tx = 0; tx < w; tx++) {
+        if (row && solidChars.indexOf(row.charAt(tx)) !== -1) terrain[ty * w + tx] = 1;
       }
     }
-    sc.objects.forEach(function (o) {
+    const boxes = [];
+    (sc.objects || []).forEach(function (o) {
       if (seasonHidden(o)) return;   // 12월이 아니면 크리스마스 소품은 비켜 갑니다
       const fp = footprint(o);
       if (!fp) return;
-      const tx0 = Math.floor(fp.x0 / TILE), tx1 = Math.floor((fp.x1 - 0.01) / TILE);
-      const ty0 = Math.floor(fp.y0 / TILE), ty1 = Math.floor((fp.y1 - 0.01) / TILE);
-      for (let ty = Math.max(0, ty0); ty <= Math.min(sc.height - 1, ty1); ty++) {
-        for (let tx = Math.max(0, tx0); tx <= Math.min(sc.width - 1, tx1); tx++) {
-          solid[ty * sc.width + tx] = 1;
+      const list = Array.isArray(fp) ? fp : [fp];
+      list.forEach(function (b) {
+        if (!(b.x1 > b.x0) || !(b.y1 > b.y0)) return;
+        boxes.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, k: o.kind });
+      });
+    });
+    // 칸별 색인 — 발밑 상자가 걸치는 칸의 상자만 골라 보면 되도록
+    const buckets = new Map();
+    boxes.forEach(function (b) {
+      const tx0 = Math.max(0, Math.floor(b.x0 / TILE)), tx1 = Math.min(w - 1, Math.floor((b.x1 - 0.001) / TILE));
+      const ty0 = Math.max(0, Math.floor(b.y0 / TILE)), ty1 = Math.min(h - 1, Math.floor((b.y1 - 0.001) / TILE));
+      for (let ty = ty0; ty <= ty1; ty++) {
+        for (let tx = tx0; tx <= tx1; tx++) {
+          const k = ty * w + tx;
+          let arr = buckets.get(k);
+          if (!arr) { arr = []; buckets.set(k, arr); }
+          arr.push(b);
         }
       }
     });
-    return solid;
+    const col = {
+      w: w, h: h, pxW: w * TILE, pxH: h * TILE,
+      terrain: terrain, boxes: boxes, buckets: buckets,
+      solid: new Uint8Array(w * h), spots: new Uint8Array(w * h)
+    };
+    // 길찾기용 칸 — 그 칸 안에 설 수 있는 자리가 하나라도 있으면 지나갈 수 있는 칸입니다
+    for (let ty = 0; ty < h; ty++) {
+      for (let tx = 0; tx < w; tx++) {
+        const i = ty * w + tx;
+        if (terrain[i]) { col.solid[i] = 1; continue; }
+        let spot = 0;
+        for (let s = 0; s < STAND_SPOTS.length; s++) {
+          if (bodyClearIn(col, tx * TILE + STAND_SPOTS[s][0], ty * TILE + STAND_SPOTS[s][1])) { spot = s + 1; break; }
+        }
+        if (!spot) col.solid[i] = 1;
+        col.spots[i] = spot;
+      }
+    }
+    return col;
+  }
+
+  // 발밑 상자가 이 자리에서 지형(물·벽)·오브젝트 그림과 겹치지 않는지 픽셀 단위로 봅니다
+  function bodyClearIn(col, px, py) {
+    const L = px - BODY_HW, R = px + BODY_HW, T = py - BODY_HH, B = py - BODY_HB;
+    if (L < 0 || T < 0 || R > col.pxW || B > col.pxH) return false;
+    const tx0 = Math.floor(L / TILE), tx1 = Math.floor(R / TILE);
+    const ty0 = Math.floor(T / TILE), ty1 = Math.floor(B / TILE);
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        const k = ty * col.w + tx;
+        if (col.terrain[k]) return false;
+        const arr = col.buckets.get(k);
+        if (!arr) continue;
+        for (let i = 0; i < arr.length; i++) {
+          const b = arr[i];
+          if (L < b.x1 && R > b.x0 && T < b.y1 && B > b.y0) return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  // 실내에 놓은 가구는 칸 단위로 막습니다 (가구는 칸에 맞춰 놓으므로)
+  function furnBlocked(col, px, py) {
+    const L = px - BODY_HW, R = px + BODY_HW, T = py - BODY_HH, B = py - BODY_HB;
+    const tx0 = Math.floor(L / TILE), tx1 = Math.floor(R / TILE);
+    const ty0 = Math.floor(T / TILE), ty1 = Math.floor(B / TILE);
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        if (furnSolid.has(ty * col.w + tx)) return true;
+      }
+    }
+    return false;
   }
 
   function gfxFor(sc, key) {
@@ -1234,14 +1320,21 @@
       gfxCache.set(k, {
         ground: ART.buildGround(sc),
         objects: ART.buildObjects(sc),
-        solid: buildSolidMap(sc)
+        col: makeCollision(sc)
       });
     }
     return gfxCache.get(k);
   }
 
+  // 지금 장면의 충돌 정보를 갈아 끼웁니다
+  function useGFX(g) {
+    GFX = g;
+    COL = g.col;
+    SOLID = COL.solid;
+  }
+
   let GFX = gfxFor(SCENES.outside, '');
-  SOLID = GFX.solid;
+  useGFX(GFX);
 
   // ❄️ 화이트 크리스마스(12월 23~25일) — 눈 덮인 땅과 지붕·나무 위의 눈은 처음 필요할 때 한 번만 만듭니다
   let snowGroundGfx = null;
@@ -1263,25 +1356,40 @@
   function syncSolidSeason() {
     if (TIME.seasonKey === solidSeasonKey) return;
     solidSeasonKey = TIME.seasonKey;
-    SOLID = buildSolidMap(scene);
+    // 계절 소품(트리·눈사람)이 사라지면 그 자리 충돌 상자도 함께 없어집니다
+    COL = makeCollision(scene);
+    GFX.col = COL;
+    SOLID = COL.solid;
   }
 
   function solidAt(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= scene.width || ty >= scene.height) return true;
-    return SOLID[ty * scene.width + tx] === 1;
+    const i = ty * scene.width + tx;
+    if (SOLID[i]) return true;
+    return furnSolid.has(i);
   }
 
-  function tileFree(px, py) {
-    const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
-    if (solidAt(tx, ty)) return false;
-    return !furnSolid.has(ty * scene.width + tx);
-  }
-
-  // 플레이어 발밑 상자(9x7)가 지나갈 수 있는지
+  // 캐릭터 발밑 상자(9 × 6.5)가 이 자리에서 지나갈 수 있는지 — 픽셀 단위 정확한 판정
   function canStand(px, py) {
-    const hw = 4.5, hh = 7;
-    return tileFree(px - hw, py - hh) && tileFree(px + hw, py - hh) &&
-           tileFree(px - hw, py - 0.5) && tileFree(px + hw, py - 0.5);
+    if (!COL) return false;
+    return bodyClearIn(COL, px, py) && !furnBlocked(COL, px, py);
+  }
+
+  // 누른 자리에 설 수 없으면 가장 가까운 설 수 있는 자리로 (그림자 끝·돌부리에 살짝 걸친 경우)
+  function snapWalkPoint(px, py) {
+    if (!COL) return { x: px, y: py };
+    if (canStand(px, py)) return { x: px, y: py };
+    let best = null;
+    for (let r = 2; r <= 20 && !best; r += 2) {
+      for (let a = 0; a < 16; a++) {
+        const ang = (a / 16) * Math.PI * 2;
+        const x = px + Math.cos(ang) * r, y = py + Math.sin(ang) * r * 0.7;
+        if (!canStand(x, y)) continue;
+        const d = (x - px) * (x - px) + (y - py) * (y - py);
+        if (!best || d < best.d) best = { x: x, y: y, d: d };
+      }
+    }
+    return best ? { x: best.x, y: best.y } : null;
   }
 
   function segmentClear(x0, y0, x1, y1) {
@@ -1295,17 +1403,39 @@
   }
 
   /* ------------------------------------------------------------------ 길찾기 */
+  // 칸 안에서 실제로 설 수 있는 자리 (길찾기 경유점)
+  function standPoint(tx, ty) {
+    const spot = COL && COL.spots ? COL.spots[ty * scene.width + tx] : 0;
+    if (spot) {
+      const off = STAND_SPOTS[spot - 1];
+      return { x: tx * TILE + off[0], y: ty * TILE + off[1] };
+    }
+    return { x: tx * TILE + 8, y: ty * TILE + 13 };
+  }
+
+  // 두 경유점 사이를 실제로 걸어갈 수 있는지 — 칸 경계에 살짝 걸린 곳을 막습니다
+  function edgeClear(ax, ay, bx, by) {
+    for (let i = 1; i < 4; i++) {
+      const t = i / 4;
+      if (!canStand(ax + (bx - ax) * t, ay + (by - ay) * t)) return false;
+    }
+    return true;
+  }
+
   function findPath(fromX, fromY, toX, toY) {
-    const sx = Math.floor(fromX / TILE), sy = Math.floor(fromY / TILE);
-    let tx = Math.floor(toX / TILE), ty = Math.floor(toY / TILE);
+    const w = scene.width, h = scene.height;
+    const cx0 = function (v, m) { return Math.max(0, Math.min(m - 1, v)); };
+    const sx = cx0(Math.floor(fromX / TILE), w), sy = cx0(Math.floor(fromY / TILE), h);
+    let tx = cx0(Math.floor(toX / TILE), w), ty = cx0(Math.floor(toY / TILE), h);
     if (solidAt(tx, ty)) {
       // 누른 곳이 막힌 칸이면 가까운 빈 칸으로
       let best = null;
-      for (let r = 1; r <= 6 && !best; r++) {
+      for (let r = 1; r <= 8 && !best; r++) {
         for (let dy = -r; dy <= r; dy++) {
           for (let dx = -r; dx <= r; dx++) {
             if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
             const nx = tx + dx, ny = ty + dy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
             if (!solidAt(nx, ny)) {
               const d = (nx - tx) * (nx - tx) + (ny - ty) * (ny - ty);
               if (!best || d < best.d) best = { x: nx, y: ny, d: d };
@@ -1316,30 +1446,43 @@
       if (!best) return null;
       tx = best.x; ty = best.y;
     }
-    if (sx === tx && sy === ty) return [{ x: toX, y: toY }];
-
-    const w = scene.width, h = scene.height;
-    const prev = new Int32Array(w * h).fill(-1);
     const start = sy * w + sx, goal = ty * w + tx;
-    const queue = [start];
-    prev[start] = start;
-    const dirs = [1, -1, w, -w];
-    let head = 0;
-    while (head < queue.length) {
-      const cur = queue[head++];
-      if (cur === goal) break;
-      const cx = cur % w, cy = (cur / w) | 0;
-      for (let i = 0; i < 4; i++) {
-        const n = cur + dirs[i];
-        if (n < 0 || n >= w * h) continue;
-        const nx = n % w, ny = (n / w) | 0;
-        if (Math.abs(nx - cx) + Math.abs(ny - cy) !== 1) continue;
-        if (prev[n] !== -1 || solidAt(nx, ny)) continue;
-        prev[n] = cur;
-        queue.push(n);
-      }
+    if (start === goal) {
+      const dest = snapWalkPoint(toX, toY);
+      return dest ? [dest] : null;
     }
-    if (prev[goal] === -1) return null;
+
+    // 칸 사이 가장자리까지 보는 BFS — 막힌 곳을 돌아가는 길을 찾습니다
+    const runBfs = function (checkEdges) {
+      const prev = new Int32Array(w * h).fill(-1);
+      const queue = [start];
+      prev[start] = start;
+      let head = 0;
+      while (head < queue.length) {
+        const cur = queue[head++];
+        if (cur === goal) break;
+        const cx = cur % w, cy = (cur / w) | 0;
+        const cp = checkEdges ? standPoint(cx, cy) : null;
+        for (let i = 0; i < 4; i++) {
+          const n = i === 0 ? cur + 1 : i === 1 ? cur - 1 : i === 2 ? cur + w : cur - w;
+          if (n < 0 || n >= w * h) continue;
+          const nx = n % w, ny = (n / w) | 0;
+          if (Math.abs(nx - cx) + Math.abs(ny - cy) !== 1) continue;
+          if (prev[n] !== -1 || solidAt(nx, ny)) continue;
+          if (checkEdges) {
+            const np = standPoint(nx, ny);
+            if (!edgeClear(cp.x, cp.y, np.x, np.y)) continue;
+          }
+          prev[n] = cur;
+          queue.push(n);
+        }
+      }
+      return prev[goal] === -1 ? null : prev;
+    };
+    // 가장자리 검사로 길을 못 찾으면(아주 좁은 틈) 칸 단위로 한 번 더 찾습니다
+    let prev = runBfs(true);
+    if (!prev) prev = runBfs(false);
+    if (!prev) return null;
 
     const cells = [];
     let cur = goal;
@@ -1350,13 +1493,15 @@
     }
     cells.reverse();
 
-    let pts = cells.map(function (c) {
+    const pts = cells.map(function (c) {
       const cx = c % w, cy = (c / w) | 0;
-      return { x: cx * TILE + 8, y: cy * TILE + 13 };
+      return standPoint(cx, cy);
     });
-    pts.push({ x: toX, y: toY });
+    // 도착 — 누른 자리에 설 수 있으면 그 자리까지, 아니면 가장 가까운 설 수 있는 자리로
+    const dest = snapWalkPoint(toX, toY) || standPoint(tx, ty);
+    pts.push(dest);
 
-    // 곧게 걸을 수 있는 구간은 합치기
+    // 곧게 걸어갈 수 있는 구간은 합치기
     const out = [];
     let px = fromX, py = fromY;
     let i = 0;
@@ -1426,8 +1571,7 @@
   function applyDecorToScene() {
     if (!isHouseScene(sceneId)) return;
     scene = themedScene(sceneId);
-    GFX = gfxFor(scene, decorKey(sceneId));
-    SOLID = GFX.solid;
+    useGFX(gfxFor(scene, decorKey(sceneId)));
     if (typeof rebuildFurnSolid === 'function') rebuildFurnSolid();
   }
 
@@ -1450,8 +1594,7 @@
     particles.length = 0;
     // 🧱 내 집 벽지·바닥재가 적용되어 있으면 그 테마로 방을 그립니다
     scene = themedScene(id);
-    GFX = gfxFor(scene, decorKey(id));
-    SOLID = GFX.solid;
+    useGFX(gfxFor(scene, decorKey(id)));
     furnSolid = new Set();
     rebuildFurnSolid();
 
@@ -1901,7 +2044,20 @@
           self.x = nx; self.y = ny;
           moving = true;
         } else {
-          walkPath = null;
+          // 경유점이 칸 경계에 살짝 걸렸을 때는 한 축씩 밀어 미끄러지듯 지나갑니다
+          let slid = false;
+          if (canStand(nx, self.y)) {
+            self.x = nx;
+            self.dir = ddx < 0 ? 'left' : 'right';
+            slid = true;
+          }
+          if (canStand(self.x, ny)) {
+            self.y = ny;
+            if (!slid) self.dir = ddy < 0 ? 'up' : 'down';
+            slid = true;
+          }
+          if (slid) moving = true;
+          else walkPath = null;
         }
       }
     }
@@ -14079,6 +14235,15 @@
     },
     /* ----- 이동·통로 검사 (검수용) ----- */
     walkable: function (tx, ty) { return canStand((tx + 0.5) * TILE, (ty + 0.5) * TILE); },
+    // 🔎 검수용 — 픽셀 좌표 한 점에 캐릭터가 설 수 있는지 / 지금 장면의 충돌 상자
+    walkableAt: function (x, y) { return canStand(Number(x), Number(y)); },
+    collisionBoxes: function () {
+      return COL ? COL.boxes.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, k: b.k }; }) : [];
+    },
+    pathPoints: function (ax, ay, bx, by) {
+      const p = findPath(Number(ax), Number(ay), Number(bx), Number(by));
+      return p ? p.map(function (q) { return { x: Math.round(q.x), y: Math.round(q.y) }; }) : null;
+    },
     pathTest: function (ax, ay, bx, by) {
       const p = findPath((ax + 0.5) * TILE, (ay + 0.5) * TILE, (bx + 0.5) * TILE, (by + 0.5) * TILE);
       return p ? p.length : 0;
