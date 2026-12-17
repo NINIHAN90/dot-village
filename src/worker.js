@@ -503,6 +503,32 @@ export default {
       return json(out, out.ok ? 200 : 200);
     }
 
+    // 🔎 임시 검수용 — 요청 본문 어느 부분이 거부되는지 확인 (검수 끝나면 지웁니다)
+    if (url.pathname === '/jazz-probe2' && url.searchParams.get('k') === 'lowtide-diag-20261217') {
+      const key = env && env.GEMINI_API_KEY;
+      const m = url.searchParams.get('model') || JAZZ_MODEL;
+      const base = 'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key || '');
+      const sys = { parts: [{ text: '너는 조용한 바텐더다. JSON으로만 답한다.' }] };
+      const prompt = '손님이 "안녕하세요"라고 했다. {"say": ..., "memo": ...} 형태로 답하라.';
+      const variants = {
+        'A-minimal': { contents: [{ role: 'user', parts: [{ text: prompt }] }] },
+        'B-system': { systemInstruction: sys, contents: [{ role: 'user', parts: [{ text: prompt }] }] },
+        'C-mime': { systemInstruction: sys, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 256 } },
+        'D-schema': { systemInstruction: sys, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 256, responseSchema: { type: 'OBJECT', properties: { say: { type: 'STRING' }, memo: { type: 'STRING' } }, required: ['say'] } } },
+        'E-thinking0': { systemInstruction: sys, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 256, thinkingConfig: { thinkingBudget: 0 } } },
+        'F-full': { systemInstruction: sys, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, maxOutputTokens: 512, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { say: { type: 'STRING' }, memo: { type: 'STRING' } }, required: ['say'] } } }
+      };
+      const res = {};
+      for (const k of Object.keys(variants)) {
+        try {
+          const r = await fetch(base, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(variants[k]) });
+          const t = await r.text();
+          res[k] = { status: r.status, body: t.slice(0, 160) };
+        } catch (e) { res[k] = { status: 'err', body: String((e && e.message) || e) }; }
+      }
+      return new Response(JSON.stringify({ model: m, res }, null, 1), { headers: { 'content-type': 'application/json' } });
+    }
+
     // 🔎 임시 검수용 — 워커(DO 밖)에서 Gemini를 직접 불러 보는 진단 (검수 끝나면 지웁니다)
     if (url.pathname === '/jazz-probe' && url.searchParams.get('k') === 'lowtide-diag-20261217') {
       const key = env && env.GEMINI_API_KEY;
