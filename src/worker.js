@@ -603,6 +603,40 @@ export default {
       return json({ ok: true, sent: sent, rounds: round + 1, fallback: fallback, err: lastErr }, 200);
     }
 
+    // 🔎 임시 진단(검수용) — 실제 대화와 같은 모양의 프롬프트로 모델을 직접 몇 번 불러 봅니다. 확인 뒤 바로 지웁니다.
+    if (url.pathname === '/jazz-probe' && url.searchParams.get('t') === 'probe20261218z9') {
+      const key = env && env.GEMINI_API_KEY;
+      if (!key) return json({ ok: false, error: 'no-key' });
+      const memos = [];
+      for (let i = 1; i <= 10; i++) memos.push(i + '. 손님 메모 ' + i + ' — 요즘 고민과 좋아하는 음료에 대한 짧은 기억');
+      const hist = [];
+      for (let i = 0; i < 16; i++) hist.push((i % 2 ? '마스터: ' : '손님: ') + '오늘은 로우 타이드에 대해 물어보는 대화 ' + i);
+      const prompt = [
+        '[지금 바 안]', '손님 1명 (마스터는 세지 않음)', '', '[이 손님에 대해 기억하는 것]', memos.join('\n'), '',
+        '[최근 대화 — 오래된 것부터]', hist.join('\n'), '', '[손님이 방금 한 말]\n로우타이드는 무슨 뜻이죠\n', '',
+        '[지시]', '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라.'
+      ].join('\n');
+      const out = { ok: true, promptLen: prompt.length, models: [], calls: [] };
+      const list = (url.searchParams.get('m') || JAZZ_MODELS.join(','))
+        .split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      for (let i = 0; i < list.length; i++) {
+        const t0 = Date.now();
+        const r = await geminiOnce(env, prompt, false, list[i], 900, null, 20000);
+        out.models.push({ model: list[i], ms: Date.now() - t0, ok: !!r.ok, status: r.status || null,
+          error: r.error || null, finish: r.finish || null, say: r.ok ? r.say : null,
+          body: String(r.body || '').slice(0, 500) });
+      }
+      const rounds = Math.max(1, Math.min(6, Number(url.searchParams.get('n')) || 4));
+      for (let k = 0; k < rounds; k++) {
+        const t0 = Date.now();
+        const r = await geminiCall(env, prompt);
+        out.calls.push({ n: k + 1, ms: Date.now() - t0, ok: !!r.ok, status: r.status || null,
+          error: r.error || null, finish: r.finish || null, model: r.model || null,
+          say: r.ok ? String(r.say).slice(0, 80) : null, body: String(r.body || '').slice(0, 500) });
+      }
+      return json(out);
+    }
+
     if (url.pathname === '/health') {
       return json({
         ok: true,
