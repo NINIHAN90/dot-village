@@ -81,11 +81,11 @@ const HAIR_COLOR_IDS = [
 // 🏷️ game.js의 TITLES와 같은 칭호 id — 서버는 이 20종(농사 4 · 낚시 4 · 제빵 4 · 게임 4 · 홀덤 4)만 통과시킵니다.
 //   기준 횟수는 game.js에서 세고, 서버는 달고 있는 칭호 id만 검증해 다른 사람 화면에 전해 줍니다.
 const TITLE_IDS = [
-  'farm_10', 'farm_30', 'farm_70', 'farm_150',
+  'farm_30', 'farm_100', 'farm_300', 'farm_500',
   'fish_30', 'fish_100', 'fish_300', 'fish_500',
   'bake_10', 'bake_30', 'bake_70', 'bake_150',
   'game_10', 'game_30', 'game_60', 'game_100',
-  'holdem_30', 'holdem_100', 'holdem_300', 'holdem_500'
+  'holdem_30', 'holdem_100', 'holdem_500', 'holdem_1000'
 ];
 
 /* ------------------------------ 🕵️ 마피아 게임 규칙 ------------------------------ */
