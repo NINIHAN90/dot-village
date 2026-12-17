@@ -423,7 +423,8 @@
       { kind: 'tree', x: 53.8, y: 43.0, size: 'small' },
       { kind: 'tree', x: 44.5, y: 43.0, size: 'small' },
       { kind: 'bush', x: 22.5, y: 30.9 },
-      { kind: 'bush', x: 19.5, y: 32.9 },
+      // 연못 동쪽 모래톱으로 걸어 들어갈 수 있게 덤불을 연못 북쪽 잔디로 비켜 두었습니다 (2026-12-17)
+      { kind: 'bush', x: 18.6, y: 30.4 },
       { kind: 'bush', x: 35.4, y: 28.6 },
       { kind: 'bush', x: 44.4, y: 23.6 },
       { kind: 'bush', x: 50.5, y: 33.4 },
