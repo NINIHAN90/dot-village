@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217j';
+  const APP_VERSION = '20261217k';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -39,7 +39,7 @@
       summary: '🏷️ 제빵·게임 칭호 8종 추가(모두 16종) · 🌱 밭 수확 5번 · 🌅 매일 아침 8시 밭 새로 시작 · 🪧 집 푯말 글씨 가운데 정렬 · 🏷️ 농사·낚시 칭호 8종(이름표 옆 표시) · ❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM',
       items: [
         { icon: '🏷️', title: '제빵·게임 칭호 8종이 더 생겼어요',
-          body: '이제 칭호가 모두 16종이에요. 빵집에서 바게트·소금빵을 구울 때마다 제빵 기록이 쌓여 5번 🥐 꼬마 제빵사 · 15번 🥖 동네 빵집 주인 · 30번 🧑‍🍳 황금 오븐 장인 · 50번 👑 전설의 파티시에가 열려요. 마피아·바통터치 술래잡기·홀덤펍에서 한 판을 마칠 때마다 게임 기록이 쌓여 5판 🎲 동네 게임 루키 · 15판 🃏 승부사 · 30판 🏆 마을 게임 고수 · 50판 👑 전설의 올라운더가 열립니다. 상단 [🏷️ 칭호]를 열면 농사·낚시·제빵·게임 네 가지 기록과 다음 칭호까지 남은 횟수가 한눈에 보여요. 이름표 옆 배지는 농사(초록)·낚시(파랑)·제빵(호박색)·게임(보라)으로 색이 달라서 어떤 칭호인지 멀리서도 알아볼 수 있어요.' },
+          body: '이제 칭호가 모두 16종이에요. 빵집에서 바게트·소금빵을 구울 때마다 제빵 기록이 쌓여 5번 🥐 꼬마 제빵사 · 15번 🥖 동네 빵집 주인 · 30번 🧑‍🍳 황금 오븐 장인 · 50번 👑 전설의 파티시에가 열려요. 마피아·바통터치 술래잡기에서 한 판을 마칠 때마다 게임 기록이 쌓여 5판 🎲 동네 게임 루키 · 15판 🃏 승부사 · 30판 🏆 마을 게임 고수 · 50판 👑 전설의 올라운더가 열립니다. 상단 [🏷️ 칭호]를 열면 농사·낚시·제빵·게임 네 가지 기록과 다음 칭호까지 남은 횟수가 한눈에 보여요. 이름표 옆 배지는 농사(초록)·낚시(파랑)·제빵(호박색)·게임(보라)으로 색이 달라서 어떤 칭호인지 멀리서도 알아볼 수 있어요.' },
         { icon: '🪧', title: '집 푯말 글씨가 가운데로',
           body: '집 앞 푯말의 이름이 두 줄로 나뉠 때 윗줄이 판넬 위 테두리에 붙고 아래만 비어 보이던 것을 고쳤어요. 이제 한 줄이든 두 줄이든 글씨가 판넬 세로 가운데에 나란히 놓입니다.' },
         { icon: '🌱', title: '밭 수확은 이제 다섯 번',
@@ -539,7 +539,6 @@
         fishCount: S.fishCount || 0,
         bakeCount: S.bakeCount || 0,
         gameCount: S.gameCount || 0,
-        holdemHand: S.holdemHand || '',
         title: S.title || ''
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
@@ -851,8 +850,6 @@
     fishCount: Number.isFinite(save.fishCount) ? Math.max(0, Math.floor(save.fishCount)) : 0,
     bakeCount: Number.isFinite(save.bakeCount) ? Math.max(0, Math.floor(save.bakeCount)) : 0,
     gameCount: Number.isFinite(save.gameCount) ? Math.max(0, Math.floor(save.gameCount)) : 0,
-    // ♠️ 이미 세어 둔 홀덤 판 열쇠 — 같은 판을 새로고침해 다시 세지 않게
-    holdemHand: typeof save.holdemHand === 'string' ? save.holdemHand : '',
     title: (typeof save.title === 'string' && TITLE_BY_ID[save.title]) ? save.title : '',
     titleOpen: false,
     shopCat: typeof save.shopCat === 'string' ? save.shopCat : 'tool',
@@ -8008,20 +8005,6 @@
     return n;
   }
 
-  // 🎮 홀덤 한 판이 끝났을 때 게임 기록 +1 — 판마다 다른 handId로 한 번만 셉니다.
-  // 앉아서 이번 판에 카드를 받은 사람만 세고, 관전하거나 기다리던 사람은 세지 않습니다.
-  function countHoldemHand() {
-    const r = H.result;
-    if (!r || !Array.isArray(r.winners) || !r.winners.length) return false;
-    const key = (typeof r.handId === 'string' && r.handId) ? r.handId : ('h' + H.handNo + '-' + (Number(r.at) || 0));
-    if (!key || key === S.holdemHand) return false;   // 같은 판을 다시 받아도 한 번만
-    S.holdemHand = key;
-    // 내가 앉아서 이번 판에 카드를 받았을 때만 한 판으로 셀니다 (관전·다음 판 대기는 제외)
-    if (H.you && H.you.seated && H.you.inHand) { bumpTitleCount('game', 1); return true; }
-    persist();
-    return false;
-  }
-
   function holdemApply(msg) {
     const wasSeated = !!(H.you && H.you.seated);
     H.on = true;
@@ -8051,7 +8034,6 @@
       H.seatCharged = false;
       cashOutHoldem(false);
     }
-    countHoldemHand();
     renderHoldem();
   }
 
@@ -14453,7 +14435,7 @@
       return {
         farmCount: titleCountOf('farm'), fishCount: titleCountOf('fish'),
         bakeCount: titleCountOf('bake'), gameCount: titleCountOf('game'), equipped: S.title,
-        mafiaGames: S.mafiaGames || 0, tagPlays: S.tagPlays || 0, holdemHand: S.holdemHand || '',
+        mafiaGames: S.mafiaGames || 0, tagPlays: S.tagPlays || 0,
         list: TITLES.map(function (t) {
           return { id: t.id, kind: t.kind, need: t.need, label: t.emoji + ' ' + t.name, unlocked: titleUnlocked(t.id) };
         })
