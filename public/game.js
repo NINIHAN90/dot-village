@@ -15695,6 +15695,15 @@
     workshopOpen: function () { return !!(dom.workshopModal && !dom.workshopModal.hidden); },
     // 🏡 집 업그레이드 검수용 — 단계 확인·설정
     houseLevel: function (id) { return houseLevel(id); },
+    // 🏡 검수용 — 서버에 알리지 않고 이 화면에서만 내 집인 것처럼 해 봅니다(업그레이드 카드 확인용)
+    previewClaim: function (house) {
+      if (HOUSE_IDS.indexOf(house) === -1) return false;
+      if (!S.claims) S.claims = {};
+      S.claims[house] = { nick: S.nickname };
+      updateFurnishButton();
+      if (S.workshopOpen) renderWorkshop();
+      return myHouse();
+    },
     setHouseLevel: function (id, lv) {
       S.levels[id] = Math.max(1, Math.min(3, Math.round(Number(lv) || 1)));
       persist();
