@@ -529,6 +529,34 @@ export class VillageRoom {
     // 🔎 임시 검수용 — 마지막 Gemini 호출 상태를 JSON으로 (검수 끝나면 지웁니다)
     if (request.headers.get('x-diag') === '1') {
       await this.ready;
+      // ?try=1 이면 후보 모델들을 하나씩 찔러 보고 살아 있는 모델을 알려 줍니다 (검수용, 곧 지웁니다)
+      const u = new URL(request.url);
+      if (u.searchParams.get('try') === '1') {
+        const key = this.env && this.env.GEMINI_API_KEY;
+        const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+        const results = [];
+        for (const m of models) {
+          const r = { model: m };
+          try {
+            const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key), {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts: [{ text: '{"say":"네"}' }] }],
+                generationConfig: { temperature: 0.2, maxOutputTokens: 64, responseMimeType: 'application/json' }
+              })
+            });
+            r.status = res.status;
+            const t = await res.text();
+            r.body = t.slice(0, 180);
+          } catch (e) {
+            r.status = 'err';
+            r.body = String((e && e.message) || e);
+          }
+          results.push(r);
+        }
+        return new Response(JSON.stringify({ results }, null, 1), { headers: { 'content-type': 'application/json; charset=utf-8' } });
+      }
       return new Response(JSON.stringify({
         hasKey: !!(this.env && this.env.GEMINI_API_KEY),
         keyLen: this.env && this.env.GEMINI_API_KEY ? String(this.env.GEMINI_API_KEY).length : 0,
