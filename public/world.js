@@ -674,7 +674,6 @@
       { kind: 'chair', x: 12.4, y: 8.9 },
       { kind: 'plant', x: 14.8, y: 8.8 },
       { kind: 'baker', x: 7.6, y: 4.2 },
-      { kind: 'show_rug', flat: true, v: 2, x: 8, y: 8.9 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
@@ -705,7 +704,6 @@
       { kind: 'produce_bin', x: 3.0, y: 7.2 },
       { kind: 'produce_bin', x: 13.2, y: 8.6 },
       { kind: 'pot', x: 14.6, y: 4.0 },
-      { kind: 'show_rug', flat: true, v: 2, x: 8, y: 8.9 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
@@ -796,7 +794,6 @@
       { kind: 'water_bowl', x: 10.6, y: 6.6 },
       { kind: 'rug', flat: true, x: 8.0, y: 8.4 },
       { kind: 'pot', x: 5.2, y: 3.6 },
-      { kind: 'show_rug', flat: true, v: 2, x: 8, y: 8.9 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
@@ -928,7 +925,6 @@
       { kind: 'rug', flat: true, x: 8.0, y: 8.0 },
       { kind: 'pot', x: 14.6, y: 3.7 },
       { kind: 'pot', x: 1.6, y: 8.9 },
-      { kind: 'show_rug', flat: true, v: 2, x: 8, y: 8.9 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
