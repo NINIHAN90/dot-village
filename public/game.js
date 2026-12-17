@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217g';
+  const APP_VERSION = '20261217h';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,8 +36,12 @@
     {
       date: '2026-12-17',
       title: '12월 17일 업데이트',
-      summary: '🏷️ 농사·낚시 칭호 8종(이름표 옆 표시) · ❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM',
+      summary: '🏷️ 제빵·게임 칭호 8종 추가(모두 16종) · 🌱 밭 수확 10번→3번 · 🏷️ 농사·낚시 칭호 8종(이름표 옆 표시) · ❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM',
       items: [
+        { icon: '🏷️', title: '제빵·게임 칭호 8종이 더 생겼어요',
+          body: '이제 칭호가 모두 16종이에요. 빵집에서 바게트·소금빵을 구울 때마다 제빵 기록이 쌓여 5번 🥐 꼬마 제빵사 · 15번 🥖 동네 빵집 주인 · 30번 🧑‍🍳 황금 오븐 장인 · 50번 👑 전설의 파티시에가 열려요. 마피아·바통터치 술래잡기·홀덤펍에서 한 판을 마칠 때마다 게임 기록이 쌓여 5판 🎲 동네 게임 루키 · 15판 🃏 승부사 · 30판 🏆 마을 게임 고수 · 50판 👑 전설의 올라운더가 열립니다. 상단 [🏷️ 칭호]를 열면 농사·낚시·제빵·게임 네 가지 기록과 다음 칭호까지 남은 횟수가 한눈에 보여요. 이름표 옆 배지는 농사(초록)·낚시(파랑)·제빵(호박색)·게임(보라)으로 색이 달라서 어떤 칭호인지 멀리서도 알아볼 수 있어요.' },
+        { icon: '🌱', title: '밭 수확은 이제 세 번',
+          body: '한 밭에서 수확하는 횟수를 열 번에서 세 번으로 줄였어요. 60초마다 다시 자라고 세 번 수확하면 밭이 비어 바로 다시 심을 수 있어요. 이미 자라고 있던 밭도 남은 횟수가 세 번을 넘지 않게 맞춰 두었으니 그대로 이어서 수확하면 돼요.' },
         { icon: '🏷️', title: '농사·낚시 칭호 8종이 생겼어요',
           body: '농사와 낚시를 하면 기록이 차곡차곡 쌓이고, 기록이 차면 칭호가 열려요. 농사는 10번 🌱 새싹 농부 · 30번 🌾 성실한 농부 · 50번 🚜 황금손 농부 · 100번 👑 전설의 농부, 낚시는 10마리 🪱 초보 낚시꾼 · 30마리 🎣 강태공 · 50마리 🐟 월척 장인 · 100마리 🐋 전설의 낚시왕이에요. 상단 [🏷️ 칭호]를 열면 지금까지의 농사·낚시 기록과 다음 칭호까지 남은 횟수를 한눈에 보고, 원하는 칭호를 골라 달거나 벗을 수 있어요. 처음 칭호가 열리면 그 칭호를 바로 달아 드리고, 달고 있는 칭호는 내 이름표 옆에 작은 배지로 붙어서 마을 사람들 모두에게 똑같이 보여요.' },
         { icon: '❄️', title: '12월 23·24·25일은 눈 내리는 마을',
@@ -134,7 +138,7 @@
       summary: '🌱 밭·나무 과일 · 🐄 목장 · 🍳 요리 · 🎵 마피아방 음악',
       items: [
         { icon: '🌱', title: '텃밭과 나무 과일',
-          body: '오른쪽 밭 12칸과 서쪽 밭 8칸에서 당근·양배추·허브·버섯을 심고, 나무에서 귤·사과·배·체리를 따요. 심은 작물은 60초마다 다시 자라 열 번까지 수확해요.' },
+          body: '오른쪽 밭 12칸과 서쪽 밭 8칸에서 당근·양배추·허브·버섯을 심고, 나무에서 귤·사과·배·체리를 따요. 심은 작물은 60초마다 다시 자라 세 번까지 수확해요.' },
         { icon: '🐄', title: '목장과 밀밭',
           body: '밀밭 12포기와 소·닭이 사는 목장이 생겼어요. 닭은 밀 2개, 소는 밀 3개를 먹고 계란·닭고기·우유·소고기를 줘요.' },
         { icon: '🍳', title: '가스레인지 요리',
@@ -234,12 +238,12 @@
   const BITE_BUFF_MUL = 0.5;              // 🥐 소금빵 — 입질까지 기다리는 시간 절반
   const BITE_WAIT_MIN_BUFF = 3000;        // 효과가 있어도 최소 3초는 기다립니다
 
-  // 🌱 텃밭 농사 — 호미로 갈아 가방의 채집물을 심고, 60초마다 한 번씩 모두 열 번 수확합니다.
+  // 🌱 텃밭 농사 — 호미로 갈아 가방의 채집물을 심고, 60초마다 한 번씩 모두 세 번 수확합니다.
   const FARM_CROPS = window.FARM_CROPS || [];
   // 나무에서 따는 과일 — 밭에 심을 수 없고 잡화점에서만 팔 수 있어요.
   const FARM_TREE_FRUITS = window.FARM_TREE_FRUITS || ['tangerine', 'apple', 'pear', 'cherry', 'peach'];
   const FARM_GROW_MS = window.FARM_GROW_MS || 60 * 1000;
-  const FARM_MAX = window.FARM_HARVEST_MAX || 10;
+  const FARM_MAX = window.FARM_HARVEST_MAX || 3;
   const PLOT_RADIUS = 36;
   // 🍊 나무 과일 — 다가가 [과일 따기]로 한 개씩 따고 60초 뒤에 다시 열립니다.
   const FRUIT_REGEN_MS = 60 * 1000;
@@ -528,6 +532,9 @@
         // 🏷️ 누적 기록과 지금 달고 있는 칭호
         farmCount: S.farmCount || 0,
         fishCount: S.fishCount || 0,
+        bakeCount: S.bakeCount || 0,
+        gameCount: S.gameCount || 0,
+        holdemHand: S.holdemHand || '',
         title: S.title || ''
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
@@ -676,9 +683,10 @@
     dailyItemLabel: $('#dailyItemLabel'), dailyProgressText: $('#dailyProgressText'), dailyBar: $('#dailyBar'),
     dailyReward: $('#dailyReward'), dailyAccept: $('#dailyAccept'), dailyClaim: $('#dailyClaim'),
     dailyNote: $('#dailyNote'),
-    // 🏷️ 농사·낚시 누적 기록 · 칭호
+    // 🏷️ 누적 기록 · 칭호 (농사·낚시·제빵·게임)
     btnTitle: $('#btnTitle'), titleModal: $('#titleModal'), titleClose: $('#titleClose'),
     titleFarmCount: $('#titleFarmCount'), titleFishCount: $('#titleFishCount'),
+    titleBakeCount: $('#titleBakeCount'), titleGameCount: $('#titleGameCount'),
     titleList: $('#titleList'), titleNote: $('#titleNote')
   };
 
@@ -700,8 +708,16 @@
   }
 
   /* ---- 🏷️ 칭호 목록 ---- */
-  // 농사·낚시를 실제로 해 낸 횟수가 기준에 닿으면 열립니다.
+  // 농사·낚시·제빵·게임에서 실제로 해 낸 횟수가 기준에 닿으면 열립니다.
   // 기준을 바꿀 때는 여기 숫자만 고치면 화면·안내·이름표가 모두 따라갑니다.
+  // kind별 기록 키·이름·단위·이름표 배지 색을 한 곳에 모아 두었습니다.
+  const TITLE_KINDS = {
+    farm: { key: 'farmCount', icon: '🌱', name: '농사', unit: '번 수확', short: '번', badge: '#3f7338', bar: 'linear-gradient(90deg, #9dcb7e, #6fae5b)' },
+    fish: { key: 'fishCount', icon: '🎣', name: '낚시', unit: '마리 낚음', short: '마리', badge: '#2f6b8e', bar: 'linear-gradient(90deg, #9cd0e4, #5aa4c6)' },
+    bake: { key: 'bakeCount', icon: '🥖', name: '제빵', unit: '번 구움', short: '번', badge: '#a4652a', bar: 'linear-gradient(90deg, #f0c58b, #cf8f45)' },
+    game: { key: 'gameCount', icon: '🎮', name: '게임', unit: '판 마침', short: '판', badge: '#5c4a9c', bar: 'linear-gradient(90deg, #c0b6ea, #8b7ad6)' }
+  };
+  const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game'];
   const TITLES = [
     { id: 'farm_10',  kind: 'farm', need: 10,  emoji: '🌱', name: '새싹 농부' },
     { id: 'farm_30',  kind: 'farm', need: 30,  emoji: '🌾', name: '성실한 농부' },
@@ -710,7 +726,15 @@
     { id: 'fish_10',  kind: 'fish', need: 10,  emoji: '🪱', name: '초보 낚시꾼' },
     { id: 'fish_30',  kind: 'fish', need: 30,  emoji: '🎣', name: '강태공' },
     { id: 'fish_50',  kind: 'fish', need: 50,  emoji: '🐟', name: '월척 장인' },
-    { id: 'fish_100', kind: 'fish', need: 100, emoji: '🐋', name: '전설의 낚시왕' }
+    { id: 'fish_100', kind: 'fish', need: 100, emoji: '🐋', name: '전설의 낚시왕' },
+    { id: 'bake_5',   kind: 'bake', need: 5,   emoji: '🥐', name: '꼬마 제빵사' },
+    { id: 'bake_15',  kind: 'bake', need: 15,  emoji: '🥖', name: '동네 빵집 주인' },
+    { id: 'bake_30',  kind: 'bake', need: 30,  emoji: '🧑‍🍳', name: '황금 오븐 장인' },
+    { id: 'bake_50',  kind: 'bake', need: 50,  emoji: '👑', name: '전설의 파티시에' },
+    { id: 'game_5',   kind: 'game', need: 5,   emoji: '🎲', name: '동네 게임 루키' },
+    { id: 'game_15',  kind: 'game', need: 15,  emoji: '🃏', name: '승부사' },
+    { id: 'game_30',  kind: 'game', need: 30,  emoji: '🏆', name: '마을 게임 고수' },
+    { id: 'game_50',  kind: 'game', need: 50,  emoji: '👑', name: '전설의 올라운더' }
   ];
   const TITLE_BY_ID = {};
   TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
@@ -816,9 +840,14 @@
     catHatGiven: !!save.catHatGiven,
     // 🌱 텃밭 상태 — 서버(VillageRoom SQLite)가 진짜이고, 화면은 이걸 그립니다
     farm: (save.farm && typeof save.farm === 'object') ? save.farm : {},
-    // 🏷️ 누적 기록 — 밭에서 실제로 수확한 횟수와 물고기를 실제로 낚아 올린 횟수, 지금 달고 있는 칭호 id
+    // 🏷️ 누적 기록 — 밭에서 실제로 수확한 횟수·물고기를 실제로 낚아 올린 횟수·빵을 구운 횟수·게임을 마친 판 수
+    //    (마지막 '게임 기록'은 아래에서 예전 마피아·술래잡기 횟수를 이어받습니다)
     farmCount: Number.isFinite(save.farmCount) ? Math.max(0, Math.floor(save.farmCount)) : 0,
     fishCount: Number.isFinite(save.fishCount) ? Math.max(0, Math.floor(save.fishCount)) : 0,
+    bakeCount: Number.isFinite(save.bakeCount) ? Math.max(0, Math.floor(save.bakeCount)) : 0,
+    gameCount: Number.isFinite(save.gameCount) ? Math.max(0, Math.floor(save.gameCount)) : 0,
+    // ♠️ 이미 세어 둔 홀덤 판 열쇠 — 같은 판을 새로고침해 다시 세지 않게
+    holdemHand: typeof save.holdemHand === 'string' ? save.holdemHand : '',
     title: (typeof save.title === 'string' && TITLE_BY_ID[save.title]) ? save.title : '',
     titleOpen: false,
     shopCat: typeof save.shopCat === 'string' ? save.shopCat : 'tool',
@@ -889,6 +918,10 @@
 
   // 저장된 칭호가 지금 기록으로는 열리지 않는 것(저장 데이터 편집 등)이면 달지 않은 것으로 정리합니다.
   if (S.title && !titleUnlocked(S.title)) S.title = '';
+  // 🎮 게임 기록이 생기기 전에 저장한 분은 그때까지의 마피아·술래잡기 판 수를 이어받습니다
+  if (!Number.isFinite(save.gameCount)) {
+    S.gameCount = (S.mafiaGames || 0) + (S.tagPlays || 0);
+  }
 
   /* ------------------------------------------------------------------ 가구 회전 */
   // rot 0~3 — 0은 기본(뒤쪽에 머리판·등받이), 1은 오른쪽, 2는 앞쪽, 3은 왼쪽.
@@ -3069,9 +3102,14 @@
   }
 
   /* ------------------------------------------------------------------ 🏷️ 칭호 */
-  // 농사·낚시를 실제로 해 낸 횟수를 세어 두고, 기준에 닿으면 칭호가 열립니다.
+  // 농사·낚시·제빵·게임에서 실제로 해 낸 횟수를 세어 두고, 기준에 닿으면 칭호가 열립니다.
   // 달고 있는 칭호는 서버에도 알려 같은 마을 다른 사람의 이름표 옆에도 똑같이 보입니다.
-  function titleCountOf(kind) { return kind === 'farm' ? (S.farmCount || 0) : (S.fishCount || 0); }
+  function titleKindOf(kind) { return TITLE_KINDS[kind] || TITLE_KINDS.farm; }
+  function titleCountOf(kind) {
+    const k = TITLE_KINDS[kind];
+    const n = k ? S[k.key] : 0;
+    return Number.isFinite(n) ? n : 0;
+  }
   function titleUnlocked(id) {
     const t = TITLE_BY_ID[id];
     return !!t && titleCountOf(t.kind) >= t.need;
@@ -3080,17 +3118,18 @@
     const t = TITLE_BY_ID[id];
     return t ? t.emoji + ' ' + t.name : '';
   }
-  function titleKindName(kind) { return kind === 'farm' ? '농사' : '낚시'; }
-  function titleUnit(kind) { return kind === 'farm' ? '번 수확' : '마리 낚음'; }
-  function titleShortUnit(kind) { return kind === 'farm' ? '번' : '마리'; }
+  function titleKindName(kind) { return titleKindOf(kind).name; }
+  function titleUnit(kind) { return titleKindOf(kind).unit; }
+  function titleShortUnit(kind) { return titleKindOf(kind).short; }
 
   // 기록이 하나 늘어날 때마다 부릅니다 — 새로 열린 칭호가 있으면 알려 주고,
   // 아직 아무 칭호도 달고 있지 않으면 그 칭호를 바로 달아 줍니다.
   function bumpTitleCount(kind, n) {
-    const key = kind === 'farm' ? 'farmCount' : 'fishCount';
-    const before = S[key] || 0;
-    const after = before + Math.max(1, Math.floor(Number(n) || 1));
-    S[key] = after;
+    const k = TITLE_KINDS[kind];
+    if (!k) return 0;
+    const before = titleCountOf(kind);
+    const after = Math.min(999999, before + Math.max(1, Math.floor(Number(n) || 1)));
+    S[k.key] = after;
     const opened = TITLES.filter(function (t) {
       return t.kind === kind && before < t.need && after >= t.need;
     });
@@ -3107,7 +3146,7 @@
     if (equipped) syncTitle();
     else updateTitleChip();
     if (S.titleOpen) renderTitlePanel();
-    return S[key];
+    return S[k.key];
   }
 
   // 칭호를 달거나([달기]) 벗는다([벗기]) — 연금도 아니고 언제든 바꿀 수 있습니다.
@@ -3141,8 +3180,10 @@
 
   function renderTitlePanel() {
     if (!dom.titleList) return;
-    if (dom.titleFarmCount) dom.titleFarmCount.textContent = String(S.farmCount || 0);
-    if (dom.titleFishCount) dom.titleFishCount.textContent = String(S.fishCount || 0);
+    if (dom.titleFarmCount) dom.titleFarmCount.textContent = String(titleCountOf('farm'));
+    if (dom.titleFishCount) dom.titleFishCount.textContent = String(titleCountOf('fish'));
+    if (dom.titleBakeCount) dom.titleBakeCount.textContent = String(titleCountOf('bake'));
+    if (dom.titleGameCount) dom.titleGameCount.textContent = String(titleCountOf('game'));
     dom.titleList.innerHTML = '';
     // 달고 있는 칭호가 있으면 맨 위에 [칭호 없음]으로 벗을 수 있게
     if (S.title) {
@@ -3159,14 +3200,16 @@
       off.appendChild(act);
       dom.titleList.appendChild(off);
     }
-    ['farm', 'fish'].forEach(function (kind) {
-      dom.titleList.appendChild(el('p', 'title-group', kind === 'farm' ? '🌱 농사 칭호' : '🎣 낚시 칭호'));
+    TITLE_KIND_ORDER.forEach(function (kind) {
+      const k = titleKindOf(kind);
+      dom.titleList.appendChild(el('p', 'title-group', k.icon + ' ' + k.name + ' 칭호'));
       const have = titleCountOf(kind);
       TITLES.filter(function (t) { return t.kind === kind; }).forEach(function (t) {
         const got = have >= t.need;
         const wearing = S.title === t.id;
         const row = el('div', 'title-row' + (got ? '' : ' locked') + (wearing ? ' wearing' : ''));
         row.dataset.title = t.id;
+        row.dataset.kind = kind;
         row.appendChild(el('div', 'title-mark', t.emoji));
         const info = el('div', 'info');
         const nameLine = el('div', 'name', t.name);
@@ -3177,6 +3220,7 @@
         const bar = el('div', 'title-bar');
         const fill = el('i');
         fill.style.width = Math.round(Math.min(1, have / t.need) * 100) + '%';
+        fill.style.background = k.bar;
         bar.appendChild(fill);
         info.appendChild(bar);
         row.appendChild(info);
@@ -3190,13 +3234,14 @@
       });
     });
     if (dom.titleNote) {
-      const nextFarm = TITLES.filter(function (t) { return t.kind === 'farm' && (S.farmCount || 0) < t.need; })[0];
-      const nextFish = TITLES.filter(function (t) { return t.kind === 'fish' && (S.fishCount || 0) < t.need; })[0];
       const bits = [];
-      if (nextFarm) bits.push('농사 ' + (nextFarm.need - (S.farmCount || 0)) + '번');
-      if (nextFish) bits.push('낚시 ' + (nextFish.need - (S.fishCount || 0)) + '마리');
+      TITLE_KIND_ORDER.forEach(function (kind) {
+        const have = titleCountOf(kind);
+        const next = TITLES.filter(function (t) { return t.kind === kind && have < t.need; })[0];
+        if (next) bits.push(titleKindName(kind) + ' ' + (next.need - have) + titleShortUnit(kind));
+      });
       dom.titleNote.textContent = bits.length
-        ? '다음 칭호까지 ' + bits.join(' · ') + ' 남았어요. 밭에서 실제로 수확할 때마다, 물고기를 실제로 낚을 때마다 1씩 쌓여요.'
+        ? '다음 칭호까지 ' + bits.join(' · ') + ' 남았어요. 밭에서 수확할 때·물고기를 낚을 때·빵을 구울 때·게임 한 판을 마칠 때마다 1씩 쌓여요.'
         : '모든 칭호를 다 모았어요! 이제 마음에 드는 칭호를 골라 달아 보세요.';
     }
   }
@@ -5183,7 +5228,7 @@
   if (dom.cookModal) dom.cookModal.addEventListener('click', function (e) { if (e.target === dom.cookModal) closeCook(); });
 
   /* ------------------------------------------------------------------ 🌱 텃밭 농사 */
-  // 오른쪽 텃밭의 빈 밭 여섯 칸. 호미가 있으면 가방의 채집물을 심고, 60초마다 다시 자라 모두 열 번 수확해요.
+  // 오른쪽 텃밭의 빈 밭 여섯 칸. 호미가 있으면 가방의 채집물을 심고, 60초마다 다시 자라 모두 세 번 수확해요.
   // 밭 상태는 서버(VillageRoom SQLite farmPlots)에 저장되어 다른 사람 화면에도 그대로 보입니다.
   let seedPlot = null;         // 지금 씨앗을 고르는 밭
 
@@ -7440,6 +7485,8 @@
   // 게임을 끝까지 마친 횟수 +1. 5판째에 모자를 자동 지급합니다.
   function mafiaCountPlayed() {
     S.mafiaGames += 1;
+    // 🏷️ 마피아 한 판도 게임 기록에 함께 쌓입니다 (모자 소식이 마지막에 남도록 먼저 셈)
+    bumpTitleCount('game', 1);
     const reached = S.mafiaGames >= MAFIA_GOAL;
     let gave = false;
     if (reached && !S.hats.has('mafia_hat')) {
@@ -7956,6 +8003,20 @@
     return n;
   }
 
+  // 🎮 홀덤 한 판이 끝났을 때 게임 기록 +1 — 판마다 다른 handId로 한 번만 셉니다.
+  // 앉아서 이번 판에 카드를 받은 사람만 세고, 관전하거나 기다리던 사람은 세지 않습니다.
+  function countHoldemHand() {
+    const r = H.result;
+    if (!r || !Array.isArray(r.winners) || !r.winners.length) return false;
+    const key = (typeof r.handId === 'string' && r.handId) ? r.handId : ('h' + H.handNo + '-' + (Number(r.at) || 0));
+    if (!key || key === S.holdemHand) return false;   // 같은 판을 다시 받아도 한 번만
+    S.holdemHand = key;
+    // 내가 앉아서 이번 판에 카드를 받았을 때만 한 판으로 셀니다 (관전·다음 판 대기는 제외)
+    if (H.you && H.you.seated && H.you.inHand) { bumpTitleCount('game', 1); return true; }
+    persist();
+    return false;
+  }
+
   function holdemApply(msg) {
     const wasSeated = !!(H.you && H.you.seated);
     H.on = true;
@@ -7985,6 +8046,7 @@
       H.seatCharged = false;
       cashOutHoldem(false);
     }
+    countHoldemHand();
     renderHoldem();
   }
 
@@ -8608,6 +8670,8 @@
   // 90초 정상 종료까지 참가한 판 수 +1. 10판째에 한정 모자를 자동으로 받습니다.
   function tagCountCompleted() {
     S.tagPlays = Math.min(99999, (S.tagPlays || 0) + 1);
+    // 🏷️ 바통터치 술래잡기 한 판도 게임 기록에 함께 쌓입니다
+    bumpTitleCount('game', 1);
     let gave = false;
     if (S.tagPlays >= TAG_GOAL && !S.hats.has(TAG_REWARD_HAT) && HAT_BY_ID[TAG_REWARD_HAT]) {
       S.hats.add(TAG_REWARD_HAT);
@@ -11970,6 +12034,8 @@
     burst(self.x, self.y - 30, '#ffe0a0', 18);
     toast(b.icon + ' ' + b.name + ' 1개를 받았어요! 가방 ' + bagTotal() + '/' + BAG_MAX +
       ' · 잡화점에서 250코인에 팔거나, 먹으면 10분 동안 ' + b.effect);
+    // 🏷️ 빵을 한 번 구울 때마다 제빵 기록 +1 — 새 칭호가 열리면 그 소식을 마지막에 띄웁니다
+    bumpTitleCount('bake', 1);
     return true;
   }
 
@@ -12990,7 +13056,8 @@
     // 🏷️ 달고 있는 칭호 — 이름표 왼쪽에 작은 배지로 붙입니다 (같은 마을 사람 모두에게 보입니다)
     const title = TITLE_BY_ID[isSelf ? (p.title || S.title) : (p.title || '')] || null;
     const titleText = title ? (title.emoji + ' ' + title.name) : '';
-    const titleColor = title && title.kind === 'fish' ? '#2f6b8e' : '#3f7338';
+    // 칭호 갈래별 배지 색 — 농사(초록) · 낚시(파랑) · 제빵(호박색) · 게임(보라)
+    const titleColor = title ? titleKindOf(title.kind).badge : '#3f7338';
     ctx.font = FONT_11;
     const tw = ctx.measureText(label).width;
     const w = tw + 12, h = 17;
@@ -14374,24 +14441,30 @@
       persist(); updateBag(); renderShopIfOpen();
       return S.coins;
     },
-    /* ----- 🏷️ 농사·낚시 누적 기록·칭호 (검수용) ----- */
+    /* ----- 🏷️ 농사·낚시·제빵·게임 누적 기록·칭호 (검수용) ----- */
     titleState: function () {
       return {
-        farmCount: S.farmCount || 0, fishCount: S.fishCount || 0, equipped: S.title,
+        farmCount: titleCountOf('farm'), fishCount: titleCountOf('fish'),
+        bakeCount: titleCountOf('bake'), gameCount: titleCountOf('game'), equipped: S.title,
+        mafiaGames: S.mafiaGames || 0, tagPlays: S.tagPlays || 0, holdemHand: S.holdemHand || '',
         list: TITLES.map(function (t) {
           return { id: t.id, kind: t.kind, need: t.need, label: t.emoji + ' ' + t.name, unlocked: titleUnlocked(t.id) };
         })
       };
     },
-    // 실제 수확·낚시 없이 기록을 임의로 맞춰 볼 때만(검수용)
-    titleBump: function (kind, n) { return bumpTitleCount(kind === 'fish' ? 'fish' : 'farm', n || 1); },
-    setTitleCounts: function (farm, fish) {
+    // 실제 수확·낚시·제빵·게임 없이 기록을 임의로 맞춰 볼 때만(검수용)
+    titleBump: function (kind, n) {
+      return bumpTitleCount(TITLE_KINDS[kind] ? kind : 'farm', n || 1);
+    },
+    setTitleCounts: function (farm, fish, bake, game) {
       if (farm !== undefined) S.farmCount = Math.max(0, Math.floor(Number(farm) || 0));
       if (fish !== undefined) S.fishCount = Math.max(0, Math.floor(Number(fish) || 0));
+      if (bake !== undefined) S.bakeCount = Math.max(0, Math.floor(Number(bake) || 0));
+      if (game !== undefined) S.gameCount = Math.max(0, Math.floor(Number(game) || 0));
       if (S.title && !titleUnlocked(S.title)) S.title = '';
       persist(); updateTitleChip();
       if (S.titleOpen) renderTitlePanel();
-      return { farmCount: S.farmCount, fishCount: S.fishCount, equipped: S.title };
+      return { farmCount: S.farmCount, fishCount: S.fishCount, bakeCount: S.bakeCount, gameCount: S.gameCount, equipped: S.title };
     },
     openTitles: function () { openTitlePanel(); return !!(dom.titleModal && !dom.titleModal.hidden); },
     closeTitles: closeTitlePanel,
@@ -14401,6 +14474,8 @@
         open: !!(dom.titleModal && !dom.titleModal.hidden),
         farmCount: dom.titleFarmCount ? dom.titleFarmCount.textContent : null,
         fishCount: dom.titleFishCount ? dom.titleFishCount.textContent : null,
+        bakeCount: dom.titleBakeCount ? dom.titleBakeCount.textContent : null,
+        gameCount: dom.titleGameCount ? dom.titleGameCount.textContent : null,
         note: dom.titleNote ? dom.titleNote.textContent : null,
         rows: Array.prototype.map.call(dom.titleList ? dom.titleList.querySelectorAll('.title-row') : [], function (r) {
           const b = r.querySelector('button.mini');

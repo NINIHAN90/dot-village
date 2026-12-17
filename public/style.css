@@ -2893,12 +2893,17 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .title-chip .t-ico { font-size: 12px; line-height: 1; }
 .title-chip[aria-pressed="true"] { background: linear-gradient(180deg, #fff6dd, #f6e6b6); border-color: #e8cf8e; }
 .title-panel { max-width: 430px; }
-.title-stats { display: flex; gap: 8px; margin: 10px 0 4px; }
+.title-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
 .title-stat {
-  flex: 1; display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: center; gap: 8px;
   padding: 9px 11px; border-radius: 13px;
   background: #fdf3e3; border: 1.5px solid #f0e2cc;
 }
+/* 갈래별 색 — 농사(초록) · 낚시(파랑) · 제빵(호박색) · 게임(보라) */
+.title-stat.farm { background: #f1f7ea; border-color: #d9e7c8; }
+.title-stat.fish { background: #eaf4f9; border-color: #c9e2ee; }
+.title-stat.bake { background: #fbf0df; border-color: #eed7b3; }
+.title-stat.game { background: #f0eefb; border-color: #d8d2f0; }
 .title-stat-ico { font-size: 19px; line-height: 1; }
 .title-stat-body { display: flex; align-items: baseline; gap: 3px; min-width: 0; }
 .title-stat-body b { font-size: 17px; font-weight: 900; letter-spacing: -.02em; color: var(--ink); }

@@ -78,11 +78,13 @@ const HAIR_COLOR_IDS = [
   'redwine', 'rosepink', 'lavender', 'skyblue', 'mint'
 ];
 
-// 🏷️ game.js의 TITLES와 같은 칭호 id — 서버는 이 8종(농사 4 · 낚시 4)만 통과시킵니다.
+// 🏷️ game.js의 TITLES와 같은 칭호 id — 서버는 이 16종(농사 4 · 낚시 4 · 제빵 4 · 게임 4)만 통과시킵니다.
 //   기준 횟수는 game.js에서 세고, 서버는 달고 있는 칭호 id만 검증해 다른 사람 화면에 전해 줍니다.
 const TITLE_IDS = [
   'farm_10', 'farm_30', 'farm_50', 'farm_100',
-  'fish_10', 'fish_30', 'fish_50', 'fish_100'
+  'fish_10', 'fish_30', 'fish_50', 'fish_100',
+  'bake_5', 'bake_15', 'bake_30', 'bake_50',
+  'game_5', 'game_15', 'game_30', 'game_50'
 ];
 
 /* ------------------------------ 🕵️ 마피아 게임 규칙 ------------------------------ */
@@ -304,7 +306,7 @@ const WALL_IDS = ['wall_default', 'wall_dot', 'wall_check', 'wall_floral', 'wall
 const FLOOR_IDS = ['floor_default', 'floor_tile', 'floor_checker', 'floor_marble', 'floor_carpet', 'floor_stone', 'floor_darkwood'];
 
 // 텃밭 — 오른쪽 밭 열두 칸(plot-1~plot-12) + 서쪽 밭 여덟 칸(fplot-1~fplot-8).
-// 밭에는 야채·식물류만 심고(나무 과일은 심을 수 없음), 60초마다 한 번씩 모두 열 번 수확합니다.
+// 밭에는 야채·식물류만 심고(나무 과일은 심을 수 없음), 60초마다 한 번씩 모두 세 번 수확합니다.
 const FARM_PLOTS = [
   'plot-1', 'plot-2', 'plot-3', 'plot-4', 'plot-5', 'plot-6',
   'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
@@ -315,7 +317,7 @@ const FARM_ITEMS = ['carrot', 'cabbage', 'herb', 'mushroom'];
 // 예전에 사과·복숭아를 심어 둔 밭은 그대로 수확할 수 있게 함께 인정합니다(새로 심는 것은 위 네 가지만).
 const FARM_ITEMS_LEGACY = ['apple', 'peach'];
 const FARM_GROW_MS = 60 * 1000;
-const FARM_HARVEST_MAX = 10;
+const FARM_HARVEST_MAX = 3;     // 한 밭에서 모두 세 번 수확하면 다시 빈 밭
 
 // 🌾🌼🍊 마을에 저절로 자라는 수확물 — 밀밭 12포기 · 채집물 6곳 · 열매 맺은 나무 6그루.
 // world.js의 오브젝트 id와 짝이 되는 표입니다(여기에 없는 id는 받지 않습니다).
@@ -999,7 +1001,7 @@ export class VillageRoom {
     st.avatar = avatar;
     st.hat = validHat(msg.hat);
     st.outfit = validOutfit(msg.outfit);
-    // 🏷️ 이름표 옆에 붙는 칭호 (허용된 8종 id 또는 빈 문자열)
+    // 🏷️ 이름표 옆에 붙는 칭호 (허용된 16종 id 또는 빈 문자열)
     st.title = validTitle(msg.title);
     st.hair = validHairStyle(msg.hair);
     st.hairColor = validHairColor(msg.hairColor);
@@ -3135,8 +3137,11 @@ export class VillageRoom {
     const amount = g.pot;
     if (seat) seat.stack += amount;
     g.street = 'showdown';
+    // 🎮 한 판에 한 번만 세도록 판마다 다른 열쇠(handId)를 함께 보냅니다 — game.js가 이 값으로 중복을 걸러 냅니다
+    const at = Date.now();
     g.result = {
-      at: Date.now(),
+      handId: 'h' + g.handNo + '-' + at,
+      at: at,
       board: g.board.slice(),
       pot: amount,
       fold: true,
@@ -3196,6 +3201,7 @@ export class VillageRoom {
       };
     }, this).sort(function (a, b) { return b.amount - a.amount; });
     g.result = {
+      handId: 'h' + g.handNo + '-' + Date.now(),
       at: Date.now(),
       board: g.board.slice(),
       pot: totalPot,
@@ -3600,7 +3606,8 @@ function normalizeFarm(saved) {
     const p = saved[plot];
     if (!p || typeof p !== 'object') return;
     if (FARM_ITEMS.indexOf(p.item) === -1 && FARM_ITEMS_LEGACY.indexOf(p.item) === -1) return;
-    const left = clampInt(p.left, 0, FARM_HARVEST_MAX, 0);
+    // 예전 기준(10번)으로 저장된 밭은 남은 횟수를 새 기준(3번)에 맞춰 잘라 둡니다.
+    const left = Math.min(FARM_HARVEST_MAX, clampInt(p.left, 0, 9999, 0));
     if (left <= 0) return;
     out[plot] = { item: p.item, left: left, plantedAt: clampInt(p.plantedAt, 0, Date.now(), 0) };
   });
@@ -3651,7 +3658,7 @@ function validOutfit(v) {
   return typeof v === 'string' && OUTFIT_IDS.indexOf(v) !== -1 ? v : '';
 }
 
-// 🏷️ 칭호 — 허용된 8종(농사 4 · 낚시 4) id만 통과시키고 나머지는 없음('')으로
+// 🏷️ 칭호 — 허용된 16종(농사 4 · 낚시 4 · 제빵 4 · 게임 4) id만 통과시키고 나머지는 없음('')으로
 function validTitle(v) {
   return typeof v === 'string' && TITLE_IDS.indexOf(v) !== -1 ? v : '';
 }
