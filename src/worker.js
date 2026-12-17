@@ -401,6 +401,71 @@ function json(data, status) {
   });
 }
 
+// API 키에서 파생한 짧은 토큰 — /jazz-ai 를 아무나 부르지 못하게 합니다 (키 값은 밖으로 나가지 않습니다)
+async function jazzToken(env) {
+  const key = (env && env.GEMINI_API_KEY) || '';
+  const data = new TextEncoder().encode('lowtide:' + key);
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(buf)).slice(0, 12).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+}
+
+// Gemini 호출 한 번 — 워커 런타임(대행 경로)과 Durable Object가 같은 규칙을 씁니다
+async function geminiOnce(env, prompt, thinking) {
+  const key = env && env.GEMINI_API_KEY;
+  if (!key || !prompt) return { ok: false, rejected: true, error: 'no-key' };
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + JAZZ_MODEL + ':generateContent?key=' + encodeURIComponent(key);
+  const gen = {
+    temperature: 0.9,
+    maxOutputTokens: 512,
+    responseMimeType: 'application/json',
+    responseSchema: {
+      type: 'OBJECT',
+      properties: { say: { type: 'STRING' }, memo: { type: 'STRING' } },
+      required: ['say']
+    }
+  };
+  if (thinking) gen.thinkingConfig = { thinkingBudget: 0 };
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, JAZZ_TIMEOUT_MS) : null;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: JAZZ_SYSTEM }] },
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: gen
+      }),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (!res.ok) {
+      let body = '';
+      try { body = (await res.text()).slice(0, 300); } catch (e) {}
+      return { ok: false, status: res.status, body: body, thinking: !!thinking };
+    }
+    const data = await res.json();
+    const cand = data && data.candidates && data.candidates[0];
+    const parts = (cand && cand.content && cand.content.parts) || [];
+    let txt = '';
+    parts.forEach(function (p) { if (p && typeof p.text === 'string') txt += p.text; });
+    txt = txt.trim();
+    if (!txt) return { ok: false, error: 'empty', thinking: !!thinking };
+    let obj = null;
+    try { obj = JSON.parse(txt); } catch (e) {
+      const m = txt.match(/\{[\s\S]*\}/);
+      if (m) { try { obj = JSON.parse(m[0]); } catch (e2) { obj = null; } }
+    }
+    const say = obj && typeof obj.say === 'string' ? obj.say.trim() : txt;
+    if (!say) return { ok: false, error: 'no-say', thinking: !!thinking };
+    const memo = obj && typeof obj.memo === 'string' ? obj.memo.trim() : '';
+    return { ok: true, say: say.slice(0, 200), memo: memo };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e), thinking: !!thinking };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -414,6 +479,20 @@ export default {
       }
       const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
       return env.VILLAGE_ROOM.get(id).fetch(request);
+    }
+
+    // 🥃 재즈바 마스터의 Gemini 대행 — Durable Object의 출구 위치가 막힐 때 워커 런타임이 대신 부릅니다.
+    //    (외부에서 마음대로 부르지 못하도록 API 키에서 파생한 토큰을 확인합니다.)
+    if (url.pathname === '/jazz-ai' && request.method === 'POST') {
+      const want = await jazzToken(env);
+      if (request.headers.get('x-jazz-token') !== want) {
+        return json({ ok: false, error: 'forbidden' }, 403);
+      }
+      let payload = null;
+      try { payload = await request.json(); } catch (e) { payload = null; }
+      if (!payload || typeof payload.prompt !== 'string') return json({ ok: false, error: 'bad-request' }, 400);
+      const out = await geminiOnce(env, payload.prompt, !!payload.thinking);
+      return json(out, out.ok ? 200 : 200);
     }
 
     // 🔎 임시 검수용 — 워커(DO 밖)에서 Gemini를 직접 불러 보는 진단 (검수 끝나면 지웁니다)
@@ -1437,78 +1516,52 @@ export class VillageRoom {
     ].join('\n');
   }
 
-  // Gemini 호출 — thinkingConfig를 모르는 모델·버전이면 한 번만 빼고 다시 시도합니다
+  // Gemini 호출 — DO 출구가 막히면(지역 제한) 워커 대행 경로(/jazz-ai)로 한 번 더 시도합니다
   async jazzGemini(prompt) {
     const key = this.env && this.env.GEMINI_API_KEY;
     if (!key || !prompt) {
       this.jazzDiag = { at: Date.now(), error: 'no-key' };
       return null;
     }
-    const withThinking = await this.jazzGeminiCall(key, prompt, true);
-    if (withThinking.ok) return withThinking.value;
-    if (withThinking.rejected) return null;          // 키 오류·한도 오류면 다시 시도하지 않음
-    const plain = await this.jazzGeminiCall(key, prompt, false);
-    return plain.ok ? plain.value : null;
+    // 1) 직접 호출 (thinkingConfig 포함 → 400이면 빼고 한 번 더)
+    let out = await geminiOnce(this.env, prompt, true);
+    if (!out.ok && out.status === 400) out = await geminiOnce(this.env, prompt, false);
+    if (out.ok) {
+      this.jazzDiag = { at: Date.now(), via: 'direct', ok: true };
+      return { say: out.say, memo: out.memo };
+    }
+    this.jazzDiag = { at: Date.now(), via: 'direct', status: out.status || null, error: out.error || null, body: (out.body || '').slice(0, 200) };
+    // 2) 워커 대행 호출 — DO와 다른 출구로 나가므로 지역 제한을 피할 수 있습니다
+    const viaProxy = await this.jazzGeminiProxy(prompt);
+    if (viaProxy) {
+      this.jazzDiag = { at: Date.now(), via: 'proxy', ok: true };
+      return viaProxy;
+    }
+    return null;
   }
 
-  async jazzGeminiCall(key, prompt, thinking) {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-      JAZZ_MODEL + ':generateContent?key=' + encodeURIComponent(key);
-    const gen = {
-      temperature: 0.95,
-      maxOutputTokens: 400,
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: 'OBJECT',
-        properties: { say: { type: 'STRING' }, memo: { type: 'STRING' } },
-        required: ['say']
-      }
-    };
-    if (thinking) gen.thinkingConfig = { thinkingBudget: 0 };
-    const body = {
-      systemInstruction: { parts: [{ text: JAZZ_SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: gen
-    };
-    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, JAZZ_TIMEOUT_MS) : null;
-    this.jazzDiag = { at: Date.now(), stage: 'start', thinking: !!thinking, url: url.slice(0, 80) };
+  // 워커의 /jazz-ai 로 프롬프트를 넘겨 답을 받아 옵니다 (키는 워커 안에만 있습니다)
+  async jazzGeminiProxy(prompt) {
     try {
-      const res = await fetch(url, {
+      const token = await jazzToken(this.env);
+      const res = await fetch('https://dot-village.nini1121h.workers.dev/jazz-ai', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: ctrl ? ctrl.signal : undefined
+        headers: { 'content-type': 'application/json', 'x-jazz-token': token },
+        body: JSON.stringify({ prompt: prompt, thinking: true })
       });
       if (!res.ok) {
-        let body = '';
-        try { body = (await res.text()).slice(0, 300); } catch (e) {}
-        this.jazzDiag = { at: Date.now(), status: res.status, thinking: !!thinking, body: body };
-        // 400(모델이 thinkingConfig를 모름)만 다시 시도하고, 400·404 이외는 그대로 포기합니다
-        return { ok: false, rejected: !(res.status === 400 && thinking) };
+        this.jazzDiag = { at: Date.now(), via: 'proxy', status: res.status };
+        return null;
       }
       const data = await res.json();
-      const cand = data && data.candidates && data.candidates[0];
-      const parts = (cand && cand.content && cand.content.parts) || [];
-      let txt = '';
-      parts.forEach(function (p) { if (p && typeof p.text === 'string') txt += p.text; });
-      txt = txt.trim();
-      if (!txt) return { ok: false, rejected: false };
-      let obj = null;
-      try { obj = JSON.parse(txt); } catch (e) {
-        const m = txt.match(/\{[\s\S]*\}/);
-        if (m) { try { obj = JSON.parse(m[0]); } catch (e2) { obj = null; } }
+      if (!data || !data.ok || !data.say) {
+        this.jazzDiag = { at: Date.now(), via: 'proxy', status: data && data.status, body: data && (data.body || data.error) };
+        return null;
       }
-      this.jazzDiag = { at: Date.now(), status: 200, thinking: !!thinking, text: txt.slice(0, 300) };
-      const say = obj && typeof obj.say === 'string' ? obj.say.trim() : txt;
-      if (!say) return { ok: false, rejected: false };
-      const memo = obj && typeof obj.memo === 'string' ? obj.memo.trim() : '';
-      return { ok: true, value: { say: say.slice(0, 200), memo: memo } };
+      return { say: String(data.say).slice(0, 200), memo: String(data.memo || '') };
     } catch (e) {
-      this.jazzDiag = { at: Date.now(), stage: 'error', message: String((e && e.message) || e), thinking: !!thinking };
-      return { ok: false, rejected: false };
-    } finally {
-      if (timer) clearTimeout(timer);
+      this.jazzDiag = { at: Date.now(), via: 'proxy', error: String((e && e.message) || e) };
+      return null;
     }
   }
 
