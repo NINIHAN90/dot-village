@@ -7075,7 +7075,9 @@ window.ART = (function () {
   // 과묵한 바텐더 「마스터」 — 확정 참고 그림대로: 짙은 흑갈색 웨이브 가르마 · 굵은 콧수염 ·
   // 흰 셔츠 + 버건디 넥타이 + 어두운 조끼 (다른 NPC와 같은 20×26 비율, 도트로 직접 그립니다)
   function jazzMaster() {
-    return sprite('jazz-master', 20, 26, function (g) {
+    // 머리 위 여백 3px을 더 둡니다 — 머리카락 윗선이 그림 가장자리에 딱 붙어 '잘린 것처럼'
+    // 보이던 문제 (2026-12-18 사용자 지적). 발밑 기준(ay)은 그대로라 발 위치는 변하지 않습니다.
+    return sprite('jazz-master', 20, 29, function (g) {
       const skin = '#f6dcc2', skinShade = '#e3c0a2', skinLight = '#fff0dd';
       const hair = '#4a3f42', hairDark = '#2d2629', hairLight = '#6e5f61';
       const vest = '#241f22', vestEdge = '#141114';
@@ -7150,7 +7152,6 @@ window.ART = (function () {
       rect(g, 5, -18, 1, 1, hairDark);
     }, 4);
   }
-
   /* ---------------- 🏬 상가별 실내 소품 (2026-12-17) ---------------- */
   // 상가 안이 책장만 있던 것을 콘셉트별로 채웁니다 — 빵집은 빵 진열대·바구니,
   // 잡화점은 유리병 진열대·걸이 진열·과일 상자, 분양소는 사진·장난감·물그릇,

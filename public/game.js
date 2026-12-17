@@ -6847,12 +6847,13 @@
     if (!m) return;
     const now = performance.now();
     // 머리 꼭대기 — 이름표와 말풍선은 그 위로 쌓습니다 (얼굴을 가리지 않게)
-    const head = project(m.x * TILE, m.y * TILE - 23);
+    // 마스터 그림에 위쪽 여백 3px을 더하면서 머리 기준점도 그만큼 올리고, 이름표를 5px 더 띄웁니다
+    const head = project(m.x * TILE, m.y * TILE - 26);
     if (head.x < -120 || head.x > viewW + 120 || head.y < -60 || head.y > viewH + 60) return;
     const talking = jazzTalk && jazzTalk.until > now;
     const near = jazzMasterDist() <= JAZZ_MASTER_RADIUS + 26;
-    // 이름표 — 얼굴 위쪽에 조용히 붙어 있습니다
-    const tagY = head.y - 18;
+    // 이름표 — 머리카락 바로 위에 조용히 붙어 있습니다(살짝 더 띄워 머리를 가리지 않게)
+    const tagY = head.y - 15;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '800 10px ' + FONT_STACK;
