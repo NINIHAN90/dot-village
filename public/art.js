@@ -7136,6 +7136,10 @@ window.ART = (function () {
       rect(g, 2, -18, 1, 1, hairDark);
       rect(g, -2, -16, 4, 1, 'rgba(45,38,41,.55)');
       // 웨이브 흑갈색 가르마 — 풍성하게, 눈은 가리지 않게
+      // 머리 꼭대기를 살짝 둥글게 — 위쪽 한 줄이 평평하게 잘린 듯 보이지 않게 (2026-12-18)
+      rect(g, -3, -24, 6, 1, hair);
+      rect(g, -4, -23, 8, 1, hair);
+      rect(g, -3, -24, 3, 1, hairLight);
       rect(g, -5, -22, 10, 2, hair);
       rect(g, -5, -22, 10, 1, hairLight);
       rect(g, -6, -21, 1, 4, hair);
