@@ -110,7 +110,7 @@ const JAZZ_REQS_KEY = 'jazzReqs';
 //   gemini-flash-lite-latest  — 마지막 후보
 // 2.5-flash 계열은 신규 사용자에게 닫혔고(404), 3.5-flash·3.6-flash 같은 큰 모델은
 // 첫 토큰이 30초를 넘겨 대화에 쓸 수 없습니다(실측). 그래서 flash-lite 계열만 남겼습니다.
-const JAZZ_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
+const JAZZ_MODELS = ['gemma-4-31b-it', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];   // TEMP-FAILOVER-TEST
 const JAZZ_MODEL = JAZZ_MODELS[0];
 const JAZZ_MODEL_FALLBACK = JAZZ_MODELS[1];
 const JAZZ_MEMORY_KEY = 'jazzMemories';
