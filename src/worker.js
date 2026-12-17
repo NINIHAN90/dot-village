@@ -98,7 +98,7 @@ const JAZZ_TEXT_MAX = 120;
 const JAZZ_HISTORY_MAX = 16;         // 최근 대화 8왕복
 const JAZZ_MEMO_MAX = 10;            // 핵심 기억 메모
 const JAZZ_MEMO_LEN = 60;
-const JAZZ_TIMEOUT_MS = 9000;        // Gemini가 이 시간 안에 답하지 않으면 과묵한 대사로
+const JAZZ_TIMEOUT_MS = 22000;       // Gemini가 이 시간 안에 답하지 않으면 과묵한 대사로 (3.5-flash-lite는 첫 토큰이 느릴 때가 있어 넉넉히)
 const JAZZ_GREET_GAP_MS = 20000;     // 들어올 때 인사는 20초에 한 번만
 // 2026-12-17: gemini-2.5-flash는 신규 사용자에게 닫혀(404) 3.5-flash-lite로 옮겼습니다.
 // 혹시 그 모델도 닫히면 다음 후보로 한 번 더 시도합니다 (JAZZ_MODEL_FALLBACK).
@@ -420,7 +420,7 @@ async function geminiOnce(env, prompt, thinking, model) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + useModel + ':generateContent?key=' + encodeURIComponent(key);
   const gen = {
     temperature: 0.9,
-    maxOutputTokens: 512,
+    maxOutputTokens: 320,
     responseMimeType: 'application/json',
     responseSchema: {
       type: 'OBJECT',
