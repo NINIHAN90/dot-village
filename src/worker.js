@@ -105,12 +105,13 @@ const JAZZ_QUEUE_MAX = 2;             // 한 번에 이어서 답하는 최대 �
 const JAZZ_KEYS_KEY = 'jazzKeys';     // 방문 열쇠 — 서버가 잠들었다 깨어나도 남도록 저장합니다
 const JAZZ_REQS_KEY = 'jazzReqs';
 // 2026-12-18: 실서버에서 확인한 모델만 순서대로 씁니다.
-//   gemini-3.5-flash-lite     — 주 모델 (평소 1초 안팎)
-//   gemini-3.1-flash-lite     — 503·한도·침묵일 때 곧바로 대신 답하는 예비
-//   gemini-flash-lite-latest  — 마지막 후보
-// 2.5-flash 계열은 신규 사용자에게 닫혔고(404), 3.5-flash·3.6-flash 같은 큰 모델은
-// 첫 토큰이 30초를 넘겨 대화에 쓸 수 없습니다(실측). 그래서 flash-lite 계열만 남겼습니다.
-const JAZZ_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
+//   gemini-3.5-flash-lite          — 주 모델 (평소 1초 안팎)
+//   gemini-3.1-flash-lite          — 503·한도·침묵일 때 곧바로 대신 답하는 예비
+//   gemini-3.1-flash-lite-preview  — 세 번째 후보 (같은 계열의 다른 모델이라 503이 겹칠 확률이 낮습니다)
+// 2.5-flash 계열은 신규 사용자에게 닫혔고(404 "no longer available to new users"),
+// gemini-flash-lite-latest는 계속 503(high demand), gemma-4는 503, 3.5-flash·3.6-flash 같은
+// 큰 모델은 첫 토큰이 30초를 넘겨 대화에 쓸 수 없습니다(실측 00:42).
+const JAZZ_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-lite-preview'];
 const JAZZ_MODEL = JAZZ_MODELS[0];
 const JAZZ_MODEL_FALLBACK = JAZZ_MODELS[1];
 const JAZZ_MEMORY_KEY = 'jazzMemories';
@@ -136,7 +137,8 @@ const JAZZ_SYSTEM = [
   '- "그 일은 아직 마음에 걸려요?"',
   '- "말이 없어도 다 보여요. 마실 거라도 하나 줄까요."',
   '과거: 어떻게 이 바닷가 마을에 오게 됐는지는 말하지 않는다. 물으면 담백하게 화제를 돌리고, 쓸쓸함이 은은히 배어 있게만 한다.',
-  '손님에게 술을 권하지 않는다. 말이 없어질 때는 따뜻한 차를 권하거나 창밖 바다 이야기를 짧게 건넨다.',
+  '바다 이야기 규칙(중요): 바닷가 재즈바라는 배경은 은근히만 배어 있게 한다. 손님이 바다·파도·조수·날씨·바람 이야기를 먼저 꺼내지 않았다면, 파도 소리·바닷바람·창밖 바다 같은 비유를 대답마다 붙이지 않는다. 대부분의 답은 손님이 한 말의 맥락 자체에만 집중하고, 바다는 정말 필요한 한마디일 때만 아주 가끔 꺼낸다. 같은 바다 소재를 연달아 꺼내면 안 된다.',
+  '손님에게 술을 권하지 않는다. 말이 없어질 때는 따뜻한 차를 조용히 권한다.',
   '너는 AI라는 말도, 자기소개도 하지 않는다. 대사에는 따옴표나 지문(행동 묘사)을 넣지 않는다.',
   '지난 기억이 있으면 한 번만 자연스럽게 꺼내 안부를 묻는다. 없으면 꺼내지 않는다.',
   '바에 손님이 둘 이상일 때는 손님끼리 나누는 대화를 조용히 듣기만 한다. 마스터를 부르거나 조언·대답을 구할 때만 입을 연다.',
@@ -533,10 +535,10 @@ async function geminiCall(env, prompt) {
   if (best) return best;
   let out = await start(JAZZ_MODELS[2], 8000);
   if (out.ok) return out;
-  if (!jazzRetryable(out)) return out;
   await sleep(600);
-  out = await start(JAZZ_MODELS[0], 8000);
-  return out;
+  // 마지막 한 번은 두 모델을 함께 띄워 먼저 온 정상 답을 씁니다 (503이 잠깐 겹칠 때 대비)
+  const last = await firstOk([start(JAZZ_MODELS[0], 8000), start(JAZZ_MODELS[2], 8000)]);
+  return last || out;
 }
 
 export default {
@@ -599,33 +601,6 @@ export default {
         break;
       }
       return json({ ok: true, sent: sent, rounds: round + 1, fallback: fallback, err: lastErr }, 200);
-    }
-
-    // 🔎 임시 진단 — 모델 목록과 모델별 실제 응답(상태·본문)을 그대로 봅니다. 확인 뒤 바로 지웁니다.
-    if (url.pathname === '/jazz-probe' && url.searchParams.get('t') === 'probe20261218x7') {
-      const key = env && env.GEMINI_API_KEY;
-      if (!key) return json({ ok: false, error: 'no-key' });
-      const out = { ok: true, tries: [] };
-      try {
-        const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key));
-        out.listStatus = listRes.status;
-        if (listRes.ok) {
-          const ld = await listRes.json();
-          out.models = (ld.models || []).map(function (m) { return { name: m.name, methods: m.supportedGenerationMethods }; });
-        } else {
-          out.listBody = String(await listRes.text()).slice(0, 400);
-        }
-      } catch (e) { out.listError = String((e && e.message) || e); }
-      const probe = (url.searchParams.get('m') || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest')
-        .split(',').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 12);
-      const plain = url.searchParams.get('plain') === '1';
-      for (let i = 0; i < probe.length; i++) {
-        const t0 = Date.now();
-        const r = await geminiOnce(env, '한 문장으로 짧게 인사해.', false, probe[i], plain ? 200 : 64, null, 15000);
-        out.tries.push({ model: probe[i], ms: Date.now() - t0, ok: !!r.ok, status: r.status || null, error: r.error || null,
-          finish: r.finish || null, say: r.ok ? r.say : null, body: String(r.body || '').slice(0, 300) });
-      }
-      return json(out);
     }
 
     if (url.pathname === '/health') {
