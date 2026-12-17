@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217m';
+  const APP_VERSION = '20261217n';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -41,7 +41,7 @@
         { icon: '🏷️', title: '제빵·게임·홀덤 칭호 12종이 더 생겼어요',
           body: '이제 칭호가 모두 20종이에요. 빵집에서 바게트·소금빵을 구울 때마다 제빵 기록이 쌓여 10번 🥐 꼬마 제빵사 · 30번 🥖 동네 빵집 주인 · 70번 🧑‍🍳 황금 오븐 장인 · 150번 👑 전설의 파티시에가 열려요. 마피아·바통터치 술래잡기에서 한 판을 마칠 때마다 게임 기록이 쌓여 10판 🎲 동네 게임 루키 · 30판 🃏 승부사 · 60판 🏆 마을 게임 고수 · 100판 👑 전설의 올라운더가 열립니다. 홀덤펍에서 내가 참여한 한 판이 끝날 때마다 홀덤 기록이 따로 쌓여 30판 🂡 홀덤 루키 · 100판 ♠️ 포커 페이스 · 300판 💎 하이롤러 · 500판 👑 전설의 타짜가 열려요. 상단 [🏷️ 칭호]를 열면 농사·낚시·제빵·게임·홀덤 다섯 가지 기록과 다음 칭호까지 남은 횟수가 한눈에 보여요. 이름표 옆 배지는 농사(초록)·낚시(파랑)·제빵(호박색)·게임(보라)·홀덤(금빛 갈색)으로 색이 달라서 어떤 칭호인지 멀리서도 알아볼 수 있어요.' },
         { icon: '🏷️', title: '칭호 얻는 기준을 높였어요',
-          body: '칭호가 너무 쉽게 열린다는 이야기를 듣고 기준을 크게 올렸어요. 이제 오래 해 온 기록만 칭호로 남습니다 — 농사·낚시 30·100·300·500번, 제빵 10·30·70·150번, 게임(마피아·술래잡기) 10·30·60·100판, 홀덤 30·100·300·500판. 기준에 못 미치는 칭호를 달고 있었다면 자동으로 벗겨지고, [🏷️ 칭호] 창에는 다음 칭호까지 남은 횟수가 함께 보여요.' },
+          body: '칭호가 너무 쉽게 열린다는 이야기를 듣고 기준을 크게 올렸어요. 이제 오래 해 온 기록만 칭호로 남습니다 — 농사는 밭에 심은 횟수로 10·30·70·150번, 낚시 30·100·300·500마리, 제빵 10·30·70·150번, 게임(마피아·술래잡기) 10·30·60·100판, 홀덤 30·100·300·500판. 기준에 못 미치는 칭호를 달고 있었다면 자동으로 벗겨지고, [🏷️ 칭호] 창에는 다음 칭호까지 남은 횟수가 함께 보여요.' },
         { icon: '🪧', title: '집 푯말 글씨가 가운데로',
           body: '집 앞 푯말의 이름이 두 줄로 나뉠 때 윗줄이 판넬 위 테두리에 붙고 아래만 비어 보이던 것을 고쳤어요. 이제 한 줄이든 두 줄이든 글씨가 판넬 세로 가운데에 나란히 놓입니다.' },
         { icon: '🌱', title: '밭 수확은 이제 다섯 번',
@@ -49,7 +49,7 @@
         { icon: '🌅', title: '매일 아침 8시, 밭은 새로 시작',
           body: '한국 시간 매일 아침 8시가 지나면 그 전에 심어 둔 밭작물은 모두 비워지고 밭이 깨끗해져요. 아침 8시 이후에 새로 심은 작물은 다음 날 아침 8시까지 그대로 자라니, 자고 나서 밭을 새로 심는 하루가 됩니다. 수확하지 않은 작물은 아침에 사라지니 자라면 그때그때 수확해 주세요.' },
         { icon: '🏷️', title: '농사·낚시 칭호 8종이 생겼어요',
-          body: '농사와 낚시를 하면 기록이 차곡차곡 쌓이고, 기록이 차면 칭호가 열려요. 농사는 30번 🌱 새싹 농부 · 100번 🌾 성실한 농부 · 300번 🚜 황금손 농부 · 500번 👑 전설의 농부, 낚시는 30마리 🪱 초보 낚시꾼 · 100마리 🎣 강태공 · 300마리 🐟 월척 장인 · 500마리 🐋 전설의 낚시왕이에요. 상단 [🏷️ 칭호]를 열면 지금까지의 농사·낚시 기록과 다음 칭호까지 남은 횟수를 한눈에 보고, 원하는 칭호를 골라 달거나 벗을 수 있어요. 처음 칭호가 열리면 그 칭호를 바로 달아 드리고, 달고 있는 칭호는 내 이름표 옆에 작은 배지로 붙어서 마을 사람들 모두에게 똑같이 보여요.' },
+          body: '농사와 낚시를 하면 기록이 차곡차곡 쌓이고, 기록이 차면 칭호가 열려요. 농사는 밭에 작물을 심을 때마다 세어 10번 🌱 새싹 농부 · 30번 🌾 성실한 농부 · 70번 🚜 황금손 농부 · 150번 👑 전설의 농부, 낚시는 30마리 🪱 초보 낚시꾼 · 100마리 🎣 강태공 · 300마리 🐟 월척 장인 · 500마리 🐋 전설의 낚시왕이에요. 상단 [🏷️ 칭호]를 열면 지금까지의 농사·낚시 기록과 다음 칭호까지 남은 횟수를 한눈에 보고, 원하는 칭호를 골라 달거나 벗을 수 있어요. 처음 칭호가 열리면 그 칭호를 바로 달아 드리고, 달고 있는 칭호는 내 이름표 옆에 작은 배지로 붙어서 마을 사람들 모두에게 똑같이 보여요.' },
         { icon: '❄️', title: '12월 23·24·25일은 눈 내리는 마을',
           body: '한국 시간 12월 23일 0시부터 25일 밤까지 사흘 동안 마을 풀밭·길이 하얀 눈밭으로 바뀌고, 집·빵집·잡화점·마피아 회관·홀덤펍·분양소·미용실 지붕과 나무 위에 눈이 소복이 쌓여요. 하늘에서는 굵은 함박눈이 부드럽게 내립니다. 12월 26일 0시가 되면 눈과 크리스마스 트리·눈사람·선물상자가 모두 깔끔하게 정리되고 원래의 푸른 마을로 돌아와요.' },
         { icon: '🏡', title: '7번 집이 다시 빈집이에요',
@@ -721,7 +721,7 @@
   // 기준을 바꿀 때는 여기 숫자만 고치면 화면·안내·이름표가 모두 따라갑니다.
   // kind별 기록 키·이름·단위·이름표 배지 색을 한 곳에 모아 두었습니다.
   const TITLE_KINDS = {
-    farm: { key: 'farmCount', icon: '🌱', name: '농사', unit: '번 수확', short: '번', badge: '#3f7338', bar: 'linear-gradient(90deg, #9dcb7e, #6fae5b)' },
+    farm: { key: 'farmCount', icon: '🌱', name: '농사', unit: '번 심기', short: '번', badge: '#3f7338', bar: 'linear-gradient(90deg, #9dcb7e, #6fae5b)' },
     fish: { key: 'fishCount', icon: '🎣', name: '낚시', unit: '마리 낚음', short: '마리', badge: '#2f6b8e', bar: 'linear-gradient(90deg, #9cd0e4, #5aa4c6)' },
     bake: { key: 'bakeCount', icon: '🥖', name: '제빵', unit: '번 구움', short: '번', badge: '#a4652a', bar: 'linear-gradient(90deg, #f0c58b, #cf8f45)' },
     game: { key: 'gameCount', icon: '🎮', name: '게임', unit: '판 마침', short: '판', badge: '#5c4a9c', bar: 'linear-gradient(90deg, #c0b6ea, #8b7ad6)' },
@@ -729,10 +729,10 @@
   };
   const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem'];
   const TITLES = [
-    { id: 'farm_30',   kind: 'farm', need: 30,   emoji: '🌱', name: '새싹 농부' },
-    { id: 'farm_100',  kind: 'farm', need: 100,  emoji: '🌾', name: '성실한 농부' },
-    { id: 'farm_300',  kind: 'farm', need: 300,  emoji: '🚜', name: '황금손 농부' },
-    { id: 'farm_500',  kind: 'farm', need: 500,  emoji: '👑', name: '전설의 농부' },
+    { id: 'farm_10',   kind: 'farm', need: 10,   emoji: '🌱', name: '새싹 농부' },
+    { id: 'farm_30',   kind: 'farm', need: 30,   emoji: '🌾', name: '성실한 농부' },
+    { id: 'farm_70',   kind: 'farm', need: 70,   emoji: '🚜', name: '황금손 농부' },
+    { id: 'farm_150',  kind: 'farm', need: 150,  emoji: '👑', name: '전설의 농부' },
     { id: 'fish_30',   kind: 'fish', need: 30,   emoji: '🪱', name: '초보 낚시꾼' },
     { id: 'fish_100',  kind: 'fish', need: 100,  emoji: '🎣', name: '강태공' },
     { id: 'fish_300',  kind: 'fish', need: 300,  emoji: '🐟', name: '월척 장인' },
@@ -3257,7 +3257,7 @@
         if (next) bits.push(titleKindName(kind) + ' ' + (next.need - have) + titleShortUnit(kind));
       });
       dom.titleNote.textContent = bits.length
-        ? '다음 칭호까지 ' + bits.join(' · ') + ' 남았어요. 밭에서 수확할 때·물고기를 낚을 때·빵을 구울 때·게임(마피아·술래잡기) 한 판을 마칠 때·홀덤 한 판을 마칠 때마다 1씩 쌓여요.'
+        ? '다음 칭호까지 ' + bits.join(' · ') + ' 남았어요. 밭에 작물을 심을 때·물고기를 낚을 때·빵을 구울 때·게임(마피아·술래잡기) 한 판을 마칠 때·홀덤 한 판을 마칠 때마다 1씩 쌓여요.'
         : '모든 칭호를 다 모았어요! 이제 마음에 드는 칭호를 골라 달아 보세요.';
     }
   }
@@ -5359,7 +5359,9 @@
     persist();
     updateBag();
     renderShopIfOpen();
-    net.send({ t: 'farm_plant', plot: plot.id, item: item });
+    const planted = net.send({ t: 'farm_plant', plot: plot.id, item: item });
+    // 🏷️ 혼자 둘러보는(오프라인) 중에도 심은 것으로 세어 둡니다 (온라인은 서버 확인 farm_ok에서 셈)
+    if (!planted) bumpTitleCount('farm', 1);
     closeSeed();
     burst(plot.x * TILE, plot.y * TILE - 4, '#a8d890', 10);
     sfx.wheat();
@@ -5383,8 +5385,6 @@
       if (left <= 0) delete S.farm[plot.id];
       else S.farm[plot.id] = { item: p.item, left: left, plantedAt: Date.now() };
       S.inv[p.item] = gatherCount(p.item) + 1;
-      // 혼자 둘러보는 중에도 수확 기록은 똑같이 쌓입니다
-      bumpTitleCount('farm', 1);
       persist(); updateBag(); renderShopIfOpen();
       const nm = itemName('gather', p.item);
       sfx.pickup();
@@ -9512,10 +9512,11 @@
           break;
         }
         case 'farm_ok': {
-          if (msg.action === 'harvest' && msg.item) {
-            S.inv[msg.item] = gatherCount(msg.item) + 1;
-            // 🏷️ 서버가 확인해 준 실제 수확 한 번 — 농사 기록 +1
+          if (msg.action === 'plant') {
+            // 🏷️ 밭에 작물을 심은 것을 서버가 확인했습니다 — 농사 기록 +1 (수확으로는 세지 않습니다)
             bumpTitleCount('farm', 1);
+          } else if (msg.action === 'harvest' && msg.item) {
+            S.inv[msg.item] = gatherCount(msg.item) + 1;
             persist(); updateBag(); renderShopIfOpen();
             const nm = itemName('gather', msg.item);
             sfx.pickup();
