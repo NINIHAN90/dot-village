@@ -616,12 +616,14 @@ export default {
           out.listBody = String(await listRes.text()).slice(0, 400);
         }
       } catch (e) { out.listError = String((e && e.message) || e); }
-      const probe = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest',
-        'gemma-3-27b-it', 'gemma-3-12b-it']; 
+      const probe = (url.searchParams.get('m') || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest')
+        .split(',').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 12);
+      const plain = url.searchParams.get('plain') === '1';
       for (let i = 0; i < probe.length; i++) {
-        const r = await geminiOnce(env, '한 문장으로 짧게 인사해.', false, probe[i], 64, null, 15000);
-        out.tries.push({ model: probe[i], ok: !!r.ok, status: r.status || null, error: r.error || null,
-          finish: r.finish || null, body: String(r.body || '').slice(0, 300) });
+        const t0 = Date.now();
+        const r = await geminiOnce(env, '한 문장으로 짧게 인사해.', false, probe[i], plain ? 200 : 64, null, 15000);
+        out.tries.push({ model: probe[i], ms: Date.now() - t0, ok: !!r.ok, status: r.status || null, error: r.error || null,
+          finish: r.finish || null, say: r.ok ? r.say : null, body: String(r.body || '').slice(0, 300) });
       }
       return json(out);
     }
