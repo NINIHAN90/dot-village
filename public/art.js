@@ -7014,11 +7014,11 @@ window.ART = (function () {
     rect(g, x + 2, y - 1, 1, 1, '#4a3226');
   }
 
-  // 가는 금속 쟁반 — 빵을 가지런히 담는 판
+  // 가는 쟁반 — 빵을 가지런히 담는 판 (나무 선반에 어울리는 따뜻한 회색)
   function breadTray(g, x, y, w) {
-    rect(g, x - w / 2, y - 1, w, 2.4, '#c3ccd4');
-    rect(g, x - w / 2, y - 1, w, 1, '#e4ebf1');
-    rect(g, x - w / 2, y + 1.4, w, 0.8, '#98a3ad');
+    rect(g, x - w / 2, y - 1, w, 2.4, '#cfc7b6');
+    rect(g, x - w / 2, y - 1, w, 1, '#eae4d8');
+    rect(g, x - w / 2, y + 1.4, w, 0.8, '#a69c88');
   }
 
   // 가격표 — 선반 앞 턱에 붙은 작은 흰 팻말
@@ -7028,19 +7028,19 @@ window.ART = (function () {
     rect(g, x + 1, y + 1, 3, 0.8, 'rgba(120,95,70,.55)');
   }
 
-  // 나무 진열장 뼈대 — 위 몰딩(맨 윗판) · 기둥 · 선반 두 단 · 아래 받침
+  // 나무 진열장 뼈대 — 맨 윗판 · 기둥 · 선반 두 단 · 아래 받침
   function breadFrame(g) {
-    rect(g, -16, -40, 32, 36, '#8a5f3f');   // 뒤판
-    rect(g, -16, -40, 32, 1, '#7b5337');
-    // 위 몰딩 — 이 위에도 빵을 올려 둡니다
-    rect(g, -18, -44, 36, 4, '#c99a6b');
-    rect(g, -18, -44, 36, 1, '#e6bd8c');
-    rect(g, -18, -41, 36, 1, '#9c6f47');
+    rect(g, -16, -42, 32, 38, '#8a5f3f');   // 뒤판
+    rect(g, -16, -42, 32, 1, '#7b5337');
+    // 맨 윗판 — 두툼한 나무 판 위에 빵을 올려 둡니다 (빵이 허공에 뜨지 않게)
+    rect(g, -19, -45, 38, 3, '#c99a6b');
+    rect(g, -19, -45, 38, 1, '#e9c496');
+    rect(g, -19, -42.6, 38, 0.6, '#9c6f47');
     // 옆 기둥
-    rect(g, -18, -40, 3, 40, '#b98a5c');
-    rect(g, -18, -40, 1, 40, '#e0b585');
-    rect(g, 15, -40, 3, 40, '#b98a5c');
-    rect(g, 17, -40, 1, 40, '#e0b585');
+    rect(g, -18, -42, 3, 42, '#b98a5c');
+    rect(g, -18, -42, 1, 42, '#e0b585');
+    rect(g, 15, -42, 3, 42, '#b98a5c');
+    rect(g, 17, -42, 1, 42, '#e0b585');
     // 선반 두 단
     [-28, -16].forEach(function (y) {
       rect(g, -16, y, 32, 3, '#c99a6b');
@@ -7055,13 +7055,12 @@ window.ART = (function () {
   function breadRack(o) {
     const v = (o && o.v) ? (o.v | 0) : 0;
     const key = v === 1 ? 'bread_rack#1' : (v === 2 ? 'bread_rack#2' : 'bread_rack');
-    return sprite(key, 42, 54, function (g) {
+    return sprite(key, 42, 56, function (g) {
       shadow(g, 15, 3, 0.2);
       breadFrame(g);
       if (v === 1) {
         // ── 쟁반에 담은 롤빵 ──
-        breadTray(g, 0, -44, 28);
-        [-10, -3.4, 3.4, 10].forEach(function (x) { breadLoaf(g, x, -46.4, 3.2, 2.2, BREAD.light); });
+        [-10, -3.4, 3.4, 10].forEach(function (x) { breadLoaf(g, x, -47.2, 3.2, 2.2, BREAD.light); });
         breadTray(g, 0, -28, 30);
         [-11, -4, 3, 10].forEach(function (x) { breadLoaf(g, x, -32.4, 3, 2, BREAD.pale); });
         [-8, -1, 6, 12].forEach(function (x) { breadLoaf(g, x, -30.2, 3.4, 2.6, BREAD.mid); });
@@ -7069,19 +7068,23 @@ window.ART = (function () {
         [-11, -4, 3, 10].forEach(function (x) { breadSalt(g, x, -18.5); });
         breadTag(g, 4, -13.4);
         // 아래 칸 — 문 두 짝이 달린 수납장
-        rect(g, -14, -13, 28, 9, '#b98a5c');
+        rect(g, -14, -13, 28, 9, '#b08356');
         rect(g, -14, -13, 28, 1, '#d9ab7a');
-        rect(g, -0.5, -13, 1, 9, '#9c6f47');
-        rect(g, -2, -9.6, 1.6, 1.6, '#f2d27c');
-        rect(g, 0.8, -9.6, 1.6, 1.6, '#f2d27c');
+        rect(g, -12.5, -11.6, 11.6, 7, '#a3744d');
+        rect(g, -12.5, -11.6, 11.6, 1, '#c99a6b');
+        rect(g, 0.9, -11.6, 11.6, 7, '#a3744d');
+        rect(g, 0.9, -11.6, 11.6, 1, '#c99a6b');
+        rect(g, -2, -8.6, 1.6, 1.6, '#f2d27c');
+        rect(g, 0.8, -8.6, 1.6, 1.6, '#f2d27c');
       } else if (v === 2) {
         // ── 바구니와 페이스트리 ──
+        // 맨 윗판에 바구니 두 개 — 바구니마다 갓 구운 둥근 빵
         [-9.5, 7].forEach(function (cx) {
-          rect(g, cx - 7, -46.6, 14, 6, '#d8b072');
-          rect(g, cx - 7, -46.6, 14, 1, '#eacb96');
-          for (let i = 0; i < 3; i++) rect(g, cx - 7 + i * 4.6, -45.6, 1, 5, 'rgba(150,110,60,.30)');
-          breadLoaf(g, cx - 3.4, -48.2, 3.2, 2.4, BREAD.light);
-          breadLoaf(g, cx + 3.2, -47.8, 3, 2.2, BREAD.mid);
+          rect(g, cx - 7, -45, 14, 5.5, '#d8b072');
+          rect(g, cx - 7, -45, 14, 1, '#eacb96');
+          for (let i = 0; i < 3; i++) rect(g, cx - 7 + i * 4.6, -44.2, 1, 4.6, 'rgba(150,110,60,.30)');
+          breadLoaf(g, cx - 3.4, -46.6, 3.2, 2.2, BREAD.light);
+          breadLoaf(g, cx + 3.2, -46.2, 3, 2, BREAD.mid);
         });
         [-11, -5.5, 0, 5.5, 11].forEach(function (x, i) { breadCroissant(g, x, -29.5, i % 2 ? BREAD.light : BREAD.mid); });
         breadTag(g, -5, -13.4);
@@ -7091,8 +7094,8 @@ window.ART = (function () {
         [-9, -1, 7].forEach(function (x) { breadLoaf(g, x, -15.4, 3.6, 2.4, BREAD.mid); });
       } else {
         // ── 바게트와 둥근 빵 ──
-        breadBaguette(g, -8, -46.6, 15, BREAD.mid);
-        breadBaguette(g, 8, -46.2, 12, BREAD.light);
+        breadBaguette(g, -8, -47.8, 15, BREAD.mid);
+        breadBaguette(g, 8, -47.4, 12, BREAD.light);
         [-10.5, 0.5, 9.5].forEach(function (x, i) {
           breadLoaf(g, x, -31.4, 4.8, 3.4, i === 1 ? BREAD.light : BREAD.mid);
         });
@@ -7116,13 +7119,17 @@ window.ART = (function () {
   function flourSack() {
     return sprite('flour_sack', 26, 30, function (g) {
       shadow(g, 9, 2.6, 0.2);
-      rect(g, -9, -19, 18, 19, '#d8c39c');
-      rect(g, -9, -19, 1.8, 19, '#ecdbb9');
-      rect(g, -9, -19, 18, 1, '#bda87f');
+      rect(g, -9, -19, 18, 19, '#c2a878');
+      rect(g, -9, -19, 18, 1.2, '#8f7346');
+      rect(g, -9, -19, 1.8, 19, '#dcc59a');
+      rect(g, 7.4, -19, 1.6, 19, '#9c8050');
       // 접힌 아가리
-      rect(g, -8, -22, 16, 3.4, '#cdb691');
-      rect(g, -8, -22, 16, 1, '#e6d4b0');
-      rect(g, -6, -23.4, 12, 1.6, '#bda87f');
+      rect(g, -8, -22, 16, 3.4, '#b79a6c');
+      rect(g, -8, -22, 16, 1, '#d8bf94');
+      rect(g, -6, -23.4, 12, 1.6, '#8f7346');
+      // 자루 주름
+      rect(g, -6, -13, 1, 9, 'rgba(120,90,50,.22)');
+      rect(g, 5, -12, 1, 8, 'rgba(120,90,50,.22)');
       // 앞면 라벨 — 밀 이삭
       rect(g, -6, -17, 12, 11, '#f4ecd8');
       rect(g, -6, -17, 12, 1, '#ffffff');

@@ -587,13 +587,13 @@
     map: room(16, 11, 's'),
     objects: [
       { kind: 'window', x: 11.4, y: 2.0 },
-      { kind: 'wall_clock', x: 6.9, y: 2.05 }, { kind: 'wall_menu', x: 9.2, y: 2.0 },
+      { kind: 'wall_clock', x: 7.35, y: 2.05 }, { kind: 'wall_menu', x: 9.2, y: 2.0 },
       { kind: 'counter', x: 4.2, y: 5.6 },
       { kind: 'oven', x: 13.4, y: 4.4 },
       // 🥖 벽을 따라 나란히 선 3단 빵 진열대 — 가지런한 빵집 선반 세 채(각기 다른 빵)
-      { kind: 'bread_rack', v: 0, x: 1.4, y: 3.8 },
-      { kind: 'bread_rack', v: 1, x: 3.55, y: 3.8 },
-      { kind: 'bread_rack', v: 2, x: 5.7, y: 3.8 },
+      { kind: 'bread_rack', v: 0, x: 1.4, y: 4.0 },
+      { kind: 'bread_rack', v: 1, x: 3.55, y: 4.0 },
+      { kind: 'bread_rack', v: 2, x: 5.7, y: 4.0 },
       // 오븐 옆 밀가루 자루 — 구운 빵을 식히는 자리
       { kind: 'flour_sack', x: 14.7, y: 6.5 },
       { kind: 'table', x: 11.0, y: 8.4 },
