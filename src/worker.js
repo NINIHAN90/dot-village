@@ -111,6 +111,9 @@ const JAZZ_REQS_KEY = 'jazzReqs';
 // 2.5-flash 계열은 신규 사용자에게 닫혔고(404 "no longer available to new users"),
 // gemini-flash-lite-latest는 계속 503(high demand), gemma-4는 503, 3.5-flash·3.6-flash 같은
 // 큰 모델은 첫 토큰이 30초를 넘겨 대화에 쓸 수 없습니다(실측 00:42).
+// ⚠️ 2026-12-18 실측: 무료 티어는 **모델당 분당 15회**(generate_content_free_tier_requests)입니다.
+//    실패한 마디에서 모델 3~5개로 동시에 뻗으면 그 분의 한도를 다 써서 다음 마디까지 줄줄이
+//    폴백이 됩니다(00:37·00:49에 실제로 발생). 그래서 geminiCall은 한 마디에 최대 2~3회만 부릅니다.
 const JAZZ_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-lite-preview'];
 const JAZZ_MODEL = JAZZ_MODELS[0];
 const JAZZ_MODEL_FALLBACK = JAZZ_MODELS[1];
@@ -556,14 +559,13 @@ async function geminiCall(env, prompt) {
   const backup = start(JAZZ_MODELS[1], 9000);
   const best = await firstOk([first, backup]);
   if (best) return best;
-  let out = await start(JAZZ_MODELS[2], 8000);
-  if (out.ok) return out;
-  // 한도에 막혔으면 더 부르지 않습니다(부를수록 다음 마디까지 막힙니다)
-  if (out.status === 429) return out;
-  await sleep(600);
-  // 마지막 한 번은 두 모델을 함께 띄워 먼저 온 정상 답을 씁니다 (503이 잠깐 겹칠 때 대비)
-  const last = await firstOk([start(JAZZ_MODELS[0], 8000), start(JAZZ_MODELS[2], 8000)]);
-  return last || out;
+  // 503·시간초과가 겹쳤을 때만 — 이번 분에 아직 여유가 있으면 세 번째 모델을 한 번 더
+  // (무료 한도는 모델당 분당 15회쁘이라, 남은 한도를 다·살포하지 않고 하나씩만 더 부릅니다)
+  if (callsThisMinute() <= CALL_MAX_PER_MIN - 2) {
+    const out = await start(JAZZ_MODELS[2], 7000);
+    return out;
+  }
+  return { ok: false, status: 503, error: 'gave-up', body: 'rate budget low' };
 }
 
 export default {
@@ -626,63 +628,6 @@ export default {
         break;
       }
       return json({ ok: true, sent: sent, rounds: round + 1, fallback: fallback, err: lastErr }, 200);
-    }
-
-    // 🔎 임시 진단(검수용) — 같은 모델을 한꺼번에 여러 번 불러 분당 한도(429)를 확인합니다. 확인 뒤 바로 지웁니다.
-    if (url.pathname === '/jazz-burst' && url.searchParams.get('t') === 'probe20261218z9') {
-      const key = env && env.GEMINI_API_KEY;
-      if (!key) return json({ ok: false, error: 'no-key' });
-      const n = Math.max(1, Math.min(24, Number(url.searchParams.get('n')) || 12));
-      const model = url.searchParams.get('m') || 'gemini-3.5-flash-lite';
-      const one = function (i) {
-        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model +
-          ':generateContent?key=' + encodeURIComponent(key), {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: '짧게 인사 ' + i }] }],
-            generationConfig: { temperature: 0.9, maxOutputTokens: 32 } })
-        }).then(function (r) {
-          return r.text().then(function (x) { return { i: i, status: r.status, body: r.ok ? '' : String(x).slice(0, 500) }; });
-        }).catch(function (e) { return { i: i, status: 0, body: String((e && e.message) || e) }; });
-      };
-      const res = await Promise.all(Array.from({ length: n }, function (_, i) { return one(i); }));
-      const counts = {};
-      res.forEach(function (r) { counts[r.status] = (counts[r.status] || 0) + 1; });
-      const bad = res.filter(function (r) { return r.status !== 200; })[0] || null;
-      return json({ ok: true, n: n, model: model, counts: counts, sample: bad });
-    }
-
-    // 🔎 임시 진단(검수용) — 실제 대화와 같은 모양의 프롬프트로 모델을 직접 몇 번 불러 봅니다. 확인 뒤 바로 지웁니다.
-    if (url.pathname === '/jazz-probe' && url.searchParams.get('t') === 'probe20261218z9') {
-      const key = env && env.GEMINI_API_KEY;
-      if (!key) return json({ ok: false, error: 'no-key' });
-      const memos = [];
-      for (let i = 1; i <= 10; i++) memos.push(i + '. 손님 메모 ' + i + ' — 요즘 고민과 좋아하는 음료에 대한 짧은 기억');
-      const hist = [];
-      for (let i = 0; i < 16; i++) hist.push((i % 2 ? '마스터: ' : '손님: ') + '오늘은 로우 타이드에 대해 물어보는 대화 ' + i);
-      const prompt = [
-        '[지금 바 안]', '손님 1명 (마스터는 세지 않음)', '', '[이 손님에 대해 기억하는 것]', memos.join('\n'), '',
-        '[최근 대화 — 오래된 것부터]', hist.join('\n'), '', '[손님이 방금 한 말]\n로우타이드는 무슨 뜻이죠\n', '',
-        '[지시]', '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라.'
-      ].join('\n');
-      const out = { ok: true, promptLen: prompt.length, models: [], calls: [] };
-      const list = (url.searchParams.get('m') || JAZZ_MODELS.join(','))
-        .split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-      for (let i = 0; i < list.length; i++) {
-        const t0 = Date.now();
-        const r = await geminiOnce(env, prompt, false, list[i], 900, null, 20000);
-        out.models.push({ model: list[i], ms: Date.now() - t0, ok: !!r.ok, status: r.status || null,
-          error: r.error || null, finish: r.finish || null, say: r.ok ? r.say : null,
-          body: String(r.body || '').slice(0, 500) });
-      }
-      const rounds = Math.max(1, Math.min(6, Number(url.searchParams.get('n')) || 4));
-      for (let k = 0; k < rounds; k++) {
-        const t0 = Date.now();
-        const r = await geminiCall(env, prompt);
-        out.calls.push({ n: k + 1, ms: Date.now() - t0, ok: !!r.ok, status: r.status || null,
-          error: r.error || null, finish: r.finish || null, model: r.model || null,
-          say: r.ok ? String(r.say).slice(0, 80) : null, body: String(r.body || '').slice(0, 500) });
-      }
-      return json(out);
     }
 
     if (url.pathname === '/health') {
