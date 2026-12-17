@@ -419,7 +419,9 @@ export default {
     // 🔎 임시 검수용 — 재즈바 마스터의 Gemini 호출 상태 (검수 끝나면 지웁니다)
     if (url.pathname === '/jazz-diag' && url.searchParams.get('k') === 'lowtide-diag-20261217') {
       const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
-      return env.VILLAGE_ROOM.get(id).fetch(new Request(new URL('/jazz-diag', url).toString(), { headers: { 'x-diag': '1' } }));
+      const diagUrl = new URL('/jazz-diag', url);
+      diagUrl.search = url.search;
+      return env.VILLAGE_ROOM.get(id).fetch(new Request(diagUrl.toString(), { headers: { 'x-diag': '1' } }));
     }
 
     if (url.pathname === '/health') {

@@ -6175,6 +6175,24 @@
     return true;
   }
 
+  // 카운터 위 조명 — 벽과 마스터 주변을 따뜻하게 밝혀 얼굴이 묻히지 않게
+  function drawJazzBarGlow() {
+    const m = jazzObj('jazz_master');
+    const b = jazzObj('jazz_bar');
+    if (!b) return;
+    const cx = (m ? m.x : b.x) * TILE;
+    const cy = b.y * TILE - 34;
+    const r = 92;
+    const g = ctx.createRadialGradient(cx, cy, 6, cx, cy, r);
+    g.addColorStop(0, 'rgba(255,206,140,.20)');
+    g.addColorStop(0.55, 'rgba(255,196,120,.09)');
+    g.addColorStop(1, 'rgba(255,196,120,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r, r * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // 마스터 머리 위 이름표와 말풍선 — 재즈바 안에서만
   function drawJazzMaster() {
     if (sceneId !== 'jazzbar') return;
@@ -13337,6 +13355,8 @@
       if (p.scene !== sceneId || !p.pet || !p.petPos) return;
       drawables.push({ sortY: p.petPos.y, type: 'pet', p: p });
     });
+    // 🥃 재즈바 — 카운터 위 스탠드 조명이 마스터와 술병을 비추는 따뜻한 빛무리
+    if (sceneId === 'jazzbar') drawJazzBarGlow();
     drawables.sort(function (a, b) { return a.sortY - b.sortY; });
 
     drawParticles();
