@@ -821,13 +821,13 @@
       // 왼쪽 — 그랜드 피아노와 연주 의자
       { kind: 'jazz_piano', x: 3.2, y: 9.5 },
       { kind: 'jazz_chair', x: 3.2, y: 10.6, face: 'up' },
-      // 오른쪽 — 촛불 놓인 작은 테이블 두 개와 의자 (아래쪽 통로를 비우려고 나란히 놓았습니다)
-      { kind: 'jazz_table', x: 13.0, y: 8.4 },
-      { kind: 'jazz_chair', x: 11.9, y: 9.0, face: 'up' },
-      { kind: 'jazz_chair', x: 14.1, y: 9.0, face: 'up' },
-      { kind: 'jazz_table', x: 16.0, y: 8.4 },
-      { kind: 'jazz_chair', x: 14.9, y: 9.0, face: 'up' },
-      { kind: 'jazz_chair', x: 17.1, y: 9.0, face: 'up' },
+      // 오른쪽 — 촛불 놓인 작은 테이블 두 개. 서로 붙지 않게 대각선으로 넉넉히 띄웠습니다.
+      { kind: 'jazz_table', x: 12.6, y: 8.0 },
+      { kind: 'jazz_chair', x: 11.6, y: 8.6, face: 'up' },
+      { kind: 'jazz_chair', x: 13.6, y: 8.6, face: 'up' },
+      { kind: 'jazz_table', x: 16.2, y: 10.0 },
+      { kind: 'jazz_chair', x: 15.2, y: 10.6, face: 'up' },
+      { kind: 'jazz_chair', x: 17.2, y: 10.6, face: 'up' },
       // 구석 소품 — 화분·러그·나가는 매트
       { kind: 'pot', x: 1.0, y: 4.4 },
       { kind: 'pot', x: 17.0, y: 4.4 },

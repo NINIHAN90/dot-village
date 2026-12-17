@@ -428,7 +428,8 @@ async function geminiOnce(env, prompt, thinking, model) {
       required: ['say']
     }
   };
-  if (thinking) gen.thinkingConfig = { thinkingBudget: 0 };
+  // 2026-12-17: gemini-3.5-flash-lite는 thinkingConfig를 넣으면 400 INVALID_ARGUMENT로 거부합니다.
+  // (thinking 설정 없이 부르면 정상) — 그래서 thinkingConfig는 보내지 않습니다.
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, JAZZ_TIMEOUT_MS) : null;
   try {
