@@ -14472,7 +14472,9 @@
     ctx.font = FONT_11B;
     const tw = ctx.measureText(text).width;
     const w = tw + 16, h = 20;
-    const x = head.x - w / 2, y = head.y - 26;
+    // 화면 왼쪽·오른쪽 끝에서 말풍선이 잘리지 않도록 안쪽으로 붙입니다
+    const x = Math.max(6, Math.min(viewW - w - 6, head.x - w / 2));
+    const y = Math.max(6, Math.min(viewH - h - 8, head.y - 26));
     ctx.fillStyle = interaction.kind === 'wheat' || interaction.kind === 'baker' ||
       interaction.kind === 'gather' || interaction.kind === 'fish' || interaction.kind === 'merchant' ||
       interaction.kind === 'fruit'
