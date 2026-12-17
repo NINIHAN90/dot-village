@@ -387,7 +387,7 @@
       // 미용실 자리에 있던 나무 2그루는 동쪽 빈 잔디로 비켜 두었습니다 (2026-12-16)
       { kind: 'tree', x: 58.6, y: 40.8, size: 'small' },
       { kind: 'tree', x: 57.2, y: 42.8, size: 'small' },
-      { kind: 'tree', id: 'ft6', x: 43.5, y: 42.0, size: 'big', fruit: 'pear' },
+      { kind: 'tree', id: 'ft6', x: 43.7, y: 42.0, size: 'big', fruit: 'pear' },
       // 미용실 새 자리에 있던 나무들은 옛 미용실 자리(48~54열 잔디)로 옮겨 심었습니다 (2026-12-16)
       { kind: 'tree', x: 49.2, y: 42.6, size: 'small' },
       { kind: 'tree', x: 51.4, y: 43.2, size: 'small' },
