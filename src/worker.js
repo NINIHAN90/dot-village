@@ -1680,6 +1680,44 @@ export class VillageRoom {
   // 손님에게 이번 방문용 열쇠를 나눠 줍니다 (이 열쇠가 있어야 /jazz-ai 를 부를 수 있습니다)
   // 서버(DO)는 잠들면 메모리가 비워지므로 열쇠를 ctx.storage에도 함께 적어 둡니다.
   // (예전엔 메모리에만 있어서, 잠깐 대화가 없으면 열쇠가 사라져 '답이 영영 안 오는' 일이 있었습니다)
+  jazzTrim(mem) {
+    if (mem.history.length > JAZZ_HISTORY_MAX) mem.history = mem.history.slice(-JAZZ_HISTORY_MAX);
+    if (mem.memos.length > JAZZ_MEMO_MAX) mem.memos = mem.memos.slice(-JAZZ_MEMO_MAX);
+  }
+
+  // 오래된 손님 기록은 조용히 덜어 내 저장 크기를 작게 유지합니다(가족 마을이라 사람이 많지 않아요)
+  jazzPrune() {
+    const keys = Object.keys(this.jazz);
+    if (keys.length <= 80) return;
+    keys.sort(function (a, b) { return (this.jazz[a].lastAt || 0) - (this.jazz[b].lastAt || 0); }.bind(this));
+    keys.slice(0, keys.length - 80).forEach(function (k) { delete this.jazz[k]; }.bind(this));
+  }
+
+  jazzSay(text, opts) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!t) return;
+    const payload = {
+      t: 'jazz_say',
+      nick: JAZZ_MASTER,
+      text: t,
+      ms: (opts && opts.ms) || Math.min(10000, 3200 + t.length * 95)
+    };
+    if (opts && opts.only) this.sendTo(opts.only, payload);
+    else this.broadcastScene(payload, JAZZ_SCENE);
+  }
+
+  // 지금 재즈바 안에 있는 손님 수 — 둘 이상이면 손님끼리 대화엔 조용히 듣기만 합니다
+  jazzGuestCount() {
+    let n = 0;
+    this.ctx.getWebSockets().forEach(function (w) {
+      const s = safeState(w);
+      if (s && s.joined && (s.scene || 'outside') === JAZZ_SCENE) n++;
+    });
+    return n;
+  }
+
+  // 손님에게 이번 방문용 열쇠를 나눠 줍니다 (이 열쇠가 있어야 /jazz-ai 를 부를 수 있습니다)
+  // 서버(DO)는 잠들면 메모리가 비워지므로 열쇠를 ctx.storage에도 함께 적어 둡니다.
   async jazzIssueKey(ws, st) {
     if (!st.joined || (st.scene || 'outside') !== JAZZ_SCENE) return;
     const t = crypto.randomUUID().replace(/-/g, '').slice(0, 24);
