@@ -78,6 +78,13 @@ const HAIR_COLOR_IDS = [
   'redwine', 'rosepink', 'lavender', 'skyblue', 'mint'
 ];
 
+// 🏷️ game.js의 TITLES와 같은 칭호 id — 서버는 이 8종(농사 4 · 낚시 4)만 통과시킵니다.
+//   기준 횟수는 game.js에서 세고, 서버는 달고 있는 칭호 id만 검증해 다른 사람 화면에 전해 줍니다.
+const TITLE_IDS = [
+  'farm_10', 'farm_30', 'farm_50', 'farm_100',
+  'fish_10', 'fish_30', 'fish_50', 'fish_100'
+];
+
 /* ------------------------------ 🕵️ 마피아 게임 규칙 ------------------------------ */
 const MAFIA_SCENE = 'mafia';
 const MAFIA_MIN = 4;               // 이만큼 모이면 시작할 수 있음
@@ -524,6 +531,8 @@ export class VillageRoom {
       case 'chat': return this.onChat(ws, st, msg);
       case 'collect': return this.onCollect(ws, st, msg);
       case 'update': return this.onUpdate(ws, st, msg);
+      // 🏷️ 칭호 — 달거나 벗은 칭호를 같은 장면 사람들에게 바로 알립니다
+      case 'title': return this.onTitle(ws, st, msg);
       case 'scene': return this.onScene(ws, st, msg);
       case 'claim': return this.onClaim(ws, st, msg);
       case 'house_furniture': return this.onFurniture(ws, st, msg);
@@ -990,6 +999,8 @@ export class VillageRoom {
     st.avatar = avatar;
     st.hat = validHat(msg.hat);
     st.outfit = validOutfit(msg.outfit);
+    // 🏷️ 이름표 옆에 붙는 칭호 (허용된 8종 id 또는 빈 문자열)
+    st.title = validTitle(msg.title);
     st.hair = validHairStyle(msg.hair);
     st.hairColor = validHairColor(msg.hairColor);
     st.scene = reqScene;
@@ -1036,6 +1047,16 @@ export class VillageRoom {
     if (st.scene === HOLDEM_SCENE) { this.holdemEnter(ws, st); this.holdemSendState(ws, st); }
     // 🏃 술래잡기 — 야외로 들어온 사람에게 모집·진행 상태를 알려 줍니다(끊겼다 돌아온 참가자 자리도 승계)
     if (st.scene === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
+  }
+
+  // 🏷️ 칭호를 달거나 벗었을 때 — 같은 장면 사람들의 이름표 옆 배지도 바로 따라갑니다
+  onTitle(ws, st, msg) {
+    if (!st.joined) return;
+    const next = validTitle(msg.title);
+    if (next === (st.title || '')) return;
+    st.title = next;
+    ws.serializeAttachment(st);
+    this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene, ws);
   }
 
   onMove(ws, st, msg) {
@@ -1343,6 +1364,8 @@ export class VillageRoom {
     // 모자는 보유 목록 중 하나이거나 빈 문자열(벗음)
     if (typeof msg.hat === 'string') st.hat = validHat(msg.hat);
     if (typeof msg.outfit === 'string') st.outfit = validOutfit(msg.outfit);
+    // 🏷️ 달고 있는 칭호
+    if (typeof msg.title === 'string') st.title = validTitle(msg.title);
     // 💇 미용실에서 고른 머리 모양·색
     if (typeof msg.hair === 'string') st.hair = validHairStyle(msg.hair);
     if (typeof msg.hairColor === 'string') st.hairColor = validHairColor(msg.hairColor);
@@ -3435,6 +3458,8 @@ function publicPlayer(st) {
     avatar: st.avatar,
     hat: st.hat || '',
     outfit: st.outfit || '',
+    // 🏷️ 달고 있는 칭호 — 다른 사람 이름표 옆에도 같이 보입니다
+    title: validTitle(st.title),
     // 💇 미용실에서 고른 머리 모양·색 — ''이면 아바타 기본 머리
     hair: st.hair || '',
     hairColor: st.hairColor || '',
@@ -3624,6 +3649,11 @@ function validHat(v) {
 
 function validOutfit(v) {
   return typeof v === 'string' && OUTFIT_IDS.indexOf(v) !== -1 ? v : '';
+}
+
+// 🏷️ 칭호 — 허용된 8종(농사 4 · 낚시 4) id만 통과시키고 나머지는 없음('')으로
+function validTitle(v) {
+  return typeof v === 'string' && TITLE_IDS.indexOf(v) !== -1 ? v : '';
 }
 
 // 💇 머리 모양·머리색 — 빈 문자열('')은 "아바타 기본 머리"라는 뜻이라 그대로 둡니다.

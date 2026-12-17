@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261217f">
+<link rel="stylesheet" href="./style.css?v=20261217g">
 </head>
 <body>
 <div id="app">
@@ -32,6 +32,7 @@
       <span id="coinChip" class="chip coin" role="button" tabindex="0" title="보유 코인" aria-label="내 지갑과 변경권 상점 열기">🪙 <b id="coinCount">0</b></span>
       <button id="bag" class="chip btn bag" type="button" aria-label="내 가방 열기" title="내 가방 열기">🎒 <b id="bagCount">0</b><span class="slash" id="bagMax">/30</span></button>
       <button id="btnFish" class="chip btn" aria-label="물고기 도감 열기">🐟 <b id="fishHudCount">0</b><span class="slash">/20</span></button>
+      <button id="btnTitle" class="chip btn title-chip" type="button" aria-label="농사·낚시 기록과 칭호 열기" aria-pressed="false" title="아직 단 칭호가 없어요"><span class="t-ico">🏷️</span><span class="lbl">칭호</span></button>
       <button id="btnBook" class="chip btn" aria-label="도감 열기"><span class="ico">📖</span><span class="lbl">도감</span></button>
       <button id="btnMap" class="chip btn" aria-label="마을 지도 열기"><span class="ico">🗺️</span><span class="lbl">지도</span></button>
       <button id="btnTag" class="chip btn tag-btn" type="button" aria-label="바통터치 술래잡기 시작·모집" title="바통터치 술래잡기" hidden><span class="lbl">🏃 술래잡기</span></button>
@@ -861,14 +862,40 @@
       <p id="dailyNote" class="shop-tip">재료는 마을에서 모아 오면 돼요. 자정(00:00)이 지나면 새 의뢰가 걸립니다.</p>
     </div>
   </div>
+
+  <!-- 🏷️ 농사·낚시 누적 기록 · 칭호 -->
+  <div id="titleModal" class="overlay" hidden>
+    <div class="panel title-panel" role="dialog" aria-modal="true" aria-labelledby="titleHeading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">내 기록</p>
+          <h2 id="titleHeading">🏷️ 칭호</h2>
+        </div>
+        <button class="close" id="titleClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="shop-tip">밭에서 실제로 수확한 횟수와 물고기를 실제로 낚아 올린 횟수가 쌓이면 칭호가 열려요. 달고 있는 칭호는 내 이름표 옆에 붙어서 마을 사람들 모두에게 보입니다.</p>
+      <div class="title-stats">
+        <div class="title-stat">
+          <span class="title-stat-ico" aria-hidden="true">🌱</span>
+          <div class="title-stat-body"><b id="titleFarmCount">0</b><small>번 수확</small></div>
+        </div>
+        <div class="title-stat">
+          <span class="title-stat-ico" aria-hidden="true">🎣</span>
+          <div class="title-stat-body"><b id="titleFishCount">0</b><small>마리 낚음</small></div>
+        </div>
+      </div>
+      <div id="titleList" class="title-list"></div>
+      <p id="titleNote" class="shop-tip"></p>
+    </div>
+  </div>
 </div>
 
-<script src="./art.js?v=20261217f"></script>
-<script src="./avatars.js?v=20261217f"></script>
-<script src="./hats.js?v=20261217f"></script>
-<script src="./world.js?v=20261217f"></script>
-<script src="./items.js?v=20261217f"></script>
-<script src="./shop-data.js?v=20261217f"></script>
-<script src="./game.js?v=20261217f"></script>
+<script src="./art.js?v=20261217g"></script>
+<script src="./avatars.js?v=20261217g"></script>
+<script src="./hats.js?v=20261217g"></script>
+<script src="./world.js?v=20261217g"></script>
+<script src="./items.js?v=20261217g"></script>
+<script src="./shop-data.js?v=20261217g"></script>
+<script src="./game.js?v=20261217g"></script>
 </body>
 </html>

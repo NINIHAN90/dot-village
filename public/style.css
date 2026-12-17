@@ -2888,3 +2888,63 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   .tag-count b { font-size: 62px; }
   .tag-result b { font-size: 18px; }
 }
+
+/* ---------- 🏷️ 농사·낚시 누적 기록 · 칭호 ---------- */
+.title-chip .t-ico { font-size: 12px; line-height: 1; }
+.title-chip[aria-pressed="true"] { background: linear-gradient(180deg, #fff6dd, #f6e6b6); border-color: #e8cf8e; }
+.title-panel { max-width: 430px; }
+.title-stats { display: flex; gap: 8px; margin: 10px 0 4px; }
+.title-stat {
+  flex: 1; display: flex; align-items: center; gap: 8px;
+  padding: 9px 11px; border-radius: 13px;
+  background: #fdf3e3; border: 1.5px solid #f0e2cc;
+}
+.title-stat-ico { font-size: 19px; line-height: 1; }
+.title-stat-body { display: flex; align-items: baseline; gap: 3px; min-width: 0; }
+.title-stat-body b { font-size: 17px; font-weight: 900; letter-spacing: -.02em; color: var(--ink); }
+.title-stat-body small { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); word-break: keep-all; }
+.title-group { margin: 14px 0 6px; font-size: 11.5px; font-weight: 900; letter-spacing: -.01em; color: #8a755c; }
+.title-list { display: flex; flex-direction: column; gap: 6px; }
+.title-row {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 9px; border-radius: 13px;
+  background: #fdf3e3; border: 1.5px solid #f0e2cc;
+}
+.title-row.wearing { border-color: var(--green); background: #f1f7ea; }
+.title-row.locked { opacity: .55; }
+.title-row.bare { background: #f7efe1; }
+.title-row .title-mark {
+  flex: none; width: 34px; height: 34px;
+  display: grid; place-items: center; border-radius: 10px;
+  background: #fff; border: 1px solid #efe2ce;
+  font-size: 18px; line-height: 1;
+}
+.title-row .info { flex: 1; min-width: 0; }
+.title-row .name {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 12.5px; font-weight: 900; letter-spacing: -.01em; color: var(--ink);
+}
+.title-row .wearing-tag {
+  flex: none; padding: 1px 6px; border-radius: 999px;
+  background: var(--green); color: #fff;
+  font-size: 9px; font-weight: 800; letter-spacing: .02em;
+}
+.title-row .meta {
+  margin-top: 2px; font-size: 10.5px; font-weight: 700;
+  color: var(--ink-soft); line-height: 1.4; word-break: keep-all;
+}
+.title-bar { margin-top: 5px; height: 5px; border-radius: 999px; background: #eee2cd; overflow: hidden; }
+.title-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #9dcb7e, #6fae5b); }
+.title-row .act { flex: none; }
+.title-row button.mini {
+  height: 30px; padding: 0 10px; border-radius: 9px;
+  border: 1.5px solid #e3d3b6; background: #fffaf1; color: var(--ink);
+  font: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer;
+}
+.title-row button.mini.accent { border-color: #e6b3a4; background: #fdece7; color: #b0492f; }
+.title-row button.mini[disabled] { opacity: .45; cursor: default; }
+@media (max-width: 420px) {
+  .title-row .title-mark { width: 30px; height: 30px; font-size: 16px; }
+  .title-row .name { font-size: 12px; }
+  .title-stat { padding: 8px 9px; }
+}

@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217f';
+  const APP_VERSION = '20261217g';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,8 +36,10 @@
     {
       date: '2026-12-17',
       title: '12월 17일 업데이트',
-      summary: '❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM',
+      summary: '🏷️ 농사·낚시 칭호 8종(이름표 옆 표시) · ❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM',
       items: [
+        { icon: '🏷️', title: '농사·낚시 칭호 8종이 생겼어요',
+          body: '농사와 낚시를 하면 기록이 차곡차곡 쌓이고, 기록이 차면 칭호가 열려요. 농사는 10번 🌱 새싹 농부 · 30번 🌾 성실한 농부 · 50번 🚜 황금손 농부 · 100번 👑 전설의 농부, 낚시는 10마리 🪱 초보 낚시꾼 · 30마리 🎣 강태공 · 50마리 🐟 월척 장인 · 100마리 🐋 전설의 낚시왕이에요. 상단 [🏷️ 칭호]를 열면 지금까지의 농사·낚시 기록과 다음 칭호까지 남은 횟수를 한눈에 보고, 원하는 칭호를 골라 달거나 벗을 수 있어요. 처음 칭호가 열리면 그 칭호를 바로 달아 드리고, 달고 있는 칭호는 내 이름표 옆에 작은 배지로 붙어서 마을 사람들 모두에게 똑같이 보여요.' },
         { icon: '❄️', title: '12월 23·24·25일은 눈 내리는 마을',
           body: '한국 시간 12월 23일 0시부터 25일 밤까지 사흘 동안 마을 풀밭·길이 하얀 눈밭으로 바뀌고, 집·빵집·잡화점·마피아 회관·홀덤펍·분양소·미용실 지붕과 나무 위에 눈이 소복이 쌓여요. 하늘에서는 굵은 함박눈이 부드럽게 내립니다. 12월 26일 0시가 되면 눈과 크리스마스 트리·눈사람·선물상자가 모두 깔끔하게 정리되고 원래의 푸른 마을로 돌아와요.' },
         { icon: '🏡', title: '7번 집이 다시 빈집이에요',
@@ -522,7 +524,11 @@
         petFedAt: S.petFedAt,
         petFood: S.petFood,
         // 📋 오늘의 의뢰 상태 (날짜와 함께 저장 — 자정이 지나면 새 의뢰)
-        daily: S.daily
+        daily: S.daily,
+        // 🏷️ 누적 기록과 지금 달고 있는 칭호
+        farmCount: S.farmCount || 0,
+        fishCount: S.fishCount || 0,
+        title: S.title || ''
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
   }
@@ -669,13 +675,19 @@
     dailyDate: $('#dailyDate'), dailyTitleText: $('#dailyTitleText'), dailyDesc: $('#dailyDesc'),
     dailyItemLabel: $('#dailyItemLabel'), dailyProgressText: $('#dailyProgressText'), dailyBar: $('#dailyBar'),
     dailyReward: $('#dailyReward'), dailyAccept: $('#dailyAccept'), dailyClaim: $('#dailyClaim'),
-    dailyNote: $('#dailyNote')
+    dailyNote: $('#dailyNote'),
+    // 🏷️ 농사·낚시 누적 기록 · 칭호
+    btnTitle: $('#btnTitle'), titleModal: $('#titleModal'), titleClose: $('#titleClose'),
+    titleFarmCount: $('#titleFarmCount'), titleFishCount: $('#titleFishCount'),
+    titleList: $('#titleList'), titleNote: $('#titleNote')
   };
 
   const ctx = dom.canvas.getContext('2d');  const FONT_STACK = getComputedStyle(document.body).fontFamily;
   const FONT_11 = '700 11px ' + FONT_STACK;
   const FONT_115 = '600 11.5px ' + FONT_STACK;
   const FONT_11B = '800 11px ' + FONT_STACK;
+  // 🏷️ 이름표 옆 칭호 배지 글씨 — 이름표보다 한 단계 작게
+  const TITLE_FONT = '800 9.5px ' + FONT_STACK;
 
   /* ------------------------------------------------------------------ 상태 */
   // 🥖 저장된 빵 효과 시각을 안전하게 다듬습니다 — 과거·이상한 값은 버리고, 아무리 커도 10분을 넘지 않게.
@@ -686,6 +698,23 @@
     if (n <= now) return 0;
     return Math.min(n, now + BREAD_BUFF_MS);
   }
+
+  /* ---- 🏷️ 칭호 목록 ---- */
+  // 농사·낚시를 실제로 해 낸 횟수가 기준에 닿으면 열립니다.
+  // 기준을 바꿀 때는 여기 숫자만 고치면 화면·안내·이름표가 모두 따라갑니다.
+  const TITLES = [
+    { id: 'farm_10',  kind: 'farm', need: 10,  emoji: '🌱', name: '새싹 농부' },
+    { id: 'farm_30',  kind: 'farm', need: 30,  emoji: '🌾', name: '성실한 농부' },
+    { id: 'farm_50',  kind: 'farm', need: 50,  emoji: '🚜', name: '황금손 농부' },
+    { id: 'farm_100', kind: 'farm', need: 100, emoji: '👑', name: '전설의 농부' },
+    { id: 'fish_10',  kind: 'fish', need: 10,  emoji: '🪱', name: '초보 낚시꾼' },
+    { id: 'fish_30',  kind: 'fish', need: 30,  emoji: '🎣', name: '강태공' },
+    { id: 'fish_50',  kind: 'fish', need: 50,  emoji: '🐟', name: '월척 장인' },
+    { id: 'fish_100', kind: 'fish', need: 100, emoji: '🐋', name: '전설의 낚시왕' }
+  ];
+  const TITLE_BY_ID = {};
+  TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
+  const TITLE_IDS = TITLES.map(function (t) { return t.id; });
 
   const S = {
     joined: false,
@@ -787,6 +816,11 @@
     catHatGiven: !!save.catHatGiven,
     // 🌱 텃밭 상태 — 서버(VillageRoom SQLite)가 진짜이고, 화면은 이걸 그립니다
     farm: (save.farm && typeof save.farm === 'object') ? save.farm : {},
+    // 🏷️ 누적 기록 — 밭에서 실제로 수확한 횟수와 물고기를 실제로 낚아 올린 횟수, 지금 달고 있는 칭호 id
+    farmCount: Number.isFinite(save.farmCount) ? Math.max(0, Math.floor(save.farmCount)) : 0,
+    fishCount: Number.isFinite(save.fishCount) ? Math.max(0, Math.floor(save.fishCount)) : 0,
+    title: (typeof save.title === 'string' && TITLE_BY_ID[save.title]) ? save.title : '',
+    titleOpen: false,
     shopCat: typeof save.shopCat === 'string' ? save.shopCat : 'tool',
     gather: (save.gather && typeof save.gather === 'object') ? save.gather : {},
     // 🍊 나무 과일 — 나무 id별로 마지막으로 딴 시각(60초 뒤 다시 열림)
@@ -852,6 +886,9 @@
     // 📋 오늘의 의뢰 상태 — { date: 'YYYY-MM-DD', accepted, done }
     daily: (save.daily && typeof save.daily === 'object' && typeof save.daily.date === 'string') ? save.daily : null
   };
+
+  // 저장된 칭호가 지금 기록으로는 열리지 않는 것(저장 데이터 편집 등)이면 달지 않은 것으로 정리합니다.
+  if (S.title && !titleUnlocked(S.title)) S.title = '';
 
   /* ------------------------------------------------------------------ 가구 회전 */
   // rot 0~3 — 0은 기본(뒤쪽에 머리판·등받이), 1은 오른쪽, 2는 앞쪽, 3은 왼쪽.
@@ -986,6 +1023,8 @@
     hairColor: S.hairColor,
     hat: S.hat,
     outfit: S.outfit,
+    // 🏷️ 지금 달고 있는 칭호 — 내 이름표 옆에 배지로 붙습니다
+    title: S.title,
     x: scene.spawn.x * TILE,
     y: scene.spawn.y * TILE,
     dir: 'down',
@@ -3010,6 +3049,8 @@
   function awardFish(f) {
     S.fishBag[f.id] = fishBagCount(f.id) + 1;
     S.fishDex.add(f.id);
+    // 🏷️ 실제로 낚아 올린 물고기 한 마리 — 낚시 기록 +1
+    bumpTitleCount('fish', 1);
     persist(); updateBag(); renderShopIfOpen();
     if (S.bookOpen) renderFishBook();
     burst(self.x, self.y - 26, '#bfe8f4', 18);
@@ -3026,6 +3067,156 @@
     }
     return f;
   }
+
+  /* ------------------------------------------------------------------ 🏷️ 칭호 */
+  // 농사·낚시를 실제로 해 낸 횟수를 세어 두고, 기준에 닿으면 칭호가 열립니다.
+  // 달고 있는 칭호는 서버에도 알려 같은 마을 다른 사람의 이름표 옆에도 똑같이 보입니다.
+  function titleCountOf(kind) { return kind === 'farm' ? (S.farmCount || 0) : (S.fishCount || 0); }
+  function titleUnlocked(id) {
+    const t = TITLE_BY_ID[id];
+    return !!t && titleCountOf(t.kind) >= t.need;
+  }
+  function titleLabel(id) {
+    const t = TITLE_BY_ID[id];
+    return t ? t.emoji + ' ' + t.name : '';
+  }
+  function titleKindName(kind) { return kind === 'farm' ? '농사' : '낚시'; }
+  function titleUnit(kind) { return kind === 'farm' ? '번 수확' : '마리 낚음'; }
+  function titleShortUnit(kind) { return kind === 'farm' ? '번' : '마리'; }
+
+  // 기록이 하나 늘어날 때마다 부릅니다 — 새로 열린 칭호가 있으면 알려 주고,
+  // 아직 아무 칭호도 달고 있지 않으면 그 칭호를 바로 달아 줍니다.
+  function bumpTitleCount(kind, n) {
+    const key = kind === 'farm' ? 'farmCount' : 'fishCount';
+    const before = S[key] || 0;
+    const after = before + Math.max(1, Math.floor(Number(n) || 1));
+    S[key] = after;
+    const opened = TITLES.filter(function (t) {
+      return t.kind === kind && before < t.need && after >= t.need;
+    });
+    let equipped = false;
+    if (opened.length) {
+      if (!S.title) { S.title = opened[opened.length - 1].id; equipped = true; }
+      const names = opened.map(function (t) { return t.emoji + ' ' + t.name; }).join(' · ');
+      toast('🏷️ 새 칭호 해금! ' + names + (equipped
+        ? ' · 바로 달았어요 · [🏷️ 칭호]에서 바꿀 수 있어요'
+        : ' · [🏷️ 칭호]에서 바꿀 수 있어요'));
+      sfx.fanfare();
+    }
+    persist();
+    if (equipped) syncTitle();
+    else updateTitleChip();
+    if (S.titleOpen) renderTitlePanel();
+    return S[key];
+  }
+
+  // 칭호를 달거나([달기]) 벗는다([벗기]) — 연금도 아니고 언제든 바꿀 수 있습니다.
+  function equipTitle(id) {
+    const next = (typeof id === 'string' && TITLE_BY_ID[id] && titleUnlocked(id)) ? id : '';
+    if (S.title === next) return S.title;
+    S.title = next;
+    persist();
+    syncTitle();
+    toast(next ? '🏷️ 칭호를 달았어요 · ' + titleLabel(next) : '🏷️ 칭호를 벗었어요');
+    sfx.chat();
+    return S.title;
+  }
+
+  // 달고 있는 칭호를 내 화면과 서버(다른 사람 화면)에 함께 알립니다
+  function syncTitle() {
+    self.title = S.title;
+    net.send({ t: 'title', title: S.title });
+    updateTitleChip();
+    if (S.titleOpen) renderTitlePanel();
+  }
+
+  function updateTitleChip() {
+    if (!dom.btnTitle) return;
+    const t = TITLE_BY_ID[S.title] || null;
+    dom.btnTitle.setAttribute('aria-pressed', t ? 'true' : 'false');
+    dom.btnTitle.title = t ? ('지금 칭호 · ' + t.emoji + ' ' + t.name) : '아직 단 칭호가 없어요';
+    const ico = dom.btnTitle.querySelector('.t-ico');
+    if (ico) ico.textContent = t ? t.emoji : '🏷️';
+  }
+
+  function renderTitlePanel() {
+    if (!dom.titleList) return;
+    if (dom.titleFarmCount) dom.titleFarmCount.textContent = String(S.farmCount || 0);
+    if (dom.titleFishCount) dom.titleFishCount.textContent = String(S.fishCount || 0);
+    dom.titleList.innerHTML = '';
+    // 달고 있는 칭호가 있으면 맨 위에 [칭호 없음]으로 벗을 수 있게
+    if (S.title) {
+      const off = el('div', 'title-row bare');
+      off.appendChild(el('div', 'title-mark', '🚫'));
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', '칭호 없음'));
+      info.appendChild(el('div', 'meta', '이름표에 칭호를 달지 않아요'));
+      off.appendChild(info);
+      const act = el('div', 'act');
+      const b = el('button', 'mini', '벗기');
+      b.addEventListener('click', function () { equipTitle(''); });
+      act.appendChild(b);
+      off.appendChild(act);
+      dom.titleList.appendChild(off);
+    }
+    ['farm', 'fish'].forEach(function (kind) {
+      dom.titleList.appendChild(el('p', 'title-group', kind === 'farm' ? '🌱 농사 칭호' : '🎣 낚시 칭호'));
+      const have = titleCountOf(kind);
+      TITLES.filter(function (t) { return t.kind === kind; }).forEach(function (t) {
+        const got = have >= t.need;
+        const wearing = S.title === t.id;
+        const row = el('div', 'title-row' + (got ? '' : ' locked') + (wearing ? ' wearing' : ''));
+        row.dataset.title = t.id;
+        row.appendChild(el('div', 'title-mark', t.emoji));
+        const info = el('div', 'info');
+        const nameLine = el('div', 'name', t.name);
+        if (wearing) nameLine.appendChild(el('span', 'wearing-tag', '착용 중'));
+        info.appendChild(nameLine);
+        info.appendChild(el('div', 'meta', titleKindName(kind) + ' ' + t.need + titleUnit(kind)
+          + (got ? ' · 해금' : ' · ' + (t.need - have) + titleShortUnit(kind) + ' 남음')));
+        const bar = el('div', 'title-bar');
+        const fill = el('i');
+        fill.style.width = Math.round(Math.min(1, have / t.need) * 100) + '%';
+        bar.appendChild(fill);
+        info.appendChild(bar);
+        row.appendChild(info);
+        const act = el('div', 'act');
+        const b = el('button', 'mini' + (got ? ' accent' : ''), got ? (wearing ? '착용 중' : '달기') : '🔒');
+        b.disabled = !got || wearing;
+        b.addEventListener('click', function () { equipTitle(t.id); });
+        act.appendChild(b);
+        row.appendChild(act);
+        dom.titleList.appendChild(row);
+      });
+    });
+    if (dom.titleNote) {
+      const nextFarm = TITLES.filter(function (t) { return t.kind === 'farm' && (S.farmCount || 0) < t.need; })[0];
+      const nextFish = TITLES.filter(function (t) { return t.kind === 'fish' && (S.fishCount || 0) < t.need; })[0];
+      const bits = [];
+      if (nextFarm) bits.push('농사 ' + (nextFarm.need - (S.farmCount || 0)) + '번');
+      if (nextFish) bits.push('낚시 ' + (nextFish.need - (S.fishCount || 0)) + '마리');
+      dom.titleNote.textContent = bits.length
+        ? '다음 칭호까지 ' + bits.join(' · ') + ' 남았어요. 밭에서 실제로 수확할 때마다, 물고기를 실제로 낚을 때마다 1씩 쌓여요.'
+        : '모든 칭호를 다 모았어요! 이제 마음에 드는 칭호를 골라 달아 보세요.';
+    }
+  }
+
+  function openTitlePanel() {
+    if (!S.joined) { toast('마을에 들어가면 칭호를 볼 수 있어요'); return; }
+    renderTitlePanel();
+    dom.titleModal.hidden = false;
+    S.titleOpen = true;
+  }
+  function closeTitlePanel() {
+    dom.titleModal.hidden = true;
+    S.titleOpen = false;
+  }
+  if (dom.btnTitle) dom.btnTitle.addEventListener('click', function () {
+    if (S.titleOpen) closeTitlePanel(); else openTitlePanel();
+  });
+  if (dom.titleClose) dom.titleClose.addEventListener('click', closeTitlePanel);
+  if (dom.titleModal) dom.titleModal.addEventListener('click', function (e) { if (e.target === dom.titleModal) closeTitlePanel(); });
+  updateTitleChip();
 
   /* ------------------------------------------------------------------ 내 집 가구 */
   let placing = null;      // { id, from: {x,y}|null }
@@ -5131,6 +5322,8 @@
       if (left <= 0) delete S.farm[plot.id];
       else S.farm[plot.id] = { item: p.item, left: left, plantedAt: Date.now() };
       S.inv[p.item] = gatherCount(p.item) + 1;
+      // 혼자 둘러보는 중에도 수확 기록은 똑같이 쌓입니다
+      bumpTitleCount('farm', 1);
       persist(); updateBag(); renderShopIfOpen();
       const nm = itemName('gather', p.item);
       sfx.pickup();
@@ -8731,7 +8924,7 @@
         S.offline = false;
         S.connected = true;
         setConn('ok', '연결됨');
-        const joinMsg = { t: 'join', nickname: S.nickname, avatar: S.avatar, hair: S.hair, hairColor: S.hairColor, hat: S.hat, outfit: S.outfit, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID, pet: syncSelfPet() };
+        const joinMsg = { t: 'join', nickname: S.nickname, avatar: S.avatar, hair: S.hair, hairColor: S.hairColor, hat: S.hat, outfit: S.outfit, title: S.title, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID, pet: syncSelfPet() };
         if (hasState) {
           joinMsg.rejoin = true;
           joinMsg.x = Math.round(self.x * 10) / 10;
@@ -8844,6 +9037,10 @@
               // 서버가 확인해 준 내 의상
               self.outfit = OUTFIT_BY_ID[msg.you.outfit] ? msg.you.outfit : S.outfit;
             }
+            // 🏷️ 서버가 확인해 준 내 칭호
+            if (typeof msg.you.title === 'string') {
+              self.title = TITLE_BY_ID[msg.you.title] ? msg.you.title : S.title;
+            }
             // 서버가 더 오래 남은 반짝이를 알고 있으면 그쪽을 따릅니다 (다른 기기에서 먹은 경우)
             if (typeof msg.you.sparkleLeftMs === 'number' && msg.you.sparkleLeftMs > sparkleLeftMs()) {
               S.sparkleUntil = Date.now() + msg.you.sparkleLeftMs;
@@ -8934,6 +9131,8 @@
               if (typeof msg.player.hairColor === 'string') p.hairColor = HAIR_COLOR_BY_ID[msg.player.hairColor] ? msg.player.hairColor : '';
               if (typeof msg.player.hat === 'string') p.hat = msg.player.hat;
               if (typeof msg.player.outfit === 'string') p.outfit = msg.player.outfit;
+              // 🏷️ 다른 사람이 칭호를 달거나 벗으면 이름표 옆 배지도 바로 따라갑니다
+              if (typeof msg.player.title === 'string') p.title = TITLE_BY_ID[msg.player.title] ? msg.player.title : '';
               if (typeof msg.player.scene === 'string') p.scene = msg.player.scene;
               // 🪑 다른 사람이 앉거나 누우면 그 자세도 바로 따라갑니다
               if (typeof msg.player.pose === 'string') p.pose = (msg.player.pose === 'sit' || msg.player.pose === 'lie') ? msg.player.pose : '';
@@ -9235,6 +9434,8 @@
         case 'farm_ok': {
           if (msg.action === 'harvest' && msg.item) {
             S.inv[msg.item] = gatherCount(msg.item) + 1;
+            // 🏷️ 서버가 확인해 준 실제 수확 한 번 — 농사 기록 +1
+            bumpTitleCount('farm', 1);
             persist(); updateBag(); renderShopIfOpen();
             const nm = itemName('gather', msg.item);
             sfx.pickup();
@@ -9326,6 +9527,8 @@
         hairColor: (typeof p.hairColor === 'string' && HAIR_COLOR_BY_ID[p.hairColor]) ? p.hairColor : '',
         hat: typeof p.hat === 'string' && p.hat ? p.hat : '',
         outfit: typeof p.outfit === 'string' && p.outfit ? p.outfit : '',
+        // 🏷️ 이름표 옆에 붙는 칭호 (''면 없음)
+        title: (typeof p.title === 'string' && TITLE_BY_ID[p.title]) ? p.title : '',
         scene: p.scene || 'outside',
         x: p.x || scene.spawn.x * TILE,
         y: p.y || scene.spawn.y * TILE,
@@ -11267,7 +11470,7 @@
       refreshSignModalIfOpen();
     }
     persist();
-    net.send({ t: 'update', nickname: nick, avatar: editAvatar, prevNicks: S.nickHistory });
+    net.send({ t: 'update', nickname: nick, avatar: editAvatar, prevNicks: S.nickHistory, title: S.title });
     closeAvatarModal();
     const used = [];
     if (nickChanged) used.push('닉네임');
@@ -12784,10 +12987,40 @@
     const isTagger = !!(tagOn && pid === T.taggerId);
     const immune = !!(tagOn && !isTagger && tagImmuneLeft(pid) > 0);
     const label = (p.ghost ? '👻 ' : '') + ((isSelf ? p.nickname + ' (나)' : p.nickname) || '이웃') + (immune ? ' 🛡️' : '');
+    // 🏷️ 달고 있는 칭호 — 이름표 왼쪽에 작은 배지로 붙입니다 (같은 마을 사람 모두에게 보입니다)
+    const title = TITLE_BY_ID[isSelf ? (p.title || S.title) : (p.title || '')] || null;
+    const titleText = title ? (title.emoji + ' ' + title.name) : '';
+    const titleColor = title && title.kind === 'fish' ? '#2f6b8e' : '#3f7338';
     ctx.font = FONT_11;
     const tw = ctx.measureText(label).width;
     const w = tw + 12, h = 17;
-    const x = foot.x - w / 2, y = foot.y + 5;
+    let badgeW = 0, badgeH = 15;
+    if (title) {
+      ctx.font = TITLE_FONT;
+      badgeW = ctx.measureText(titleText).width + 10;
+    }
+    const gapW = title ? 4 : 0;
+    const totalW = badgeW + gapW + w;
+    // 이름이 길어도 화면 밖으로 잘이지지 않게 살짝 밀어 넣습니다
+    const gx = Math.max(3, Math.min(foot.x - totalW / 2, viewW - totalW - 3));
+    const y = foot.y + 5;
+    if (title) {
+      // 칭호 배지 — 크림색 바탕에 칭호 색 테두리·글씨
+      const by = y + (h - badgeH) / 2;
+      ctx.fillStyle = 'rgba(255,250,241,.96)';
+      roundRect(gx, by, badgeW, badgeH, 7.5);
+      ctx.fill();
+      ctx.strokeStyle = titleColor;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = titleColor;
+      ctx.font = TITLE_FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(titleText, gx + badgeW / 2, by + badgeH / 2 + 0.5);
+      ctx.font = FONT_11;
+    }
+    const x = gx + badgeW + gapW;
     ctx.fillStyle = isTagger ? 'rgba(204,48,48,.95)' : (isSelf ? 'rgba(95,158,90,.92)' : 'rgba(48,39,31,.68)');
     roundRect(x, y, w, h, 8);
     ctx.fill();
@@ -12799,7 +13032,7 @@
     ctx.fillStyle = '#fff8ec';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, foot.x, y + h / 2 + 0.5);
+    ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
     // 👹 술래 — 머리 위에 붉은 배지
     if (isTagger) {
       const head = project(p.x, p.y - SPR.height);
@@ -13667,10 +13900,17 @@
         baguettes: breadCount(),
         bag: { total: bagTotal(), max: BAG_MAX, inv: S.inv, fish: S.fishBag, wheat: S.wheatCount },
         bagModalOpen: !dom.bagModal.hidden,
-        self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hair: self.hair, hairColor: self.hairColor, hat: self.hat, outfit: self.outfit, bubble: self.bubble ? self.bubble.text : null },
+        self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hair: self.hair, hairColor: self.hairColor, hat: self.hat, outfit: self.outfit, title: self.title || '', bubble: self.bubble ? self.bubble.text : null },
         others: Array.from(players.values()).map(function (p) {
-          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hair: p.hair || '', hairColor: p.hairColor || '', hat: p.hat || '', outfit: p.outfit || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
+          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hair: p.hair || '', hairColor: p.hairColor || '', hat: p.hat || '', outfit: p.outfit || '', title: p.title || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
         }),
+        // 🏷️ 농사·낚시 누적 기록과 칭호
+        title: {
+          farmCount: S.farmCount || 0, fishCount: S.fishCount || 0, equipped: S.title,
+          list: TITLES.map(function (t) {
+            return { id: t.id, kind: t.kind, need: t.need, label: t.emoji + ' ' + t.name, unlocked: titleUnlocked(t.id) };
+          })
+        },
         nearItem: nearItem ? nearItem.def.id : null,
         hoe: S.hoe,
         catLove: S.catLove,
@@ -14133,6 +14373,44 @@
       S.coins = Math.max(0, Math.floor(n));
       persist(); updateBag(); renderShopIfOpen();
       return S.coins;
+    },
+    /* ----- 🏷️ 농사·낚시 누적 기록·칭호 (검수용) ----- */
+    titleState: function () {
+      return {
+        farmCount: S.farmCount || 0, fishCount: S.fishCount || 0, equipped: S.title,
+        list: TITLES.map(function (t) {
+          return { id: t.id, kind: t.kind, need: t.need, label: t.emoji + ' ' + t.name, unlocked: titleUnlocked(t.id) };
+        })
+      };
+    },
+    // 실제 수확·낚시 없이 기록을 임의로 맞춰 볼 때만(검수용)
+    titleBump: function (kind, n) { return bumpTitleCount(kind === 'fish' ? 'fish' : 'farm', n || 1); },
+    setTitleCounts: function (farm, fish) {
+      if (farm !== undefined) S.farmCount = Math.max(0, Math.floor(Number(farm) || 0));
+      if (fish !== undefined) S.fishCount = Math.max(0, Math.floor(Number(fish) || 0));
+      if (S.title && !titleUnlocked(S.title)) S.title = '';
+      persist(); updateTitleChip();
+      if (S.titleOpen) renderTitlePanel();
+      return { farmCount: S.farmCount, fishCount: S.fishCount, equipped: S.title };
+    },
+    openTitles: function () { openTitlePanel(); return !!(dom.titleModal && !dom.titleModal.hidden); },
+    closeTitles: closeTitlePanel,
+    equipTitle: function (id) { return equipTitle(id); },
+    titlePanel: function () {
+      return {
+        open: !!(dom.titleModal && !dom.titleModal.hidden),
+        farmCount: dom.titleFarmCount ? dom.titleFarmCount.textContent : null,
+        fishCount: dom.titleFishCount ? dom.titleFishCount.textContent : null,
+        note: dom.titleNote ? dom.titleNote.textContent : null,
+        rows: Array.prototype.map.call(dom.titleList ? dom.titleList.querySelectorAll('.title-row') : [], function (r) {
+          const b = r.querySelector('button.mini');
+          return {
+            id: r.dataset.title || '', text: (r.textContent || '').replace(/\s+/g, ' ').trim(),
+            button: b ? b.textContent : '', disabled: b ? !!b.disabled : null,
+            wearing: r.classList.contains('wearing')
+          };
+        })
+      };
     },
     setRod: function (v) {
       S.rod = v !== false;

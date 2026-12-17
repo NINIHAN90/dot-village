@@ -106,6 +106,16 @@ Cloudflare Workers 무료 플랜(정적 자산 + Durable Object)만으로 돌아
   밭에 심을 수 없습니다**(씨앗 목록에도 나오지 않아요). 심은 작물은 **60초마다** 다시 자라 **모두 10번 수확**하면
   밭이 다시 비어요. 밭 상태는 서버(`VillageRoom` SQLite `farmPlots`)에 저장되어 새로고침해도, 다른 사람 화면에도
   그대로 보입니다. 기존 `plot-1`~`plot-6` 자리와 데이터는 그대로 이어집니다.
+- **🏷️ 농사·낚시 칭호 8종**: 밭에서 **실제로 수확할 때마다** `S.farmCount`, 물고기를 **실제로 낚아 올릴 때마다**
+  `S.fishCount`가 1씩 쌓이고, 기록이 기준에 닿으면 칭호가 열립니다 — 농사 **10번 🌱 새싹 농부 · 30번 🌾 성실한 농부 ·
+  50번 🚜 황금손 농부 · 100번 👑 전설의 농부**, 낚시 **10마리 🪱 초보 낚시꾼 · 30마리 🎣 강태공 · 50마리 🐟 월척 장인 ·
+  100마리 🐋 전설의 낚시왕**. 처음 칭호가 열리면 축하 토스트를 띄우고 아직 달고 있는 칭호가 없으면 그 칭호를 바로 달아 줘요.
+  상단 **[🏷️ 칭호]** 창에서 지금까지의 농사·낚시 횟수, 해금된 칭호, 다음 칭호까지 남은 횟수를 보고 원하는 칭호를
+  골라 달거나 벗을 수 있습니다(기준 횟수는 `game.js`의 `TITLES` 한 곳에서만 고치면 됩니다). 달고 있는 칭호는
+  **내 이름표 왼쪽에 작은 배지**(`🌱 새싹 농부 | 닉네임`)로 붙어 같은 마을 사람 모두에게 똑같이 보이고, 칭호를 바꾸면
+  서버가 `player_update`로 바로 알려 상대 화면의 배지도 그 자리에서 바뀝니다. 기록(`farmCount`·`fishCount`)과 착용한
+  칭호(`title`)는 `localStorage`(`dotvillage.save.v1`)에 남고, 서버에는 검증된 칭호 id(`TITLE_IDS` 8종 또는 `''`)만
+  전달됩니다.
 - **🌾 밀밭 12포기 & 🐄 목장**: 밀밭은 **가로 4 × 세로 3 = 열두 포기**, 흙은 x23~30 · y27~32(광장 바로 아래)에 있고
   **밀 이삭까지 모두 밀밭 흙 안**에 들어가도록 포기 좌표를 맞췄습니다(2026-12-14). 밀밭 아래 세 칸을 띄워 잔디를 두고
   **울타리로 둘러친 목장**이 있습니다.
@@ -159,7 +169,8 @@ Cloudflare Workers 무료 플랜(정적 자산 + Durable Object)만으로 돌아
   실내는 시간과 상관없이 환합니다. 검수용 훅 `__dotVillage.setTestHour(12|17|22)`·`setTestMonth(12)`로
   낮·노을·밤과 계절을 바로 바꿔 볼 수 있어요.
 - **낚시**: 낚시대를 산 뒤 연못가 낚시터에서 [🎣 낚시하기]. **민물 물고기 10종**(일반·고급·희귀·전설)을
-  낚아 물고기 도감에 모으고, 전설의 황금잉어를 낚으면 마을에 축하 소식이 퍼집니다.
+  낚아 물고기 도감에 모으고, 전설의 황금잉어를 낚으면 마을에 축하 소식이 퍼집니다. 낚아 올린 마리 수는
+  **🏷️ 농사·낚시 칭호**의 낚시 기록(`S.fishCount`)으로도 쌓입니다.
 - **🌊 남쪽 해변 낚시**: 마을 남쪽 길로 내려가면 모래사장과 바다가 있고, 물가 두 곳과 나무 데크 부두 끝에서
   낚시하면 **바다 물고기 10종**(정어리·고등어·오징어·멸치·도미·우럭·해마·참치·개복치·황새치)이 잡힙니다.
   낚시터마다 서식지가 달라 연못에서는 민물고기만, 바다에서는 바다 물고기만 올라오고, 물고기 도감은
@@ -361,13 +372,14 @@ npx wrangler deploy
 
 | 메시지 | 내용 |
 |---|---|
-| `{t:'join', nickname, avatar, hat, outfit, hair, hairColor, cid, pet?}` | 입장 (한 소켓당 한 번, 마을에서 시작) — `hat`은 착용 중인 모자 id 또는 `''`, `outfit`은 입은 의상 id 또는 `''`, `hair`·`hairColor`는 미용실에서 고른 머리 모양·색 id(또는 `''`), `cid`는 기기 고유 id, `pet`은 데리고 다니는 동물 `{ sp, c, n, hungry }` 또는 `null` |
+| `{t:'join', nickname, avatar, hat, outfit, hair, hairColor, title, cid, pet?}` | 입장 (한 소켓당 한 번, 마을에서 시작) — `hat`은 착용 중인 모자 id 또는 `''`, `outfit`은 입은 의상 id 또는 `''`, `hair`·`hairColor`는 미용실에서 고른 머리 모양·색 id(또는 `''`), `title`은 달고 있는 칭호 id(8종 또는 `''`), `cid`는 기기 고유 id, `pet`은 데리고 다니는 동물 `{ sp, c, n, hungry }` 또는 `null` |
 | `{t:'scene', scene}` | 마을(`outside`)·잡화점(`shop`)·빵집(`bakery`)·집 안(`house-1`~`house-5`)으로 이동 |
 | `{t:'claim', house}` | 빈집 소유 (한 사람 한 채, 서버 storage에 영구 저장) |
 | `{t:'move', x, y, dir}` | 위치·방향 (약 90ms 간격) |
 | `{t:'chat', text}` | 대화 (최대 120자, 350ms 간격 제한) |
 | `{t:'collect', itemId}` | 물건 줍기 (250ms 간격 제한) |
-| `{t:'update', nickname, avatar, hat, outfit, hair, hairColor}` | 닉네임·캐릭터·모자·의상·머리 변경 (모자·의상은 `hats.js`/`avatars.js`의 id 또는 `''`, `hair`는 헤어 15종 id, `hairColor`는 머리색 10색 id 또는 `''`=원래 머리색) |
+| `{t:'update', nickname, avatar, hat, outfit, hair, hairColor, title?}` | 닉네임·캐릭터·모자·의상·머리 변경 (모자·의상은 `hats.js`/`avatars.js`의 id 또는 `''`, `hair`는 헤어 15종 id, `hairColor`는 머리색 10색 id 또는 `''`=원래 머리색, `title`은 칭호 id) |
+| `{t:'title', title}` | 🏷️ 칭호 달기·벗기 (`farm_10`·`farm_30`·`farm_50`·`farm_100`·`fish_10`·`fish_30`·`fish_50`·`fish_100` 또는 `''`) → 같은 장면 사람들에게 `player_update`로 전달 |
 | `{t:'house_furniture', house, items}` | 내 집 가구 배치 저장 (집 주인만, 방(14×10) 안쪽만, 한 집 48개까지) |
 | `{t:'farm_plant', plot, item}` | 텃밭에 작물 심기 (`plot-1`~`plot-12`, `fplot-1`~`fplot-8`, 가방의 야채·식물 4종) |
 | `{t:'farm_harvest', plot}` | 다 자란 작물 수확 (남은 횟수 10→0, 0이면 빈 밭) |
@@ -392,7 +404,7 @@ npx wrangler deploy
 
 | 메시지 | 내용 |
 |---|---|
-| `state` | 입장 직후: 내 정보(`you`), 다른 접속자(`players`) — 각자 `hat`·`outfit`·`pet` 포함, 지금 사라진 물건(`items`) |
+| `state` | 입장 직후: 내 정보(`you`), 다른 접속자(`players`) — 각자 `hat`·`outfit`·`title`·`pet` 포함, 지금 사라진 물건(`items`) |
 | `player_join` / `player_leave` | 누가 들어오고 나갔는지 (같은 사람이 다시 들어오면 옛 소켓은 4000으로 닫힘) |
 | `player_move` / `player_update` / `player_count` | 이동·캐릭터(아바타·모자·의상)·도감 수 변화 |
 | `chat` / `system` | 대화와 안내 문구 |
