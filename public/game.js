@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217v';
+  const APP_VERSION = '20261217w';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,7 +36,7 @@
     {
       date: '2026-12-17',
       title: '12월 17일 업데이트',
-      summary: '🥃 남쪽 해변 재즈바 「로우 타이드」 · 🎹 느린 피아노 재즈 BGM · 🍸 칵테일·음료 5종 · 🥃 바텐더 마스터(AI 대화·기억) · 🎅 잡화점 산타모자(130코인) · 🏷️ 제빵·게임·홀덤 칭호 12종 추가(모두 20종) · 🌱 밭 수확 5번 · 🌅 매일 아침 8시 밭 새로 시작 · 🪧 집 푯말 글씨 가운데 정렬 · ❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM · 👣 마을 곳곳의 투명 벽 제거',
+      summary: '🥃 남쪽 해변 재즈바 「로우 타이드」 · 🎹 느린 피아노 재즈 BGM · 🍸 칵테일·음료 5종 · 🥃 바텐더 마스터(게임 채팅으로 AI 대화·기억·눈치) · 🪑 재즈바 의자에 앉기 · 🎅 잡화점 산타모자(130코인) · 🏷️ 제빵·게임·홀덤 칭호 12종 추가(모두 20종) · 🌱 밭 수확 5번 · 🌅 매일 아침 8시 밭 새로 시작 · 🪧 집 푯말 글씨 가운데 정렬 · ❄️ 12월 23~25일 화이트 크리스마스 · 🎄 26일부터 트리 정리 · 🏡 7번 집이 다시 빈집으로 · 🎷 홀덤펍 재즈 라운지 BGM · 👣 마을 곳곳의 투명 벽 제거',
       items: [
         { icon: '🥃', title: '남쪽 해변에 재즈바 「로우 타이드」가 문을 열었어요',
           body: '남쪽 해변 가장 왼쪽, 모래사장 위쪽 경계에 아담한 바닷가 재즈바 「로우 타이드」를 지었어요. 뾰족한 지붕 대신 네모난 평지붕 건물이라 지붕이 통행을 가리지 않고, 어두운 벽돌 벽에 따뜻한 호박색 창문 두 개와 지붕 위로 내민 「LOW TIDE」 간판이 걸려 있어요. 문은 남쪽 모래사장을 향하고, 문 앞에는 나무 푯말이 서 있어요. 지도(🗺️)에도 🥃 로우 타이드로 표시됩니다.' },
@@ -45,9 +45,15 @@
         { icon: '🍸', title: '칵테일·음료 5종을 코인으로 한 잔',
           body: '바 카운터 앞에서 [🍸 바에서 한 잔]을 누르면 오늘의 잔이 나와요 — 미드나잇 에스프레소(22) · 블루 라군(24) · 올드 패션드(32) · 진저 하이볼(26) · 따뜻한 얼그레이(15). 한 잔을 고르면 그 자리에서 마시고 잔 주위로 반짝이가 떠요. 술을 못 마셔도 괜찮도록 따뜻한 얼그레이도 넣어 두었어요.' },
         { icon: '🥃', title: '과묵한 바텐더 「마스터」와 이야기해 보세요',
-          body: '카운터 안쪽에 어두운 조끼와 앞치마 차림의 마스터가 서 있어요. [🥃 마스터와 이야기]로 말을 걸거나, 재즈바 안에서 그냥 채팅을 쳐도 마스터가 대화에 참여해요. 답은 채팅창과 마스터 머리 위 말풍선에 함께 떠요. 고민을 털어놓으면 조용히 들어 주고, 이름을 묻거나 몇 번 왔는지로 사람을 판단하지 않아요.' },
+          body: '카운터 안쪽에 어두운 조끼와 앞치마 차림의 마스터가 서 있어요. 따로 대화창을 열지 않고, 재즈바 안에서 아래 채팅창에 그냥 말을 건네면 돼요. 마스터의 대답은 게임 채팅창에 [마스터]로 올라오고 머리 위 말풍선에도 함께 떠요. 고민을 털어놓으면 조용히 들어 주고, 이름을 묻거나 몇 번 왔는지로 사람을 판단하지 않아요.' },
+        { icon: '🤫', title: '여러 명이 있을 땐 조용히 듣기만 해요',
+          body: '바에 손님이 한 명뿐이면 마스터가 자연스럽게 받아 주지만, 둘 이상이면 손님끼리 나누는 이야기는 가만히 듣고만 있어요. "마스터"·"사장님"처럼 부르거나, 고민·조언·음료·음악 이야기를 꺼낼 때만 조용히 한마디 건네요. 지금 바 안에 몇 명이 있는지까지 보고 판단해요.' },
         { icon: '🧠', title: '마스터는 지난번 이야기를 기억해요',
           body: '마스터는 지난 대화와 기억할 만한 이야기(요즘 고민·좋아하는 음료 같은 것)를 닉네임별로 남겨 두어요. 그래서 며칠 뒤 다시 들어가면 "어, 왔소." 하고 지난번 이야기를 꺼내 안부를 물어요. 나중에 다시 말을 걸어도 이어지는 이야기로 받아 줘요.' },
+        { icon: '🪑', title: '재즈바 의자·바 스툴에도 앉을 수 있어요',
+          body: '바 스툴과 테이블 의자, 피아노 앞 의자에 가까이 가면 [🪑 앉기]가 떠요. 앉으면 테이블·카운터를 바라보는 자세로 앉고, 움직이면 바로 일어나요. 촛불 켜진 테이블에 앉아 한 잔 하는 기분을 내 보세요.' },
+        { icon: '📍', title: '재즈바 자리를 조금 올려 잡았어요',
+          body: '모래사장 안으로 너무 내려와 있던 자리를 왼쪽 잔디로 올렸어요. 이제 기단은 잔디에 서고 평지붕 끝이 왼쪽 나무에 닿을 만큼만 내려와 있어요. 앞쪽 해변 띠·서쪽 잔디·동쪽 모래사장 모두 그대로 걸어 다닐 수 있고, 왼쪽 나무도 가려지지 않게 조금 서쪽으로 비켜 세웠어요.' },
         { icon: '👣', title: '빈 땅인데 막히던 투명 벽을 없앴어요',
           body: '미용실 옆·간판 왼쪽, 빵집 북서쪽 나무, 오늘의 의뢰 NPC와 우물가, 크리스마스 트리, 목장 푯말과 돌뿌리 주변처럼 빈 땅인데 캐릭터가 가지 않던 곳을 마을 전체에서 찾아 고쳤어요. 원인은 건물·나무·소품의 충돌 범위를 16px 칸 단위로 넓게 잡고 있던 것이라, 그림이 칸 경계에 1~2px만 걸쳐도 그 칸 전체가 막히고 있었어요. 이제는 실제로 땅에 딛고 있는 부분(벽·기단·나무 밑동·표지판 기둥)만 픽셀 단위로 정확히 막고, 캐릭터는 그림 바로 옆까지 붙어서 걸을 수 있어요. 길찾기도 칸이 아니라 실제로 걸어갈 수 있는 자리를 따라가고, 칸 경계에 살짝 걸리면 미끄러지듯 지나갑니다.' },
         { icon: '🎅', title: '산타모자가 잡화점에 나왔어요',
@@ -702,9 +708,7 @@
     // 🥃 바닷가 재즈바 「로우 타이드」 — 칵테일·음료와 마스터 대화
     jazzModal: $('#jazzModal'), jazzClose: $('#jazzClose'), jazzDrinks: $('#jazzDrinks'),
     jazzCoins: $('#jazzCoins'), jazzNote: $('#jazzNote'), jazzPianoBtn: $('#jazzPianoBtn'),
-    jazzTalkOpen: $('#jazzTalkOpen'), jazzTalkModal: $('#jazzTalkModal'), jazzTalkClose: $('#jazzTalkClose'),
-    jazzTalkLog: $('#jazzTalkLog'), jazzTalkInput: $('#jazzTalkInput'), jazzTalkSend: $('#jazzTalkSend'),
-    jazzTalkNote: $('#jazzTalkNote'),
+    jazzClose2: $('#jazzClose2'),
     // 📋 우물 옆 마을 안내원 · 일일 의뢰
     dailyModal: $('#dailyModal'), dailyClose: $('#dailyClose'), dailyArt: $('#dailyArt'),
     dailyDate: $('#dailyDate'), dailyTitleText: $('#dailyTitleText'), dailyDesc: $('#dailyDesc'),
@@ -1703,9 +1707,7 @@
       // 🥃 재즈바에 들어서면 마스터에게 인사를 청합니다 — 지난 기억이 있으면 안부를 건네요
       if (id === 'jazzbar') {
         jazzTalk = null;
-        jazzWaitUntil = performance.now() + 1500;
         net.send({ t: 'jazz_hello' });
-        jazzHelloAt = performance.now();
       }
     }
 
@@ -1762,7 +1764,6 @@
       if (S.mailOpen) { closeMailbox(); return; }
       if (S.questOpen) { closeQuest(); return; }
       if (dom.salonModal && !dom.salonModal.hidden) { closeSalon(); return; }
-      if (dom.jazzTalkModal && !dom.jazzTalkModal.hidden) { closeJazzTalk(); return; }
       if (dom.jazzModal && !dom.jazzModal.hidden) { closeJazzDrinks(); return; }
     }
     if (anyOverlayOpen()) return;
@@ -5875,8 +5876,14 @@
       }
       const jm = jazzMasterDist();
       if (jm <= JAZZ_MASTER_RADIUS) {
-        cands.push({ d: jm,
-          make: function () { return { kind: 'jazzmaster', label: '🥃 마스터와 이야기' }; } });
+        // 마스터와의 대화는 게임 안 채팅창으로 — 여기서는 바 카운터(음료)만 열립니다
+        cands.push({ d: jm + 2,
+          make: function () { return { kind: 'jazzdrink', label: '🍸 바에서 한 잔' }; } });
+      }
+      const jseat = nearSeat();
+      if (jseat) {
+        cands.push({ d: jseat.d,
+          make: function () { return { kind: 'seat', label: '🪑 앉기', seat: jseat }; } });
       }
       const jp = jazzPianoNear();
       if (jp) {
@@ -5971,7 +5978,6 @@
       case 'daily': openDailyQuest(); break;
       case 'shelter': openShelter(); break;
       case 'jazzdrink': openJazzDrinks(); break;
-      case 'jazzmaster': openJazzTalk(); break;
       case 'jazzpiano': playJazzPiano(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
@@ -6051,13 +6057,11 @@
       note: '베르가못 향이 은은한 따뜻한 홍차. 술 없이도 앉아 있기 좋아요.',
       master: '따뜻한 게 좋겠소.' }
   ];
-  const JAZZ_MASTER_RADIUS = 46;    // 마스터 앞까지
+  const JAZZ_MASTER_RADIUS = 66;    // 마스터 앞까지(카운터 앞에 서도 닿게)
   const JAZZ_BAR_RADIUS = 26;       // 카운터 모서리에서
   const JAZZ_BUBBLE_MS = 7200;      // 마스터 말풍선이 떠 있는 시간
 
   let jazzTalk = null;              // { text, until } — 마스터 머리 위 말풍선
-  let jazzWaitUntil = 0;            // 답을 기다리는 동안의 "…" 말풍선
-  let jazzHelloAt = 0;              // 마지막으로 들어와서 인사를 청한 때
   let jazzLastGlass = 0;            // 마지막으로 마신 시각(잔 반짝임)
 
   function jazzObj(kind) {
@@ -6153,81 +6157,12 @@
     renderJazzDrinks();
   }
 
-  /* ----- 마스터와 이야기 ----- */
-  let jazzLogLines = [];
-
-  function openJazzTalk() {
-    if (!S.joined || !dom.jazzTalkModal) return false;
-    closeJazzDrinks();
-    dom.jazzTalkModal.hidden = false;
-    walkPath = null;
-    renderJazzTalk();
-    if (dom.jazzTalkInput) dom.jazzTalkInput.focus();
-    return true;
-  }
-
-  function closeJazzTalk() {
-    if (dom.jazzTalkModal) dom.jazzTalkModal.hidden = true;
-    if (dom.jazzTalkInput) dom.jazzTalkInput.blur();
-  }
-
-  function jazzLog(who, text) {
-    jazzLogLines.push({ who: who, text: text });
-    while (jazzLogLines.length > 40) jazzLogLines.shift();
-    renderJazzTalk();
-  }
-
-  function renderJazzTalk() {
-    if (!dom.jazzTalkLog) return;
-    dom.jazzTalkLog.innerHTML = '';
-    if (!jazzLogLines.length) {
-      const p = document.createElement('p');
-      p.className = 'jazz-talk-empty';
-      p.textContent = '마스터가 잔을 닦다가 조용히 고개를 듭니다.';
-      dom.jazzTalkLog.appendChild(p);
-      return;
-    }
-    jazzLogLines.forEach(function (l) {
-      const row = document.createElement('div');
-      row.className = 'jazz-line ' + (l.who === 'me' ? 'me' : 'master');
-      const who = document.createElement('span');
-      who.className = 'jazz-line-who';
-      who.textContent = l.who === 'me' ? (S.nickname || '나') : '마스터';
-      const body = document.createElement('span');
-      body.className = 'jazz-line-body';
-      body.textContent = l.text;
-      row.appendChild(who);
-      row.appendChild(body);
-      dom.jazzTalkLog.appendChild(row);
-    });
-    dom.jazzTalkLog.scrollTop = dom.jazzTalkLog.scrollHeight;
-  }
-
-  function sendJazzTalk() {
-    if (!dom.jazzTalkInput) return;
-    const text = String(dom.jazzTalkInput.value || '').trim().slice(0, 120);
-    if (!text) return;
-    if (sceneId !== 'jazzbar') { toast('재즈바 안에서만 마스터와 이야기할 수 있어요'); return; }
-    dom.jazzTalkInput.value = '';
-    jazzLog('me', text);
-    const ok = net.send({ t: 'jazz_talk', text: text });
-    if (!ok) { toast('연결이 잠깐 끊겼어요 · 잠시 뒤 다시 말을 걸어 주세요'); return; }
-    jazzWaitUntil = performance.now() + 1200;
-  }
+  /* ----- 마스터의 말은 게임 안 채팅창과 말풍선으로만 — 별도 대화창은 두지 않습니다 ----- */
 
   function initJazzUI() {
     if (dom.jazzClose) dom.jazzClose.addEventListener('click', closeJazzDrinks);
+    if (dom.jazzClose2) dom.jazzClose2.addEventListener('click', closeJazzDrinks);
     if (dom.jazzModal) dom.jazzModal.addEventListener('click', function (e) { if (e.target === dom.jazzModal) closeJazzDrinks(); });
-    if (dom.jazzTalkOpen) dom.jazzTalkOpen.addEventListener('click', openJazzTalk);
-    if (dom.jazzTalkClose) dom.jazzTalkClose.addEventListener('click', closeJazzTalk);
-    if (dom.jazzTalkModal) dom.jazzTalkModal.addEventListener('click', function (e) { if (e.target === dom.jazzTalkModal) closeJazzTalk(); });
-    if (dom.jazzTalkSend) dom.jazzTalkSend.addEventListener('click', sendJazzTalk);
-    if (dom.jazzTalkInput) {
-      dom.jazzTalkInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { e.preventDefault(); sendJazzTalk(); }
-        e.stopPropagation();
-      });
-    }
     if (dom.jazzPianoBtn) dom.jazzPianoBtn.addEventListener('click', playJazzPiano);
   }
 
@@ -6249,7 +6184,6 @@
     const head = project(m.x * TILE, m.y * TILE - 26);
     if (head.x < -120 || head.x > viewW + 120 || head.y < -60 || head.y > viewH + 60) return;
     const talking = jazzTalk && jazzTalk.until > now;
-    const waiting = !talking && now < jazzWaitUntil;
     const near = jazzMasterDist() <= JAZZ_MASTER_RADIUS + 26;
     // 이름표 — 늘 조용히 붙어 있습니다
     ctx.textAlign = 'center';
@@ -6262,9 +6196,9 @@
     ctx.fill();
     ctx.fillStyle = '#f4e6c8';
     ctx.fillText(label, head.x, head.y + 1.5);
-    if (!talking && !waiting) return;
+    if (!talking) return;
     // 말풍선 — 어두운 바에 어울리는 짙은 남색 판
-    const text = talking ? jazzTalk.text : '……';
+    const text = jazzTalk.text;
     const lines = wrapText(text, Math.min(196, viewW - 40), '600 11.5px ' + FONT_STACK);
     let maxW = 0;
     ctx.font = '600 11.5px ' + FONT_STACK;
@@ -9894,14 +9828,12 @@
           if (msg.id !== S.selfId && !whisper) sfx.chat();
           break;
         }
-        // 🥃 재즈바 마스터 — 채팅창과 머리 위 말풍선에 함께 뜨는 한마디
+        // 🥃 재즈바 마스터 — 게임 채팅창에 [마스터]로 올라오고, 머리 위에도 말풍선이 뜹니다
         case 'jazz_say': {
           const jtext = String(msg.text || '').slice(0, 220);
           if (!jtext) break;
           jazzTalk = { text: jtext, until: performance.now() + (Number(msg.ms) || JAZZ_BUBBLE_MS) };
-          jazzWaitUntil = 0;
-          appendChat({ who: msg.nick || '마스터', text: jtext });
-          jazzLog('master', jtext);
+          appendChat({ who: '[마스터]', text: jtext });
           if (sceneId === 'jazzbar') sfx.chat();
           break;
         }
@@ -10390,8 +10322,6 @@
       appendChat({ who: self.nickname, text: text, me: true, whisper: whisper });
     }
     setChatOpen(true);
-    // 🥃 재즈바 안에서 말을 걸면 마스터가 대화에 참여합니다 — 답을 기다리는 동안 "…" 말풍선
-    if (sceneId === 'jazzbar' && !whisper) jazzWaitUntil = performance.now() + 1400;
     // 보내고 나면 바로 다시 걸어다닐 수 있게 입력에서 손을 뗍니다
     dom.chatInput.blur();
   }
@@ -11049,6 +10979,30 @@
       scene.objects.forEach(function (o) {
         if (o.kind !== 'chair') return;
         push({ kind: 'sit', x: o.x, y: o.y, lift: 11, dir: 'down', key: 'bchair:' + o.x + ',' + o.y });
+      });
+    } else if (sceneId === 'jazzbar') {
+      // 🥃 재즈바 — 바 스툴과 테이블 의자, 피아노 앞 의자에 앉을 수 있어요.
+      // 앉는 방향은 가까운 테이블(피아노)을 바라보게 잡습니다.
+      const tables = scene.objects.filter(function (o) { return o.kind === 'jazz_table' || o.kind === 'jazz_piano'; });
+      const nearest = function (o) {
+        let best = null, bd = 1e9;
+        tables.forEach(function (t) {
+          const d = Math.hypot(t.x - o.x, t.y - o.y);
+          if (d < bd) { bd = d; best = t; }
+        });
+        return best;
+      };
+      scene.objects.forEach(function (o) {
+        if (o.kind === 'jazz_stool') {
+          // 스툴 방석이 높아(25px) 그만큼 올려 앉습니다 — 카운터를 바라보고 앉아요
+          push({ kind: 'sit', x: o.x, y: o.y, lift: 24, dir: towardDir(o.x, o.y, 9.0, 6.0),
+            key: 'jstool:' + o.x + ',' + o.y });
+        } else if (o.kind === 'jazz_chair') {
+          const t = nearest(o);
+          push({ kind: 'sit', x: o.x, y: o.y, lift: 11,
+            dir: t ? towardDir(o.x, o.y, t.x, t.y + (t.kind === 'jazz_piano' ? 0.6 : 0)) : 'down',
+            key: 'jchair:' + o.x + ',' + o.y });
+        }
       });
     } else if (sceneId !== 'shop') {
       // 집 안 — 내가 놓은 가구 중 앉거나 누울 수 있는 것
@@ -14553,7 +14507,6 @@
       (dom.shelterModal && !dom.shelterModal.hidden) || (dom.dailyModal && !dom.dailyModal.hidden) ||
       (dom.salonModal && !dom.salonModal.hidden) ||
       (dom.jazzModal && !dom.jazzModal.hidden) ||
-      (dom.jazzTalkModal && !dom.jazzTalkModal.hidden) ||
       (dom.petNameModal && !dom.petNameModal.hidden) ||
       (dom.decorModal && !dom.decorModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) ||
@@ -14647,17 +14600,15 @@
         hairStyles: HAIR_STYLES.map(function (h) { return { id: h.id, name: h.name }; }),
         hairColors: HAIR_COLORS.map(function (c) { return { id: c.id, name: c.name }; }),
         salonOpen: !!(dom.salonModal && !dom.salonModal.hidden),
-        // 🥃 재즈바 — 칵테일 창·마스터 대화·마스터 말풍선(검수용)
+        // 🥃 재즈바 — 칵테일 창·마스터 말풍선(검수용)
         jazz: {
           drinksOpen: !!(dom.jazzModal && !dom.jazzModal.hidden),
-          talkOpen: !!(dom.jazzTalkModal && !dom.jazzTalkModal.hidden),
           bubble: jazzTalk && jazzTalk.until > performance.now() ? jazzTalk.text : null,
-          lines: jazzLogLines.length,
-          chatLines: dom.chatLog.children.length,
           masterNear: Math.round(jazzMasterDist()),
           barNear: !!jazzBarNear(),
           pianoNear: !!jazzPianoNear(),
-          talkText: dom.jazzTalkInput ? dom.jazzTalkInput.value : null
+          talkModal: false,
+          seats: seatsHere().length
         },
         outfitOptions: OUTFITS.map(function (o) { return { id: o.id, name: o.name, price: o.price, cut: o.cut, collar: o.collar }; }),
         baguettes: breadCount(),

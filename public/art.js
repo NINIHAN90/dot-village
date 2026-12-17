@@ -6522,8 +6522,8 @@ window.ART = (function () {
       rect(g, -half + 1, -wallH, 1, wallH - 10, woodLight);
       rect(g, half - 3, -wallH, 1, wallH - 10, 'rgba(0,0,0,.28)');
 
-      // 창문 두 개 — 호박색 불빛, 나무 창틀 십자 살대, 창턱 화분
-      [ -46, 24 ].forEach(function (wx, idx) {
+      // 창문 두 개 — 호박색 불빛, 나무 창틀 십자 살대, 창턱 화분 (어닝과 겹치지 않게 바깥쪽으로)
+      [ -50, 24 ].forEach(function (wx, idx) {
         rect(g, wx - 3, -48, 28, 24, woodDark);
         rect(g, wx - 2, -47, 26, 22, woodLight);
         rect(g, wx, -45, 22, 18, '#ffce7a');
@@ -6548,10 +6548,11 @@ window.ART = (function () {
       // 문 — 짙은 원목, 가운데 둥근 창, 놋쇠 손잡이
       const doorW = 26, doorH = 32;
       rect(g, -doorW / 2 - 4, -doorH - 4, doorW + 8, doorH + 4, woodDark);
-      rect(g, -doorW / 2 - 2, -doorH - 2, doorW + 4, doorH + 2, woodLight);
-      rect(g, -doorW / 2, -doorH, doorW, doorH, '#4d3325');
-      rect(g, -doorW / 2 + 3, -doorH + 3, doorW - 6, 11, '#5d3f2d');
-      rect(g, -doorW / 2 + 3, -doorH + 17, doorW - 6, 11, '#5d3f2d');
+      rect(g, -doorW / 2 - 2, -doorH - 2, doorW + 4, doorH + 2, '#6d4a33');
+      rect(g, -doorW / 2 - 2, -doorH - 2, doorW + 4, 1, '#8a6242');
+      rect(g, -doorW / 2, -doorH, doorW, doorH, '#5d4130');
+      rect(g, -doorW / 2 + 3, -doorH + 3, doorW - 6, 11, '#6d4c37');
+      rect(g, -doorW / 2 + 3, -doorH + 17, doorW - 6, 11, '#6d4c37');
       for (let i = 0; i < 3; i++) rect(g, -doorW / 2 + 3, -doorH + 6 + i * 9, doorW - 6, 1, 'rgba(24,14,10,.45)');
       // 문 위 둥근 창 — 따뜻한 빛
       ellipse(g, 0, -doorH + 9, 5, 4, '#ffd98a');
@@ -6560,23 +6561,25 @@ window.ART = (function () {
       // 손잡이
       rect(g, doorW / 2 - 8, -doorH + 18, 2, 3, brass);
       rect(g, doorW / 2 - 9, -doorH + 21, 4, 1, brassDark);
-      // 문틈 불빛과 현관 발판
-      rect(g, -doorW / 2, -1, doorW, 1, 'rgba(255,206,120,.6)');
+      // 문틈 불빛과 현관 발판 — 문 아래로 새어 나오는 따뜻한 빛
+      rect(g, -doorW / 2, -1, doorW, 1, 'rgba(255,206,120,.75)');
+      rect(g, -doorW / 2 + 2, 0, doorW - 4, 2, 'rgba(255,198,110,.28)');
       rect(g, -doorW / 2 - 5, -4, doorW + 10, 4, '#6b5d4d');
       rect(g, -doorW / 2 - 5, -4, doorW + 10, 1, 'rgba(232,182,76,.45)');
 
-      // 문 위 어닝(차양) — 바닷빛 줄무늬 캔버스
-      poly(g, [[-34, -33], [34, -33], [30, -41], [-30, -41]], '#2f5a5e');
-      for (let x = -28; x < 28; x += 10) {
-        poly(g, [[x, -33], [x + 5, -33], [x + 5, -41], [x, -41]], '#e8dfc4');
+      // 문 위 어닝(차양) — 바닷빛 줄무늬 캔버스 (창문을 가리지 않게 문 폭보다 조금 넓게만)
+      poly(g, [[-25, -33], [25, -33], [22, -41], [-22, -41]], '#2f5a5e');
+      for (let x = -21; x < 21; x += 10) {
+        poly(g, [[x, -33], [x + 4, -33], [x + 4, -41], [x, -41]], '#d6c9a8');
       }
-      rect(g, -34, -34, 68, 2, 'rgba(16,26,26,.42)');
-      rect(g, -34, -33, 68, 1, 'rgba(255,255,255,.20)');
+      rect(g, -25, -34, 50, 2, 'rgba(16,26,26,.42)');
+      rect(g, -25, -33, 50, 1, 'rgba(255,255,255,.18)');
+      rect(g, -21, -32, 42, 1, 'rgba(255,206,120,.28)');
       // 어닝 끝 물방울 술
-      for (let x = -33; x < 34; x += 6) rect(g, x, -33, 2, 3, 'rgba(232,223,196,.85)');
+      for (let x = -24; x < 25; x += 6) rect(g, x, -33, 2, 3, 'rgba(214,201,168,.85)');
 
       // 어닝 아래 벽등 두 개 — 따뜻한 등불
-      [ -22, 22 ].forEach(function (lx) {
+      [ -19, 19 ].forEach(function (lx) {
         rect(g, lx - 1, -26, 2, 5, brassDark);
         rect(g, lx - 4, -21, 8, 2, brassDark);
         rect(g, lx - 3, -19, 6, 6, '#2b211a');

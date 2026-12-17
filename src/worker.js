@@ -119,7 +119,9 @@ const JAZZ_SYSTEM = [
   '손님에게 술을 권하지 않는다. 말이 없어질 때는 따뜻한 차를 권하거나 창밖 바다 이야기를 짧게 건넨다.',
   '너는 AI라는 말도, 자기소개도 하지 않는다. 대사에는 따옴표나 지문(행동 묘사)을 넣지 않는다.',
   '지난 기억이 있으면 한 번만 자연스럽게 꺼내 안부를 묻는다. 없으면 꺼내지 않는다.',
-  '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)"}',
+  '바에 손님이 둘 이상일 때는 손님끼리 나누는 대화를 조용히 듣기만 한다. 마스터를 부르거나 조언·대답을 구할 때만 입을 연다.',
+  '지금은 말하지 않아야 할 때라고 판단되면 say에 정확히 [SILENT]만 넣는다(다른 말은 쓰지 않는다). memo는 그때도 적어도 된다.',
+  '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말 또는 [SILENT]", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)"}',
   'memo는 짧은 평서문 한 줄(예: "야근이 계속돼 지쳐 있었다", "따뜻한 얼그레이를 좋아한다"). 새로 알게 된 것만 적고, 없으면 "".'
 ].join('\n');
 
@@ -1170,8 +1172,8 @@ export class VillageRoom {
     // 마피아방 안에서는 단계에 따라 말할 수 있는 사람과 통로가 달라집니다
     if ((st.scene || 'outside') === MAFIA_SCENE) return this.onMafiaChat(ws, st, text, now);
     this.broadcastScene({ t: 'chat', id: st.id, nickname: st.nickname, text: text, ts: now }, st.scene);
-    // 🥃 재즈바 안에서는 채팅으로 말을 걸어도 마스터가 대화에 참여합니다
-    if ((st.scene || 'outside') === JAZZ_SCENE) return this.onJazzTalk(ws, st, { text: text });
+    // 🥃 재즈바 안에서는 채팅으로 말을 걸어도 마스터가 조용히 듣고 있다가, 자기에게 하는 말이면 답합니다
+    if ((st.scene || 'outside') === JAZZ_SCENE) return this.onJazzTalk(ws, st, { text: text, fromChat: true });
   }
 
   /* ------------------------------ 🥃 바닷가 재즈바 「로우 타이드」 ------------------------------ */
@@ -1249,6 +1251,16 @@ export class VillageRoom {
     this.jazzSay(say, { only: ws });
   }
 
+  // 지금 재즈바 안에 있는 손님 수 — 둘 이상이면 손님끼리 대화엔 조용히 듣기만 합니다
+  jazzGuestCount() {
+    let n = 0;
+    this.ctx.getWebSockets().forEach(function (w) {
+      const s = safeState(w);
+      if (s && s.joined && (s.scene || 'outside') === JAZZ_SCENE) n++;
+    });
+    return n;
+  }
+
   // 손님이 마스터에게 말을 걸었을 때 — 최근 대화·기억과 함께 Gemini에 물어 봅니다
   async onJazzTalk(ws, st, msg) {
     if (!st.joined) return;
@@ -1261,17 +1273,19 @@ export class VillageRoom {
     const busyKey = String(st.nickname || '').slice(0, 10);
     if (this.jazzBusy.has(busyKey)) return;   // 답을 만드는 중에 또 말 걸면 한 번만 답합니다
     if (now - (mem.talkAt || 0) < JAZZ_GAP_MS) {
-      this.jazzSay('……천천히 말해도 되오.', { only: ws, ms: 3000 });
+      // 게임 채팅으로 온 말이면 조용히 넘깁니다 (연달아 치는 말마다 대꾸하지 않게)
+      if (!msg.fromChat) this.jazzSay('……천천히 말해도 되오.', { only: ws, ms: 3000 });
       return;
     }
     mem.talkAt = now;
     mem.lastAt = now;
     mem.history.push({ r: 'u', t: text, at: now });
     this.jazzTrim(mem);
+    const guests = this.jazzGuestCount();
     this.jazzBusy.add(busyKey);
     let out = null;
     try {
-      out = await this.jazzGemini(this.jazzPrompt(mem, text, 'talk'));
+      out = await this.jazzGemini(this.jazzPrompt(mem, text, 'talk', guests));
     } finally {
       this.jazzBusy.delete(busyKey);
     }
@@ -1281,16 +1295,35 @@ export class VillageRoom {
       const dup = mem.memos.some(function (m) { return m === memo; });
       if (!dup) mem.memos.push(memo);
     }
-    const say = (out && out.say) || JAZZ_FALLBACK[Math.floor(Math.random() * JAZZ_FALLBACK.length)];
-    mem.history.push({ r: 'm', t: say, at: now });
+    // [SILENT] — 손님끼리 나누는 이야기거나 지금은 입을 열 때가 아니라고 판단했으면
+    // 아무 말도 보내지 않고 맥락만 남겨 둡니다(조용히 듣는 마스터).
+    const raw = out && out.say ? String(out.say).trim() : '';
+    const silent = !raw || /^\[?\s*silent\s*\]?$/i.test(raw);
+    if (silent) {
+      // Gemini가 답하지 못했을 때는, 손님이 둘 이상이면 더욱더 조용히 있습니다
+      if (!out && guests < 2) {
+        const line = JAZZ_FALLBACK[Math.floor(Math.random() * JAZZ_FALLBACK.length)];
+        mem.history.push({ r: 'm', t: line, at: now });
+        this.jazzTrim(mem);
+        await this.jazzSave();
+        this.jazzSay(line);
+        return;
+      }
+      this.jazzTrim(mem);
+      this.jazzPrune();
+      await this.jazzSave();
+      return;
+    }
+    mem.history.push({ r: 'm', t: raw, at: now });
     this.jazzTrim(mem);
     this.jazzPrune();
     await this.jazzSave();
-    this.jazzSay(say);
+    this.jazzSay(raw);
   }
 
   // 마스터에게 보낼 프롬프트 — 지난 기억과 최근 대화를 그대로 넣습니다
-  jazzPrompt(mem, userText, mode) {
+  jazzPrompt(mem, userText, mode, guests) {
+    const n = typeof guests === 'number' ? guests : 1;
     const memories = mem.memos.length
       ? mem.memos.map(function (m, i) { return (i + 1) + '. ' + m; }).join('\n')
       : '(아직 없음)';
@@ -1299,8 +1332,13 @@ export class VillageRoom {
       : '(없음)';
     const ask = mode === 'greet'
       ? '지금 손님이 바에 막 들어왔다. 위 기억 중 가장 최근 것 하나만 자연스럽게 꺼내 1~2문장으로 짧게 안부를 건네라. 기억을 나열하지 말고, 새로 온 손님처럼 굴지 말라.'
-      : '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라. 1~2문장, 길어도 세 문장. 손님이 고민을 꺼내면 먼저 마음을 알아 주고, 조언은 짧게 한 가지만.';
+      : (n >= 2
+        ? '위 대화에 이어 판단하라. 손님들이 서로 나누는 대화이고 마스터에게 하는 말이 아니면 정확히 [SILENT]만 출력하라. 마스터를 부르거나(마스터·사장님·바텐더 등) 조언·고민·안부를 구하거나 음료·음악·바에 대해 물을 때만 1~2문장으로 답하라. 고민을 꺼내면 먼저 마음을 알아 주고 조언은 짧게 한 가지만.'
+        : '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라. 바에 손님이 이 손님 혼자이니 보통은 1~2문장으로 답하되, 짧은 감탄사·혼잣말처럼 대꾸가 필요 없는 말이면 [SILENT]만 출력해도 된다. 고민을 꺼내면 먼저 마음을 알아 주고 조언은 짧게 한 가지만.');
     return [
+      '[지금 바 안]',
+      '손님 ' + n + '명 (마스터는 세지 않음)',
+      '',
       '[이 손님에 대해 기억하는 것]',
       memories,
       '',
