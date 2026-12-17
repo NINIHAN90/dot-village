@@ -658,8 +658,11 @@ export class VillageRoom {
     // 🥃 진단용 — 마지막 Gemini 결과(실패 사유)를 돌려줍니다. 워커가 열쇠로만 부를 수 있습니다.
     if (rurl.pathname === '/jazz-diag') {
       await this.ready;
+      let log = null;
+      try { log = await this.ctx.storage.get('jazzDiagLog'); } catch (e) {}
       return new Response(JSON.stringify({
         diag: this.jazzDiag || null,
+        log: log || null,
         model: JAZZ_MODEL,
         keys: Object.keys(this.jazzKeys || {}).length,
         reqs: Object.keys(this.jazzReqs || {}).length
@@ -1543,6 +1546,12 @@ export class VillageRoom {
       if (!dup) mem.memos.push(memo);
     }
     this.jazzDiag = { at: now, ok: !!body.ok, error: body.error || null, silent: silent, fallback: !body.ok };
+    // 진단용 — 잠들었다 깨어도 마지막 결과를 볼 수 있게 저장합니다 (확인이 끝나면 지웁니다)
+    try {
+      const prev = (await this.ctx.storage?.get?.('jazzDiagLog')) || [];
+      prev.push(this.jazzDiag);
+      await this.ctx.storage.put('jazzDiagLog', prev.slice(-8));
+    } catch (e) {}
     if (!silent) mem.history.push({ r: 'm', t: raw, at: now });
     this.jazzTrim(mem);
     this.jazzPrune();
