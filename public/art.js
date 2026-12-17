@@ -6879,14 +6879,15 @@ window.ART = (function () {
     }, 0);
   }
 
-  // 과묵한 바텐더 「마스터」 — 참고 그림처럼 풍성한 흑발 가르마 · 차분한 눈매 · 흰 셔츠 + 검은 베스트 + 느슨한 넥타이
-  // (다른 NPC와 같은 20×26 비율, 도트로 직접 그립니다)
+  // 과묵한 바텐더 「마스터」 — 확정 참고 그림대로: 짙은 흑갈색 웨이브 가르마 · 굵은 콧수염 ·
+  // 흰 셔츠 + 버건디 넥타이 + 어두운 조끼 (다른 NPC와 같은 20×26 비율, 도트로 직접 그립니다)
   function jazzMaster() {
     return sprite('jazz-master', 20, 26, function (g) {
-      const skin = '#f8dcbe', skinShade = '#e9c6a4', skinLight = '#fff1de';
-      const hair = '#241d2b', hairDark = '#15121c', hairLight = '#463a58';
-      const vest = '#1a1820', vestLight = '#2b2735';
-      const shirt = '#f7f2e7';
+      const skin = '#f6dcc2', skinShade = '#e3c0a2', skinLight = '#fff0dd';
+      const hair = '#4a3f42', hairDark = '#2d2629', hairLight = '#6e5f61';
+      const vest = '#241f22', vestEdge = '#141114';
+      const shirt = '#f7f1e4';
+      const wine = '#6f2333';
       // 발밑 그림자
       ellipse(g, 0, 0.7, 6.2, 2.0, 'rgba(8,12,16,.32)');
       // 구두 · 바지
@@ -6900,57 +6901,60 @@ window.ART = (function () {
       rect(g, -5, -15, 10, 9, shirt);
       rect(g, -5, -15, 10, 1, '#fffdf7');
       rect(g, -5, -7, 10, 1, '#e3dbca');
-      // 검은 베스트 — 양옆 패널과 놋쇠 단추
+      // 어두운 조끼 — 양옆 패널과 놋쇠 단추, 작은 칵테일 배지
       rect(g, -5, -15, 3, 9, vest);
       rect(g, 2, -15, 3, 9, vest);
-      rect(g, -5, -15, 1, 9, '#0c0b10');
-      rect(g, 4, -15, 1, 9, '#0c0b10');
+      rect(g, -5, -15, 1, 9, vestEdge);
+      rect(g, 4, -15, 1, 9, vestEdge);
       rect(g, -3, -13, 1, 1, '#d8ac4e');
       rect(g, 2, -13, 1, 1, '#d8ac4e');
       rect(g, -3, -9, 1, 1, '#b8913c');
       rect(g, 2, -9, 1, 1, '#b8913c');
-      // 셔츠 깃과 느슨한 검은 넥타이
+      rect(g, 2, -14, 1, 1, '#e8c470');   // 배지
+      // 셔츠 깃과 버건디 넥타이
       rect(g, -3, -15, 2, 1, '#fffdf7');
       rect(g, 1, -15, 2, 1, '#fffdf7');
-      rect(g, -1, -14, 2, 5, '#15141a');
-      rect(g, 0, -14, 1, 5, '#262334');
-      rect(g, -1, -9, 2, 1, '#0d0c11');
+      rect(g, -1, -14, 2, 5, wine);
+      rect(g, 0, -14, 1, 5, '#8a3346');
+      rect(g, -1, -9, 2, 1, '#54202a');
       // 목
       rect(g, -2, -16, 4, 1, skinShade);
-      // 얼굴 — 밝은 피부, 턱은 살짝 좁게
+      // 얼굴 — 밝은 피부, 살짝 넓은 미중년 인상
       rect(g, -4, -22, 8, 6, skin);
       rect(g, -3, -16, 6, 1, skinShade);
-      rect(g, -5, -21, 1, 3, skinShade);   // 왼쪽 귀
-      rect(g, 4, -21, 1, 3, skinShade);    // 오른쪽 귀
+      rect(g, -5, -21, 1, 3, skinShade);
+      rect(g, 4, -21, 1, 3, skinShade);
       rect(g, -4, -22, 3, 1, skinLight);
-      // 눈썹 · 눈매 · 입 — 또렷하고 차분하게
-      rect(g, -3, -20, 2, 1, hairDark);    // 왼 눈썹
-      rect(g, 1, -20, 2, 1, hairDark);     // 오른 눈썹
-      rect(g, -3, -19, 2, 1, '#2b2333');   // 왼 눈
-      rect(g, 1, -19, 2, 1, '#2b2333');    // 오른 눈
-      rect(g, -3, -19, 1, 1, '#4a3d5c');   // 눈동자 반짝임
-      rect(g, 2, -19, 1, 1, '#4a3d5c');
-      rect(g, -2, -18, 1, 1, 'rgba(233,198,164,.55)');  // 눈 밑 그늘
-      rect(g, 1, -18, 1, 1, 'rgba(233,198,164,.55)');
-      rect(g, -1, -17, 2, 1, '#c98f74');   // 입
-      // 풍성한 흑발 — 가르마는 오른쪽, 앞머리는 눈썹 위까지만
-      rect(g, -5, -22, 10, 2, hair);       // 머리 윗면
+      // 눈썹 · 눈매 — 차분하게 내리깐 눈
+      rect(g, -3, -20, 3, 1, hairDark);
+      rect(g, 1, -20, 3, 1, hairDark);
+      rect(g, -3, -19, 2, 1, '#2b2333');
+      rect(g, 1, -19, 2, 1, '#2b2333');
+      rect(g, -3, -19, 1, 1, '#54465c');
+      rect(g, 2, -19, 1, 1, '#54465c');
+      rect(g, -2, -18, 1, 1, 'rgba(227,192,162,.6)');
+      rect(g, 1, -18, 1, 1, 'rgba(227,192,162,.6)');
+      // 코와 굵은 콧수염 — 끝을 살짝 올려 세련되게
+      rect(g, 0, -18, 1, 1, skinShade);
+      rect(g, -2, -17, 5, 1, hairDark);
+      rect(g, -3, -18, 1, 1, hairDark);
+      rect(g, 2, -18, 1, 1, hairDark);
+      rect(g, -2, -16, 4, 1, 'rgba(45,38,41,.55)');
+      // 웨이브 흑갈색 가르마 — 풍성하게, 눈은 가리지 않게
+      rect(g, -5, -22, 10, 2, hair);
       rect(g, -5, -22, 10, 1, hairLight);
-      rect(g, -6, -21, 1, 4, hair);        // 옆머리 (왼)
-      rect(g, 5, -21, 1, 4, hair);         // 옆머리 (오른)
-      rect(g, -6, -22, 3, 1, hair);        // 왼쪽 볼륨
+      rect(g, -6, -21, 1, 4, hair);
+      rect(g, 5, -21, 1, 4, hair);
+      rect(g, -6, -22, 3, 1, hair);
       rect(g, 3, -22, 3, 1, hair);
-      rect(g, 2, -21, 1, 2, hairDark);     // 가르마 선
-      // 앞머리 — 왼쪽은 조금 내려오고 오른쪽은 넘겨서 이마를 드러냄
-      rect(g, -5, -21, 3, 1, hair);
+      rect(g, 2, -21, 1, 2, hairDark);    // 가르마 선
+      rect(g, -5, -21, 3, 1, hair);       // 왼쪽으로 내린 웨이브
       rect(g, -5, -20, 1, 1, hair);
-      rect(g, 3, -21, 2, 1, hair);
-      rect(g, 5, -20, 1, 1, hair);
-      // 결 · 광택
-      rect(g, -3, -22, 2, 1, hairLight);
+      rect(g, 4, -21, 1, 2, hair);        // 오른쪽 옆머리
+      rect(g, -3, -22, 2, 1, hairLight);  // 결 · 광택
       rect(g, 3, -22, 1, 1, hairLight);
-      rect(g, -6, -20, 1, 1, hairDark);
-      rect(g, 5, -19, 1, 1, hairDark);
+      rect(g, -6, -19, 1, 1, hairDark);
+      rect(g, 5, -18, 1, 1, hairDark);
     }, 4);
   }
 
