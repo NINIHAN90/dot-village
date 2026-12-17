@@ -15093,6 +15093,12 @@
       if (t) { px = t.x * TILE; py = (t.y - 1.6) * TILE; }
     } else if (interaction.kind === 'tagCatch') {
       px = interaction.target.x; py = interaction.target.y - 26;
+    } else if (interaction.kind === 'stairs') {
+      // 🏡 계단 안내 — 계단 위쪽에 (화면 왼쪽 위 구석에 뜨던 문제)
+      const st = interaction.stair;
+      if (st) { px = st.x * TILE; py = st.y * TILE - 46; }
+    } else if (interaction.kind === 'craftsman') {
+      px = interaction.npc.x * TILE; py = interaction.npc.y * TILE - 42;
     }
     const head = project(px, py);
     if (head.x < -80 || head.x > viewW + 80 || head.y < -40 || head.y > viewH + 40) return;

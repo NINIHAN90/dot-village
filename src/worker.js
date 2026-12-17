@@ -802,35 +802,6 @@ export default {
       });
     }
 
-    // 🩺 (임시 진단) 이름 하나의 인사 프롬프트로 지금 모델이 답하는지 확인합니다 — 읽기만 하고
-    //    그 사람의 기억·대화·바 안 상태는 건드리지 않습니다. 원인 확인이 끝나면 지웁니다.
-    if (url.pathname === '/diag-greet' && request.method === 'POST') {
-      let body = null;
-      try { body = await request.json(); } catch (e) { body = null; }
-      if (!body || !body.token) return json({ ok: false, error: 'bad-request' }, 400);
-      const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
-      const stub = env.VILLAGE_ROOM.get(id);
-      const pr = await stub.fetch(new Request('https://do/diag-prompt', {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
-        body: JSON.stringify({ token: body.token, nick: String(body.nick || ''), mode: String(body.mode || 'greet') })
-      }));
-      const prep = await pr.json();
-      if (!prep || !prep.ok || !prep.prompt) return json(prep || { ok: false }, 200);
-      // 실제 /jazz-ai 와 똑같이 (미국 서부 DO → 예비 엣지) 순서로 부릅니다
-      const out = await jazzGenerate(env, prep.prompt);
-      return json({
-        ok: !!out.ok,
-        err: out.ok ? null : {
-          status: out.status || null, error: out.error || null, finish: out.finish || null,
-          model: out.model || null, body: String(out.body || '').slice(0, 300), tries: out.tries || null
-        },
-        promptChars: prep.prompt.length,
-        history: prep.history, memos: prep.memos, guests: prep.guests,
-        sayLen: out.ok ? String(out.say || '').length : 0,
-        tookMs: out.tookMs || null
-      }, 200);
-    }
-
     const res = await env.ASSETS.fetch(request);
     // 정적 파일이 없는 경로는 index.html로 (마을 링크가 어디로 들어와도 열리도록)
     if (res.status === 404 && request.method === 'GET' && !url.pathname.includes('.')) {
@@ -938,14 +909,6 @@ export class VillageRoom {
         lastErr: this.jazzErrLog.length ? this.jazzErrLog[this.jazzErrLog.length - 1] : null,
         log: this.jazzErrLog.slice(-10)
       });
-    }
-    // 🩺 (임시) 이름 하나의 인사·대화 프롬프트를 만들어 워커에 건네 줍니다 — 읽기만 하고
-    //    그 사람의 기억·대화·바 안 상태는 건드리지 않습니다. 원인 확인이 끝나면 지웁니다.
-    if (rurl.pathname === '/diag-prompt') {
-      let body = null;
-      try { body = await request.json(); } catch (e) { body = null; }
-      await this.ready;
-      return json(await this.diagPrompt(body || {}));
     }
     if (rurl.pathname === '/jazz-prep' || rurl.pathname === '/jazz-finish') {
       let body = null;
@@ -1690,60 +1653,6 @@ export class VillageRoom {
     if (this.jazzErrLog.length > JAZZ_ERR_MAX) this.jazzErrLog = this.jazzErrLog.slice(-JAZZ_ERR_MAX);
     try { await this.ctx.storage.put(JAZZ_ERR_KEY, this.jazzErrLog); } catch (e) {}
     return entry;
-  }
-
-  // 🩺 (임시) 한 사람의 인사·대화 프롬프트를 읽기만 해서 돌려 줍니다. 방문 열쇠가 있어야 합니다.
-  async diagPrompt(body) {
-    const keys = await this.jazzLoadKeys();
-    if (!body.token || !keys[body.token]) return { ok: false, error: 'no-key' };
-    const nick = String(body.nick || '').slice(0, 10);
-    const mem = this.jazz[nick];
-    if (!mem) return { ok: false, error: 'no-mem', nick: nick };
-    const mode = body.mode === 'talk' ? 'talk' : 'greet';
-    const text = mode === 'talk' ? '오늘 마을에 새 가구점이 생겼대' : '';
-    const prompt = this.jazzPrompt(mem, text, mode, this.jazzGuestCount());
-    return {
-      ok: true, prompt: prompt,
-      history: Array.isArray(mem.history) ? mem.history.length : 0,
-      memos: Array.isArray(mem.memos) ? mem.memos.length : 0,
-      guests: this.jazzGuestCount()
-    };
-  }
-
-  jazzTrim(mem) {
-    if (mem.history.length > JAZZ_HISTORY_MAX) mem.history = mem.history.slice(-JAZZ_HISTORY_MAX);
-    if (mem.memos.length > JAZZ_MEMO_MAX) mem.memos = mem.memos.slice(-JAZZ_MEMO_MAX);
-  }
-
-  // 오래된 손님 기록은 조용히 덜어 내 저장 크기를 작게 유지합니다(가족 마을이라 사람이 많지 않아요)
-  jazzPrune() {
-    const keys = Object.keys(this.jazz);
-    if (keys.length <= 80) return;
-    keys.sort(function (a, b) { return (this.jazz[a].lastAt || 0) - (this.jazz[b].lastAt || 0); }.bind(this));
-    keys.slice(0, keys.length - 80).forEach(function (k) { delete this.jazz[k]; }.bind(this));
-  }
-
-  jazzSay(text, opts) {
-    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-    if (!t) return;
-    const payload = {
-      t: 'jazz_say',
-      nick: JAZZ_MASTER,
-      text: t,
-      ms: (opts && opts.ms) || Math.min(10000, 3200 + t.length * 95)
-    };
-    if (opts && opts.only) this.sendTo(opts.only, payload);
-    else this.broadcastScene(payload, JAZZ_SCENE);
-  }
-
-  // 지금 재즈바 안에 있는 손님 수 — 둘 이상이면 손님끼리 대화엔 조용히 듣기만 합니다
-  jazzGuestCount() {
-    let n = 0;
-    this.ctx.getWebSockets().forEach(function (w) {
-      const s = safeState(w);
-      if (s && s.joined && (s.scene || 'outside') === JAZZ_SCENE) n++;
-    });
-    return n;
   }
 
   // 손님에게 이번 방문용 열쇠를 나눠 줍니다 (이 열쇠가 있어야 /jazz-ai 를 부를 수 있습니다)
