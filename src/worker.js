@@ -723,6 +723,7 @@ export default {
     //    프롬프트 작성과 기억 저장은 Durable Object가 맡습니다.
     //    (DO의 출구는 지역 제한에 걸리지만, 클라이언트가 부른 워커 런타임은 통과합니다.)
     if (url.pathname === '/jazz-ai' && request.method === 'POST') {
+      try {
       let body = null;
       try { body = await request.json(); } catch (e) { body = null; }
       if (!body || !body.token) return json({ ok: false, error: 'bad-request' }, 400);
@@ -764,6 +765,19 @@ export default {
         break;
       }
       return json({ ok: true, sent: sent, rounds: round + 1, fallback: fallback, err: lastErr }, 200);
+      } catch (e) {
+        // 예외로 1101(Worker threw exception)이 나가면 마스터가 통째로 먹통이 되므로,
+        // 어떤 경우에도 폴백 대사로 답하고 사유를 남깁니다.
+        const detail = String((e && (e.stack || e.message)) || e).slice(0, 400);
+        try {
+          const id2 = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+          await env.VILLAGE_ROOM.get(id2).fetch(new Request('https://do/jazz-log-err', {
+            method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+            body: JSON.stringify({ status: 500, error: 'exception', body: detail })
+          }));
+        } catch (e2) { /* 기록도 실패하면 그냥 답만 */ }
+        return json({ ok: true, sent: 0, rounds: 1, fallback: 1, err: { status: 500, error: 'exception', body: detail } }, 200);
+      }
     }
 
     if (url.pathname === '/health') {
@@ -909,6 +923,14 @@ export class VillageRoom {
         lastErr: this.jazzErrLog.length ? this.jazzErrLog[this.jazzErrLog.length - 1] : null,
         log: this.jazzErrLog.slice(-10)
       });
+    }
+    // 워커가 예외를 잡았을 때 그 사유를 기록해 둡니다 (마스터가 먹통이 된 이유 확인용)
+    if (rurl.pathname === '/jazz-log-err') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      await this.ready;
+      await this.jazzLogError(body || {});
+      return json({ ok: true });
     }
     if (rurl.pathname === '/jazz-prep' || rurl.pathname === '/jazz-finish') {
       let body = null;
