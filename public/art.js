@@ -6958,6 +6958,313 @@ window.ART = (function () {
     }, 4);
   }
 
+  /* ---------------- 🏬 상가별 실내 소품 (2026-12-17) ---------------- */
+  // 상가 안이 책장만 있던 것을 콘셉트별로 채웁니다 — 빵집은 빵 진열대·바구니,
+  // 잡화점은 유리병 진열대·걸이 진열·과일 상자, 분양소는 사진·장난감·물그릇,
+  // 미용실은 잡지꽂이·염색 견본판, 홀덤펍은 딜러·다트판·규칙판, 마피아 회관은 게시판·옷걸이·찬장.
+
+  // 빵집 — 나무 선반에 바게트와 둥근 빵을 층층이 올린 진열대
+  function breadRack() {
+    return sprite('bread_rack', 42, 50, function (g) {
+      shadow(g, 15, 3, 0.2);
+      rect(g, -17, -42, 34, 42, '#b98a5c');
+      rect(g, -15, -40, 30, 38, '#a3744d');
+      // 선반 3단
+      [-40, -28, -16].forEach(function (y) {
+        rect(g, -17, y, 34, 3, '#c99a6b');
+        rect(g, -17, y, 34, 1, '#e0b585');
+      });
+      // 1단 — 바게트 두 개 (비스듬히 눕힌 긴 빵)
+      [-13, 3].forEach(function (x, i) {
+        ellipse(g, x, -44, 9, 3, i ? '#d79a5b' : '#c98b52');
+        rect(g, x - 7, -46, 5, 1, '#f2cd94');
+        rect(g, x + 1, -46, 4, 1, '#f2cd94');
+      });
+      // 2단 — 둥근 빵 세 개
+      [-10, 0, 9].forEach(function (x, i) {
+        ellipse(g, x, -31, 5, 3.4, i === 1 ? '#e7b273' : '#d79a5b');
+        rect(g, x - 2, -33, 3, 1, '#fbe3b8');
+      });
+      // 3단 — 크루아상과 소금빵
+      [-10, 1, 10].forEach(function (x, i) {
+        ellipse(g, x, -19, 4.4, 2.8, i === 2 ? '#f2cd94' : '#e2a765');
+        rect(g, x - 3, -21, 2, 1, '#fbe3b8');
+      });
+      // 아래 — 바구니에 담긴 빵
+      rect(g, -16, -9, 32, 9, '#d8b072');
+      rect(g, -16, -9, 32, 1, '#eacb96');
+      for (let i = 0; i < 5; i++) rect(g, -16 + i * 7, -8, 1, 8, 'rgba(150,110,60,.32)');
+      ellipse(g, -8, -11, 4.4, 3, '#e7b273');
+      ellipse(g, 1, -12, 4.6, 3.2, '#d79a5b');
+      ellipse(g, 9, -11, 4, 2.8, '#f2cd94');
+    });
+  }
+
+  // 빵집 — 바닥에 놓인 빵 바구니
+  function breadBasket() {
+    return sprite('bread_basket', 28, 24, function (g) {
+      shadow(g, 9, 2.4, 0.18);
+      rect(g, -11, -10, 22, 10, '#d8b072');
+      rect(g, -11, -10, 22, 1, '#eacb96');
+      for (let i = 0; i < 4; i++) rect(g, -11 + i * 6, -9, 1, 9, 'rgba(150,110,60,.35)');
+      ellipse(g, -5, -13, 5, 3.4, '#e7b273');
+      ellipse(g, 3, -14, 5.4, 3.6, '#d79a5b');
+      ellipse(g, 8, -12, 3.4, 2.6, '#f2cd94');
+      rect(g, -7, -15, 3, 1, '#fbe3b8');
+      rect(g, 1, -16, 3, 1, '#c98b52');
+      rect(g, -11, -7, 22, 2, '#f4ead6');
+    });
+  }
+
+  // 잡화점 — 유리병·단지가 층층이 놓인 진열대
+  function jarShelf() {
+    return sprite('jar_shelf', 40, 50, function (g) {
+      shadow(g, 15, 3, 0.2);
+      rect(g, -17, -42, 34, 42, '#a3744d');
+      rect(g, -15, -40, 30, 38, '#8a5f3f');
+      [-40, -29, -18].forEach(function (y) { rect(g, -17, y, 34, 3, '#c99a6b'); rect(g, -17, y, 34, 1, '#e0b585'); });
+      // 병·단지
+      const jars = [
+        [-11, -46, 6, '#f2d27c'], [-3, -46, 6, '#cfe6ef'], [5, -46, 6, '#e4715a'],
+        [-12, -35, 7, '#8fd6a0'], [-3, -35, 7, '#f0c2d0'], [6, -35, 7, '#b28bd1'],
+        [-11, -24, 6, '#f2d27c'], [-2, -24, 6, '#9fd0e0'], [7, -24, 6, '#e4a26a']
+      ];
+      jars.forEach(function (j) {
+        rect(g, j[0], j[1], 5, j[2], j[3]);
+        rect(g, j[0], j[1], 5, 1, 'rgba(255,255,255,.55)');
+        rect(g, j[0] + 1, j[1] - 2, 3, 2, '#8a5f3f');
+        rect(g, j[0] + 1, j[1] + 2, 1, j[2] - 4, 'rgba(255,255,255,.45)');
+      });
+      // 아래 칸 — 작은 상자와 병
+      rect(g, -14, -14, 12, 10, '#c99a6b');
+      rect(g, -14, -14, 12, 1, '#e0b585');
+      rect(g, 2, -14, 9, 12, '#cfe6ef');
+      rect(g, 3, -12, 7, 6, '#f0aab2');
+    });
+  }
+
+  // 잡화점 — 벽 쪽에 기대어 생활용품을 걸어 둔 진열대
+  function goodsRack() {
+    return sprite('goods_rack', 40, 52, function (g) {
+      shadow(g, 14, 3, 0.2);
+      rect(g, -17, -44, 3, 44, '#a3744d');
+      rect(g, 14, -44, 3, 44, '#a3744d');
+      rect(g, -17, -44, 34, 3, '#c99a6b');
+      rect(g, -17, -24, 34, 2, '#c99a6b');
+      // 위 — 프라이팬과 국자
+      ellipse(g, -8, -34, 6.4, 5, '#b8b3a6');
+      ellipse(g, -8, -34, 4.6, 3.4, '#98937f');
+      rect(g, -8, -43, 2, 8, '#8a8580');
+      rect(g, 4, -40, 2, 12, '#a8a29a');
+      ellipse(g, 5, -29, 2.8, 2.2, '#c9c2b2');
+      // 중간 — 밧줄 두루마리와 작은 바구니
+      ellipse(g, -8, -21, 6, 4, '#d8b072');
+      ellipse(g, -8, -21, 3, 2, '#b98a5c');
+      rect(g, 2, -26, 10, 12, '#c99a6b');
+      rect(g, 2, -26, 10, 1, '#e0b585');
+      for (let i = 0; i < 3; i++) rect(g, 3 + i * 3, -25, 1, 10, 'rgba(120,84,50,.32)');
+      // 아래 — 빗자루와 양동이
+      rect(g, -13, -18, 2, 18, '#b98a5c');
+      rect(g, -15, -6, 6, 6, '#d9c48e');
+      rect(g, 8, -14, 8, 14, '#a8b6bd');
+      rect(g, 8, -14, 8, 1, '#c8d4d9');
+      rect(g, 11, -16, 2, 2, '#8a969c');
+    });
+  }
+
+  // 잡화점 — 과일·채소를 담은 나무 상자
+  function produceBin() {
+    return sprite('produce_bin', 36, 28, function (g) {
+      shadow(g, 12, 2.6, 0.2);
+      rect(g, -15, -16, 30, 16, '#c99a6b');
+      rect(g, -15, -16, 30, 2, '#e0b585');
+      rect(g, -15, -9, 30, 1, '#8a5f3f');
+      rect(g, -15, -16, 2, 16, '#a3744d');
+      rect(g, 13, -16, 2, 16, '#a3744d');
+      // 사과·당근·양배추
+      ellipse(g, -9, -19, 4.2, 3.2, '#e05a56');
+      ellipse(g, -2, -20, 4.4, 3.4, '#e08a3a');
+      ellipse(g, 5, -19, 4.2, 3.2, '#8fc27a');
+      ellipse(g, 11, -18, 3.6, 2.8, '#e05a56');
+      rect(g, -10, -22, 1, 1, '#ff9a90');
+      rect(g, 4, -22, 1, 1, '#b8e0a0');
+      rect(g, -2, -24, 2, 2, '#6aab5e');
+    });
+  }
+
+  // 분양소 — 벽에 걸린 분양된 아이들 사진
+  function wallPhoto() {
+    return sprite('wall_photo', 28, 26, function (g) {
+      rect(g, -13, -24, 26, 21, '#8a5f3f');
+      rect(g, -13, -24, 26, 2, '#a8785a');
+      rect(g, -11, -22, 22, 16, '#f4ead6');
+      // 발도장
+      ellipse(g, 0, -11, 3.4, 2.8, '#d9a3a3');
+      ellipse(g, -5, -15, 1.8, 1.6, '#d9a3a3');
+      ellipse(g, -1.6, -17, 1.8, 1.6, '#d9a3a3');
+      ellipse(g, 2.4, -17, 1.8, 1.6, '#d9a3a3');
+      ellipse(g, 6, -15, 1.8, 1.6, '#d9a3a3');
+      rect(g, -9, -8, 18, 1, 'rgba(170,140,110,.35)');
+    });
+  }
+
+  // 분양소 — 바닥에 굴러다니는 장난감 공과 뼈다귀
+  function petToy() {
+    return sprite('pet_toy', 24, 14, function (g) {
+      ellipse(g, 0, -6, 5.4, 5, '#e08a92');
+      ellipse(g, -1.6, -8, 2, 1.8, 'rgba(255,255,255,.5)');
+      rect(g, -8, -2, 16, 1, 'rgba(40,64,36,.14)');
+    });
+  }
+
+  // 분양소 — 물그릇
+  function waterBowl() {
+    return sprite('water_bowl', 20, 12, function (g) {
+      ellipse(g, 0, -4, 8, 4, '#b8b3a6');
+      ellipse(g, 0, -4.6, 6.4, 3, '#74c8e4');
+      ellipse(g, -1.6, -5.4, 2, 1, 'rgba(255,255,255,.6)');
+      rect(g, -7, -2, 14, 1, 'rgba(40,64,36,.14)');
+    });
+  }
+
+  // 미용실 — 잡지를 꽂아 둔 꽂이
+  function magazineRack() {
+    return sprite('magazine_rack', 30, 34, function (g) {
+      shadow(g, 10, 2.6, 0.2);
+      rect(g, -12, -24, 24, 24, '#b98a60');
+      rect(g, -12, -24, 24, 2, '#d2a878');
+      // 꽂힌 잡지 — 표지 색
+      [[-10, '#f0aab2'], [-4, '#8fc6c0'], [2, '#f2c14e'], [7, '#a9a0dc']].forEach(function (m, i) {
+        rect(g, m[0], -22 + i, 5, 18 - i, m[1]);
+        rect(g, m[0], -22 + i, 5, 1, 'rgba(255,255,255,.6)');
+      });
+      rect(g, -13, -2, 26, 2, '#8a5f3f');
+      rect(g, -11, -8, 22, 1, 'rgba(90,60,40,.25)');
+    });
+  }
+
+  // 미용실 — 벽에 건 염색 견본판
+  function hairBoard() {
+    return sprite('hair_board', 32, 26, function (g) {
+      rect(g, -15, -24, 30, 22, '#8a5f3f');
+      rect(g, -15, -24, 30, 2, '#a8785a');
+      rect(g, -13, -22, 26, 18, '#fbf3e2');
+      // 머리카락 색 견본 10칸
+      const cols = ['#2b2b33', '#5a3a28', '#8a5a34', '#c98b52', '#f0d79a', '#e08a92', '#b28bd1', '#7fb6bf', '#8fc27a', '#d9a3a3'];
+      cols.forEach(function (c, i) {
+        rect(g, -11 + (i % 5) * 5, -20 + Math.floor(i / 5) * 8, 4, 6, c);
+      });
+      rect(g, -13, -22, 26, 1, 'rgba(170,140,110,.3)');
+    });
+  }
+
+  // 홀덤펍 — 바 뒤에 선 딜러(마스터). 다른 NPC와 같은 20×26 비율, AI 없이 고정 대사만
+  function pubDealer() {
+    return npcSprite('pub_dealer', 0, function (g) {
+      // 검은 조끼 + 나비넥타이 + 흰 셔츠
+      vest(g, '#2f3238', '#1e2126');
+      rect(g, -2, -11, 4, 1, '#b8453f');
+      rect(g, -1, -10, 2, 1, '#8f332e');
+      // 셔츠 소매 단추
+      rect(g, -6, -6, 1, 1, '#fdf4dd');
+      rect(g, 5, -6, 1, 1, '#fdf4dd');
+      // 손에 든 카드 한 장
+      rect(g, -8, -5, 4, 5, '#fdf4dd');
+      rect(g, -7, -4, 1, 2, '#b8453f');
+      // 이름표
+      rect(g, 3, -8, 3, 2, '#f2c14e');
+    });
+  }
+
+  // 홀덤펍 — 벽에 걸린 다트판
+  function dartboard() {
+    return sprite('dartboard', 26, 26, function (g) {
+      ellipse(g, 0, -13, 11, 11, '#3a2f28');
+      ellipse(g, 0, -13, 9, 9, '#e8d9b8');
+      ellipse(g, 0, -13, 6, 6, '#b8453f');
+      ellipse(g, 0, -13, 3, 3, '#4f8c56');
+      ellipse(g, 0, -13, 1.2, 1.2, '#2b2b33');
+      // 다트 두 개
+      rect(g, 4, -9, 4, 1, '#c9c2b2');
+      rect(g, 8, -10, 2, 2, '#e08a3a');
+      rect(g, -7, -18, 4, 1, '#c9c2b2');
+      rect(g, -9, -19, 2, 2, '#7fb6bf');
+    });
+  }
+
+  // 홀덤펍 — 벽에 붙은 오늘의 게임 안내판
+  function pubNotice() {
+    return sprite('pub_notice', 30, 24, function (g) {
+      rect(g, -14, -22, 28, 20, '#2f2a24');
+      rect(g, -14, -22, 28, 2, '#8a5a34');
+      rect(g, -12, -20, 24, 16, '#3d362e');
+      // 분필 글씨 대신 줄과 카드 무늬
+      rect(g, -10, -17, 12, 1, 'rgba(244,234,214,.55)');
+      rect(g, -10, -14, 16, 1, 'rgba(244,234,214,.35)');
+      rect(g, -10, -11, 9, 1, 'rgba(244,234,214,.35)');
+      rect(g, 5, -14, 5, 8, '#fdf4dd');
+      rect(g, 7, -12, 1, 3, '#b8453f');
+    });
+  }
+
+  // 마피아 회관 — 벽에 걸린 게시판(수배 전단)
+  function mafiaNotice() {
+    return sprite('mafia_notice', 34, 26, function (g) {
+      rect(g, -16, -24, 32, 22, '#4a3626');
+      rect(g, -16, -24, 32, 2, '#8a6a3c');
+      rect(g, -14, -22, 28, 18, '#6d5638');
+      // 전단 세 장
+      [[-12, -20], [-2, -21], [7, -19]].forEach(function (p, i) {
+        rect(g, p[0], p[1], 7, 9, '#e8dcc0');
+        rect(g, p[0] + 1, p[1] + 1, 5, 3, i === 1 ? '#8a6a3c' : '#b8b3a6');
+        rect(g, p[0] + 1, p[1] + 5, 5, 1, 'rgba(90,60,40,.4)');
+        rect(g, p[0] + 3, p[1] - 1, 1, 1, '#b8453f');
+      });
+    });
+  }
+
+  // 마피아 회관 — 구석에 세워 둔 옷걸이
+  function coatRack() {
+    return sprite('coat_rack', 26, 56, function (g) {
+      shadow(g, 8, 2.6, 0.2);
+      rect(g, -1, -50, 3, 50, '#6f4a32');
+      rect(g, -7, -2, 15, 2, '#5a3a28');
+      // 가지
+      rect(g, -7, -44, 7, 2, '#8a5f3f');
+      rect(g, 2, -44, 6, 2, '#8a5f3f');
+      rect(g, -1, -38, 9, 2, '#8a5f3f');
+      // 걸린 코트와 모자
+      rect(g, -8, -42, 8, 24, '#3a3f4a');
+      rect(g, -8, -42, 8, 2, '#2b2f38');
+      rect(g, 3, -40, 7, 20, '#4a3f3a');
+      ellipse(g, 0, -52, 5, 2.4, '#2b2f38');
+      rect(g, -5, -52, 10, 1, '#1e2126');
+    });
+  }
+
+  // 마피아 회관 — 병과 잔을 놓아 둔 낮은 찬장
+  function mafiaSideboard() {
+    return sprite('mafia_sideboard', 46, 34, function (g) {
+      shadow(g, 16, 3, 0.2);
+      rect(g, -21, -20, 42, 20, '#5a3a28');
+      rect(g, -21, -20, 42, 2, '#7a5236');
+      rect(g, -19, -17, 18, 14, '#4a301f');
+      rect(g, 1, -17, 18, 14, '#4a301f');
+      rect(g, -3, -12, 4, 1, '#c9a469');
+      rect(g, 0, -12, 1, 1, '#c9a469');
+      // 위에 놓인 병과 잔
+      rect(g, -16, -32, 4, 12, '#4f6a4a');
+      rect(g, -17, -34, 6, 2, '#8a8580');
+      rect(g, -8, -28, 3, 8, '#6a4a5a');
+      rect(g, -9, -29, 5, 1, '#8a8580');
+      rect(g, 2, -30, 4, 10, '#8a5a34');
+      rect(g, 1, -31, 6, 1, '#c9a469');
+      ellipse(g, 10, -22, 3.2, 2.2, '#cfe6ef');
+      rect(g, 9, -25, 1, 4, '#cfe6ef');
+      rect(g, 13, -22, 3, 2, '#cfe6ef');
+    });
+  }
+
   function objectSprite(o) {
     switch (o.kind) {
       case 'tree': return o.fruit ? fruitTree(o.size, o.fruit) : tree(o.size);
@@ -6996,6 +7303,23 @@ window.ART = (function () {
       case 'jazz_wall_sign': return jazzWallSign();
       case 'jazz_master': return jazzMaster();
       case 'feed_sack': return feedSack();
+      // 🏬 상가별 실내 소품
+      case 'bread_rack': return breadRack();
+      case 'bread_basket': return breadBasket();
+      case 'jar_shelf': return jarShelf();
+      case 'goods_rack': return goodsRack();
+      case 'produce_bin': return produceBin();
+      case 'wall_photo': return wallPhoto();
+      case 'pet_toy': return petToy();
+      case 'water_bowl': return waterBowl();
+      case 'magazine_rack': return magazineRack();
+      case 'hair_board': return hairBoard();
+      case 'pub_dealer': return pubDealer();
+      case 'dartboard': return dartboard();
+      case 'pub_notice': return pubNotice();
+      case 'mafia_notice': return mafiaNotice();
+      case 'coat_rack': return coatRack();
+      case 'mafia_sideboard': return mafiaSideboard();
       case 'wall_paw': return wallPaw();
       // ♠️ 홀덤펍 — 건물과 실내 소품
       case 'holdem_pub': return holdemPub(o);

@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218j';
+  const APP_VERSION = '20261218k';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,23 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-17',
+      title: '12월 17일 밤 업데이트',
+      summary: '🥃 마스터가 대화 도중 입을 다물지 않게(연속 대화·재입장 인사) · 👥 왼쪽 위 인원 칩을 누르면 접속자·자리 목록 · 🏬 빵집·잡화점·분양소·미용실·홀덤펍·마피아 회관 실내 꾸미기 · 👋 상가에 들어서면 점원이 건네는 인사 · ♠️ 홀덤펍 딜러',
+      items: [
+        { icon: '🥃', title: '마스터가 대화 도중 입을 다물지 않아요',
+          body: '재즈바 마스터와 대화하다 두세 번째 말부터 아무 대답이 없어지는 문제를 고쳤어요. 한동안 조용하면 서버가 잠들면서 바에 들어올 때 받은 대화 열쇠를 잊어버리고 있었는데, 이제 열쇠를 안전하게 남겨 두고 대답이 오지 않으면 화면이 새 열쇠를 다시 받아 같은 말을 다시 전해요. 마스터가 답을 만드는 사이에 연달아 말을 걸어도 버리지 않고, 그 답이 나간 뒤 이어서 답해요. 잠깐 나갔다 다시 들어와도 인사를 건네요.' },
+        { icon: '👥', title: '왼쪽 위 인원을 누르면 지금 누가 어디 있는지',
+          body: '왼쪽 위 [● N명 접속]을 누르면 지금 마을에 있는 사람들의 닉네임과 있는 자리가 나와요. 마을 광장 · 로우 타이드 · 빵집 · 잡화점 · 분양소 · 미용실 · 홀덤펍 · 마피아 회관, 그리고 ○○의 집까지 자리별로 묶어서 보여 주고 내 이름에는 (나)가 붙어요. 열어 둔 동안에는 몇 초마다 새로 고쳐서 들어오고 나가는 사람이 바로 반영돼요.' },
+        { icon: '🏬', title: '상가 안이 가게답게 바뀌었어요',
+          body: '책장만 있던 상가 안을 하나씩 손봤어요. 빵집에는 바게트·둥근 빵이 층층이 놓인 빵 진열대와 바닥 빵바구니가, 잡화점에는 유리병·단지 진열대와 생활용품을 걸어 둔 진열대·과일 상자가 들어왔어요. 분양소에는 분양된 아이들 사진과 장난감 공·물그릇, 미용실에는 잡지꽂이와 염색 견본판이 생겼어요. 팔고 계신 물건·카운터·거울·포커 테이블은 그대로라 지나다니던 길과 대화는 하나도 달라지지 않았어요.' },
+        { icon: '👋', title: '가게에 들어서면 점원이 인사해요',
+          body: '빵집·잡화점·분양소·미용실·홀덤펍에 들어서면 점원·주인이 머리 위 말풍선과 채팅창으로 짧게 인사해요. 가게마다 하는 말이 조금씩 다르고, 같은 가게에서 1분에 한 번만 말을 걸어요. 마피아 회관은 판이 돌아가는 곳이라 아무도 인사하지 않고 조용해요(회관 안은 수배 전단·옷걸이·찬장으로만 다듬었어요).' },
+        { icon: '♠️', title: '홀덤펍에 딜러가 섰어요',
+          body: '홀덤펍 바 뒤에 검은 조끼 차림의 딜러가 서 있어요. 들어서면 인사를 하고, 한참 조용하면 물 한 잔 권하는 정도의 짧은 한마디를 건네요. AI를 부르지 않는 고정 대사라 느려지지 않고, 테이블이 돌아가는 중에는 가만히 있어요. 벽에는 다트판과 오늘의 안내판도 걸었어요.' }
+      ]
+    },
     {
       date: '2026-12-17',
       title: '12월 17일 업데이트',
@@ -573,6 +590,8 @@
   const dom = {
     canvas: $('#world'),
     conn: $('#conn'), connText: $('#connText'),
+    // 👥 접속자 목록
+    whoPop: $('#whoPop'), whoList: $('#whoList'), whoTitle: $('#whoTitle'), whoClose: $('#whoClose'),
     bag: $('#bag'), bagCount: $('#bagCount'),
     bagModal: $('#bagModal'), bagClose: $('#bagClose'), bagCoins: $('#bagCoins'),
     bagMax: $('#bagMax'),
@@ -1189,6 +1208,19 @@
       case 'holdem_pub': return { x0: x - 58, x1: x + 58, y0: y - 56, y1: y - 1 };
       case 'quest_npc': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
       case 'shelter_staff': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
+      // 🏬 상가별 실내 소품 — 실제로 딛고 선 부분만
+      case 'bread_rack': return { x0: x - 17, x1: x + 17, y0: y - 42, y1: y - 2 };
+      case 'bread_basket': return { x0: x - 11, x1: x + 11, y0: y - 10, y1: y };
+      case 'jar_shelf': return { x0: x - 17, x1: x + 17, y0: y - 42, y1: y - 2 };
+      case 'goods_rack': return { x0: x - 17, x1: x + 17, y0: y - 44, y1: y - 2 };
+      case 'produce_bin': return { x0: x - 15, x1: x + 15, y0: y - 16, y1: y };
+      case 'pet_toy': return null;      // 장난감은 바닥 장식 — 밟고 지나갈 수 있어요
+      case 'water_bowl': return { x0: x - 8, x1: x + 8, y0: y - 4, y1: y };
+      case 'magazine_rack': return { x0: x - 13, x1: x + 13, y0: y - 24, y1: y - 2 };
+      case 'pub_dealer': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
+      case 'coat_rack': return { x0: x - 7, x1: x + 7, y0: y - 5, y1: y };
+      case 'mafia_sideboard': return { x0: x - 22, x1: x + 22, y0: y - 20, y1: y - 2 };
+      // 벽에 거는 것들(사진·염색판·다트판·게시판)은 벽면 장식 — 발밑을 막지 않습니다
       case 'salon_mirror': return { x0: x - 9, x1: x + 9, y0: y - 36, y1: y - 2 };
       case 'salon_chair': return { x0: x - 9, x1: x + 9, y0: y - 18, y1: y };
       case 'salon_basin': return { x0: x - 11, x1: x + 11, y0: y - 16, y1: y };
@@ -1708,9 +1740,14 @@
       if (id === 'jazzbar') {
         jazzTalk = null;
         jazzKey = '';
+        jazzPending = null;
+        jazzNeedHello = true;
         net.send({ t: 'jazz_hello' });
       }
     }
+    // 🏪 상가에 들어서면 점원·주인이 짧게 인사합니다 (마피아 회관은 인사 없이 조용히)
+    if (SHOP_GREET[id]) greetShop(id);
+    if (id === 'holdem') holdemDealerAt = 0;
 
     if (opts && opts.fade !== false) fadeScene();
     if (opts && opts.notice) appendChat({ system: true, text: opts.notice });
@@ -5023,6 +5060,8 @@
   if (dom.salonDone) dom.salonDone.addEventListener('click', closeSalon);
   // 🥃 바닷가 재즈바 — 칵테일·음료 창, 마스터 대화창, 피아노
   initJazzUI();
+  // 👥 왼쪽 위 'N명 접속' — 누르면 지금 있는 사람과 자리
+  initWhoUI();
   if (dom.shelterModal) dom.shelterModal.addEventListener('click', function (e) { if (e.target === dom.shelterModal) closeShelter(); });
   if (dom.shelterTabAdopt) dom.shelterTabAdopt.addEventListener('click', function () { setShelterTab('adopt'); });
   if (dom.shelterTabFood) dom.shelterTabFood.addEventListener('click', function () { setShelterTab('food'); });
@@ -6157,14 +6196,61 @@
   // 마스터의 답은 워커(/jazz-ai)가 Gemini로 만들어 바 안에 뿌려 줍니다.
   // 이 브라우저는 재즈바에 들어설 때 받은 열쇠로만 요청할 수 있어요.
   let jazzKey = '';
+  let jazzNeedHello = false;    // 바에 들어섰는데 아직 인사를 청하지 못한 상태
+  let jazzPending = null;       // 열쇠를 다시 받는 동안 잠깐 들고 있는 말 { text, hello }
+  let jazzWatch = null;         // 답이 끝내 오지 않을 때를 대비한 안전장치
+
+  // 서버에 말을 전합니다 — 보낸 뒤 결과를 보고, 열쇠가 죽었으면 새로 받아 다시 보냅니다.
+  // (예전엔 결과를 보지 않아서 열쇠가 사라지면 이후 대화가 통째로 먹통이 됐습니다)
+  function jazzPost(text, isHello) {
+    const body = JSON.stringify({ token: jazzKey, text: text || '', hello: !!isHello });
+    return fetch('./jazz-ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return null; });
+  }
+
+  function armJazzWatch() {
+    if (jazzWatch) clearTimeout(jazzWatch);
+    jazzWatch = setTimeout(function () {
+      jazzWatch = null;
+      if (sceneId !== 'jazzbar') return;
+      // 마스터가 너무 오래 조용합니다 — 조용히 한마디 남기고 열쇠를 새로 받아 둡니다
+      jazzMasterSpeak('……잠깐, 정신이 없었어요. 다시 한 번 말해 줄래요.');
+      jazzKey = '';
+      net.send({ t: 'jazz_key' });
+    }, 28000);
+  }
 
   // 마스터에게 물어보기 — 답은 서버가 채팅·말풍선으로 뿌려 줍니다.
-  // (연달아 물어도 서버가 간격을 봐서 한 번만 답합니다. 여기서 막으면 인사 중에 친 말이 묻힙니다.)
+  // (연달아 물어도 서버가 순서대로 이어 답합니다. 여기서 막으면 인사 중에 친 말이 묻힙니다.)
   function jazzAsk(text, isHello) {
-    if (!jazzKey || sceneId !== 'jazzbar') return;
-    const body = JSON.stringify({ token: jazzKey, text: text || '', hello: !!isHello });
-    fetch('./jazz-ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body }).catch(function () {});
+    if (sceneId !== 'jazzbar') return;
+    if (!isHello && text) armJazzWatch();
+    if (!jazzKey) {
+      jazzPending = { text: text || '', hello: !!isHello };
+      net.send({ t: 'jazz_key' });
+      return;
+    }
+    jazzPost(text, isHello).then(function (res) {
+      if (!res || res.ok) return;
+      if (res.error === 'no-key' || res.error === 'expired') {
+        // 서버가 잠들었다 깨어 열쇠를 잊은 경우 — 새 열쇠를 받아 같은 말을 다시 전합니다
+        jazzKey = '';
+        jazzPending = { text: text || '', hello: !!isHello };
+        net.send({ t: 'jazz_key' });
+      }
+    });
   }
+
+  // 열쇠가 준비되면: 들고 있던 말을 보내고, 없으면 새로 들어온 손님 인사를 청합니다
+  function jazzOnReady() {
+    if (sceneId !== 'jazzbar') return;
+    const pending = jazzPending;
+    jazzPending = null;
+    if (pending && (pending.text || pending.hello)) { jazzAsk(pending.text, pending.hello); return; }
+    if (jazzNeedHello) { jazzNeedHello = false; jazzAsk('', true); }
+  }
+
 
   function initJazzUI() {
     if (dom.jazzClose) dom.jazzClose.addEventListener('click', closeJazzDrinks);
@@ -6172,6 +6258,109 @@
     if (dom.jazzModal) dom.jazzModal.addEventListener('click', function (e) { if (e.target === dom.jazzModal) closeJazzDrinks(); });
   }
 
+
+  /* ----- 🏪 상가 입장 인사 · ♠️ 홀덤펍 딜러 — AI 없이 짧은 고정 대사만 ----- */
+  // 들어설 때 점원·주인이 한마디 건넵니다. 같은 가게에서 1분에 한 번만 말을 걸어요.
+  const SHOP_GREET = {
+    bakery: { who: '빵집 주인', npc: 'baker', lines: [
+      '어서 오세요. 갓 나온 빵 냄새, 괜찮죠?',
+      '따끈한 게 방금 나왔어요. 천천히 둘러보세요.',
+      '밀 가져오시면 여기서 바로 구워 드려요.'
+    ] },
+    shop: { who: '잡화점 주인', npc: 'merchant', lines: [
+      '어서 오세요. 필요한 게 있으면 말씀만 하세요.',
+      '오늘은 새로 들어온 물건이 꽤 있어요.',
+      '무거운 건 제가 챙겨 드릴게요.'
+    ] },
+    shelter: { who: '분양소 직원', npc: 'shelter_staff', lines: [
+      '어서 오세요. 아이들이 기다리고 있었어요.',
+      '천천히 보시고, 마음에 드는 아이가 있으면 말씀해 주세요.',
+      '오늘은 고양이들이 유난히 조용하네요.'
+    ] },
+    salon: { who: '미용사', npc: 'stylist', lines: [
+      '어서 오세요. 오늘 머리는 좀 어떠세요?',
+      '새로 들어온 색이 예뻐요. 한번 볼래요?',
+      '앉으시면 바로 해 드릴게요.'
+    ] },
+    holdem: { who: '딜러', npc: 'pub_dealer', lines: [
+      '어서 오세요. 자리는 비어 있어요.',
+      '오늘은 카드가 잘 붙는 날이에요.',
+      '앉으시면 한 장 돌려 드릴게요.'
+    ] }
+  };
+  // 홀덤펍 딜러가 가끔 건네는 한마디 (게임 중이 아닐 때만)
+  const DEALER_LINES = [
+    '물 한 잔 드릴까요?',
+    '천천히 고르셔도 돼요.',
+    '오늘 테이블은 조용하네요.',
+    '카드가 안 풀리면 잠깐 쉬었다 하세요.',
+    '자리는 언제든 비워 둘게요.'
+  ];
+  let shopGreetAt = {};
+  let npcTalk = null;          // 지금 말하는 점원의 말풍선 { x, y, text, until }
+  let holdemDealerAt = 0;
+
+  function npcSay(kind, text) {
+    const objs = (scene && scene.objects) || [];
+    const o = objs.filter(function (x) { return x.kind === kind; })[0];
+    if (!o) return;
+    // 머리 위쪽에 말풍선 — NPC마다 키가 비슷해 한 높이로 맞춥니다
+    npcTalk = { x: o.x * TILE, y: o.y * TILE - 30, text: text, until: performance.now() + 5200 };
+  }
+
+  function greetShop(id) {
+    const g = SHOP_GREET[id];
+    if (!g) return;
+    const now = performance.now();
+    if (now - (shopGreetAt[id] || -1e9) < 60000) return;
+    shopGreetAt[id] = now;
+    const line = g.lines[Math.floor(Math.random() * g.lines.length)];
+    appendChat({ who: g.who, text: line });
+    npcSay(g.npc, line);
+  }
+
+  // 홀덤펍 딜러 — 한참 조용하면 가끔 한마디 (화면에 보이지 않아도 소리는 나지 않게 말풍선만)
+  function holdemDealerIdle() {
+    if (sceneId !== 'holdem') return;
+    const now = performance.now();
+    if (!holdemDealerAt) { holdemDealerAt = now + 24000; return; }
+    if (now < holdemDealerAt) return;
+    holdemDealerAt = now + 40000 + Math.random() * 25000;
+    if (H && H.on && H.phase && H.phase !== 'idle') return;   // 판이 돌아갈 때는 가만히
+    npcSay('pub_dealer', DEALER_LINES[Math.floor(Math.random() * DEALER_LINES.length)]);
+  }
+
+  function drawNpcTalk() {
+    if (!npcTalk || npcTalk.until < performance.now()) return;
+    const p = project(npcTalk.x, npcTalk.y);
+    if (p.x < -140 || p.x > viewW + 140 || p.y < -60 || p.y > viewH + 60) return;
+    const lines = wrapText(npcTalk.text, Math.min(196, viewW - 40), '600 11.5px ' + FONT_STACK);
+    let maxW = 0;
+    ctx.font = '600 11.5px ' + FONT_STACK;
+    lines.forEach(function (l) { maxW = Math.max(maxW, ctx.measureText(l).width); });
+    const padX = 9, lineH = 15;
+    const bw = maxW + padX * 2, bh = lines.length * lineH + 10;
+    const bx = p.x - bw / 2, by = p.y - bh;
+    ctx.fillStyle = 'rgba(255,252,244,.97)';
+    ctx.strokeStyle = 'rgba(120,90,60,.38)';
+    ctx.lineWidth = 1;
+    roundRect(bx, by, bw, bh, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(p.x - 5, by + bh);
+    ctx.lineTo(p.x, by + bh + 6);
+    ctx.lineTo(p.x + 5, by + bh);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,252,244,.97)';
+    ctx.fill();
+    ctx.fillStyle = '#3a2f28';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lines.forEach(function (l, i) { ctx.fillText(l, p.x, by + 5 + i * lineH + lineH / 2); });
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
 
   // 카운터 위 조명 — 벽과 마스터 주변을 따뜻하게 밝혀 얼굴이 묻히지 않게
   function drawJazzBarGlow() {
@@ -9849,13 +10038,15 @@
         // 🥃 재즈바 — 들어설 때 받은 열쇠로 마스터에게 입장 인사를 청합니다
         case 'jazz_ready': {
           jazzKey = String(msg.key || '');
-          if (sceneId === 'jazzbar') jazzAsk('', true);
+          // scene_ok가 먼저 오든 jazz_ready가 먼저 오든, 재즈바에 들어왔다면 인사가 반드시 나가도록
+          jazzOnReady();
           break;
         }
         // 🥃 재즈바 마스터 — 게임 채팅창에 [마스터]로 올라오고, 머리 위에도 말풍선이 뜹니다
         case 'jazz_say': {
           const jtext = String(msg.text || '').slice(0, 220);
           if (!jtext) break;
+          if (jazzWatch) { clearTimeout(jazzWatch); jazzWatch = null; }
           jazzTalk = { text: jtext, until: performance.now() + (Number(msg.ms) || JAZZ_BUBBLE_MS) };
           appendChat({ who: '[마스터]', text: jtext });
           if (sceneId === 'jazzbar') sfx.chat();
@@ -10059,6 +10250,12 @@
           (msg.players || []).forEach(addPlayer);
           S.playerCount = Math.max(1, players.size + 1);
           updateConnCount();
+          // jazz_ready가 scene_ok보다 늦게 오거나 먼저 와도 입장 인사는 한 번은 나갑니다
+          if (sceneId === 'jazzbar' && jazzNeedHello && jazzKey) jazzOnReady();
+          break;
+        }
+        case 'who_list': {
+          renderWhoList(msg.list || []);
           break;
         }
         case 'houses': {
@@ -10254,8 +10451,109 @@
   function updateConnCount() {
     if (S.connected) {
       dom.connText.textContent = window.innerWidth <= 820 ? S.playerCount + '명' : S.playerCount + '명 접속';
-      dom.conn.title = S.playerCount + '명 접속';
+      dom.conn.title = S.playerCount + '명 접속 · 누르면 지금 있는 사람을 볼 수 있어요';
     }
+  }
+
+  /* ------------------------------------------------------------------ 👥 접속자 목록 */
+  // 왼쪽 위 'N명 접속'을 누르면 지금 마을에 있는 사람과 그 자리를 보여 줍니다.
+  // (서버가 닉네임과 장면만 보내 주고, 이름은 이 화면에서 붙입니다)
+  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃' };
+  let whoTimer = null;
+
+  function whoWhere(sc) {
+    if (!sc || sc === 'outside') return '마을 광장';
+    if (isHouseScene(sc)) {
+      const c = S.claims && S.claims[sc];
+      const base = houseName(sc).replace(/\s*집$/, '');
+      return c && c.nick ? c.nick + '의 집' : base + ' 빈집';
+    }
+    return WHO_LABEL[sc] || '마을';
+  }
+
+  const WHO_LABEL = {
+    bakery: '동네 빵집', shop: '동네 잡화점', shelter: '분양소',
+    salon: '동네 미용실', holdem: '홀덤펍', mafia: '마피아 회관', jazzbar: '로우 타이드'
+  };
+
+  function whoIcon(sc) {
+    if (isHouseScene(sc)) return '🏠';
+    return WHO_ICON[sc] || '🌳';
+  }
+
+  function renderWhoList(list) {
+    if (!dom.whoList || !dom.whoPop || dom.whoPop.hidden) return;
+    const groups = [];
+    const seen = {};
+    list.forEach(function (p) {
+      const where = whoWhere(p.s);
+      let g = seen[where];
+      if (!g) { g = { where: where, icon: whoIcon(p.s), names: [] }; seen[where] = g; groups.push(g); }
+      g.names.push({ n: String(p.n || '이름 없음'), me: !!p.me });
+    });
+    dom.whoList.innerHTML = '';
+    if (!groups.length) {
+      const li = document.createElement('li');
+      li.className = 'who-empty';
+      li.textContent = '지금은 아무도 없어요';
+      dom.whoList.appendChild(li);
+    }
+    groups.forEach(function (g) {
+      const li = document.createElement('li');
+      const where = document.createElement('span');
+      where.className = 'where';
+      where.textContent = g.icon + ' ' + g.where;
+      const names = document.createElement('span');
+      names.className = 'names';
+      g.names.forEach(function (p, i) {
+        if (i) names.appendChild(document.createTextNode(', '));
+        const b = document.createElement(p.me ? 'b' : 'span');
+        if (p.me) b.className = 'me';
+        b.textContent = p.n + (p.me ? ' (나)' : '');
+        names.appendChild(b);
+      });
+      li.appendChild(where);
+      li.appendChild(names);
+      dom.whoList.appendChild(li);
+    });
+    if (dom.whoTitle) dom.whoTitle.textContent = '지금 ' + list.length + '명이 마을에 있어요';
+  }
+
+  function openWho() {
+    if (!dom.whoPop) return;
+    dom.whoPop.hidden = false;
+    if (dom.whoList) dom.whoList.innerHTML = '<li class="who-empty">불러오는 중…</li>';
+    if (dom.whoTitle) dom.whoTitle.textContent = '지금 마을에 있어요';
+    net.send({ t: 'who' });
+    if (whoTimer) clearInterval(whoTimer);
+    // 열어 둔 동안에는 몇 초마다 새로 고칩니다 (누가 들어오고 나가는지)
+    whoTimer = setInterval(function () { if (dom.whoPop && !dom.whoPop.hidden) net.send({ t: 'who' }); }, 6000);
+  }
+
+  function closeWho() {
+    if (!dom.whoPop) return;
+    dom.whoPop.hidden = true;
+    if (whoTimer) { clearInterval(whoTimer); whoTimer = null; }
+  }
+
+  function toggleWho() {
+    if (!dom.whoPop) return;
+    if (dom.whoPop.hidden) openWho(); else closeWho();
+  }
+
+  function initWhoUI() {
+    if (dom.conn) {
+      dom.conn.addEventListener('click', toggleWho);
+      dom.conn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleWho(); }
+      });
+    }
+    if (dom.whoClose) dom.whoClose.addEventListener('click', closeWho);
+    document.addEventListener('pointerdown', function (e) {
+      if (!dom.whoPop || dom.whoPop.hidden) return;
+      if (dom.whoPop.contains(e.target) || (dom.conn && dom.conn.contains(e.target))) return;
+      closeWho();
+    });
   }
 
   // 창을 닫거나 앱을 떠날 때 소켓을 깔끔히 닫아, 서버에 옛 연결이 남지 않게 합니다.
@@ -13474,6 +13772,8 @@
     drawPetLabels(t);
     if (sceneId === 'outside') drawCatBubble(t);
     if (sceneId === 'jazzbar') drawJazzMaster();
+    drawNpcTalk();
+    if (sceneId === 'holdem') holdemDealerIdle();
     if (sceneId === 'outside') drawAnimalBubble(t);
     if (sceneId === 'outside') drawRanchLabel(t);
     drawInteractHint();
@@ -14234,6 +14534,13 @@
         return { x: bx + wx, y: by - 41, w: 20, h: 18 };
       });
     }
+    // 🥃 재즈바 로우 타이드 — 벽에 난 호박색 창문 두 개 (art.js의 jazzBarBuilding과 같은 자리)
+    if (o.kind === 'jazzbar') {
+      const bx = o.x * TILE, by = o.y * TILE;
+      return [-50, 24].map(function (wx) {
+        return { x: bx + wx + (o.flip ? -22 : 0), y: by - 45, w: 22, h: 18 };
+      });
+    }
     const big = o.kind !== 'house';
     const wallW = big ? 124 : 100, wallH = big ? 54 : 46;
     const half = wallW / 2;
@@ -14294,8 +14601,43 @@
             glowAt(o.x * TILE + lx, o.y * TILE - 29, 18, 0.26 * strength);
           });
         }
+      } else if (o.kind === 'jazzbar') {
+        // 🥃 로우 타이드 — 다른 집들의 노란 불빛보다 조금 붉은 호박색·버건디 톤.
+        // 창문에서 새어 나온 빛이 건물 앞 바닥까지 웅덩이처럼 번집니다.
+        windowRects(o).forEach(function (w) {
+          const cx = w.x + w.w / 2, cy = w.y + w.h / 2;
+          // 창문 자체의 빛 — 노란기보다 붉은기를 섞습니다
+          const wg = ctx.createRadialGradient(cx, cy, 1, cx, cy, 34);
+          wg.addColorStop(0, 'rgba(255,186,112,' + (0.30 * strength).toFixed(3) + ')');
+          wg.addColorStop(0.5, 'rgba(226,116,74,' + (0.14 * strength).toFixed(3) + ')');
+          wg.addColorStop(1, 'rgba(160,58,62,0)');
+          ctx.fillStyle = wg;
+          ctx.fillRect(cx - 34, cy - 34, 68, 68);
+          ctx.fillStyle = 'rgba(255,172,104,' + (0.24 * strength).toFixed(2) + ')';
+          ctx.fillRect(w.x, w.y, w.w, w.h);
+          ctx.fillStyle = 'rgba(255,226,178,' + (0.16 * strength).toFixed(2) + ')';
+          ctx.fillRect(w.x + 2, w.y + 2, w.w - 4, 3);
+          // 바닥에 떨어지는 불빛 — 창턱 바로 아래에서 앞쪽으로 퍼지는 타원
+          const gy = o.y * TILE - 2;
+          const pool = ctx.createRadialGradient(cx, gy - 4, 3, cx, gy + 2, 32);
+          pool.addColorStop(0, 'rgba(255,176,104,' + (0.22 * strength).toFixed(3) + ')');
+          pool.addColorStop(0.42, 'rgba(206,92,70,' + (0.13 * strength).toFixed(3) + ')');
+          pool.addColorStop(1, 'rgba(140,48,56,0)');
+          ctx.fillStyle = pool;
+          ctx.beginPath();
+          ctx.ellipse(cx, gy + 2, 31, 15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // 바닥에 닿는 밝은 띠 — 창문 폭만큼 은은하게
+          ctx.fillStyle = 'rgba(255,196,128,' + (0.10 * strength).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.ellipse(cx, gy, w.w * 0.62, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        // 문 위 작은 등불 — 붉은 기운이 도는 호박색
+        glowAt(o.x * TILE, o.y * TILE - 26, 18, 0.2 * strength);
+        // 지붕 위 LOW TIDE 간판 번짐
+        glowAt(o.x * TILE, o.y * TILE - 62, 42, 0.14 * strength);
       } else if (o.kind === 'mafia_hall') {
-        // 마을 회관 문 위 램프 두 개
         [-26, 26].forEach(function (lx) {
           glowAt(o.x * TILE + lx, o.y * TILE - 23, 22, 0.3 * strength);
         });

@@ -8,7 +8,7 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261218j">
+<link rel="stylesheet" href="./style.css?v=20261218k">
 </head>
 <body>
 <div id="app">
@@ -17,7 +17,7 @@
 
   <header id="hud">
     <div class="hud-group">
-      <span id="conn" class="chip live" title="접속 상태">
+      <span id="conn" class="chip live" role="button" tabindex="0" title="누르면 지금 접속한 사람을 볼 수 있어요" aria-label="지금 접속한 사람 보기">
         <i class="dot" aria-hidden="true"></i><span id="connText">연결 중…</span>
       </span>
       <span id="questBadge" class="chip quest" hidden>
@@ -42,6 +42,16 @@
       <button id="btnSound" class="chip btn icon" aria-label="소리 켜기/끄기" aria-pressed="true">🔊</button>
     </div>
   </header>
+
+  <!-- 👥 접속자 목록 — 왼쪽 위 'N명 접속'을 누르면 열립니다 -->
+  <div id="whoPop" class="who-pop" hidden role="dialog" aria-label="지금 접속한 사람">
+    <div class="who-head">
+      <b id="whoTitle">지금 마을에 있어요</b>
+      <button id="whoClose" class="who-x" type="button" aria-label="접속자 목록 닫기">✕</button>
+    </div>
+    <ul id="whoList" class="who-list"></ul>
+    <p class="who-note">지금 같은 자리에 있는 사람끼리 서로 보여요.</p>
+  </div>
 
   <!-- 🏃 바통터치 술래잡기 — 야외 모집 배너(동의한 참가자만 시작) -->
   <section id="tagLobby" class="tag-lobby" hidden aria-label="술래잡기 모집">
@@ -926,12 +936,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261218j"></script>
-<script src="./avatars.js?v=20261218j"></script>
-<script src="./hats.js?v=20261218j"></script>
-<script src="./world.js?v=20261218j"></script>
-<script src="./items.js?v=20261218j"></script>
-<script src="./shop-data.js?v=20261218j"></script>
-<script src="./game.js?v=20261218j"></script>
+<script src="./art.js?v=20261218k"></script>
+<script src="./avatars.js?v=20261218k"></script>
+<script src="./hats.js?v=20261218k"></script>
+<script src="./world.js?v=20261218k"></script>
+<script src="./items.js?v=20261218k"></script>
+<script src="./shop-data.js?v=20261218k"></script>
+<script src="./game.js?v=20261218k"></script>
 </body>
 </html>

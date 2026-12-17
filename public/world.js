@@ -590,9 +590,15 @@
       { kind: 'wall_clock', x: 6.9, y: 2.05 }, { kind: 'wall_menu', x: 9.2, y: 2.0 },
       { kind: 'counter', x: 4.2, y: 5.6 },
       { kind: 'oven', x: 13.4, y: 4.4 },
-      { kind: 'shelf', x: 2.4, y: 3.9 },
+      // 빵 진열대와 바구니 — 책장 대신 갓 구운 빵이 보이게
+      { kind: 'bread_rack', x: 2.4, y: 3.9 },
+      { kind: 'bread_basket', x: 14.5, y: 6.4 },
+      { kind: 'bread_basket', x: 2.4, y: 7.0 },
+      { kind: 'bread_basket', x: 6.5, y: 9.9 },
+      { kind: 'feed_sack', x: 14.5, y: 9.8 },
       { kind: 'table', x: 11.0, y: 8.4 },
       { kind: 'chair', x: 9.6, y: 8.9 },
+      { kind: 'chair', x: 12.4, y: 8.9 },
       { kind: 'plant', x: 14.8, y: 8.8 },
       { kind: 'baker', x: 7.6, y: 4.2 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
@@ -618,11 +624,12 @@
       { kind: 'wall_clock', x: 6.4, y: 2.05 }, { kind: 'wall_goods', x: 8.7, y: 2.0 },
       { kind: 'counter', shop: true, x: 8.0, y: 5.6 },
       { kind: 'merchant', x: 8.0, y: 4.2 },
-      { kind: 'shelf', x: 2.4, y: 3.9 },
-      { kind: 'shelf', x: 13.6, y: 3.9 },
-      { kind: 'crate', x: 3.0, y: 8.4 },
-      { kind: 'crate', x: 3.0, y: 7.2 },
-      { kind: 'crate', x: 13.2, y: 8.6 },
+      // 유리병 진열대·생활용품 걸이·과일 상자 — 책장 대신 잡화점답게
+      { kind: 'jar_shelf', x: 2.4, y: 3.9 },
+      { kind: 'goods_rack', x: 13.6, y: 3.9 },
+      { kind: 'produce_bin', x: 3.0, y: 8.4 },
+      { kind: 'produce_bin', x: 3.0, y: 7.2 },
+      { kind: 'produce_bin', x: 13.2, y: 8.6 },
       { kind: 'pot', x: 14.6, y: 4.0 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
@@ -647,6 +654,7 @@
       { kind: 'window', x: 4.0, y: 2.0 }, { kind: 'window', x: 12.0, y: 2.0 },
       { kind: 'wall_paw', x: 8.0, y: 2.0 },
       { kind: 'wall_clock', x: 5.9, y: 2.05 },
+      { kind: 'wall_photo', x: 10.2, y: 2.0 },
       { kind: 'shelter_counter', x: 8.0, y: 5.4 },
       { kind: 'shelter_staff', x: 8.0, y: 3.7 },
       // 동물 우리 — 왼쪽 고양이·강아지, 오른쪽 토끼·햄스터. 우리 앞에서도 분양 창이 열립니다.
@@ -656,6 +664,9 @@
       { kind: 'cage', x: 13.6, y: 7.6, sp: 'hamster', c: 'golden' },
       { kind: 'feed_sack', x: 5.2, y: 8.6 },
       { kind: 'feed_sack', x: 10.8, y: 8.6 },
+      // 우리 사이 빈 바닥에 장난감·물그릇
+      { kind: 'pet_toy', x: 5.4, y: 6.6 },
+      { kind: 'water_bowl', x: 10.6, y: 6.6 },
       { kind: 'rug', flat: true, x: 8.0, y: 8.4 },
       { kind: 'pot', x: 5.2, y: 3.6 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
@@ -681,8 +692,11 @@
       { kind: 'sconce', x: 15.4, y: 2.0 },
       { kind: 'mafia_emblem', x: 9.0, y: 2.15 },
       { kind: 'wall_portrait', x: 4.8, y: 2.0 }, { kind: 'wall_portrait', x: 13.2, y: 2.0 },
+      { kind: 'mafia_notice', x: 6.6, y: 2.0 },
       { kind: 'crate', x: 2.2, y: 4.4 },
       { kind: 'crate', x: 15.8, y: 4.6 },
+      { kind: 'coat_rack', x: 1.4, y: 7.4 },
+      { kind: 'mafia_sideboard', x: 16.2, y: 6.4 },
       { kind: 'mafia_rug', flat: true, x: 9.0, y: 7.6 },
       { kind: 'mafia_chair', x: 7.0, y: 5.9 },
       { kind: 'mafia_chair', x: 9.0, y: 5.5 },
@@ -724,8 +738,11 @@
       // 벽에 거는 네온 표찰과 병 선반
       { kind: 'pub_wall_sign', x: 10.4, y: 2.05 },
       { kind: 'pub_shelf', x: 5.2, y: 2.15 },
+      { kind: 'dartboard', x: 16.4, y: 2.0 },
       // 바 카운터 — 벽 쪽에 바짝 붙이고, 그 위에 펜던트 조명
       { kind: 'pub_bar', x: 5.2, y: 4.5 },
+      // 바 뒤에 선 딜러 — AI 없이 짧은 고정 대사만 건넵니다 (카운터 위로 상반신이 보이게 벽 쪽으로)
+      { kind: 'pub_dealer', x: 5.2, y: 2.15 },
       { kind: 'pub_lamp', x: 8.0, y: 3.15 },
       { kind: 'pub_lamp', x: 12.8, y: 3.15 },
       // 둥근 초록 펠트 홀덤 테이블 + 여섯 자리 스툴
@@ -765,6 +782,7 @@
     objects: [
       { kind: 'window', x: 2.2, y: 2.0 }, { kind: 'window', x: 13.8, y: 2.0 },
       { kind: 'wall_clock', x: 8.0, y: 2.05 },
+      { kind: 'hair_board', x: 11.4, y: 2.0 },
       // 벽에 기댄 전신 거울 두 대와 그 앞의 미용 의자
       { kind: 'salon_mirror', x: 4.2, y: 4.5 },
       { kind: 'salon_chair', x: 4.2, y: 6.1 },
@@ -774,6 +792,7 @@
       { kind: 'salon_basin', x: 12.8, y: 5.6 },
       // 미용 제품 선반 — 왼쪽 벽과 오른쪽 구석
       { kind: 'salon_products', x: 1.6, y: 5.2 },
+      { kind: 'magazine_rack', x: 1.8, y: 7.6 },
       { kind: 'salon_products', x: 14.4, y: 8.2 },
       // 미용사
       { kind: 'stylist', x: 10.4, y: 4.4 },

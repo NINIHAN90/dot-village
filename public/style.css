@@ -107,6 +107,60 @@ html, body {
   box-shadow: 0 0 0 3px rgba(141, 141, 141, .16);
   transition: background .3s ease, box-shadow .3s ease;
 }
+#conn { cursor: pointer; }
+#conn:active { transform: scale(.97); }
+#conn:focus-visible { outline: 2px solid var(--green-deep); outline-offset: 2px; }
+
+/* 👥 접속자 목록 — 왼쪽 위 칩을 누르면 아래로 펼쳐집니다 */
+.who-pop {
+  position: fixed;
+  left: 10px;
+  top: 52px;
+  z-index: 40;
+  width: min(280px, calc(100vw - 20px));
+  background: #fffdf7;
+  border: 1px solid rgba(120, 100, 70, .22);
+  border-radius: 14px;
+  box-shadow: 0 10px 26px rgba(40, 34, 24, .22);
+  padding: 10px 12px 8px;
+  color: var(--ink);
+}
+.who-pop[hidden] { display: none; }
+.who-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.who-head b { font-size: 12.5px; font-weight: 800; color: var(--green-deep); }
+.who-x {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1;
+  padding: 3px 4px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.who-x:hover { background: rgba(120, 100, 70, .1); }
+.who-list { list-style: none; margin: 0; padding: 0; max-height: 44vh; overflow-y: auto; }
+.who-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 5px 2px;
+  border-top: 1px dashed rgba(120, 100, 70, .16);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.who-list li:first-child { border-top: 0; }
+.who-list .where { flex: none; width: 96px; color: var(--ink-soft); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who-list .names { color: var(--ink); font-weight: 600; }
+.who-list .names .me { color: var(--green-deep); font-weight: 800; }
+.who-empty { color: var(--ink-soft); font-size: 12px; padding: 6px 2px; }
+.who-note { margin: 6px 0 0; font-size: 10.5px; color: var(--ink-soft); }
 .chip.live.ok .dot { background: #4caf62; box-shadow: 0 0 0 3px rgba(76, 175, 98, .18); }
 .chip.live.off .dot { background: #d9a13b; box-shadow: 0 0 0 3px rgba(217, 161, 59, .18); }
 .chip.live.wait .dot { background: #b0a89c; animation: pulse 1.2s ease-in-out infinite; }
