@@ -419,7 +419,7 @@ async function jazzToken(env) {
 }
 
 // Gemini 호출 한 번 — 워커 런타임(대행 경로)과 Durable Object가 같은 규칙을 씁니다
-async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer) {
+async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutMs) {
   const key = env && env.GEMINI_API_KEY;
   if (!key || !prompt) return { ok: false, rejected: true, error: 'no-key' };
   const useModel = model || JAZZ_MODEL;
@@ -437,7 +437,7 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer) {
   // 2026-12-17: gemini-3.5-flash-lite는 thinkingConfig를 넣으면 400 INVALID_ARGUMENT로 거부합니다.
   // (thinking 설정 없이 부르면 정상) — 그래서 thinkingConfig는 보내지 않습니다.
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, JAZZ_TIMEOUT_MS) : null;
+  const timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, timeoutMs || JAZZ_TIMEOUT_MS) : null;
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -454,7 +454,7 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer) {
       try { body = (await res.text()).slice(0, 300); } catch (e) {}
       // 모델이 닫혔으면(404) 대체 모델로 한 번만 다시
       if (res.status === 404 && useModel !== JAZZ_MODEL_FALLBACK) {
-        return geminiOnce(env, prompt, thinking, JAZZ_MODEL_FALLBACK, maxTok);
+        return geminiOnce(env, prompt, thinking, JAZZ_MODEL_FALLBACK, maxTok, apiVer, timeoutMs);
       }
       return { ok: false, status: res.status, body: body, thinking: !!thinking, model: useModel };
     }
@@ -481,14 +481,23 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer) {
   }
 }
 
-// 대화 한 번 — 빈 응답(생각 토큰이 한도를 다 쓴 경우)이나 429·5xx 는 한 번 더 시도합니다.
+// 대화 한 번 — 구글 쪽이 잠깐 몰리면(503)·한도(429)·시간초과·빈 응답이 오므로,
+// 같은 모델로 짧게 쉬었다 두 번까지 더 시도합니다. (대체 모델은 응답이 아주 느려 쓰지 않습니다)
 async function geminiCall(env, prompt) {
-  let out = await geminiOnce(env, prompt, false, null, 900);
-  const retry = !out.ok && (out.error === 'empty' || out.error === 'no-say' || out.status === 429 ||
-    out.status === 500 || out.status === 502 || out.status === 503 || out.status === 504);
-  if (retry) {
-    await new Promise(function (r) { setTimeout(r, 500); });
-    out = await geminiOnce(env, prompt, false, JAZZ_MODEL_FALLBACK, 900);
+  const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  let out = await geminiOnce(env, prompt, false, null, 900, null, 20000);
+  if (out.ok) return out;
+  const retryable = !out.status || out.status === 429 || out.status === 500 || out.status === 502 ||
+    out.status === 503 || out.status === 504 || out.error === 'empty' || out.error === 'no-say';
+  if (!retryable) return out;
+  const waits = [700, 1300];
+  for (let i = 0; i < waits.length; i++) {
+    await sleep(waits[i]);
+    out = await geminiOnce(env, prompt, false, null, 900, null, 14000);
+    if (out.ok) return out;
+    const again = !out.status || out.status === 429 || out.status === 500 || out.status === 502 ||
+      out.status === 503 || out.status === 504 || out.error === 'empty' || out.error === 'no-say';
+    if (!again) return out;
   }
   return out;
 }
