@@ -118,6 +118,8 @@ const JAZZ_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3
 const JAZZ_MODEL = JAZZ_MODELS[0];
 const JAZZ_MODEL_FALLBACK = JAZZ_MODELS[1];
 const JAZZ_MEMORY_KEY = 'jazzMemories';
+const JAZZ_ERR_KEY = 'jazzErrLog';     // 폴백이 났을 때의 실패 사유 — 최근 20건을 저장해 /health에서 바로 봅니다
+const JAZZ_ERR_MAX = 20;
 // AI가 잠시 답하지 못해도 마스터가 입을 다물지 않도록 — 과묵한 바텐더 톤의 짧은 대사
 // (Gemini가 응답하지 못하면 이 중 하나를 마스터의 말로 대신 건넵니다 — 대화가 끊기지 않게)
 const JAZZ_FALLBACK = [
@@ -532,40 +534,75 @@ function callsThisMinute() {
   return callStamps.length;
 }
 
+// ⏱️ 응답 지연 스파이크 대응 (2026-12-18)
+//   구글이 몰리면 첫 토큰이 8~9초까지 늦게 오는데, 예전엔 주 모델 9초·예비 2.4초 뒤 투입이라
+//   느린 답이 제한 시간을 넘겨 폴백 대사로 떨어졌습니다. 이제
+//     · 주 모델은 11초까지 기다려 8~9초대 답도 살리고
+//     · 예비 모델은 1.4초 뒤 함께 띄워 먼저 온 답을 쓰며
+//     · 두 후보가 모두 실패하면 세 번째(8초) → 0.7초 쉬었다 주 모델 한 번 더(6초) 시도합니다.
+//   한 마디에 구글을 부르는 횟수는 최대 4회, 분당 12회 상한은 그대로 지킵니다.
+const JAZZ_MAIN_TIMEOUT_MS = 11000;
+const JAZZ_BACKUP_DELAY_MS = 1400;
+const JAZZ_BACKUP_TIMEOUT_MS = 10000;
+const JAZZ_THIRD_TIMEOUT_MS = 8000;
+const JAZZ_LAST_TIMEOUT_MS = 6000;
+const JAZZ_LAST_HOLD_MS = 700;
+
 async function geminiCall(env, prompt) {
   const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  const t0 = Date.now();
+  // 어떤 모델이 왜 실패했는지 한 마디 안의 모든 시도를 모아 둡니다(폴백 사유 기록용)
+  const tries = [];
   const start = function (model, timeoutMs) {
-    return geminiOnce(env, prompt, false, model, 900, null, timeoutMs);
+    return geminiOnce(env, prompt, false, model, 900, null, timeoutMs).then(function (out) {
+      tries.push({
+        model: model, ok: !!(out && out.ok), status: (out && out.status) || null,
+        error: (out && out.error) || null, finish: (out && out.finish) || null,
+        body: String((out && out.body) || '').slice(0, 160)
+      });
+      return out;
+    }, function (e) {
+      tries.push({ model: model, ok: false, error: 'throw:' + String((e && e.message) || e).slice(0, 80) });
+      return { ok: false, error: 'throw', model: model };
+    });
   };
-  const first = start(JAZZ_MODELS[0], 9000);
+  const done = function (out) {
+    if (out && typeof out === 'object') { out.tries = tries; out.tookMs = Date.now() - t0; }
+    return out;
+  };
+  const first = start(JAZZ_MODELS[0], JAZZ_MAIN_TIMEOUT_MS);
   let early = null;
   try {
-    early = await Promise.race([first, sleep(2400).then(function () { return { slow: true }; })]);
+    early = await Promise.race([first, sleep(JAZZ_BACKUP_DELAY_MS).then(function () { return { slow: true }; })]);
   } catch (e) { early = null; }
-  if (early && early.ok) return early;
+  if (early && early.ok) return done(early);
   // 열쇠·권한 문제는 다른 모델도 똑같이 실패하니 그대로 돌려줍니다
-  if (early && early.rejected) return early;
+  if (early && early.rejected) return done(early);
   // 429(분당·일일 한도) — 다른 모델도 같은 프로젝트 한도라 함께 막힐 때가 많습니다.
   // 이때 여러 모델로 동시에 뻗으면 한도를 스스로 더 태우므로, 다른 모델 하나로만 한 번 더 시도합니다.
   if (early && !early.slow && early.status === 429) {
-    await sleep(2600);
-    return start(JAZZ_MODELS[1], 8000);
+    await sleep(1200);
+    return done(await start(JAZZ_MODELS[1], JAZZ_BACKUP_TIMEOUT_MS));
   }
   if (early && !early.slow && early.status && early.status < 500 &&
       early.status !== 404 && early.status !== 400) {
-    return early;
+    return done(early);
   }
-  // 주 모델이 빨리 실패했으면 바로, 침묵하고 있으면 2.4초를 기다린 뒤 예비 모델을 함께 부릅니다
-  const backup = start(JAZZ_MODELS[1], 9000);
+  // 주 모델이 빨리 실패했으면 바로, 침묵하고 있으면 1.4초를 기다린 뒤 예비 모델을 함께 부릅니다
+  const backup = start(JAZZ_MODELS[1], JAZZ_BACKUP_TIMEOUT_MS);
   const best = await firstOk([first, backup]);
-  if (best) return best;
-  // 503·시간초과가 겹쳤을 때만 — 이번 분에 아직 여유가 있으면 세 번째 모델을 한 번 더
-  // (무료 한도는 모델당 분당 15회쁘이라, 남은 한도를 다·살포하지 않고 하나씩만 더 부릅니다)
+  if (best) return done(best);
+  // 두 후보가 모두 실패 — 분당 여유가 있으면 세 번째 모델, 그래도 안 되면 주 모델을 한 번 더
   if (callsThisMinute() <= CALL_MAX_PER_MIN - 2) {
-    const out = await start(JAZZ_MODELS[2], 7000);
-    return out;
+    const third = await start(JAZZ_MODELS[2], JAZZ_THIRD_TIMEOUT_MS);
+    if (third && third.ok) return done(third);
+    if (callsThisMinute() <= CALL_MAX_PER_MIN - 1) {
+      await sleep(JAZZ_LAST_HOLD_MS);
+      return done(await start(JAZZ_MODELS[0], JAZZ_LAST_TIMEOUT_MS));
+    }
+    return done(third);
   }
-  return { ok: false, status: 503, error: 'gave-up', body: 'rate budget low' };
+  return done({ ok: false, status: 503, error: 'gave-up', body: 'rate budget low' });
 }
 
 export default {
@@ -611,7 +648,7 @@ export default {
       while (cur) {
         const say = out.ok ? out.say : JAZZ_FALLBACK[Math.floor(Math.random() * JAZZ_FALLBACK.length)];
         const memo = out.ok ? (out.memo || '') : '';
-        const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300) };
+        const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300), tries: out.tries || null };
         if (errInfo) { fallback++; lastErr = errInfo; }
         const finRes = await stub.fetch(new Request('https://do/jazz-finish', {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
@@ -631,9 +668,21 @@ export default {
     }
 
     if (url.pathname === '/health') {
+      // 🥃 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건)를 함께 보여 줍니다.
+      // (상태·모델·오류 문구만 — API 열쇠 같은 비밀값은 담기지 않습니다)
+      let jazzLastErr = null;
+      let jazzErrLog = [];
+      try {
+        const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+        const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/diag-jazz'));
+        const diag = await r.json();
+        if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; }
+      } catch (e) { /* 진단 정보를 못 읽어도 /health는 답합니다 */ }
       return json({
         ok: true,
         room: ROOM_NAME,
+        jazzLastErr: jazzLastErr,
+        jazzErrLog: jazzErrLog,
         scenes: SCENES,
         houses: HOUSE_IDS,
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
@@ -644,6 +693,35 @@ export default {
         pets: PET_COLORS,
         respawnSeconds: RESPAWN_MS / 1000
       });
+    }
+
+    // 🩺 (임시 진단) 이름 하나의 인사 프롬프트로 지금 모델이 답하는지 확인합니다 — 읽기만 하고
+    //    그 사람의 기억·대화·바 안 상태는 건드리지 않습니다. 원인 확인이 끝나면 지웁니다.
+    if (url.pathname === '/diag-greet' && request.method === 'POST') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      if (!body || !body.token) return json({ ok: false, error: 'bad-request' }, 400);
+      const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+      const stub = env.VILLAGE_ROOM.get(id);
+      const pr = await stub.fetch(new Request('https://do/diag-prompt', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+        body: JSON.stringify({ token: body.token, nick: String(body.nick || ''), mode: String(body.mode || 'greet') })
+      }));
+      const prep = await pr.json();
+      if (!prep || !prep.ok || !prep.prompt) return json(prep || { ok: false }, 200);
+      // 실제 /jazz-ai 와 똑같이 워커 런타임에서 모델을 부릅니다(같은 출구·같은 모델 사슬)
+      const out = await geminiCall(env, prep.prompt);
+      return json({
+        ok: !!out.ok,
+        err: out.ok ? null : {
+          status: out.status || null, error: out.error || null, finish: out.finish || null,
+          model: out.model || null, body: String(out.body || '').slice(0, 300), tries: out.tries || null
+        },
+        promptChars: prep.prompt.length,
+        history: prep.history, memos: prep.memos, guests: prep.guests,
+        sayLen: out.ok ? String(out.say || '').length : 0,
+        tookMs: out.tookMs || null
+      }, 200);
     }
 
     const res = await env.ASSETS.fetch(request);
@@ -680,6 +758,8 @@ export class VillageRoom {
     this.tag = tagEmpty();
     // 🥃 재즈바 마스터의 기억 — 닉네임별 최근 대화·핵심 메모·마지막으로 말한 시각
     this.jazz = {};
+    // 🩺 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건) — /health의 jazzLastErr로 보입니다
+    this.jazzErrLog = [];
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
     // 서버가 잠들었다 깨어나도 '답을 기다리는 중' 상태가 사라지지 않게.
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).
@@ -715,6 +795,8 @@ export class VillageRoom {
       // 🥃 재즈바 마스터의 기억 — 잠들었다 깨어도 손님과 나눈 이야기가 이어집니다
       const savedJazz = await ctx.storage.get(JAZZ_MEMORY_KEY);
       if (savedJazz && typeof savedJazz === 'object') this.jazz = savedJazz;
+      const savedErrLog = await ctx.storage.get(JAZZ_ERR_KEY);
+      if (Array.isArray(savedErrLog)) this.jazzErrLog = savedErrLog.slice(-JAZZ_ERR_MAX);
       if (this.tag.phase === 'countdown' || this.tag.phase === 'playing') {
         const tagAt = this.tag.phase === 'countdown' ? this.tag.phaseEndsAt : this.tag.endsAt;
         if (tagAt > 0) {
@@ -737,6 +819,23 @@ export class VillageRoom {
   async fetch(request) {
     // 🥃 재즈바 — 워커가 대신 부르는 프롬프트 준비/결과 저장 (내부 호출만)
     const rurl = new URL(request.url);
+    // 🩺 진단 — 마지막 폴백 사유와 최근 기록 (워커의 /health가 읽어 갑니다)
+    if (rurl.pathname === '/diag-jazz') {
+      await this.ready;
+      return json({
+        ok: true,
+        lastErr: this.jazzErrLog.length ? this.jazzErrLog[this.jazzErrLog.length - 1] : null,
+        log: this.jazzErrLog.slice(-10)
+      });
+    }
+    // 🩺 (임시) 이름 하나의 인사·대화 프롬프트를 만들어 워커에 건네 줍니다 — 읽기만 하고
+    //    그 사람의 기억·대화·바 안 상태는 건드리지 않습니다. 원인 확인이 끝나면 지웁니다.
+    if (rurl.pathname === '/diag-prompt') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      await this.ready;
+      return json(await this.diagPrompt(body || {}));
+    }
     if (rurl.pathname === '/jazz-prep' || rurl.pathname === '/jazz-finish') {
       let body = null;
       try { body = await request.json(); } catch (e) { body = null; }
@@ -1446,6 +1545,43 @@ export class VillageRoom {
     try { return this.ctx.storage.put(JAZZ_MEMORY_KEY, this.jazz); } catch (e) { return Promise.resolve(); }
   }
 
+  // 🩺 폴백(모델이 답하지 못함) 사유를 최근 20건까지 남깁니다 — /health의 jazzLastErr로 바로 확인
+  async jazzLogError(info) {
+    if (!info || typeof info !== 'object') return null;
+    const entry = {
+      at: Date.now(),
+      status: info.status || null,
+      error: info.error || null,
+      finish: info.finish || null,
+      model: info.model || null,
+      body: String(info.body || '').slice(0, 160),
+      hello: !!info.hello,
+      tries: Array.isArray(info.tries) ? info.tries.slice(-4) : null
+    };
+    this.jazzErrLog.push(entry);
+    if (this.jazzErrLog.length > JAZZ_ERR_MAX) this.jazzErrLog = this.jazzErrLog.slice(-JAZZ_ERR_MAX);
+    try { await this.ctx.storage.put(JAZZ_ERR_KEY, this.jazzErrLog); } catch (e) {}
+    return entry;
+  }
+
+  // 🩺 (임시) 한 사람의 인사·대화 프롬프트를 읽기만 해서 돌려 줍니다. 방문 열쇠가 있어야 합니다.
+  async diagPrompt(body) {
+    const keys = await this.jazzLoadKeys();
+    if (!body.token || !keys[body.token]) return { ok: false, error: 'no-key' };
+    const nick = String(body.nick || '').slice(0, 10);
+    const mem = this.jazz[nick];
+    if (!mem) return { ok: false, error: 'no-mem', nick: nick };
+    const mode = body.mode === 'talk' ? 'talk' : 'greet';
+    const text = mode === 'talk' ? '오늘 마을에 새 가구점이 생겼대' : '';
+    const prompt = this.jazzPrompt(mem, text, mode, this.jazzGuestCount());
+    return {
+      ok: true, prompt: prompt,
+      history: Array.isArray(mem.history) ? mem.history.length : 0,
+      memos: Array.isArray(mem.memos) ? mem.memos.length : 0,
+      guests: this.jazzGuestCount()
+    };
+  }
+
   jazzTrim(mem) {
     if (mem.history.length > JAZZ_HISTORY_MAX) mem.history = mem.history.slice(-JAZZ_HISTORY_MAX);
     if (mem.memos.length > JAZZ_MEMO_MAX) mem.memos = mem.memos.slice(-JAZZ_MEMO_MAX);
@@ -1615,6 +1751,8 @@ export class VillageRoom {
       if (!dup) mem.memos.push(memo);
     }
     this.jazzDiag = { at: now, ok: !!body.ok, error: body.error || null, silent: silent, fallback: !body.ok };
+    // 폴백이 났으면 그 사유를 서버에 남깁니다 (나중에 /health에서 바로 확인)
+    if (body.error) await this.jazzLogError(Object.assign({ hello: !!req.hello }, body.error));
     if (!silent) mem.history.push({ r: 'm', t: raw, at: now });
     this.jazzTrim(mem);
     this.jazzPrune();
