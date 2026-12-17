@@ -490,18 +490,31 @@ export default {
       return env.VILLAGE_ROOM.get(id).fetch(request);
     }
 
-    // 🥃 재즈바 마스터의 Gemini 대행 — Durable Object의 출구 위치가 막힐 때 워커 런타임이 대신 부릅니다.
-    //    (외부에서 마음대로 부르지 못하도록 API 키에서 파생한 토큰을 확인합니다.)
+    // 🥃 재즈바 마스터의 Gemini 대행 — 클라이언트가 부르면 워커가 Gemini를 부르고,
+    //    프롬프트 작성과 기억 저장은 Durable Object가 맡습니다.
+    //    (DO의 출구는 지역 제한에 걸리지만, 클라이언트가 부른 워커 런타임은 통과합니다.)
     if (url.pathname === '/jazz-ai' && request.method === 'POST') {
-      const want = await jazzToken(env);
-      if (request.headers.get('x-jazz-token') !== want) {
-        return json({ ok: false, error: 'forbidden' }, 403);
-      }
-      let payload = null;
-      try { payload = await request.json(); } catch (e) { payload = null; }
-      if (!payload || typeof payload.prompt !== 'string') return json({ ok: false, error: 'bad-request' }, 400);
-      const out = await geminiOnce(env, payload.prompt, !!payload.thinking);
-      return json(out, out.ok ? 200 : 200);
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      if (!body || !body.token) return json({ ok: false, error: 'bad-request' }, 400);
+      const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+      const stub = env.VILLAGE_ROOM.get(id);
+      const prepRes = await stub.fetch(new Request('https://do/jazz-prep', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+        body: JSON.stringify({ token: body.token, text: String(body.text || ''), hello: !!body.hello })
+      }));
+      const prep = await prepRes.json();
+      if (!prep || !prep.ok) return json(prep || { ok: false }, 200);
+      if (prep.local) return json({ ok: true, local: true }, 200);   // 첫 방문 인사는 AI 없이 이미 보냈음
+      const out = await geminiOnce(env, prep.prompt, false);
+      const say = out.ok ? out.say : '';
+      const memo = out.ok ? (out.memo || '') : '';
+      const finRes = await stub.fetch(new Request('https://do/jazz-finish', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+        body: JSON.stringify({ reqId: prep.reqId, ok: out.ok, say: say, memo: memo, error: out.ok ? null : (out.error || out.status || null) })
+      }));
+      const fin = await finRes.json();
+      return json({ ok: true, finished: fin }, 200);
     }
 
     // 🔎 임시 검수용 — 요청 본문 어느 부분이 거부되는지 확인 (검수 끝나면 지웁니다)
@@ -673,6 +686,15 @@ export class VillageRoom {
   }
 
   async fetch(request) {
+    // 🥃 재즈바 — 워커가 대신 부르는 프롬프트 준비/결과 저장 (내부 호출만)
+    const rurl = new URL(request.url);
+    if (rurl.pathname === '/jazz-prep' || rurl.pathname === '/jazz-finish') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      await this.ready;
+      const out = rurl.pathname === '/jazz-prep' ? await this.jazzPrep(body || {}) : await this.jazzFinish(body || {});
+      return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json; charset=utf-8' } });
+    }
     // 🔎 임시 검수용 — 마지막 Gemini 호출 상태를 JSON으로 (검수 끝나면 지웁니다)
     if (request.headers.get('x-diag') === '1') {
       await this.ready;
@@ -842,8 +864,7 @@ export class VillageRoom {
       case 'tag_quit': return this.onTagQuit(ws, st);
       case 'tag_sync': return this.tagSendState(ws, st);
       // 🥃 바닷가 재즈바 「로우 타이드」 — 마스터와의 대화
-      case 'jazz_talk': return this.onJazzTalk(ws, st, msg);
-      case 'jazz_hello': return this.onJazzHello(ws, st);
+      case 'jazz_hello': return this.jazzIssueKey(ws, st);
       case 'ping': {
         try { ws.send(JSON.stringify({ t: 'pong', t0: msg.t0 || 0 })); } catch (e) {}
         return;
@@ -1381,8 +1402,7 @@ export class VillageRoom {
     // 마피아방 안에서는 단계에 따라 말할 수 있는 사람과 통로가 달라집니다
     if ((st.scene || 'outside') === MAFIA_SCENE) return this.onMafiaChat(ws, st, text, now);
     this.broadcastScene({ t: 'chat', id: st.id, nickname: st.nickname, text: text, ts: now }, st.scene);
-    // 🥃 재즈바 안에서는 채팅으로 말을 걸어도 마스터가 조용히 듣고 있다가, 자기에게 하는 말이면 답합니다
-    if ((st.scene || 'outside') === JAZZ_SCENE) return this.onJazzTalk(ws, st, { text: text, fromChat: true });
+    // 🥃 재즈바에서 마스터의 답은 클라이언트가 /jazz-ai 로 요청합니다(워커가 Gemini를 대신 호출).
   }
 
   /* ------------------------------ 🥃 바닷가 재즈바 「로우 타이드」 ------------------------------ */
@@ -1432,102 +1452,105 @@ export class VillageRoom {
     else this.broadcastScene(payload, JAZZ_SCENE);
   }
 
-  // 재즈바에 들어올 때 — 기억이 있으면 지난 이야기를 꺼내 안부를 건넵니다
-  async onJazzHello(ws, st) {
+  // 손님에게 이번 방문용 열쇠를 나눠 줍니다 (이 열쇠가 있어야 /jazz-ai 를 부를 수 있습니다)
+  jazzIssueKey(ws, st) {
     if (!st.joined || (st.scene || 'outside') !== JAZZ_SCENE) return;
-    const mem = this.jazzMem(st.nickname);
-    if (!mem) return;
+    const t = crypto.randomUUID().replace(/-/g, '').slice(0, 24);
+    this.jazzKeys = this.jazzKeys || {};
     const now = Date.now();
-    if (now - (mem.greetAt || 0) < JAZZ_GREET_GAP_MS) return;
-    mem.greetAt = now;
-    mem.visits = (mem.visits || 0) + 1;
-    mem.lastAt = now;
-    // 처음 온 손님에게는 AI를 부르지 않고 짧게만
-    if (!mem.memos.length && !mem.history.length) {
-      const lines = ['…왔네요. 앉아요.', '어서 와요. 오늘은 바람이 차네요.', '앉아요. 따뜻한 차 있어요.'];
-      const line = lines[Math.floor(Math.random() * lines.length)];
-      mem.history.push({ r: 'm', t: line, at: now });
-      this.jazzTrim(mem);
-      await this.jazzSave();
-      this.jazzSay(line, { only: ws, ms: 5200 });
-      return;
-    }
-    const out = await this.jazzGemini(this.jazzPrompt(mem, '', 'greet'));
-    const say = (out && out.say) || '…왔네요. 오늘은 조금 늦었네요.';
-    mem.history.push({ r: 'm', t: say, at: now });
-    this.jazzTrim(mem);
-    await this.jazzSave();
-    this.jazzSay(say, { only: ws });
+    Object.keys(this.jazzKeys).forEach((k) => { if (now - this.jazzKeys[k].at > 3600 * 1000) delete this.jazzKeys[k]; });
+    this.jazzKeys[t] = { nick: st.nickname, at: now };
+    this.jazzReqs = this.jazzReqs || {};
+    this.sendTo(ws, { t: 'jazz_ready', key: t });
   }
 
-  // 지금 재즈바 안에 있는 손님 수 — 둘 이상이면 손님끼리 대화엔 조용히 듣기만 합니다
-  jazzGuestCount() {
-    let n = 0;
-    this.ctx.getWebSockets().forEach(function (w) {
-      const s = safeState(w);
-      if (s && s.joined && (s.scene || 'outside') === JAZZ_SCENE) n++;
+  // 워커가 Gemini를 부르기 전에 — 기억·최근 대화를 모아 프롬프트를 만들고 손님 말을 기록합니다
+  async jazzPrep(body) {
+    const now = Date.now();
+    const ent = this.jazzKeys && this.jazzKeys[body.token];
+    if (!ent) return { ok: false, error: 'no-key' };
+    if (now - ent.at > 3600 * 1000) return { ok: false, error: 'expired' };
+    // 그 손님이 아직 바 안에 있는지 확인
+    let ws = null;
+    this.ctx.getWebSockets().forEach((w) => {
+      const st = safeState(w);
+      if (st && st.joined && st.nickname === ent.nick && (st.scene || 'outside') === JAZZ_SCENE) ws = w;
     });
-    return n;
-  }
-
-  // 손님이 마스터에게 말을 걸었을 때 — 최근 대화·기억과 함께 Gemini에 물어 봅니다
-  async onJazzTalk(ws, st, msg) {
-    if (!st.joined) return;
-    if ((st.scene || 'outside') !== JAZZ_SCENE) return;
-    const text = String(msg.text || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, JAZZ_TEXT_MAX);
-    if (!text) return;
-    const mem = this.jazzMem(st.nickname);
-    if (!mem) return;
-    const now = Date.now();
-    const busyKey = String(st.nickname || '').slice(0, 10);
-    if (this.jazzBusy.has(busyKey)) return;   // 답을 만드는 중에 또 말 걸면 한 번만 답합니다
-    if (now - (mem.talkAt || 0) < JAZZ_GAP_MS) {
-      // 게임 채팅으로 온 말이면 조용히 넘깁니다 (연달아 치는 말마다 대꾸하지 않게)
-      if (!msg.fromChat) this.jazzSay('……천천히 말해도 돼요.', { only: ws, ms: 3000 });
-      return;
-    }
-    mem.talkAt = now;
-    mem.lastAt = now;
-    mem.history.push({ r: 'u', t: text, at: now });
-    this.jazzTrim(mem);
-    const guests = this.jazzGuestCount();
-    this.jazzBusy.add(busyKey);
-    let out = null;
-    try {
-      out = await this.jazzGemini(this.jazzPrompt(mem, text, 'talk', guests));
-    } finally {
-      this.jazzBusy.delete(busyKey);
-    }
-    if (out && out.memo) {
-      const memo = out.memo.slice(0, JAZZ_MEMO_LEN);
-      // 같은 이야기가 이미 기억에 있으면 겹쳐 쌓지 않습니다
-      const dup = mem.memos.some(function (m) { return m === memo; });
-      if (!dup) mem.memos.push(memo);
-    }
-    // [SILENT] — 손님끼리 나누는 이야기거나 지금은 입을 열 때가 아니라고 판단했으면
-    // 아무 말도 보내지 않고 맥락만 남겨 둡니다(조용히 듣는 마스터).
-    const raw = out && out.say ? String(out.say).trim() : '';
-    const silent = !raw || /^\[?\s*silent\s*\]?$/i.test(raw);
-    if (silent) {
-      // Gemini가 답하지 못했을 때는, 손님이 둘 이상이면 더욱더 조용히 있습니다
-      if (!out && guests < 2) {
-        const line = JAZZ_FALLBACK[Math.floor(Math.random() * JAZZ_FALLBACK.length)];
+    if (!ws) return { ok: false, error: 'left' };
+    const mem = this.jazzMem(ent.nick);
+    if (!mem) return { ok: false, error: 'no-mem' };
+    const hello = !!body.hello;
+    const text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, JAZZ_TEXT_MAX);
+    if (hello) {
+      if (now - (mem.greetAt || 0) < JAZZ_GREET_GAP_MS) return { ok: false, error: 'gap' };
+      mem.greetAt = now;
+      mem.visits = (mem.visits || 0) + 1;
+      mem.lastAt = now;
+      // 처음 온 손님에게는 AI를 부르지 않고 짧게만
+      if (!mem.memos.length && !mem.history.length) {
+        const lines = ['…왔네요. 앉아요.', '어서 와요. 오늘은 바람이 차네요.', '앉아요. 따뜻한 차 있어요.'];
+        const line = lines[Math.floor(Math.random() * lines.length)];
         mem.history.push({ r: 'm', t: line, at: now });
         this.jazzTrim(mem);
         await this.jazzSave();
-        this.jazzSay(line);
-        return;
+        this.jazzSay(line, { only: ws, ms: 5200 });
+        return { ok: true, local: true };
       }
+    } else {
+      if (!text) return { ok: false, error: 'empty' };
+      if (this.jazzBusy.has(ent.nick)) return { ok: false, error: 'busy' };
+      if (now - (mem.talkAt || 0) < JAZZ_GAP_MS) return { ok: false, error: 'gap' };
+      mem.talkAt = now;
+      mem.lastAt = now;
+      mem.history.push({ r: 'u', t: text, at: now });
+      this.jazzTrim(mem);
+    }
+    this.jazzBusy.add(ent.nick);
+    const reqId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+    this.jazzReqs[reqId] = { nick: ent.nick, at: now, hello: hello };
+    const prompt = this.jazzPrompt(mem, hello ? '' : text, hello ? 'greet' : 'talk', this.jazzGuestCount());
+    return { ok: true, reqId: reqId, prompt: prompt };
+  }
+
+  // Gemini 답이 돌아오면 — 기억에 남기고 바 안에 알립니다 ([SILENT]면 조용히)
+  async jazzFinish(body) {
+    const now = Date.now();
+    const req = this.jazzReqs && this.jazzReqs[body.reqId];
+    if (!req) return { ok: false, error: 'no-req' };
+    delete this.jazzReqs[body.reqId];
+    const mem = this.jazzMem(req.nick);
+    this.jazzBusy.delete(req.nick);
+    if (!mem) return { ok: false, error: 'no-mem' };
+    const raw = String(body.say || '').trim().slice(0, 220);
+    const silent = !body.ok || !raw || /^\[?\s*silent\s*\]?$/i.test(raw);
+    if (body.memo) {
+      const memo = String(body.memo).slice(0, JAZZ_MEMO_LEN);
+      const dup = mem.memos.some(function (m) { return m === memo; });
+      if (!dup) mem.memos.push(memo);
+    }
+    this.jazzDiag = { at: now, ok: !!body.ok, error: body.error || null, silent: silent };
+    if (silent) {
       this.jazzTrim(mem);
       this.jazzPrune();
       await this.jazzSave();
-      return;
+      return { ok: true, sent: false };
     }
     mem.history.push({ r: 'm', t: raw, at: now });
     this.jazzTrim(mem);
     this.jazzPrune();
     await this.jazzSave();
-    this.jazzSay(raw);
+    if (req.hello) {
+      // 입장 인사는 그 손님에게만
+      this.ctx.getWebSockets().forEach((w) => {
+        const st = safeState(w);
+        if (st && st.joined && st.nickname === req.nick && (st.scene || 'outside') === JAZZ_SCENE) {
+          this.jazzSay(raw, { only: w, ms: 5200 });
+        }
+      });
+    } else {
+      this.jazzSay(raw);
+    }
+    return { ok: true, sent: true };
   }
 
   // 마스터에게 보낼 프롬프트 — 지난 기억과 최근 대화를 그대로 넣습니다

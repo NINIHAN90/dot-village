@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218g';
+  const APP_VERSION = '20261218h';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1707,6 +1707,7 @@
       // 🥃 재즈바에 들어서면 마스터에게 인사를 청합니다 — 지난 기억이 있으면 안부를 건네요
       if (id === 'jazzbar') {
         jazzTalk = null;
+        jazzKey = '';
         net.send({ t: 'jazz_hello' });
       }
     }
@@ -6153,6 +6154,21 @@
 
   /* ----- 마스터의 말은 게임 안 채팅창과 말풍선으로만 — 별도 대화창은 두지 않습니다 ----- */
 
+  // 마스터의 답은 워커(/jazz-ai)가 Gemini로 만들어 바 안에 뿌려 줍니다.
+  // 이 브라우저는 재즈바에 들어설 때 받은 열쇠로만 요청할 수 있어요.
+  let jazzKey = '';
+  let jazzAskBusy = false;
+
+  function jazzAsk(text, isHello) {
+    if (!jazzKey || sceneId !== 'jazzbar') return;
+    if (!isHello && jazzAskBusy) return;
+    if (!isHello) jazzAskBusy = true;
+    const body = JSON.stringify({ token: jazzKey, text: text || '', hello: !!isHello });
+    fetch('./jazz-ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
+      .catch(function () {})
+      .then(function () { jazzAskBusy = false; }, function () { jazzAskBusy = false; });
+  }
+
   function initJazzUI() {
     if (dom.jazzClose) dom.jazzClose.addEventListener('click', closeJazzDrinks);
     if (dom.jazzClose2) dom.jazzClose2.addEventListener('click', closeJazzDrinks);
@@ -9833,6 +9849,12 @@
           if (msg.id !== S.selfId && !whisper) sfx.chat();
           break;
         }
+        // 🥃 재즈바 — 들어설 때 받은 열쇠로 마스터에게 입장 인사를 청합니다
+        case 'jazz_ready': {
+          jazzKey = String(msg.key || '');
+          if (sceneId === 'jazzbar') jazzAsk('', true);
+          break;
+        }
         // 🥃 재즈바 마스터 — 게임 채팅창에 [마스터]로 올라오고, 머리 위에도 말풍선이 뜹니다
         case 'jazz_say': {
           const jtext = String(msg.text || '').slice(0, 220);
@@ -10327,6 +10349,8 @@
       appendChat({ who: self.nickname, text: text, me: true, whisper: whisper });
     }
     setChatOpen(true);
+    // 🥃 재즈바 안이면 마스터가 조용히 듣고 있다가 자기에게 하는 말이면 답합니다
+    if (sceneId === 'jazzbar' && !whisper) jazzAsk(text, false);
     // 보내고 나면 바로 다시 걸어다닐 수 있게 입력에서 손을 뗍니다
     dom.chatInput.blur();
   }
