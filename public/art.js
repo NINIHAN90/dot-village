@@ -558,6 +558,19 @@ window.ART = (function () {
           rect(g, fx, fy, 1, 1, '#f7f0c8');
           rect(g, fx + 2, fy + 3, 1, 2, 'rgba(120,150,90,.45)');
         }
+      } else if (wallStyle === 'showroom') {
+        // 🪑 공방 쇼룸 — 따뜻한 린넨 벽지에 잔잔한 직조 결과 아주 옅은 마른 잎
+        rect(g, x, y + 4, TILE, 1, 'rgba(255,255,255,.26)');
+        rect(g, x, y + 5, TILE, 1, 'rgba(255,255,255,.12)');
+        rect(g, x, y + 11, TILE, 1, 'rgba(178,140,96,.10)');
+        rect(g, x + ((ty % 2) ? 3 : 9), y, 1, TILE, 'rgba(255,255,255,.10)');
+        if (hash2(tx, ty, 55) > 0.52) {
+          const lx = x + 3 + Math.floor(hash2(tx, ty, 56) * 9);
+          const ly = y + 3 + Math.floor(hash2(tx, ty, 57) * 7);
+          rect(g, lx, ly, 2, 1, 'rgba(146,166,116,.20)');
+          rect(g, lx + 1, ly - 1, 1, 1, 'rgba(146,166,116,.15)');
+          rect(g, lx + 2, ly + 1, 1, 1, 'rgba(146,166,116,.12)');
+        }
       } else if (wallStyle === 'plankwall') {
         // 나무 널벽지 — 세로 판자와 나뭇결
         for (let c = 0; c < 2; c++) {
@@ -758,6 +771,63 @@ window.ART = (function () {
     }
   }
 
+  /* ---------------- 🪑 공방 쇼룸 — 셰브론 원목 마루와 우드 웨인스코팅 ---------------- */
+  // 넓은 원목 판자를 45°로 물려 깐 셰브론 마루. 톱밥·부스러기 없이 정갈한 쇼룸 바닥.
+  function paintChevronFloor(g, world) {
+    const W = world.width * TILE;
+    const top = (world.wallRows || 3) * TILE;
+    const H = world.height * TILE;
+    const th = world.theme || {};
+    const base = th.floorBase || '#c99a6b';
+    const seam = 'rgba(116,76,46,.16)';
+    const lit = 'rgba(255,242,218,.10)';
+    const band = 11;              // 판자 한 줄의 높이(=마디 폭)
+    for (let y = top, n = 0; y < H; y += band, n++) {
+      const h = Math.min(band, H - y);
+      rect(g, 0, y, W, h, shade(base, (n % 2) ? 0.022 : -0.008));
+      // 줄 사이 가로 이음매
+      rect(g, 0, y, W, 1, seam);
+      rect(g, 0, y + 1, W, 1, lit);
+      // 45°로 물린 판자 끝 — 지그재그 이음매
+      for (let x = 0; x <= W; x += band * 2) {
+        for (let i = 0; i < h; i++) {
+          rect(g, x + i, y + h - 1 - i, 1, 1, seam);
+          rect(g, x + i + 1, y + h - 1 - i, 1, 1, lit);
+          rect(g, x + band + i, y + i, 1, 1, seam);
+          rect(g, x + band + i + 1, y + i, 1, 1, lit);
+        }
+      }
+      // 판자마다 아주 옅은 나뭇결
+      for (let x = 0; x < W; x += 6) {
+        if (hash2(x, y, 73) > 0.72) {
+          rect(g, x, y + 2 + Math.floor(hash2(x, y, 74) * (h - 3)), 3, 1, 'rgba(110,72,44,.07)');
+        }
+      }
+    }
+    // 벽 바로 아래 바닥 그늘
+    rect(g, 0, top, W, 4, 'rgba(50,32,20,.20)');
+    rect(g, 0, top, W, 1, 'rgba(40,26,16,.16)');
+  }
+
+  // 벽 아래쪽을 따뜻한 원목 널판(웨인스코팅)으로 두르고, 위에는 걸레받이 몰딩을 얹습니다.
+  function paintShowroomWainscot(g, world) {
+    const W = world.width * TILE;
+    const top = (world.wallRows || 3) * TILE;   // 바닥이 시작하는 줄
+    const panel = top - 8;                       // 몰딩 위쪽까지가 널판
+    const wood = '#b98a5f';
+    rect(g, 0, panel, W, top - panel, wood);
+    for (let px = 0; px < W; px += 16) {
+      rect(g, px, panel, 1, top - panel, 'rgba(92,58,36,.24)');
+      rect(g, px + 1, panel, 1, top - panel, 'rgba(255,238,208,.10)');
+      rect(g, px + 8, panel + 4, 1, 1, 'rgba(92,58,36,.12)');
+      rect(g, px + 5, panel + 3, 6, 1, 'rgba(255,240,214,.06)');
+    }
+    // 널판 위 가로대(몰딩) — 밝은 윗면과 그늘진 아랫면
+    rect(g, 0, panel - 4, W, 4, '#8f6242');
+    rect(g, 0, panel - 4, W, 1, '#c99a6b');
+    rect(g, 0, panel - 1, W, 1, 'rgba(48,30,18,.38)');
+  }
+
   function buildGround(world) {
     const w = world.width * TILE, h = world.height * TILE;
     const c = document.createElement('canvas');
@@ -770,7 +840,12 @@ window.ART = (function () {
         else paintTile(g, tx, ty, world);
       }
     }
-    if (world.interior) return c;
+    if (world.interior) {
+      const th = world.theme || {};
+      if (th.floorStyle === 'showroom') paintChevronFloor(g, world);
+      if (th.wallStyle === 'showroom') paintShowroomWainscot(g, world);
+      return c;
+    }
     // 길·풀밭 위에 떨어진 나뭇잎, 꽃잎, 자갈 — 타일 그림 위에 아주 얇게
     for (let i = 0; i < 260; i++) {
       const px = Math.floor(hash2(i, 3, 7) * w);
@@ -7612,27 +7687,45 @@ window.ART = (function () {
   }
 
   /* --- 🪑 공방 가구점 실내 소품 --- */
-  // 팔기·업그레이드를 맡는 카운터 — 두툼한 나무 상판에 바이스와 대패를 올려 두었습니다.
+  // 팔기·업그레이드를 맡는 카운터 — 두툼한 원목 상판에 견본 쟁반·주문 장부·종·작은 램프를 가지런히.
   function workshopCounter() {
-    return sprite('workshop_counter', 76, 34, function (g) {
+    return sprite('workshop_counter', 76, 36, function (g) {
       shadow(g, 34, 3, 0.2);
-      rect(g, -36, -20, 72, 18, '#a3744d');
-      rect(g, -36, -20, 72, 3, '#c09569');
-      rect(g, -36, -4, 72, 2, '#8a5f3f');
-      // 앞면 판자
-      for (let x = -34; x < 34; x += 12) rect(g, x, -16, 1, 12, 'rgba(90,58,36,.28)');
-      rect(g, -20, -14, 14, 8, '#b98a60');
-      rect(g, -20, -14, 14, 1, '#c9a469');
-      rect(g, -2, -14, 14, 8, '#b98a60');
-      rect(g, -2, -14, 14, 1, '#c9a469');
-      // 상판 위 — 바이스와 대패, 톱밥
-      rect(g, 18, -27, 8, 7, '#7d8790');
-      rect(g, 16, -25, 12, 3, '#8f989b');
-      rect(g, 20, -30, 4, 4, '#6b747c');
-      rect(g, -26, -25, 16, 5, '#c9a469');
-      rect(g, -25, -26, 14, 2, '#e0c79a');
-      rect(g, -21, -28, 3, 3, '#8a6444');
-      for (let i = 0; i < 9; i++) rect(g, -34 + i * 8, -22 + (i % 3), 2, 1, 'rgba(226,206,168,.75)');
+      // 상판
+      rect(g, -36, -20, 72, 5, '#c99a6b');
+      rect(g, -36, -20, 72, 1, '#e6bd8e');
+      rect(g, -36, -15, 72, 1, 'rgba(70,45,28,.38)');
+      // 앞면 — 테두리 안쪽으로 한 단 들어간 판자
+      rect(g, -36, -14, 72, 13, '#b08356');
+      rect(g, -36, -14, 2, 13, '#8a5f3f');
+      rect(g, 34, -14, 2, 13, '#8a5f3f');
+      rect(g, -34, -13, 33, 10, '#c09569');
+      rect(g, -34, -13, 33, 1, '#dcb489');
+      rect(g, 1, -13, 33, 10, '#c09569');
+      rect(g, 1, -13, 33, 1, '#dcb489');
+      rect(g, -1, -14, 2, 13, '#8a5f3f');
+      // 상판 위 — 나무 견본 쟁반
+      rect(g, -32, -24, 20, 5, '#8a6444');
+      rect(g, -31, -23, 18, 3, '#e8dcc2');
+      rect(g, -30, -23, 4, 3, '#c99a6b');
+      rect(g, -25, -23, 4, 3, '#8a6448');
+      rect(g, -20, -23, 4, 3, '#e0c79a');
+      // 주문 장부
+      rect(g, -8, -25, 12, 6, '#f7efdd');
+      rect(g, -8, -25, 12, 1, '#fffaf0');
+      rect(g, -8, -20, 12, 1, '#c9b79a');
+      rect(g, -6, -23, 8, 1, 'rgba(150,120,90,.40)');
+      rect(g, -6, -21, 5, 1, 'rgba(150,120,90,.30)');
+      // 작은 램프 — 따뜻한 불빛
+      rect(g, 12, -22, 4, 3, '#8a6a3c');
+      poly(g, [[8, -26], [20, -26], [17, -33], [11, -33]], '#f2d9a8');
+      rect(g, 8, -26, 12, 2, '#e0c187');
+      rect(g, 11, -33, 6, 1, '#c9a469');
+      rect(g, 9, -31, 10, 5, 'rgba(255,238,194,.55)');
+      // 종
+      ellipse(g, 26, -21, 3.4, 2.6, '#e0c187');
+      rect(g, 24, -24, 4, 3, '#e0c187');
+      rect(g, 25, -25, 2, 1, '#f2d9a8');
     });
   }
 
@@ -7665,133 +7758,368 @@ window.ART = (function () {
     });
   }
 
-  // 목공 작업대 — 두꺼운 상판과 다리, 그 위에 나무 판과 톱
+  // 목공 작업대 — 넓은 원목 상판에 바이스와 가지런한 나무 판, 아래에는 서랍 상자를 올린 선반
   function workbench() {
-    return sprite('workbench', 50, 38, function (g) {
-      shadow(g, 22, 3, 0.2);
-      rect(g, -23, -10, 46, 6, '#8a5f3f');
-      rect(g, -23, -10, 46, 2, '#a3744d');
-      rect(g, -20, -4, 4, 4, '#7d5334');
-      rect(g, 16, -4, 4, 4, '#7d5334');
-      rect(g, -23, -26, 46, 3, '#c09569');
-      rect(g, -23, -26, 46, 1, '#d8af83');
-      rect(g, -20, -24, 4, 14, '#a3744d');
-      rect(g, 16, -24, 4, 14, '#a3744d');
-      // 판자와 톱
-      rect(g, -18, -30, 26, 4, '#d8af83');
-      rect(g, -18, -30, 26, 1, '#e8c79c');
-      rect(g, 6, -34, 14, 3, '#8f989b');
-      rect(g, 6, -37, 14, 3, '#6b5b46');
-      for (let x = 8; x < 19; x += 3) rect(g, x, -33, 1, 1, '#6b5b46');
-      // 바이스
-      rect(g, -22, -33, 6, 7, '#7d8790');
-      rect(g, -24, -31, 10, 3, '#8f989b');
-      // 톱밥
-      for (let i = 0; i < 10; i++) rect(g, -20 + i * 4, -8 + (i % 2), 2, 1, 'rgba(226,206,168,.8)');
+    return sprite('workbench', 50, 44, function (g) {
+      shadow(g, 22, 3, 0.22);
+      // 다리
+      rect(g, -21, -16, 4, 16, '#8a5f3f');
+      rect(g, 17, -16, 4, 16, '#8a5f3f');
+      rect(g, -21, -16, 1, 16, '#7a5138');
+      rect(g, 20, -16, 1, 16, '#7a5138');
+      // 아래 선반과 서랍 상자
+      rect(g, -19, -9, 38, 3, '#a3744d');
+      rect(g, -19, -9, 38, 1, '#c99a6b');
+      rect(g, -15, -18, 12, 9, '#b08356');
+      rect(g, -15, -18, 12, 1, '#d8af83');
+      rect(g, -10, -14, 2, 2, '#8a6444');
+      // 상판 윗면 — 넓게 보이는 원목
+      rect(g, -23, -34, 46, 13, '#c99a6b');
+      rect(g, -23, -34, 46, 1, '#e6bd8e');
+      rect(g, -22, -33, 44, 11, '#d8af83');
+      for (let x = -18; x < 20; x += 7) rect(g, x, -31, 1, 9, 'rgba(150,110,70,.12)');
+      // 앞면(두께)
+      rect(g, -23, -21, 46, 5, '#a3744d');
+      rect(g, -23, -21, 46, 1, '#8a5f3f');
+      rect(g, -23, -17, 46, 1, 'rgba(58,36,20,.38)');
+      // 상판 위 — 가지런히 놓인 나무 판 두 장
+      rect(g, -19, -29, 22, 6, '#e8c79c');
+      rect(g, -19, -29, 22, 1, '#f2d9b0');
+      rect(g, -18, -31, 21, 2, '#f2d9b0');
+      // 바이스 — 오른쪽 모서리에 단단히
+      rect(g, 11, -32, 6, 7, '#7d8790');
+      rect(g, 9, -30, 11, 3, '#8f989b');
+      rect(g, 13, -34, 2, 2, '#6b747c');
+      // 대패 한 자루
+      rect(g, 2, -25, 9, 3, '#c9a469');
+      rect(g, 3, -27, 7, 2, '#a9793f');
     });
   }
 
-  // 나무 더미 — 켜 둔 판자와 통나무
+  // 나무 더미 — 켜 둔 판자를 반듯하게 쌓고 통나무 두 개를 옆에
   function woodPile() {
-    return sprite('wood_pile', 34, 26, function (g) {
-      shadow(g, 15, 3, 0.2);
-      rect(g, -15, -6, 30, 6, '#b98a60');
-      rect(g, -15, -6, 30, 1, '#c9a469');
-      rect(g, -13, -10, 26, 4, '#c9a469');
-      rect(g, -13, -10, 26, 1, '#d8af83');
-      rect(g, -15, -15, 30, 5, '#d8af83');
-      rect(g, -15, -15, 30, 1, '#e8c79c');
+    return sprite('wood_pile', 36, 28, function (g) {
+      shadow(g, 16, 3, 0.2);
+      rect(g, -16, -6, 32, 6, '#b98a60');
+      rect(g, -16, -6, 32, 1, '#c9a469');
+      rect(g, -15, -10, 30, 4, '#c9a469');
+      rect(g, -15, -10, 30, 1, '#d8af83');
+      rect(g, -16, -15, 32, 5, '#d8af83');
+      rect(g, -16, -15, 32, 1, '#e8c79c');
+      rect(g, -16, -11, 32, 1, 'rgba(70,45,28,.28)');
       // 통나무 두 개
-      ellipse(g, -10, -19, 5, 3.4, '#c09569');
-      ellipse(g, -10, -19, 2.4, 1.6, '#a9793f');
-      ellipse(g, 1, -20, 4.4, 3, '#c09569');
-      ellipse(g, 1, -20, 2, 1.4, '#a9793f');
-      rect(g, -5, -22, 12, 3, '#b98a60');
+      ellipse(g, -11, -19, 5, 3.4, '#c09569');
+      ellipse(g, -11, -19, 2.4, 1.6, '#a9793f');
+      ellipse(g, 0, -20, 4.4, 3, '#c09569');
+      ellipse(g, 0, -20, 2, 1.4, '#a9793f');
+      rect(g, -6, -22, 12, 3, '#b98a60');
+      // 비스듬히 기댄 판자 한 장
+      rect(g, 10, -22, 5, 17, '#c99a6b');
+      rect(g, 10, -22, 5, 1, '#dcb489');
     });
   }
 
-  // 가구 견본 — 낮은 목재 받침에 놓아 둔 침대·의자·탁자 견본
-  function furnShowcase(sample) {
-    return sprite('furn_showcase:' + (sample || 'chair'), 40, 34, function (g) {
-      shadow(g, 17, 3, 0.18);
-      rect(g, -17, -6, 34, 6, '#a9793f');
-      rect(g, -17, -6, 34, 1, '#c09569');
-      if (sample === 'bed') {
-        rect(g, -15, -14, 30, 8, '#e8dcc2');
-        rect(g, -15, -14, 30, 2, '#f6efe0');
-        rect(g, -13, -20, 8, 5, '#fdf8ef');
-        rect(g, -15, -26, 30, 6, '#c96e5a');
-        rect(g, -15, -26, 30, 2, '#dd8a72');
-      } else if (sample === 'table') {
-        rect(g, -15, -17, 30, 4, '#c9a469');
-        rect(g, -15, -17, 30, 1, '#ddb98a');
-        rect(g, -12, -13, 3, 7, '#a9793f');
-        rect(g, 9, -13, 3, 7, '#a9793f');
-        rect(g, -9, -20, 6, 3, '#b0695a');
-        rect(g, -8, -22, 4, 2, '#6cbb6e');
-      } else {
-        rect(g, -11, -14, 22, 4, '#c9a469');
-        rect(g, -11, -14, 22, 1, '#ddb98a');
-        rect(g, -11, -20, 3, 6, '#b98a60');
-        rect(g, -11, -20, 22, 3, '#c09569');
-        rect(g, -14, -24, 28, 2, '#8a6444');
-        rect(g, -12, -10, 3, 4, '#a9793f');
-        rect(g, 9, -10, 3, 4, '#a9793f');
+  /* --- 🪑 공방 쇼룸 가구 — 실제 인테리어 세트처럼 --- */
+  // 쇼룸 침대 — 세로 살대 머리판에 크림 매트리스, 베개 두 개, 세이지색 퀼트 이불과 발치 담요
+  function showBed() {
+    return sprite('show_bed', 46, 52, function (g) {
+      shadow(g, 19, 3, 0.2);
+      // 머리판 — 세로 살대를 세운 원목 판
+      rect(g, -21, -45, 42, 4, '#8a6444');
+      rect(g, -21, -45, 42, 1, '#b98a5f');
+      rect(g, -20, -41, 40, 9, '#a9793f');
+      rect(g, -20, -41, 40, 1, '#c99a6b');
+      for (let x = -18; x <= 17; x += 5) rect(g, x, -40, 1, 7, 'rgba(96,60,36,.22)');
+      // 침대 틀
+      rect(g, -21, -32, 42, 30, '#b08356');
+      rect(g, -21, -32, 3, 30, '#8a5f3f');
+      rect(g, 18, -32, 3, 30, '#8a5f3f');
+      rect(g, -21, -8, 42, 3, '#8a5f3f');
+      rect(g, -21, -9, 42, 1, '#c99a6b');
+      // 매트리스
+      rect(g, -18, -31, 36, 24, '#fdf6ea');
+      rect(g, -18, -31, 36, 1, '#fffdf7');
+      rect(g, -18, -24, 36, 1, 'rgba(190,170,140,.28)');
+      // 베개 두 개 — 살짝 도톰하게, 아래 그늘
+      rect(g, -16, -29, 15, 7, '#fbf3e2');
+      rect(g, -16, -29, 15, 2, '#fffdf6');
+      rect(g, -16, -22, 15, 1, 'rgba(190,170,140,.45)');
+      rect(g, 1, -29, 15, 7, '#f6ecd9');
+      rect(g, 1, -29, 15, 2, '#fdf8ef');
+      rect(g, 1, -22, 15, 1, 'rgba(190,170,140,.45)');
+      for (let x = 3; x < 15; x += 4) rect(g, x, -27, 1, 4, 'rgba(196,176,146,.18)');
+      // 이불 — 세이지색 퀼트, 위는 접어 올린 단
+      rect(g, -18, -21, 36, 12, '#a9c3ae');
+      rect(g, -18, -21, 36, 3, '#cfe0d2');
+      rect(g, -18, -18, 36, 1, 'rgba(90,120,98,.35)');
+      for (let x = -14; x < 17; x += 6) rect(g, x, -17, 1, 8, 'rgba(255,255,255,.16)');
+      for (let y = -16; y < -9; y += 4) rect(g, -17, y, 34, 1, 'rgba(255,255,255,.14)');
+      // 발치 담요 — 테라코타 체크
+      rect(g, -18, -12, 36, 4, '#d1906f');
+      rect(g, -18, -12, 36, 1, '#e8ab8a');
+      rect(g, -18, -9, 36, 1, 'rgba(150,86,66,.35)');
+      for (let x = -15; x < 17; x += 5) rect(g, x, -11, 1, 2, 'rgba(250,226,204,.35)');
+      // 다리
+      rect(g, -19, -2, 4, 2, '#7a5138');
+      rect(g, 15, -2, 4, 2, '#7a5138');
+    });
+  }
+
+  // 쇼룸 협탁 — 작은 원목 서랍장에 꽃병과 책
+  function showNight() {
+    return sprite('show_night', 22, 32, function (g) {
+      shadow(g, 8, 2, 0.2);
+      rect(g, -8, -14, 16, 12, '#b08356');
+      rect(g, -8, -14, 16, 2, '#d8af83');
+      rect(g, -8, -14, 1, 12, '#8a5f3f');
+      rect(g, 7, -14, 1, 12, '#8a5f3f');
+      rect(g, -6, -11, 12, 5, '#c99a6b');
+      rect(g, -6, -11, 12, 1, '#e0b585');
+      rect(g, -1, -9, 2, 2, '#8a6444');
+      rect(g, -8, -2, 2, 2, '#7a5138');
+      rect(g, 6, -2, 2, 2, '#7a5138');
+      // 위에 놓인 꽃병
+      rect(g, -6, -23, 5, 9, '#cfe6ef');
+      rect(g, -6, -23, 5, 2, '#a8cdd9');
+      rect(g, -4, -27, 1, 4, '#5f9e5a');
+      rect(g, -2, -28, 1, 5, '#6cbb6e');
+      rect(g, -6, -29, 3, 3, '#f08fa6');
+      rect(g, -3, -30, 3, 3, '#f7e9a0');
+      // 책 두 권
+      rect(g, 1, -17, 6, 3, '#c9615a');
+      rect(g, 1, -16, 6, 1, '#f2d9a8');
+      rect(g, 2, -20, 5, 3, '#4f7fae');
+    });
+  }
+
+  // 쇼룸 식탁 — 넓은 원목 상판에 크림 러너, 접시 두 개, 가운데 꽃병
+  function showTable() {
+    return sprite('show_table', 48, 38, function (g) {
+      shadow(g, 19, 3, 0.18);
+      // 상판 윗면
+      rect(g, -22, -26, 44, 11, '#c99a6b');
+      rect(g, -22, -26, 44, 1, '#e6bd8e');
+      rect(g, -21, -25, 42, 9, '#d8af83');
+      for (let x = -18; x < 20; x += 7) rect(g, x, -24, 1, 7, 'rgba(150,110,70,.12)');
+      // 러너 — 상판을 가로지르는 크림색 천
+      rect(g, -21, -23, 42, 5, '#f0e2c9');
+      rect(g, -21, -23, 42, 1, '#fbf2e0');
+      rect(g, -21, -19, 42, 1, 'rgba(160,130,95,.35)');
+      // 접시 두 개
+      ellipse(g, -13, -21, 4.4, 2.2, '#fdf7ec');
+      ellipse(g, -13, -21, 3, 1.4, '#ece0cc');
+      ellipse(g, 13, -21, 4.4, 2.2, '#fdf7ec');
+      ellipse(g, 13, -21, 3, 1.4, '#ece0cc');
+      // 앞면(두께)
+      rect(g, -22, -15, 44, 5, '#b08356');
+      rect(g, -22, -15, 44, 1, '#8a5f3f');
+      rect(g, -22, -11, 44, 1, 'rgba(60,40,24,.35)');
+      for (let x = -18; x < 20; x += 9) rect(g, x, -14, 5, 1, 'rgba(150,110,70,.14)');
+      // 다리
+      rect(g, -18, -10, 4, 10, '#a3744d');
+      rect(g, 14, -10, 4, 10, '#a3744d');
+      rect(g, -18, -10, 1, 10, '#8a5f3f');
+      rect(g, 17, -10, 1, 10, '#8a5f3f');
+      // 가운데 꽃병 — 러너 위에
+      rect(g, -2, -32, 5, 9, '#cfe6ef');
+      rect(g, -2, -32, 5, 2, '#a8cdd9');
+      rect(g, -1, -36, 1, 4, '#5f9e5a');
+      rect(g, 1, -37, 1, 5, '#6cbb6e');
+      rect(g, -3, -38, 2, 3, '#f08fa6');
+      rect(g, 0, -39, 3, 3, '#f7e9a0');
+      rect(g, 1, -38, 1, 1, '#fff3b8');
+    });
+  }
+
+  // 쇼룸 의자 — 속을 뚫은 등받이 살에 크림 방석
+  function showChair() {
+    return sprite('show_chair', 20, 30, function (g) {
+      shadow(g, 7, 2, 0.18);
+      // 등받이 윗대와 기둥
+      rect(g, -7, -25, 14, 3, '#b08356');
+      rect(g, -7, -25, 14, 1, '#d8af83');
+      rect(g, -6, -22, 2, 11, '#a9793f');
+      rect(g, 4, -22, 2, 11, '#a9793f');
+      rect(g, -4, -19, 8, 2, '#c99a6b');
+      // 방석
+      rect(g, -8, -13, 16, 5, '#f0dcc0');
+      rect(g, -8, -13, 16, 2, '#fdf1de');
+      rect(g, -8, -9, 16, 1, 'rgba(170,140,100,.40)');
+      // 다리
+      rect(g, -7, -8, 2, 7, '#a3744d');
+      rect(g, 5, -8, 2, 7, '#a3744d');
+      rect(g, -7, -1, 3, 1, '#8a5f3f');
+      rect(g, 4, -1, 3, 1, '#8a5f3f');
+    });
+  }
+
+  // 쇼룸 책장 — 원목 세 칸에 수납 상자·책·화분을 정돈해서
+  function showShelf() {
+    return sprite('show_shelf', 36, 46, function (g) {
+      shadow(g, 14, 3, 0.2);
+      rect(g, -16, -40, 32, 38, '#a9793f');
+      rect(g, -16, -40, 32, 2, '#c99a6b');
+      rect(g, -16, -3, 32, 2, '#c99a6b');
+      rect(g, -14, -38, 28, 35, '#8a5f3f');
+      // 선반 세 칸
+      [-28, -18, -8].forEach(function (y) {
+        rect(g, -14, y, 28, 2, '#c99a6b');
+        rect(g, -14, y + 2, 28, 1, 'rgba(50,32,18,.32)');
+      });
+      // 첫칸 — 크림 수납 상자 두 개
+      rect(g, -12, -37, 8, 9, '#f2e6cf');
+      rect(g, -12, -37, 8, 1, '#fbf3e4');
+      rect(g, -9, -32, 2, 1, '#c9b79a');
+      rect(g, -2, -37, 8, 9, '#e8d5b6');
+      rect(g, -2, -37, 8, 1, '#f6ecd9');
+      rect(g, 1, -32, 2, 1, '#b9a48a');
+      // 둘째 칸 — 책 세 권과 그릇
+      rect(g, -12, -26, 3, 8, '#c9615a');
+      rect(g, -9, -27, 3, 9, '#4f7fae');
+      rect(g, -6, -25, 3, 7, '#5f9e5a');
+      rect(g, 0, -26, 8, 4, '#d8c7a8');
+      rect(g, 0, -26, 8, 1, '#ecdcc0');
+      ellipse(g, 4, -27, 4.4, 1.6, '#e8c49c');
+      // 셋째 칸 — 화분과 나무 바구니
+      rect(g, -11, -17, 6, 6, '#d98c66');
+      rect(g, -11, -17, 6, 1, '#efab8b');
+      ellipse(g, -8, -20, 4, 3.4, '#5f9e5a');
+      rect(g, -9, -22, 1, 2, '#7fbf6f');
+      rect(g, 1, -16, 8, 5, '#b98a5f');
+      rect(g, 1, -16, 8, 1, '#d8af83');
+      for (let x = 3; x < 9; x += 3) rect(g, x, -14, 1, 3, 'rgba(90,58,36,.30)');
+    });
+  }
+
+  // 쇼룸 러그 — 가장자리에 술을 단 사각 러그 (v 0 따뜻한 살구빛 · 1 차분한 세이지)
+  function showRug(v) {
+    if (v === 2) {
+      // 입구에서 카운터로 이어지는 긴 복도 러그
+      return sprite('show_rug:2', 34, 72, function (g) {
+        rect(g, -11, -60, 22, 56, '#a4655c');
+        rect(g, -9, -58, 18, 52, '#cb8a72');
+        rect(g, -6, -55, 12, 46, '#f0d3bd');
+        [-46, -32, -18].forEach(function (cy) {
+          poly(g, [[0, cy - 5], [5, cy], [0, cy + 5], [-5, cy]], '#cb8a72');
+        });
+        for (let x = -9; x < 9; x += 6) {
+          rect(g, x, -63, 2, 3, '#a4655c');
+          rect(g, x, -4, 2, 3, '#a4655c');
+        }
+      }, 8);
+    }
+    const pal = v === 1
+      ? ['#8fa98c', '#c2d3bb', '#e6eee3', '#6f8a6e']
+      : ['#cb8a72', '#e9bda4', '#f6e3d2', '#a4655c'];
+    return sprite('show_rug:' + (v | 0), 72, 48, function (g) {
+      rect(g, -30, -34, 60, 28, pal[3]);
+      rect(g, -27, -32, 54, 24, pal[0]);
+      rect(g, -24, -29, 48, 18, pal[2]);
+      rect(g, -20, -26, 40, 12, pal[1]);
+      // 가운데 다이아몬드 무늬
+      poly(g, [[0, -31], [9, -23], [0, -15], [-9, -23]], pal[0]);
+      poly(g, [[0, -28], [5, -23], [0, -18], [-5, -23]], pal[2]);
+      // 테두리 점무늬
+      for (let x = -21; x < 21; x += 8) {
+        rect(g, x, -28, 2, 1, 'rgba(255,255,255,.30)');
+        rect(g, x, -13, 2, 1, 'rgba(255,255,255,.24)');
       }
-    });
+      // 술 — 짧은 털
+      for (let x = -27; x < 27; x += 6) {
+        rect(g, x, -37, 2, 2, pal[3]);
+        rect(g, x, -7, 2, 2, pal[3]);
+      }
+    }, 8);
   }
 
-  // 벽지·바닥재 견본대 — 세워 놓은 나무 틀에 여섯 가지 무늬 조각
-  function floorSample() {
-    return sprite('floor_sample', 52, 38, function (g) {
+  // 벽지·바닥재 샘플대 — A자 나무 틀에 무늬 조각을 두 줄로 가지런히
+  function sampleStand() {
+    return sprite('sample_stand', 52, 44, function (g) {
       shadow(g, 20, 3, 0.18);
-      rect(g, -22, -32, 44, 30, '#8a6444');
-      rect(g, -20, -30, 40, 26, '#f2e6cf');
-      const sw = [
-        ['#f2e1c6', '#e8d5b6'], ['#fdf3e3', '#f4dfc2'], ['#dcecf3', '#c2dde9'],
-        ['#dfe7d5', '#ecd9b9'], ['#c99b6c', '#8a6448'], ['#d8bfae', '#e4e2dd']
-      ];
+      // A자 나무 틀
+      rect(g, -20, -34, 40, 3, '#c99a6b');
+      rect(g, -20, -34, 40, 1, '#e0b585');
+      rect(g, -20, -34, 4, 30, '#a9793f');
+      rect(g, 16, -34, 4, 30, '#a9793f');
+      rect(g, -20, -34, 4, 1, '#c99a6b');
+      rect(g, 16, -34, 4, 1, '#c99a6b');
+      // 안쪽 판
+      rect(g, -16, -31, 32, 26, '#f6ecd9');
+      rect(g, -16, -31, 32, 1, '#fffaf0');
+      // 벽지·바닥재 샘플 두 줄
+      const sw = ['#f2e1c6', '#dcecf3', '#f5f1de', '#c99a6b', '#dfe7d5', '#e2c9b4'];
       for (let i = 0; i < 6; i++) {
-        const c = i % 2, r = (i / 2) | 0;
-        const x = -17 + c * 13, y = -27 + r * 9;
-        rect(g, x, y, 11, 7, sw[i][0]);
-        rect(g, x, y + 5, 11, 2, sw[i][1]);
-        rect(g, x, y, 11, 1, 'rgba(255,255,255,.5)');
+        const c = i % 3, r = (i / 3) | 0;
+        const x = -14 + c * 10, y = -29 + r * 11;
+        rect(g, x, y, 9, 9, sw[i]);
+        rect(g, x, y, 9, 1, 'rgba(255,255,255,.55)');
+        rect(g, x, y + 8, 9, 1, 'rgba(120,90,60,.22)');
+        if (i === 3) for (let k = 0; k < 3; k++) rect(g, x, y + 2 + k * 2, 9, 1, 'rgba(120,80,50,.25)');
       }
-      // 발 — 나무 다리
-      rect(g, -18, -2, 4, 2, '#7d5334');
-      rect(g, 14, -2, 4, 2, '#7d5334');
+      // 발
+      rect(g, -18, -4, 4, 3, '#7a5138');
+      rect(g, 14, -4, 4, 3, '#7a5138');
     });
   }
 
-  // 벽에 건 톱·대패·자 그림판
-  function wallTools() {
-    return sprite('wall_tools', 40, 26, function (g) {
-      rect(g, -18, -24, 36, 22, '#8a6444');
-      rect(g, -16, -22, 32, 18, '#e8dcc2');
-      poly(g, [[-13, -19], [3, -19], [3, -13], [-13, -15]], '#8f989b');
-      rect(g, -13, -20, 16, 2, '#6b5b46');
-      for (let x = -11; x < 2; x += 3) rect(g, x, -13, 1, 1, '#6b5b46');
-      rect(g, 7, -15, 9, 4, '#c9a469');
-      rect(g, 8, -17, 7, 2, '#a9793f');
-      rect(g, -12, -9, 26, 2, '#c9a469');
-      for (let x = -11; x < 13; x += 3) rect(g, x, -11, 1, 2, '#8a6444');
-    }, 0);
+  // 벽 조명 — 벽에서 뻗은 놋쇠 팔에 크림색 갓, 갓 아래로 따뜻한 불빛이 벽과 마루에 번집니다
+  function showLamp() {
+    return sprite('show_lamp', 34, 48, function (g) {
+      // 벽 아래로 퍼지는 따뜻한 빛 (아래쪽은 마루까지)
+      poly(g, [[-8, -4], [8, -4], [17, 18], [-17, 18]], 'rgba(255,222,164,.10)');
+      poly(g, [[-5, -4], [5, -4], [11, 18], [-11, 18]], 'rgba(255,230,178,.09)');
+      ellipse(g, 0, -4, 10, 6, 'rgba(255,214,150,.16)');
+      // 갓 — 아래로 벌어진 크림색 콘
+      poly(g, [[-7, -7], [7, -7], [4, -17], [-4, -17]], '#f2d9a8');
+      rect(g, -7, -7, 14, 2, '#e0c187');
+      rect(g, -7, -7, 14, 1, '#f6e2b8');
+      rect(g, -4, -17, 8, 2, '#c9a469');
+      // 위에서 내려온 놋쇠 팔과 벽 판
+      rect(g, -1, -22, 2, 6, '#b8892c');
+      rect(g, -1, -22, 1, 6, '#d8b45a');
+      rect(g, -4, -24, 8, 3, '#8a6a3c');
+      rect(g, -4, -24, 8, 1, '#c9a469');
+      // 갓 아래로 새어 나오는 불빛
+      rect(g, -6, -6, 12, 3, 'rgba(255,244,206,.50)');
+      rect(g, -3, -5, 6, 2, 'rgba(255,250,222,.60)');
+    }, 18);
   }
 
-  // 벽지·바닥재 안내판 (벽) — 무늬 견본과 작은 메모
-  function sampleBoard() {
-    return sprite('sample_board', 44, 30, function (g) {
-      rect(g, -20, -26, 40, 24, '#a9793f');
-      rect(g, -18, -24, 36, 20, '#f6efe0');
-      const sw = [['#f2e1c6', '#e8d5b6'], ['#dcecf3', '#c2dde9'], ['#f5f1de', '#e2ddc2'], ['#d8bfae', '#cfc7b4']];
-      for (let i = 0; i < 4; i++) {
-        const x = -16 + (i % 2) * 17, y = -22 + ((i / 2) | 0) * 8;
-        rect(g, x, y, 14, 6, sw[i][0]);
-        rect(g, x, y + 4, 14, 2, sw[i][1]);
-        rect(g, x, y, 14, 1, 'rgba(255,255,255,.55)');
-      }
-      rect(g, -16, -4, 30, 1, 'rgba(120,84,52,.35)');
+  // 벽에 건 공구판 — 톱·대패·자·망치를 가지런히 걸고 아래에는 원목 선반
+  function wallTools() {
+    return sprite('wall_tools', 44, 36, function (g) {
+      // 나무 공구판
+      rect(g, -20, -32, 40, 25, '#8a6444');
+      rect(g, -18, -30, 36, 21, '#e8dcc2');
+      rect(g, -18, -30, 36, 1, '#f6efe0');
+      rect(g, -18, -10, 36, 1, 'rgba(120,84,52,.24)');
+      // 톱
+      poly(g, [[-14, -27], [1, -27], [1, -20], [-14, -23]], '#8f989b');
+      rect(g, -14, -28, 16, 2, '#6b5b46');
+      for (let x = -12; x < 0; x += 3) rect(g, x, -21, 1, 1, '#6b5b46');
+      // 대패
+      rect(g, 6, -24, 10, 4, '#c9a469');
+      rect(g, 7, -26, 8, 2, '#a9793f');
+      rect(g, 9, -22, 2, 1, '#8f989b');
+      // 자
+      rect(g, -14, -17, 22, 2, '#c9a469');
+      for (let x = -13; x < 8; x += 3) rect(g, x, -19, 1, 2, '#8a6444');
+      // 망치
+      rect(g, 10, -16, 2, 6, '#8a6444');
+      rect(g, 7, -19, 8, 3, '#8f989b');
+      rect(g, 7, -19, 8, 1, '#b3bcbe');
+      // 아래 선반 — 원목 샘플 조각을 반듯하게
+      rect(g, -22, -8, 44, 3, '#c99a6b');
+      rect(g, -22, -8, 44, 1, '#e0b585');
+      rect(g, -22, -5, 44, 1, 'rgba(60,40,24,.32)');
+      rect(g, -19, -14, 8, 6, '#d8af83');
+      rect(g, -19, -14, 8, 1, '#e8c79c');
+      rect(g, -9, -13, 7, 5, '#b98a5f');
+      rect(g, -9, -13, 7, 1, '#d8af83');
+      rect(g, 0, -14, 9, 6, '#c99a6b');
+      rect(g, 0, -14, 9, 1, '#e0b585');
+      rect(g, 11, -12, 7, 4, '#a9793f');
+      rect(g, 11, -12, 7, 1, '#c99a6b');
     }, 0);
   }
 
@@ -7864,10 +8192,15 @@ window.ART = (function () {
       case 'craftsman': return craftsman();
       case 'workbench': return workbench();
       case 'wood_pile': return woodPile();
-      case 'furn_showcase': return furnShowcase(o.sample);
-      case 'floor_sample': return floorSample();
+      case 'show_bed': return showBed();
+      case 'show_night': return showNight();
+      case 'show_table': return showTable();
+      case 'show_chair': return showChair();
+      case 'show_shelf': return showShelf();
+      case 'show_rug': return showRug(o.v || 0);
+      case 'sample_stand': return sampleStand();
+      case 'show_lamp': return showLamp();
       case 'wall_tools': return wallTools();
-      case 'sample_board': return sampleBoard();
       // 🏡 집 계단 — 밟으면 위·아래층으로
       case 'stairs_up': return stairsUp();
       case 'stairs_down': return stairsDown();

@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218zc';
+  const APP_VERSION = '20261218zd';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,8 +36,10 @@
     {
       date: '2026-12-18',
       title: '12월 18일 새벽 업데이트 (2)',
-      summary: '🪑 공방 가구점(털보 아저씨) 문 열었어요 · ♠️ 홀덤펍·🕵️ 마피아 회관을 마을 오른쪽 맨 위 구석 ‘밤 거리’로 옮기고 오솔길·가로등 · 🗺️ 지도에 공방 가구점 표시 · 🏡 내 집 2층(10,000)·3층(50,000) 업그레이드 · 📋 잡화점 오늘의 가격표는 접어 둠 · 🌎 마스터가 휴대폰 회선에서도 답하기',
+      summary: '🪑 공방 안을 가구 쇼룸처럼 다시 단장 · ♠️ 홀덤펍·🕵️ 마피아 회관을 마을 오른쪽 맨 위 구석 ‘밤 거리’로 옮기고 오솔길·가로등 · 🗺️ 지도에 공방 가구점 표시 · 🏡 내 집 2층(10,000)·3층(50,000) 업그레이드 · 📋 잡화점 오늘의 가격표는 접어 둠 · 🌎 마스터가 휴대폰 회선에서도 답하기',
       items: [
+        { icon: '🪑', title: '공방 안을 가구 쇼룸처럼 다시 꾸몄어요',
+          body: '바닥에 흩어져 있던 톱밥 점은 거두고, 따뜻한 원목을 45도로 물려 깐 셰브론 마루와 우드 웨인스코팅 벽으로 단장했어요. 가운데 카운터 뒤에는 공구판과 원목 선반을 걸고 벽 조명 두 개를 켰어요. 왼쪽은 러그 위에 침대·협탁·스탠드 램프를 놓은 침대 쇼룸, 오른쪽은 원목 식탁에 의자 두 개와 책장·액자를 놓은 식탁 쇼룸이에요. 입구에서 카운터까지는 복도 러그가 이어지고, 구석에는 목공 작업대와 벽지·바닥재 샘플대를 가지런히 세웠어요. 가구·벽지·바닥재를 고르는 창은 카운터·작업대·샘플대 앞에서 여전히 열려요.' },
         { icon: '🪑', title: '공방 가구점이 문을 열었어요',
           body: '기존 홀덤펍 자리(마을 북쪽 광장 길)에 수염 난 목수 「공방 털보 아저씨」의 가구점이 들어왔어요. 안에는 목공 작업대·나무 더미·가구 견본(침대·의자·탁자)·벽지와 바닥재 견본판이 있어요. 카운터나 작업대 앞에서 [🪑 가구점 보기]를 누르면 가구 17종과 벽지·바닥재를 살 수 있고, 집 업그레이드도 여기서 맡아요. 잡화점은 이제 도구·의상·모자·생활용품(나무 보관함)·잡화만 팔아요.'
         },
@@ -1279,10 +1281,15 @@
       // 🪑 공방 실내 소품 — 딛고 선 부분만
       case 'workshop_counter': return { x0: x - 36, x1: x + 36, y0: y - 20, y1: y - 4 };
       case 'craftsman': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
-      case 'workbench': return { x0: x - 23, x1: x + 23, y0: y - 26, y1: y - 2 };
+      case 'workbench': return { x0: x - 23, x1: x + 23, y0: y - 28, y1: y - 2 };
       case 'wood_pile': return { x0: x - 15, x1: x + 15, y0: y - 14, y1: y };
-      case 'furn_showcase': return { x0: x - 17, x1: x + 17, y0: y - 16, y1: y };
-      case 'floor_sample': return { x0: x - 22, x1: x + 22, y0: y - 16, y1: y };
+      // 🪑 공방 쇼룸 가구 — 딛고 선 부분만 막습니다 (러그는 flat이라 비켜 갑니다)
+      case 'show_bed': return { x0: x - 21, x1: x + 21, y0: y - 45, y1: y - 2 };
+      case 'show_night': return { x0: x - 8, x1: x + 8, y0: y - 14, y1: y };
+      case 'show_table': return { x0: x - 21, x1: x + 21, y0: y - 20, y1: y - 1 };
+      case 'show_chair': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
+      case 'show_shelf': return { x0: x - 16, x1: x + 16, y0: y - 40, y1: y - 3 };
+      case 'sample_stand': return { x0: x - 20, x1: x + 20, y0: y - 34, y1: y - 2 };
       // 🏡 집 계단 — 밟고 지나가는 자리라 발밑을 막지 않습니다
       case 'stairs_up':
       case 'stairs_down': return null;
@@ -6181,7 +6188,7 @@
     if (sceneId !== 'workshop') return null;
     let best = null, bestD = 46;
     scene.objects.forEach(function (o) {
-      if (o.kind !== 'craftsman' && o.kind !== 'workbench' && o.kind !== 'furn_showcase') return;
+      if (o.kind !== 'craftsman' && o.kind !== 'workbench' && o.kind !== 'sample_stand') return;
       const d = Math.hypot(o.x * TILE - self.x, o.y * TILE - (self.y - 2));
       if (d < bestD) { bestD = d; best = o; }
     });
@@ -6390,7 +6397,7 @@
       return live[0].make();
     }
     if (sceneId === 'workshop') {
-      // 🪑 공방 가구점 — 나가기 · 털보 아저씨 · 작업대/견본 중 가까운 것
+      // 🪑 공방 가구점 — 나가기 · 털보 아저씨 · 작업대/샘플대 중 가까운 것
       const cwCands = [];
       const exW = nearExit();
       if (exW) {

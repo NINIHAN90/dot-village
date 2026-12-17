@@ -674,6 +674,7 @@
       { kind: 'chair', x: 12.4, y: 8.9 },
       { kind: 'plant', x: 14.8, y: 8.8 },
       { kind: 'baker', x: 7.6, y: 4.2 },
+      { kind: 'show_rug', flat: true, v: 2, x: 8, y: 8.9 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
@@ -704,19 +705,21 @@
       { kind: 'produce_bin', x: 3.0, y: 7.2 },
       { kind: 'produce_bin', x: 13.2, y: 8.6 },
       { kind: 'pot', x: 14.6, y: 4.0 },
+      { kind: 'show_rug', flat: true, v: 2, x: 8, y: 8.9 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
   };
 
   /* ------------------------------------------------------------------ 🪑 공방 가구점 실내 */
-  // 목공 작업대와 가구 견본, 벽지·바닥재 샘플판이 있는 공방. 주인은 수염 난 「공방 털보 아저씨」.
-  // 가구·벽지·바닥재를 팔고, 내 집 2층·3층 업그레이드도 여기서 맡습니다.
+  // 따뜻한 원목 쇼룸 — 셰브론 마루에 우드 웨인스코팅 벽.
+  // 왼쪽은 침대 쇼룸과 목공 작업대, 가운데는 상담 카운터, 오른쪽은 식탁 쇼룸과 벽지·바닥재 샘플대.
+  // 주인은 수염 난 「공방 털보 아저씨」. 가구·벽지·바닥재를 팔고, 내 집 2층·3층 업그레이드도 여기서 맡습니다.
   scenes.workshop = {
     id: 'workshop',
     name: '공방 가구점',
     interior: true,
-    theme: { wall: '#efe3cd', wall2: '#e0d2b6', trim: '#8a6444', floor: 'wood', floorBase: '#c79a6a', wallStyle: 'plankwall', floorStyle: 'sawdust' },
+    theme: { wall: '#f8eedb', wall2: '#f1e2c9', trim: '#8a6444', floor: 'wood', floorBase: '#c99a6b', wallStyle: 'showroom', floorStyle: 'showroom' },
     width: 16,
     height: 11,
     wallRows: 3,
@@ -725,25 +728,36 @@
     solidTiles: '~W',
     map: room(16, 11, 's'),
     objects: [
-      { kind: 'window', x: 4.2, y: 2.0 }, { kind: 'window', x: 11.8, y: 2.0 },
-      { kind: 'wall_clock', x: 6.4, y: 2.05 },
-      // 벽에 건 톱·대패 그림판과 벽지·바닥재 샘플판
-      { kind: 'wall_tools', x: 8.9, y: 2.0 },
-      { kind: 'sample_board', x: 13.4, y: 2.0 },
-      // 가운데 카운터와 그 뒤에 선 털보 아저씨
+      // 벽 — 창 두 개, 시계, 공구판, 따뜻한 벽 조명 두 개, 액자
+      { kind: 'window', x: 2.3, y: 2.0 },
+      { kind: 'wall_clock', x: 4.3, y: 2.05 },
+      { kind: 'show_lamp', x: 5.6, y: 2.0 },
+      { kind: 'wall_tools', x: 8.0, y: 2.0 },
+      { kind: 'show_lamp', x: 10.4, y: 2.0 },
+      { kind: 'wall_frame', x: 12.0, y: 2.0 },
+      { kind: 'window', x: 13.8, y: 2.0 },
+      // 가운데 — 상담 카운터와 그 뒤에 선 털보 아저씨
       { kind: 'workshop_counter', x: 8.0, y: 5.6 },
       { kind: 'craftsman', x: 8.0, y: 4.2 },
-      // 왼쪽 — 목공 작업대와 나무 더미, 톱밥
-      { kind: 'workbench', x: 2.6, y: 4.4 },
-      { kind: 'wood_pile', x: 1.6, y: 7.6 },
-      { kind: 'wood_pile', x: 3.4, y: 7.9 },
-      // 오른쪽 — 가구 견본(침대·의자·탁자)과 벽지·바닥재 견본대
-      { kind: 'furn_showcase', x: 13.0, y: 5.4, sample: 'bed' },
-      { kind: 'furn_showcase', x: 10.4, y: 8.4, sample: 'chair' },
-      { kind: 'furn_showcase', x: 13.2, y: 8.6, sample: 'table' },
-      { kind: 'floor_sample', x: 5.4, y: 8.5 },
-      { kind: 'rug', flat: true, x: 8.0, y: 8.0 },
-      { kind: 'pot', x: 14.6, y: 3.9 },
+      // 왼쪽 위 구석 — 목공 작업대와 반듯하게 쌓은 나무 더미
+      { kind: 'workbench', x: 1.9, y: 5.2 },
+      { kind: 'wood_pile', x: 1.2, y: 6.3 },
+      // 왼쪽 아래 — 침대 쇼룸: 러그 위에 침대·협탁·스탠드 램프·화분
+      { kind: 'show_rug', flat: true, v: 0, x: 2.2, y: 10.0 },
+      { kind: 'show_bed', x: 1.9, y: 9.2 },
+      { kind: 'show_night', x: 4.4, y: 7.5 },
+      { kind: 'lamp_floor', x: 3.55, y: 7.6 },
+      { kind: 'pot', x: 0.9, y: 9.9 },
+      // 오른쪽 위 — 벽지·바닥재 샘플대와 원목 책장
+      { kind: 'sample_stand', x: 14.0, y: 4.6 },
+      { kind: 'show_shelf', x: 14.7, y: 7.3 },
+      // 오른쪽 아래 — 식탁 쇼룸: 러그 위에 원목 식탁과 의자 두 개
+      { kind: 'show_rug', flat: true, v: 1, x: 12.5, y: 10.1 },
+      { kind: 'show_table', x: 12.5, y: 9.0 },
+      { kind: 'show_chair', x: 11.4, y: 10.02 },
+      { kind: 'show_chair', x: 13.6, y: 10.02 },
+      { kind: 'lamp_floor', x: 15.0, y: 7.9 },
+      { kind: 'show_rug', flat: true, v: 2, x: 8, y: 8.9 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
@@ -782,6 +796,7 @@
       { kind: 'water_bowl', x: 10.6, y: 6.6 },
       { kind: 'rug', flat: true, x: 8.0, y: 8.4 },
       { kind: 'pot', x: 5.2, y: 3.6 },
+      { kind: 'show_rug', flat: true, v: 2, x: 8, y: 8.9 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
@@ -913,6 +928,7 @@
       { kind: 'rug', flat: true, x: 8.0, y: 8.0 },
       { kind: 'pot', x: 14.6, y: 3.7 },
       { kind: 'pot', x: 1.6, y: 8.9 },
+      { kind: 'show_rug', flat: true, v: 2, x: 8, y: 8.9 },
       { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
     ],
     exit: { x: 8, y: 10.3, scene: 'outside' }
