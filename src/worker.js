@@ -104,10 +104,15 @@ const JAZZ_QUEUE_TTL_MS = 90000;      // 대기 중에 남긴 말을 이어 답�
 const JAZZ_QUEUE_MAX = 2;             // 한 번에 이어서 답하는 최대 횟수 (요청이 길어지지 않게)
 const JAZZ_KEYS_KEY = 'jazzKeys';     // 방문 열쇠 — 서버가 잠들었다 깨어나도 남도록 저장합니다
 const JAZZ_REQS_KEY = 'jazzReqs';
-// 2026-12-17: gemini-2.5-flash는 신규 사용자에게 닫혀(404) 3.5-flash-lite로 옮겼습니다.
-// 혹시 그 모델도 닫히면 다음 후보로 한 번 더 시도합니다 (JAZZ_MODEL_FALLBACK).
-const JAZZ_MODEL = 'gemini-3.5-flash-lite';
-const JAZZ_MODEL_FALLBACK = 'gemini-3.5-flash';
+// 2026-12-18: 실서버에서 확인한 모델만 순서대로 씁니다.
+//   gemini-3.5-flash-lite     — 주 모델 (평소 1초 안팎)
+//   gemini-3.1-flash-lite     — 503·한도·침묵일 때 곧바로 대신 답하는 예비
+//   gemini-flash-lite-latest  — 마지막 후보
+// 2.5-flash 계열은 신규 사용자에게 닫혔고(404), 3.5-flash·3.6-flash 같은 큰 모델은
+// 첫 토큰이 30초를 넘겨 대화에 쓸 수 없습니다(실측). 그래서 flash-lite 계열만 남겼습니다.
+const JAZZ_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
+const JAZZ_MODEL = JAZZ_MODELS[0];
+const JAZZ_MODEL_FALLBACK = JAZZ_MODELS[1];
 const JAZZ_MEMORY_KEY = 'jazzMemories';
 // AI가 잠시 답하지 못해도 마스터가 입을 다물지 않도록 — 과묵한 바텐더 톤의 짧은 대사
 // (Gemini가 응답하지 못하면 이 중 하나를 마스터의 말로 대신 건넵니다 — 대화가 끊기지 않게)
@@ -451,10 +456,7 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutM
     if (!res.ok) {
       let body = '';
       try { body = (await res.text()).slice(0, 300); } catch (e) {}
-      // 모델이 닫혔으면(404) 대체 모델로 한 번만 다시
-      if (res.status === 404 && useModel !== JAZZ_MODEL_FALLBACK) {
-        return geminiOnce(env, prompt, thinking, JAZZ_MODEL_FALLBACK, maxTok, apiVer, timeoutMs);
-      }
+      // 모델이 닫혔거나(404) 몰렸으면(503) geminiCall이 다음 후보로 넘어갑니다
       return { ok: false, status: res.status, body: body, thinking: !!thinking, model: useModel };
     }
     const data = await res.json();
@@ -481,23 +483,59 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutM
 }
 
 // 대화 한 번 — 구글 쪽이 잠깐 몰리면(503)·한도(429)·시간초과·빈 응답이 오므로,
-// 같은 모델로 짧게 쉬었다 두 번까지 더 시도합니다. (대체 모델은 응답이 아주 느려 쓰지 않습니다)
+// 같은 모델만 재시도하지 않고 **다른 모델로 즉시 갈아탑니다**.
+//   ① 주 모델이 503처럼 빨리 실패하면 곧바로 예비 모델을 부릅니다.
+//   ② 주 모델이 느리게 침묵하면 2.4초 뒤에 예비 모델을 함께 띄워 먼저 온 정상 답을 씁니다.
+//   ③ 둘 다 실패하면 마지막 후보 한 번, 그리고 잠깐 쉬었다 주 모델 한 번 더.
+// 이렇게 해야 503 폭주 때 폴백 대사('……잠깐, 손이 바빴어요')로 떨어지는 일이 크게 줄어듭니다.
+function jazzRetryable(out) {
+  if (!out) return true;
+  if (!out.status) return true;
+  return out.status === 400 || out.status === 404 || out.status === 429 || out.status >= 500 ||
+    out.error === 'empty' || out.error === 'no-say';
+}
+
+// 여러 호출 중 '정상 답'이 가장 먼저 도착한 것을 고릅니다 (모두 실패하면 null)
+function firstOk(promises) {
+  return new Promise(function (resolve) {
+    let left = promises.length;
+    let done = false;
+    promises.forEach(function (p) {
+      Promise.resolve(p).then(function (out) {
+        if (done) return;
+        if (out && out.ok) { done = true; resolve(out); return; }
+        if (--left === 0) { done = true; resolve(null); }
+      }, function () { if (!done && --left === 0) { done = true; resolve(null); } });
+    });
+  });
+}
+
 async function geminiCall(env, prompt) {
   const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-  let out = await geminiOnce(env, prompt, false, null, 900, null, 20000);
-  if (out.ok) return out;
-  const retryable = !out.status || out.status === 429 || out.status === 500 || out.status === 502 ||
-    out.status === 503 || out.status === 504 || out.error === 'empty' || out.error === 'no-say';
-  if (!retryable) return out;
-  const waits = [700, 1300];
-  for (let i = 0; i < waits.length; i++) {
-    await sleep(waits[i]);
-    out = await geminiOnce(env, prompt, false, null, 900, null, 14000);
-    if (out.ok) return out;
-    const again = !out.status || out.status === 429 || out.status === 500 || out.status === 502 ||
-      out.status === 503 || out.status === 504 || out.error === 'empty' || out.error === 'no-say';
-    if (!again) return out;
+  const start = function (model, timeoutMs) {
+    return geminiOnce(env, prompt, false, model, 900, null, timeoutMs);
+  };
+  const first = start(JAZZ_MODELS[0], 9000);
+  let early = null;
+  try {
+    early = await Promise.race([first, sleep(2400).then(function () { return { slow: true }; })]);
+  } catch (e) { early = null; }
+  if (early && early.ok) return early;
+  // 열쇠·권한 문제는 다른 모델도 똑같이 실패하니 그대로 돌려줍니다
+  if (early && early.rejected) return early;
+  if (early && !early.slow && early.status && early.status < 500 &&
+      early.status !== 429 && early.status !== 404 && early.status !== 400) {
+    return early;
   }
+  // 주 모델이 빨리 실패했으면 바로, 침묵하고 있으면 2.4초를 기다린 뒤 예비 모델을 함께 부릅니다
+  const backup = start(JAZZ_MODELS[1], 9000);
+  const best = await firstOk([first, backup]);
+  if (best) return best;
+  let out = await start(JAZZ_MODELS[2], 8000);
+  if (out.ok) return out;
+  if (!jazzRetryable(out)) return out;
+  await sleep(600);
+  out = await start(JAZZ_MODELS[0], 8000);
   return out;
 }
 
@@ -1616,9 +1654,8 @@ export class VillageRoom {
       this.jazzDiag = { at: Date.now(), error: 'no-key' };
       return null;
     }
-    // 1) 직접 호출 (thinkingConfig 포함 → 400이면 빼고 한 번 더)
-    let out = await geminiOnce(this.env, prompt, true);
-    if (!out.ok && out.status === 400) out = await geminiOnce(this.env, prompt, false);
+    // 1) 직접 호출 — 워커와 같은 모델 사슬(geminiCall)로 503이면 곧바로 예비 모델로 갈아탑니다
+    const out = await geminiCall(this.env, prompt);
     if (out.ok) {
       this.jazzDiag = { at: Date.now(), via: 'direct', ok: true };
       return { say: out.say, memo: out.memo };
