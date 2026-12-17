@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218zb';
+  const APP_VERSION = '20261218zc';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -15185,6 +15185,27 @@
         return { x: bx + wx + (o.flip ? -22 : 0), y: by - 45, w: 22, h: 18 };
       });
     }
+    // 🪑 공방 가구점 — 세로 나무널 벽에 난 나무 덧창 두 개 (art.js의 workshopBuilding과 같은 자리)
+    if (o.kind === 'workshop') {
+      const bx = o.x * TILE, by = o.y * TILE;
+      return [-50, 32].map(function (wx) {
+        return { x: bx + (o.flip ? -(wx + 16) : wx), y: by - 40, w: 16, h: 14 };
+      });
+    }
+    // 🐾 유기동물 분양소(애견샵) — 동물 발자국 커튼을 건 창문 두 개 (art.js의 shelterBuilding과 같은 자리)
+    if (o.kind === 'shelter') {
+      const bx = o.x * TILE, by = o.y * TILE;
+      return [-46, 28].map(function (wx) {
+        return { x: bx + (o.flip ? -(wx + 16) : wx), y: by - 42, w: 16, h: 12 };
+      });
+    }
+    // 💇 동네 미용실 — 가발 마네킹을 세운 쇼윈도 두 개 (art.js의 salonBuilding과 같은 자리)
+    if (o.kind === 'salon') {
+      const bx = o.x * TILE, by = o.y * TILE;
+      return [-42, 20].map(function (wx) {
+        return { x: bx + (o.flip ? -(wx + 22) : wx), y: by - 29, w: 22, h: 19 };
+      });
+    }
     const big = o.kind !== 'house';
     const wallW = big ? 124 : 100, wallH = big ? 54 : 46;
     const half = wallW / 2;
@@ -15223,11 +15244,14 @@
         glowAt(x, y, 46, 0.36 * strength);
         ctx.fillStyle = 'rgba(255,238,180,' + (0.32 * strength).toFixed(2) + ')';
         ctx.fillRect(x - 3, y - 3, 6, 6);
-      } else if (o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'holdem_pub') {
-        // 창문 노란 불빛
+      } else if (o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'holdem_pub' ||
+                 o.kind === 'workshop' || o.kind === 'shelter' || o.kind === 'salon') {
+        // 창문 노란 불빛 — 집·빵집·잡화점과 같은 따뜻한 불빛을 가게(공방·분양소·미용실) 창에도 켭니다.
+        // 미용실 쇼윈도는 창이 커서 빛무리를 조금 넓게 잡아요.
+        const winGlow = o.kind === 'holdem_pub' ? 34 : o.kind === 'salon' ? 38 : 30;
         windowRects(o).forEach(function (w) {
           const cx = w.x + w.w / 2, cy = w.y + w.h / 2;
-          glowAt(cx, cy, o.kind === 'holdem_pub' ? 34 : 30, (o.kind === 'holdem_pub' ? 0.3 : 0.26) * strength);
+          glowAt(cx, cy, winGlow, (o.kind === 'holdem_pub' ? 0.3 : 0.26) * strength);
           ctx.fillStyle = 'rgba(255,202,116,' + (0.24 * strength).toFixed(2) + ')';
           ctx.fillRect(w.x, w.y, w.w, w.h);
           ctx.fillStyle = 'rgba(255,246,214,' + (0.2 * strength).toFixed(2) + ')';
