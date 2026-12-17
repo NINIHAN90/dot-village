@@ -306,7 +306,7 @@ const WALL_IDS = ['wall_default', 'wall_dot', 'wall_check', 'wall_floral', 'wall
 const FLOOR_IDS = ['floor_default', 'floor_tile', 'floor_checker', 'floor_marble', 'floor_carpet', 'floor_stone', 'floor_darkwood'];
 
 // 텃밭 — 오른쪽 밭 열두 칸(plot-1~plot-12) + 서쪽 밭 여덟 칸(fplot-1~fplot-8).
-// 밭에는 야채·식물류만 심고(나무 과일은 심을 수 없음), 60초마다 한 번씩 모두 세 번 수확합니다.
+// 밭에는 야채·식물류만 심고(나무 과일은 심을 수 없음), 60초마다 한 번씩 모두 다섯 번 수확합니다.
 const FARM_PLOTS = [
   'plot-1', 'plot-2', 'plot-3', 'plot-4', 'plot-5', 'plot-6',
   'plot-7', 'plot-8', 'plot-9', 'plot-10', 'plot-11', 'plot-12',
@@ -317,7 +317,9 @@ const FARM_ITEMS = ['carrot', 'cabbage', 'herb', 'mushroom'];
 // 예전에 사과·복숭아를 심어 둔 밭은 그대로 수확할 수 있게 함께 인정합니다(새로 심는 것은 위 네 가지만).
 const FARM_ITEMS_LEGACY = ['apple', 'peach'];
 const FARM_GROW_MS = 60 * 1000;
-const FARM_HARVEST_MAX = 3;     // 한 밭에서 모두 세 번 수확하면 다시 빈 밭
+const FARM_HARVEST_MAX = 5;     // 한 밭에서 모두 다섯 번 수확하면 다시 빈 밭
+// 🌅 매일 이 시각(한국 시간) 에 밭을 새로 시작합니다 — 그 전에 심어 둔 작물은 모두 사라집니다.
+const FARM_RESET_HOUR = 8;
 
 // 🌾🌼🍊 마을에 저절로 자라는 수확물 — 밀밭 12포기 · 채집물 6곳 · 열매 맺은 나무 6그루.
 // world.js의 오브젝트 id와 짝이 되는 표입니다(여기에 없는 id는 받지 않습니다).
@@ -409,6 +411,8 @@ export class VillageRoom {
     this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
     this.decor = {};       // houseId -> { wall, floor } — 집별 벽지·바닥재
     this.farmPlots = {};   // plot-1~12·fplot-1~8 -> { item, left, plantedAt }
+    // 🌅 밭 아침 초기화 — 마지막으로 맞춘 08:00(KST). 메시지마다 이 값만 비교합니다.
+    this.farmResetAt = 0;
     this.worldPicks = {};  // w1~w12·g1~g6·ft1~ft6 -> { at: 수확 시각(ms) } — 60초 뒤 함께 리젠
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
     // ♠️ 홀덤펍 — 테이블 하나. 서버가 판을 진행하고, 화면은 상태를 그립니다.
@@ -434,6 +438,8 @@ export class VillageRoom {
       if (decor && typeof decor === 'object') this.decor = normalizeDecor(decor);
       const farm = await ctx.storage.get('farmPlots');
       if (farm && typeof farm === 'object') this.farmPlots = normalizeFarm(farm);
+      // 🌅 매일 08:00(KST)이 지났으면 그 전에 심어 둔 밭을 비웁니다 (아무도 접속하지 않은 새벽에 지나간 아침도 여기서 정리)
+      this.pruneExpiredFarmPlots(false);
       const picks = await ctx.storage.get('worldPicks');
       if (picks && typeof picks === 'object') this.worldPicks = normalizeWorldPicks(picks);
       this.pruneWorldPicks();
@@ -508,6 +514,8 @@ export class VillageRoom {
 
   async webSocketMessage(ws, message) {
     await this.ready;
+    // 🌅 매일 08:00(KST)이 지나면 밭을 새로 시작합니다 — 첫 메시지에서 바로 반영
+    try { this.maybeDailyFarmReset(); } catch (e) {}
     // 가구 저장은 방에 놓은 가구가 많아지면 메시지가 길어집니다 — 넉넉히 받습니다.
     if (typeof message !== 'string' || message.length > 8000) return;
 
@@ -713,6 +721,31 @@ export class VillageRoom {
   }
 
   /* ------------------------------ 🌱 텃밭 농사 ------------------------------ */
+
+  // 🌅 매일 08:00(KST)에 밭은 새로 시작합니다 — 그 전에 심어 둔 작물은 아침에 비워집니다.
+  // (08:00을 넘겨 자라고 있어도 마찬가지 — 08:00 이후에 새로 심은 밭만 남습니다.)
+  pruneExpiredFarmPlots(broadcast) {
+    const cut = latestFarmResetAt(Date.now());
+    let changed = false;
+    Object.keys(this.farmPlots).forEach(function (plot) {
+      const p = this.farmPlots[plot];
+      const at = (p && typeof p === 'object') ? (Number(p.plantedAt) || 0) : 0;
+      if (at < cut) { delete this.farmPlots[plot]; changed = true; }
+    }, this);
+    if (!changed) return false;
+    this.ctx.storage.put('farmPlots', this.farmPlots).catch(function () {});
+    // 밭을 보던 사람들 화면에서도 그 자리에서 사라집니다
+    if (broadcast !== false) this.broadcastAll({ t: 'farm', plots: this.farmPlots, by: 'reset' });
+    return true;
+  }
+
+  // 메시지마다 불러도 가벼운 확인 — 이미 지금 아침 몫을 처리했으면 숫자 하나만 비교하고 끝냅니다.
+  maybeDailyFarmReset() {
+    const cut = latestFarmResetAt(Date.now());
+    if (this.farmResetAt === cut) return false;
+    this.farmResetAt = cut;
+    return this.pruneExpiredFarmPlots(true);
+  }
 
   onFarmPlant(ws, st, msg) {
     if (!st.joined) return;
@@ -2443,6 +2476,7 @@ export class VillageRoom {
   async alarm() {
     try { await this.ready; } catch (e) {}
     const now = Date.now();
+    try { this.maybeDailyFarmReset(); } catch (e) {}
     try { await this.tagAdvance(now); } catch (e) { /* 알람 하나가 실패해도 마을은 계속됩니다 */ }
     try { await this.armAlarm(Date.now()); } catch (e) {}
   }
@@ -3606,12 +3640,26 @@ function normalizeFarm(saved) {
     const p = saved[plot];
     if (!p || typeof p !== 'object') return;
     if (FARM_ITEMS.indexOf(p.item) === -1 && FARM_ITEMS_LEGACY.indexOf(p.item) === -1) return;
-    // 예전 기준(10번)으로 저장된 밭은 남은 횟수를 새 기준(3번)에 맞춰 잘라 둡니다.
+    // 예전 기준(10번·3번)으로 저장된 밭은 남은 횟수를 지금 기준(5번)에 맞춰 잘라 둡니다.
     const left = Math.min(FARM_HARVEST_MAX, clampInt(p.left, 0, 9999, 0));
     if (left <= 0) return;
     out[plot] = { item: p.item, left: left, plantedAt: clampInt(p.plantedAt, 0, Date.now(), 0) };
   });
   return out;
+}
+
+// 🌅 한국 시간(KST, UTC+9) 기준 ‘가장 최근 08:00’의 타임스탬프(ms).
+// 이 시각보다 먼저 심어진 밭은 매일 아침 8시에 새로 시작하므로 비웁니다.
+// 8시 직전에 심은 작물은 8시 직후 깔끔하게 사라지고, 8시 이후에 심은 작물은 다음 날 8시까지 유지됩니다.
+// 한국은 서머타임이 없어 UTC+9 고정으로 계산해도 정확합니다.
+function latestFarmResetAt(now) {
+  const KST = 9 * 60 * 60 * 1000;
+  const day = 24 * 60 * 60 * 1000;
+  const t = Number.isFinite(now) ? now : Date.now();
+  const shifted = t + KST;                       // KST 벽시계를 UTC처럼 다룹니다
+  let at = Math.floor(shifted / day) * day + FARM_RESET_HOUR * 3600000;   // 그날 08:00 (KST 벽시계)
+  if (at > shifted) at -= day;                   // 아직 08:00 전이면 어제 08:00
+  return at - KST;
 }
 
 // 방 안에서 그 가구가 들어갈 빈 자리를 찾습니다 (벽·이미 놓인 가구 피하기).
