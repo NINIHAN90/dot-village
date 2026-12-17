@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218l';
+  const APP_VERSION = '20261218m';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -14617,20 +14617,34 @@
           ctx.fillRect(w.x, w.y, w.w, w.h);
           ctx.fillStyle = 'rgba(255,226,178,' + (0.16 * strength).toFixed(2) + ')';
           ctx.fillRect(w.x + 2, w.y + 2, w.w - 4, 3);
-          // 바닥에 떨어지는 불빛 — 창턱 바로 아래에서 앞쪽으로 퍼지는 타원
+          // 창문에서 벽을 타고 바닥까지 내려오는 빛줄기 — 창턱 아래로 번지는 옅은 사다리꼴
           const gy = o.y * TILE - 2;
-          const pool = ctx.createRadialGradient(cx, gy - 4, 3, cx, gy + 2, 32);
-          pool.addColorStop(0, 'rgba(255,176,104,' + (0.22 * strength).toFixed(3) + ')');
-          pool.addColorStop(0.42, 'rgba(206,92,70,' + (0.13 * strength).toFixed(3) + ')');
-          pool.addColorStop(1, 'rgba(140,48,56,0)');
+          const beamTop = w.y + w.h - 2;
+          const beam = ctx.createLinearGradient(cx, beamTop, cx, gy + 6);
+          beam.addColorStop(0, 'rgba(255,178,108,' + (0.16 * strength).toFixed(3) + ')');
+          beam.addColorStop(0.55, 'rgba(232,124,88,' + (0.10 * strength).toFixed(3) + ')');
+          beam.addColorStop(1, 'rgba(180,70,66,' + (0.03 * strength).toFixed(3) + ')');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(cx - w.w * 0.52, beamTop);
+          ctx.lineTo(cx + w.w * 0.52, beamTop);
+          ctx.lineTo(cx + w.w * 1.15, gy + 6);
+          ctx.lineTo(cx - w.w * 1.15, gy + 6);
+          ctx.closePath();
+          ctx.fill();
+          // 바닥에 떨어지는 불빛 — 창턱 아래에서 앞쪽으로 퍼지는 타원 두 겹
+          const pool = ctx.createRadialGradient(cx, gy - 3, 3, cx, gy + 3, 36);
+          pool.addColorStop(0, 'rgba(255,184,112,' + (0.30 * strength).toFixed(3) + ')');
+          pool.addColorStop(0.4, 'rgba(214,100,74,' + (0.18 * strength).toFixed(3) + ')');
+          pool.addColorStop(1, 'rgba(150,52,58,0)');
           ctx.fillStyle = pool;
           ctx.beginPath();
-          ctx.ellipse(cx, gy + 2, 31, 15, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx, gy + 3, 35, 17, 0, 0, Math.PI * 2);
           ctx.fill();
           // 바닥에 닿는 밝은 띠 — 창문 폭만큼 은은하게
-          ctx.fillStyle = 'rgba(255,196,128,' + (0.10 * strength).toFixed(3) + ')';
+          ctx.fillStyle = 'rgba(255,206,148,' + (0.16 * strength).toFixed(3) + ')';
           ctx.beginPath();
-          ctx.ellipse(cx, gy, w.w * 0.62, 4.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx, gy, w.w * 0.66, 5, 0, 0, Math.PI * 2);
           ctx.fill();
         });
         // 문 위 작은 등불 — 붉은 기운이 도는 호박색
