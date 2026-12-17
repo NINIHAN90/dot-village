@@ -551,6 +551,19 @@ export default {
       return json({ ok: true, sent: sent, rounds: round + 1 }, 200);
     }
 
+    // 🥃 진단용 — 어떤 모델이 지금 살아 있는지 확인합니다 (임시)
+    if (url.pathname === '/jazz-models') {
+      if (url.searchParams.get('k') !== JAZZ_DIAG_KEY) return new Response('not found', { status: 404 });
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+      const out = [];
+      for (const m of models) {
+        const t0 = Date.now();
+        const r = await geminiOnce(env, '손님: 오늘 좀 지쳤어요\n[지시] 짧게 한마디 답하라.', false, m, 400);
+        out.push({ model: m, ms: Date.now() - t0, ok: !!r.ok, status: r.status || null, err: r.error || null, say: (r.say || '').slice(0, 60) });
+      }
+      return json({ at: Date.now(), results: out });
+    }
+
     // 🥃 진단용 — 열쇠를 아는 쪽(서버)만 볼 수 있습니다
     if (url.pathname === '/jazz-diag') {
       if (url.searchParams.get('k') !== JAZZ_DIAG_KEY) return new Response('not found', { status: 404 });
