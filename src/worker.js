@@ -576,10 +576,14 @@ export default {
       let cur = { reqId: prep.reqId, prompt: prep.prompt };
       let out = await geminiCall(env, cur.prompt);
       let sent = 0;
+      // 폴백으로 떨어진 횟수와 마지막 실패 사유 — 화면(검수용)에서 바로 확인할 수 있게 돌려줍니다
+      let fallback = 0;
+      let lastErr = null;
       while (cur) {
         const say = out.ok ? out.say : JAZZ_FALLBACK[Math.floor(Math.random() * JAZZ_FALLBACK.length)];
         const memo = out.ok ? (out.memo || '') : '';
         const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300) };
+        if (errInfo) { fallback++; lastErr = errInfo; }
         const finRes = await stub.fetch(new Request('https://do/jazz-finish', {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
           body: JSON.stringify({ reqId: cur.reqId, ok: true, say: say, memo: memo, error: errInfo })
@@ -594,7 +598,32 @@ export default {
         }
         break;
       }
-      return json({ ok: true, sent: sent, rounds: round + 1 }, 200);
+      return json({ ok: true, sent: sent, rounds: round + 1, fallback: fallback, err: lastErr }, 200);
+    }
+
+    // 🔎 임시 진단 — 모델 목록과 모델별 실제 응답(상태·본문)을 그대로 봅니다. 확인 뒤 바로 지웁니다.
+    if (url.pathname === '/jazz-probe' && url.searchParams.get('t') === 'probe20261218x7') {
+      const key = env && env.GEMINI_API_KEY;
+      if (!key) return json({ ok: false, error: 'no-key' });
+      const out = { ok: true, tries: [] };
+      try {
+        const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key));
+        out.listStatus = listRes.status;
+        if (listRes.ok) {
+          const ld = await listRes.json();
+          out.models = (ld.models || []).map(function (m) { return { name: m.name, methods: m.supportedGenerationMethods }; });
+        } else {
+          out.listBody = String(await listRes.text()).slice(0, 400);
+        }
+      } catch (e) { out.listError = String((e && e.message) || e); }
+      const probe = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest',
+        'gemma-3-27b-it', 'gemma-3-12b-it']; 
+      for (let i = 0; i < probe.length; i++) {
+        const r = await geminiOnce(env, '한 문장으로 짧게 인사해.', false, probe[i], 64, null, 15000);
+        out.tries.push({ model: probe[i], ok: !!r.ok, status: r.status || null, error: r.error || null,
+          finish: r.finish || null, body: String(r.body || '').slice(0, 300) });
+      }
+      return json(out);
     }
 
     if (url.pathname === '/health') {

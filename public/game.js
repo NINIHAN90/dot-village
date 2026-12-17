@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218r';
+  const APP_VERSION = '20261218s';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,14 +36,16 @@
     {
       date: '2026-12-18',
       title: '12월 18일 새벽 업데이트',
-      summary: '🥖 빵집에 가지런한 빵 진열대 세 채 · 🧹 바닥에 흩어져 있던 빵바구니 정리 · 🥃 마스터가 503에 막혀도 다른 모델로 바로 답하기',
+      summary: '🥖 빵집에 가지런한 빵 진열대 세 채 · 🧹 바닥에 흩어져 있던 빵바구니 정리 · 🥃 마스터가 503에 막혀도 다른 모델로 바로 답하기 · 💬 노란 안내 말풍선 글씨 가운데 정렬',
       items: [
         { icon: '🥖', title: '빵집에 빵 진열대가 나란히 섰어요',
           body: '빵집 벽을 따라 3단 나무 진열대 세 채가 가지런히 섰어요. 왼쪽부터 바게트와 둥근 빵·크루아상·소금빵, 금속 쟁반에 담은 롤빵, 바구니에 담은 페이스트리와 단팥빵이 층층이 놓여 있어요. 오븐 옆에는 갓 구운 바게트를 꽂아 둔 자루를 세워 두었고, 판매대·오븐·제빵사·테이블과 의자·나가는 길은 그대로라 빵을 구우러 다니던 길과 대화는 하나도 달라지지 않았어요.' },
         { icon: '🧹', title: '바닥에 흩어져 있던 빵바구니는 거뒀어요',
           body: '빵집 바닥 여기저기 대강 놓여 있던 빵바구니 세 개를 없애고, 빵은 모두 선반 위에만 놓이도록 정리했어요. 바닥이 넓어져 돌아다니기도 한결 가벼워졌어요.' },
         { icon: '🥃', title: '마스터가 갑자기 입을 다물던 문제',
-          body: '구글 쪽이 잠깐 몰리면(503) 같은 모델만 다시 부르다가 결국 과묵한 대사로 떨어지던 것을, 이제 다른 모델로 곧바로 갈아타 답하게 했어요. 주 모델이 늦으면 2.4초 뒤 예비 모델을 함께 띄워 먼저 온 답을 건네요.' }
+          body: '구글 쪽이 잠깐 몰리면(503) 같은 모델만 다시 부르다가 결국 과묵한 대사로 떨어지던 것을, 이제 다른 모델로 곧바로 갈아타 답하게 했어요. 주 모델이 늦으면 2.4초 뒤 예비 모델을 함께 띄워 먼저 온 답을 건네요.' },
+        { icon: '💬', title: '노란 안내 말풍선 글씨를 박스 한가운데로',
+          body: '캐릭터 머리 위 노란 안내 말풍선([Space · 🪑 앉기]·[🍸 바에서 한 잔] 같은 것)이 화면 왼쪽·오른쪽 끝에 닿을 때, 박스만 안쪽으로 밀고 글씨는 원래 자리에 남아 왼쪽으로 쏠리고 앞부분이 잘렸어요. 이제 글씨를 옮겨 간 박스의 정가운데에 그려서 가장자리에서도 잘리지 않고 반듯하게 보입니다.' }
       ]
     },
     {
@@ -6213,6 +6215,8 @@
   let jazzNeedHello = false;    // 바에 들어섰는데 아직 인사를 청하지 못한 상태
   let jazzPending = null;       // 열쇠를 다시 받는 동안 잠깐 들고 있는 말 { text, hello }
   let jazzWatch = null;         // 답이 끝내 오지 않을 때를 대비한 안전장치
+  // 마지막으로 워커가 알려 준 실패 사유(폴백으로 떨어질 때) — 검수용으로만 쓰고 화면에는 안 보입니다
+  let jazzLastErr = null;
 
   // 서버에 말을 전합니다 — 보낸 뒤 결과를 보고, 열쇠가 죽었으면 새로 받아 다시 보냅니다.
   // (예전엔 결과를 보지 않아서 열쇠가 사라지면 이후 대화가 통째로 먹통이 됐습니다)
@@ -6246,6 +6250,7 @@
       return;
     }
     jazzPost(text, isHello).then(function (res) {
+      if (res && res.err) jazzLastErr = { at: Date.now(), fallback: res.fallback || 0, err: res.err };
       if (!res || res.ok) return;
       if (res.error === 'no-key' || res.error === 'expired') {
         // 서버가 잠들었다 깨어 열쇠를 잊은 경우 — 새 열쇠를 받아 같은 말을 다시 전합니다
@@ -14484,8 +14489,8 @@
     if (head.x < -80 || head.x > viewW + 80 || head.y < -40 || head.y > viewH + 40) return;
     const text = 'Space · ' + label;
     ctx.font = FONT_11B;
-    const tw = ctx.measureText(text).width;
-    const w = tw + 16, h = 20;
+    const tw = Math.ceil(ctx.measureText(text).width);
+    const w = tw + 20, h = 20;
     // 화면 왼쪽·오른쪽 끝에서 말풍선이 잘리지 않도록 안쪽으로 붙입니다
     const x = Math.max(6, Math.min(viewW - w - 6, head.x - w / 2));
     const y = Math.max(6, Math.min(viewH - h - 8, head.y - 26));
@@ -14501,7 +14506,9 @@
     ctx.fillStyle = '#4a3413';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, head.x, y + h / 2 + 0.5);
+    // 글자는 화면 끝에서 밀려난 뒤의 '상자' 기준 정가운데에 그립니다
+    // (예전에는 캐릭터 머리 좌표(head.x)에 그려서, 상자만 안쪽으로 밀리면 글자가 왼쪽으로 쏠려 잘렸어요)
+    ctx.fillText(text, x + w / 2, y + h / 2 + 0.5);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }
@@ -15007,7 +15014,9 @@
           masterNear: Math.round(jazzMasterDist()),
           barNear: !!jazzBarNear(),
           talkModal: false,
-          seats: seatsHere().length
+          seats: seatsHere().length,
+          // 폴백으로 떨어졌을 때의 실제 실패 사유(검수용)
+          lastErr: jazzLastErr
         },
         outfitOptions: OUTFITS.map(function (o) { return { id: o.id, name: o.name, price: o.price, cut: o.cut, collar: o.collar }; }),
         baguettes: breadCount(),
