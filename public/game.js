@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217x';
+  const APP_VERSION = '20261217y';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -6181,23 +6181,25 @@
     const m = jazzObj('jazz_master');
     if (!m) return;
     const now = performance.now();
-    const head = project(m.x * TILE, m.y * TILE - 26);
+    // 머리 꼭대기 — 이름표와 말풍선은 그 위로 쌓습니다 (얼굴을 가리지 않게)
+    const head = project(m.x * TILE, m.y * TILE - 23);
     if (head.x < -120 || head.x > viewW + 120 || head.y < -60 || head.y > viewH + 60) return;
     const talking = jazzTalk && jazzTalk.until > now;
     const near = jazzMasterDist() <= JAZZ_MASTER_RADIUS + 26;
-    // 이름표 — 늘 조용히 붙어 있습니다
+    // 이름표 — 얼굴 위쪽에 조용히 붙어 있습니다
+    const tagY = head.y - 18;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '800 10px ' + FONT_STACK;
     const label = '마스터';
     const lw = ctx.measureText(label).width + 12;
     ctx.fillStyle = 'rgba(24,26,30,.72)';
-    roundRect(head.x - lw / 2, head.y - 6, lw, 14, 7);
+    roundRect(head.x - lw / 2, tagY, lw, 14, 7);
     ctx.fill();
     ctx.fillStyle = '#f4e6c8';
-    ctx.fillText(label, head.x, head.y + 1.5);
+    ctx.fillText(label, head.x, tagY + 7.5);
     if (!talking) return;
-    // 말풍선 — 어두운 바에 어울리는 짙은 남색 판
+    // 말풍선 — 이름표 위에 어두운 바에 어울리는 짙은 남색 판
     const text = jazzTalk.text;
     const lines = wrapText(text, Math.min(196, viewW - 40), '600 11.5px ' + FONT_STACK);
     let maxW = 0;
@@ -6205,7 +6207,7 @@
     lines.forEach(function (l) { maxW = Math.max(maxW, ctx.measureText(l).width); });
     const padX = 10, lineH = 15;
     const bw = maxW + padX * 2, bh = lines.length * lineH + 10;
-    const bx = head.x - bw / 2, by = head.y - 14 - bh;
+    const bx = head.x - bw / 2, by = tagY - 6 - bh;
     ctx.fillStyle = 'rgba(20,28,34,.94)';
     ctx.strokeStyle = 'rgba(158,216,226,.42)';
     ctx.lineWidth = 1;

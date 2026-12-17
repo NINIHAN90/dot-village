@@ -6562,8 +6562,11 @@ window.ART = (function () {
       rect(g, doorW / 2 - 8, -doorH + 18, 2, 3, brass);
       rect(g, doorW / 2 - 9, -doorH + 21, 4, 1, brassDark);
       // 문틈 불빛과 현관 발판 — 문 아래로 새어 나오는 따뜻한 빛
-      rect(g, -doorW / 2, -1, doorW, 1, 'rgba(255,206,120,.75)');
-      rect(g, -doorW / 2 + 2, 0, doorW - 4, 2, 'rgba(255,198,110,.28)');
+      rect(g, -doorW / 2, -1, doorW, 1, 'rgba(255,206,120,.80)');
+      rect(g, -doorW / 2 + 2, 0, doorW - 4, 2, 'rgba(255,198,110,.30)');
+      // 문 앞 잔디·모래 위로 번지는 불빛
+      ellipse(g, 0, 2.5, 26, 5, 'rgba(255,196,110,.10)');
+      ellipse(g, 0, 1.5, 17, 3.5, 'rgba(255,206,128,.14)');
       rect(g, -doorW / 2 - 5, -4, doorW + 10, 4, '#6b5d4d');
       rect(g, -doorW / 2 - 5, -4, doorW + 10, 1, 'rgba(232,182,76,.45)');
 

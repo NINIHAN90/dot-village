@@ -416,6 +416,12 @@ export default {
       return env.VILLAGE_ROOM.get(id).fetch(request);
     }
 
+    // 🔎 임시 검수용 — 재즈바 마스터의 Gemini 호출 상태 (검수 끝나면 지웁니다)
+    if (url.pathname === '/jazz-diag' && url.searchParams.get('k') === 'lowtide-diag-20261217') {
+      const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+      return env.VILLAGE_ROOM.get(id).fetch(new Request(new URL('/jazz-diag', url).toString(), { headers: { 'x-diag': '1' } }));
+    }
+
     if (url.pathname === '/health') {
       return json({
         ok: true,
@@ -520,6 +526,18 @@ export class VillageRoom {
   }
 
   async fetch(request) {
+    // 🔎 임시 검수용 — 마지막 Gemini 호출 상태를 JSON으로 (검수 끝나면 지웁니다)
+    if (request.headers.get('x-diag') === '1') {
+      await this.ready;
+      return new Response(JSON.stringify({
+        hasKey: !!(this.env && this.env.GEMINI_API_KEY),
+        keyLen: this.env && this.env.GEMINI_API_KEY ? String(this.env.GEMINI_API_KEY).length : 0,
+        model: JAZZ_MODEL,
+        last: this.jazzDiag || null,
+        guests: this.jazzGuestCount(),
+        mems: Object.keys(this.jazz || {})
+      }), { headers: { 'content-type': 'application/json; charset=utf-8' } });
+    }
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected WebSocket upgrade', { status: 426 });
     }
@@ -1361,7 +1379,10 @@ export class VillageRoom {
   // Gemini 호출 — thinkingConfig를 모르는 모델·버전이면 한 번만 빼고 다시 시도합니다
   async jazzGemini(prompt) {
     const key = this.env && this.env.GEMINI_API_KEY;
-    if (!key || !prompt) return null;
+    if (!key || !prompt) {
+      this.jazzDiag = { at: Date.now(), error: 'no-key' };
+      return null;
+    }
     const withThinking = await this.jazzGeminiCall(key, prompt, true);
     if (withThinking.ok) return withThinking.value;
     if (withThinking.rejected) return null;          // 키 오류·한도 오류면 다시 시도하지 않음
@@ -1398,6 +1419,9 @@ export class VillageRoom {
         signal: ctrl ? ctrl.signal : undefined
       });
       if (!res.ok) {
+        let body = '';
+        try { body = (await res.text()).slice(0, 300); } catch (e) {}
+        this.jazzDiag = { at: Date.now(), status: res.status, thinking: !!thinking, body: body };
         // 400(모델이 thinkingConfig를 모름)만 다시 시도하고, 400·404 이외는 그대로 포기합니다
         return { ok: false, rejected: !(res.status === 400 && thinking) };
       }
@@ -1413,6 +1437,7 @@ export class VillageRoom {
         const m = txt.match(/\{[\s\S]*\}/);
         if (m) { try { obj = JSON.parse(m[0]); } catch (e2) { obj = null; } }
       }
+      this.jazzDiag = { at: Date.now(), status: 200, thinking: !!thinking, text: txt.slice(0, 300) };
       const say = obj && typeof obj.say === 'string' ? obj.say.trim() : txt;
       if (!say) return { ok: false, rejected: false };
       const memo = obj && typeof obj.memo === 'string' ? obj.memo.trim() : '';

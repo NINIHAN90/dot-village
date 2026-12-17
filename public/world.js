@@ -813,7 +813,7 @@
       { kind: 'jazz_shelf', x: 5.4, y: 4.5 },
       { kind: 'jazz_shelf', x: 12.6, y: 4.5 },
       // 마스터 — 카운터 안쪽에 상주 (카운터 상판 위로 얼굴·어깨가 보이도록 조금 뒤로)
-      { kind: 'jazz_master', x: 9.0, y: 4.4 },
+      { kind: 'jazz_master', x: 9.0, y: 4.0 },
       // 바 카운터와 그 앞 스툴(장식 — 지나다닐 수 있어요)
       { kind: 'jazz_bar', x: 9.0, y: 6.25 },
       { kind: 'jazz_stool', x: 6.4, y: 7.5 },
@@ -831,7 +831,6 @@
       // 구석 소품 — 화분·러그·나가는 매트
       { kind: 'pot', x: 1.0, y: 4.4 },
       { kind: 'pot', x: 17.0, y: 4.4 },
-      { kind: 'rug', flat: true, x: 9.0, y: 9.6 },
       { kind: 'exitmat', flat: true, x: 9, y: 11.4 }
     ],
     exit: { x: 9, y: 11.3, scene: 'outside' }
