@@ -104,7 +104,6 @@ const JAZZ_QUEUE_TTL_MS = 90000;      // 대기 중에 남긴 말을 이어 답�
 const JAZZ_QUEUE_MAX = 2;             // 한 번에 이어서 답하는 최대 횟수 (요청이 길어지지 않게)
 const JAZZ_KEYS_KEY = 'jazzKeys';     // 방문 열쇠 — 서버가 잠들었다 깨어나도 남도록 저장합니다
 const JAZZ_REQS_KEY = 'jazzReqs';
-const JAZZ_DIAG_KEY = 'lt-diag-9f3a71';   // 진단용 임시 열쇠 — 확인이 끝나면 지웁니다     // 진행 중인 질문 — 깨어난 뒤 결과를 받아도 이어지도록
 // 2026-12-17: gemini-2.5-flash는 신규 사용자에게 닫혀(404) 3.5-flash-lite로 옮겼습니다.
 // 혹시 그 모델도 닫히면 다음 후보로 한 번 더 시도합니다 (JAZZ_MODEL_FALLBACK).
 const JAZZ_MODEL = 'gemini-3.5-flash-lite';
@@ -560,30 +559,6 @@ export default {
       return json({ ok: true, sent: sent, rounds: round + 1 }, 200);
     }
 
-    // 🥃 진단용 — 어떤 모델이 지금 살아 있는지 확인합니다 (임시)
-    if (url.pathname === '/jazz-models') {
-      if (url.searchParams.get('k') !== JAZZ_DIAG_KEY) return new Response('not found', { status: 404 });
-      const list = url.searchParams.get('models');
-      const models = list ? list.split(',') : ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
-      const api = url.searchParams.get('v') || 'v1beta';
-      const out = [];
-      for (const m of models) {
-        const t0 = Date.now();
-        const r = await geminiOnce(env, '손님: 오늘 좀 지쳤어요\n[지시] 짧게 한마디 답하라.', false, m, 400, api);
-        out.push({ model: m, ms: Date.now() - t0, ok: !!r.ok, status: r.status || null, err: r.error || null, say: (r.say || '').slice(0, 60) });
-      }
-      return json({ at: Date.now(), results: out });
-    }
-
-    // 🥃 진단용 — 열쇠를 아는 쪽(서버)만 볼 수 있습니다
-    if (url.pathname === '/jazz-diag') {
-      if (url.searchParams.get('k') !== JAZZ_DIAG_KEY) return new Response('not found', { status: 404 });
-      const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
-      const stub = env.VILLAGE_ROOM.get(id);
-      const res = await stub.fetch(new Request('https://do/jazz-diag', { headers: { 'x-jazz-internal': '1' } }));
-      return new Response(res.body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } });
-    }
-
     if (url.pathname === '/health') {
       return json({
         ok: true,
@@ -691,19 +666,6 @@ export class VillageRoom {
   async fetch(request) {
     // 🥃 재즈바 — 워커가 대신 부르는 프롬프트 준비/결과 저장 (내부 호출만)
     const rurl = new URL(request.url);
-    // 🥃 진단용 — 마지막 Gemini 결과(실패 사유)를 돌려줍니다. 워커가 열쇠로만 부를 수 있습니다.
-    if (rurl.pathname === '/jazz-diag') {
-      await this.ready;
-      let log = null;
-      try { log = await this.ctx.storage.get('jazzDiagLog'); } catch (e) {}
-      return new Response(JSON.stringify({
-        diag: this.jazzDiag || null,
-        log: log || null,
-        model: JAZZ_MODEL,
-        keys: Object.keys(this.jazzKeys || {}).length,
-        reqs: Object.keys(this.jazzReqs || {}).length
-      }), { headers: { 'content-type': 'application/json; charset=utf-8' } });
-    }
     if (rurl.pathname === '/jazz-prep' || rurl.pathname === '/jazz-finish') {
       let body = null;
       try { body = await request.json(); } catch (e) { body = null; }
@@ -1582,12 +1544,6 @@ export class VillageRoom {
       if (!dup) mem.memos.push(memo);
     }
     this.jazzDiag = { at: now, ok: !!body.ok, error: body.error || null, silent: silent, fallback: !body.ok };
-    // 진단용 — 잠들었다 깨어도 마지막 결과를 볼 수 있게 저장합니다 (확인이 끝나면 지웁니다)
-    try {
-      const prev = (await this.ctx.storage?.get?.('jazzDiagLog')) || [];
-      prev.push(this.jazzDiag);
-      await this.ctx.storage.put('jazzDiagLog', prev.slice(-8));
-    } catch (e) {}
     if (!silent) mem.history.push({ r: 'm', t: raw, at: now });
     this.jazzTrim(mem);
     this.jazzPrune();
