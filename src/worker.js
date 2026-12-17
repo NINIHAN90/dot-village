@@ -419,14 +419,14 @@ async function jazzToken(env) {
 }
 
 // Gemini 호출 한 번 — 워커 런타임(대행 경로)과 Durable Object가 같은 규칙을 씁니다
-async function geminiOnce(env, prompt, thinking, model) {
+async function geminiOnce(env, prompt, thinking, model, maxTok) {
   const key = env && env.GEMINI_API_KEY;
   if (!key || !prompt) return { ok: false, rejected: true, error: 'no-key' };
   const useModel = model || JAZZ_MODEL;
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + useModel + ':generateContent?key=' + encodeURIComponent(key);
   const gen = {
     temperature: 0.9,
-    maxOutputTokens: 320,
+    maxOutputTokens: maxTok || 900,   // 생각(thinking) 토큰도 이 안에서 쓰므로 넉넉히
     responseMimeType: 'application/json',
     responseSchema: {
       type: 'OBJECT',
@@ -454,7 +454,7 @@ async function geminiOnce(env, prompt, thinking, model) {
       try { body = (await res.text()).slice(0, 300); } catch (e) {}
       // 모델이 닫혔으면(404) 대체 모델로 한 번만 다시
       if (res.status === 404 && useModel !== JAZZ_MODEL_FALLBACK) {
-        return geminiOnce(env, prompt, thinking, JAZZ_MODEL_FALLBACK);
+        return geminiOnce(env, prompt, thinking, JAZZ_MODEL_FALLBACK, maxTok);
       }
       return { ok: false, status: res.status, body: body, thinking: !!thinking, model: useModel };
     }
@@ -464,7 +464,7 @@ async function geminiOnce(env, prompt, thinking, model) {
     let txt = '';
     parts.forEach(function (p) { if (p && typeof p.text === 'string') txt += p.text; });
     txt = txt.trim();
-    if (!txt) return { ok: false, error: 'empty', thinking: !!thinking };
+    if (!txt) return { ok: false, error: 'empty', finish: (cand && cand.finishReason) || null, model: useModel, thinking: !!thinking };
     let obj = null;
     try { obj = JSON.parse(txt); } catch (e) {
       const m = txt.match(/\{[\s\S]*\}/);
@@ -479,6 +479,18 @@ async function geminiOnce(env, prompt, thinking, model) {
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+// 대화 한 번 — 빈 응답(생각 토큰이 한도를 다 쓴 경우)이나 429·5xx 는 한 번 더 시도합니다.
+async function geminiCall(env, prompt) {
+  let out = await geminiOnce(env, prompt, false, null, 900);
+  const retry = !out.ok && (out.error === 'empty' || out.error === 'no-say' || out.status === 429 ||
+    out.status === 500 || out.status === 502 || out.status === 503 || out.status === 504);
+  if (retry) {
+    await new Promise(function (r) { setTimeout(r, 500); });
+    out = await geminiOnce(env, prompt, false, JAZZ_MODEL_FALLBACK, 900);
+  }
+  return out;
 }
 
 export default {
@@ -516,12 +528,12 @@ export default {
       // Gemini가 실패해도 마스터가 입을 다물지 않도록 JAZZ_FALLBACK 중 하나를 대신 건넵니다.
       let round = 0;
       let cur = { reqId: prep.reqId, prompt: prep.prompt };
-      let out = await geminiOnce(env, cur.prompt, false);
+      let out = await geminiCall(env, cur.prompt);
       let sent = 0;
       while (cur) {
         const say = out.ok ? out.say : JAZZ_FALLBACK[Math.floor(Math.random() * JAZZ_FALLBACK.length)];
         const memo = out.ok ? (out.memo || '') : '';
-        const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300) };
+        const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300) };
         const finRes = await stub.fetch(new Request('https://do/jazz-finish', {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
           body: JSON.stringify({ reqId: cur.reqId, ok: true, say: say, memo: memo, error: errInfo })
@@ -531,7 +543,7 @@ export default {
         if (fin && fin.next && fin.next.prompt && round < JAZZ_QUEUE_MAX) {
           round++;
           cur = fin.next;
-          out = await geminiOnce(env, cur.prompt, false);
+          out = await geminiCall(env, cur.prompt);
           continue;
         }
         break;
