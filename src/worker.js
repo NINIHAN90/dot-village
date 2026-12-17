@@ -605,6 +605,86 @@ async function geminiCall(env, prompt) {
   return done({ ok: false, status: 503, error: 'gave-up', body: 'rate budget low' });
 }
 
+/* ------------------------------------------------------------------ 🌎 지역 제한 우회 */
+// 2026-12-18 실서버 확인 — 손님 휴대폰이 Cloudflare의 미지원 지역 PoP(예: 홍콩 HKG)로
+// 라우팅되면 /jazz-ai 가 그 PoP에서 Gemini를 부르다 `400 User location is not supported`로
+// 떨어졌습니다(우리 검수 환경은 미국 PoP라 똑같은 프롬프트가 성공했습니다).
+// 그래서 **미국 서부(locationHint 'wnam')에 만든 전용 Durable Object**가 Gemini를 대신 부르게 합니다.
+// DO는 한 곳(미국 서부)에서만 돌기 때문에, 어느 PoP로 들어온 손님이든 호출은 항상 미국에서 나갑니다.
+const JAZZ_PROXY_NAME = 'jazz-us-west-1';
+
+async function jazzGenerate(env, prompt) {
+  let proxyErr = null;
+  // 1) 미국 서부 DO — 지역 제한을 피하는 본선
+  if (env && env.JAZZ_AI) {
+    try {
+      const id = env.JAZZ_AI.idFromName(JAZZ_PROXY_NAME);
+      const stub = env.JAZZ_AI.get(id, { locationHint: 'wnam' });
+      const res = await stub.fetch(new Request('https://do/generate', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+        body: JSON.stringify({ prompt: prompt })
+      }));
+      const data = await res.json();
+      if (data && data.ok) {
+        data.via = 'us-do';
+        return data;
+      }
+      proxyErr = data ? { status: data.status || null, error: data.error || 'proxy-fail', body: String(data.body || '').slice(0, 200) } : null;
+    } catch (e) {
+      proxyErr = { error: 'proxy:' + String((e && e.message) || e).slice(0, 120) };
+    }
+  }
+  // 2) 예비 — 이 워커가 돌고 있는 PoP에서 직접 (미국 PoP로 들어온 손님이면 여기서도 통과합니다)
+  const out = await geminiCall(env, prompt);
+  if (out && out.ok) { out.via = out.via || 'edge'; return out; }
+  if (out && typeof out === 'object' && proxyErr) out.proxyErr = proxyErr;
+  return out;
+}
+
+// 🌎 미국 서부에 고정된 Gemini 대행 Durable Object (저장소를 쓰지 않습니다)
+export class JazzAi {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    // 어느 지역에서 도는지 확인 — cdn-cgi/trace 의 loc/colo (검수용)
+    if (url.pathname === '/where') {
+      let loc = '', colo = '';
+      try {
+        const r = await fetch('https://www.cloudflare.com/cdn-cgi/trace');
+        const text = await r.text();
+        const m1 = /^loc=(.*)$/m.exec(text);
+        const m2 = /^colo=(.*)$/m.exec(text);
+        loc = m1 ? m1[1].trim() : '';
+        colo = m2 ? m2[1].trim() : '';
+      } catch (e) { loc = 'err'; }
+      return json({ ok: true, loc: loc, colo: colo, name: JAZZ_PROXY_NAME });
+    }
+    if (url.pathname !== '/generate') return json({ ok: false, error: 'not-found' }, 404);
+    let body = null;
+    try { body = await request.json(); } catch (e) { body = null; }
+    const prompt = body && typeof body.prompt === 'string' ? body.prompt : '';
+    if (!prompt) return json({ ok: false, error: 'empty-prompt' }, 200);
+    const out = await geminiCall(this.env, prompt);
+    return json({
+      ok: !!out.ok,
+      say: out.ok ? String(out.say || '') : '',
+      memo: out.ok ? String(out.memo || '') : '',
+      status: out.status || null,
+      error: out.error || null,
+      finish: out.finish || null,
+      model: out.model || null,
+      body: String(out.body || '').slice(0, 200),
+      tries: out.tries || null,
+      tookMs: out.tookMs || null
+    }, 200);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -640,7 +720,7 @@ export default {
       // Gemini가 실패해도 마스터가 입을 다물지 않도록 JAZZ_FALLBACK 중 하나를 대신 건넵니다.
       let round = 0;
       let cur = { reqId: prep.reqId, prompt: prep.prompt };
-      let out = await geminiCall(env, cur.prompt);
+      let out = await jazzGenerate(env, cur.prompt);
       let sent = 0;
       // 폴백으로 떨어진 횟수와 마지막 실패 사유 — 화면(검수용)에서 바로 확인할 수 있게 돌려줍니다
       let fallback = 0;
@@ -648,7 +728,7 @@ export default {
       while (cur) {
         const say = out.ok ? out.say : JAZZ_FALLBACK[Math.floor(Math.random() * JAZZ_FALLBACK.length)];
         const memo = out.ok ? (out.memo || '') : '';
-        const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300), tries: out.tries || null };
+        const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300), via: out.via || null, proxyErr: out.proxyErr || null, tries: out.tries || null };
         if (errInfo) { fallback++; lastErr = errInfo; }
         const finRes = await stub.fetch(new Request('https://do/jazz-finish', {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
@@ -659,7 +739,7 @@ export default {
         if (fin && fin.next && fin.next.prompt && round < JAZZ_QUEUE_MAX) {
           round++;
           cur = fin.next;
-          out = await geminiCall(env, cur.prompt);
+          out = await jazzGenerate(env, cur.prompt);
           continue;
         }
         break;
@@ -672,15 +752,23 @@ export default {
       // (상태·모델·오류 문구만 — API 열쇠 같은 비밀값은 담기지 않습니다)
       let jazzLastErr = null;
       let jazzErrLog = [];
+      let jazzProxy = null;
       try {
         const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
         const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/diag-jazz'));
         const diag = await r.json();
         if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; }
       } catch (e) { /* 진단 정보를 못 읽어도 /health는 답합니다 */ }
+      // 🌎 Gemini 대행 DO가 실제로 어느 지역(미국)에서 도는지
+      try {
+        const id = env.JAZZ_AI.idFromName(JAZZ_PROXY_NAME);
+        const r = await env.JAZZ_AI.get(id, { locationHint: 'wnam' }).fetch(new Request('https://do/where'));
+        jazzProxy = await r.json();
+      } catch (e) { jazzProxy = { ok: false, error: String((e && e.message) || e) }; }
       return json({
         ok: true,
         room: ROOM_NAME,
+        jazzProxy: jazzProxy,
         jazzLastErr: jazzLastErr,
         jazzErrLog: jazzErrLog,
         scenes: SCENES,
@@ -709,8 +797,8 @@ export default {
       }));
       const prep = await pr.json();
       if (!prep || !prep.ok || !prep.prompt) return json(prep || { ok: false }, 200);
-      // 실제 /jazz-ai 와 똑같이 워커 런타임에서 모델을 부릅니다(같은 출구·같은 모델 사슬)
-      const out = await geminiCall(env, prep.prompt);
+      // 실제 /jazz-ai 와 똑같이 (미국 서부 DO → 예비 엣지) 순서로 부릅니다
+      const out = await jazzGenerate(env, prep.prompt);
       return json({
         ok: !!out.ok,
         err: out.ok ? null : {

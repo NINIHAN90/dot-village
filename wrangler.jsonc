@@ -8,11 +8,15 @@
   },
   "durable_objects": {
     "bindings": [
-      { "name": "VILLAGE_ROOM", "class_name": "VillageRoom" }
+      { "name": "VILLAGE_ROOM", "class_name": "VillageRoom" },
+      // 🌎 재즈바 마스터의 Gemini 대행 — 미국 서부(wnam)에 만드는 전용 DO.
+      // 사용자 휴대폰이 어느 Cloudflare PoP(예: 홍콩)로 들어와도 Gemini 호출은 항상 미국에서 나갑니다.
+      { "name": "JAZZ_AI", "class_name": "JazzAi" }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["VillageRoom"] }
+    { "tag": "v1", "new_sqlite_classes": ["VillageRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["JazzAi"] }
   ],
   "observability": {
     "enabled": true
