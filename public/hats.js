@@ -30,6 +30,9 @@ window.HATS = [
     desc: '귀 옆에 반짝 붙인 노란 별. 작지만 눈에 띄어요.' },
   { id: 'crown', name: '미니 왕관', price: 380,
     desc: '이 마을에서 제일 반짝이는 작은 왕관. 오늘의 주인공은 나!' },
+  // 🎅 산타모자 — 12월 크리스마스 기분. 잡화점 산타 코트(350코인)와 함께 쓰기 좋아요.
+  { id: 'santa_hat', name: '산타모자', price: 130,
+    desc: '새하얀 털 테두리에 빨간 고깔, 끝에는 동그란 흰 방울이 달린 산타모자. 12월 내내 쓰고 싶어져요.' },
   // 빵집 제빵사 퀘스트(1회성) 보상 — 잡화점에서는 팔지 않는 한정 아이템
   { id: 'chef_hat', name: '요리사 모자', price: 0, chefOnly: true,
     desc: '빵집 제빵사가 선물한 하얀 요리사 모자. 퀘스트로만 받을 수 있어요.' },
@@ -323,6 +326,54 @@ window.HATS = [
           rect(3, 6, 14, 1, felt);
           rect(4, 7, 12, 1, feltDark);
           rect(4, 6, 3, 1, view === 'up' ? feltDark : feltLight);
+        }
+        break;
+      }
+
+      /* ---------------- 🎅 산타모자 (잡화점 판매) */
+      // 흰 털 테두리(머리 폭 4~15) 위에 빨간 고깔이 살짝 옆으로 기울어 올라가고,
+      // 끝에는 동그란 흰 방울이 달립니다. 테두리는 머리 위(5~6행)에만 앉아
+      // 어떤 머리 모양을 써도 앞머리와 눈(10~11행)을 가리지 않아요.
+      //   down : 고깔이 오른쪽으로 기움 / up : 뒤통수에서 보면 반대로 왼쪽으로 기움
+      case 'santa_hat': {
+        const PAL = {
+          r: '#c94a45',   // 빨간 모자 몸통
+          d: '#a13330',   // 그늘진 오른쪽
+          l: '#e8706a',   // 빛 받는 왼쪽
+          f: '#fbf7ee',   // 털·방울
+          s: '#ece4d6'    // 털 그늘
+        };
+        const DOWN = [
+          '.............fff....',
+          '..........rrrfff....',
+          '........lrrrrrd.....',
+          '.....lrrrrrrrd......',
+          '....lrrrrrrrrrrrd...',
+          '....ffffffffffff....',
+          '....sffffsffffsf....'
+        ];
+        const SIDE = [
+          '',
+          '...fff..............',
+          '...fffdrrrrr........',
+          '.....lrrrrrd........',
+          '....lrrrrrrrd.......',
+          '....ffffffffffff....',
+          '....sffffsffffsf....'
+        ];
+        let rows = SIDE;
+        if (view === 'down') rows = DOWN;
+        else if (view === 'up') {
+          // 뒤에서 보면 같은 모자가 좌우로 뒤집혀 보입니다.
+          rows = DOWN.map(function (line) { return line.split('').reverse().join(''); });
+        }
+        for (let y = 0; y < rows.length; y++) {
+          const line = rows[y];
+          for (let x = 0; x < line.length && x < W; x++) {
+            const ch = line[x];
+            if (ch === '.') continue;
+            if (PAL[ch]) set(x, y, PAL[ch]);
+          }
         }
         break;
       }

@@ -56,7 +56,7 @@ const NICK_HISTORY_MAX = 10;
 // hats.js의 HATS와 같은 모자 id — 서버도 알아야 다른 사람 화면에 그 모자가 보입니다.
 const HAT_IDS = [
   'cap_red', 'cap_blue', 'flower_crown', 'sunglasses', 'straw_hat',
-  'beanie', 'beret', 'bunny_ears', 'star_pin', 'crown', 'chef_hat', 'mafia_hat', 'cat_hat', 'backcap'
+  'beanie', 'beret', 'bunny_ears', 'star_pin', 'crown', 'santa_hat', 'chef_hat', 'mafia_hat', 'cat_hat', 'backcap'
 ];
 
 // avatars.js의 OUTFITS와 같은 의상 id — 서버도 알아야 다른 사람 화면에 그 옷이 보입니다.
