@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218a';
+  const APP_VERSION = '20261218b';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -41,7 +41,7 @@
         { icon: '🥃', title: '남쪽 해변에 재즈바 「로우 타이드」가 문을 열었어요',
           body: '남쪽 해변 가장 왼쪽, 모래사장 위쪽 경계에 아담한 바닷가 재즈바 「로우 타이드」를 지었어요. 뾰족한 지붕 대신 네모난 평지붕 건물이라 지붕이 통행을 가리지 않고, 어두운 벽돌 벽에 따뜻한 호박색 창문 두 개와 지붕 위로 내민 「LOW TIDE」 간판이 걸려 있어요. 문은 남쪽 모래사장을 향하고, 문 앞에는 나무 푯말이 서 있어요. 지도(🗺️)에도 🥃 로우 타이드로 표시됩니다.' },
         { icon: '🎹', title: '들어서면 느린 피아노 재즈가 흐르고, 그랜드 피아노가 있어요',
-          body: '재즈바에 들어서면 홀덤펍 라운지와는 확실히 다른, 느리고 운치 있는 피아노 재즈 연주가 흘러요(마을 BGM이 서서히 잠기고 이 곡이 이어받으며, 나가면 다시 마을 음악으로 돌아옵니다). 방을 나갔다 다시 들어와도 곡이 이어지고, 🔊 소리 버튼을 끄면 다른 소리와 함께 조용해져요. 왼쪽에는 그랜드 피아노가 있어서 다가가 [🎹 피아노 치기]를 누르면 건반 소리가 몇 음 울려요.' },
+          body: '재즈바에 들어서면 홀덤펍 라운지와는 확실히 다른, 느리고 운치 있는 피아노 재즈 연주가 흘러요(마을 BGM이 서서히 잠기고 이 곡이 이어받으며, 나가면 다시 마을 음악으로 돌아옵니다). 방을 나갔다 다시 들어와도 곡이 이어지고, 🔊 소리 버튼을 끄면 다른 소리와 함께 조용해져요. 왼쪽에는 열린 뚜껑과 건반이 있는 그랜드 피아노가 분위기를 내고, 바로 앞 의자에 앉아 쉴 수 있어요.' },
         { icon: '🍸', title: '칵테일·음료 5종을 코인으로 한 잔',
           body: '바 카운터 앞에서 [🍸 바에서 한 잔]을 누르면 오늘의 잔이 나와요 — 미드나잇 에스프레소(22) · 블루 라군(24) · 올드 패션드(32) · 진저 하이볼(26) · 따뜻한 얼그레이(15). 한 잔을 고르면 그 자리에서 마시고 잔 주위로 반짝이가 떠요. 술을 못 마셔도 괜찮도록 따뜻한 얼그레이도 넣어 두었어요.' },
         { icon: '🥃', title: '과묵한 바텐더 「마스터」와 이야기해 보세요',
@@ -707,7 +707,7 @@
     salonReset: $('#salonReset'), salonDone: $('#salonDone'),
     // 🥃 바닷가 재즈바 「로우 타이드」 — 칵테일·음료와 마스터 대화
     jazzModal: $('#jazzModal'), jazzClose: $('#jazzClose'), jazzDrinks: $('#jazzDrinks'),
-    jazzCoins: $('#jazzCoins'), jazzNote: $('#jazzNote'), jazzPianoBtn: $('#jazzPianoBtn'),
+    jazzCoins: $('#jazzCoins'), jazzNote: $('#jazzNote'),
     jazzClose2: $('#jazzClose2'),
     // 📋 우물 옆 마을 안내원 · 일일 의뢰
     dailyModal: $('#dailyModal'), dailyClose: $('#dailyClose'), dailyArt: $('#dailyArt'),
@@ -1183,7 +1183,7 @@
       case 'jazz_stool': return null;   // 스툴은 장식 — 카운터 앞을 자유롭게 걷습니다
       case 'jazz_piano': return { x0: x - 46, x1: x + 46, y0: y - 44, y1: y - 2 };
       case 'jazz_table': return { x0: x - 20, x1: x + 20, y0: y - 26, y1: y - 2 };
-      case 'jazz_chair': return { x0: x - 8, x1: x + 8, y0: y - 10, y1: y };
+      case 'jazz_chair': return null;   // 의자는 장식 — 앉았다 일어설 때 끼이지 않게 막지 않습니다
       case 'jazz_master': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
       // ♠️ 홀덤펍 — 건물·테이블·바 카운터는 지나갈 수 없고, 스툴은 장식입니다
       case 'holdem_pub': return { x0: x - 58, x1: x + 58, y0: y - 56, y1: y - 1 };
@@ -5885,11 +5885,6 @@
         cands.push({ d: jseat.d,
           make: function () { return { kind: 'seat', label: '🪑 앉기', seat: jseat }; } });
       }
-      const jp = jazzPianoNear();
-      if (jp) {
-        cands.push({ d: Math.hypot(jp.x * TILE - self.x, jp.y * TILE - 16 - (self.y - 2)) + 10,
-          make: function () { return { kind: 'jazzpiano', label: '🎹 피아노 치기' }; } });
-      }
       if (!cands.length) return null;
       cands.sort(function (a, b) { return a.d - b.d; });
       return cands[0].make();
@@ -5978,7 +5973,6 @@
       case 'daily': openDailyQuest(); break;
       case 'shelter': openShelter(); break;
       case 'jazzdrink': openJazzDrinks(); break;
-      case 'jazzpiano': playJazzPiano(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -6088,11 +6082,6 @@
     return Math.hypot(px - self.x, py - (self.y - 2)) <= JAZZ_BAR_RADIUS ? b : null;
   }
 
-  function jazzPianoNear() {
-    const p = jazzObj('jazz_piano');
-    if (!p) return null;
-    return Math.hypot(p.x * TILE - self.x, p.y * TILE - 16 - (self.y - 2)) <= 44 ? p : null;
-  }
 
   function jazzMasterSay(text, ms) {
     const t = String(text || '').trim();
@@ -6140,21 +6129,26 @@
     });
   }
 
+  // 한 번 결제가 끝나면 바로 창을 닫습니다 — 연타로 코인이 여러 번 빠지지 않게 잠금도 둡니다
+  let jazzBuyLock = 0;
   function buyJazzDrink(id) {
+    const now = performance.now();
+    if (now < jazzBuyLock) return;
     const d = JAZZ_DRINKS.filter(function (x) { return x.id === id; })[0];
     if (!d) return;
     if (S.coins < d.price) { toast('🪙 코인이 모자라요 · ' + d.name + '은 ' + d.price + '코인이에요'); return; }
+    jazzBuyLock = now + 900;
     addCoins(-d.price);
     updateWallet();
     persist();
-    jazzLastGlass = performance.now();
+    jazzLastGlass = now;
+    // 주문 창은 바로 닫고, 결과는 토스트와 마스터의 짧은 한마디로 보여 줍니다
+    closeJazzDrinks();
     // 그 자리에서 한 모금 — 잔 주위로 반짝이
     burst(self.x, self.y - 14, d.tint, 14);
     sfx.eat();
-    toast(d.icon + ' ' + d.name + ' 한 잔 · 🪙 ' + S.coins.toLocaleString('ko-KR') + ' 남았어요');
-    // 마스터의 짧은 한마디 — 말풍선과 채팅창에 함께
+    toast(d.icon + ' ' + d.name + ' 한 잔 마셨어요 · 🪙 ' + S.coins.toLocaleString('ko-KR') + ' 남았어요');
     jazzMasterSpeak(d.master);
-    renderJazzDrinks();
   }
 
   /* ----- 마스터의 말은 게임 안 채팅창과 말풍선으로만 — 별도 대화창은 두지 않습니다 ----- */
@@ -6163,17 +6157,8 @@
     if (dom.jazzClose) dom.jazzClose.addEventListener('click', closeJazzDrinks);
     if (dom.jazzClose2) dom.jazzClose2.addEventListener('click', closeJazzDrinks);
     if (dom.jazzModal) dom.jazzModal.addEventListener('click', function (e) { if (e.target === dom.jazzModal) closeJazzDrinks(); });
-    if (dom.jazzPianoBtn) dom.jazzPianoBtn.addEventListener('click', playJazzPiano);
   }
 
-  // 피아노 앞에서 건반을 몇 번 두드리는 연출 — 소리와 함께 마스터가 살짝 고개를 끄덕습니다
-  function playJazzPiano() {
-    if (sceneId !== 'jazzbar') return false;
-    const notes = [523.25, 659.25, 783.99, 987.77, 783.99];
-    notes.forEach(function (f, i) { sfx.piano(f, i * 0.16); });
-    burst(self.x, self.y - 10, '#9ed8e2', 6);
-    return true;
-  }
 
   // 카운터 위 조명 — 벽과 마스터 주변을 따뜻하게 밝혀 얼굴이 묻히지 않게
   function drawJazzBarGlow() {
@@ -6959,7 +6944,7 @@
          방을 나오면 이 곡이 잠기고 마을 BGM이 다시 올라옵니다.
        · 음소거(소리 버튼)·탭 가림·볼륨은 마피아 테마·홀덤펍과 똑같이 따릅니다. */
     const LOWTIDE_BGM_URL = './bgm/lowtide-piano.mp3?v=20261217v';
-    const LOWTIDE_BGM_LEVEL = 0.5;
+    const LOWTIDE_BGM_LEVEL = 0.62;
     const lowtideBgm = {
       buf: null,
       loading: false,
@@ -14628,7 +14613,6 @@
           bubble: jazzTalk && jazzTalk.until > performance.now() ? jazzTalk.text : null,
           masterNear: Math.round(jazzMasterDist()),
           barNear: !!jazzBarNear(),
-          pianoNear: !!jazzPianoNear(),
           talkModal: false,
           seats: seatsHere().length
         },

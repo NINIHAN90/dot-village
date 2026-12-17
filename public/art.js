@@ -6644,39 +6644,89 @@ window.ART = (function () {
     }, 3);
   }
 
-  // 뒤쪽 술병 진열장 — 등불이 비치는 두 단 선반과 병들
+  // 바 백(Bar Back) 진열장 — 짙은 원목 장에 어두운 와인병·호박색 위스키병·오크통·매달린 잔
+  // (책장처럼 보이지 않도록 병은 둥근 어깨·가는 목·뚜껑·라벨로 그립니다)
+  function bottleGlyph(g, x, baseY, w, h, body, cap, label) {
+    // 몸통 — 아래는 반듯하고 어깨는 둥글게
+    rect(g, x, baseY - h, w, h, body);
+    ellipse(g, x + w / 2, baseY - h + 0.5, w / 2, 2.2, body);
+    // 목과 뚜껑
+    rect(g, x + w / 2 - 1, baseY - h - 3, 2, 4, body);
+    rect(g, x + w / 2 - 1.5, baseY - h - 4, 3, 2, cap);
+    // 라벨과 유리 하이라이트
+    if (label) {
+      rect(g, x + 1, baseY - Math.round(h * 0.52), w - 2, 3, label);
+      rect(g, x + 1, baseY - Math.round(h * 0.52), w - 2, 1, 'rgba(255,255,255,.35)');
+    }
+    rect(g, x + 1, baseY - h + 2, 1, Math.max(2, h - 4), 'rgba(255,255,255,.22)');
+    rect(g, x + w - 2, baseY - h + 2, 1, Math.max(2, h - 4), 'rgba(0,0,0,.20)');
+  }
+
+  // 매달린 와인잔 — 컵 + 가는 줄기 + 받침
+  function wineGlassGlyph(g, cx, topY, glass, wine) {
+    ellipse(g, cx, topY + 4, 2.6, 3.2, glass);
+    rect(g, cx - 2, topY + 1, 5, 1, glass);
+    if (wine) rect(g, cx - 1.5, topY + 5, 3, 1, wine);
+    rect(g, cx, topY + 7, 1, 3, glass);
+    rect(g, cx - 2, topY + 10, 5, 1, glass);
+    rect(g, cx, topY + 9, 1, 1, 'rgba(255,255,255,.55)');
+  }
+
   function jazzShelf() {
-    return sprite('jazz_shelf', 48, 56, function (g) {
-      rect(g, -22, -46, 44, 46, '#2a211c');
-      rect(g, -22, -46, 44, 2, '#3d2f27');
-      rect(g, -20, -44, 40, 40, 'rgba(255,190,110,.12)');   // 등불이 비치는 배경
-      // 선반 세 단
-      [ -34, -22, -10 ].forEach(function (sy, row) {
-        rect(g, -22, sy, 44, 2, '#6b4a32');
-        rect(g, -22, sy, 44, 1, '#8a6344');
-        // 병들
-        const cols = ['#c9544a', '#7fb6bf', '#e8b64c', '#8fc27a', '#a9a0dc', '#e08a92'];
-        for (let i = 0; i < 5; i++) {
-          const bx = -19 + i * 8 + (row % 2 ? 2 : 0);
-          const bh = 6 + ((i + row) % 3);
-          const col = cols[(i + row * 2) % cols.length];
-          rect(g, bx, sy - bh, 4, bh, col);
-          rect(g, bx, sy - bh, 4, 1, 'rgba(255,255,255,.30)');
-          rect(g, bx, sy - bh - 3, 1, 3, col);
-          rect(g, bx + 3, sy - bh - 3, 1, 3, shade(col, -0.2));
-          rect(g, bx - 1, sy - bh - 4, 6, 1, shade(col, -0.15));
-        }
+    return sprite('jazz_shelf', 52, 62, function (g) {
+      // 장 본체 — 짙은 호두나무
+      rect(g, -24, -50, 48, 50, '#2a1d16');
+      rect(g, -24, -50, 48, 2, '#3f2c21');
+      rect(g, -24, -50, 2, 50, '#1b120d');
+      rect(g, 22, -50, 2, 50, '#1b120d');
+      // 안쪽 등불 — 은은한 호박색 빛
+      const glow = 'rgba(255,186,105,.10)';
+      rect(g, -22, -47, 44, 42, glow);
+      rect(g, -20, -46, 40, 3, 'rgba(255,206,140,.16)');
+
+      // 잔 걸이(놋쇠 봉)와 매달린 와인잔 세 개
+      rect(g, -20, -45, 40, 1, '#a97f2e');
+      rect(g, -20, -45, 40, 1, 'rgba(232,196,112,.7)');
+      [-13, -3, 7, 15].forEach(function (gx, i) {
+        wineGlassGlyph(g, gx, -43, 'rgba(214,240,245,.62)', i % 2 ? 'rgba(140,40,60,.55)' : null);
       });
-      // 위쪽 등불 하나 — 병 뒤에서 비치는 따뜻한 빛
-      rect(g, -18, -44, 36, 2, 'rgba(255,214,150,.55)');
-      // 아래쪽 서랍장
-      rect(g, -22, -10, 44, 10, '#3a2a22');
-      rect(g, -22, -10, 44, 1, '#54392b');
-      rect(g, -18, -7, 12, 5, '#4a3529');
-      rect(g, 6, -7, 12, 5, '#4a3529');
-      rect(g, -13, -5, 2, 1, '#d8ac4e');
-      rect(g, 11, -5, 2, 1, '#d8ac4e');
-      ellipse(g, 0, -0.2, 22, 2, 'rgba(10,8,6,.30)');
+
+      // 1단 선반 — 와인·위스키병
+      rect(g, -22, -31, 44, 2, '#6b4a32');
+      rect(g, -22, -31, 44, 1, '#8a6344');
+      bottleGlyph(g, -19, -31, 6, 11, '#2f4a34', '#8a2b3a', '#efe6cf');   // 진한 초록 와인
+      bottleGlyph(g, -11, -31, 5, 10, '#5c1f2b', '#c9a15a', '#f2ead4');   // 레드 와인
+      bottleGlyph(g, -4, -31, 6, 12, '#b4702a', '#3a2a1a', '#f7e9c8');    // 호박색 위스키
+      bottleGlyph(g, 3, -31, 5, 10, '#3f5f52', '#d8ac4e', '#e8f0e2');     // 그린 리큐어
+      bottleGlyph(g, 10, -31, 6, 11, '#7b3f1c', '#241a15', '#f2d7a0');    // 브랜디
+
+      // 2단 선반 — 잔과 작은 병들
+      rect(g, -22, -17, 44, 2, '#6b4a32');
+      rect(g, -22, -17, 44, 1, '#8a6344');
+      bottleGlyph(g, -19, -17, 5, 8, '#cfe6ea', '#a9bcc6', 'rgba(255,255,255,.35)');  // 맑은 보드카
+      bottleGlyph(g, -12, -17, 6, 9, '#8a5a2a', '#d8ac4e', '#f7ecd6');
+      bottleGlyph(g, -4, -17, 5, 8, '#4a2f4a', '#c9a15a', '#e8dcef');
+      // 잔 두 개 — 칵테일 잔
+      cocktailGlyph(g, 7, -23, 'rgba(214,240,245,.75)', '#e8b64c');
+      cocktailGlyph(g, 15, -23, 'rgba(214,240,245,.75)', '#c9544a');
+
+      // 아래 장 — 오크통과 서랍
+      rect(g, -22, -13, 44, 13, '#3a2a22');
+      rect(g, -22, -13, 44, 1, '#54392b');
+      // 오크통
+      ellipse(g, -12, -6, 7, 6, '#7a5330');
+      rect(g, -19, -9, 14, 3, '#8a5f38');
+      rect(g, -19, -4, 14, 1, '#a97f2e');
+      rect(g, -19, -10, 14, 1, '#a97f2e');
+      rect(g, -13, -10, 1, 8, 'rgba(60,38,20,.35)');
+      // 서랍 두 개
+      rect(g, 0, -10, 10, 7, '#4a3529');
+      rect(g, 12, -10, 8, 7, '#4a3529');
+      rect(g, 0, -10, 10, 1, '#5f4636');
+      rect(g, 12, -10, 8, 1, '#5f4636');
+      rect(g, 4, -7, 2, 1, '#d8ac4e');
+      rect(g, 15, -7, 2, 1, '#d8ac4e');
+      ellipse(g, 0, -0.2, 24, 2, 'rgba(10,8,6,.32)');
     }, 3);
   }
 

@@ -816,18 +816,18 @@
       { kind: 'jazz_master', x: 9.0, y: 3.9 },
       // 바 카운터와 그 앞 스툴(장식 — 지나다닐 수 있어요)
       { kind: 'jazz_bar', x: 9.0, y: 6.25 },
-      { kind: 'jazz_stool', x: 6.4, y: 7.5 },
-      { kind: 'jazz_stool', x: 11.6, y: 7.5 },
+      { kind: 'jazz_stool', x: 6.8, y: 7.5 },
+      { kind: 'jazz_stool', x: 10.7, y: 7.5 },
       // 왼쪽 — 그랜드 피아노와 연주 의자
       { kind: 'jazz_piano', x: 3.2, y: 9.5 },
       { kind: 'jazz_chair', x: 3.2, y: 10.6, face: 'up' },
-      // 오른쪽 — 촛불 놓인 작은 테이블 두 개와 의자
-      { kind: 'jazz_table', x: 14.3, y: 8.5 },
-      { kind: 'jazz_chair', x: 13.2, y: 9.1, face: 'up' },
-      { kind: 'jazz_chair', x: 15.4, y: 9.1, face: 'up' },
-      { kind: 'jazz_table', x: 14.3, y: 11.0 },
-      { kind: 'jazz_chair', x: 13.2, y: 11.5, face: 'up' },
-      { kind: 'jazz_chair', x: 15.4, y: 11.5, face: 'up' },
+      // 오른쪽 — 촛불 놓인 작은 테이블 두 개와 의자 (아래쪽 통로를 비우려고 나란히 놓았습니다)
+      { kind: 'jazz_table', x: 13.0, y: 8.4 },
+      { kind: 'jazz_chair', x: 11.9, y: 9.0, face: 'up' },
+      { kind: 'jazz_chair', x: 14.1, y: 9.0, face: 'up' },
+      { kind: 'jazz_table', x: 16.0, y: 8.4 },
+      { kind: 'jazz_chair', x: 14.9, y: 9.0, face: 'up' },
+      { kind: 'jazz_chair', x: 17.1, y: 9.0, face: 'up' },
       // 구석 소품 — 화분·러그·나가는 매트
       { kind: 'pot', x: 1.0, y: 4.4 },
       { kind: 'pot', x: 17.0, y: 4.4 },

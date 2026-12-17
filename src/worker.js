@@ -416,6 +416,37 @@ export default {
       return env.VILLAGE_ROOM.get(id).fetch(request);
     }
 
+    // 🔎 임시 검수용 — 워커(DO 밖)에서 Gemini를 직접 불러 보는 진단 (검수 끝나면 지웁니다)
+    if (url.pathname === '/jazz-probe' && url.searchParams.get('k') === 'lowtide-diag-20261217') {
+      const key = env && env.GEMINI_API_KEY;
+      const out = { hasKey: !!key, colo: (request.cf && request.cf.colo) || '', country: (request.cf && request.cf.country) || '', tries: [] };
+      try {
+        const tr = await fetch('https://www.cloudflare.com/cdn-cgi/trace');
+        const txt = await tr.text();
+        out.egress = txt.split('\n').filter(function (l) { return /^(ip|loc|colo)=/.test(l); }).join(' ');
+      } catch (e) { out.egress = 'trace err ' + String((e && e.message) || e); }
+      const variants = [
+        { name: 'v1beta-key-query', url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key || '') },
+        { name: 'v1-key-query', url: 'https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key || '') },
+        { name: 'v1beta-header', url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', header: true }
+      ];
+      for (const v of variants) {
+        const r = { name: v.name };
+        try {
+          const headers = { 'content-type': 'application/json' };
+          if (v.header && key) headers['x-goog-api-key'] = key;
+          const res = await fetch(v.url, {
+            method: 'POST', headers: headers,
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: '{"say":"네"}' }] }], generationConfig: { maxOutputTokens: 64, responseMimeType: 'application/json' } })
+          });
+          r.status = res.status;
+          r.body = (await res.text()).slice(0, 200);
+        } catch (e) { r.status = 'err'; r.body = String((e && e.message) || e); }
+        out.tries.push(r);
+      }
+      return new Response(JSON.stringify(out, null, 1), { headers: { 'content-type': 'application/json' } });
+    }
+
     // 🔎 임시 검수용 — 재즈바 마스터의 Gemini 호출 상태 (검수 끝나면 지웁니다)
     if (url.pathname === '/jazz-diag' && url.searchParams.get('k') === 'lowtide-diag-20261217') {
       const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
