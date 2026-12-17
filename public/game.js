@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217p';
+  const APP_VERSION = '20261217q';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1145,7 +1145,7 @@
       case 'quest_npc': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
       case 'shelter_staff': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
       // 💇 동네 미용실 — 건물과 실내 소품
-      case 'salon': return { x0: x - 54, x1: x + 54, y0: y - 80, y1: y - 2 };
+      case 'salon': return { x0: x - 48, x1: x + 48, y0: y - 50, y1: y - 2 };
       case 'salon_mirror': return { x0: x - 9, x1: x + 9, y0: y - 36, y1: y - 2 };
       case 'salon_chair': return { x0: x - 9, x1: x + 9, y0: y - 18, y1: y };
       case 'salon_basin': return { x0: x - 11, x1: x + 11, y0: y - 16, y1: y };
