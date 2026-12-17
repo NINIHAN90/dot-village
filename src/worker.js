@@ -78,13 +78,14 @@ const HAIR_COLOR_IDS = [
   'redwine', 'rosepink', 'lavender', 'skyblue', 'mint'
 ];
 
-// 🏷️ game.js의 TITLES와 같은 칭호 id — 서버는 이 16종(농사 4 · 낚시 4 · 제빵 4 · 게임 4)만 통과시킵니다.
+// 🏷️ game.js의 TITLES와 같은 칭호 id — 서버는 이 20종(농사 4 · 낚시 4 · 제빵 4 · 게임 4 · 홀덤 4)만 통과시킵니다.
 //   기준 횟수는 game.js에서 세고, 서버는 달고 있는 칭호 id만 검증해 다른 사람 화면에 전해 줍니다.
 const TITLE_IDS = [
   'farm_10', 'farm_30', 'farm_50', 'farm_100',
   'fish_10', 'fish_30', 'fish_50', 'fish_100',
   'bake_5', 'bake_15', 'bake_30', 'bake_50',
-  'game_5', 'game_15', 'game_30', 'game_50'
+  'game_5', 'game_15', 'game_30', 'game_50',
+  'holdem_10', 'holdem_50', 'holdem_100', 'holdem_200'
 ];
 
 /* ------------------------------ 🕵️ 마피아 게임 규칙 ------------------------------ */
@@ -1034,7 +1035,7 @@ export class VillageRoom {
     st.avatar = avatar;
     st.hat = validHat(msg.hat);
     st.outfit = validOutfit(msg.outfit);
-    // 🏷️ 이름표 옆에 붙는 칭호 (허용된 16종 id 또는 빈 문자열)
+    // 🏷️ 이름표 옆에 붙는 칭호 (허용된 20종 id 또는 빈 문자열)
     st.title = validTitle(msg.title);
     st.hair = validHairStyle(msg.hair);
     st.hairColor = validHairColor(msg.hairColor);
@@ -3706,7 +3707,7 @@ function validOutfit(v) {
   return typeof v === 'string' && OUTFIT_IDS.indexOf(v) !== -1 ? v : '';
 }
 
-// 🏷️ 칭호 — 허용된 16종(농사 4 · 낚시 4 · 제빵 4 · 게임 4) id만 통과시키고 나머지는 없음('')으로
+// 🏷️ 칭호 — 허용된 20종(농사 4 · 낚시 4 · 제빵 4 · 게임 4 · 홀덤 4) id만 통과시키고 나머지는 없음('')으로
 function validTitle(v) {
   return typeof v === 'string' && TITLE_IDS.indexOf(v) !== -1 ? v : '';
 }

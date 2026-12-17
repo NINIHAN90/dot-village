@@ -2904,6 +2904,8 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .title-stat.fish { background: #eaf4f9; border-color: #c9e2ee; }
 .title-stat.bake { background: #fbf0df; border-color: #eed7b3; }
 .title-stat.game { background: #f0eefb; border-color: #d8d2f0; }
+/* 홀덤 — 금빛 갈색 (다섯 칸이라 한 줄을 다 씁니다) */
+.title-stat.holdem { background: #fbf4e6; border-color: #e8d6ae; grid-column: 1 / -1; }
 .title-stat-ico { font-size: 19px; line-height: 1; }
 .title-stat-body { display: flex; align-items: baseline; gap: 3px; min-width: 0; }
 .title-stat-body b { font-size: 17px; font-weight: 900; letter-spacing: -.02em; color: var(--ink); }
