@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261217t';
+  const APP_VERSION = '20261217u';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1129,6 +1129,9 @@
   let cam = { x: 0, y: 0 };
   let camTarget = { x: 0, y: 0 };
   let walkPath = null;   // [{x,y}] 픽셀 좌표
+  let walkStall = 0;     // 경유점에 다가가지 못하고 맴도는 프레임 수
+  let walkNearDist = 0;
+  let walkNearTarget = null;
   let walkMark = null;   // 터치 이동 표시
   let lastMoveSent = { x: -1, y: -1, dir: '', t: 0 };
 
@@ -2033,9 +2036,16 @@
       const target = walkPath[0];
       const ddx = target.x - self.x, ddy = target.y - self.y;
       const dist = Math.hypot(ddx, ddy);
+      // 경유점 가까이 가지 못하고 제자리에서 걷기만 하면 오래 맴돌지 않게 멈춥니다
+      if (walkNearTarget !== target) { walkNearTarget = target; walkNearDist = dist; walkStall = 0; }
+      if (dist < walkNearDist - 0.15) walkStall = 0; else walkStall++;
+      walkNearDist = dist;
+      if (walkStall > 40) { walkPath = null; walkNearTarget = null; walkStall = 0; }
       if (dist < 3) {
         walkPath.shift();
-      } else {
+        walkNearTarget = null;
+        walkStall = 0;
+      } else if (walkPath) {
         const step = Math.min(SPEED * speedMul() * tagSelfSpeedMul() * dt, dist);
         const nx = self.x + (ddx / dist) * step;
         const ny = self.y + (ddy / dist) * step;
