@@ -1411,6 +1411,7 @@ export class VillageRoom {
     };
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, JAZZ_TIMEOUT_MS) : null;
+    this.jazzDiag = { at: Date.now(), stage: 'start', thinking: !!thinking, url: url.slice(0, 80) };
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -1443,6 +1444,7 @@ export class VillageRoom {
       const memo = obj && typeof obj.memo === 'string' ? obj.memo.trim() : '';
       return { ok: true, value: { say: say.slice(0, 200), memo: memo } };
     } catch (e) {
+      this.jazzDiag = { at: Date.now(), stage: 'error', message: String((e && e.message) || e), thinking: !!thinking };
       return { ok: false, rejected: false };
     } finally {
       if (timer) clearTimeout(timer);
