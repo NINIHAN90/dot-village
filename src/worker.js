@@ -357,6 +357,15 @@ const FISH = {
 // 집에 놓을 수 있는 가구 — w·h는 방(14×10칸)에서 차지하는 칸 수
 // (shop-data.js의 FURNITURE와 같은 칸 수여야 합니다. 산 만큼 여러 개 놓을 수 있어요.)
 const FURNITURE = {
+  // 🪑 공방 쇼룸 가구 — shop-data.js의 FURNITURE와 같은 칸 수 (2026-12-18 판매 시작)
+  show_bed: { w: 3, h: 3 },
+  show_night: { w: 1, h: 1 },
+  show_table: { w: 3, h: 1 },
+  show_chair: { w: 1, h: 1 },
+  show_shelf: { w: 2, h: 1 },
+  show_rug_apricot: { w: 4, h: 2 },
+  show_rug_sage: { w: 4, h: 2 },
+  show_rug_runner: { w: 1, h: 4 },
   bed: { w: 2, h: 2 },
   sofa: { w: 2, h: 1 },
   table: { w: 2, h: 1 },
@@ -386,8 +395,8 @@ const DEFAULT_FURNITURE = [
 
 // 🧱 벽지·바닥재 — shop-data.js의 WALLPAPERS / FLOORS와 같은 id만 받습니다.
 // 집 주인이 바꾸면 집별로 storage에 남겨 두어 다른 사람이 놀라 와도·새로고침해도 그대로 보입니다.
-const WALL_IDS = ['wall_default', 'wall_dot', 'wall_check', 'wall_floral', 'wall_wood', 'wall_brick', 'wall_wave'];
-const FLOOR_IDS = ['floor_default', 'floor_tile', 'floor_checker', 'floor_marble', 'floor_carpet', 'floor_stone', 'floor_darkwood'];
+const WALL_IDS = ['wall_default', 'wall_showroom', 'wall_dot', 'wall_check', 'wall_floral', 'wall_wood', 'wall_brick', 'wall_wave'];
+const FLOOR_IDS = ['floor_default', 'floor_showroom', 'floor_tile', 'floor_checker', 'floor_marble', 'floor_carpet', 'floor_stone', 'floor_darkwood'];
 
 // 텃밭 — 오른쪽 밭 열두 칸(plot-1~plot-12) + 서쪽 밭 여덟 칸(fplot-1~fplot-8).
 // 밭에는 야채·식물류만 심고(나무 과일은 심을 수 없음), 60초마다 한 번씩 모두 다섯 번 수확합니다.

@@ -198,10 +198,27 @@
       desc: '긴 부리로 물길을 가르는 바다의 왕. 만나면 사연이 생길지도 물라요.' }
   ];
 
-  /* ------------------------------------------------------------ 가구 18종 */
+  /* ------------------------------------------------------------ 가구 26종 */
   // w, h : 방에서 차지하는 타일 칸 수 (flat 이면 그 위를 걸어다닐 수 있음)
   // 어느 가구든 네 방향(rot 0~3)으로 돌려 놓을 수 있고, 산 만큼 여러 개 놓을 수 있습니다.
   window.FURNITURE = {
+    // 🪑 공방 쇼룸 가구 — 공방 가구점 쇼룸에 놓인 그대로 실제 판매 가구가 되었어요 (2026-12-18)
+    show_bed: { id: 'show_bed', name: '원목 살대 침대', price: 300, w: 3, h: 3, flat: false, sit: 'lie',
+      desc: '세로 살대 머리판에 크림색 매트리스, 베개 두 개, 세이지색 퀼트 이불과 테라코타 담요를 얹은 원목 침대. 앞에서 [🛏️ 눕기]로 누워 보세요.' },
+    show_night: { id: 'show_night', name: '원목 협탁', price: 90, w: 1, h: 1, flat: false,
+      desc: '작은 서랍 하나 달린 원목 협탁. 꽃병과 책 두 권을 올려 두었어요. 침대 옆에 두기 좋아요.' },
+    show_table: { id: 'show_table', name: '원목 식탁', price: 210, w: 3, h: 1, flat: false,
+      desc: '넓은 원목 상판에 크림색 러너, 접시 두 개와 가운데 꽃병을 차린 식탁. 의자를 곁들여 놓으면 온 가족이 둘러앉기 좋아요.' },
+    show_chair: { id: 'show_chair', name: '원목 방석 의자', price: 80, w: 1, h: 1, flat: false, sit: 'sit',
+      desc: '속을 뚫은 등받이 살에 크림색 방석을 얹은 원목 의자. 앞에서 [🪑 앉기]로 앉아요.' },
+    show_shelf: { id: 'show_shelf', name: '원목 3단 책장', price: 190, w: 2, h: 1, flat: false,
+      desc: '원목 세 칸에 수납 상자와 책, 화분을 정돈해 놓은 책장. 쇼룸의 책장 그대로예요.' },
+    show_rug_apricot: { id: 'show_rug_apricot', name: '살구빛 패턴 러그', price: 170, w: 4, h: 2, flat: true,
+      desc: '따뜻한 살구빛 바탕에 다이아몬드 무늬와 술을 단 사각 러그. 위를 걸어 다닐 수 있어요.' },
+    show_rug_sage: { id: 'show_rug_sage', name: '세이지 패턴 러그', price: 170, w: 4, h: 2, flat: true,
+      desc: '차분한 세이지빛 바탕에 다이아몬드 무늬와 술을 단 사각 러그. 위를 걸어 다닐 수 있어요.' },
+    show_rug_runner: { id: 'show_rug_runner', name: '복도용 긴 러그', price: 130, w: 1, h: 4, flat: true,
+      desc: '입구에서 방 안쪽까지 길게 이어지는 복도 러그. 가운데 다이아몬드 무늬가 이어져요. 돌려서 가로로도 깔 수 있어요.' },
     bed: { id: 'bed', name: '아늑한 침대', price: 150, w: 2, h: 2, flat: false, sit: 'lie',
       desc: '폭신한 이불과 베개 두 개. 두 사람이 나란히 누워도 넉넉한 더블 침대. 앞에서 [🛏️ 눕기]로 누워 보세요.' },
     sofa: { id: 'sofa', name: '폭신한 소파', price: 180, w: 2, h: 1, flat: false, sit: 'sit',
@@ -278,6 +295,9 @@
     { id: 'wall_default', name: '기본 줄무늬 벽지', free: true, style: 'stripe',
       wall: '#f2e1c6', wall2: '#e8d5b6', trim: '#a0784f',
       desc: '집마다 처음 들어 있는 은은한 세로 줄무늬 벽지예요.' },
+    { id: 'wall_showroom', name: '우드 웨인스코팅 린넨 벽지', price: 320, style: 'showroom',
+      wall: '#f8eedb', wall2: '#f1e2c9', trim: '#8a6444',
+      desc: '공방 가구점의 따뜻한 린넨 벽지. 아랫부분은 원목 널판 웨인스코팅과 걸레받이 몰딩으로 마감했어요.' },
     { id: 'wall_dot', name: '물방울 벽지', price: 180, style: 'dots',
       wall: '#fdf3e3', wall2: '#f4dfc2', trim: '#b08a5e',
       desc: '작은 물방울 무늬가 아기자기한 벽지. 햇살이 들면 더 포근해 보여요.' },
@@ -301,6 +321,8 @@
   window.FLOORS = [
     { id: 'floor_default', name: '기본 원목 마루', free: true, style: 'plank',
       base: '#c99b6c', desc: '집마다 깔려 있는 따뜻한 원목 마루예요.' },
+    { id: 'floor_showroom', name: '셰브론 원목 마루', price: 340, style: 'showroom',
+      base: '#c99a6b', desc: '넓은 원목 판자를 45도로 물려 깐 셰브론 마루. 공방 쇼룸과 같은 정갈한 바닥이에요.' },
     { id: 'floor_tile', name: '민트 사각 타일', price: 200, style: 'tile',
       base: '#dfe7d5', desc: '상쾌한 민트빛 사각 타일. 물을 쏱아도 금방 마릅니다.' },
     { id: 'floor_checker', name: '격자 타일', price: 220, style: 'checker',

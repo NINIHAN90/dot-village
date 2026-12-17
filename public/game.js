@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218ze';
+  const APP_VERSION = '20261218zf';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,19 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-18',
+      title: '12월 18일 업데이트 (3) — 공방 쇼룸 가구·러그·벽지·마루 실제 판매',
+      summary: '🪑 공방 쇼룸 가구 5종(원목 살대 침대·협탁·식탁·방석 의자·3단 책장) · 🧶 쇼룸 러그 3종(살구빛·세이지 패턴·복도용 긴 러그) · 🧱 우드 웨인스코팅 린넨 벽지 · 🪵 셰브론 원목 마루 — 이제 공방에서 사서 내 집에 놓고 깔 수 있어요',
+      items: [
+        { icon: '🪑', title: '공방 쇼룸 가구 5종이 실제 판매 가구가 되었어요',
+          body: '공방 가구점 안 쇼룸에 놓여 있던 원목 가구를 그대로 살 수 있어요. 살대 머리판 침대(3×3칸, 300코인)는 앞에서 [🛏️ 눕기]로 누워 볼 수 있고, 협탁(90코인)·식탁(3×1칸, 210코인)·방석 의자(1×1칸, 80코인, [🪑 앉기])·3단 책장(2×1칸, 190코인)도 쇼룸과 똑같이 생겼어요. 공방 [🪑 가구] 맨 위에 새로 나와 있어요.' },
+        { icon: '🧶', title: '쇼룸 러그 3종도 집에 깔 수 있어요',
+          body: '살구빛 패턴 러그와 세이지 패턴 러그(4×2칸, 170코인), 입구에서 방 안쪽까지 이어지는 복도용 긴 러그(1×4칸, 130코인)를 판매해요. 러그는 바닥에 깔리는 가구라 위를 그대로 걸어 다닐 수 있고, 돌리면 가로·세로가 바뀌어요.' },
+        { icon: '🧱', title: '공방 벽지와 셰브론 마루도 내 집에',
+          body: '공방 가구점 벽에 바른 우드 웨인스코팅 린넨 벽지(320코인)와 45도로 물려 깐 셰브론 원목 마루(340코인)를 [🧱 벽지·바닥재] 탭에 넣었어요. 사면 내 집에 바로 적용되고, [🎨 벽지·바닥]에서 언제든 다시 바꿀 수 있어요.' }
+      ]
+    },
     {
       date: '2026-12-18',
       title: '12월 18일 새벽 업데이트 (2)',
@@ -4400,13 +4413,25 @@
       return { ok: false, why: 'room' };
     }
     const occ = furnitureOccupancy(ignore);
+    // 옮기는 중인 가구가 원래 차지하고 있던 칸은 furnSolid에 남아 있어도 막힘으로 치지 않습니다
+    // (제자리에서 돌리거나 한 칸 옆으로 옮길 때 자기 몸에 막히지 않게)
+    const selfCells = new Set();
+    if (ignore && placing && placing.from) {
+      const f = placing.from;
+      const ispan = furnSpan(placing.id, f.rot);
+      for (let dy = 0; dy < ispan.h; dy++) {
+        for (let dx = 0; dx < ispan.w; dx++) selfCells.add((f.y + dy) * scene.width + (f.x + dx));
+      }
+    }
     // 🏡 계단 자리에는 가구를 놓지 않습니다 (계단을 가리거나 오르내리길 막지 않게)
     const reserve = isHouseScene(sceneId) ? stairReserveCells(sceneId) : null;
     for (let dy = 0; dy < span.h; dy++) {
       for (let dx = 0; dx < span.w; dx++) {
         const x = tx + dx, y = ty + dy;
-        if (solidAt(x, y) || occ.has(y * scene.width + x)) return { ok: false, why: 'taken' };
-        if (reserve && reserve.has(y * scene.width + x)) return { ok: false, why: 'stairs' };
+        const idx = y * scene.width + x;
+        const blocked = !!SOLID[idx] || (furnSolid.has(idx) && !selfCells.has(idx));
+        if (blocked || occ.has(idx)) return { ok: false, why: 'taken' };
+        if (reserve && reserve.has(idx)) return { ok: false, why: 'stairs' };
       }
     }
     return { ok: true, why: '' };
@@ -11951,12 +11976,14 @@
         const cy = f.y + span.h / 2;
         const rot = furnRot(f.rot) | 0;
         if (def.sit === 'lie') {
-          push({ kind: 'lie', x: cx, y: f.y + span.h - 0.5, lift: 0, dir: 'down', rot: rot,
+          // 누운 자리는 침대(가구) 발자국 한가운데 — 2×2든 3×3이든 머리·몸이 침대 가운데에 오도록
+          // (drawLying이 p.y에서 8px 위를 축으로 그리므로 +0.5칸을 더합니다)
+          push({ kind: 'lie', x: cx, y: f.y + span.h / 2 + 0.5, lift: 0, dir: 'down', rot: rot,
             key: 'lie:' + f.x + ',' + f.y + ',' + f.id });
         } else {
           // 의자·소파도 놓인 방향(rot)을 따라 앉습니다 — 등받이가 있는 쪽에 몸을 두고 그 반대를 바라봐요
-          // (원목 의자(chair)는 rot=1이 오른쪽 보기, rot=3이 왼쪽 보기라 소파와 좌우가 반대입니다)
-          const chairSide = f.id === 'chair';
+          // (원목 의자(chair)·쇼룸 의자(show_chair)는 rot=1이 오른쪽 보기, rot=3이 왼쪽 보기라 소파와 좌우가 반대입니다)
+          const chairSide = f.id === 'chair' || f.id === 'show_chair';
           const dir = rot === 2 ? 'up'
             : rot === 1 ? (chairSide ? 'right' : 'left')
             : rot === 3 ? (chairSide ? 'left' : 'right')
