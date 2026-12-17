@@ -1452,6 +1452,16 @@ export class VillageRoom {
     else this.broadcastScene(payload, JAZZ_SCENE);
   }
 
+  // 지금 재즈바 안에 있는 손님 수 — 둘 이상이면 손님끼리 대화엔 조용히 듣기만 합니다
+  jazzGuestCount() {
+    let n = 0;
+    this.ctx.getWebSockets().forEach(function (w) {
+      const s = safeState(w);
+      if (s && s.joined && (s.scene || 'outside') === JAZZ_SCENE) n++;
+    });
+    return n;
+  }
+
   // 손님에게 이번 방문용 열쇠를 나눠 줍니다 (이 열쇠가 있어야 /jazz-ai 를 부를 수 있습니다)
   jazzIssueKey(ws, st) {
     if (!st.joined || (st.scene || 'outside') !== JAZZ_SCENE) return;
