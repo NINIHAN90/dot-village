@@ -429,6 +429,11 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutM
   const key = env && env.GEMINI_API_KEY;
   if (!key || !prompt) return { ok: false, rejected: true, error: 'no-key' };
   const useModel = model || JAZZ_MODEL;
+  // 분당 호출 수 보호 — 이 선을 넘으면 구글을 부르지 않고 바로 돌아갑니다
+  if (callsThisMinute() >= CALL_MAX_PER_MIN) {
+    return { ok: false, status: 429, error: 'local-rate', body: 'local rate limit', thinking: !!thinking, model: useModel };
+  }
+  callStamps.push(Date.now());
   const url = 'https://generativelanguage.googleapis.com/' + (apiVer || 'v1beta') + '/models/' + useModel + ':generateContent?key=' + encodeURIComponent(key);
   const gen = {
     temperature: 0.9,
@@ -512,6 +517,18 @@ function firstOk(promises) {
   });
 }
 
+// 🚦 무료 한도 보호 — 실패했을 때 여러 모델로 동시에 뻗으면 같은 프로젝트의 분당 한도(429)를
+// 스스로 태워 다음 대화까지 줄줄이 폴백으로 떨어집니다. 그래서 1분 호출 수를 세고, 줄인 채로 답합니다.
+// (정상 대화는 한 마디에 1회만 부르므로 이 한도에 거의 닿지 않습니다)
+const CALL_WINDOW_MS = 60000;
+const CALL_MAX_PER_MIN = 12;
+let callStamps = [];
+function callsThisMinute() {
+  const now = Date.now();
+  while (callStamps.length && now - callStamps[0] > CALL_WINDOW_MS) callStamps.shift();
+  return callStamps.length;
+}
+
 async function geminiCall(env, prompt) {
   const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   const start = function (model, timeoutMs) {
@@ -525,8 +542,14 @@ async function geminiCall(env, prompt) {
   if (early && early.ok) return early;
   // 열쇠·권한 문제는 다른 모델도 똑같이 실패하니 그대로 돌려줍니다
   if (early && early.rejected) return early;
+  // 429(분당·일일 한도) — 다른 모델도 같은 프로젝트 한도라 함께 막힐 때가 많습니다.
+  // 이때 여러 모델로 동시에 뻗으면 한도를 스스로 더 태우므로, 다른 모델 하나로만 한 번 더 시도합니다.
+  if (early && !early.slow && early.status === 429) {
+    await sleep(2600);
+    return start(JAZZ_MODELS[1], 8000);
+  }
   if (early && !early.slow && early.status && early.status < 500 &&
-      early.status !== 429 && early.status !== 404 && early.status !== 400) {
+      early.status !== 404 && early.status !== 400) {
     return early;
   }
   // 주 모델이 빨리 실패했으면 바로, 침묵하고 있으면 2.4초를 기다린 뒤 예비 모델을 함께 부릅니다
@@ -535,6 +558,8 @@ async function geminiCall(env, prompt) {
   if (best) return best;
   let out = await start(JAZZ_MODELS[2], 8000);
   if (out.ok) return out;
+  // 한도에 막혔으면 더 부르지 않습니다(부를수록 다음 마디까지 막힙니다)
+  if (out.status === 429) return out;
   await sleep(600);
   // 마지막 한 번은 두 모델을 함께 띄워 먼저 온 정상 답을 씁니다 (503이 잠깐 겹칠 때 대비)
   const last = await firstOk([start(JAZZ_MODELS[0], 8000), start(JAZZ_MODELS[2], 8000)]);
@@ -601,6 +626,29 @@ export default {
         break;
       }
       return json({ ok: true, sent: sent, rounds: round + 1, fallback: fallback, err: lastErr }, 200);
+    }
+
+    // 🔎 임시 진단(검수용) — 같은 모델을 한꺼번에 여러 번 불러 분당 한도(429)를 확인합니다. 확인 뒤 바로 지웁니다.
+    if (url.pathname === '/jazz-burst' && url.searchParams.get('t') === 'probe20261218z9') {
+      const key = env && env.GEMINI_API_KEY;
+      if (!key) return json({ ok: false, error: 'no-key' });
+      const n = Math.max(1, Math.min(24, Number(url.searchParams.get('n')) || 12));
+      const model = url.searchParams.get('m') || 'gemini-3.5-flash-lite';
+      const one = function (i) {
+        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model +
+          ':generateContent?key=' + encodeURIComponent(key), {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: '짧게 인사 ' + i }] }],
+            generationConfig: { temperature: 0.9, maxOutputTokens: 32 } })
+        }).then(function (r) {
+          return r.text().then(function (x) { return { i: i, status: r.status, body: r.ok ? '' : String(x).slice(0, 500) }; });
+        }).catch(function (e) { return { i: i, status: 0, body: String((e && e.message) || e) }; });
+      };
+      const res = await Promise.all(Array.from({ length: n }, function (_, i) { return one(i); }));
+      const counts = {};
+      res.forEach(function (r) { counts[r.status] = (counts[r.status] || 0) + 1; });
+      const bad = res.filter(function (r) { return r.status !== 200; })[0] || null;
+      return json({ ok: true, n: n, model: model, counts: counts, sample: bad });
     }
 
     // 🔎 임시 진단(검수용) — 실제 대화와 같은 모양의 프롬프트로 모델을 직접 몇 번 불러 봅니다. 확인 뒤 바로 지웁니다.
