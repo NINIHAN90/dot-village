@@ -1516,6 +1516,7 @@ export class VillageRoom {
       this.jazzTrim(mem);
     }
     this.jazzBusy.add(ent.nick);
+    this.jazzDiag = { at: now, stage: 'prep', hello: hello };
     const reqId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     this.jazzReqs[reqId] = { nick: ent.nick, at: now, hello: hello };
     const prompt = this.jazzPrompt(mem, hello ? '' : text, hello ? 'greet' : 'talk', this.jazzGuestCount());
