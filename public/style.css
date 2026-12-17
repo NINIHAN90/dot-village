@@ -1242,8 +1242,7 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   letter-spacing: .06em;
   color: var(--ink-soft);
 }
-/* 📋 잡화점 오늘의 가격표 — 기본은 접어 두고 눌러서 펼칩니다 (창이 길어지지 않게) */
-.price-toggle {
+/* 📋 잡화점 오늘의 가격표 — 기본은 접어 두고 눌러서 펼칩니다 (창이 길어지지 않게) */.price-toggle {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1263,6 +1262,8 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .price-toggle:hover { background: #fff; }
 .price-toggle.open { border-style: solid; border-color: #e8dcc7; background: #fff; }
 .price-table-wrap { margin-top: 8px; }
+/* hidden 속성이 display 규칙에 밀리지 않게 (가구 목록·업그레이드 칸·가격표 접기) */
+#workshopList[hidden], #workshopUpgrade[hidden], #priceTableWrap[hidden], #shopSellPane[hidden], #shopBuyPane[hidden] { display: none; }
 /* 🏡 집 업그레이드 카드 */
 .upgrade-head {
   padding: 11px 13px;
