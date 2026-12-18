@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261218zl">
+<link rel="stylesheet" href="./style.css?v=20261218zm">
 </head>
 <body>
 <div id="app">
@@ -809,7 +809,7 @@
       </div>
       <p id="mapWhere" class="map-where">현재 위치: 마을 광장</p>
       <div class="map-wrap">
-        <canvas id="mapCanvas" width="512" height="352" role="img" aria-label="마을 지도: 건물 위치와 현재 내 위치"></canvas>
+        <canvas id="mapCanvas" width="512" height="366" role="img" aria-label="마을 지도: 건물 위치와 현재 내 위치"></canvas>
       </div>
       <p class="map-note">반짝이는 점이 <b>내 위치</b>예요. 건물 이름 옆에는 지금 살고 있는 사람이 표시돼요.</p>
     </div>
@@ -1041,14 +1041,50 @@
       <p id="titleNote" class="shop-tip"></p>
     </div>
   </div>
+
+  <!-- 🥤 동쪽 캠핑장 자판기 — 생 마시멜로 · 생 고구마 -->
+  <div id="vendingModal" class="overlay" hidden>
+    <div class="panel shop-panel camp-panel" role="dialog" aria-modal="true" aria-labelledby="vendingTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">동쪽 캠핑장 · 자판기</p>
+          <h2 id="vendingTitle">🥤 오늘의 캠핑 간식</h2>
+        </div>
+        <button class="close" id="vendingClose" aria-label="자판기 닫기">✕</button>
+      </div>
+      <p class="shop-wallet">내 지갑 <b id="vendingCoins">🪙 0</b></p>
+      <div id="vendingList" class="shop-list"></div>
+      <p class="shop-tip">산 간식은 가방에 담겨요. 캠핑장 모닥불 앞에서 [🔥 모닥불에 굽기]를 누르면 생 마시멜로는 구운 마시멜로(3분 반짝), 생 고구마는 군고구마(5분 반짝)로 구워져요.</p>
+    </div>
+  </div>
+
+  <!-- 🔥 캠핑장 모닥불에 굽기 -->
+  <div id="grillModal" class="overlay" hidden>
+    <div class="panel shop-panel camp-panel grill-panel" role="dialog" aria-modal="true" aria-labelledby="grillTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">캠핑장 모닥불</p>
+          <h2 id="grillTitle">🔥 무엇을 구울까요?</h2>
+        </div>
+        <button class="close" id="grillClose" aria-label="모닥불 창 닫기">✕</button>
+      </div>
+      <div id="grillStatus" class="cook-status" hidden>
+        <span id="grillStatusText" class="cook-status-text">🔥 굽는 중...</span>
+        <span class="cook-status-bar"><i id="grillBar"></i></span>
+      </div>
+      <p id="grillNote" class="lede seed-note"></p>
+      <div id="grillList" class="shop-list"></div>
+      <p class="shop-tip">모닥불 앞에서 생 마시멜로·생 고구마를 [굽기]로 구우면 1.6~2초 뒤 노릇하게 완성돼요. 구운 마시멜로는 3분, 군고구마는 5분 동안 반짝반짝! 자판기는 모닥불 왼쪽 입구 쪽에 있어요.</p>
+    </div>
+  </div>
 </div>
 
-<script src="./art.js?v=20261218zl"></script>
-<script src="./avatars.js?v=20261218zl"></script>
-<script src="./hats.js?v=20261218zl"></script>
-<script src="./world.js?v=20261218zl"></script>
-<script src="./items.js?v=20261218zl"></script>
-<script src="./shop-data.js?v=20261218zl"></script>
-<script src="./game.js?v=20261218zl"></script>
+<script src="./art.js?v=20261218zm"></script>
+<script src="./avatars.js?v=20261218zm"></script>
+<script src="./hats.js?v=20261218zm"></script>
+<script src="./world.js?v=20261218zm"></script>
+<script src="./items.js?v=20261218zm"></script>
+<script src="./shop-data.js?v=20261218zm"></script>
+<script src="./game.js?v=20261218zm"></script>
 </body>
 </html>

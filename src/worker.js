@@ -9,7 +9,7 @@
  * 집 소유권은 SQLite 기반 storage에 남겨 두어 잠들었다 깨어나도 이어집니다.
  * (Workers 무료 플랜에서 Durable Object는 new_sqlite_classes만 무료입니다.)
  *
- * 장면(scene): outside(마을) · bakery(빵집) · shop(잡화점) · shelter(분양소) · salon(미용실) · mafia(마피아방) · holdem(홀덤펍) · house-1~house-7(집 안).
+ * 장면(scene): outside(마을) · bakery(빵집) · shop(잡화점) · shelter(분양소) · salon(미용실) · mafia(마피아방) · holdem(홀덤펍) · tent(캠핑장 텐트 안) · house-1~house-9(집 안).
  * 이동·채팅·입장 알림은 같은 장면에 있는 사람에게만 전달됩니다.
  * 마피아방(mafia)은 따로 상태 머신을 돌립니다 — 아래 VillageRoom의 마피아 절을 보세요.
  */
@@ -19,7 +19,8 @@ const RESPAWN_MS = 90 * 1000;
 const MAX_PLAYERS = 40;
 // 🍳 요리를 먹으면 음식에 따라 최대 10분(600초) 동안 캐릭터 주변에 반짝이가 떠다닙니다
 const SPARKLE_MS = 10 * 60 * 1000;
-const WORLD_W = 1024;
+// 2026-12-18 동쪽 20칸 확장 — 마을 64×60 → 84×60 (1344×960px). 0~63열 좌표는 그대로입니다.
+const WORLD_W = 1344;
 const WORLD_H = 960;
 
 // 🎁 이웃끼리 선물 — 가까이(같은 장면, 110px 안) 있는 사람에게만, 코인은 한 번에 5,000코인까지,
@@ -29,7 +30,7 @@ const GIFT_GAP_MS = 500;
 const GIFT_MAX_COINS = 5000;
 const GIFT_MAX_ITEMS = 99;
 
-const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
+const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9'];
 // 🏡 집 업그레이드 — 위층 방은 'house-3-2'처럼 뒤에 층 수를 붙입니다 (1층은 house-3 그대로)
 const HOUSE_FLOOR_RE = /^(house-\d)-([23])$/;
 function houseBaseId(id) {
@@ -46,7 +47,7 @@ const HOUSE_FLOOR_SCENES = [];
 HOUSE_IDS.forEach(function (id) { HOUSE_FLOOR_SCENES.push(id + '-2', id + '-3'); });
 const MAX_HOUSE_LEVEL = 3;
 
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop']
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent']
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
 
 // 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
@@ -460,6 +461,18 @@ const ITEMS = {
 };
 const ITEM_IDS = Object.keys(ITEMS);
 
+// ⛺ 동쪽 캠핑장 자판기·모닥불 굽기 — public/shop-data.js의 CAMP_SHOP·CAMP_GRILL과 같은 표입니다.
+// (가방·코인은 브라우저에 있고, 서버는 굽기 시작을 같은 장면 사람들에게 알려 주고 /health에 목록을 보여 줍니다)
+const CAMP_SHOP = {
+  marshmallow_raw: { name: '생 마시멜로', price: 12 },
+  sweetpotato_raw: { name: '생 고구마', price: 18 }
+};
+const CAMP_GRILL = {
+  marshmallow_raw: { dish: 'marshmallow', name: '구운 마시멜로', ms: 1600 },
+  sweetpotato_raw: { dish: 'sweetpotato', name: '군고구마', ms: 2000 }
+};
+const CAMP_FOODS = Object.keys(CAMP_SHOP).concat(['marshmallow', 'sweetpotato']);
+
 function json(data, status) {
   return new Response(JSON.stringify(data), {
     status: status || 200,
@@ -855,6 +868,7 @@ export default {
         scenes: SCENES,
         houses: HOUSE_IDS,
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
+        camp: { shop: CAMP_SHOP, grill: CAMP_GRILL, foods: CAMP_FOODS, world: { w: WORLD_W, h: WORLD_H } },
         fish: Object.keys(FISH).map(function (id) { return { id: id, name: FISH[id].name, rarity: FISH[id].rarity }; }),
         furniture: Object.keys(FURNITURE),
         hats: HAT_IDS,
@@ -1039,6 +1053,7 @@ export class VillageRoom {
       lastMove: 0,
       lastMail: 0,
       lastCrop: 0,
+      lastGrill: 0,
       // 🍳 요리를 먹은 뒤 반짝이가 끝나는 시각(ms) — 같은 장면의 다른 사람 화면에도 보입니다
       sparkleUntil: 0,
       // 🪑 앉기·눕기 자세 — '' | 'sit' | 'lie' (같은 장면의 다른 사람 화면에도 보입니다)
@@ -1089,6 +1104,8 @@ export class VillageRoom {
       case 'world_pick': return this.onWorldPick(ws, st, msg);
       // 🍳 요리 먹기 — 반짝이 시간을 같은 장면 사람들에게 알립니다
       case 'sparkle': return this.onSparkle(ws, st, msg);
+      // ⛺ 캠핑장 모닥불에 간식을 굽기 시작하면 같은 장면 사람들에게 알립니다
+      case 'camp_grill': return this.onCampGrill(ws, st, msg);
       // 🪑 앉기·눕기 자세를 같은 장면 사람들에게 알립니다
       case 'pose': return this.onPose(ws, st, msg);
       // 🐾 반려동물 — 같은 장면 사람들에게도 내 동물을 보여 줍니다
@@ -1418,6 +1435,22 @@ export class VillageRoom {
     ws.serializeAttachment(st);
     this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
     this.sendTo(ws, { t: 'sparkle_ok', leftMs: left });
+  }
+
+  // ⛺ 캠핑장 모닥불 굽기 — CAMP_GRILL에 있는 생 간식만 받아, 같은 장면 사람들에게 굽는 중임을 알립니다.
+  // (굽기가 끝난 구운 간식은 소모품이라 브라우저 가방을 진짜로 두고, 서버는 이름·시간만 검증해 중계합니다)
+  onCampGrill(ws, st, msg) {
+    if (!st.joined) return;
+    const raw = String(msg.raw || '');
+    const g = CAMP_GRILL[raw];
+    if (!g) return;
+    const now = Date.now();
+    if (now - (st.lastGrill || 0) < 500) return;
+    st.lastGrill = now;
+    ws.serializeAttachment(st);
+    this.broadcastScene({
+      t: 'camp_grill', id: st.id, nick: st.nickname, raw: raw, dish: g.dish, name: g.name, ms: g.ms
+    }, st.scene || 'outside', ws);
   }
 
   sendTo(ws, obj) {
@@ -4576,7 +4609,8 @@ function houseName(id) {
   return {
     'house-1': '크림색 집', 'house-2': '버터색 집', 'house-3': '민트색 집',
     'house-4': '살구색 집', 'house-5': '라일락색 집',
-    'house-6': '하늘색 집', 'house-7': '보랏빛 집'
+    'house-6': '하늘색 집', 'house-7': '보랏빛 집',
+    'house-8': '복숭아색 집', 'house-9': '세이지색 집'
   }[id] || '집';
 }
 

@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218zl';
+  const APP_VERSION = '20261218zm';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,23 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-18',
+      title: '12월 18일 업데이트 (7) — ⛺ 동쪽 마을 확장 · 🏡 빈집 2채(8·9번) · 캠핑장(텐트·해먹·알전구·자판기·모닥불 직접 굽기)',
+      summary: '⛺ 마을이 동쪽으로 20칸 넓어졌어요(64×60 → 84×60) · 🏡 복숭아색 집·세이지색 집 2채 · ⛺ 텐트·해먹·피크닉 돗자리·통나무 의자·알전구 가랜드·가로등 · 🥤 자판기(생 마시멜로 12·생 고구마 18코인) · 🔥 모닥불에 직접 구워 구운 마시멜로·군고구마 완성!',
+      items: [
+        { icon: '⛺', title: '마을이 동쪽으로 20칸 넓어졌어요',
+          body: '마을 지도가 가로 64칸에서 84칸으로 넓어졌어요. 기존 0~63열의 집·길·해변 좌표는 그대로이고, 새로 생긴 64~83열에 동쪽 집가와 캠핑장을 만들었어요. 밤 거리 앞길(10행)에서 65열 세로 길이 내려와 19행 동쪽 길과 만나고, 남쪽 해변 길(37행)도 캠핑장 입구까지 동쪽으로 이어져요. 남쪽 바다와 모래사장도 동쪽 끝까지 자연스럽게 이어지고, 동쪽 모래톱에는 바다 낚시터도 하나 생겼어요.' },
+        { icon: '🏡', title: '동쪽 집가에 빈집 2채가 새로 생겼어요',
+          body: '19행 동쪽 길 위 잔디에 복숭아색 집(8번 집)과 세이지색 집(9번 집)이 나란히 섰어요. 두 집 모두 빈집이라 표지판에서 먼저 누르는 사람이 주인이 될 수 있고, 표지판·우편함·밤 창문 불빛·집 안(1·2·3층 업그레이드)·가구·벽지·지도 표시까지 기존 집과 똑같이 쓸 수 있어요.' },
+        { icon: '🏕️', title: '동쪽에 캠핑장 공원이 생겼어요',
+          body: '37행 길 동쪽 끝에 아기자기한 캠핑장이 들어섰어요. 문을 열고 들어가 침낭에 누워 쉴 수 있는 텐트, 기둥 사이에 누워 보는 해먹, 과일과 바구니를 올린 피크닉 돗자리와 공원 벤치, 모닥불을 둘러싼 통나무 의자 네 개가 있어요. 해가 지면 알전구 가랜드와 가로등이 캠핑장을 따뜻하게 비춰요.' },
+        { icon: '🥤', title: '캠핑 자판기에서 생 마시멜로와 생 고구마를 사요',
+          body: '모닥불 왼쪽의 빨간 자판기 앞에서 [🥤 캠핑 자판기]를 누르면 생 마시멜로(12코인)와 생 고구마(18코인)를 살 수 있어요. 산 간식은 가방에 담겨요.' },
+        { icon: '🔥', title: '모닥불에서 직접 구워 먹어요',
+          body: '모닥불 앞에서 [🔥 모닥불에 굽기]를 누르면 가방의 생 마시멜로·생 고구마를 꼬챙이에 꿰어 직접 구울 수 있어요. 1.6~2초 동안 모닥불 위에서 노릇하게 구워지면 구운 마시멜로(24코인)나 군고구마(34코인)가 완성돼요. 가방에서 [먹기]로 먹으면 구운 마시멜로는 3분, 군고구마는 5분 동안 반짝반짝 기분이 좋아져요! 잡화점에 팔아도 돼요.' }
+      ]
+    },
     {
       date: '2026-12-18',
       title: '12월 18일 업데이트 (6) — 🎄 크리스마스 캐롤 BGM 예약(12월 24~26일) · 🏘️ 서쪽 집가·서쪽 길 가로등 · 🥃 마스터 말투 느긋하고 여유롭게',
@@ -342,6 +359,9 @@
   const WHEAT_RADIUS = 34;
   const SIGN_RADIUS = 38;
   const MAILBOX_RADIUS = 30;
+  // ⛺ 동쪽 캠핑장 — 자판기·모닥불 상호작용 반경(px)
+  const VENDING_RADIUS = 34;
+  const CAMPFIRE_RADIUS = 34;
   const MAIL_TEXT_MAX = 120;
   const DOOR_RADIUS = 30;
   const BAKER_RADIUS = 40;
@@ -349,7 +369,7 @@
   const BUBBLE_MS = 5000;
   const WHEAT_REGEN_MS = 60 * 1000;   // 밀은 한 번 캐면 60초 뒤 다시 자랍니다
   const WHEAT_GOAL = 10;
-  const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7'];
+  const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9'];
 
   /* 🏡 집 업그레이드 — 층별 방 이름 규칙 ---------------------------------- */
   // 'house-3' → 1층, 'house-3-2' → 2층, 'house-3-3' → 3층. 집 밖 장면 id는 그대로 house-3.
@@ -380,6 +400,15 @@
   const DEFAULT_WALL = (WALLPAPERS[0] && WALLPAPERS[0].id) || '';
   const DEFAULT_FLOOR = (FLOORS[0] && FLOORS[0].id) || '';
   const STOCK = window.STOCK || [];
+  // ⛺ 캠핑장 자판기 진열(CAMP_SHOP)과 모닥불 굽기 표(CAMP_GRILL) — shop-data.js
+  const CAMP_SHOP = window.CAMP_SHOP || [];
+  const CAMP_GRILL = window.CAMP_GRILL || {};
+  // 구운 간식 id → 굽기 정보 (먹을 때 말풍선 대사에 씁니다)
+  const CAMP_GRILL_MAP = {};
+  Object.keys(CAMP_GRILL).forEach(function (raw) {
+    const d = CAMP_GRILL[raw];
+    if (d && d.dish) CAMP_GRILL_MAP[d.dish] = d;
+  });
   const HATS = window.HATS || [];
   const HAT_SPRITES = window.HAT_SPRITES;
   // 👕 의상(코디) — avatars.js의 OUTFITS, 잡화점 STOCK의 kind 'outfit'
@@ -693,6 +722,8 @@
         buffBiteUntil: S.buffBiteUntil || 0,
         // ⏱️ 요리 중인 음식 { recipeId, readyAt } — 조리 중 새로고침해도 남은 시간이 이어집니다
         cooking: S.cooking || null,
+        // 🔥 모닥불에 굽는 중인 간식 { raw, readyAt }
+        grill: S.grill || null,
         // 소리 켜짐/꺼짐 — 끄면 BGM·효과음이 함께 조용해집니다(?v=20261214a)
         sound: S.sound,
         // 🐾 반려동물 — 입양한 동물·데리고 다니는 동물·마지막 밥 준 시각·먹이
@@ -794,6 +825,10 @@
     cookModal: $('#cookModal'), cookClose: $('#cookClose'), cookList: $('#cookList'), cookNote: $('#cookNote'),
     cookStatus: $('#cookStatus'), cookStatusText: $('#cookStatusText'), cookBar: $('#cookBar'),
     bagSparkle: $('#bagSparkle'),
+    // ⛺ 캠핑장 자판기 · 모닥불 굽기
+    vendingModal: $('#vendingModal'), vendingClose: $('#vendingClose'), vendingCoins: $('#vendingCoins'), vendingList: $('#vendingList'),
+    grillModal: $('#grillModal'), grillClose: $('#grillClose'), grillList: $('#grillList'), grillNote: $('#grillNote'),
+    grillStatus: $('#grillStatus'), grillStatusText: $('#grillStatusText'), grillBar: $('#grillBar'),
     furnishModal: $('#furnishModal'), furnishClose: $('#furnishClose'),
     // 🧱 벽지·바닥재
     decorBtn: $('#decorBtn'), decorModal: $('#decorModal'), decorClose: $('#decorClose'),
@@ -1034,6 +1069,17 @@
       if (!r || !isFinite(readyAt) || readyAt <= 0) return null;
       const ms = Math.max(1000, Number(r.ms) || COOK_DEFAULT_MS);
       return { recipeId: id, readyAt: Math.min(readyAt, Date.now() + ms) };
+    })(),
+    // 🔥 모닥불에 굽는 중인 간식 — { raw, readyAt }. 없으면 null
+    grill: (function () {
+      const g = save.grill;
+      if (!g || typeof g !== 'object') return null;
+      const raw = typeof g.raw === 'string' ? g.raw : '';
+      const def = CAMP_GRILL[raw];
+      const readyAt = Number(g.readyAt);
+      if (!def || !isFinite(readyAt) || readyAt <= 0) return null;
+      const ms = Math.max(1000, Number(def.ms) || 1800);
+      return { raw: raw, readyAt: Math.min(readyAt, Date.now() + ms) };
     })(),
     coins: Number.isFinite(save.coins) ? Math.max(0, Math.floor(save.coins)) : 0,
     inv: (save.inv && typeof save.inv === 'object') ? save.inv : {},
@@ -1453,6 +1499,21 @@
       case 'sandcastle': return { x0: x - 13, x1: x + 13, y0: y - 14, y1: y };
       case 'driftwood': return { x0: x - 21, x1: x + 14, y0: y - 9, y1: y };
       case 'beachsign': return { x0: x - 3, x1: x + 3, y0: y - 6, y1: y };
+      // ⛺ 동쪽 캠핑장 소품 — 텐트·자판기·모닥불·통나무 의자·해먹 기둥·가랜드 기둥·캠핑 팻말
+      case 'tent': return { x0: x - 26, x1: x + 26, y0: y - 30, y1: y };
+      case 'vending': return { x0: x - 11, x1: x + 11, y0: y - 40, y1: y - 1 };
+      case 'campfire': return { x0: x - 11, x1: x + 11, y0: y - 11, y1: y - 1 };
+      case 'logseat': return { x0: x - 11, x1: x + 11, y0: y - 8, y1: y };
+      // 해먹은 양쪽 기둥만, 가랜드도 양쪽 기둥만 발밑을 막습니다 (천·전구는 위로 떠 있어요)
+      case 'hammock': return [
+        { x0: x - 29, x1: x - 23, y0: y - 8, y1: y },
+        { x0: x + 23, x1: x + 29, y0: y - 8, y1: y }
+      ];
+      case 'garland': return [
+        { x0: x - 50, x1: x - 46, y0: y - 8, y1: y },
+        { x0: x + 46, x1: x + 50, y0: y - 8, y1: y }
+      ];
+      case 'campsign': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
       default: return null;
     }
   }
@@ -5871,6 +5932,247 @@
     ctx.textBaseline = 'alphabetic';
   }
 
+  /* ------------------------------------------------------------------ ⛺ 캠핑장 자판기 · 🔥 모닥불 굽기 */
+  // 자판기(CAMP_SHOP): 생 마시멜로 12코인 · 생 고구마 18코인 → 가방에 담기
+  // 모닥불(CAMP_GRILL): 1.6~2초 굽는 진행 막대 → 구운 마시멜로 · 군고구마 완성
+  let grillOpen = false;
+  let grillWarnedFull = false;
+
+  function campShopRow(id) {
+    return CAMP_SHOP.filter(function (r) { return r.id === id; })[0] || null;
+  }
+  function grillDef(raw) { return CAMP_GRILL[raw] || null; }
+  function grillTotalMs() {
+    const g = S.grill ? grillDef(S.grill.raw) : null;
+    return g ? Math.max(1000, Number(g.ms) || 1800) : 0;
+  }
+  function grillLeftMs() { return S.grill ? Math.max(0, S.grill.readyAt - Date.now()) : 0; }
+  function grillPct() {
+    const total = grillTotalMs();
+    return total > 0 ? Math.max(0, Math.min(1, 1 - grillLeftMs() / total)) : 0;
+  }
+
+  function openVending() {
+    if (!S.joined || !dom.vendingModal) return false;
+    renderVending();
+    dom.vendingModal.hidden = false;
+    walkPath = null;
+    setChatOpen(false);
+    return true;
+  }
+  function closeVending() {
+    if (dom.vendingModal) dom.vendingModal.hidden = true;
+  }
+
+  function renderVending() {
+    if (!dom.vendingList) return;
+    if (dom.vendingCoins) dom.vendingCoins.textContent = '🪙 ' + S.coins.toLocaleString('ko-KR');
+    dom.vendingList.innerHTML = '';
+    CAMP_SHOP.forEach(function (r) {
+      const row = el('div', 'shop-row camp-row');
+      row.appendChild(iconWrapFor(r.id, 32));
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', r.icon + ' ' + r.name));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'price', r.price + '코인'));
+      meta.appendChild(el('span', 'desc', ' · 가방 ' + gatherCount(r.id) + '개'));
+      info.appendChild(meta);
+      const desc = el('div', 'meta');
+      desc.appendChild(el('span', 'desc', r.desc));
+      info.appendChild(desc);
+      const act = el('div', 'act');
+      const can = S.coins >= r.price;
+      const b = el('button', 'mini' + (can ? ' accent' : ''), can ? '사기' : '코인 부족');
+      b.disabled = !can;
+      b.title = can ? r.price + '코인에 사서 가방에 담아요' : r.price + '코인이 필요해요';
+      b.addEventListener('click', function () { buyCampItem(r.id); });
+      act.appendChild(b);
+      row.appendChild(info); row.appendChild(act);
+      dom.vendingList.appendChild(row);
+    });
+  }
+
+  function buyCampItem(id) {
+    const r = campShopRow(id);
+    if (!r) return false;
+    if (S.coins < r.price) { toast('🪙 코인이 ' + (r.price - S.coins) + '개 모자라요 · ' + r.name + '은 ' + r.price + '코인이에요'); return false; }
+    if (bagTotal() >= BAG_MAX) { toast('가방이 가득 찼어요 · 잡화점에서 팔고 오세요'); return false; }
+    addCoins(-r.price);
+    S.inv[id] = gatherCount(id) + 1;
+    persist();
+    updateBag();
+    renderVending();
+    const v = nearVending() || scene.objects.filter(function (o) { return o.kind === 'vending'; })[0];
+    if (v) burst(v.x * TILE, v.y * TILE - 26, '#ffe6a8', 8);
+    sfx.pickup();
+    toast(r.icon + ' ' + r.name + josa(r.name, '을', '를') + ' 샀어요 · 가방 ' + gatherCount(id) + '개 · 모닥불에 구워 보세요');
+    return true;
+  }
+
+  function openGrill() {
+    if (!S.joined || !dom.grillModal) return false;
+    renderGrill();
+    dom.grillModal.hidden = false;
+    grillOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+    return true;
+  }
+  function closeGrill() {
+    if (dom.grillModal) dom.grillModal.hidden = true;
+    grillOpen = false;
+  }
+
+  function renderGrill() {
+    if (!dom.grillList) return;
+    if (dom.grillNote) {
+      dom.grillNote.textContent = '가방의 생 간식을 꼬챙이에 꿰어 모닥불에 굽습니다. 생 마시멜로 ' +
+        gatherCount('marshmallow_raw') + '개 · 생 고구마 ' + gatherCount('sweetpotato_raw') + '개';
+    }
+    const g = S.grill;
+    if (dom.grillStatus) {
+      dom.grillStatus.hidden = !g;
+      if (g) {
+        const def = grillDef(g.raw) || {};
+        if (dom.grillStatusText) dom.grillStatusText.textContent = '🔥 ' + (def.name || '간식') + ' 굽는 중... ' + (grillLeftMs() / 1000).toFixed(1) + '초';
+        if (dom.grillBar) dom.grillBar.style.width = (grillPct() * 100).toFixed(1) + '%';
+      }
+    }
+    dom.grillList.innerHTML = '';
+    Object.keys(CAMP_GRILL).forEach(function (raw) {
+      const r = grillDef(raw);
+      const shop = campShopRow(raw) || {};
+      const have = gatherCount(raw);
+      const mine = !!g && g.raw === raw;
+      const row = el('div', 'shop-row camp-row');
+      row.appendChild(iconWrapFor(r.dish, 32));
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', r.icon + ' ' + r.name));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', have > 0 ? 'have' : 'desc', (shop.name || raw) + ' ' + have + '개'));
+      meta.appendChild(el('span', 'desc', ' · 가방 구운 간식 ' + gatherCount(r.dish) + '개'));
+      meta.appendChild(el('span', 'price', ' · ' + (Math.max(1000, Number(r.ms) || 1800) / 1000).toFixed(1) + '초'));
+      if (mine) meta.appendChild(el('span', 'have', ' · 굽는 중'));
+      info.appendChild(meta);
+      const desc = el('div', 'meta');
+      desc.appendChild(el('span', 'desc', shop.desc || ''));
+      info.appendChild(desc);
+      const act = el('div', 'act');
+      const b = el('button', 'mini' + (have > 0 && !g ? ' accent' : ''), mine ? '굽는 중…' : '굽기');
+      b.disabled = !!g || have <= 0;
+      b.title = g ? (mine ? '지금 모닥불 위에서 구워지고 있어요' : '다 구워질 때까지 잠깐 기다려 주세요')
+        : (have <= 0 ? '캠핑 자판기에서 ' + (shop.name || '생 간식') + '을(를) 먼저 사 오세요' : '잠깐 구우면 완성돼요');
+      b.addEventListener('click', function () { grillStart(raw); });
+      act.appendChild(b);
+      row.appendChild(info); row.appendChild(act);
+      dom.grillList.appendChild(row);
+    });
+  }
+
+  function grillStart(raw) {
+    const def = grillDef(raw);
+    const shop = campShopRow(raw) || {};
+    if (!def) return false;
+    if (S.grill) {
+      const cur = grillDef(S.grill.raw) || {};
+      const left = Math.ceil(grillLeftMs() / 100) / 10;
+      toast(left > 0 ? '🔥 ' + (cur.name || '간식') + ' 굽는 중이에요 · ' + left.toFixed(1) + '초 남았어요' : '🔥 모닥불 위 간식이 거의 다 됐어요!');
+      return false;
+    }
+    if (!nearCampfire()) { toast('모닥불 가까이에서 구울 수 있어요'); return false; }
+    if (gatherCount(raw) <= 0) { toast('가방에 ' + (shop.name || '생 간식') + '이 없어요 · 자판기에서 먼저 사 오세요'); return false; }
+    S.inv[raw] = gatherCount(raw) - 1;
+    const ms = Math.max(1000, Number(def.ms) || 1800);
+    S.grill = { raw: raw, readyAt: Date.now() + ms };
+    grillWarnedFull = false;
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    if (grillOpen) renderGrill();
+    const fire = nearCampfire();
+    if (fire) burst(fire.x * TILE, fire.y * TILE - 16, '#ffb347', 10);
+    net.send({ t: 'camp_grill', raw: raw });
+    sfx.cook();
+    toast('🔥 ' + (shop.name || '생 간식') + josa(shop.name || '생 간식', '을', '를') + ' 꼬챙이에 꽂았어요 · 잠깐만 기다려 주세요!');
+    return true;
+  }
+
+  // 시간이 다 된 간식을 가방에 담습니다 — 가방이 가득 차면 자리가 날 때까지 기다립니다.
+  function finishGrill() {
+    if (!S.grill) return false;
+    const def = grillDef(S.grill.raw);
+    if (!def) { S.grill = null; persist(); if (grillOpen) renderGrill(); return false; }
+    if (bagTotal() >= BAG_MAX) {
+      if (!grillWarnedFull) {
+        grillWarnedFull = true;
+        toast('가방이 가득 찼어요 · 잡화점에서 팔고 ' + def.name + josa(def.name, '을', '를') + ' 받아 주세요');
+      }
+      if (grillOpen) renderGrill();
+      return false;
+    }
+    S.grill = null;
+    grillWarnedFull = false;
+    S.inv[def.dish] = gatherCount(def.dish) + 1;
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    if (grillOpen) renderGrill();
+    const fire = scene.objects.filter(function (o) { return o.kind === 'campfire'; })[0];
+    if (fire) burst(fire.x * TILE, fire.y * TILE - 18, '#ffe08a', 18);
+    sfx.cookDone();
+    self.bubble = { text: def.icon + ' 완성!', until: performance.now() + 2200 };
+    toast('🔥 ' + def.name + ' 완성! 가방에 담았어요 · [먹기]로 먹거나 잡화점에서 팔기');
+    return true;
+  }
+
+  // 매 프레임 — 모닥불 위 간식이 다 구워졌는지 보고, 굽기 창의 진행 막대를 부드럽게 채웁니다
+  function grillTick() {
+    if (S.grill && grillLeftMs() <= 0) finishGrill();
+    if (S.grill && grillOpen) {
+      const def = grillDef(S.grill.raw) || {};
+      if (dom.grillBar) dom.grillBar.style.width = (grillPct() * 100).toFixed(1) + '%';
+      if (dom.grillStatusText) dom.grillStatusText.textContent = '🔥 ' + (def.name || '간식') + ' 굽는 중... ' + (grillLeftMs() / 1000).toFixed(1) + '초';
+    }
+  }
+
+  // 모닥불 위에 지금 굽고 있는 간식과 진행 막대를 띄웁니다 (화면 좌표)
+  function drawCampGrillLabel() {
+    if (!S.grill || sceneId !== 'outside') return;
+    const fire = scene.objects.filter(function (o) { return o.kind === 'campfire'; })[0];
+    if (!fire) return;
+    const def = grillDef(S.grill.raw) || {};
+    const head = project(fire.x * TILE, fire.y * TILE - 44);
+    if (head.x < -90 || head.x > viewW + 90 || head.y < -50 || head.y > viewH + 50) return;
+    const left = grillLeftMs();
+    const text = left > 0 ? '🔥 ' + (def.name || '간식') + ' 굽는 중...' : '🔥 ' + (def.name || '간식') + ' 완성!';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = FONT_11B;
+    const w = Math.max(96, ctx.measureText(text).width + 20);
+    const h = 19;
+    const x = head.x - w / 2, y = head.y - h;
+    ctx.fillStyle = 'rgba(255,252,244,.97)';
+    ctx.strokeStyle = 'rgba(214,116,60,.55)';
+    ctx.lineWidth = 1;
+    roundRect(x, y, w, h, 9);
+    ctx.fill();
+    ctx.stroke();
+    const pct = grillPct();
+    ctx.fillStyle = 'rgba(240,150,90,.28)';
+    ctx.fillRect(x + 4, y + h + 2, w - 8, 4);
+    ctx.fillStyle = '#f0862f';
+    ctx.fillRect(x + 4, y + h + 2, (w - 8) * pct, 4);
+    ctx.fillStyle = '#7a3d13';
+    ctx.fillText(text, head.x, y + h / 2 + 0.5);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  if (dom.vendingClose) dom.vendingClose.addEventListener('click', closeVending);
+  if (dom.vendingModal) dom.vendingModal.addEventListener('click', function (e) { if (e.target === dom.vendingModal) closeVending(); });
+  if (dom.grillClose) dom.grillClose.addEventListener('click', closeGrill);
+  if (dom.grillModal) dom.grillModal.addEventListener('click', function (e) { if (e.target === dom.grillModal) closeGrill(); });
+
   /* ------------------------------------------------------------------ ✨ 요리 먹기 · 음식별 반짝이 (최대 10분) */
   function sparkleLeftMs() {
     return Math.max(0, (S.sparkleUntil || 0) - Date.now());
@@ -5898,6 +6200,9 @@
     renderShopIfOpen();
     burst(self.x, self.y - 16, '#fff2b0', 20);
     sfx.eat();
+    // ⛺ 캠핑장 모닥불 간식을 먹으면 기분 좋은 말풍선이 잠깐 떠요
+    const campDef = CAMP_GRILL_MAP[id];
+    if (campDef) self.bubble = { text: campDef.say || '😋 맛있다~', until: performance.now() + 2600 };
     // 같은 마을에 있는 다른 사람 화면에도 반짝이가 보이도록 서버에 알립니다
     if (S.connected) net.send({ t: 'sparkle', leftMs: ms });
     toast('✨ 기분이 좋아졌다! · ' + mins + '분 동안 반짝반짝 ✨');
@@ -6360,6 +6665,41 @@
     return Math.hypot(dx - self.x, dy - (self.y - 2));
   }
 
+  /* ------------------------------------------------------------------ ⛺ 캠핑장 자판기 · 모닥불 */
+  // 자판기 앞(발밑 한 칸 아래)에 서면 [🥤 캠핑 자판기], 모닥불 가까이 서면 [🔥 모닥불에 굽기]
+  function nearVending() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = VENDING_RADIUS;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'vending') return;
+      const d = Math.hypot(o.x * TILE - self.x, (o.y + 0.5) * TILE - (self.y - 2));
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+
+  function nearCampfire() {
+    if (sceneId !== 'outside') return null;
+    let best = null, bestD = CAMPFIRE_RADIUS;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'campfire') return;
+      const d = Math.hypot(o.x * TILE - self.x, (o.y - 0.2) * TILE - (self.y - 2));
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+
+  function rawCampCount() {
+    let n = 0;
+    CAMP_SHOP.forEach(function (r) { n += gatherCount(r.id); });
+    return n;
+  }
+
+  function campfireLabel() {
+    if (S.grill) return '🔥 굽는 중…';
+    return rawCampCount() > 0 ? '🔥 모닥불에 굽기' : '🔥 모닥불';
+  }
+
   function findInteraction() {
     if (!S.joined) return null;
     // 앉아 있거나 누워 있으면 먼저 [일어나기]
@@ -6407,6 +6747,11 @@
         if (farmReady(p)) return { kind: 'plot', label: '수확하기', plot: plot };
         return { kind: 'plot', label: '🌱 자라는 중', plot: plot };
       }
+      // ⛺ 동쪽 캠핑장 — 자판기·모닥불이 가까우면 [자판기]·[모닥불]이 먼저예요 (둘러앉은 통나무 의자보다 우선)
+      const vend = nearVending();
+      if (vend) return { kind: 'vending', label: '🥤 캠핑 자판기' };
+      const fire = nearCampfire();
+      if (fire) return { kind: 'campfire', label: campfireLabel() };
       // 우편함과 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다.
       const seat = nearSeat();
       if (seat) return { kind: 'seat', label: seat.kind === 'lie' ? '🛏️ 눕기' : '🪑 앉기', seat: seat };
@@ -6644,6 +6989,8 @@
       }
       case 'mailbox': openMailbox(it.box); break;
       case 'daily': openDailyQuest(); break;
+      case 'vending': openVending(); break;
+      case 'campfire': openGrill(); break;
       case 'shelter': openShelter(); break;
       case 'jazzdrink': openJazzDrinks(); break;
       case 'salon': openSalon(); break;
@@ -6685,6 +7032,7 @@
         : o.scene === 'mafia' ? '🕵️ 마피아 게임방에 들어왔어요 · [시작(준비)]를 눌러 게임을 시작하세요'
         : o.scene === 'holdem' ? '♠️ 홀덤펍에 들어왔어요 · [🪑 앉기]로 테이블에 앉아 보세요'
         : o.scene === 'jazzbar' ? '🥃 재즈바 「로우 타이드」에 들어왔어요 · 카운터 앞에서 [🍸 바에서 한 잔]'
+        : o.scene === 'tent' ? '⛺ 텐트 안으로 들어왔어요 · 침낭에 누워 잠깐 쉬어 가세요'
         : '집 안으로 들어왔어요'
     });
     sfx.door();
@@ -6703,6 +7051,7 @@
         : leaving === 'mafia' ? '마피아방에서 나왔어요'
         : leaving === 'holdem' ? '♠️ 홀덤펍에서 나왔어요 · 테이블 칩은 지갑으로 돌려받았어요'
         : leaving === 'jazzbar' ? '🥃 로우 타이드에서 나왔어요 · 파도 소리가 다시 크게 들려요'
+        : leaving === 'tent' ? '⛺ 텐트 밖으로 나왔어요'
         : '집 밖으로 나왔어요'
     });
     sfx.door();
@@ -10971,6 +11320,14 @@
           appendChat({ system: true, text: msg.text });
           break;
         }
+        // ⛺ 다른 사람이 모닥불에 간식을 구우기 시작하면 그 사람 머리 위 말풍선으로 알려 줍니다
+        case 'camp_grill': {
+          const gp = players.get(msg.id);
+          if (gp && gp.scene === sceneId) {
+            gp.bubble = { text: '🔥 ' + String(msg.name || '간식').slice(0, 12) + ' 굽는 중~', until: performance.now() + 2200 };
+          }
+          break;
+        }
         /* ----- 🎁 이웃끼리 선물 ----- */
         case 'gift_in': {
           // 누군가 나에게 선물을 보냈습니다 — 가방에 자리가 있으면 받고, 없으면 돌려보냅니다
@@ -11573,8 +11930,9 @@
         meta.appendChild(el('span', 'desc', ' · 우물가 고양이 간식 (가방 칸을 쓰지 않아요)'));
       } else {
         meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice(r.kind, r.id) + '코인'));
-        if (def.cooked) meta.appendChild(el('span', 'hot', ' · 먹으면 5분 반짝'));
+        if (def.cooked) meta.appendChild(el('span', 'hot', ' · 먹으면 ' + Math.max(1, Math.round(sparkleDurationFor(r.id) / 60000)) + '분 반짝'));
         else if (def.mat) meta.appendChild(el('span', 'desc', ' · 가스레인지 재료'));
+        else if (def.camp) meta.appendChild(el('span', 'desc', ' · 🔥 모닥불에 구워요'));
         const bd = BREAD_BY_ID[r.id];
         if (bd) meta.appendChild(el('span', 'desc', ' · 먹으면 10분 ' + bd.effect));
         if (r.id === hotItemId()) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
@@ -12135,8 +12493,21 @@
     const push = function (s) { out.push(s); };
     if (sceneId === 'outside') {
       scene.objects.forEach(function (o) {
-        if (o.kind !== 'bench') return;
-        push({ kind: 'sit', x: o.x, y: o.y, lift: 11, dir: 'down', key: 'bench:' + o.x + ',' + o.y });
+        if (o.kind === 'bench') {
+          push({ kind: 'sit', x: o.x, y: o.y, lift: 11, dir: 'down', key: 'bench:' + o.x + ',' + o.y });
+        } else if (o.kind === 'logseat') {
+          // ⛺ 모닥불을 둘러싼 통나무 의자 — 앉으면 모닥불 쪽을 바라봐요
+          push({ kind: 'sit', x: o.x, y: o.y, lift: 8, dir: o.dir || 'down', key: 'logseat:' + o.x + ',' + o.y });
+        } else if (o.kind === 'hammock') {
+          // ⛺ 해먹 — 천 위에 누워 쉬기
+          push({ kind: 'lie', x: o.x, y: o.y, lift: 10, dir: 'down', key: 'hammock:' + o.x + ',' + o.y });
+        }
+      });
+    } else if (sceneId === 'tent') {
+      // ⛺ 캠핑장 텐트 안 — 침낭에 누워 쉬기
+      scene.objects.forEach(function (o) {
+        if (o.kind !== 'sleeping_bag') return;
+        push({ kind: 'lie', x: o.x, y: o.y, lift: 0, dir: 'down', key: 'sleepbag:' + o.x + ',' + o.y });
       });
     } else if (sceneId === 'mafia') {
       scene.objects.forEach(function (o) {
@@ -12398,6 +12769,11 @@
   // 누운 자리의 침대가 어느 방향인지 — 0 머리판 위 · 1 오른쪽 · 2 아래 · 3 왼쪽
   // (2×2 침대라 차지하는 칸은 같지만, 베개·머리판 위치가 rot마다 달라집니다)
   function bedRotAt(x, y) {
+    // ⛺ 해먹에 누우면 해먹 길이 방향(가로)으로 눕습니다
+    if (sceneId === 'outside') {
+      const hm = scene.objects.filter(function (o) { return o.kind === 'hammock'; })[0];
+      if (hm && Math.hypot(hm.x * TILE - x, hm.y * TILE - y) < 44) return 1;
+    }
     let best = null, bestD = 40;
     placedFor(sceneId).forEach(function (f) {
       const def = FURN[f.id];
@@ -12595,6 +12971,9 @@
       if (tx >= 23 && tx <= 41 && ty >= 13 && ty <= 26) return '현재 위치: 마을 광장';
       // 🌙 오른쪽 맨 위 구석 ‘밤 거리’ — 홀덤펍·마피아 회관 (2026-12-18)
       if (tx >= 44 && ty <= 13.5) return '현재 위치: 🌙 밤 거리';
+      // ⛺ 동쪽 확장 구역 — 8·9번 집가와 캠핑장 (2026-12-18)
+      if (tx >= 64 && ty <= 24) return '현재 위치: 🏘️ 동쪽 집가';
+      if (tx >= 64 && ty <= 43) return '현재 위치: ⛺ 캠핑장';
       if (ty < 13) return '현재 위치: 마을 북쪽 길';
       return '현재 위치: 마을 길';
     }
@@ -12711,6 +13090,34 @@
     g.lineWidth = Math.max(1, sc * 0.35);
     g.strokeRect(rx0, ry0, rw, rh);
     labels.push({ x: 33.4, y: 38.9, text: '🐄 목장', kind: 'ranch' });
+
+    // ⛺ 동쪽 캠핑장 — 작은 텐트·모닥불 표시와 이름표 (2026-12-18)
+    outside.objects.forEach(function (o) {
+      if (o.kind === 'tent') {
+        const tx = ox + o.x * sc, ty = oy + (o.y - 0.3) * sc;
+        g.fillStyle = '#e8814f';
+        g.beginPath();
+        g.moveTo(tx - sc * 1.6, ty + sc * 1.2);
+        g.lineTo(tx, ty - sc * 1.5);
+        g.lineTo(tx + sc * 1.6, ty + sc * 1.2);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#4a3628';
+        g.beginPath();
+        g.moveTo(tx - sc * 0.55, ty + sc * 1.2);
+        g.lineTo(tx, ty - sc * 0.1);
+        g.lineTo(tx + sc * 0.55, ty + sc * 1.2);
+        g.closePath();
+        g.fill();
+      } else if (o.kind === 'campfire') {
+        const fx = ox + o.x * sc, fy = oy + (o.y - 0.4) * sc;
+        g.fillStyle = '#ff9a2e';
+        g.beginPath(); g.arc(fx, fy, Math.max(1.5, sc * 0.72), 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#ffe08a';
+        g.beginPath(); g.arc(fx, fy, Math.max(0.7, sc * 0.32), 0, Math.PI * 2); g.fill();
+      }
+    });
+    labels.push({ x: 74.2, y: 32.2, text: '⛺ 캠핑장', kind: 'camp' });
 
     const fs = Math.max(8, Math.min(10.5, Math.round(sc * 1.6)));
     g.font = '800 ' + fs + 'px ' + FONT_STACK;
@@ -13395,7 +13802,8 @@
   const HOUSE_NAMES = {
     'house-1': '크림색 집', 'house-2': '버터색 집', 'house-3': '민트색 집',
     'house-4': '살구색 집', 'house-5': '라일락색 집',
-    'house-6': '하늘색 집', 'house-7': '보랏빛 집'
+    'house-6': '하늘색 집', 'house-7': '보랏빛 집',
+    'house-8': '복숭아색 집', 'house-9': '세이지색 집'
   };
   function houseName(id) {
     const base = houseBaseOf(id) || id;
@@ -13996,6 +14404,85 @@
     }
   }
 
+  /* ------------------------------------------------------------------ 🔥 모닥불 도트 불꽃 (매 프레임) */
+  // 모닥불 받침(돌·장작·숯) 위에 타닥타닥 흔들리는 불꽃 네 겹과 불티를 그립니다.
+  // 굽는 중이면 꼬치에 꿰인 생 간식이 불 위에서 돌아가고, 연기가 한 줄기 피어오릅니다.
+  function drawCampfireFlame(o, t) {
+    const x = Math.round(o.x * TILE), y = Math.round(o.y * TILE);
+    const seed = o.x * 7.1 + o.y * 3.3;
+    const f1 = Math.sin(t * 9.1 + seed * 3);
+    const f2 = Math.sin(t * 13.7 + seed * 5 + 1.1);
+    const sway = Math.round(Math.sin(t * 6.3 + seed) * 1.4);
+    const layers = [
+      { col: '#e8622a', w: 6, h: 15, bob: Math.round(f1 * 1.6) },
+      { col: '#ff8a2e', w: 4, h: 12, bob: Math.round(f2 * 1.6) },
+      { col: '#ffc247', w: 2.5, h: 8, bob: Math.round(f1 * 1.2 - 0.5) },
+      { col: '#fff3b0', w: 1, h: 4, bob: Math.round(f2) }
+    ];
+    layers.forEach(function (L, i) {
+      const h = Math.max(1, Math.round(L.h + L.bob));
+      const w = Math.round(L.w);
+      const bx = x + Math.round(sway * (1 - i * 0.22));
+      const baseY = y - 7 + i;
+      for (let k = 0; k < h; k++) {
+        const q = k / h;                                  // 0 바닥 → 1 꼭대기
+        const half = Math.max(0, Math.round(w * 0.5 * (1 - q * 0.9)));
+        const wob = Math.round(Math.sin(t * 8.3 + k * 0.7 + seed + i) * (1 - q) * 0.8);
+        const yy = baseY - k;
+        ctx.fillStyle = L.col;
+        if (half <= 0) ctx.fillRect(bx + wob, yy, 1, 1);
+        else ctx.fillRect(bx - half + wob, yy, half * 2 + 1, 1);
+      }
+    });
+    // 불티 — 위로 떠올랐다 사라집니다
+    for (let k = 0; k < 4; k++) {
+      const ph = ((t * 0.55 + k * 0.27 + seed) % 1 + 1) % 1;
+      const sx = x + Math.round(Math.sin(t * 2.2 + k * 2.4 + seed) * (5 + ph * 5));
+      const sy = y - 9 - Math.round(ph * 22);
+      const a = (1 - ph) * 0.85;
+      if (a > 0.05) { ctx.fillStyle = 'rgba(255,196,96,' + a.toFixed(2) + ')'; ctx.fillRect(sx, sy, 1, 1); }
+    }
+    // 굽는 중 — 꼬챙이에 꿰인 간식이 불 위에서 노릇노릇
+    if (S.grill && sceneId === 'outside') {
+      const def = grillDef(S.grill.raw);
+      const total = Math.max(1000, Number(def && def.ms) || 1800);
+      const pct = Math.max(0, Math.min(1, 1 - grillLeftMs() / total));
+      const bob = Math.round(Math.sin(t * 7.5) * 1.2);
+      const cx = x + Math.round(Math.cos(t * 6) * 4);
+      const cy = y - 17 + bob;
+      ctx.fillStyle = '#d8af83';
+      ctx.fillRect(x - 11, y - 22 + bob, 22, 1);
+      ctx.fillStyle = '#a9793f';
+      ctx.fillRect(x - 11, y - 21 + bob, 22, 1);
+      if (S.grill.raw === 'marshmallow_raw') {
+        ctx.fillStyle = pct < 0.55 ? '#fbf6ee' : '#f2d9a8';
+        ctx.fillRect(cx - 4, cy - 4, 9, 7);
+        ctx.fillStyle = pct < 0.55 ? '#ffffff' : '#ffe9bd';
+        ctx.fillRect(cx - 4, cy - 4, 9, 2);
+        if (pct >= 0.55) {
+          ctx.fillStyle = '#c98d4e';
+          ctx.fillRect(cx - 2, cy - 1, 3, 2);
+          ctx.fillRect(cx + 1, cy, 2, 2);
+        }
+      } else {
+        ctx.fillStyle = pct < 0.5 ? '#9c5a6a' : '#6e4a4a';
+        ctx.fillRect(cx - 5, cy - 4, 11, 8);
+        ctx.fillStyle = pct < 0.5 ? '#b56a7c' : '#8a5a55';
+        ctx.fillRect(cx - 5, cy - 4, 11, 2);
+        if (pct >= 0.5) {
+          ctx.fillStyle = '#ffd873';
+          ctx.fillRect(cx - 2, cy - 1, 4, 3);
+        }
+      }
+      // 연기 한 줄기
+      for (let k = 0; k < 4; k++) {
+        const ph = ((t * 0.5 + k * 0.25) % 1 + 1) % 1;
+        ctx.fillStyle = 'rgba(240,236,226,' + ((1 - ph) * 0.5).toFixed(2) + ')';
+        ctx.fillRect(x + Math.round(Math.sin(t * 2 + k + ph * 4) * 4 + ph * 3), y - 26 - Math.round(ph * 16), 2, 2);
+      }
+    }
+  }
+
   function drawParticles() {
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
@@ -14550,6 +15037,8 @@
         const b = d.b;
         const ox = Math.round(b.x - b.sprite.ax), oy = Math.round(b.y - b.sprite.ay);
         ctx.drawImage(b.sprite.canvas, ox, oy);
+        // 🔥 모닥불 — 받침 위에 타닥타닥 흔들리는 도트 불꽃
+        if (b.o.kind === 'campfire') drawCampfireFlame(b.o, t);
         // ❄️ 지붕·나무 위에 소복이 앉은 눈
         if (TIME.snowy) {
           const cap = snowCapOf(b);
@@ -14665,6 +15154,7 @@
     if (sceneId === 'outside') drawFruitTimers();
     if (sceneId === 'outside') drawFarmLabels(t);
     if (sceneId !== 'outside') drawCookingLabel();
+    if (sceneId === 'outside') drawCampGrillLabel();
 
     updateActionButton();
     updateGiftNear();
@@ -15611,6 +16101,40 @@
           ctx.fillStyle = g2;
           ctx.fillRect(mx + pt[0] - 16 * pt[2], my + pt[1] - 16 * pt[2], 32 * pt[2], 32 * pt[2]);
         });
+      } else if (o.kind === 'campfire') {
+        // 🔥 모닥불 — 타닥거리는 주황빛 불꽃 둘레로 퍼지는 따뜻한 오라와 불티
+        const fx = o.x * TILE, fy = o.y * TILE - 8;
+        const flick = 0.82 + 0.18 * Math.sin(t * 11.3) * Math.sin(t * 7.1 + 1.3);
+        glowAt(fx, fy, 78 * (0.94 + 0.06 * flick), 0.46 * flick * strength);
+        glowAt(fx, fy, 36, 0.34 * flick * strength);
+        for (let k = 0; k < 6; k++) {
+          const ph = ((t * 0.8 + k * 0.19) % 1 + 1) % 1;
+          const sx = fx + Math.round(Math.sin(t * 3 + k * 2.1) * 9 * (1 - ph * 0.4));
+          const sy = fy - 12 - Math.round(ph * 36);
+          const a = (1 - ph) * 0.6 * flick * strength;
+          if (a > 0.03) { ctx.fillStyle = 'rgba(255,196,96,' + a.toFixed(3) + ')'; ctx.fillRect(sx, sy, 1, 1); }
+        }
+      } else if (o.kind === 'garland') {
+        // 💡 알전구 가랜드 — 전구마다 따뜻하게 반짝이며 숨 쉬는 불빛
+        const bulbs = ART.garlandBulbs ? ART.garlandBulbs() : [];
+        for (let k = 0; k < bulbs.length; k++) {
+          const tw = 0.72 + 0.28 * Math.sin(t * 2.4 + k * 1.7 + o.x * 3.1);
+          const bx = o.x * TILE + bulbs[k][0], by = o.y * TILE + bulbs[k][1];
+          glowAt(bx, by, 15, 0.42 * tw * strength);
+          ctx.fillStyle = 'rgba(255,236,180,' + (0.42 * tw * strength).toFixed(2) + ')';
+          ctx.fillRect(bx - 2, by - 2, 4, 4);
+        }
+      } else if (o.kind === 'vending') {
+        // 🥤 자판기 — 진열창의 노란 불빛
+        const vx = o.x * TILE, vy = o.y * TILE - 25;
+        glowAt(vx, vy, 36, 0.30 * strength);
+        ctx.fillStyle = 'rgba(255,240,190,' + (0.30 * strength).toFixed(2) + ')';
+        ctx.fillRect(vx - 7, vy - 10, 11, 20);
+      } else if (o.kind === 'tent') {
+        // ⛺ 텐트 — 열린 문 안 랜턴 불빛이 밖으로 새어 나옵니다
+        const tx = o.x * TILE, ty = o.y * TILE - 14;
+        glowAt(tx, ty, 48, 0.34 * strength);
+        glowAt(tx, ty - 12, 18, 0.30 * strength);
       } else if (o.kind === 'xmas_tree') {
         // 트리 전체의 따뜻한 빛무리 + 전구 반짝임
         const bx = o.x * TILE, by = o.y * TILE;
@@ -15707,6 +16231,7 @@
       interaction = findInteraction();
       updateFishing(now);
       cookTick();
+      grillTick();
     }
     updatePets(dt);
     updatePlayers(dt);
@@ -16751,7 +17276,7 @@
     timeOfDay: function () {
       refreshTime();
       const lights = (TIME.phase === 'day' || sceneId !== 'outside') ? 0 : scene.objects.filter(function (o) {
-        return !seasonHidden(o) && ['lamp', 'house', 'bakery', 'shop', 'mafia_hall', 'xmas_tree'].indexOf(o.kind) !== -1;
+        return !seasonHidden(o) && ['lamp', 'house', 'bakery', 'shop', 'mafia_hall', 'xmas_tree', 'campfire', 'garland', 'vending', 'tent'].indexOf(o.kind) !== -1;
       }).length;
       return {
         phase: TIME.phase, hour: Math.round(TIME.hour * 100) / 100,
@@ -17300,6 +17825,81 @@
       return COOK_RECIPES.map(function (r) {
         return { dish: r.dish, need: r.need, n: r.n, name: r.name, have: gatherCount(r.need), made: gatherCount(r.dish) };
       });
+    },
+    /* ----- ⛺ 캠핑장 자판기 · 모닥불 굽기 (검수용) ----- */
+    // 검수용 — 입장 화면을 건너뛰고 바로 마을에 들어간 상태로 만듭니다
+    join: function (nick) { joinVillage(String(nick || '길동').slice(0, 10), 0, false); return S.joined; },
+    campObjects: function () {
+      if (sceneId !== 'outside') return [];
+      return scene.objects.filter(function (o) {
+        return ['tent', 'hammock', 'picnicblanket', 'logseat', 'campfire', 'vending', 'garland', 'campsign'].indexOf(o.kind) !== -1;
+      }).map(function (o) {
+        return { kind: o.kind, x: o.x, y: o.y, scene: o.scene || null, doorAt: o.doorAt || null };
+      });
+    },
+    nearVending: function () { return !!nearVending(); },
+    nearCampfire: function () { return !!nearCampfire(); },
+    // 지금 자리에서 [행동] 버튼에 뜨는 것 (프레임 없이도 확인)
+    probe: function () {
+      const it = findInteraction();
+      return it ? { kind: it.kind, label: it.label } : null;
+    },
+    seats: function () {
+      return seatsHere().map(function (s) { return { kind: s.kind, x: s.x, y: s.y, lift: s.lift, dir: s.dir, key: s.key }; });
+    },
+    finishGrill: function () { return finishGrill(); },
+    openVending: openVending,
+    closeVending: closeVending,
+    vendingPanel: function () {
+      return {
+        open: !!(dom.vendingModal && !dom.vendingModal.hidden),
+        coins: dom.vendingCoins ? dom.vendingCoins.textContent : '',
+        rows: dom.vendingList ? Array.prototype.map.call(dom.vendingList.querySelectorAll('.shop-row'), function (r) {
+          const b = r.querySelector('button');
+          return { text: r.textContent.replace(/\s+/g, ' ').trim(), disabled: b ? b.disabled : null };
+        }) : []
+      };
+    },
+    buyCamp: function (id) { return buyCampItem(id); },
+    openGrill: openGrill,
+    closeGrill: closeGrill,
+    grillPanel: function () {
+      return {
+        open: !!(dom.grillModal && !dom.grillModal.hidden),
+        note: dom.grillNote ? dom.grillNote.textContent : '',
+        statusHidden: dom.grillStatus ? dom.grillStatus.hidden : null,
+        statusText: dom.grillStatusText ? dom.grillStatusText.textContent : null,
+        barWidth: dom.grillBar ? dom.grillBar.style.width : null,
+        rows: dom.grillList ? Array.prototype.map.call(dom.grillList.querySelectorAll('.shop-row'), function (r) {
+          const b = r.querySelector('button');
+          return { text: r.textContent.replace(/\s+/g, ' ').trim(), disabled: b ? b.disabled : null, label: b ? b.textContent : null };
+        }) : []
+      };
+    },
+    grill: function (raw) { return grillStart(raw); },
+    grillState: function () {
+      const d = S.grill ? grillDef(S.grill.raw) : null;
+      return {
+        active: !!S.grill, raw: S.grill ? S.grill.raw : null, dish: d ? d.dish : null,
+        name: d ? d.name : null, leftMs: Math.round(grillLeftMs()), pct: Math.round(grillPct() * 100),
+        bag: bagTotal(), bagMax: BAG_MAX,
+        rawHave: gatherCount('marshmallow_raw'), sweetHave: gatherCount('sweetpotato_raw'),
+        cookedMarsh: gatherCount('marshmallow'), cookedSweet: gatherCount('sweetpotato')
+      };
+    },
+    setGrillLeft: function (ms) {
+      if (!S.grill) return false;
+      S.grill.readyAt = Date.now() + Math.max(0, Number(ms) || 0);
+      persist();
+      return S.grill.readyAt;
+    },
+    campMenu: function () {
+      return {
+        shop: CAMP_SHOP.map(function (r) { return { id: r.id, name: r.name, price: r.price }; }),
+        grill: Object.keys(CAMP_GRILL).map(function (k) {
+          return { raw: k, dish: CAMP_GRILL[k].dish, name: CAMP_GRILL[k].name, ms: CAMP_GRILL[k].ms };
+        })
+      };
     },
     setCatLove: function (n) { S.catLove = Math.max(0, Math.min(CAT_FEED_MAX, Math.floor(Number(n) || 0))); persist(); renderCatIfOpen(); return S.catLove; },
     farm: function () {

@@ -140,6 +140,30 @@
       name: '계란프라이', price: 70, cooked: true,
       desc: '가장자리는 바삭하고 노른자는 촉촉한 계란프라이. 소금 한 꼬집.',
       hint: '가스레인지에서 계란으로'
+    },
+
+    /* ⛺ 캠핑장 간식 4종 — 동쪽 캠핑장 자판기에서 사서 모닥불에 직접 구워요 (2026-12-18)
+       생 간식(camp:true)은 모닥불에 굽고, 구운 간식(cooked:true)은 가방에서 [먹기]로 먹거나 잡화점에 팔아요.
+       가격: 생 마시멜로 4 · 생 고구마 6 (자판기 판매 12/18코인) / 구운 마시멜로 24 · 군고구마 34코인 */
+    marshmallow_raw: {
+      name: '생 마시멜로', price: 4, camp: true,
+      desc: '자판기에서 꺼낸 폭신한 흰 마시멜로. 모닥불에 살짝 구우면 겉은 노릇하고 속은 쫄깃해져요.',
+      hint: '캠핑장 자판기에서 사서 모닥불에'
+    },
+    sweetpotato_raw: {
+      name: '생 고구마', price: 6, camp: true,
+      desc: '자줏빛 껍질에 속은 노란 생 고구마. 모닥불 숯불에 천천히 구우면 달콤한 군고구마가 돼요.',
+      hint: '캠핑장 자판기에서 사서 모닥불에'
+    },
+    marshmallow: {
+      name: '구운 마시멜로', price: 24, cooked: true,
+      desc: '모닥불에 노릇하게 구운 마시멜로. 겉은 살짝 바삭하고 속은 폭신 달콤해요.',
+      hint: '모닥불에 생 마시멜로를 구워요'
+    },
+    sweetpotato: {
+      name: '군고구마', price: 34, cooked: true,
+      desc: '숯불에 푹 익혀 껍질이 갈라진 군고구마. 김이 살살 오르는 노란 속이 달콤해요.',
+      hint: '모닥불에 생 고구마를 구워요'
     }
   };
 
@@ -284,7 +308,26 @@
     steak_beef: 10 * 60 * 1000,
     steak_chicken: 7 * 60 * 1000,
     warm_milk: 5 * 60 * 1000,
-    fried_egg: 3 * 60 * 1000
+    fried_egg: 3 * 60 * 1000,
+    // ⛺ 캠핑장 모닥불 간식 — 구운 마시멜로 3분 · 군고구마 5분 반짝
+    marshmallow: 3 * 60 * 1000,
+    sweetpotato: 5 * 60 * 1000
+  };
+
+  /* ------------------------------------------------------------ ⛺ 동쪽 캠핑장 자판기 · 모닥불 굽기 */
+  // 자판기에서 코인으로 사는 생 간식 2종. 산 것은 가방(S.inv)에 담기고,
+  // 모닥불 앞에서 [🔥 모닥불에 굽기]로 1.6~2초만에 구운 간식으로 바뀝니다.
+  // (서버 src/worker.js의 CAMP_SHOP·CAMP_GRILL과 같은 id·이름·가격·시간을 유지하세요)
+  window.CAMP_SHOP = [
+    { id: 'marshmallow_raw', name: '생 마시멜로', price: 12, icon: '🍡',
+      desc: '폭신폭신한 흰 마시멜로. 모닥불에 구우면 구운 마시멜로(24코인)가 돼요.' },
+    { id: 'sweetpotato_raw', name: '생 고구마', price: 18, icon: '🍠',
+      desc: '자줏빛 생 고구마. 모닥불에 구우면 군고구마(34코인)가 돼요.' }
+  ];
+  // rawId -> { dish, name, icon, ms, say } — ms는 굽는 시간(1.6~2초)
+  window.CAMP_GRILL = {
+    marshmallow_raw: { dish: 'marshmallow', name: '구운 마시멜로', icon: '🍡', ms: 1600, say: '🍡 달짝지근~' },
+    sweetpotato_raw: { dish: 'sweetpotato', name: '군고구마', icon: '🍠', ms: 2000, say: '🍠 따끈따끈~' }
   };
 
   /* ------------------------------------------------------------ 🧱 벽지 · 바닥재 */

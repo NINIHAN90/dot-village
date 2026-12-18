@@ -1636,7 +1636,7 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1024 / 704;
+  aspect-ratio: 84 / 60;
   image-rendering: pixelated;
 }
 .map-note {
@@ -3370,3 +3370,9 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 /* 이어하기 창은 입장 화면(#entry)·업데이트 창 위에 반드시 보이도록 한 겹 더 위에 띄웁니다 */
 #transferInModal,
 #transferAskModal { z-index: 30; }
+
+/* ⛺ 동쪽 캠핑장 자판기 · 모닥불 굽기 창 (2026-12-18) */
+.camp-panel { max-width: 440px; }
+.camp-panel .icon-wrap canvas { image-rendering: pixelated; }
+.grill-panel .cook-status { margin-bottom: 8px; }
+.camp-panel .shop-row .act button[disabled] { opacity: .55; }

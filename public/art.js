@@ -1441,7 +1441,10 @@ window.ART = (function () {
     mint: ['#d5e8d3', '#bdd6bb'],
     rose: ['#f3dcd6', '#e2c4bc'],
     sky: ['#dbe7f2', '#c4d8ea'],
-    lilac: ['#e8dcee', '#d7c7de']
+    lilac: ['#e8dcee', '#d7c7de'],
+    // 🏡 8·9번 집(동쪽 주거 구역, 2026-12-18)
+    peach: ['#f7dfc8', '#eec7a9'],
+    sage: ['#dfe6d0', '#c9d5b7']
   };
   const ROOFS = {
     terracotta: ['#d4785c', '#b45f47', '#e69476'],
@@ -5816,6 +5819,42 @@ window.ART = (function () {
       ellipse(g, -1.6, -1.6, 1.2, 1, '#ffe08a');
       rect(g, 4, -2, 2, 1, '#eadfcc');
       rect(g, -5, 1, 2, 1, '#eadfcc');
+    } else if (id === 'marshmallow_raw') {
+      // 생 마시멜로 — 폭신한 흰 원통
+      ellipse(g, 0, 4, 5, 1.8, '#ded2bf');
+      rect(g, -5, -5, 10, 9, '#fbf6ee');
+      ellipse(g, 0, -5, 5, 2.2, '#fffdf8');
+      ellipse(g, 0, 4, 5, 2, '#ded2bf');
+      rect(g, -5, -1, 10, 1, '#f0d7d0');
+      rect(g, -3, -3, 2, 1, '#ffffff');
+    } else if (id === 'marshmallow') {
+      // 구운 마시멜로 — 노릇한 자국이 든 마시멜로
+      rect(g, -5, -5, 10, 9, '#f6e2bd');
+      ellipse(g, 0, -5, 5, 2.2, '#fdf1d8');
+      ellipse(g, 0, 4, 5, 2, '#d9b483');
+      ellipse(g, -1, -2, 3.2, 2.4, '#c98d4e');
+      ellipse(g, 2, 1, 2.4, 1.8, '#b9763a');
+      rect(g, -3, -4, 2, 1, '#fff3d6');
+      rect(g, 0, -2, 1, 1, '#8a5628');
+    } else if (id === 'sweetpotato_raw') {
+      // 생 고구마 — 자줏빛 껍질의 타원
+      ellipse(g, 0, 0, 6.4, 4.2, '#9c5a6a');
+      ellipse(g, -0.6, -0.6, 5.2, 3.2, '#b56a7c');
+      rect(g, -3, -2, 3, 1, '#d295a4');
+      rect(g, 3, 2, 1, 1, '#7c4252');
+      rect(g, -6, 0, 1, 2, '#7c4252');
+      rect(g, 5, -2, 1, 1, '#7c4252');
+    } else if (id === 'sweetpotato') {
+      // 군고구마 — 갈라진 껍질 사이 노란 속과 김이 오르는 모습
+      ellipse(g, 0, 0, 6.4, 4.2, '#6e4a4a');
+      ellipse(g, -0.6, -0.4, 5.2, 3.2, '#8a5a55');
+      rect(g, -3, -2, 5, 1, '#f2c14e');
+      rect(g, -2, -1, 4, 2, '#ffd873');
+      rect(g, 0, -2, 2, 4, '#f7c65a');
+      rect(g, -5, 1, 2, 1, '#4f3333');
+      rect(g, 3, -1, 2, 1, '#4f3333');
+      rect(g, -1, -8, 1, 2, 'rgba(255,255,255,.8)');
+      rect(g, 2, -9, 1, 3, 'rgba(255,255,255,.65)');
     }
   }
 
@@ -8374,6 +8413,288 @@ window.ART = (function () {
     });
   }
 
+  /* --- ⛺ 동쪽 캠핑장 · 공원 소품 (2026-12-18) --- */
+  // 가랜드(알전구줄) — 기둥 사이로 처진 전선과 전구 위치. game.js의 밤 불빛도 같은 식을 씁니다.
+  const GARLAND_HALF = 48, GARLAND_TOP = 34, GARLAND_SAG = 11;
+  function garlandWireY(dx) {
+    const k = dx / GARLAND_HALF;
+    return -GARLAND_TOP + GARLAND_SAG * (1 - k * k);
+  }
+  function garlandBulbs() {
+    const out = [];
+    for (let dx = -40; dx <= 40; dx += 10) out.push([dx, Math.round(garlandWireY(dx)) + 4]);
+    return out;
+  }
+
+  function garland() {
+    return sprite('garland', 112, 56, function (g) {
+      // 양쪽 나무 기둥
+      [-GARLAND_HALF, GARLAND_HALF].forEach(function (px) {
+        ellipse(g, px, -2, 5, 1.8, 'rgba(40,64,36,.22)');
+        rect(g, px - 4, -2, 8, 2, '#8a6444');
+        rect(g, px - 2, -GARLAND_TOP, 4, GARLAND_TOP - 2, '#a9793f');
+        rect(g, px - 2, -GARLAND_TOP, 1, GARLAND_TOP - 2, '#c99a6b');
+        rect(g, px - 3, -GARLAND_TOP - 2, 6, 2, '#e0b585');
+      });
+      // 처진 전선 — 1px 도트 계단
+      for (let dx = -GARLAND_HALF; dx <= GARLAND_HALF; dx++) {
+        rect(g, dx, Math.round(garlandWireY(dx)), 1, 1, '#6f5a44');
+      }
+      // 따뜻한 알전구들
+      const cols = ['#ffe9a8', '#ffd27a', '#ffc06a', '#fff3c4'];
+      garlandBulbs().forEach(function (b, i) {
+        rect(g, b[0], b[1] - 4, 1, 2, '#6f5a44');
+        rect(g, b[0] - 1, b[1] - 2, 3, 4, cols[i % cols.length]);
+        rect(g, b[0], b[1] - 1, 1, 2, '#fffdf0');
+        rect(g, b[0] - 1, b[1] + 2, 3, 1, 'rgba(255,190,110,.55)');
+      });
+    });
+  }
+
+  // 캠핑장 텐트 — A자 천막, 문이 열려 안쪽 침낭·랜턴 불빛이 보입니다
+  function tent() {
+    return sprite('tent', 80, 66, function (g) {
+      shadow(g, 29, 5, 0.22);
+      // 안쪽 어두운 텐트 공간
+      poly(g, [[-15, -2], [-11, -36], [11, -36], [15, -2]], '#403025');
+      // 앞쪽 크림색 플랩 양옆
+      poly(g, [[-16, -2], [-9, -38], [-5, -38], [-10, -2]], '#f7e6c4');
+      poly(g, [[16, -2], [9, -38], [5, -38], [10, -2]], '#f7e6c4');
+      // 본체 천막 — 주황빛 A자
+      poly(g, [[-35, -2], [-10, -44], [-4, -44], [-23, -2]], '#cf6a3c');
+      poly(g, [[35, -2], [10, -44], [4, -44], [23, -2]], '#f0955e');
+      // 지붕 능선 줄무늬
+      for (let i = 0; i < 4; i++) {
+        const y = -12 - i * 8;
+        const hw = 21 - i * 5;
+        rect(g, -hw - 8, y, hw * 2 + 16, 1, 'rgba(120,52,26,.22)');
+      }
+      // 문 안쪽 바닥과 침낭
+      rect(g, -8, -7, 16, 5, '#7a5a44');
+      rect(g, -6, -6, 12, 3, '#e0ad7a');
+      rect(g, -6, -6, 12, 1, '#f2c79a');
+      // 텐트 안 작은 랜턴 불빛
+      ellipse(g, 0, -24, 3, 3.6, '#ffd76a');
+      ellipse(g, 0, -24, 1.6, 2, '#fff5c8');
+      rect(g, -1, -29, 2, 2, '#8a6444');
+      // 능선 막대 · 깃발 · 밧줄 말뚝
+      rect(g, -12, -46, 24, 2, '#8a5f3f');
+      rect(g, -1, -54, 2, 8, '#8a5f3f');
+      poly(g, [[1, -54], [12, -51], [1, -48]], '#f2c14e');
+      line(g, -34, -2, -41, 0, '#e6d8b8');
+      line(g, 34, -2, 41, 0, '#e6d8b8');
+      rect(g, -41, -1, 2, 2, '#8a6444');
+      rect(g, 40, -1, 2, 2, '#8a6444');
+      // 맨 아래 그늘 · 입구 매트
+      rect(g, -35, -2, 70, 2, 'rgba(80,44,24,.30)');
+      rect(g, -8, 0, 16, 2, '#f2d9a8');
+    });
+  }
+
+  // 해먹 — 양쪽 기둥 사이 처진 민트·크림 줄무늬 천
+  function hammock() {
+    return sprite('hammock', 76, 46, function (g) {
+      shadow(g, 24, 4, 0.15);
+      // 기둥 두 개 (충돌 상자와 같은 ±26px)
+      [-26, 26].forEach(function (px) {
+        rect(g, px - 2, -27, 4, 27, '#8a6444');
+        rect(g, px - 2, -27, 1, 27, '#a9793f');
+        rect(g, px - 4, -29, 8, 2, '#a9793f');
+        ellipse(g, px, -2, 5, 1.8, 'rgba(40,64,36,.22)');
+      });
+      // 밧줄
+      line(g, -24, -24, -17, -21, '#e6d8b8');
+      line(g, 24, -24, 17, -21, '#e6d8b8');
+      // 처진 해먹 천 — 가운데로 갈수록 처지고 두께가 있어집니다
+      for (let x = -18; x <= 18; x++) {
+        const k = x / 18;
+        const sag = Math.round(5 * (1 - k * k));
+        const top = -21 + sag;
+        const h = 9 + Math.round(2 * (1 - k * k));
+        const col = (Math.floor((x + 18) / 4) % 2) ? '#f4ead2' : '#6fb1a4';
+        rect(g, x, top, 1, h, col);
+        rect(g, x, top, 1, 1, '#fff8e8');
+        rect(g, x, top + h - 1, 1, 1, 'rgba(40,60,60,.25)');
+      }
+      // 작은 베개
+      rect(g, -16, -21, 6, 4, '#f7e6c4');
+      rect(g, -16, -21, 6, 1, '#fff6e0');
+    });
+  }
+
+  // 피크닉 돗자리 — 빨강·크림 체크 천, 접시 두 개, 바구니 (밟고 다니는 flat 장식)
+  function picnicBlanket() {
+    return sprite('picnicblanket', 58, 46, function (g) {
+      rect(g, -27, -19, 54, 38, '#f7ead6');
+      for (let i = 0; i < 6; i++) {
+        for (let j = 0; j < 4; j++) {
+          const col = ((i + j) % 2 === 0) ? '#e87f6c' : '#f6d0b4';
+          rect(g, -27 + i * 9, -19 + j * 9, 9, 9, col);
+        }
+      }
+      // 체크 결 — 교차하는 반투명 띠
+      for (let i = 0; i < 6; i++) rect(g, -27 + i * 9, -19, 9, 38, 'rgba(255,245,230,.14)');
+      // 술 테두리
+      for (let i = 0; i < 9; i++) {
+        rect(g, -27 + i * 6, 19, 3, 2, '#e87f6c');
+        rect(g, -27 + i * 6, -21, 3, 2, '#e87f6c');
+      }
+      rect(g, -27, -19, 54, 1, 'rgba(255,255,255,.5)');
+      rect(g, -27, 18, 54, 1, 'rgba(90,50,30,.15)');
+      // 접시 두 개
+      ellipse(g, -12, 5, 6, 4, '#fffaf0');
+      ellipse(g, -12, 5, 4, 2.3, '#f3e6cf');
+      ellipse(g, 3, 8, 6, 4, '#fffaf0');
+      ellipse(g, 3, 8, 4, 2.3, '#f3e6cf');
+      // 빵·과일 한 조각
+      ellipse(g, -12, 4, 2.4, 1.8, '#e0a860');
+      ellipse(g, 3, 7, 2.2, 1.8, '#e05a56');
+      // 바구니
+      rect(g, 5, -17, 17, 11, '#c99a6b');
+      rect(g, 5, -17, 17, 2, '#e0b585');
+      for (let k = 0; k < 4; k++) rect(g, 6 + k * 4, -15, 1, 8, 'rgba(120,80,44,.35)');
+      rect(g, 5, -9, 17, 3, '#a9793f');
+      rect(g, 9, -21, 9, 2, '#8a5f3f');
+      rect(g, 8, -20, 2, 3, '#8a5f3f');
+      rect(g, 17, -20, 2, 3, '#8a5f3f');
+      ellipse(g, 19, -19, 2.4, 2.2, '#e05a56');
+    }, 23);
+  }
+
+  // 통나무 의자 — 나이테가 보이는 원통 장작
+  function logSeat() {
+    return sprite('logseat', 32, 22, function (g) {
+      shadow(g, 12, 3, 0.2);
+      rect(g, -11, -8, 22, 8, '#8a5f3f');
+      rect(g, -11, -8, 22, 2, '#a3744d');
+      rect(g, -11, -3, 22, 3, '#6f4a32');
+      for (let i = 0; i < 5; i++) rect(g, -9 + i * 4, -6, 1, 4, 'rgba(60,38,22,.35)');
+      ellipse(g, 0, -8, 11, 4.6, '#c99a6b');
+      ellipse(g, 0, -8, 9, 3.6, '#e0b585');
+      ellipse(g, -0.5, -8, 5.6, 2.3, 'rgba(150,100,58,.45)');
+      ellipse(g, 0, -8, 2.4, 1.1, 'rgba(120,76,42,.5)');
+      rect(g, -9, -9, 3, 1, '#f2d2a6');
+    });
+  }
+
+  // 캠핑 자판기 — 빨간 몸체, 노란 불빛 진열창, 배출구
+  function vendingMachine() {
+    return sprite('vending', 36, 56, function (g) {
+      shadow(g, 12, 3, 0.24);
+      rect(g, -10, -40, 20, 40, '#d9534a');
+      rect(g, -10, -40, 20, 3, '#ef7268');
+      rect(g, -10, -3, 20, 3, '#a83a34');
+      rect(g, 7, -37, 3, 34, 'rgba(90,26,22,.25)');
+      // 유리 진열창 — 따뜻한 노란 불빛
+      rect(g, -8, -36, 13, 22, '#2e2622');
+      rect(g, -7, -35, 11, 20, '#ffe9b0');
+      rect(g, -7, -35, 11, 3, '#fff5d2');
+      rect(g, -7, -27, 11, 1, '#c9a06a');
+      rect(g, -7, -18, 11, 1, '#c9a06a');
+      // 1칸 · 2칸 간식들 (흰 마시멜로 · 자줏빛 고구마)
+      rect(g, -5, -33, 4, 5, '#fbf6ee');
+      rect(g, -5, -33, 4, 1, '#ffffff');
+      ellipse(g, 1, -30, 2.6, 3.2, '#a35f6f');
+      rect(g, 0, -32, 2, 1, '#d295a4');
+      rect(g, -5, -24, 4, 5, '#fbf6ee');
+      rect(g, -5, -24, 4, 1, '#ffffff');
+      ellipse(g, 1, -21, 2.6, 3.2, '#a35f6f');
+      rect(g, 0, -23, 2, 1, '#d295a4');
+      // 동전 넣는 곳 · 버튼
+      rect(g, -8, -13, 5, 2, '#3a2f2c');
+      rect(g, -7, -12, 1, 1, '#ffe08a');
+      rect(g, 6, -34, 2, 5, '#8a2e29');
+      // 배출구
+      rect(g, -7, -9, 13, 5, '#3a2f2c');
+      rect(g, -6, -8, 11, 3, '#5c4c44');
+      rect(g, -5, -7, 9, 1, '#2a211d');
+      // 윗면 작은 간판등
+      rect(g, -8, -43, 16, 4, '#f7ecd0');
+      rect(g, -6, -42, 3, 2, '#e87f6c');
+      rect(g, -1, -42, 3, 2, '#f2c14e');
+      rect(g, 4, -42, 3, 2, '#6fb1a4');
+      // 받침
+      rect(g, -9, -1, 3, 1, '#6b4a3a');
+      rect(g, 6, -1, 3, 1, '#6b4a3a');
+    });
+  }
+
+  // 모닥불 받침 — 돌 테두리·장작·숯 불씨 (움직이는 도트 불꽃은 game.js가 그 위에 그립니다)
+  function campfireBase() {
+    return sprite('campfire', 42, 32, function (g) {
+      ellipse(g, 0, -4, 16, 6, 'rgba(40,28,18,.35)');
+      ellipse(g, 0, -5, 12, 4.6, '#5a4536');
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9 * Math.PI * 2;
+        const sx = Math.round(Math.cos(a) * 13), sy = Math.round(-5 + Math.sin(a) * 5.2);
+        ellipse(g, sx, sy - 1, 4.2, 3.2, i % 2 ? '#b8b3a6' : '#a09a8c');
+        ellipse(g, sx - 0.8, sy - 2.2, 2.6, 1.6, i % 2 ? '#d4cfc1' : '#c2bcae');
+      }
+      rect(g, -10, -8, 20, 4, '#8a5f3f');
+      rect(g, -10, -8, 20, 1, '#a9793f');
+      rect(g, -8, -11, 17, 3, '#6f4a32');
+      rect(g, -8, -11, 17, 1, '#8a5f3f');
+      ellipse(g, -3, -7, 3.4, 1.6, '#ff8a3a');
+      ellipse(g, 2, -8, 3, 1.5, '#ffb347');
+      rect(g, -1, -8, 2, 1, '#ffe08a');
+      rect(g, -12, -11, 2, 1, 'rgba(255,180,90,.5)');
+      rect(g, 10, -9, 2, 1, 'rgba(255,180,90,.5)');
+    });
+  }
+
+  // 캠핑장 팻말 — 텐트와 모닥불 그림이 그려진 나무 팻말
+  function campSign() {
+    return sprite('campsign', 36, 42, function (g) {
+      shadow(g, 8, 2, 0.18);
+      rect(g, -1, -18, 3, 18, '#a97f4e');
+      rect(g, -1, -18, 1, 18, '#8d6440');
+      rect(g, -15, -36, 30, 19, '#c9a06a');
+      rect(g, -15, -36, 30, 2, '#e0bd8c');
+      rect(g, -13, -34, 26, 15, '#f7eed8');
+      poly(g, [[-10, -21], [-5, -30], [0, -21]], '#e8814f');
+      poly(g, [[-7.5, -21], [-5, -27], [-2.5, -21]], '#4a3628');
+      rect(g, 3, -22, 7, 1, '#a9793f');
+      poly(g, [[6.5, -30], [9.5, -23], [3.5, -23]], '#ff9a2e');
+      poly(g, [[6.5, -27], [8, -23], [5, -23]], '#ffe08a');
+      rect(g, -2, -38, 4, 2, '#8a6440');
+    });
+  }
+
+  // 텐트 안 침낭 — 누워 쉬는 자리 (롤매트·베개·줄무늬 이불)
+  function sleepingBag() {
+    return sprite('sleeping_bag', 44, 58, function (g) {
+      ellipse(g, 0, -3, 18, 5, 'rgba(50,36,24,.18)');
+      rect(g, -15, -46, 30, 44, '#557060');
+      rect(g, -15, -46, 30, 3, '#89ab92');
+      rect(g, -13, -44, 26, 40, '#8fb39a');
+      rect(g, -10, -44, 20, 10, '#f7ead0');
+      rect(g, -10, -44, 20, 2, '#fff8e8');
+      rect(g, -13, -33, 26, 28, '#e8795a');
+      rect(g, -13, -33, 26, 3, '#f2957b');
+      for (let i = 0; i < 4; i++) rect(g, -11 + i * 7, -30, 4, 24, 'rgba(255,240,220,.35)');
+      rect(g, -13, -8, 26, 2, '#c25e44');
+      rect(g, 11, -33, 2, 28, '#d8c7a8');
+      rect(g, 11, -33, 1, 28, '#f7ead0');
+      rect(g, -15, -46, 2, 44, '#557060');
+    });
+  }
+
+  // 텐트 안 캠핑 랜턴
+  function campLantern() {
+    return sprite('lantern', 22, 32, function (g) {
+      ellipse(g, 0, -1, 7, 2.2, 'rgba(40,30,20,.2)');
+      rect(g, -5, -5, 10, 4, '#5c6a58');
+      rect(g, -4, -16, 8, 11, '#ffe6a8');
+      rect(g, -4, -16, 8, 3, '#fff3ce');
+      rect(g, -1, -12, 2, 4, '#fffbe6');
+      rect(g, -6, -18, 12, 2, '#4f5c4d');
+      rect(g, -1, -22, 2, 4, '#4f5c4d');
+      rect(g, -5, -26, 1, 4, '#4f5c4d');
+      rect(g, 4, -26, 1, 4, '#4f5c4d');
+      rect(g, -5, -27, 10, 1, '#4f5c4d');
+    });
+  }
+
   function objectSprite(o) {
     switch (o.kind) {
       case 'tree': return o.fruit ? fruitTree(o.size, o.fruit) : tree(o.size);
@@ -8511,6 +8832,17 @@ window.ART = (function () {
       case 'sandcastle': return sandcastle();
       case 'driftwood': return driftwood();
       case 'beachsign': return beachSign();
+      // ⛺ 동쪽 캠핑장 · 공원 소품 (2026-12-18)
+      case 'tent': return tent();
+      case 'hammock': return hammock();
+      case 'picnicblanket': return picnicBlanket();
+      case 'logseat': return logSeat();
+      case 'vending': return vendingMachine();
+      case 'campfire': return campfireBase();
+      case 'garland': return garland();
+      case 'campsign': return campSign();
+      case 'sleeping_bag': return sleepingBag();
+      case 'lantern': return campLantern();
       case 'exitmat': return exitMat();
       case 'lamp_floor': return floorLamp();
       default: return null;
@@ -8562,6 +8894,8 @@ window.ART = (function () {
     xmasTree: xmasTree,
     xmasLights: XMAS_LIGHTS,
     lightColors: LIGHT_COLORS,
+    garlandBulbs: garlandBulbs,
+    GARLAND_HALF: GARLAND_HALF,
     sprite: sprite
   };
 })();
