@@ -11777,6 +11777,7 @@
     if (sceneId === 'holdem') return '홀덤펍';
     if (sceneId === 'jazzbar') return '로우 타이드';
     if (sceneId === 'salon') return '미용실';
+    if (sceneId === 'tent') return '캠핑장 텐트';
     if (isHouseScene(sceneId)) return houseName(sceneId);
     return '집';
   }
