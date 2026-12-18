@@ -3284,6 +3284,7 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 }
 .transfer-out-btns .transfer-chrome[hidden] { display: none; }
 .transfer-out .field-note { margin: 8px 0 0; }
+.transfer-out .field-note[hidden] { display: none; }
 
 /* 💬 카톡 인앱 브라우저 안내 바 — HUD 아래에 떠 있는 작은 카드 */
 .kakao-bar {
