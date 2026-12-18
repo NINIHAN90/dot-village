@@ -105,6 +105,19 @@ const TITLE_IDS = [
   'holdem_30', 'holdem_100', 'holdem_500', 'holdem_1000'
 ];
 
+/* ------------------------------ 📲 캐릭터 이어하기 (다른 브라우저로 옮기기) ------------------------------ */
+// 브라우저 localStorage에만 있는 내 캐릭터를 6자리 코드로 다른 브라우저(크롬·사파리·바탕화면 앱)에
+// 그대로 옮길 수 있게, VillageRoom의 ctx.storage('transfers')에 잠깐 보관합니다.
+// - 코드: 헷갈리는 0·O·1·I·L을 뺀 대문자/숫자 6자리, 24시간 뒤 만료, 불러오기(import) 때 바로 지워지는 일회성
+// - 확인(peek)은 쓰지 않고 닉네임만 알려 줍니다(?transfer=링크로 들어왔을 때 확인창용)
+const TRANSFER_KEY = 'transfers';
+const TRANSFER_TTL_MS = 24 * 60 * 60 * 1000;   // 코드 유효기간 24시간
+const TRANSFER_MAX = 60;                        // 동시에 살아 있는 코드 상한 (넘으면 오래된 것부터 정리)
+const TRANSFER_STORE_MAX = 64 * 1024;           // 세이브 문자열 최대 길이(64KB)
+const TRANSFER_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const TRANSFER_CODE_LEN = 6;
+const TRANSFER_FAIL_MAX = 30;                   // 1분 안에 틀린 코드가 이만큼이면 잠깐 막습니다
+
 /* ------------------------------ 🥃 바닷가 재즈바 「로우 타이드」 ------------------------------ */
 // 남쪽 해변 재즈바의 바텐더 '마스터'. Gemini(gemini-2.5-flash)로 손님 말을 받아 짧게 답하고,
 // 닉네임별로 최근 대화와 핵심 기억 메모를 ctx.storage에 남겨 다음 방문에 안부를 건넵니다.
@@ -728,6 +741,27 @@ export default {
       return env.VILLAGE_ROOM.get(id).fetch(request);
     }
 
+    // 📲 캐릭터 이어하기 — 내보내기(코드 발급) · 확인(닉네임만) · 불러오기(코드 사용)
+    //    실제 보관·만료·일회성 처리는 마을 방(VillageRoom)의 ctx.storage가 맡습니다.
+    if ((url.pathname === '/transfer/export' || url.pathname === '/transfer/peek' || url.pathname === '/transfer/import') && request.method === 'POST') {
+      try {
+        let body = null;
+        try { body = await request.json(); } catch (e) { body = null; }
+        const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+        const stub = env.VILLAGE_ROOM.get(id);
+        const doPath = url.pathname === '/transfer/export' ? '/transfer-export'
+          : url.pathname === '/transfer/import' ? '/transfer-import' : '/transfer-peek';
+        const r = await stub.fetch(new Request('https://do' + doPath, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body || {})
+        }));
+        const data = await r.json();
+        return json(data && typeof data === 'object' ? data : { ok: false, error: 'server' }, 200);
+      } catch (e) {
+        return json({ ok: false, error: 'server' }, 200);
+      }
+    }
+
     // 🥃 재즈바 마스터의 Gemini 대행 — 클라이언트가 부르면 워커가 Gemini를 부르고,
     //    프롬프트 작성과 기억 저장은 Durable Object가 맡습니다.
     //    (DO의 출구는 지역 제한에 걸리지만, 클라이언트가 부른 워커 런타임은 통과합니다.)
@@ -859,6 +893,9 @@ export class VillageRoom {
     this.holdem = this.holdemEmpty();
     // 🏃 바통터치 술래잡기 — 모집(lobby) → 카운트다운 → 90초 본 경기. ctx.storage('tag')에 저장합니다.
     this.tag = tagEmpty();
+    // 📲 캐릭터 이어하기 코드 — code -> { store, cid, nick, at, exp }. ctx.storage('transfers')에 저장합니다.
+    this.transfers = {};
+    this.transferFails = [];   // 최근에 틀린 코드 시각 — 무작위로 코드를 찍어 보지 못하게 잠깐 막습니다
     // 🥃 재즈바 마스터의 기억 — 닉네임별 최근 대화·핵심 메모·마지막으로 말한 시각
     this.jazz = {};
     // 🩺 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건) — /health의 jazzLastErr로 보입니다
@@ -897,6 +934,10 @@ export class VillageRoom {
       // 🏃 술래잡기 — 잠들었다 깨어도 진행 중이던 모집·카운트다운·본 경기가 이어지도록 되살립니다
       const savedTag = await ctx.storage.get('tag');
       if (savedTag) this.tag = normalizeTag(savedTag);
+      // 📲 캐릭터 이어하기 코드 — 만료된 것은 잠들었다 깨어날 때 정리합니다
+      const savedTransfers = await ctx.storage.get(TRANSFER_KEY);
+      if (savedTransfers && typeof savedTransfers === 'object') this.transfers = savedTransfers;
+      if (this.pruneTransfers()) await ctx.storage.put(TRANSFER_KEY, this.transfers);
       // 🥃 재즈바 마스터의 기억 — 잠들었다 깨어도 손님과 나눈 이야기가 이어집니다
       const savedJazz = await ctx.storage.get(JAZZ_MEMORY_KEY);
       if (savedJazz && typeof savedJazz === 'object') this.jazz = savedJazz;
@@ -940,6 +981,17 @@ export class VillageRoom {
       await this.ready;
       await this.jazzLogError(body || {});
       return json({ ok: true });
+    }
+    // 📲 캐릭터 이어하기 — 워커의 /transfer/* 가 부릅니다
+    if (rurl.pathname === '/transfer-export' || rurl.pathname === '/transfer-peek' || rurl.pathname === '/transfer-import') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      await this.ready;
+      let out;
+      if (rurl.pathname === '/transfer-export') out = await this.transferExport(body || {});
+      else if (rurl.pathname === '/transfer-peek') out = await this.transferPeek(body || {});
+      else out = await this.transferImport(body || {});
+      return json(out);
     }
     if (rurl.pathname === '/jazz-prep' || rurl.pathname === '/jazz-finish') {
       let body = null;
@@ -1515,6 +1567,97 @@ export class VillageRoom {
     this.claims[target].nick = st.nickname;
     this.claims[target].id = st.id;
     return true;
+  }
+
+  /* ------------------------------ 📲 캐릭터 이어하기 ------------------------------ */
+
+  // 6자리 코드 한 개 — 헷갈리는 0·O·1·I·L은 뺀 대문자/숫자
+  makeTransferCode() {
+    const buf = new Uint8Array(TRANSFER_CODE_LEN);
+    crypto.getRandomValues(buf);
+    let out = '';
+    for (let i = 0; i < buf.length; i++) out += TRANSFER_CODE_CHARS[buf[i] % TRANSFER_CODE_CHARS.length];
+    return out;
+  }
+
+  normalizeTransferCode(v) {
+    const code = String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return code.length === TRANSFER_CODE_LEN ? code : '';
+  }
+
+  // 만료된 코드를 지웁니다 — 바뀐 게 있으면 true
+  pruneTransfers() {
+    const now = Date.now();
+    let changed = false;
+    Object.keys(this.transfers).forEach((code) => {
+      const t = this.transfers[code];
+      if (!t || !isFinite(t.exp) || t.exp <= now) { delete this.transfers[code]; changed = true; }
+    });
+    return changed;
+  }
+
+  // 1분 안에 틀린 코드가 너무 많으면 잠깐 막습니다 (6자리 코드를 무작위로 찍어 보지 못하게)
+  transferBlocked() {
+    const now = Date.now();
+    this.transferFails = (Array.isArray(this.transferFails) ? this.transferFails : []).filter((t) => now - t < 60000);
+    return this.transferFails.length >= TRANSFER_FAIL_MAX;
+  }
+
+  // 내보내기 — 지금 브라우저의 세이브 문자열(localStorage STORE_KEY)과 기기 id(CID_KEY)를 그대로 맡기고 6자리 코드를 받습니다.
+  // 원본 브라우저의 기록은 그대로 남습니다(복사해서 옮기는 방식).
+  async transferExport(body) {
+    const raw = typeof body.store === 'string' ? body.store : '';
+    if (raw.length < 2 || raw.length > TRANSFER_STORE_MAX) return { ok: false, error: 'bad-save' };
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false, error: 'bad-save' };
+    const nick = typeof parsed.nickname === 'string' ? parsed.nickname.trim().slice(0, 10) : '';
+    if (!nick) return { ok: false, error: 'no-character' };
+    const cid = typeof body.cid === 'string' && /^[A-Za-z0-9_-]{8,48}$/.test(body.cid) ? body.cid : '';
+
+    this.pruneTransfers();
+    // 동시에 살아 있는 코드가 너무 많으면 가장 오래된 것부터 정리합니다
+    const codes = Object.keys(this.transfers);
+    if (codes.length >= TRANSFER_MAX) {
+      codes.sort((a, b) => (this.transfers[a].at || 0) - (this.transfers[b].at || 0));
+      codes.slice(0, codes.length - TRANSFER_MAX + 1).forEach((c) => delete this.transfers[c]);
+    }
+    let code = '';
+    for (let i = 0; i < 20; i++) {
+      const c = this.makeTransferCode();
+      if (!this.transfers[c]) { code = c; break; }
+    }
+    if (!code) return { ok: false, error: 'busy' };
+    const now = Date.now();
+    const exp = now + TRANSFER_TTL_MS;
+    this.transfers[code] = { store: raw, cid: cid, nick: nick, at: now, exp: exp };
+    await this.ctx.storage.put(TRANSFER_KEY, this.transfers);
+    return { ok: true, code: code, nickname: nick, expiresAt: exp, ttlHours: Math.round(TRANSFER_TTL_MS / 3600000) };
+  }
+
+  // 확인(peek) — 코드를 쓰지 않고 닉네임만 알려 줍니다. ?transfer=링크로 들어왔을 때 "이어받을까요?" 창에 씁니다.
+  async transferPeek(body) {
+    const code = this.normalizeTransferCode(body && body.code);
+    if (!code) return { ok: false, error: 'bad-code' };
+    if (this.transferBlocked()) return { ok: false, error: 'too-many' };
+    if (this.pruneTransfers()) { try { await this.ctx.storage.put(TRANSFER_KEY, this.transfers); } catch (e) {} }
+    const t = this.transfers[code];
+    if (!t) { this.transferFails.push(Date.now()); return { ok: false, error: 'not-found' }; }
+    return { ok: true, nickname: t.nick, expiresAt: t.exp };
+  }
+
+  // 불러오기(import) — 코드에 맡겨 둔 세이브와 기기 id를 돌려주고, 코드는 바로 지웁니다(일회성).
+  async transferImport(body) {
+    const code = this.normalizeTransferCode(body && body.code);
+    if (!code) return { ok: false, error: 'bad-code' };
+    if (this.transferBlocked()) return { ok: false, error: 'too-many' };
+    if (this.pruneTransfers()) { try { await this.ctx.storage.put(TRANSFER_KEY, this.transfers); } catch (e) {} }
+    const t = this.transfers[code];
+    if (!t) { this.transferFails.push(Date.now()); return { ok: false, error: 'not-found' }; }
+    const out = { ok: true, nickname: t.nick, store: t.store, cid: t.cid || '', expiresAt: t.exp };
+    delete this.transfers[code];
+    await this.ctx.storage.put(TRANSFER_KEY, this.transfers);
+    return out;
   }
 
   /* ------------------------------ 메시지 처리 ------------------------------ */

@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218zf';
+  const APP_VERSION = '20261218zg';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,19 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-18',
+      title: '12월 18일 업데이트 (4) — 📲 다른 브라우저로 내 캐릭터 옮기기 · 💬 카톡 끊김 탈출 · 바탕화면 앱 추가',
+      summary: '📲 이어하기 코드로 내 캐릭터 통째로 옮기기 · 💬 카톡 안에서는 톡 볼 때 끊겨요 안내 · 📲 바탕화면(홈 화면)에 앱으로 추가',
+      items: [
+        { icon: '📲', title: '다른 브라우저로 내 캐릭터를 그대로 옮길 수 있어요',
+          body: '👤 내 캐릭터 → [📲 다른 브라우저로 내 캐릭터 옮기기]를 누르면 6자리 코드와 이어하기 링크가 나와요. 다른 브라우저(크롬·사파리 등)에서 [🔄 기존 캐릭터 이어하기]에 코드를 넣거나 링크를 열면 닉네임·코인·가방·물고기/보물 도감·머리·모자·칭호·누적 기록·집까지 그대로 이어져요. 코드는 24시간 동안 한 번만 쓸 수 있어요.' },
+        { icon: '💬', title: '카톡 안에서 끊기지 않게 인터넷 앱으로 옮겨요',
+          body: '카톡으로 링크를 열면 톡을 보러 나갈 때 게임이 끊겨요. 화면 위 안내 바에서 [🔗 이어하기 링크 복사]를 누르고 인터넷 앱(크롬·사파리)에 붙여 넣어 열면 내 캐릭터 그대로 이어져요. 안드로이드는 [🌐 크롬으로 열기]로 바로 열 수 있고, 아이폰은 ··· → Safari로 열기를 누르면 돼요.' },
+        { icon: '📲', title: '바탕화면(홈 화면)에 앱으로 추가할 수 있어요',
+          body: '내 캐릭터 창의 [📲 바탕화면에 앱으로 추가]를 누르면 바탕화면에 마을 앱 아이콘이 생겨요. 안드로이드 크롬은 설치 창이 바로 뜨고, 아이폰 사파리는 화면 아래 공유(□↑) → [홈 화면에 추가]를 누르면 돼요.' }
+      ]
+    },
     {
       date: '2026-12-18',
       title: '12월 18일 업데이트 (3) — 공방 쇼룸 가구·러그·벽지·마루 실제 판매',
@@ -788,6 +801,18 @@
     updateModal: $('#updateModal'), updateClose: $('#updateClose'), updateOk: $('#updateOk'),
     updateList: $('#updateList'), updateVersion: $('#updateVersion'), updateTitle: $('#updateTitle'),
     updateBtn: $('#updateBtn'),
+    // 📲 캐릭터 이어하기 · 💬 카톡 탈출 안내 · 바탕화면 앱 추가
+    kakaoBar: $('#kakaoBar'), kakaoClose: $('#kakaoClose'), kakaoCopy: $('#kakaoCopy'), kakaoOpen: $('#kakaoOpen'),
+    kakaoIosNote: $('#kakaoIosNote'), kakaoBarNote: $('#kakaoBarNote'),
+    entryTransferBtn: $('#entryTransferBtn'),
+    transferOutBtn: $('#transferOutBtn'), transferInBtn: $('#transferInBtn'), transferOutBox: $('#transferOutBox'),
+    transferCode: $('#transferCode'), transferLinkInput: $('#transferLinkInput'), transferCopyBtn: $('#transferCopyBtn'),
+    transferChromeBtn: $('#transferChromeBtn'), transferOutNote: $('#transferOutNote'), transferOutIos: $('#transferOutIos'),
+    pwaInstallBtn: $('#pwaInstallBtn'), pwaNote: $('#pwaNote'), kakaoHintBtn: $('#kakaoHintBtn'),
+    transferInModal: $('#transferInModal'), transferInClose: $('#transferInClose'), transferInInput: $('#transferInInput'),
+    transferInNote: $('#transferInNote'), transferInGo: $('#transferInGo'),
+    transferAskModal: $('#transferAskModal'), transferAskClose: $('#transferAskClose'), transferAskNo: $('#transferAskNo'),
+    transferAskYes: $('#transferAskYes'), transferAskText: $('#transferAskText'), transferAskWarn: $('#transferAskWarn'),
     // 📦 집 안 보관함 상자
     boxModal: $('#boxModal'), boxClose: $('#boxClose'),
     boxBagList: $('#boxBagList'), boxStoreList: $('#boxStoreList'),
@@ -12708,6 +12733,8 @@
     });
     setChatOpen(false);
     net.connect();
+    // 💬 카톡 인앱 브라우저면 "톡 볼 때 끊겨요" 안내 바를 한 번 보여 줍니다(닫으면 기억)
+    showKakaoBar(false);
     if (seenVersion() !== APP_VERSION) {
       rememberSeenVersion();
       openUpdate();
@@ -12772,6 +12799,9 @@
     renderHatList();
     renderOutfitList();
     renderPetList();
+    // 📲 기기 옮기기 · 바탕화면 앱 안내 — 지금 상태에 맞춰 다시 그립니다
+    renderTransferOut();
+    renderPwaUI();
   }
 
   /* ----- 🎩 모자·액세서리 — 변경권 없이 언제든 쓰고 벗기 */
@@ -15581,6 +15611,433 @@
     });
   }
 
+  /* ------------------------------------------------------------------ 📲 캐릭터 이어하기 · 💬 카톡 탈출 · 바탕화면 앱 추가 */
+  // 브라우저 localStorage(STORE_KEY)에만 있는 캐릭터를 6자리 코드로 다른 브라우저(크롬·사파리·바탕화면 앱)에
+  // 그대로 옮깁니다. 서버(워커 /transfer/*)가 코드를 24시간 동안 보관하고, 불러오기 때 바로 지웁니다(일회성).
+  const TRANSFER_TTL_HOURS = 24;
+  const UA_STR = navigator.userAgent || '';
+  const IS_KAKAOTALK = /KAKAOTALK/i.test(UA_STR);
+  const IS_IOS = /iPhone|iPad|iPod/i.test(UA_STR) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const KAKAO_BAR_KEY = 'dotvillage.kakaoBarClosed';
+  let transferOut = null;        // { code, url, expiresAt, nickname } — 지금 발급한 이어하기 코드
+  let pendingTransferCode = '';  // ?transfer=링크로 들어왔을 때 확인창이 들고 있는 코드
+  let transferBusy = false;
+  let deferredInstallPrompt = null;   // 안드로이드 크롬의 [바탕화면에 앱으로 추가] 설치 팝업
+
+  function isStandaloneApp() {
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (e) { /* 무시 */ }
+    return navigator.standalone === true;
+  }
+
+  function transferUrlFor(code) {
+    return location.origin + '/?transfer=' + encodeURIComponent(code);
+  }
+
+  // 안드로이드 카톡 → 크롬으로 바로 열기 (크롬이 없으면 기본 브라우저로 https 링크를 엽니다)
+  function chromeIntentFor(code) {
+    const target = location.host + '/?transfer=' + encodeURIComponent(code);
+    const fallback = encodeURIComponent(transferUrlFor(code));
+    return 'intent://' + target + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + fallback + ';end';
+  }
+
+  async function transferApi(action, payload) {
+    try {
+      const res = await fetch('/transfer/' + action, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload || {})
+      });
+      const data = await res.json();
+      return data && typeof data === 'object' ? data : { ok: false, error: 'server' };
+    } catch (e) {
+      return { ok: false, error: 'network' };
+    }
+  }
+
+  function transferErrText(err) {
+    if (err === 'not-found') return '코드를 찾을 수 없어요. 6자리를 다시 확인해 주세요. (만료되었거나 이미 쓴 코드예요)';
+    if (err === 'bad-code') return '6자리 코드를 정확히 넣어 주세요.';
+    if (err === 'too-many') return '코드를 너무 여러 번 넣었어요. 1분 뒤에 다시 해 주세요.';
+    if (err === 'no-character') return '먼저 마을에 들어가 캐릭터를 만들어 주세요.';
+    if (err === 'network') return '인터넷 연결을 확인하고 다시 해 주세요.';
+    return '지금은 옮길 수 없어요. 잠시 뒤에 다시 해 주세요.';
+  }
+
+  // 클립보드 복사 — 최신 API를 먼저 쓰고, 막히는 웹뷰(카톡 등)에서는 글자 선택 방식으로 대신합니다.
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* 아래 방식으로 */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e2) { /* 무시 */ }
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  // 지금 캐릭터의 저장 페이로드(STORE_KEY 전체)와 기기 id(CID_KEY)를 그대로 맡기고 6자리 코드를 받습니다.
+  async function issueTransferCode() {
+    if (!S.joined || !S.nickname) return { ok: false, error: 'no-character' };
+    persist();   // 지금 상태를 저장소에 한 번 더 적어 최신 페이로드를 맡깁니다
+    let storeRaw = '';
+    let cid = CLIENT_ID;
+    try {
+      storeRaw = localStorage.getItem(STORE_KEY) || '';
+      cid = localStorage.getItem(CID_KEY) || CLIENT_ID;
+    } catch (e) { /* 저장소를 못 읽으면 아래에서 실패 처리 */ }
+    if (!storeRaw) return { ok: false, error: 'no-character' };
+    const out = await transferApi('export', { store: storeRaw, cid: cid });
+    if (!out || !out.ok) return out || { ok: false, error: 'server' };
+    transferOut = {
+      code: out.code,
+      url: transferUrlFor(out.code),
+      expiresAt: out.expiresAt || (Date.now() + TRANSFER_TTL_HOURS * 3600000),
+      nickname: out.nickname || S.nickname
+    };
+    return out;
+  }
+
+  function renderTransferOut() {
+    if (!dom.transferOutBox) return;
+    if (!transferOut) { dom.transferOutBox.hidden = true; return; }
+    dom.transferOutBox.hidden = false;
+    dom.transferCode.textContent = transferOut.code;
+    dom.transferLinkInput.value = transferOut.url;
+    const showChrome = IS_KAKAOTALK && !IS_IOS;
+    if (dom.transferChromeBtn) {
+      dom.transferChromeBtn.hidden = !showChrome;
+      if (showChrome) dom.transferChromeBtn.setAttribute('href', chromeIntentFor(transferOut.code));
+    }
+    if (dom.transferOutIos) dom.transferOutIos.hidden = !(IS_KAKAOTALK && IS_IOS);
+  }
+
+  function renderKakaoChromeLink() {
+    if (!dom.kakaoOpen) return;
+    const show = IS_KAKAOTALK && !IS_IOS && !!transferOut;
+    dom.kakaoOpen.hidden = !show;
+    if (show) dom.kakaoOpen.setAttribute('href', chromeIntentFor(transferOut.code));
+  }
+
+  // 링크 복사 — 코드가 없거나 만료됐으면 새로 발급해서 복사합니다.
+  async function copyTransferLink() {
+    if (!transferOut || (transferOut.expiresAt && transferOut.expiresAt < Date.now())) {
+      const out = await issueTransferCode();
+      if (!out || !out.ok) return { ok: false, error: out && out.error };
+      renderTransferOut();
+    }
+    const ok = await copyText(transferOut.url);
+    return { ok: ok, code: transferOut.code, url: transferOut.url };
+  }
+
+  function setTransferInNote(text, isErr) {
+    if (!dom.transferInNote) return;
+    dom.transferInNote.textContent = text;
+    dom.transferInNote.classList.toggle('err', !!isErr);
+  }
+
+  function measureKakaoBar() {
+    const app = document.getElementById('app');
+    if (!app) return;
+    if (!dom.kakaoBar || dom.kakaoBar.hidden) {
+      app.classList.remove('kakao-bar-on');
+      document.documentElement.style.setProperty('--kakao-h', '0px');
+      return;
+    }
+    app.classList.add('kakao-bar-on');
+    const h = dom.kakaoBar.getBoundingClientRect().height;
+    document.documentElement.style.setProperty('--kakao-h', Math.ceil(h + 6) + 'px');
+  }
+
+  function showKakaoBar(force) {
+    if (!IS_KAKAOTALK || !dom.kakaoBar) return;
+    if (!force) {
+      try { if (localStorage.getItem(KAKAO_BAR_KEY) === '1') return; } catch (e) { /* 무시 */ }
+      if (!S.joined) return;
+    }
+    dom.kakaoBar.hidden = false;
+    if (dom.kakaoIosNote) dom.kakaoIosNote.hidden = !IS_IOS;
+    measureKakaoBar();
+    renderKakaoChromeLink();
+    // [🌐 크롬으로 열기] 버튼에 물릴 이어하기 코드를 미리 조용히 만들어 둡니다.
+    if (S.joined && !transferOut) {
+      issueTransferCode().then(function (out) {
+        if (out && out.ok && dom.kakaoBar && !dom.kakaoBar.hidden) {
+          renderKakaoChromeLink();
+          measureKakaoBar();
+        }
+      });
+    }
+  }
+
+  function hideKakaoBar(remember) {
+    if (dom.kakaoBar) dom.kakaoBar.hidden = true;
+    if (remember) { try { localStorage.setItem(KAKAO_BAR_KEY, '1'); } catch (e) { /* 무시 */ } }
+    measureKakaoBar();
+  }
+
+  if (dom.kakaoClose) dom.kakaoClose.addEventListener('click', function () { hideKakaoBar(true); });
+  if (dom.kakaoCopy) dom.kakaoCopy.addEventListener('click', async function () {
+    dom.kakaoCopy.disabled = true;
+    const r = await copyTransferLink();
+    dom.kakaoCopy.disabled = false;
+    if (dom.kakaoBarNote) {
+      dom.kakaoBarNote.hidden = false;
+      if (r.ok) dom.kakaoBarNote.textContent = '🔗 복사했어요! 인터넷 앱(크롬·사파리)에 붙여 넣어 열어 주세요. (코드 ' + r.code + ') · 24시간 안에 한 번만 쓸 수 있어요';
+      else if (r.error) dom.kakaoBarNote.textContent = transferErrText(r.error);
+      else dom.kakaoBarNote.textContent = '복사가 안 됐어요. 👤 내 캐릭터 → 이어하기 링크를 길게 눌러 복사해 주세요.';
+    }
+    if (r.ok) {
+      renderKakaoChromeLink();
+      if (dom.kakaoOpen && !dom.kakaoOpen.hidden) dom.kakaoOpen.setAttribute('href', chromeIntentFor(r.code));
+      sfx.pickup();
+    }
+  });
+
+  /* ---- 이어하기 코드 입력 창 (첫 화면 · 내 캐릭터 창 · 만료된 링크 안내) ---- */
+  function openTransferIn(prefill) {
+    if (!dom.transferInModal) return;
+    dom.transferInModal.hidden = false;
+    dom.transferInInput.value = prefill || '';
+    setTransferInNote('코드는 24시간 동안 한 번만 쓸 수 있어요.', false);
+    setTimeout(function () {
+      try {
+        if (prefill) dom.transferInGo.focus();
+        else dom.transferInInput.focus({ preventScroll: true });
+      } catch (e) { /* 무시 */ }
+    }, 60);
+  }
+  function closeTransferIn() {
+    if (dom.transferInModal) dom.transferInModal.hidden = true;
+  }
+
+  // 코드를 서버에서 불러와 이 브라우저 저장소에 그대로 복원하고, 깨끗한 주소로 새로 열어 마을에 입장합니다.
+  function applyTransferredSave(data) {
+    if (!data || !data.store) { setTransferInNote(transferErrText('server'), true); return; }
+    try {
+      localStorage.setItem(STORE_KEY, data.store);
+      if (data.cid) localStorage.setItem(CID_KEY, data.cid);
+    } catch (e) {
+      setTransferInNote('이 브라우저에 저장하지 못했어요. 저장 공간을 확인해 주세요.', true);
+      return;
+    }
+    // ?transfer=... 파라미터를 떼고 같은 경로로 다시 열면, 저장된 캐릭터로 바로 마을에 입장합니다.
+    location.replace(location.pathname);
+  }
+
+  async function submitTransferCode(rawCode) {
+    const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6) { setTransferInNote('6자리 코드를 정확히 넣어 주세요.', true); return; }
+    if (transferBusy) return;
+    transferBusy = true;
+    dom.transferInGo.disabled = true;
+    setTransferInNote('코드를 확인하는 중…', false);
+    const out = await transferApi('import', { code: code });
+    transferBusy = false;
+    dom.transferInGo.disabled = false;
+    if (!out || !out.ok) { setTransferInNote(transferErrText(out && out.error), true); return; }
+    applyTransferredSave(out);
+  }
+
+  if (dom.transferInInput) {
+    dom.transferInInput.addEventListener('input', function () {
+      const clean = dom.transferInInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      if (dom.transferInInput.value !== clean) dom.transferInInput.value = clean;
+    });
+    dom.transferInInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitTransferCode(dom.transferInInput.value); }
+    });
+  }
+  if (dom.transferInGo) dom.transferInGo.addEventListener('click', function () { submitTransferCode(dom.transferInInput.value); });
+  if (dom.transferInClose) dom.transferInClose.addEventListener('click', closeTransferIn);
+  if (dom.transferInModal) dom.transferInModal.addEventListener('click', function (e) { if (e.target === dom.transferInModal) closeTransferIn(); });
+  if (dom.entryTransferBtn) dom.entryTransferBtn.addEventListener('click', function () { openTransferIn(''); });
+
+  /* ---- ?transfer=코드 링크로 들어왔을 때 한 번에 이어받기 ---- */
+  function stripTransferParam() {
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.has('transfer')) {
+        u.searchParams.delete('transfer');
+        history.replaceState(null, '', u.pathname + (u.search || '') + (u.hash || ''));
+      }
+    } catch (e) { /* 무시 */ }
+  }
+
+  function openTransferAsk(nick, code) {
+    if (!dom.transferAskModal) return;
+    pendingTransferCode = code;
+    dom.transferAskText.textContent = '「' + nick + '」 캐릭터를 이 브라우저로 이어받을까요?';
+    if (S.nickname && S.nickname !== nick) {
+      dom.transferAskWarn.hidden = false;
+      dom.transferAskWarn.textContent = '지금 이 브라우저의 「' + S.nickname + '」 캐릭터 대신 이어받아요. 지금 캐릭터는 이 브라우저에서 사라져요.';
+    } else {
+      dom.transferAskWarn.hidden = true;
+      dom.transferAskWarn.textContent = '';
+    }
+    dom.transferAskYes.disabled = false;
+    dom.transferAskYes.textContent = '이어받기';
+    dom.transferAskModal.hidden = false;
+  }
+  function closeTransferAsk() {
+    if (dom.transferAskModal) dom.transferAskModal.hidden = true;
+    pendingTransferCode = '';
+    stripTransferParam();
+  }
+  if (dom.transferAskNo) dom.transferAskNo.addEventListener('click', closeTransferAsk);
+  if (dom.transferAskClose) dom.transferAskClose.addEventListener('click', closeTransferAsk);
+  if (dom.transferAskYes) dom.transferAskYes.addEventListener('click', async function () {
+    if (transferBusy || !pendingTransferCode) return;
+    const code = pendingTransferCode;
+    transferBusy = true;
+    dom.transferAskYes.disabled = true;
+    dom.transferAskYes.textContent = '이어받는 중…';
+    const out = await transferApi('import', { code: code });
+    transferBusy = false;
+    dom.transferAskYes.disabled = false;
+    dom.transferAskYes.textContent = '이어받기';
+    if (!out || !out.ok) {
+      dom.transferAskWarn.hidden = false;
+      dom.transferAskWarn.textContent = transferErrText(out && out.error);
+      return;
+    }
+    applyTransferredSave(out);
+  });
+
+  async function checkTransferParam() {
+    let code = '';
+    try { code = new URLSearchParams(location.search).get('transfer') || ''; } catch (e) { code = ''; }
+    if (!code) return;
+    code = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6) { stripTransferParam(); return; }
+    pendingTransferCode = code;
+    const out = await transferApi('peek', { code: code });
+    if (out && out.ok) {
+      openTransferAsk(out.nickname || '이웃', code);
+    } else {
+      // 만료됐거나 이미 쓴 링크 — 주소를 깨끗이 하고 코드 입력 창에서 이유를 알려 줍니다.
+      stripTransferParam();
+      openTransferIn('');
+      setTransferInNote(out && out.error === 'too-many' ? transferErrText('too-many') : '이어하기 링크가 만료됐거나 이미 쓴 코드예요. 새 코드를 넣어 주세요.', true);
+    }
+  }
+
+  /* ---- 내 캐릭터 창: 옮기기 + 바탕화면 앱 추가 + 카톡 안내 다시 보기 ---- */
+  if (dom.transferOutBtn) dom.transferOutBtn.addEventListener('click', async function () {
+    dom.transferOutBtn.disabled = true;
+    const prevLabel = dom.transferOutBtn.textContent;
+    dom.transferOutBtn.textContent = '⏳ 이어하기 코드 만드는 중…';
+    const out = await issueTransferCode();
+    dom.transferOutBtn.disabled = false;
+    dom.transferOutBtn.textContent = prevLabel;
+    if (!out || !out.ok) { toast(transferErrText(out && out.error)); return; }
+    renderTransferOut();
+    sfx.pickup();
+    toast('📲 이어하기 코드 ' + transferOut.code + ' — 24시간 안에 한 번만 쓸 수 있어요');
+  });
+  if (dom.transferCopyBtn) dom.transferCopyBtn.addEventListener('click', async function () {
+    dom.transferCopyBtn.disabled = true;
+    const r = await copyTransferLink();
+    dom.transferCopyBtn.disabled = false;
+    if (r.ok) {
+      sfx.pickup();
+      toast('🔗 이어하기 링크를 복사했어요! 인터넷 앱에 붙여 넣어 열어 주세요');
+    } else if (r.error) {
+      toast(transferErrText(r.error));
+    } else {
+      // 복사가 막히면 링크 칸을 선택해 주어 길게 눌러 복사할 수 있게 합니다.
+      try { dom.transferLinkInput.focus(); dom.transferLinkInput.select(); } catch (e) { /* 무시 */ }
+      toast('링크 칸을 눌러 길게 복사해 주세요');
+    }
+  });
+  if (dom.transferInBtn) dom.transferInBtn.addEventListener('click', function () {
+    closeAvatarModal();
+    openTransferIn('');
+  });
+  if (dom.kakaoHintBtn) dom.kakaoHintBtn.addEventListener('click', function () {
+    closeAvatarModal();
+    showKakaoBar(true);
+  });
+
+  /* ---- 📲 바탕화면(홈 화면)에 앱으로 추가 ---- */
+  function installGuideText() {
+    if (IS_KAKAOTALK) return '카톡 안에서는 바탕화면에 바로 추가할 수 없어요. 먼저 인터넷 앱(크롬·사파리)으로 연 다음 [📲 바탕화면에 앱으로 추가]를 눌러 주세요.';
+    if (IS_IOS) return '아이폰 사파리는 화면 아래 공유(□↑) → [홈 화면에 추가]를 누르면 바탕화면에 앱처럼 생겨요.';
+    if (/Android/i.test(UA_STR)) return '크롬 오른쪽 위 ⋮ → [홈 화면에 추가] 또는 [앱 설치]를 누르면 바탕화면에 앱처럼 생겨요.';
+    return '주소창 오른쪽의 설치 아이콘(또는 브라우저 메뉴 → 앱 설치)을 누르면 바탕화면에 앱처럼 생겨요.';
+  }
+
+  function renderPwaUI() {
+    if (dom.kakaoHintBtn) dom.kakaoHintBtn.hidden = !IS_KAKAOTALK;
+    if (!dom.pwaInstallBtn) return;
+    const standalone = isStandaloneApp();
+    dom.pwaInstallBtn.hidden = standalone;
+    if (standalone) { if (dom.pwaNote) dom.pwaNote.hidden = true; return; }
+    // 아이폰 사파리는 설치 팝업이 없어서 안내 문구를 바로 보여 줍니다.
+    if (IS_IOS && !IS_KAKAOTALK && dom.pwaNote) {
+      dom.pwaNote.hidden = false;
+      dom.pwaNote.textContent = installGuideText();
+    }
+  }
+
+  if (dom.pwaInstallBtn) dom.pwaInstallBtn.addEventListener('click', async function () {
+    if (IS_KAKAOTALK) {
+      if (dom.pwaNote) { dom.pwaNote.hidden = false; dom.pwaNote.textContent = installGuideText(); }
+      return;
+    }
+    if (deferredInstallPrompt) {
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      try {
+        promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          if (dom.pwaNote) { dom.pwaNote.hidden = false; dom.pwaNote.textContent = '📲 바탕화면에 앱으로 추가했어요! 이제 바탕화면 아이콘으로 열 수 있어요.'; }
+          toast('📲 바탕화면에 앱으로 추가했어요!');
+        } else if (dom.pwaNote) {
+          dom.pwaNote.hidden = false;
+          dom.pwaNote.textContent = '언제든 다시 [📲 바탕화면에 앱으로 추가]를 누르면 설치할 수 있어요.';
+        }
+      } catch (e) {
+        if (dom.pwaNote) { dom.pwaNote.hidden = false; dom.pwaNote.textContent = installGuideText(); }
+      }
+      return;
+    }
+    if (dom.pwaNote) { dom.pwaNote.hidden = false; dom.pwaNote.textContent = installGuideText(); }
+  });
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    renderPwaUI();
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredInstallPrompt = null;
+    if (dom.pwaInstallBtn) dom.pwaInstallBtn.hidden = true;
+    if (dom.pwaNote) { dom.pwaNote.hidden = false; dom.pwaNote.textContent = '📲 바탕화면에 앱으로 추가했어요! 이제 바탕화면 아이콘으로 열 수 있어요.'; }
+  });
+
+  // 바탕화면 앱 설치용 최소 서비스워커 — 오프라인 캐시 없이 네트워크로 그대로 보냅니다(sw.js).
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () { /* 등록이 안 돼도 게임은 그대로 */ });
+    } catch (e) { /* 무시 */ }
+  }
+
   /* ------------------------------------------------------------------ 시작 */
   function anyOverlayOpen() {
     return !dom.entry ? false : (dom.entry.style.display !== 'none' || !dom.bookModal.hidden ||
@@ -15600,7 +16057,9 @@
       (dom.decorModal && !dom.decorModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) ||
       (dom.holdemBuyinModal && !dom.holdemBuyinModal.hidden) ||
-      (dom.holdemRulesModal && !dom.holdemRulesModal.hidden) || isTyping());
+      (dom.holdemRulesModal && !dom.holdemRulesModal.hidden) ||
+      (dom.transferInModal && !dom.transferInModal.hidden) || (dom.transferAskModal && !dom.transferAskModal.hidden) ||
+      isTyping());
   }
 
   function boot() {
@@ -15660,6 +16119,9 @@
     // 저장된 캐릭터가 있으면 입장 화면 없이 바로 마을로 들어갑니다.
     if (S.nickname) joinVillage(S.nickname, S.avatar, true);
     requestAnimationFrame(frame);
+    // 📲 바탕화면 앱(최소 서비스워커) 등록 · ?transfer=코드 링크로 들어왔으면 이어받기 확인창
+    registerServiceWorker();
+    checkTransferParam();
   }
 
   boot();
@@ -15735,6 +16197,21 @@
         appVersion: APP_VERSION,
         seenVersion: seenVersion(),
         updateOpen: isUpdateOpen(),
+        // 📲 캐릭터 이어하기 · 💬 카톡 안내 · 바탕화면 앱 (검수용)
+        transfer: {
+          isKakao: IS_KAKAOTALK, isIos: IS_IOS, standalone: isStandaloneApp(),
+          barOpen: !!(dom.kakaoBar && !dom.kakaoBar.hidden),
+          barChromeHref: dom.kakaoOpen && !dom.kakaoOpen.hidden ? (dom.kakaoOpen.getAttribute('href') || '') : '',
+          outCode: transferOut ? transferOut.code : '',
+          outUrl: transferOut ? transferOut.url : '',
+          outBoxOpen: !!(dom.transferOutBox && !dom.transferOutBox.hidden),
+          inOpen: !!(dom.transferInModal && !dom.transferInModal.hidden),
+          askOpen: !!(dom.transferAskModal && !dom.transferAskModal.hidden),
+          askText: dom.transferAskText ? dom.transferAskText.textContent : '',
+          pwaBtnHidden: dom.pwaInstallBtn ? dom.pwaInstallBtn.hidden : null,
+          pwaNote: dom.pwaNote && !dom.pwaNote.hidden ? dom.pwaNote.textContent : '',
+          hasInstallPrompt: !!deferredInstallPrompt
+        },
         // ♠️ 홀덤펍 — 테이블 상태(검수용)
         holdem: {
           on: H.on, phase: H.phase, street: H.street, handNo: H.handNo, pot: H.pot,

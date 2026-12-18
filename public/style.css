@@ -3149,3 +3149,220 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   .title-row .name { font-size: 12px; }
   .title-stat { padding: 8px 9px; }
 }
+
+/* ---------- 📲 캐릭터 이어하기 · 💬 카톡 탈출 안내 · 바탕화면 앱 추가 ---------- */
+.entry-transfer { width: 100%; margin-top: 8px; }
+
+.transfer-panel { max-width: 430px; }
+.transfer-note {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  word-break: keep-all;
+}
+.transfer-note b { color: var(--ink); font-weight: 800; }
+.field input.transfer-input {
+  height: 54px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  padding-left: calc(14px + .28em);
+}
+.field input.transfer-input::placeholder { font-size: 19px; letter-spacing: .12em; color: #c2b5a4; }
+.transfer-in-note { margin: -6px 0 14px; }
+.transfer-in-note.err { color: #b0492f; font-weight: 800; }
+.transfer-ask-text {
+  margin: 2px 0 10px;
+  font-size: 16.5px;
+  font-weight: 900;
+  line-height: 1.45;
+  letter-spacing: -.02em;
+  color: var(--ink);
+  word-break: keep-all;
+}
+.transfer-warn {
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #fdece7;
+  color: #b0492f;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.transfer-warn[hidden] { display: none; }
+
+.transfer-gear { margin-top: 4px; }
+.gear-btns { display: flex; flex-direction: column; gap: 8px; }
+.gear-btns button.ghost.big { width: 100%; height: 46px; font-size: 13.5px; padding: 0 12px; white-space: normal; line-height: 1.3; }
+.gear-btns button.ghost[hidden] { display: none; }
+.gear-note {
+  margin: 8px 0 0;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #eef7e6;
+  color: #335c2b;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.gear-note[hidden] { display: none; }
+
+.transfer-out {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #fdf3e3;
+  border: 1.5px dashed #e6cfa5;
+}
+.transfer-out[hidden] { display: none; }
+.transfer-out-head {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.transfer-out-head b {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: .18em;
+  color: #8a5a1e;
+  font-variant-numeric: tabular-nums;
+}
+.field input.transfer-link {
+  height: 38px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: #fffdf7;
+  padding: 0 10px;
+  margin-bottom: 8px;
+}
+.transfer-out-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.transfer-out-btns .transfer-copy {
+  flex: 1;
+  min-width: 150px;
+  height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ec7f66, var(--coral));
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(201, 90, 68, .26);
+}
+.transfer-out-btns .transfer-copy:active { transform: translateY(1px); }
+.transfer-out-btns .transfer-copy[disabled] { opacity: .5; }
+.transfer-out-btns .transfer-chrome {
+  flex: 1;
+  min-width: 118px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1.5px solid #b9d6a6;
+  background: #eef7e6;
+  color: #335c2b;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.transfer-out-btns .transfer-chrome[hidden] { display: none; }
+.transfer-out .field-note { margin: 8px 0 0; }
+
+/* 💬 카톡 인앱 브라우저 안내 바 — HUD 아래에 떠 있는 작은 카드 */
+.kakao-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: calc(var(--hud-h, 96px) + 8px);
+  max-width: 520px;
+  margin: 0 auto;
+  z-index: 12;
+  padding: 9px 36px 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 251, 240, .97);
+  border: 1.5px solid #f0c15a;
+  box-shadow: 0 10px 24px rgba(52, 40, 28, .24);
+  color: var(--ink);
+  animation: rise .24s cubic-bezier(.2, .9, .3, 1.1);
+}
+.kakao-bar[hidden] { display: none; }
+.kakao-x {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: #f4ecdd;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.kakao-title { margin: 0 0 2px; font-size: 12.5px; font-weight: 900; color: #8a5a1e; letter-spacing: -.01em; }
+.kakao-sub { margin: 0 0 8px; font-size: 11.5px; line-height: 1.5; font-weight: 700; color: var(--ink-soft); word-break: keep-all; }
+.kakao-sub b { color: var(--ink); font-weight: 800; }
+.kakao-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.kakao-btns button,
+.kakao-btns a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid #e6b3a4;
+  background: #fdece7;
+  color: #b0492f;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kakao-btns a { border-color: #b9d6a6; background: #eef7e6; color: #335c2b; }
+.kakao-btns [hidden] { display: none; }
+.kakao-btns button[disabled] { opacity: .5; }
+.kakao-ios,
+.kakao-note { margin: 7px 0 0; word-break: keep-all; }
+.kakao-ios { font-size: 11.5px; font-weight: 700; line-height: 1.5; color: var(--ink-soft); }
+.kakao-ios b { color: var(--ink); font-weight: 800; }
+.kakao-ios[hidden], .kakao-note[hidden] { display: none; }
+.kakao-note {
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: #eef7e6;
+  color: #335c2b;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  word-break: break-all;
+}
+@media (pointer: coarse), (max-width: 820px) {
+  #app.kakao-bar-on #chatPanel { top: calc(var(--hud-h, 96px) + var(--kakao-h, 0px) + 14px); }
+  .kakao-title { font-size: 12px; }
+  .kakao-sub { font-size: 11px; }
+}
+
+/* 이어하기 창은 입장 화면(#entry)·업데이트 창 위에 반드시 보이도록 한 겹 더 위에 띄웁니다 */
+#transferInModal,
+#transferAskModal { z-index: 30; }

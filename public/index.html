@@ -8,7 +8,15 @@
 <meta name="description" content="링크만 있으면 누구나 들어와 함께 걷는 작은 도트 마을. 숨은 물건 열 가지를 모으고, 과일·야채를 채집하고, 연못에서 물고기를 낚아 동네 잡화점에서 코인을 벌어 내 집을 꾸며 보세요.">
 <title>소소한 동네 마을</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20261218zf">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<!-- 📲 바탕화면(홈 화면) 앱 추가 — PWA 매니페스트·애플 터치 아이콘 -->
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="동네마을">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="./style.css?v=20261218zg">
 </head>
 <body>
 <div id="app">
@@ -42,6 +50,19 @@
       <button id="btnSound" class="chip btn icon" aria-label="소리 켜기/끄기" aria-pressed="true">🔊</button>
     </div>
   </header>
+
+  <!-- 💬 카톡 인앱 브라우저 안내 — 톡 볼 때 게임이 끊기지 않게 다른 인터넷 앱으로 옮기도록 도와줘요 (닫기 가능 · 내 캐릭터 창에서 다시 열기) -->
+  <div id="kakaoBar" class="kakao-bar" hidden role="region" aria-label="카톡에서 게임이 끊길 때 안내">
+    <button id="kakaoClose" class="kakao-x" type="button" aria-label="안내 닫기">✕</button>
+    <p class="kakao-title">💬 카톡 안에서는 톡 볼 때 게임이 끊겨요!</p>
+    <p class="kakao-sub">① 아래 <b>[🔗 이어하기 링크 복사]</b> 누르고 → ② 인터넷 앱으로 열면 내 캐릭터 그대로 이어져요</p>
+    <div class="kakao-btns">
+      <button id="kakaoCopy" type="button">🔗 이어하기 링크 복사</button>
+      <a id="kakaoOpen" hidden>🌐 크롬으로 열기</a>
+    </div>
+    <p id="kakaoIosNote" class="kakao-ios" hidden>아이폰은 오른쪽 아래 <b>···</b> (또는 위 <b>···</b>) → <b>Safari로 열기</b>를 누르면 돼요.</p>
+    <p id="kakaoBarNote" class="kakao-note" hidden></p>
+  </div>
 
   <!-- 👥 접속자 목록 — 왼쪽 위 'N명 접속'을 누르면 열립니다 -->
   <div id="whoPop" class="who-pop" hidden role="dialog" aria-label="지금 접속한 사람">
@@ -406,6 +427,48 @@
     </div>
   </div>
 
+  <!-- 🔄 기존 캐릭터 이어하기 — 다른 기기에서 받은 6자리 코드를 넣으면 바로 이어받아요 -->
+  <div id="transferInModal" class="overlay" hidden>
+    <div class="panel transfer-panel" role="dialog" aria-modal="true" aria-labelledby="transferInTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">캐릭터 이어하기</p>
+          <h2 id="transferInTitle">🔄 기존 캐릭터 이어하기</h2>
+        </div>
+        <button class="close" id="transferInClose" aria-label="이어하기 닫기" type="button">✕</button>
+      </div>
+      <p class="transfer-note">이전 기기의 <b>👤 내 캐릭터</b> → <b>📲 다른 브라우저로 내 캐릭터 옮기기</b>에서 받은 6자리 코드를 넣어 주세요.</p>
+      <label class="field">
+        <span>이어하기 코드 (6자리)</span>
+        <input id="transferInInput" class="transfer-input" type="text" maxlength="6" placeholder="예: AB3K9M" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="이어하기 코드 6자리">
+      </label>
+      <p id="transferInNote" class="field-note transfer-in-note">코드는 24시간 동안 한 번만 쓸 수 있어요.</p>
+      <div class="modal-actions">
+        <button id="transferInGo" class="primary big" type="button">이어받기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📲 이어하기 링크(?transfer=코드)로 열렸을 때 — 한 번의 터치로 바로 이어받기 -->
+  <div id="transferAskModal" class="overlay" hidden>
+    <div class="panel transfer-panel" role="dialog" aria-modal="true" aria-labelledby="transferAskTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">캐릭터 이어하기</p>
+          <h2 id="transferAskTitle">📲 캐릭터 이어받기</h2>
+        </div>
+        <button class="close" id="transferAskClose" aria-label="이어받기 취소" type="button">✕</button>
+      </div>
+      <p id="transferAskText" class="transfer-ask-text">캐릭터를 이 브라우저로 이어받을까요?</p>
+      <p id="transferAskWarn" class="transfer-warn" hidden></p>
+      <p class="field-note transfer-in-note">닉네임·코인·가방·도감·머리·모자·칭호·기록·집까지 그대로 옮겨져요. 코드는 한 번만 쓸 수 있어요.</p>
+      <div class="modal-actions">
+        <button id="transferAskNo" class="ghost" type="button">취소</button>
+        <button id="transferAskYes" class="primary big" type="button">이어받기</button>
+      </div>
+    </div>
+  </div>
+
   <div id="entry" class="overlay">
     <div class="panel entry-panel">
       <p class="eyebrow">링크만 있으면 누구나</p>
@@ -423,6 +486,7 @@
       </div>
 
       <button id="enterBtn" class="primary big">마을로 들어가기</button>
+      <button id="entryTransferBtn" class="ghost big entry-transfer" type="button">🔄 기존 캐릭터 이어하기</button>
       <p class="entry-note">한 번 정한 닉네임과 캐릭터는 그대로예요. 바꾸고 싶으면 🪙 지갑이나 동네 잡화점에서 변경권을 사면 돼요.</p>
       <p class="tip"><b>PC</b> 방향키·WASD로 걷기 · Space로 줍기/들어가기 · Enter로 대화<br>
       <b>폰</b> 화면을 눌러 걸어가기 · 왼쪽 아래 조이스틱을 끌어서 걷기 · 오른쪽 아래 버튼은 가까운 것에 맞춰 바뀌어요</p>
@@ -791,6 +855,26 @@
           <button id="petRenameBtn" class="mini" type="button">✏️ 이름 바꾸기</button>
         </div>
       </div>
+      <div class="field transfer-gear">
+        <span>📲 기기 옮기기 · 바탕화면 앱 <em class="free-tag">다른 브라우저로 이사</em></span>
+        <div class="gear-btns">
+          <button id="transferOutBtn" class="ghost big" type="button">📲 다른 브라우저로 내 캐릭터 옮기기</button>
+          <button id="transferInBtn" class="ghost big" type="button">🔄 기존 캐릭터 이어하기</button>
+          <button id="pwaInstallBtn" class="ghost big" type="button" hidden>📲 바탕화면에 앱으로 추가</button>
+          <button id="kakaoHintBtn" class="ghost big" type="button" hidden>💬 카톡 끊김 안내 다시 보기</button>
+        </div>
+        <p id="pwaNote" class="gear-note" hidden></p>
+        <div id="transferOutBox" class="transfer-out" hidden>
+          <p class="transfer-out-head">이어하기 코드 <b id="transferCode">------</b></p>
+          <input id="transferLinkInput" class="transfer-link" type="text" readonly aria-label="이어하기 링크">
+          <div class="transfer-out-btns">
+            <button id="transferCopyBtn" class="transfer-copy" type="button">🔗 이어하기 링크 복사</button>
+            <a id="transferChromeBtn" class="transfer-chrome" hidden>🌐 크롬으로 열기</a>
+          </div>
+          <p id="transferOutNote" class="field-note">누른 뒤 다른 인터넷 앱(크롬·사파리)에 붙여 넣어 열면 내 캐릭터가 그대로 이어져요. 코드는 24시간 안에 한 번만 쓸 수 있어요.</p>
+          <p id="transferOutIos" class="field-note" hidden>아이폰은 오른쪽 아래 ··· (또는 위 ···) → Safari로 열기를 누르면 돼요.</p>
+        </div>
+      </div>
       <button id="avatarSave" class="primary big">저장하기</button>
       <button id="avatarShopBtn" class="ghost big shop-link">🎫 변경권 상점 열기</button>
       <button id="updateBtn" class="ghost big" aria-label="업데이트 소식 다시 보기">📢 업데이트 소식</button>
@@ -959,12 +1043,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261218zf"></script>
-<script src="./avatars.js?v=20261218zf"></script>
-<script src="./hats.js?v=20261218zf"></script>
-<script src="./world.js?v=20261218zf"></script>
-<script src="./items.js?v=20261218zf"></script>
-<script src="./shop-data.js?v=20261218zf"></script>
-<script src="./game.js?v=20261218zf"></script>
+<script src="./art.js?v=20261218zg"></script>
+<script src="./avatars.js?v=20261218zg"></script>
+<script src="./hats.js?v=20261218zg"></script>
+<script src="./world.js?v=20261218zg"></script>
+<script src="./items.js?v=20261218zg"></script>
+<script src="./shop-data.js?v=20261218zg"></script>
+<script src="./game.js?v=20261218zg"></script>
 </body>
 </html>
