@@ -3252,15 +3252,16 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .transfer-out-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .transfer-out-btns .transfer-copy {
   flex: 1;
-  min-width: 150px;
+  min-width: 0;
+  white-space: nowrap;
   height: 42px;
-  padding: 0 12px;
+  padding: 0 8px;
   border: 0;
   border-radius: 12px;
   background: linear-gradient(180deg, #ec7f66, var(--coral));
   color: #fff;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 900;
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(201, 90, 68, .26);
@@ -3268,8 +3269,10 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .transfer-out-btns .transfer-copy:active { transform: translateY(1px); }
 .transfer-out-btns .transfer-copy[disabled] { opacity: .5; }
 .transfer-out-btns .transfer-chrome {
-  flex: 1;
-  min-width: 118px;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 0 10px;
+  white-space: nowrap;
   height: 42px;
   display: inline-flex;
   align-items: center;
@@ -3278,7 +3281,7 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   border: 1.5px solid #b9d6a6;
   background: #eef7e6;
   color: #335c2b;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   text-decoration: none;
 }
