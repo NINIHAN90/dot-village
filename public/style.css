@@ -501,7 +501,7 @@ html, body {
   opacity: 0;
   pointer-events: none;
   transition: opacity .22s ease, transform .22s ease;
-  z-index: 9;
+  z-index: 12000;
   text-align: center;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -1153,6 +1153,20 @@ button.mini.armed {
   color: var(--ink-soft);
 }
 .shop-wallet b { color: #8a6416; font-size: 14px; }
+/* 자판기 창 안 가방 가득 안내 — 토스트가 모달 뒤에 가려도 여기서 바로 보입니다 */
+.shop-warn {
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: #fdeceb;
+  border: 1.5px solid #f0b8b2;
+  color: #a33a30;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+}
+.shop-warn[hidden] { display: none; }
 .shop-list { display: flex; flex-direction: column; gap: 7px; }
 .shop-row {
   display: flex;

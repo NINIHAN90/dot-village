@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218zn';
+  const APP_VERSION = '20261218zo';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,21 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-19',
+      title: '12월 19일 업데이트 (1) — 📮 1~9번 집 푯말·우편함 자리 통일 · ⛺ 캠핑장을 피루기 집 오른쪽 해변가로 이동 · 🥤 자판기 가방 가득 안내 · 🍊 과일나무·채집물 골고루',
+      summary: '📮 1~9번 집 표지판은 오른쪽 앞·우편함은 왼쪽 앞으로 같은 높이·간격 통일 · ⛺ 캠핑장을 피루기(5번) 집 오른쪽~동쪽 넓은 해변가 풀밭으로 널찍하게 이동(자판기는 모닥불 근처에 여유 있게) · 🥤 자판기에서 가방이 가득 차면 창 안에 바로 안내하고 알림이 창 위에 보임 · 🍊 과일나무 5그루·허브·버섯, 동쪽 해변 채집물 5곳을 뭉치지 않게 고르게 분산',
+      items: [
+        { icon: '📮', title: '1~9번 집 푯말과 우편함 자리를 똑같은 규칙으로 맞췄어요',
+          body: '집마다 제각각이던 표지판과 우편함을 한 규격으로 정리했어요. 이제 모든 집에서 푯말은 집 오른쪽 앞, 우편함은 왼쪽 앞에 같은 높이와 간격으로 나란히 서요. 문이 반대(거울)인 3번 집은 앞 오솔길을 피해 우편함을 문 오른쪽에 두었고, 9번 집은 앞 오솔길에 걸리지 않게 우편함을 살짝 비켜 세웠어요.' },
+        { icon: '⛺', title: '캠핑장이 피루기 집 오른쪽 넓은 해변가 풀밭으로 이사했어요',
+          body: '빡빡했던 4·5번 집 사이를 떠나, 피루기(5번) 집 오른쪽~동쪽의 넓은 초록 풀밭(37행 길 남쪽, 바다 바로 위)에 여유 있게 펼쳤어요. 텐트·모닥불과 통나무 의자 네 개·해먹·피크닉 돗자리·벤치·알전구 가랜드·팻말·가로등이 널찍하게 자리 잡았고, 자판기는 모닥불에서 4칸 안팎 거리에 통나무 의자와 겹치지 않게 두었어요. 옛 4·5번 집 사이 자리는 깔끔한 풀밭·나무 몇 그루와 해변 길로 정리했어요.' },
+        { icon: '🥤', title: '가방이 가득 차면 자판기 창 안에서 바로 알려 줘요',
+          body: '가방이 가득 찬 상태(예: 104/30)에서 자판기 간식을 사려고 하면 왜 안 사지는지 몰랐던 문제를 고쳤어요. 이제 가방이 가득 차면 자판기 창 위쪽에 "가방이 가득 차서 살 수 없어요 (104/30) · 잡화점에서 팔거나 보관함에 넣어 비워 주세요"라는 안내가 빨간 상자로 뜨고, 구매 버튼도 "가방 가득"으로 바뀌어요. 알림 메시지도 어떤 창 위에서도 보이도록 올렸어요.' },
+        { icon: '🍊', title: '과일나무·허브·버섯과 해변 채집물을 동쪽 곳곳에 흩었어요',
+          body: '한곳에 몰려 있던 과일나무 5그루(사과·복숭아·체리·귤·배)를 북쪽 공터·8·9번 집 아래·중부 공원·남동 공원에 골고루 나눠 심었어요. 허브와 버섯 5곳도 8·9번 집 옆과 동쪽 공원 곳곳에 고르게 두었고, 해변의 조개·불가사리·산호·소라·진주 5곳은 동쪽 모래사장 전체에 듬성듬성 흩어 놓아 산책하며 줍기 좋아요.' }
+      ]
+    },
     {
       date: '2026-12-18',
       title: '12월 18일 업데이트 (8) — 🏡 8·9번 집 라인 정렬 · ⛺ 해변가 캠핑장 이전 · 🪑 통나무 앉기 · 🏕️ 텐트 안 꾸미기 · 🍊 동쪽 공원 과일나무·바다 채집',
@@ -843,7 +858,7 @@
     cookStatus: $('#cookStatus'), cookStatusText: $('#cookStatusText'), cookBar: $('#cookBar'),
     bagSparkle: $('#bagSparkle'),
     // ⛺ 캠핑장 자판기 · 모닥불 굽기
-    vendingModal: $('#vendingModal'), vendingClose: $('#vendingClose'), vendingCoins: $('#vendingCoins'), vendingList: $('#vendingList'),
+    vendingModal: $('#vendingModal'), vendingClose: $('#vendingClose'), vendingCoins: $('#vendingCoins'), vendingList: $('#vendingList'), vendingWarn: $('#vendingWarn'),
     grillModal: $('#grillModal'), grillClose: $('#grillClose'), grillList: $('#grillList'), grillNote: $('#grillNote'),
     grillStatus: $('#grillStatus'), grillStatusText: $('#grillStatusText'), grillBar: $('#grillBar'),
     furnishModal: $('#furnishModal'), furnishClose: $('#furnishClose'),
@@ -5985,9 +6000,18 @@
     if (dom.vendingModal) dom.vendingModal.hidden = true;
   }
 
+  function vendingBagWarnText() {
+    return '🎒 가방이 가득 차서 살 수 없어요 (' + bagTotal() + '/' + BAG_MAX + ') · 잡화점에서 팔거나 보관함에 넣어 비워 주세요';
+  }
+
   function renderVending() {
     if (!dom.vendingList) return;
     if (dom.vendingCoins) dom.vendingCoins.textContent = '🪙 ' + S.coins.toLocaleString('ko-KR');
+    const bagFull = bagTotal() >= BAG_MAX;
+    if (dom.vendingWarn) {
+      dom.vendingWarn.hidden = !bagFull;
+      dom.vendingWarn.textContent = bagFull ? vendingBagWarnText() : '';
+    }
     dom.vendingList.innerHTML = '';
     CAMP_SHOP.forEach(function (r) {
       const row = el('div', 'shop-row camp-row');
@@ -6003,9 +6027,11 @@
       info.appendChild(desc);
       const act = el('div', 'act');
       const can = S.coins >= r.price;
-      const b = el('button', 'mini' + (can ? ' accent' : ''), can ? '사기' : '코인 부족');
+      // 가방이 가득 차도 버튼은 눌러 볼 수 있게 두고(누르면 창 위 알림으로도 안내), 버튼 글씨·색으로 먼저 알려 줍니다
+      const b = el('button', 'mini' + (can && !bagFull ? ' accent' : ''), !can ? '코인 부족' : (bagFull ? '가방 가득' : '사기'));
       b.disabled = !can;
-      b.title = can ? r.price + '코인에 사서 가방에 담아요' : r.price + '코인이 필요해요';
+      b.title = !can ? r.price + '코인이 필요해요'
+        : (bagFull ? vendingBagWarnText() : r.price + '코인에 사서 가방에 담아요');
       b.addEventListener('click', function () { buyCampItem(r.id); });
       act.appendChild(b);
       row.appendChild(info); row.appendChild(act);
@@ -6017,7 +6043,7 @@
     const r = campShopRow(id);
     if (!r) return false;
     if (S.coins < r.price) { toast('🪙 코인이 ' + (r.price - S.coins) + '개 모자라요 · ' + r.name + '은 ' + r.price + '코인이에요'); return false; }
-    if (bagTotal() >= BAG_MAX) { toast('가방이 가득 찼어요 · 잡화점에서 팔고 오세요'); return false; }
+    if (bagTotal() >= BAG_MAX) { toast(vendingBagWarnText()); renderVending(); return false; }
     addCoins(-r.price);
     S.inv[id] = gatherCount(id) + 1;
     persist();
@@ -11918,6 +11944,8 @@
     if (dom.btnBook) dom.btnBook.title = '도감 ' + S.collection.size + '/' + TOTAL_ITEMS;
     if (S.bagOpen) renderBag();
     updateWallet();
+    // 자판기 창이 열려 있는 동안 가방이 비거나 차면 안내·버튼을 바로 맞춥니다
+    if (dom.vendingModal && !dom.vendingModal.hidden) renderVending();
   }
 
   // 내 가방 창 — 채집물·바게트·밀·어망(물고기)에 든 것을 한눈에 보여 줍니다.
@@ -12995,8 +13023,8 @@
     if (sceneId === 'outside') {
       const tx = self.x / TILE, ty = self.y / TILE;
       if (ty >= 50) return '현재 위치: 🌊 바다 낚시터';
-      // ⛺ 해변가 캠핑장 — 루미(4번)·피루기(5번) 집 아래 해변가 잔디 (2026-12-18 밤 이동)
-      if (tx >= 43 && tx <= 59 && ty >= 38 && ty <= 47.6) return '현재 위치: ⛺ 캠핑장';
+      // ⛺ 해변가 캠핑장 — 피루기(5번) 집 오른쪽~동쪽 넓은 해변가 풀밭 (2026-12-19 이동)
+      if (tx >= 63 && tx <= 83.5 && ty >= 37.8 && ty <= 47.6) return '현재 위치: ⛺ 캠핑장';
       if (tx >= 33 && tx <= 45 && ty >= 40 && ty <= 45) return '현재 위치: 💇 미용실 앞';
       if (ty >= 44) return '현재 위치: 🏖️ 남쪽 해변';
       if (tx >= 20 && tx <= 29 && ty >= 35 && ty <= 41) return '현재 위치: 🐄 목장';
@@ -13008,7 +13036,7 @@
       if (tx >= 44 && ty <= 13.5) return '현재 위치: 🌙 밤 거리';
       // 동쪽 확장 구역 — 8·9번 집가와 공원·과수원 (2026-12-18)
       if (tx >= 64 && ty <= 24) return '현재 위치: 🏘️ 동쪽 집가';
-      if (tx >= 64 && ty <= 43) return '현재 위치: 🌳 동쪽 공원';
+      if (tx >= 64 && ty <= 37.8) return '현재 위치: 🌳 동쪽 공원';
       if (ty < 13) return '현재 위치: 마을 북쪽 길';
       return '현재 위치: 마을 길';
     }
@@ -13152,7 +13180,7 @@
         g.beginPath(); g.arc(fx, fy, Math.max(0.7, sc * 0.32), 0, Math.PI * 2); g.fill();
       }
     });
-    labels.push({ x: 51.0, y: 42.6, text: '⛺ 캠핑장', kind: 'camp' });
+    labels.push({ x: 72.0, y: 41.0, text: '⛺ 캠핑장', kind: 'camp' });
 
     const fs = Math.max(8, Math.min(10.5, Math.round(sc * 1.6)));
     g.font = '800 ' + fs + 'px ' + FONT_STACK;

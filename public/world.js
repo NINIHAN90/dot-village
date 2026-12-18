@@ -74,15 +74,15 @@
       '...:~~~~~~bb~~~~~~~~:...........##..................#...............................',
       '...::~~~~~bb~~~~~~~::...........##..................#...............................',
       '...::~~~~~bb~~~~~~~::...........##############################################......',
-      '....::~~~~bb~~~~~~::.........#####..........#.......................................',
-      '.....::~~~bb~~~~~::..........#####..........#.......................................',
-      '......::::bb~:::::..............##..........#.......................................',
-      '.........:bb:::.................##..........#.......................................',
-      '................................##..........#.......................................',
-      '................................##..........#.......................................',
-      '..........................::::########################..............................',
-      '....................::::::::::::##::::::::::.........#..............................',
-      '...............:::::::::::::::::##:::::::::::::::....#..............................',
+      '....::~~~~bb~~~~~~::.........#####..................................................',
+      '.....::~~~bb~~~~~::..........#####..................................................',
+      '......::::bb~:::::..............##..................................................',
+      '.........:bb:::.................##..................................................',
+      '................................##..................................................',
+      '................................##..................................................',
+      '..........................::::###################...................................',
+      '....................::::::::::::##::::::::::........................................',
+      '...............:::::::::::::::::##:::::::::::::::...................................',
       '..........::::::::::::::::::::::##::::::::::::::::::::..................::::::::::::',
       '.....::::::::::::::::::::::::::bbb:::::::::::::::::::::::::..........:::::::::::::::',
       '..:::::::::::::::::::::::::::::bbb::::::::::::::::::::::::::::....::::::::::::::::::',
@@ -156,29 +156,31 @@
       // 앞쪽 안내 푯말 — 문에서 동쪽으로 두 칸, 잔디에 세웠습니다(기둥만 막힘)
       { kind: 'jazzsign', x: 7.6, y: 47.6 },
 
-      // 집마다 문 옆 표지판 (소유자 이름이 여기에 붙습니다)
-      { kind: 'sign', house: 'house-1', x: 6.4, y: 16.9 },
-      { kind: 'sign', house: 'house-6', x: 5.0, y: 9.6 },
-      { kind: 'sign', house: 'house-7', x: 62.8, y: 18.4 },
-      { kind: 'sign', house: 'house-2', x: 6.4, y: 25.9 },
-      { kind: 'sign', house: 'house-3', x: 58.6, y: 29.4 },
-      { kind: 'sign', house: 'house-4', x: 43.7, y: 36.9 },
-      { kind: 'sign', house: 'house-5', x: 55.6, y: 36.9 },
-      { kind: 'sign', house: 'house-8', x: 72.6, y: 18.4 },
-      { kind: 'sign', house: 'house-9', x: 82.0, y: 18.4 },
+      // 집마다 같은 규격으로 정렬한 표지판 (소유자 이름이 여기에 붙습니다) — 2026-12-19 통일
+      // 규칙: 푯말은 집 오른쪽 앞(x + 2.8), 우편함은 집 왼쪽 앞(x - 2.4), 앞쪽 간격은 둘 다 집 발밑에서 y + 0.6
+      //   · house-3은 flip(문이 왼쪽)이라 앞 오솔길(52~56열)을 피해 문 오른쪽(x + 0.8)에 우편함
+      //   · house-9는 앞 오솔길(77열)에 우편함이 걸리지 않게 x - 2.7 (7·8번과 0.3칸 차이)
+      { kind: 'sign', house: 'house-1', x: 11.2, y: 16.8 },
+      { kind: 'sign', house: 'house-6', x: 9.8, y: 8.2 },
+      { kind: 'sign', house: 'house-7', x: 62.8, y: 18.2 },
+      { kind: 'sign', house: 'house-2', x: 11.2, y: 25.8 },
+      { kind: 'sign', house: 'house-3', x: 59.8, y: 29.2 },
+      { kind: 'sign', house: 'house-4', x: 43.8, y: 37.0 },
+      { kind: 'sign', house: 'house-5', x: 60.8, y: 37.0 },
+      { kind: 'sign', house: 'house-8', x: 72.6, y: 18.2 },
+      { kind: 'sign', house: 'house-9', x: 82.0, y: 18.2 },
 
-      // 집 앞 작은 우편함 — 표지판 반대쪽, 문에서 두 칸쯤 떨어뜨려
+      // 집 앞 작은 우편함 — 푯말 반대쪽(집 왼쪽 앞), 푯말과 같은 높이·같은 앞쪽 간격
       // [들어가기]와 [편지함]이 서로 겹치지 않게 두었습니다. (칸 한가운데에 세워 둡니다)
-      { kind: 'mailbox', house: 'house-1', tint: 'cream', x: 11.5, y: 18.6 },
-      { kind: 'mailbox', house: 'house-6', tint: 'lilac', x: 10.1, y: 10.0 },
-      { kind: 'mailbox', house: 'house-7', tint: 'cream', x: 57.6, y: 18.4 },
-      { kind: 'mailbox', house: 'house-2', tint: 'butter', x: 11.5, y: 27.5 },
-      { kind: 'mailbox', house: 'house-3', tint: 'mint', x: 53.5, y: 29.5 },
-      { kind: 'mailbox', house: 'house-4', tint: 'rose', x: 39.5, y: 38.5 },
-      // 🏡 5번 집 우편함 — 2026-12-18 캠핑장이 4·5번 집 사이 아래 잔디로 들어오면서 5번 집 오른쪽 앞잔디로 비켰습니다
-      { kind: 'mailbox', house: 'house-5', tint: 'lilac', x: 60.6, y: 38.5 },
-      { kind: 'mailbox', house: 'house-8', tint: 'butter', x: 67.4, y: 18.4 },
-      { kind: 'mailbox', house: 'house-9', tint: 'mint', x: 76.5, y: 18.4 },
+      { kind: 'mailbox', house: 'house-1', tint: 'cream', x: 6.0, y: 16.8 },
+      { kind: 'mailbox', house: 'house-6', tint: 'lilac', x: 4.6, y: 8.2 },
+      { kind: 'mailbox', house: 'house-7', tint: 'cream', x: 57.6, y: 18.2 },
+      { kind: 'mailbox', house: 'house-2', tint: 'butter', x: 6.0, y: 25.8 },
+      { kind: 'mailbox', house: 'house-3', tint: 'mint', x: 57.8, y: 29.2 },
+      { kind: 'mailbox', house: 'house-4', tint: 'rose', x: 38.6, y: 37.0 },
+      { kind: 'mailbox', house: 'house-5', tint: 'lilac', x: 55.6, y: 37.0 },
+      { kind: 'mailbox', house: 'house-8', tint: 'butter', x: 67.4, y: 18.2 },
+      { kind: 'mailbox', house: 'house-9', tint: 'mint', x: 76.5, y: 18.2 },
 
       // 밀밭 — 가로 4 × 세로 3 = 열두 포기 (1분마다 다시 자랍니다)
       // 흙 밭(V)은 x23~30 · y27~32. 밀 이삭이 밭 밖으로 나가지 않도록 포기마다 여백을 두었습니다.
@@ -261,53 +263,56 @@
       { kind: 'beachsign', x: 28.4, y: 45.4 },
       { kind: 'rock', x: 55.5, y: 48.4 },
 
-      // ⛺ 해변가 캠핑장 (2026-12-18 밤 이동) — 4번 집(루미)과 5번 집(피루기) 사이 아래 잔디 · 44~57열 · 38~46행
-      // 37행 길에서 44열 흙길로 내려오고, 44행 길이 53열까지 이어져 53열 해변 길로 남쪽 모래사장에 닿습니다.
+      // ⛺ 해변가 캠핑장 (2026-12-19 이동) — 피루기(5번) 집 오른쪽~동쪽 넓은 풀밭 · 63~82열 · 38~46행
+      // 37행 길 남쪽, 남쪽 해변 바로 위 넓은 잔디에 텐트·모닥불·자판기·알전구 가랜드를 여유 있게 펼쳤습니다.
+      // (2026-12-18 밤 4·5번 집 사이에 있던 캠핑장을 사용자 요청으로 옮기고, 그 자리는 풀밭·나무 몇 그루와 해변 길로 정리)
       // 텐트 — 들어가서 침낭에 누워 쉴 수 있는 장면(scene:'tent'), 문은 남쪽 바다를 향합니다
-      { kind: 'tent', x: 54.6, y: 43.0, scene: 'tent', doorAt: { x: 54.6, y: 43.85 } },
+      { kind: 'tent', x: 78.2, y: 45.2, scene: 'tent', doorAt: { x: 78.2, y: 46.05 } },
       // 해먹 — 기둥 사이 천에 누워 쉬기 ([🛏️ 눕기])
-      { kind: 'hammock', x: 51.0, y: 46.6 },
-      // 피크닉 돗자리 — 밟고 다닐 수 있는 flat 장식 (과일·바구니 포함)
-      { kind: 'picnicblanket', flat: true, x: 55.9, y: 46.4 },
+      { kind: 'hammock', x: 66.2, y: 46.0 },
+      // 피크닉 돗자리 — 밟고 다닐 수 있는 flat 장식 (과일·바구니 포함), 텐트 문 앞 모래사장에 깔았습니다
+      { kind: 'picnicblanket', flat: true, x: 78.4, y: 47.4 },
       // 공원 벤치 — 해변을 바라보는 자리
-      { kind: 'bench', x: 48.2, y: 45.9, facing: 'down' },
+      { kind: 'bench', x: 70.4, y: 46.8, facing: 'down' },
       // 🔥 모닥불과 통나무 의자 네 개 — 둘러앉아 쉬거나 모닥불 앞에 서서 간식 굽기
-      { kind: 'campfire', x: 47.9, y: 41.4 },
-      { kind: 'logseat', x: 45.9, y: 41.3, dir: 'right' },
-      { kind: 'logseat', x: 49.9, y: 41.3, dir: 'left' },
-      { kind: 'logseat', x: 47.9, y: 39.4, dir: 'down' },
-      { kind: 'logseat', x: 47.9, y: 43.3, dir: 'up' },
+      { kind: 'campfire', x: 69.8, y: 42.8 },
+      { kind: 'logseat', x: 67.8, y: 42.7, dir: 'right' },
+      { kind: 'logseat', x: 71.8, y: 42.7, dir: 'left' },
+      { kind: 'logseat', x: 69.8, y: 40.9, dir: 'down' },
+      { kind: 'logseat', x: 69.8, y: 44.7, dir: 'up' },
       // 🥤 캠핑 자판기 — 생 마시멜로(12코인)·생 고구마(18코인)를 파는 빨간 자판기
-      { kind: 'vending', x: 57.7, y: 43.8 },
-      // 💡 알전구 가랜드 — 두 줄이 가운데 기둥을 함께 쓰며 캠핑장 위를 길게 잇습니다
-      { kind: 'garland', x: 48.3, y: 39.8 },
-      { kind: 'garland', x: 54.3, y: 39.8 },
-      // 캠핑장 팻말 — 44행 길가 입구
-      { kind: 'campsign', x: 45.5, y: 43.9 },
-      // 캠핑장 꽃·덤불·돌 — 길과 오브젝트를 막지 않는 잔디 가장자리
-      { kind: 'flower', x: 45.6, y: 38.9, tint: 'pink' },
-      { kind: 'flower', x: 48.9, y: 38.9, tint: 'yellow' },
-      { kind: 'flower', x: 52.3, y: 40.4, tint: 'white' },
-      { kind: 'flower', x: 56.8, y: 41.6, tint: 'pink' },
-      { kind: 'flower', x: 58.4, y: 44.2, tint: 'yellow' },
-      { kind: 'flower', x: 45.7, y: 46.3, tint: 'white' },
-      { kind: 'bush', x: 57.1, y: 38.5 },
-      { kind: 'rock', x: 52.9, y: 45.4 },
-      // 💡 가로등 — 19행 동쪽 길가(8·9번 집 앞)와 캠핑장 안(입구·모닥불 옆·해변 쪽)
+      // 모닥불(69.8,42.8)에서 3.96칸 거리, 오른쪽·아래 통나무 의자와 3칸 이상 띄워 [앉기]를 가리지 않게 두었습니다
+      { kind: 'vending', x: 72.6, y: 45.6 },
+      // 💡 알전구 가랜드 — 두 줄이 가운데 기둥(71.6)을 함께 쓰며 모닥불 위를 길게 잇습니다
+      { kind: 'garland', x: 68.5, y: 39.8 },
+      { kind: 'garland', x: 74.7, y: 39.8 },
+      // 캠핑장 팻말 — 37행 길 남쪽 입구
+      { kind: 'campsign', x: 63.9, y: 38.5 },
+      // 캠핑장 꽃 — 길과 오브젝트를 막지 않는 잔디 가장자리
+      { kind: 'flower', x: 64.2, y: 39.6, tint: 'pink' },
+      { kind: 'flower', x: 67.6, y: 38.4, tint: 'yellow' },
+      { kind: 'flower', x: 74.6, y: 43.4, tint: 'white' },
+      { kind: 'flower', x: 75.0, y: 42.0, tint: 'pink' },
+      { kind: 'flower', x: 69.0, y: 46.9, tint: 'white' },
+      { kind: 'flower', x: 63.2, y: 41.4, tint: 'white' },
+      { kind: 'flower', x: 78.8, y: 38.3, tint: 'pink' },
+      { kind: 'flower', x: 74.4, y: 46.8, tint: 'yellow' },
+      // 💡 캠핑장 가로등 — 입구·모닥불 옆·해변 쪽
+      { kind: 'lamp', x: 66.6, y: 38.4 },
+      { kind: 'lamp', x: 66.9, y: 41.6 },
+      { kind: 'lamp', x: 82.0, y: 46.4 },
+      // 💡 가로등 — 19행 동쪽 길가(8·9번 집 앞)
       { kind: 'lamp', x: 68.0, y: 20.3 },
       { kind: 'lamp', x: 73.7, y: 20.3 },
       { kind: 'lamp', x: 79.5, y: 20.3 },
-      { kind: 'lamp', x: 45.35, y: 38.55 },
-      { kind: 'lamp', x: 51.3, y: 43.65 },
-      { kind: 'lamp', x: 58.5, y: 47.2 },
       // 🌊 동쪽 모래톱 바다 낚시터
       { kind: 'fishspot', id: 'sf6', x: 76.5, y: 50.2, sea: true },
-      // 🏖️ 동쪽으로 넓어진 해변(64~83열) 채집물 — 조개·불가사리·산호·소라·진주
-      { kind: 'gather', id: 'b7', item: 'shell', x: 74.6, y: 48.3 },
-      { kind: 'gather', id: 'b8', item: 'starfish', x: 80.4, y: 47.6 },
-      { kind: 'gather', id: 'b9', item: 'coral', x: 68.4, y: 49.4 },
-      { kind: 'gather', id: 'b10', item: 'conch', x: 79.8, y: 49.4 },
-      { kind: 'gather', id: 'b11', item: 'pearl', x: 71.0, y: 48.4 },
+      // 🏖️ 동쪽 해변 채집물 — 60~83열 모래사장 전체에 듬성듬성 고르게 (조개·불가사리·산호·소라·진주)
+      { kind: 'gather', id: 'b7', item: 'shell', x: 62.8, y: 50.6 },
+      { kind: 'gather', id: 'b8', item: 'starfish', x: 68.4, y: 49.6 },
+      { kind: 'gather', id: 'b9', item: 'coral', x: 73.0, y: 48.4 },
+      { kind: 'gather', id: 'b10', item: 'conch', x: 78.0, y: 49.6 },
+      { kind: 'gather', id: 'b11', item: 'pearl', x: 82.2, y: 48.4 },
       // 동쪽 집가·공원 나무들
       { kind: 'tree', x: 66.0, y: 4.0, size: 'big' },
       { kind: 'tree', x: 71.5, y: 3.2, size: 'small' },
@@ -326,25 +331,24 @@
       { kind: 'tree', x: 82.8, y: 27.2, size: 'small' },
       { kind: 'tree', x: 82.8, y: 33.8, size: 'small' },
       { kind: 'tree', x: 82.4, y: 38.6, size: 'big' },
-      { kind: 'tree', x: 78.6, y: 42.4, size: 'small' },
-      { kind: 'tree', x: 72.2, y: 42.6, size: 'small' },
-      { kind: 'tree', x: 67.0, y: 42.2, size: 'small' },
-      { kind: 'tree', x: 66.4, y: 41.0, size: 'small' },
-      { kind: 'tree', x: 64.8, y: 40.8, size: 'small' },
+      // 새 캠핑장 자리에 있던 작은 나무들은 경계·북쪽 공터·옛 캠핑장 풀밭으로 고르게 비켜 심었습니다 (2026-12-19)
+      { kind: 'tree', x: 82.7, y: 42.4, size: 'small' },
+      { kind: 'tree', x: 78.6, y: 8.2, size: 'small' },
+      { kind: 'tree', x: 69.8, y: 6.6, size: 'small' },
       { kind: 'tree', x: 64.6, y: 28.4, size: 'small' },
       { kind: 'tree', x: 64.8, y: 36.6, size: 'small' },
-      // 🍊 동쪽 공원·과수원 (2026-12-18 캠핑장이 4·5번 집 사이로 옮겨 간 자리) — 열매 맺은 나무 5그루
-      { kind: 'tree', id: 'ft7', x: 70.4, y: 30.4, size: 'big', fruit: 'apple' },
-      { kind: 'tree', id: 'ft8', x: 79.4, y: 30.2, size: 'big', fruit: 'peach' },
-      { kind: 'tree', id: 'ft9', x: 69.0, y: 36.4, size: 'big', fruit: 'cherry' },
-      { kind: 'tree', id: 'ft10', x: 79.6, y: 36.2, size: 'big', fruit: 'tangerine' },
-      { kind: 'tree', id: 'ft11', x: 74.6, y: 32.8, size: 'big', fruit: 'pear' },
-      // 🌿 공원 풀숲의 채집 식물 (허브·버섯)
-      { kind: 'gather', id: 'g7', item: 'herb', x: 67.4, y: 30.8 },
-      { kind: 'gather', id: 'g8', item: 'mushroom', x: 76.6, y: 35.2 },
-      { kind: 'gather', id: 'g9', item: 'herb', x: 80.8, y: 28.6 },
-      { kind: 'gather', id: 'g10', item: 'mushroom', x: 71.2, y: 38.2 },
-      { kind: 'gather', id: 'g11', item: 'herb', x: 66.4, y: 38.7 },
+      // 🍊 동쪽 곳곳에 흩어 심은 과일나무 5그루 (2026-12-19 재배치) — 위(북쪽 공터)·8·9번 집 아래·중부·남동 공원
+      { kind: 'tree', id: 'ft7', x: 72.4, y: 7.6, size: 'big', fruit: 'apple' },      // 북쪽 공터(밤 거리 위)
+      { kind: 'tree', id: 'ft8', x: 80.6, y: 27.4, size: 'big', fruit: 'peach' },      // 동쪽 중부 공원
+      { kind: 'tree', id: 'ft9', x: 71.8, y: 30.6, size: 'big', fruit: 'cherry' },     // 중부 공원 한가운데
+      { kind: 'tree', id: 'ft10', x: 66.0, y: 29.4, size: 'big', fruit: 'tangerine' }, // 중부 서쪽 공원
+      { kind: 'tree', id: 'ft11', x: 78.2, y: 35.0, size: 'big', fruit: 'pear' },      // 남동쪽 공원(캠핑장 위)
+      // 🌿 동쪽 곳곳에 흩어 둔 채집 식물 (허브·버섯) — 8·9번 집 옆·집 아래·중부·남동 공원
+      { kind: 'gather', id: 'g7', item: 'herb', x: 74.5, y: 16.4 },
+      { kind: 'gather', id: 'g8', item: 'mushroom', x: 70.8, y: 21.0 },
+      { kind: 'gather', id: 'g9', item: 'herb', x: 78.8, y: 29.6 },
+      { kind: 'gather', id: 'g10', item: 'mushroom', x: 68.0, y: 32.4 },
+      { kind: 'gather', id: 'g11', item: 'herb', x: 72.8, y: 33.8 },
       // 공원 꽃밭
       { kind: 'flower', x: 72.0, y: 27.4, tint: 'pink' },
       { kind: 'flower', x: 76.4, y: 28.6, tint: 'white' },
@@ -355,10 +359,10 @@
       { kind: 'bush', x: 74.0, y: 24.8 },
       { kind: 'bush', x: 79.8, y: 24.6 },
       { kind: 'bush', x: 66.0, y: 32.6 },
-      { kind: 'bush', x: 71.4, y: 40.2 },
+      { kind: 'bush', x: 52.2, y: 42.8 },
       { kind: 'bush', x: 79.4, y: 40.4 },
       { kind: 'bush', x: 82.2, y: 36.0 },
-      { kind: 'rock', x: 72.8, y: 39.6 },
+      { kind: 'rock', x: 76.3, y: 33.6 },
       { kind: 'rock', x: 81.0, y: 34.6 },
       { kind: 'rock', x: 65.2, y: 28.0 },
       { kind: 'flower', x: 68.2, y: 27.6, tint: 'pink' },
@@ -366,7 +370,7 @@
       { kind: 'flower', x: 78.2, y: 27.0, tint: 'white' },
       { kind: 'flower', x: 68.0, y: 33.6, tint: 'pink' },
       { kind: 'flower', x: 77.8, y: 31.6, tint: 'yellow' },
-      { kind: 'flower', x: 73.0, y: 38.8, tint: 'pink' },
+      { kind: 'flower', x: 75.2, y: 38.6, tint: 'pink' },
       { kind: 'flower', x: 80.6, y: 39.2, tint: 'white' },
       { kind: 'flower', x: 67.6, y: 38.4, tint: 'yellow' },
       { kind: 'flower', x: 74.2, y: 29.8, tint: 'red' },
@@ -469,11 +473,11 @@
       { kind: 'lamp', x: 4.5, y: 18.8 },     // 19행 서쪽 길 왼끝 · 북쪽 잔디 경계
       { kind: 'lamp', x: 10.5, y: 18.8 },    // 1번 집 문 앞 · 19행 길 북쪽 잔디 경계
       { kind: 'lamp', x: 16.4, y: 18.8 },    // 19행 길 동쪽(서쪽 텃밭 입구 옆) · 북쪽 잔디 경계
-      { kind: 'lamp', x: 10.5, y: 25.8 },    // 2번 집 문 앞 · 26행 길 북쪽 잔디 경계
+      { kind: 'lamp', x: 22.55, y: 25.8 },   // 26행 길 북쪽 · 서쪽 밭 모퉁이 (2번 집 푯말 자리를 비켜 동쪽으로)
       { kind: 'lamp', x: 15.4, y: 27.2 },    // 26행 길 남쪽 잔디 경계
       { kind: 'lamp', x: 20.3, y: 27.2 },    // 26행 길 남쪽 잔디 경계
       { kind: 'lamp', x: 3.5, y: 47.35 },    // 재즈바 문 앞 왼쪽 잔디
-      { kind: 'lamp', x: 42.95, y: 38.2 },   // 4번 집 문 앞 · 37행 길 남쪽 잔디 경계
+      { kind: 'lamp', x: 42.2, y: 38.2 },    // 4번 집 문 앞 · 37행 길 남쪽 잔디 경계 (푯말 왼쪽으로 비킴)
       { kind: 'lamp', x: 36.4, y: 45.25 },   // 미용실 앞 · 44행 길 남쪽 모래밭 가장자리
       // 🌙 오른쪽 맨 위 구석 ‘밤 거리’ 앞길(10행) — 45~62열을 6타일 안팎 간격으로 고르게 (2026-12-18)
       { kind: 'lamp', x: 45.3, y: 11.35 },
@@ -489,7 +493,7 @@
       { kind: 'lamp', x: 63.2, y: 20.3 },
       // 남쪽 해변 길에서 올라오는 52열 오솔길 왼쪽 경계 · 37행 길 동쪽 끝
       { kind: 'lamp', x: 51.35, y: 33.3 },
-      { kind: 'lamp', x: 61.6, y: 38.3 }, 
+      { kind: 'lamp', x: 61.2, y: 40.8 },    // 5번 집 아래·캠핑장 서쪽 풀밭
       // 앞길을 따라 늘어놓은 작은 소품 — 벤치·나무 상자·길가 꽃·돌
       { kind: 'bench', x: 46.8, y: 12.0, facing: 'up' },
       { kind: 'crate', x: 53.5, y: 9.9 },
@@ -536,12 +540,12 @@
       // 살구색 집 서쪽 길목을 막던 벚나무와 나무들을 남쪽·동쪽 빈 잔디로 띄웠습니다 (2026-12-14)
       // 🎀 벚나무 — 미용실이 들어온 자리라 옛 미용실 자리 잔디로 옮겼습니다 (2026-12-16)
       // 캠핑장이 4·5번 집 사이로 들어와 해변 쪽 벚나무는 5번 집 오른쪽 잔디로 비켰습니다 (2026-12-18)
-      { kind: 'cherry', x: 59.8, y: 41.2 },
+      { kind: 'cherry', x: 49.4, y: 46.2 },
       { kind: 'cherry', x: 47.8, y: 33.6 },
       { kind: 'tree', x: 2.5, y: 5.0, size: 'big' },
       { kind: 'tree', x: 2.8, y: 6.5, size: 'small' },
       { kind: 'tree', x: 2.5, y: 13.0, size: 'small' },
-      { kind: 'tree', x: 3.0, y: 9.0, size: 'small' },
+      { kind: 'tree', x: 2.0, y: 9.2, size: 'small' },
       { kind: 'tree', id: 'ft1', x: 12.6, y: 5.0, size: 'big', fruit: 'tangerine' },
       { kind: 'tree', x: 14.5, y: 4.0, size: 'small' },
       { kind: 'tree', x: 13.4, y: 8.2, size: 'small' },
@@ -559,9 +563,13 @@
       { kind: 'tree', x: 62.3, y: 45.8, size: 'big' },
       { kind: 'tree', x: 60.2, y: 46.8, size: 'small' },
       // 미용실 자리에 있던 나무 2그루는 동쪽 빈 잔디로 비켜 두었습니다 (2026-12-16)
-      { kind: 'tree', x: 46.6, y: 45.9, size: 'small' },
+      { kind: 'tree', x: 46.6, y: 45.4, size: 'small' },
+      { kind: 'tree', x: 44.2, y: 45.2, size: 'small' },
+      // 옛 캠핑장 자리(루미·피루기 집 사이 풀밭) — 새 캠핑장 자리에서 비켜 온 작은 나무 두 그루 (2026-12-19)
+      { kind: 'tree', x: 53.4, y: 40.8, size: 'small' },
+      { kind: 'tree', x: 55.0, y: 43.4, size: 'small' },
       { kind: 'tree', x: 22.2, y: 42.9, size: 'small' },
-      { kind: 'tree', id: 'ft6', x: 42.4, y: 39.8, size: 'big', fruit: 'pear' },
+      { kind: 'tree', id: 'ft6', x: 43.7, y: 42.0, size: 'big', fruit: 'pear' },
       // 미용실 새 자리에 있던 나무들은 옛 미용실 자리(48~54열 잔디)로 옮겨 심었습니다 (2026-12-16)
       { kind: 'tree', x: 30.4, y: 42.4, size: 'small' },
       { kind: 'tree', x: 30.6, y: 41.0, size: 'small' },
@@ -586,20 +594,20 @@
       { kind: 'tree', x: 63.2, y: 12.0, size: 'small' },
       { kind: 'tree', x: 43.2, y: 8.8, size: 'small' },
       { kind: 'tree', x: 57.5, y: 4.0, size: 'small' },
-      { kind: 'tree', x: 60.5, y: 31.0, size: 'small' },
+      { kind: 'tree', x: 62.0, y: 32.0, size: 'small' },
       { kind: 'tree', x: 62.6, y: 26.2, size: 'big' },
       // 살구색 집 서쪽 길목을 막던 나무 — 길을 비켜 북쪽 잔디와 길 건너 잔디로 옮겼습니다 (2026-12-14)
       { kind: 'tree', x: 36.6, y: 30.4, size: 'small' },
       // 미용실이 들어온 자리라 옮겨 심었던 나무 — 캠핑장 자리를 비켜 동쪽 공원으로 갔습니다 (2026-12-18)
       { kind: 'tree', id: 'ft4', x: 20.5, y: 34.0, size: 'big', fruit: 'cherry' },
       // 집(크림색)·빵집 사이 골목을 막고 있던 나무를 북쪽 여백으로 옮겼습니다 (2026-12-14)
-      { kind: 'tree', x: 3.2, y: 9.6, size: 'small' },
+      { kind: 'tree', x: 69.8, y: 26.6, size: 'small' },
       { kind: 'tree', x: 17.5, y: 31.0, size: 'small' },
       // 목장 동쪽 길가·살구색 집 사이 통로를 막던 나무를 남쪽 빈 들판으로 옮겼습니다 (2026-12-14)
       { kind: 'tree', x: 20.8, y: 42.6, size: 'small' },
       { kind: 'tree', x: 57.5, y: 13.0, size: 'big' },
       { kind: 'tree', x: 24.6, y: 43.2, size: 'small' },
-      { kind: 'tree', x: 43.5, y: 43.6, size: 'small' },
+      { kind: 'tree', x: 44.5, y: 43.0, size: 'small' },
       { kind: 'bush', x: 22.5, y: 30.9 },
       // 연못 동쪽 모래톱으로 걸어 들어갈 수 있게 덤불을 연못 북쪽 잔디로 비켜 두었습니다 (2026-12-17)
       { kind: 'bush', x: 18.6, y: 30.4 },
