@@ -611,6 +611,18 @@ window.ART = (function () {
           }
         }
         if (n > 0.8) rect(g, x + 3 + Math.floor(hash2(tx, ty, 49) * 9), y + 3, 2, 1, 'rgba(255,255,255,.42)');
+      } else if (wallStyle === 'tentcanvas') {
+        // ⛺ 텐트 안 천막 벽 — 크림빛 캔버스에 잔잔한 직조결과 세로 이음 솔기
+        rect(g, x, y, TILE, TILE, shade(base, (hash2(tx >> 1, 1, 33) - 0.5) * 0.035));
+        // 두 칸마다 캔버스 이음 솔기 — 바느질 땀
+        if (tx % 2 === 0) {
+          rect(g, x, y, 1, TILE, 'rgba(150,110,66,.20)');
+          rect(g, x + 1, y, 1, TILE, 'rgba(255,248,228,.28)');
+          for (let i = 2; i < TILE; i += 4) rect(g, x + 2, y + i, 3, 1, 'rgba(130,92,54,.18)');
+        }
+        // 가로로 잔잔히 흐르는 천 주름
+        rect(g, x, y + 6 + (tx % 3), TILE, 1, 'rgba(255,248,228,.16)');
+        rect(g, x, y + 13 - (tx % 2), TILE, 1, 'rgba(150,110,66,.10)');
       }
 
       // 천장 그늘 — 벽 위쪽을 살짝 어둡게
@@ -734,6 +746,18 @@ window.ART = (function () {
         ellipse(g, px, py, 1.8, 1.2, i % 2 ? shade(base, 0.10) : shade(base, -0.10));
       }
       rect(g, x, y + 15, TILE, 1, 'rgba(120,112,96,.16)');
+    } else if (floorStyle === 'tentmat') {
+      // ⛺ 텐트 안 깔개 — 따뜻한 짚·캔버스 짜임 바닥
+      const base = th.floorBase || '#d6b184';
+      rect(g, x, y, TILE, TILE, shade(base, (hash2(tx >> 1, ty >> 1, 81) - 0.5) * 0.045));
+      for (let i = 0; i < 8; i++) {
+        const yy = y + i * 2;
+        rect(g, x, yy, TILE, 1, i % 2 ? 'rgba(255,244,220,.07)' : 'rgba(112,78,46,.07)');
+      }
+      for (let j = 0; j < 4; j++) {
+        const xx = x + j * 4 + ((ty % 2) ? 2 : 0);
+        if (xx < x + TILE) rect(g, xx, y, 1, TILE, 'rgba(112,78,46,.06)');
+      }
     } else if (floorStyle === 'sawdust') {
       // 🪑 공방 바닥 — 나무 마루에 톱밥·나뭇 조각이 흘어져 있는 바닥
       const base = th.floorBase || '#c79a6a';
@@ -828,6 +852,98 @@ window.ART = (function () {
     rect(g, 0, panel - 1, W, 1, 'rgba(48,30,18,.38)');
   }
 
+  /* ---------------- ⛺ 캠핑장 텐트 안 — 캔버스 천막 벽과 짜임 깔개 ---------------- */
+  // 바닥 전체에 캔버스 이음 솔기·바느질 땀·벽 그늘을 입힙니다.
+  function paintTentFloor(g, world) {
+    const W = world.width * TILE, H = world.height * TILE;
+    const top = (world.wallRows || 3) * TILE;
+    // 2칸(32px)마다 캔버스 깔개를 이은 굵은 천 조각 솔기
+    for (let x = 32; x < W; x += 32) {
+      rect(g, x, top, 1, H - top, 'rgba(112,78,46,.16)');
+      rect(g, x + 1, top, 1, H - top, 'rgba(255,246,224,.14)');
+      for (let y = top + 3; y < H; y += 6) rect(g, x - 2, y, 3, 1, 'rgba(112,78,46,.18)');
+    }
+    // 벽 바로 아래 그늘
+    const sh = g.createLinearGradient(0, top, 0, top + 12);
+    sh.addColorStop(0, 'rgba(70,44,22,.22)');
+    sh.addColorStop(1, 'rgba(70,44,22,0)');
+    g.fillStyle = sh;
+    g.fillRect(0, top, W, 12);
+    // 바닥 둘레의 바느질 테두리
+    rect(g, 0, H - 6, W, 1, 'rgba(112,78,46,.20)');
+    for (let x = 2; x < W; x += 8) rect(g, x, H - 5, 4, 1, 'rgba(255,244,220,.28)');
+    // 바닥 가운데 은은한 밝은 결
+    for (let i = 0; i < 44; i++) {
+      const px = Math.floor(hash2(i, 5, 91) * W);
+      const py = top + 6 + Math.floor(hash2(i, 8, 93) * (H - top - 12));
+      rect(g, px, py, 3, 1, 'rgba(255,244,220,.10)');
+    }
+  }
+
+  // 캔버스 천막 벽 위에 젖힌 문단 자락·노끈·만국기와 알전구 가랜드를 그립니다.
+  function paintTentWall(g, world) {
+    const W = world.width * TILE;
+    const top = (world.wallRows || 3) * TILE;
+    // 무대 위 천장 그늘
+    const shTop = g.createLinearGradient(0, 0, 0, 11);
+    shTop.addColorStop(0, 'rgba(90,60,32,.30)');
+    shTop.addColorStop(1, 'rgba(90,60,32,0)');
+    g.fillStyle = shTop;
+    g.fillRect(0, 0, W, 11);
+    // 바닥과 만나는 맨 아래 — 말아 올린 캔버스 단(집 걸레받이 대신)
+    rect(g, 0, top - 12, W, 12, '#c19463');
+    rect(g, 0, top - 12, W, 2, '#dfb98a');
+    rect(g, 0, top - 4, W, 1, 'rgba(96,62,34,.24)');
+    rect(g, 0, top - 1, W, 1, 'rgba(60,36,16,.36)');
+    for (let x = 4; x < W; x += 12) {
+      rect(g, x, top - 8, 6, 1, 'rgba(96,62,34,.30)');
+      rect(g, x + 2, top - 6, 6, 1, 'rgba(255,240,214,.25)');
+    }
+    // 양쪽 가장자리 — 젖혀 묶어 둔 천막 문단 자락
+    [[0, 1], [W, -1]].forEach(function (sd) {
+      const x0 = sd[0], d = sd[1];
+      for (let y = 0; y < top - 12; y++) {
+        const pinch = Math.exp(-Math.pow((y - 25) / 8, 2));
+        const w = Math.round(14 - pinch * 8);
+        const sx = d > 0 ? x0 : x0 - w;
+        rect(g, sx, y, w, 1, '#d79162');
+        rect(g, sx + (d > 0 ? 0 : w - 1), y, 1, 1, '#b9744a');
+        rect(g, sx + (d > 0 ? w - 2 : 1), y, 1, 1, '#efb98f');
+        if (y % 5 === 0) rect(g, sx + 3, y, Math.max(1, w - 6), 1, 'rgba(120,60,30,.20)');
+      }
+      // 묶은 노끈
+      const bx = d > 0 ? x0 : x0 - 9;
+      rect(g, bx, 23, 9, 4, '#f0dfb8');
+      rect(g, bx, 23, 9, 1, '#fff6de');
+      rect(g, bx + 2, 23, 1, 4, 'rgba(120,84,44,.5)');
+      rect(g, bx + 6, 23, 1, 4, 'rgba(120,84,44,.5)');
+    });
+    // 처진 두 줄 — 만국기 깃발과 따뜻한 알전구가 번갈아 달렸어요
+    const swagY = function (x, a, b) {
+      const k = (x - (a + b) / 2) / ((b - a) / 2);
+      return 8 + 11 * (1 - k * k);
+    };
+    [[12, 96], [96, 180]].forEach(function (ab, si) {
+      const a = ab[0], b = ab[1];
+      for (let x = a; x <= b; x++) rect(g, x, Math.round(swagY(x, a, b)), 1, 1, '#7d5c3f');
+      const cols = ['#d97a4e', '#f3d38a', '#8fb39a', '#f2a8bd', '#e8d5b0'];
+      for (let i = 0, x = a + 7; x <= b - 7; x += 10, i++) {
+        const wy = Math.round(swagY(x, a, b));
+        const col = cols[(i + si) % cols.length];
+        poly(g, [[x - 3, wy + 1], [x + 3, wy + 1], [x, wy + 8]], col);
+        rect(g, x - 3, wy + 1, 7, 1, 'rgba(60,36,18,.28)');
+        rect(g, x - 1, wy + 3, 2, 1, 'rgba(255,255,255,.30)');
+      }
+      // 알전구 — 깃발 사이사이 따뜻한 점
+      for (let x = a + 2; x < b; x += 10) {
+        const wy = Math.round(swagY(x, a, b));
+        rect(g, x, wy + 1, 2, 3, '#ffe6a0');
+        rect(g, x, wy + 1, 1, 2, '#fffbe6');
+        rect(g, x - 1, wy + 4, 4, 1, 'rgba(255,196,110,.35)');
+      }
+    });
+  }
+
   function buildGround(world) {
     const w = world.width * TILE, h = world.height * TILE;
     const c = document.createElement('canvas');
@@ -844,6 +960,8 @@ window.ART = (function () {
       const th = world.theme || {};
       if (th.floorStyle === 'showroom') paintChevronFloor(g, world);
       if (th.wallStyle === 'showroom') paintShowroomWainscot(g, world);
+      if (th.floorStyle === 'tentmat') paintTentFloor(g, world);
+      if (th.wallStyle === 'tentcanvas') paintTentWall(g, world);
       return c;
     }
     // 길·풀밭 위에 떨어진 나뭇잎, 꽃잎, 자갈 — 타일 그림 위에 아주 얇게
@@ -8660,38 +8778,211 @@ window.ART = (function () {
     });
   }
 
-  // 텐트 안 침낭 — 누워 쉬는 자리 (롤매트·베개·줄무늬 이불)
+  // 텐트 안 침낭 — 누워 쉬는 자리 (줄무늬 롤매트·복숭아빛 베개·패치워크 이불)
   function sleepingBag() {
-    return sprite('sleeping_bag', 44, 58, function (g) {
-      ellipse(g, 0, -3, 18, 5, 'rgba(50,36,24,.18)');
-      rect(g, -15, -46, 30, 44, '#557060');
-      rect(g, -15, -46, 30, 3, '#89ab92');
-      rect(g, -13, -44, 26, 40, '#8fb39a');
-      rect(g, -10, -44, 20, 10, '#f7ead0');
-      rect(g, -10, -44, 20, 2, '#fff8e8');
-      rect(g, -13, -33, 26, 28, '#e8795a');
-      rect(g, -13, -33, 26, 3, '#f2957b');
-      for (let i = 0; i < 4; i++) rect(g, -11 + i * 7, -30, 4, 24, 'rgba(255,240,220,.35)');
-      rect(g, -13, -8, 26, 2, '#c25e44');
-      rect(g, 11, -33, 2, 28, '#d8c7a8');
-      rect(g, 11, -33, 1, 28, '#f7ead0');
-      rect(g, -15, -46, 2, 44, '#557060');
+    return sprite('sleeping_bag', 52, 66, function (g) {
+      ellipse(g, 0, -3, 21, 5.5, 'rgba(50,36,24,.18)');
+      // 아래 깔거리(롤매트) — 양옆으로 살짝 보이는 줄무늬 매트
+      rect(g, -21, -50, 42, 47, '#6f9d8a');
+      rect(g, -21, -50, 42, 3, '#93c0ab');
+      for (let i = 0; i < 4; i++) rect(g, -21, -44 + i * 11, 42, 2, '#5f8b79');
+      // 침낭 본체 — 포근한 오렌지·크림 패치워크
+      rect(g, -16, -50, 32, 47, '#d97a5a');
+      rect(g, -16, -50, 32, 4, '#f09b80');
+      // 베개(머리 부분) — 폭신폭신
+      rect(g, -13, -50, 26, 13, '#f6ead2');
+      rect(g, -13, -50, 26, 2, '#fff8e8');
+      ellipse(g, 0, -43, 12, 6.2, '#fff6e4');
+      ellipse(g, 0, -43, 9, 4.2, '#f1e0c1');
+      ellipse(g, -4, -45, 3, 1.6, 'rgba(255,255,255,.8)');
+      // 이불 — 몸통을 덮는 체크 무늬
+      rect(g, -16, -36, 32, 31, '#e88a66');
+      rect(g, -16, -36, 32, 4, '#f7b094');
+      for (let i = 0; i < 4; i++) rect(g, -14 + i * 8, -32, 4, 26, 'rgba(255,244,226,.45)');
+      for (let j = 0; j < 3; j++) rect(g, -16, -28 + j * 8, 32, 3, 'rgba(255,244,226,.28)');
+      // 접힌 이불 윗단
+      rect(g, -16, -37, 32, 3, '#fbe9cd');
+      rect(g, -16, -37, 32, 1, 'rgba(120,60,36,.22)');
+      // 지퍼
+      rect(g, 12, -34, 3, 29, '#d8c7a8');
+      rect(g, 13, -34, 1, 29, '#fff6e4');
+      // 발치 끈
+      rect(g, -15, -7, 30, 3, '#c25e44');
+      rect(g, -15, -4, 30, 1, 'rgba(90,40,24,.30)');
+      // 작은 별 패치
+      rect(g, -8, -22, 2, 2, '#f7e6a8');
+      rect(g, -10, -20, 6, 2, '#f7e6a8');
+      rect(g, -9, -18, 4, 2, '#f7e6a8');
     });
   }
 
   // 텐트 안 캠핑 랜턴
   function campLantern() {
-    return sprite('lantern', 22, 32, function (g) {
-      ellipse(g, 0, -1, 7, 2.2, 'rgba(40,30,20,.2)');
-      rect(g, -5, -5, 10, 4, '#5c6a58');
-      rect(g, -4, -16, 8, 11, '#ffe6a8');
-      rect(g, -4, -16, 8, 3, '#fff3ce');
-      rect(g, -1, -12, 2, 4, '#fffbe6');
-      rect(g, -6, -18, 12, 2, '#4f5c4d');
-      rect(g, -1, -22, 2, 4, '#4f5c4d');
-      rect(g, -5, -26, 1, 4, '#4f5c4d');
-      rect(g, 4, -26, 1, 4, '#4f5c4d');
-      rect(g, -5, -27, 10, 1, '#4f5c4d');
+    return sprite('lantern', 24, 36, function (g) {
+      ellipse(g, 0, -1, 8, 2.4, 'rgba(40,30,20,.22)');
+      // 바닥 받침·몸통
+      rect(g, -7, -6, 14, 5, '#5c6a58');
+      rect(g, -7, -6, 14, 1, '#7f8f7a');
+      rect(g, -5, -8, 10, 2, '#4f5c4d');
+      // 유리등 — 따뜻한 노란 불빛
+      rect(g, -6, -20, 12, 12, '#ffe6a8');
+      rect(g, -6, -20, 12, 3, '#fff5d2');
+      rect(g, -2, -16, 4, 6, '#fffbe6');
+      ellipse(g, 0, -14, 2.4, 3.6, '#fff3c4');
+      // 쇠창살
+      rect(g, -6, -20, 1, 12, '#8a7a5c');
+      rect(g, 5, -20, 1, 12, '#8a7a5c');
+      // 윗캡·손잡이
+      rect(g, -8, -23, 16, 3, '#4f5c4d');
+      rect(g, -6, -24, 12, 1, '#76866f');
+      rect(g, -1, -29, 2, 5, '#4f5c4d');
+      rect(g, -6, -32, 1, 4, '#4f5c4d');
+      rect(g, 5, -32, 1, 4, '#4f5c4d');
+      rect(g, -6, -33, 12, 1, '#4f5c4d');
+      // 은은한 발광 테두리
+      rect(g, -7, -19, 1, 10, 'rgba(255,236,170,.5)');
+      rect(g, 6, -19, 1, 10, 'rgba(255,236,170,.5)');
+    });
+  }
+
+  /* --- 🏕️ 텐트 안 아기자기 소품 — 패턴 러그·우드 캠핑 테이블·방석·캠핑 상자·배낭 --- */
+  // 큰 타원 패턴 러그 — 테라코타·크림·세이지·머스터드 줄무늬와 술 (발밑 장식, flat)
+  function tentRug() {
+    return sprite('tent_rug', 112, 72, function (g) {
+      ellipse(g, 0, 0, 52, 30, '#b9614a');
+      ellipse(g, 0, 0, 49, 27.5, '#d68163');
+      ellipse(g, 0, 0, 43, 23.5, '#f1dfc0');
+      ellipse(g, 0, 0, 38, 20.5, '#8fb39a');
+      ellipse(g, 0, 0, 31, 16.5, '#f3d38a');
+      ellipse(g, 0, 0, 24, 12.5, '#d68163');
+      ellipse(g, 0, 0, 16, 8.5, '#f6ead2');
+      ellipse(g, 0, 0, 8, 4.5, '#c96a4c');
+      // 엮은 결 — 타원 둘레를 따라 짧은 땀
+      for (let i = 0; i < 40; i++) {
+        const a = i / 40 * Math.PI * 2;
+        const c = Math.cos(a), s = Math.sin(a);
+        rect(g, Math.round(c * 50) - 1, Math.round(s * 28), 2, 1, 'rgba(255,246,226,.42)');
+        rect(g, Math.round(c * 46), Math.round(s * 25), 2, 1, 'rgba(120,52,32,.28)');
+        rect(g, Math.round(c * 35) - 1, Math.round(s * 18), 2, 1, 'rgba(60,88,70,.35)');
+      }
+      // 양끝 술
+      for (let i = -3; i <= 3; i++) {
+        rect(g, -55, i * 5 - 1, 3, 1, '#f3e3c4');
+        rect(g, 52, i * 5 - 1, 3, 1, '#f3e3c4');
+      }
+      // 패턴 반짝이 점
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * Math.PI * 2 + 0.3;
+        rect(g, Math.round(Math.cos(a) * 35), Math.round(Math.sin(a) * 18), 2, 2, 'rgba(255,250,236,.55)');
+      }
+    }, 36);
+  }
+
+  // 작은 우드 캠핑 테이블 — 접이식 나무 상판에 따뜻한 머그컵 두 개와 간식 접시
+  function tentTable() {
+    return sprite('tent_table', 56, 46, function (g) {
+      shadow(g, 22, 4, 0.18);
+      // 접이식 나무 다리
+      rect(g, -19, -12, 3, 12, '#9a6a44'); rect(g, 16, -12, 3, 12, '#9a6a44');
+      rect(g, -17, -11, 2, 10, '#7d5435'); rect(g, 15, -11, 2, 10, '#7d5435');
+      rect(g, -17, -7, 34, 2, '#8a5f3f');
+      // 상판 — 나무 널 세 장
+      poly(g, [[-25, -16], [-22, -25], [22, -25], [25, -16]], '#e0b585');
+      rect(g, -25, -16, 50, 4, '#c99a6b');
+      rect(g, -25, -12, 50, 1, 'rgba(90,58,32,.35)');
+      rect(g, -22, -25, 44, 1, '#f2d2a6');
+      rect(g, -10, -24, 1, 8, 'rgba(120,80,44,.30)');
+      rect(g, 9, -24, 1, 8, 'rgba(120,80,44,.30)');
+      // 머그컵 두 개 — 따뜻한 코코아와 김이 모락모락
+      [[-15, -26], [14, -25]].forEach(function (p, i) {
+        rect(g, p[0] - 4, p[1] - 8, 8, 9, i ? '#8fb39a' : '#f3e3c4');
+        rect(g, p[0] - 4, p[1] - 8, 8, 2, i ? '#b6d2bc' : '#fff6e4');
+        rect(g, p[0] - 4, p[1] - 1, 8, 1, 'rgba(90,58,32,.28)');
+        ellipse(g, p[0], p[1] - 7, 3, 1.8, '#8a5a3c');
+        rect(g, p[0] + 4, p[1] - 6, 2, 1, i ? '#8fb39a' : '#f3e3c4');
+        rect(g, p[0] + 5, p[1] - 5, 1, 2, i ? '#8fb39a' : '#f3e3c4');
+        rect(g, p[0] + 4, p[1] - 3, 2, 1, i ? '#8fb39a' : '#f3e3c4');
+        rect(g, p[0] - 1, p[1] - 11, 1, 2, 'rgba(255,250,240,.75)');
+        rect(g, p[0] + 1, p[1] - 13, 1, 2, 'rgba(255,250,240,.6)');
+      });
+      // 간식 접시 — 쿠키와 마시멜로
+      ellipse(g, 0, -26, 9, 4, '#fffaf0');
+      ellipse(g, 0, -26, 7, 2.8, '#efe2c8');
+      ellipse(g, -3, -27, 2.6, 1.8, '#d79a5b');
+      ellipse(g, 2, -27, 2.4, 1.6, '#f6e7cf');
+      ellipse(g, 4, -26, 1.8, 1.4, '#e7a06a');
+      rect(g, -4, -28, 1, 1, '#8a5a3c');
+    });
+  }
+
+  // 바닥 방석 — 봉긋한 테라코타 방석 (발밑 장식, flat)
+  function tentCushion() {
+    return sprite('tent_cushion', 30, 26, function (g) {
+      ellipse(g, 0, 0, 13, 9, 'rgba(70,44,22,.18)');
+      ellipse(g, 0, -1, 12, 8, '#d98a5f');
+      ellipse(g, 0, -2, 11, 7, '#eaa97e');
+      ellipse(g, 0, -2, 6, 3.8, '#f2c9a4');
+      rect(g, -1, -3, 2, 2, '#c27a52');
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI * 2;
+        rect(g, Math.round(Math.cos(a) * 10), Math.round(-2 + Math.sin(a) * 6), 1, 1, 'rgba(255,244,224,.45)');
+      }
+    }, 13);
+  }
+
+  // 캠핑 상자 — 나무 상자 위에 격자 담요와 작은 냄비
+  function campBox() {
+    return sprite('camp_box', 40, 36, function (g) {
+      shadow(g, 17, 3.6, 0.2);
+      rect(g, -17, -20, 34, 20, '#c99a6b');
+      rect(g, -17, -20, 34, 3, '#e0b585');
+      rect(g, -17, -20, 3, 20, '#a9793f');
+      rect(g, 14, -20, 3, 20, '#a9793f');
+      rect(g, -17, -6, 34, 2, '#8a5f3f');
+      rect(g, -17, -1, 34, 1, 'rgba(70,44,22,.35)');
+      for (let i = 0; i < 3; i++) rect(g, -13, -16 + i * 4, 26, 1, 'rgba(120,84,50,.25)');
+      // 밧줄 손잡이
+      rect(g, -19, -15, 2, 6, '#e8d5a8'); rect(g, 17, -15, 2, 6, '#e8d5a8');
+      // 상자 위 접어 둔 격자 담요
+      rect(g, -15, -27, 22, 7, '#d97a5c');
+      for (let i = 0; i < 4; i++) rect(g, -13 + i * 6, -27, 2, 7, '#f3e3c4');
+      rect(g, -15, -24, 22, 1, 'rgba(243,227,196,.7)');
+      rect(g, -15, -27, 22, 2, '#f09b80');
+      // 옆에 끼워 둔 작은 냄비
+      rect(g, 9, -30, 7, 5, '#9aa7a0');
+      rect(g, 9, -30, 7, 1, '#c4d0ca');
+      rect(g, 16, -28, 2, 1, '#9aa7a0');
+      rect(g, 10, -32, 5, 2, '#7f8b85');
+    });
+  }
+
+  // 등산 배낭 — 청록 배낭에 베개·침낭을 동그랗게 묶어 올렸어요
+  function campBackpack() {
+    return sprite('camp_backpack', 30, 34, function (g) {
+      shadow(g, 11, 3, 0.18);
+      // 배낭 몸통
+      rect(g, -10, -25, 20, 23, '#5f8f7a');
+      rect(g, -10, -25, 20, 4, '#7fb19a');
+      rect(g, -10, -4, 20, 2, '#3f6a58');
+      rect(g, 7, -24, 3, 22, 'rgba(30,60,48,.25)');
+      // 앞 주머니
+      rect(g, -7, -14, 14, 9, '#6fa38c');
+      rect(g, -7, -14, 14, 2, '#8fc2ab');
+      rect(g, -7, -6, 14, 1, '#3f6a58');
+      rect(g, -2, -12, 4, 1, '#e8d5a8');
+      // 윗덮개 끈
+      rect(g, -3, -22, 6, 2, '#d9b98a');
+      // 옆 물통 주머니
+      rect(g, 9, -12, 4, 8, '#c99a6b');
+      rect(g, 9, -12, 4, 1, '#e0b585');
+      // 위에 동그랗게 묶은 매트(침낭)
+      ellipse(g, 0, -27, 12, 4, '#e8b06a');
+      ellipse(g, 0, -27, 10.5, 3, '#f3cf96');
+      rect(g, -10, -28, 20, 1, 'rgba(120,72,32,.28)');
+      // 노란 끈 매듭
+      rect(g, -1, -30, 2, 3, '#d9b98a');
+      rect(g, -12, -25, 2, 4, '#d9b98a');
+      rect(g, 10, -25, 2, 4, '#d9b98a');
     });
   }
 
@@ -8843,6 +9134,11 @@ window.ART = (function () {
       case 'campsign': return campSign();
       case 'sleeping_bag': return sleepingBag();
       case 'lantern': return campLantern();
+      case 'tent_rug': return tentRug();
+      case 'tent_table': return tentTable();
+      case 'tent_cushion': return tentCushion();
+      case 'camp_box': return campBox();
+      case 'camp_backpack': return campBackpack();
       case 'exitmat': return exitMat();
       case 'lamp_floor': return floorLamp();
       default: return null;

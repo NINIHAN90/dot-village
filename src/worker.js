@@ -442,8 +442,13 @@ const WORLD_CROPS = {
   w7: 'wheat', w8: 'wheat', w9: 'wheat', w10: 'wheat', w11: 'wheat', w12: 'wheat',
   g1: 'apple', g2: 'peach', g3: 'carrot', g4: 'cabbage', g5: 'herb', g6: 'mushroom',
   ft1: 'tangerine', ft2: 'apple', ft3: 'pear', ft4: 'cherry', ft5: 'tangerine', ft6: 'pear',
-  // 🏖️ 남쪽 해변 채집물 (조개·불가사리·산호·소라·성게·진주)
-  b1: 'shell', b2: 'starfish', b3: 'coral', b4: 'conch', b5: 'urchin', b6: 'pearl'
+  // 🍊 동쪽 공원·과수원 나무 5그루 (2026-12-18)
+  ft7: 'apple', ft8: 'peach', ft9: 'cherry', ft10: 'tangerine', ft11: 'pear',
+  // 🌿 동쪽 공원 풀숲 채집 식물 (허브·버섯)
+  g7: 'herb', g8: 'mushroom', g9: 'herb', g10: 'mushroom', g11: 'herb',
+  // 🏖️ 남쪽·동쪽 해변 채집물 (조개·불가사리·산호·소라·성게·진주)
+  b1: 'shell', b2: 'starfish', b3: 'coral', b4: 'conch', b5: 'urchin', b6: 'pearl',
+  b7: 'shell', b8: 'starfish', b9: 'coral', b10: 'conch', b11: 'pearl'
 };
 const WORLD_CROP_IDS = Object.keys(WORLD_CROPS);
 

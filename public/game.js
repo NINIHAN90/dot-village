@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218zm';
+  const APP_VERSION = '20261218zn';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,23 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-18',
+      title: '12월 18일 업데이트 (8) — 🏡 8·9번 집 라인 정렬 · ⛺ 해변가 캠핑장 이전 · 🪑 통나무 앉기 · 🏕️ 텐트 안 꾸미기 · 🍊 동쪽 공원 과일나무·바다 채집',
+      summary: '🏡 새 빈집 8·9번을 근당의 집(7번)과 같은 라인으로 정렬하고 오솔길 연결 · ⛺ 캠핑장을 루미(4번)·피루기(5번) 집 사이 해변가 잔디로 이동 · 🪑 모닥불 앞 통나무에 다가가면 바로 [앉기] · 🏕️ 텐트 안을 알전구·만국기·패턴 러그·침낭·우드 테이블·랜턴·캠핑 상자·배낭으로 아기자기하게 · 🍊 동쪽 공원에 과일나무 5그루와 허브·버섯, 동쪽 해변에 조개·불가사리·산호·소라·진주 채집물',
+      items: [
+        { icon: '🏡', title: '8번·9번 빈집을 7번 집과 같은 라인으로 맞췄어요',
+          body: '동쪽 집가의 8번 집(복숭아색)과 9번 집(세이지색)이 7번 집(근당의 집)과 같은 높이에 나란히 서도록 내려왔어요. 두 집 앞에도 7번 집처럼 앞 오솔길(18행)이 19행 동쪽 길과 곧게 이어지고, 표지판·우편함·가로등까지 같은 줄에 나란히 놓였어요.' },
+        { icon: '⛺', title: '캠핑장이 루미 집과 피루기 집 사이 해변가로 내려왔어요',
+          body: '37행 길 남쪽, 4번 집(루미)과 5번 집(피루기) 사이 초록 잔디에 해변가 캠핑장이 새로 자리 잡았어요. 37행 길에서 44열 흙길로 내려오고 44행 길→53열 해변 길로 모래사장까지 이어져요. 텐트·모닥불·통나무 의자 네 개·자판기·해먹·피크닉 돗자리·벤치·알전구 가랜드·가로등·팻말이 모두 이곳으로 옮겨졌고, 그 아래로 해변 모래사장과 바다가 바로 보여요.' },
+        { icon: '🪑', title: '모닥불 옆 통나무에 다가가면 바로 앉을 수 있어요',
+          body: '통나무 의자와 모닥불 중 더 가까운 쪽을 먼저 잡도록 다듬었어요. 예전에는 모닥불 2칸 안에 서면 [모닥불]이 먼저 떠서 통나무에 앉기 어려웠는데, 이제 통나무 옆에 서면 [🪑 앉기]가 바로 뜨고 모닥불에 바짝 다가가면 [🔥 모닥불에 굽기]가 떠요.' },
+        { icon: '🏕️', title: '텐트 안이 훨씬 포근하고 아기자기해졌어요',
+          body: '텐트 안을 포근한 캔버스 천막 벽과 짜임 깔개 바닥으로 새로 꾸몄어요. 벽을 따라 알전구와 만국기 가랜드를 걸고, 보들보들 패턴 러그·베개와 이불이 있는 침낭·따뜻한 머그컵과 간식 접시가 놓인 작은 우드 캠핑 테이블·바닥 방석·은은한 랜턴 불빛·캠핑 상자와 배낭을 채웠어요. 침낭에 눕기·출입문 나가기는 그대로예요.' },
+        { icon: '🍊', title: '동쪽 공원과 해변에 채집할 거리가 늘었어요',
+          body: '옛 캠핑장 자리인 동쪽 공원에는 사과·복숭아·체리·귤·배가 열리는 과일나무 5그루와 향긋한 허브·버섯 채집 식물이 자라고, 동쪽으로 넓어진 모래사장에는 조개·불가사리·산호·소라·진주 채집물 5곳이 새로 생겼어요. 다가가서 [채집하기]·[과일 따기]로 모을 수 있어요.' }
+      ]
+    },
     {
       date: '2026-12-18',
       title: '12월 18일 업데이트 (7) — ⛺ 동쪽 마을 확장 · 🏡 빈집 2채(8·9번) · 캠핑장(텐트·해먹·알전구·자판기·모닥불 직접 굽기)',
@@ -1514,6 +1531,10 @@
         { x0: x + 46, x1: x + 50, y0: y - 8, y1: y }
       ];
       case 'campsign': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
+      // ⛺ 텐트 안 소품 — 우드 테이블·캠핑 상자·배낭은 딛고 선 부분만 막습니다 (러그·방석은 flat)
+      case 'tent_table': return { x0: x - 18, x1: x + 18, y0: y - 16, y1: y - 2 };
+      case 'camp_box': return { x0: x - 14, x1: x + 14, y0: y - 18, y1: y };
+      case 'camp_backpack': return { x0: x - 9, x1: x + 9, y0: y - 14, y1: y };
       default: return null;
     }
   }
@@ -6678,7 +6699,8 @@
     return best;
   }
 
-  function nearCampfire() {
+  // 모닥불까지의 거리까지 함께 돌려줍니다 — 통나무 의자(앉기)와 겹칠 때 더 가까운 쪽을 고르려고요
+  function nearCampfireInfo() {
     if (sceneId !== 'outside') return null;
     let best = null, bestD = CAMPFIRE_RADIUS;
     scene.objects.forEach(function (o) {
@@ -6686,7 +6708,12 @@
       const d = Math.hypot(o.x * TILE - self.x, (o.y - 0.2) * TILE - (self.y - 2));
       if (d < bestD) { bestD = d; best = o; }
     });
-    return best;
+    return best ? { o: best, d: bestD } : null;
+  }
+
+  function nearCampfire() {
+    const info = nearCampfireInfo();
+    return info ? info.o : null;
   }
 
   function rawCampCount() {
@@ -6747,14 +6774,19 @@
         if (farmReady(p)) return { kind: 'plot', label: '수확하기', plot: plot };
         return { kind: 'plot', label: '🌱 자라는 중', plot: plot };
       }
-      // ⛺ 동쪽 캠핑장 — 자판기·모닥불이 가까우면 [자판기]·[모닥불]이 먼저예요 (둘러앉은 통나무 의자보다 우선)
+      // ⛺ 해변가 캠핑장 — 자판기는 가까우면 먼저, 모닥불과 통나무 의자·해먹·벤치는
+      // 둘 다 범위 안이면 더 가까운 쪽을 고릅니다. 통나무에 다가가면 [🪑 앉기]가 바로 뜨고,
+      // 모닥불에 바짝 다가가면 [🔥 모닥불에 굽기]가 뜹니다.
       const vend = nearVending();
       if (vend) return { kind: 'vending', label: '🥤 캠핑 자판기' };
-      const fire = nearCampfire();
-      if (fire) return { kind: 'campfire', label: campfireLabel() };
-      // 우편함과 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다.
+      const fireInfo = nearCampfireInfo();
       const seat = nearSeat();
+      if (seat && (!fireInfo || seat.d <= fireInfo.d)) {
+        return { kind: 'seat', label: seat.kind === 'lie' ? '🛏️ 눕기' : '🪑 앉기', seat: seat };
+      }
+      if (fireInfo) return { kind: 'campfire', label: campfireLabel() };
       if (seat) return { kind: 'seat', label: seat.kind === 'lie' ? '🛏️ 눕기' : '🪑 앉기', seat: seat };
+      // 우편함과 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다.
       const dr = nearDoor();
       if (box && dr) {
         if (box.dist <= distToDoor(dr)) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
@@ -12505,10 +12537,10 @@
         }
       });
     } else if (sceneId === 'tent') {
-      // ⛺ 캠핑장 텐트 안 — 침낭에 누워 쉬기
+      // ⛺ 캠핑장 텐트 안 — 침낭에 누워 쉬기 (머리가 베개 쪽에 오도록 침낭 중심보다 1.4칸 위에 눕습니다)
       scene.objects.forEach(function (o) {
         if (o.kind !== 'sleeping_bag') return;
-        push({ kind: 'lie', x: o.x, y: o.y, lift: 0, dir: 'down', key: 'sleepbag:' + o.x + ',' + o.y });
+        push({ kind: 'lie', x: o.x, y: o.y - 1.4, lift: 0, dir: 'down', key: 'sleepbag:' + o.x + ',' + o.y });
       });
     } else if (sceneId === 'mafia') {
       scene.objects.forEach(function (o) {
@@ -12963,6 +12995,8 @@
     if (sceneId === 'outside') {
       const tx = self.x / TILE, ty = self.y / TILE;
       if (ty >= 50) return '현재 위치: 🌊 바다 낚시터';
+      // ⛺ 해변가 캠핑장 — 루미(4번)·피루기(5번) 집 아래 해변가 잔디 (2026-12-18 밤 이동)
+      if (tx >= 43 && tx <= 59 && ty >= 38 && ty <= 47.6) return '현재 위치: ⛺ 캠핑장';
       if (tx >= 33 && tx <= 45 && ty >= 40 && ty <= 45) return '현재 위치: 💇 미용실 앞';
       if (ty >= 44) return '현재 위치: 🏖️ 남쪽 해변';
       if (tx >= 20 && tx <= 29 && ty >= 35 && ty <= 41) return '현재 위치: 🐄 목장';
@@ -12972,9 +13006,9 @@
       if (tx >= 23 && tx <= 41 && ty >= 13 && ty <= 26) return '현재 위치: 마을 광장';
       // 🌙 오른쪽 맨 위 구석 ‘밤 거리’ — 홀덤펍·마피아 회관 (2026-12-18)
       if (tx >= 44 && ty <= 13.5) return '현재 위치: 🌙 밤 거리';
-      // ⛺ 동쪽 확장 구역 — 8·9번 집가와 캠핑장 (2026-12-18)
+      // 동쪽 확장 구역 — 8·9번 집가와 공원·과수원 (2026-12-18)
       if (tx >= 64 && ty <= 24) return '현재 위치: 🏘️ 동쪽 집가';
-      if (tx >= 64 && ty <= 43) return '현재 위치: ⛺ 캠핑장';
+      if (tx >= 64 && ty <= 43) return '현재 위치: 🌳 동쪽 공원';
       if (ty < 13) return '현재 위치: 마을 북쪽 길';
       return '현재 위치: 마을 길';
     }
@@ -13118,7 +13152,7 @@
         g.beginPath(); g.arc(fx, fy, Math.max(0.7, sc * 0.32), 0, Math.PI * 2); g.fill();
       }
     });
-    labels.push({ x: 74.2, y: 32.2, text: '⛺ 캠핑장', kind: 'camp' });
+    labels.push({ x: 51.0, y: 42.6, text: '⛺ 캠핑장', kind: 'camp' });
 
     const fs = Math.max(8, Math.min(10.5, Math.round(sc * 1.6)));
     g.font = '800 ' + fs + 'px ' + FONT_STACK;
@@ -14713,6 +14747,20 @@
     }
   }
 
+  // 🏕️ 텐트 안 랜턴의 은은한 불빛 — 랜턴 둘레를 따뜻한 주황빛이 살짝 숨 쉬며 번집니다
+  function drawTentLanternGlow(b, t) {
+    const x = b.x, y = b.y - 17;
+    const flick = 0.88 + 0.12 * Math.sin(t * 2.6 + b.x * 0.05);
+    const g = ctx.createRadialGradient(x, y, 1, x, y, 46);
+    g.addColorStop(0, 'rgba(255,216,132,' + (0.36 * flick).toFixed(3) + ')');
+    g.addColorStop(0.5, 'rgba(255,190,104,' + (0.15 * flick).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(255,170,84,0)');
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 48, y - 48, 96, 96);
+    ctx.restore();
+  }
+
   function drawPlayer(p, t) {
     // 죽은 사람은 하얀 유령으로 — 둥둥 떠다니며 방향을 바꿉니다
     if (p.ghost) {
@@ -15040,6 +15088,8 @@
         ctx.drawImage(b.sprite.canvas, ox, oy);
         // 🔥 모닥불 — 받침 위에 타닥타닥 흔들리는 도트 불꽃
         if (b.o.kind === 'campfire') drawCampfireFlame(b.o, t);
+        // 🏕️ 텐트 안 랜턴 — 은은하게 숨 쉬는 따뜻한 불빛
+        if (b.o.kind === 'lantern' && sceneId === 'tent') drawTentLanternGlow(b, t);
         // ❄️ 지붕·나무 위에 소복이 앉은 눈
         if (TIME.snowy) {
           const cap = snowCapOf(b);
