@@ -74,7 +74,8 @@ window.AVATARS = [
  *            inner(셔츠·속옷), accent(리본·벨트·넥타이 같은 포인트)
  *   cut    : pants | skirt | overalls | coat
  *   collar : tee | cara | knit | round | cardi | blouse |
- *            hood | sailor | suit | santa | trench | raincoat | hanbok | zip
+ *            hood | sailor | suit | santa | trench | raincoat | hanbok | zip |
+ *            cape | onesie | scarf | captain
  * 의상은 잡화점에서 사서 내 캐릭터 창에서 언제든 갈아입고, 기본 복장('')으로 되돌릴 수 있어요.
  */
 window.OUTFITS = [
@@ -189,6 +190,48 @@ window.OUTFITS = [
     pal: { top: '#4f7bb5', topDark: '#3a5c8e', topLight: '#7aa3d4',
            pants: '#3a4a63', pantsDark: '#2c3a4f', shoe: '#f2f2f2',
            inner: '#f2f2f2', accent: '#ffffff' }
+  },
+  // 🎄 2026-12-18 겨울 코스튬 5종 — 모자와 따로 골라 입어요(모자 제외)
+  {
+    id: 'rudolph_cape', name: '루돌프 망토복', price: 260,
+    desc: '크림색 털 트리밍을 두른 갈색 포근 망토에 겨울 부츠를 맞춘 코디. 가슴엔 빨간 방울 단추가 달려 있어요.',
+    cut: 'coat', collar: 'cape',
+    pal: { top: '#a4713f', topDark: '#83562c', topLight: '#c09362',
+           pants: '#8a5c33', pantsDark: '#6d4626', shoe: '#5a3b25',
+           inner: '#f8ecd6', accent: '#d9534a', furDark: '#e3ceac' }
+  },
+  {
+    id: 'dino_onesie', name: '공룡 잠옷', price: 220,
+    desc: '연두빛 한 벌 우주복 잠옷. 배는 크림색으로 포근하고 등줄기와 꼬리에는 작은 공룡 돌기가 솟아 있어요.',
+    cut: 'pants', collar: 'onesie',
+    pal: { top: '#8fc866', topDark: '#6aa64a', topLight: '#b9e28d',
+           pants: '#8fc866', pantsDark: '#6aa64a', shoe: '#74ad52',
+           inner: '#f4eca6', accent: '#5a9a41', bellyDark: '#ddd486', spikeLight: '#d6efaa' }
+  },
+  {
+    id: 'detective_coat', name: '탐정 체크 케이프 코트', price: 290,
+    desc: '브라운 체크 무늬의 셜록 케이프 코트에 흰 셔츠와 넥타이, 갈색 바지와 구두. 돋보기가 생각나는 탐정 코디.',
+    cut: 'coat', collar: 'trench',
+    pal: { top: '#a27e52', topDark: '#7f6039', topLight: '#c8a878',
+           pants: '#6b5138', pantsDark: '#523d29', shoe: '#4a3626',
+           inner: '#f6efe0', accent: '#8a4238' }
+  },
+  {
+    id: 'snowman_knit', name: '눈사람 스웨터', price: 200,
+    desc: '하늘색 겨울 니트 앞면에 눈사람이 콕 박힌 스웨터. 빨간 목도리를 두르고 어두운 바지에 털부츠를 신었어요.',
+    cut: 'pants', collar: 'scarf',
+    pal: { top: '#8fc4e8', topDark: '#6a9ec7', topLight: '#bfe0f5',
+           pants: '#3f4f6a', pantsDark: '#2f3c52', shoe: '#6d4a30',
+           inner: '#fdfbf3', accent: '#d9534a', scarfDark: '#b23f38',
+           bootFur: '#f5ead6', snowHat: '#3d3d4a', carrot: '#e8873a' }
+  },
+  {
+    id: 'pirate_coat', name: '해적 선장 코트', price: 320,
+    desc: '금색 테두리와 단추를 두른 남색 롱코트, 빨간 허리띠, 검정 부츠. 오늘은 바다의 선장님이에요.',
+    cut: 'coat', collar: 'captain',
+    pal: { top: '#2f3f6b', topDark: '#222d4f', topLight: '#4a5d8e',
+           pants: '#2a2f45', pantsDark: '#1f2336', shoe: '#1d1b1c',
+           inner: '#f4ecd8', accent: '#e8c14e', sash: '#b83a34' }
   }
 ];
 
@@ -931,6 +974,269 @@ window.HAIR_COLORS = [
         } else {
           g.set(13, 16, ST); g.set(13, 17, ST);
           g.set(8, 20, ST); g.set(8, 21, ST);
+        }
+        break;
+      }
+
+      /* ================= 🎄 겨울 코스튬 5종 (2026-12-18) ================= */
+
+      /* ---------------- 루돌프 망토복 — 크림 털 깃·밑단과 빨간 방울 단추, 겨울 부츠 */
+      case 'rudolph_cape': {
+        const F = IN, FD = p.furDark || '#e3ceac';
+        if (down) {
+          // 목·어깨를 감싸는 두툼한 크림 털 깃
+          g.row(14, 7, 12, F);
+          g.set(8, 14, FD); g.set(11, 14, FD);
+          g.set(7, 15, F); g.set(8, 15, F);
+          g.set(11, 15, F); g.set(12, 15, F);
+          g.set(9, 15, D); g.set(10, 15, D);
+          // 가슴의 빨간 방울 단추와 여밈 끈
+          g.set(9, 16, A); g.set(10, 16, A);
+          g.set(9, 17, D); g.set(10, 17, D);
+          // 소매 털
+          g.set(6, 17, F); g.set(13, 17, F);
+          // 밑단 털
+          g.row(20, 6, 13, F);
+          g.set(7, 20, FD); g.set(10, 20, FD); g.set(13, 20, FD);
+          // 겨울 부츠 — 발목까지 올라오는 갈색 부츠
+          if (f1) g.row(21, 5, 7, SH); else g.row(21, 6, 8, SH);
+          if (f2) g.row(21, 12, 14, SH); else g.row(21, 11, 13, SH);
+          g.set(6, 21, L); g.set(11, 21, L);
+        } else if (up) {
+          g.row(14, 7, 12, F);
+          g.set(8, 14, FD); g.set(11, 14, FD);
+          g.set(7, 15, F); g.set(12, 15, F);
+          // 등 뒤의 망토 주름
+          g.set(10, 16, D); g.set(10, 17, D); g.set(10, 18, D);
+          g.row(20, 6, 13, F);
+          g.set(7, 20, FD); g.set(10, 20, FD); g.set(13, 20, FD);
+          if (f1) g.row(21, 5, 7, SH); else g.row(21, 6, 8, SH);
+          if (f2) g.row(21, 12, 14, SH); else g.row(21, 11, 13, SH);
+          g.set(6, 21, L); g.set(11, 21, L);
+        } else {
+          g.row(14, 10, 13, F);
+          g.set(11, 14, FD);
+          g.set(9, 15, F);
+          g.set(13, 17, F);
+          g.row(20, 7, 14, F);
+          g.set(8, 20, FD); g.set(11, 20, FD); g.set(14, 20, FD);
+          if (f1) { g.row(21, 8, 9, SH); g.row(21, 11, 12, SH); }
+          else { g.row(21, 9, 10, SH); g.row(21, 11, 12, SH); }
+          g.set(9, 21, L);
+        }
+        break;
+      }
+
+      /* ---------------- 공룡 잠옷 — 크림 배와 등줄기·꼬리 돌기 */
+      case 'dino_onesie': {
+        const BD = p.bellyDark || '#ddd486';
+        const SP = A, SL = p.spikeLight || '#d6efaa';
+        if (down) {
+          // 잠옷 깃
+          g.set(8, 14, D); g.set(11, 14, D);
+          g.set(9, 15, D); g.set(10, 15, D);
+          // 크림색 둥근 배
+          g.set(9, 16, IN); g.set(10, 16, IN);
+          g.row(17, 8, 11, IN);
+          g.row(18, 8, 11, IN);
+          g.row(19, 9, 10, BD);
+          // 초록 비늘 점
+          g.set(7, 17, SP); g.set(12, 16, SP);
+          // 소매 시보리
+          g.set(6, 17, D); g.set(13, 17, D);
+          // 공룡 발 — 크림 발톱
+          if (f1) { g.set(5, 22, IN); } else { g.set(6, 22, IN); }
+          if (f2) { g.set(14, 22, IN); } else { g.set(13, 22, IN); }
+        } else if (up) {
+          // 잠옷 깃
+          g.set(8, 14, D); g.set(11, 14, D);
+          // 등줄기를 따라 솟은 작은 공룡 돌기
+          g.set(9, 15, SP); g.set(10, 15, SP);
+          g.set(10, 16, SL);
+          g.set(9, 17, SP); g.set(10, 17, SP);
+          g.set(9, 18, SL);
+          g.set(10, 19, SP);
+          // 다리 사이로 내려온 꼬리
+          g.set(9, 20, B); g.set(10, 20, B);
+          g.set(9, 21, BD); g.set(10, 21, BD);
+          g.set(6, 17, D); g.set(13, 17, D);
+          if (f1) { g.set(5, 22, IN); } else { g.set(6, 22, IN); }
+          if (f2) { g.set(14, 22, IN); } else { g.set(13, 22, IN); }
+        } else {
+          // 옆모습 — 앞쪽(오른쪽)의 크림 배
+          g.set(9, 15, D); g.set(13, 15, IN);
+          g.row(16, 11, 13, IN);
+          g.row(17, 11, 12, IN);
+          g.set(13, 17, D);
+          g.set(10, 18, IN); g.set(11, 18, IN);
+          g.row(19, 10, 13, BD);
+          // 뒤쪽(왼쪽)으로 삐죽 올라온 꼬리
+          g.set(7, 19, B); g.set(6, 19, B); g.set(6, 18, B); g.set(6, 17, B); g.set(6, 16, SL);
+          // 등 가시
+          g.set(8, 16, SP); g.set(8, 17, SP);
+          // 크림 발톱
+          if (f1) g.set(9, 22, IN); else g.set(10, 22, IN);
+          if (f2) g.set(13, 22, IN); else g.set(14, 22, IN);
+        }
+        break;
+      }
+
+      /* ---------------- 탐정 체크 케이프 코트 — 브라운 체크 무늬와 넥타이, 갈색 바지 */
+      case 'detective_coat': {
+        const CK1 = p.topLight || '#c8a878', CK2 = p.topDark || '#7f6039';
+        const tie = A;
+        // 코트 부분(몸통·소매)만 체크무늬로 물들인다 — 목·손·다리는 건드리지 않는다
+        const plaid = function (x0, x1, y0, y1) {
+          for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+              const c = g.c[y][x];
+              if (c === B || c === D || c === L) {
+                g.set(x, y, ((x + y) % 2 === 0) ? CK1 : CK2);
+              }
+            }
+          }
+        };
+        if (down) {
+          plaid(6, 13, 15, 20);
+          // 흰 셔츠와 넥타이
+          g.set(9, 15, IN); g.set(10, 15, IN);
+          g.set(9, 16, IN); g.set(10, 16, tie);
+          g.set(10, 17, tie);
+          // 어깨 케이프 단과 단추
+          g.set(7, 16, CK2); g.set(12, 16, CK2);
+          g.set(12, 17, CK2); g.set(12, 18, CK2);
+          g.set(11, 19, CK2);
+          // 갈색 바지 — 발목까지 내려오는 바지
+          if (f1) g.row(21, 5, 7, P); else g.row(21, 6, 8, P);
+          if (f2) g.row(21, 12, 14, P); else g.row(21, 11, 13, P);
+          g.set(6, 21, PD); g.set(11, 21, PD);
+        } else if (up) {
+          plaid(6, 13, 15, 20);
+          g.row(14, 7, 12, CK2);
+          // 등 뒤 케이프 단과 가운데 주름
+          g.row(16, 7, 12, CK2);
+          g.set(9, 17, CK2); g.set(10, 17, CK2);
+          g.set(9, 18, CK2); g.set(10, 18, CK2);
+          if (f1) g.row(21, 5, 7, P); else g.row(21, 6, 8, P);
+          if (f2) g.row(21, 12, 14, P); else g.row(21, 11, 13, P);
+          g.set(6, 21, PD); g.set(11, 21, PD);
+        } else {
+          plaid(8, 13, 15, 20);
+          g.set(11, 14, CK2); g.set(12, 14, IN);
+          g.set(13, 15, CK2);
+          g.set(11, 17, CK2); g.set(12, 17, CK2);
+          if (f1) { g.row(21, 8, 9, P); g.row(21, 11, 12, P); }
+          else { g.row(21, 9, 10, P); g.row(21, 11, 12, P); }
+          g.set(8, 21, PD); g.set(11, 21, PD);
+        }
+        break;
+      }
+
+      /* ---------------- 눈사람 스웨터 — 앞면 눈사람, 빨간 목도리, 털부츠 */
+      case 'snowman_knit': {
+        const SC = A, SD = p.scarfDark || '#b23f38';
+        const SN = IN, HATD = p.snowHat || '#3d3d4a', CAR = p.carrot || '#e8873a';
+        const BF = p.bootFur || '#f5ead6';
+        if (down) {
+          // 빨간 목도리 — 목을 감싸고 짧게 늘어뜨린 자락
+          g.row(14, 8, 11, SC);
+          g.set(8, 14, SD); g.set(11, 14, SD);
+          g.set(11, 15, SC); g.set(12, 15, SD);
+          // 앞면 눈사람 — 모자·얼굴·몸통과 단추, 당근 코, 나뭇가지 팔
+          g.set(9, 15, HATD); g.set(10, 15, HATD);
+          g.set(9, 16, SN); g.set(10, 16, SN); g.set(11, 16, CAR);
+          g.row(17, 8, 11, SN);
+          g.row(18, 8, 11, SN); g.set(9, 18, HATD); g.set(10, 18, HATD);
+          g.row(19, 9, 10, SN);
+          g.set(7, 17, '#7a5a3a'); g.set(12, 17, '#7a5a3a');
+          // 소매 시보리
+          g.set(6, 17, BF); g.set(13, 17, BF);
+          // 털부츠 — 크림 털 시보리 위에 갈색 부츠
+          g.row(20, 6, 8, BF); g.row(20, 11, 13, BF);
+          if (f1) g.row(21, 5, 7, SH); else g.row(21, 6, 8, SH);
+          if (f2) g.row(21, 12, 14, SH); else g.row(21, 11, 13, SH);
+        } else if (up) {
+          g.row(14, 8, 11, SC);
+          g.set(8, 14, SD); g.set(11, 14, SD);
+          // 등판의 눈꽃 무늬
+          g.set(10, 15, SN);
+          g.row(16, 9, 11, SN);
+          g.set(10, 17, SN);
+          g.set(8, 17, SN); g.set(12, 17, SN);
+          g.set(8, 15, p.topLight); g.set(12, 15, p.topLight);
+          g.set(6, 17, BF); g.set(13, 17, BF);
+          g.row(20, 6, 8, BF); g.row(20, 11, 13, BF);
+          if (f1) g.row(21, 5, 7, SH); else g.row(21, 6, 8, SH);
+          if (f2) g.row(21, 12, 14, SH); else g.row(21, 11, 13, SH);
+        } else {
+          g.row(14, 10, 13, SC);
+          g.set(13, 14, SD);
+          g.set(12, 15, SC); g.set(13, 15, SD);
+          // 옆모습 눈사람 — 앞쪽에 모자·얼굴·몸통 일부
+          g.set(12, 16, HATD);
+          g.set(11, 17, SN); g.set(12, 17, SN);
+          g.set(11, 18, SN);
+          g.set(13, 17, BF);
+          g.row(20, 8, 9, BF); g.row(20, 11, 12, BF);
+          g.row(21, 8, 9, SH); g.row(21, 11, 12, SH);
+        }
+        break;
+      }
+
+      /* ---------------- 해적 선장 코트 — 금색 테두리·단추, 빨간 허리띠, 검정 부츠 */
+      case 'pirate_coat': {
+        const GOLD = A, GOLDD = '#c99a22';
+        const SASH = p.sash || '#b83a34', SASHD = '#8f2a26';
+        if (down) {
+          // 흰 셔츠 깃과 금색 견장
+          g.set(8, 14, D); g.set(11, 14, D);
+          g.set(9, 14, IN); g.set(10, 14, IN);
+          g.set(7, 15, GOLD); g.set(12, 15, GOLD);
+          g.set(8, 15, D); g.set(11, 15, D);
+          g.set(9, 15, IN); g.set(10, 15, IN);
+          g.set(9, 16, IN); g.set(10, 16, IN);
+          // 코트 앞자락 금색 테두리와 단추
+          g.set(8, 16, GOLD); g.set(11, 16, GOLD);
+          g.set(8, 17, GOLD); g.set(11, 17, GOLD);
+          g.set(7, 17, D); g.set(12, 17, D);
+          // 빨간 허리띠와 금색 버클
+          g.row(18, 7, 12, SASH);
+          g.set(7, 18, SASHD); g.set(12, 18, SASHD);
+          g.set(9, 18, GOLD); g.set(10, 18, GOLD);
+          // 밑단 금색 테두리
+          g.row(20, 6, 13, GOLD);
+          g.set(8, 20, GOLDD); g.set(11, 20, GOLDD);
+          // 검정 부츠
+          if (f1) g.row(21, 5, 7, SH); else g.row(21, 6, 8, SH);
+          if (f2) g.row(21, 12, 14, SH); else g.row(21, 11, 13, SH);
+        } else if (up) {
+          g.set(9, 14, IN); g.set(10, 14, IN);
+          g.set(7, 15, GOLD); g.set(12, 15, GOLD);
+          // 등판 가운데 솔기와 금색 단추
+          g.set(10, 16, D); g.set(10, 17, D);
+          g.set(9, 16, GOLDD); g.set(9, 17, GOLDD);
+          // 빨간 허리띠
+          g.row(18, 7, 12, SASH);
+          g.set(7, 18, SASHD); g.set(12, 18, SASHD);
+          // 밑단 금색 테두리
+          g.row(20, 6, 13, GOLD);
+          g.set(8, 20, GOLDD); g.set(11, 20, GOLDD);
+          if (f1) g.row(21, 5, 7, SH); else g.row(21, 6, 8, SH);
+          if (f2) g.row(21, 12, 14, SH); else g.row(21, 11, 13, SH);
+        } else {
+          g.set(11, 14, IN); g.set(12, 14, D);
+          g.set(13, 15, GOLD);
+          g.set(13, 16, GOLD); g.set(13, 17, GOLD);
+          g.set(9, 16, GOLD);
+          // 빨간 허리띠
+          g.row(18, 8, 11, SASH); g.set(13, 18, SASH);
+          g.set(8, 18, SASHD);
+          g.set(11, 18, GOLD);
+          // 밑단 금색 테두리
+          g.row(20, 7, 14, GOLD);
+          g.set(9, 20, GOLDD); g.set(13, 20, GOLDD);
+          if (f1) { g.row(21, 8, 9, SH); g.row(21, 11, 12, SH); }
+          else { g.row(21, 9, 10, SH); g.row(21, 11, 12, SH); }
         }
         break;
       }

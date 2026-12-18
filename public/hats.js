@@ -42,7 +42,18 @@ window.HATS = [
     desc: '우물가 고양이와 하트 10개를 채우면 받는 치즈태비 고양이 니트 모자. 포근한 크림빛 모자에 연분홍 귀와 시보리가 있어요.' },
   // 🏃 바통터치 술래잡기 10판 완료 보상 — 잡화점에서는 팔지 않아요
   { id: 'backcap', name: '뒤로 쓴 노란 캡모자', price: 0, emoji: '🧢', questOnly: true,
-    desc: '바통터치 술래잡기를 10판 마치면 받는 한정 노란 캡모자. 챙을 뒤로 돌려 쓴 스포티한 모습이에요.' }
+    desc: '바통터치 술래잡기를 10판 마치면 받는 한정 노란 캡모자. 챙을 뒤로 돌려 쓴 스포티한 모습이에요.' },
+  // 🎄 2026-12-18 겨울 액세서리 5종 (잡화점 판매)
+  { id: 'rudolph_antler', name: '루돌프 뿔 머리띠', price: 220,
+    desc: '머리 위로 쫑긋 솟은 갈색 순록 뿔과 이마 가운데 작은 빨간 방울이 달린 머리띠. 루돌프 망토복과 함께 쓰면 딱이에요.' },
+  { id: 'frog_hat', name: '개구리 눈 비니', price: 170,
+    desc: '초록 골지 비니 위로 동그란 하얀 개구리 눈 두 개가 뽕긋 올라온 포근한 겨울 모자.' },
+  { id: 'detective_cap', name: '탐정 체크 헌팅캡', price: 240,
+    desc: '브라운 체크무늬에 꼭대기 리본과 앞뒤 챙을 단 셜록 탐정 모자. 탐정 체크 코트와 잘 어울려요.' },
+  { id: 'earmuffs', name: '포근 털 귀마개', price: 160,
+    desc: '크림빛 보들보들 머리 밴드에 양쪽 귀를 동그랗게 감싸는 털 귀마개. 겨울 바람에도 귀가 따뜻해요.' },
+  { id: 'pirate_hat', name: '해적 선장 삼각모', price: 260,
+    desc: '금색 테두리를 두른 짙은 남색 삼각모. 해적 선장 코트와 함께 쓰면 바다의 주인공이 돼요.' }
 ];
 
 (function () {
@@ -503,6 +514,252 @@ window.HATS = [
           set(12, 3, PAL.d);
         }
 
+        break;
+      }
+
+      /* ================= 🎄 겨울 액세서리 5종 (2026-12-18) ================= */
+
+      /* ---------------- 🦌 루돌프 뿔 머리띠 — 갈색 순록 뿔 + 가운데 빨간 방울 */
+      case 'rudolph_antler': {
+        const B = '#8a5a34', L = '#b07c4a', D = '#6b4324', DD = '#52331a';
+        const R = '#d9443c', Rl = '#f07a6e', Rd = '#a12a24', G = '#e8c14e';
+        // 왼쪽 절반(0~9열)만 그린 뒤 오른쪽은 좌우 대칭으로 채운다
+        const mirrorRow = function (half, y, color) {
+          for (let i = 0; i < half.length; i++) {
+            if (half[i] !== 'x') continue;
+            set(i, y, typeof color === 'function' ? color(i) : color);
+          }
+        };
+        if (view === 'down' || view === 'up') {
+          const LEFT = [
+            '...L...L..',
+            '...B...B..',
+            '....B..B..',
+            '.....BB...',
+            '......B...'
+          ];
+          LEFT.forEach(function (half, y) {
+            for (let i = 0; i < 10; i++) {
+              if (half[i] === '.') continue;
+              const c = half[i] === 'L' ? L : B;
+              set(i, y, c);
+              set(19 - i, y, c);
+            }
+          });
+          // 머리띠 — 머리 위(5~6행)를 가로지른다
+          rect(4, 5, 12, 1, B);
+          rect(5, 6, 10, 1, D);
+          set(4, 5, D); set(15, 5, D);
+          set(7, 5, DD); set(12, 5, DD);
+          // 이마 가운데 빨간 방울
+          set(9, 3, Rl); set(10, 3, Rl);
+          set(9, 4, R); set(10, 4, R);
+          set(10, 3, R); set(9, 4, Rd); set(10, 4, Rd);
+          set(9, 5, G); set(10, 5, G);
+        } else {
+          // 옆모습 — 머리띠 위로 두 뿔이 겹쳐 솟고, 이마 쪽에 빨간 방울
+          const SIDE = [
+            '.....L...L..........',
+            '.....B...B..........',
+            '......B..B..........',
+            '.......BB...........',
+            '........B...........',
+            '....BBBBBBBBBBBB....',
+            '.....DDDDDDDDDD.....',
+            '....................'
+          ];
+          for (let y = 0; y < SIDE.length; y++) {
+            const line = SIDE[y];
+            for (let x = 0; x < line.length && x < W; x++) {
+              const ch = line[x];
+              if (ch === 'L') set(x, y, L);
+              else if (ch === 'B') set(x, y, B);
+              else if (ch === 'D') set(x, y, D);
+            }
+          }
+          set(7, 5, DD); set(12, 5, DD);
+          set(12, 3, Rl); set(13, 3, R);
+          set(12, 4, R); set(13, 4, Rd);
+          set(12, 5, G); set(13, 5, G);
+        }
+        break;
+      }
+
+      /* ---------------- 🐸 개구리 눈 비니 — 초록 골지 비니 위의 왕눈이 두 개 */
+      case 'frog_hat': {
+        const PAL = {
+          g: '#6fae4f', G: '#8fca6a', d: '#4f8a3c', D: '#3d6f2e',
+          w: '#fbfdf6', s: '#d9e4cf', k: '#2b2b30'
+        };
+        const DOWN = [
+          '.....www....www.....',
+          '....wwwww..wwwww....',
+          '....wwkww..wwkww....',
+          '....wwwww..wwwww....',
+          '.....www.gg.www.....',
+          '.....ggGGGGGGGG.....',
+          '....gGgdgGgdgGgd....',
+          '....gggggggggggg....',
+          '...dDddDddDddDdd....'
+        ];
+        const SIDE = [
+          '.......www..www.....',
+          '......wwwww.wwwww...',
+          '......wwkww.wwkww...',
+          '......wwwww.wwwww...',
+          '.......www.gg.www...',
+          '......ggGGGGGGGGG...',
+          '.....gGgdgGgdgGgdg..',
+          '.....ggggggggggggg..',
+          '....dDddDddDddDddd..'
+        ];
+        const rows = view === 'side' ? SIDE : DOWN;
+        for (let y = 0; y < rows.length; y++) {
+          const line = rows[y];
+          for (let x = 0; x < line.length && x < W; x++) {
+            const ch = line[x];
+            if (ch === '.') continue;
+            if (PAL[ch]) set(x, y, PAL[ch]);
+          }
+        }
+        break;
+      }
+
+      /* ---------------- 🕵️ 탐정 체크 헌팅캡 — 브라운 체크 무늬와 꼭대기 리본, 앞뒤 챙 */
+      case 'detective_cap': {
+        const CL = '#b89466', CM = '#9a7449', CD = '#7c5b37', DK = '#5e4127', DL = '#4a311c';
+        // 체크무늬 칠하기 — 격자 한 칸씩 밝은 갈색과 어두운 갈색을 번갈아
+        const plaid = function (x, y) {
+          if (((x + y) % 4) === 0) return CL;
+          if (((x + y) % 4) === 2) return CD;
+          return CM;
+        };
+        const crown = function (rows) {
+          // rows: [y, x0, x1] — 둥근 모자통을 체크무늬로 채운다
+          rows.forEach(function (rr) {
+            for (let x = rr[1]; x <= rr[2]; x++) set(x, rr[0], plaid(x, rr[0]));
+          });
+        };
+        if (view === 'down') {
+          // 꼭대기 리본 묶음
+          rect(8, 0, 2, 1, DK); rect(10, 0, 2, 1, CD); set(9, 0, DL); set(11, 0, DL);
+          crown([[1, 8, 11], [2, 7, 12], [3, 6, 13], [4, 5, 14], [5, 5, 14]]);
+          // 앞챙 — 두 겹
+          rect(4, 6, 12, 1, CD); rect(5, 6, 2, 1, DK); rect(13, 6, 2, 1, DK);
+          rect(6, 7, 8, 1, DK);
+          set(8, 6, CL); set(11, 6, CL);
+        } else if (view === 'up') {
+          rect(8, 0, 2, 1, DK); rect(10, 0, 2, 1, CD); set(9, 0, DL); set(11, 0, DL);
+          crown([[1, 8, 11], [2, 7, 12], [3, 6, 13], [4, 5, 14], [5, 5, 14]]);
+          // 뒷챙
+          rect(5, 6, 10, 1, CD);
+          rect(6, 7, 8, 1, DK);
+          set(8, 6, CL); set(11, 6, CL);
+        } else {
+          // 옆모습 — 앞뒤로 챙이 삐죽 나온 헌팅캡
+          rect(9, 0, 2, 1, DK); rect(11, 0, 2, 1, CD); set(10, 0, DL); set(12, 0, DL);
+          crown([[1, 9, 12], [2, 7, 13], [3, 6, 14], [4, 5, 14], [5, 5, 14]]);
+          // 앞챙(오른쪽)과 뒷챙(왼쪽)
+          rect(4, 6, 13, 1, CD);
+          rect(3, 7, 5, 1, DK);
+          rect(11, 7, 7, 1, DK);
+          set(8, 6, CL); set(12, 6, CL);
+        }
+        break;
+      }
+
+      /* ---------------- 🎧 포근 털 귀마개 — 크림 머리 밴드와 양쪽 보들보들 털 패드 */
+      case 'earmuffs': {
+        const F = '#f3ecdf', L = '#fffdf7', S = '#dcd1bd', D = '#c4b79f';
+        // 털 패드 하나를 (cx 기준) 그린다 — 위는 밝고 아래·바깥은 살짝 그늘
+        const pad = function (x0, y0, mirror) {
+          const cells = [
+            [1, 0, L], [2, 0, F], [3, 0, F],
+            [0, 1, F], [1, 1, L], [2, 1, L], [3, 1, F], [4, 1, S],
+            [0, 2, F], [1, 2, L], [2, 2, L], [3, 2, F], [4, 2, S],
+            [0, 3, S], [1, 3, F], [2, 3, F], [3, 3, F], [4, 3, S],
+            [1, 4, S], [2, 4, S], [3, 4, D]
+          ];
+          cells.forEach(function (c) {
+            const x = mirror ? (19 - (x0 + c[0])) : (x0 + c[0]);
+            set(x, y0 + c[1], c[2]);
+          });
+        };
+        if (view === 'down' || view === 'up') {
+          // 머리 위를 넘는 털 밴드
+          const band = [
+            [8, 2], [9, 2], [10, 2], [11, 2],
+            [6, 3], [7, 3], [8, 3], [11, 3], [12, 3], [13, 3],
+            [5, 4], [6, 4], [7, 4], [12, 4], [13, 4], [14, 4],
+            [4, 5], [5, 5], [14, 5], [15, 5],
+            [3, 6], [4, 6], [5, 6], [14, 6], [15, 6], [16, 6]
+          ];
+          band.forEach(function (c) { set(c[0], c[1], F); });
+          set(9, 2, L); set(10, 2, L);
+          set(7, 3, L); set(8, 3, L); set(11, 3, L); set(12, 3, L);
+          set(6, 4, L); set(13, 4, L);
+          set(5, 5, S); set(14, 5, S);
+          set(4, 6, S); set(15, 6, S);
+          // 양쪽 귀 패드 — 귀 높이(8~12행)에 동그랗게
+          pad(2, 7, false);
+          pad(13, 7, true);
+        } else {
+          // 옆모습 — 귀 위치(뒤쪽 x6~10, 8~12행)에 패드, 밴드는 머리 위를 넘어간다
+          const band = [
+            [9, 2], [10, 2],
+            [8, 3], [9, 3], [11, 3], [12, 3],
+            [8, 4], [9, 4], [12, 4], [13, 4],
+            [7, 5], [8, 5], [13, 5], [14, 5],
+            [7, 6], [8, 6], [14, 6], [15, 6]
+          ];
+          band.forEach(function (c) { set(c[0], c[1], F); });
+          set(9, 2, L); set(10, 2, L);
+          set(9, 3, L); set(11, 3, L); set(12, 3, L);
+          set(9, 4, L); set(12, 4, L); set(13, 4, L);
+          set(8, 5, L); set(13, 5, L);
+          set(8, 6, S); set(14, 6, S); set(15, 6, S);
+          pad(6, 7, false);
+        }
+        break;
+      }
+
+      /* ---------------- 🏴‍☠️ 해적 선장 삼각모 — 남색 모자와 금색 테두리 */
+      case 'pirate_hat': {
+        const M = '#232b4a', D = '#161b33', L = '#3a466e', G = '#e8c14e', GD = '#c9962a';
+        if (view === 'down' || view === 'up') {
+          // 꼭대기 — 가운데가 솟은 삼각형
+          rect(9, 0, 2, 1, L);
+          rect(8, 1, 4, 1, M);
+          rect(6, 2, 8, 1, M);
+          rect(4, 3, 12, 1, M);
+          rect(2, 4, 16, 1, M);
+          rect(4, 5, 12, 1, D);
+          rect(6, 6, 8, 1, D);
+          // 금색 테두리 — 양쪽 날개 위쪽 가장자리에서 꼭대기까지
+          set(4, 3, G); set(15, 3, G);
+          set(3, 4, G); set(4, 4, G); set(15, 4, G); set(16, 4, G);
+          set(5, 2, G); set(14, 2, G);
+          set(2, 4, GD); set(17, 4, GD);
+          // 가운데 작은 해골 단추
+          set(9, 3, '#f4ecd8'); set(10, 3, '#f4ecd8');
+          set(9, 4, '#f4ecd8'); set(10, 4, '#f4ecd8');
+          set(9, 2, GD); set(10, 2, GD);
+        } else {
+          // 옆모습 — 앞뒤로 뾰족하게 솟은 삼각모
+          rect(9, 0, 3, 1, L);
+          rect(8, 1, 5, 1, M);
+          rect(6, 2, 8, 1, M);
+          rect(4, 3, 11, 1, M);
+          rect(2, 4, 15, 1, M);
+          rect(3, 5, 12, 1, D);
+          rect(6, 6, 8, 1, D);
+          // 금색 테두리
+          set(4, 3, G); set(14, 3, G);
+          set(3, 4, G); set(4, 4, G); set(2, 4, GD);
+          set(15, 4, G); set(16, 4, G);
+          set(5, 2, G); set(13, 2, G);
+          set(8, 1, G); set(12, 1, G);
+        }
         break;
       }
 
