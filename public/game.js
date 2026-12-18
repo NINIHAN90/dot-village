@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261218zi';
+  const APP_VERSION = '20261218zj';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,17 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-18',
+      title: '12월 18일 업데이트 (6) — 🎄 크리스마스 캐롤 BGM 예약(12월 24~26일) · 🏘️ 서쪽 집가·서쪽 길 가로등',
+      summary: '🎄 한국 시간 12월 24·25·26일 사흘 동안 마을 BGM이 크리스마스 캐롤로 · 🏘️ 6·1·2번 집 앞·서쪽 길·재즈바·4번 집·미용실 앞 가로등 11개 추가',
+      items: [
+        { icon: '🎄', title: '12월 24·25·26일엔 크리스마스 캐롤이 흘러요',
+          body: '한국 시간 12월 24일 0시부터 26일 밤까지 사흘 동안 마을을 걸을 때 흐르는 배경음악이 크리스마스 캐롤로 바뀌어요. 12월 27일 0시가 지나면 원래 마을 음악으로 자동으로 돌아오고, 홀덤펍·로우 타이드 재즈바처럼 실내 전용 음악이 나오거나 술래잡기 추격전 음악으로 바뀌면 캐롤은 잠시 조용히 잠겼다가 마을로 돌아오면 다시 이어져요. 🔊 소리 버튼으로 끄고 켜는 것도 그대로 따라요.' },
+        { icon: '🏘️', title: '서쪽 집가와 서쪽 길에도 가로등을 세웠어요',
+          body: '6번·1번·2번 집 문 앞과 19행·26행 서쪽 길, 빵집 옆 서쪽 길 굽이, 재즈바 문 앞, 4번 집과 미용실 앞 길가에 가로등을 5~6칸 안팎 간격으로 고르게 세웠어요. 모두 길 가장자리나 잔디 경계에 있어 지나다니는 길을 막지 않고, 밤이 되면 서쪽 집들 앞길을 은은하게 비춰요.' }
+      ]
+    },
     {
       date: '2026-12-18',
       title: '12월 18일 업데이트 (5) — 🎄 새 코스튬 5종·모자 5종 · 💡 2·3층 집 위층 창문 불빛 · 🛤️ 오솔길 가로등',
@@ -1238,6 +1249,7 @@
   let sceneId = 'outside';
   // 장면이 바뀔 때 BGM 세기를 맞춰 줍니다 (sfx가 정의된 뒤 연결됩니다)
   let bgmSceneHook = null;
+  let bgmDateKey = '';   // 자정을 넘겨 날짜가 바뀌면 BGM 테마(크리스마스 캐롤)를 맞추기 위한 열쇠
   let scene = SCENES.outside;
   let SOLID = null;
 
@@ -7319,7 +7331,7 @@
       on: false,      // 소리 버튼이 켜져 BGM을 돌리는 중
       paused: false,  // 탭이 백그라운드라 잠시 멈춤
       duck: false,    // (예전 호환) 마피아방에서는 마을 BGM을 낮춥니다
-      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' | 'lowtide' — 지금 흐르는 배경음악
+      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' | 'lowtide' | 'xmas' — 지금 흐르는 배경음악
       bus: null,
       bar: 0,
       tagBar: 0,      // 🏃 술래잡기 테마의 마디 번호
@@ -7886,6 +7898,124 @@
       return had;
     }
 
+    /* ----- 🎄 크리스마스 캐롤 BGM (public/bgm/xmas-carol.mp3) -----
+       · 2026-12-18 사용자 예약: 한국 시간 12월 24·25·26일 사흘 동안 마을 BGM을 캐롤로.
+       · 12월 27일 0시(서울)가 지나면 원래 마을 BGM으로 자동으로 돌아옵니다.
+       · 홀덤펍·로우 타이드 재즈바·마피아방 실내 테마나 술래잡기 추격전으로 바뀌면 조용히 잠기고,
+         마을(야외)로 돌아오면 다시 캐롤이 이어집니다. 🔊 소리 버튼·탭 가림도 다른 BGM과 똑같이 따릅니다. */
+    const XMAS_BGM_URL = './bgm/xmas-carol.mp3?v=20261218zj';
+    const XMAS_BGM_LEVEL = 0.42;   // 80초 캐롤(평균 -14.3dB·피크 0dB)을 부드러운 리미터와 함께 은은하게
+    const xmasBgm = {
+      buf: null,
+      loading: false,
+      failed: false,
+      src: null,
+      gain: null,
+      comp: null,
+      offset: 0,
+      startedAt: 0
+    };
+
+    // 🎄 한국 시간(서울 달력) 12월 24·25·26일인지 — 검수용 ?testDate= 가 있으면 그 날짜로 봅니다
+    function xmasBgmWanted() {
+      return TIME.month === 12 && TIME.day >= 24 && TIME.day <= 26;
+    }
+    function xmasBusNode(a) {
+      if (!xmasBgm.gain) {
+        const g = a.createGain();
+        g.gain.value = 0.0001;
+        // 휴대폰 스피커에서도 지직거리지 않게 부드러운 리미터를 한 단계 둡니다
+        if (typeof a.createDynamicsCompressor === 'function') {
+          const comp = a.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 20;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.2;
+          g.connect(comp);
+          comp.connect(a.destination);
+          xmasBgm.comp = comp;
+        } else {
+          g.connect(a.destination);
+        }
+        xmasBgm.gain = g;
+      }
+      return xmasBgm.gain;
+    }
+    function xmasLevel() { return xmasBgm.gain ? Math.round(xmasBgm.gain.gain.value * 1000) / 1000 : 0; }
+    function rampXmas(a, target, secs) {
+      if (!a || !xmasBgm.gain) return;
+      const g = xmasBgm.gain.gain;
+      const now = a.currentTime;
+      try {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
+      } catch (e) { g.value = target; }
+    }
+    function xmasLoad() {
+      if (xmasBgm.buf || xmasBgm.loading || xmasBgm.failed) return xmasBgm.buf;
+      const a = ac;
+      if (!a || typeof fetch !== 'function') return null;
+      xmasBgm.loading = true;
+      fetch(XMAS_BGM_URL).then(function (r) {
+        if (!r.ok) throw new Error('xmas bgm ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (res, rej) { a.decodeAudioData(buf, res, rej); });
+      }).then(function (decoded) {
+        xmasBgm.buf = decoded;
+        xmasBgm.loading = false;
+        if (bgm.theme === 'xmas' && bgm.on && !bgm.paused) xmasStart(a);
+      }).catch(function () {
+        xmasBgm.failed = true;
+        xmasBgm.loading = false;
+        // 캐롤을 못 받아도 크리스마스 기간 마을이 조용해지지 않게 원래 마을 BGM을 다시 올립니다
+        if (bgm.theme === 'xmas' && bgm.on && !bgm.paused && ac && bgm.bus) {
+          bgm.theme = 'village';
+          bgm.nextBar = ac.currentTime + 0.2;
+          rampBus(ac, BGM_LEVEL, 1.2);
+          bgmTick();
+        }
+      });
+      return null;
+    }
+    function xmasStart(a) {
+      const A = a || ac;
+      if (!A) return false;
+      xmasLoad();
+      xmasBusNode(A);
+      if (!xmasBgm.buf) return false;
+      if (!xmasBgm.src) {
+        const src = A.createBufferSource();
+        src.buffer = xmasBgm.buf;
+        src.loop = true;
+        src.connect(xmasBgm.gain);
+        const dur = xmasBgm.buf.duration || 0;
+        const off = dur > 0.5 ? (xmasBgm.offset % dur) : 0;
+        try { src.start(A.currentTime, off); } catch (e) { try { src.start(); } catch (e2) {} }
+        xmasBgm.src = src;
+        xmasBgm.startedAt = A.currentTime - off;
+      }
+      rampXmas(A, XMAS_BGM_LEVEL, 1.2);
+      return true;
+    }
+    function xmasStop(a, secs) {
+      const A = a || ac;
+      if (!A) return false;
+      const had = !!xmasBgm.src;
+      if (xmasBgm.src) {
+        const dur = (xmasBgm.buf && xmasBgm.buf.duration) || 0;
+        const played = A.currentTime - xmasBgm.startedAt;
+        xmasBgm.offset = dur > 0.5 ? (played % dur) : 0;
+        const src = xmasBgm.src;
+        xmasBgm.src = null;
+        try { src.stop(A.currentTime + Math.max(0.05, secs || 0.9)); } catch (e) { try { src.stop(); } catch (e2) {} }
+      }
+      rampXmas(A, 0.0001, secs || 0.9);
+      return had;
+    }
+
     // 짧은 잡음(드럼) 버퍼 — 한 번만 만들어 둡니다
     function holdemNoise(a) {
       if (holdemNoiseBuf && holdemNoiseBuf.sampleRate === a.sampleRate) return holdemNoiseBuf;
@@ -8351,7 +8481,7 @@
       const a = ac;
       if (!bgm.on || bgm.paused || !a) return;
       const theme = bgm.theme;
-      if (theme === 'mafia' || theme === 'holdem' || theme === 'lowtide') return;  // 전용 오디오 파일 재생 중엔 마디 예약 불필요
+      if (theme === 'mafia' || theme === 'holdem' || theme === 'lowtide' || theme === 'xmas') return;  // 전용 오디오 파일 재생 중엔 마디 예약 불필요
       const bus = theme === 'tag' ? tagBus : bgm.bus;
       if (!bus) return;
       const barLen = theme === 'tag' ? TAG_BGM_BAR : BGM_BAR;
@@ -8370,6 +8500,9 @@
       if (!S.sound) return false;
       const a = ctx();
       if (!a) return false;
+      // 크리스마스 기간(12월 24~26일)처럼 날짜에 따라 바뀌는 테마도 첫 재생 때 바로 맞춥니다
+      const wantTheme = desiredTheme();
+      if (wantTheme !== bgm.theme) applyTheme(wantTheme);
       if (!bgm.bus) bgm.bus = bgmMakeBus(a, 0.0001);
       if (a.state === 'suspended' && a.resume) { try { a.resume().catch(function () {}); } catch (e) {} }
       const wasOn = bgm.on;
@@ -8385,6 +8518,8 @@
         holdemStart(a);                        // ♠️ 홀덤펍이면 스모키 재즈 라운지 곡
       } else if (bgm.theme === 'lowtide') {
         lowtideStart(a);                       // 🥃 재즈바면 느린 피아노 재즈
+      } else if (bgm.theme === 'xmas') {
+        xmasStart(a);                          // 🎄 크리스마스 기간이면 캐롤
       } else {
         rampBus(a, busTarget(), wasOn ? 0.9 : 1.6);
         if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
@@ -8404,6 +8539,7 @@
       if (a && tagBus) rampTag(a, 0.0001, 0.35);
       if (a && holdemBgm.src) holdemStop(a, 0.35);
       if (a && lowtideBgm.src) lowtideStop(a, 0.35);
+      if (a && xmasBgm.src) xmasStop(a, 0.35);
       return true;
     }
 
@@ -8417,12 +8553,15 @@
       if (a && tagBus) rampTag(a, 0.0001, 0.2);
       if (a && holdemBgm.src) holdemStop(a, 0.25);
       if (a && lowtideBgm.src) lowtideStop(a, 0.25);
+      if (a && xmasBgm.src) xmasStop(a, 0.25);
       return true;
     }
 
     function bgmResume() {
       if (!S.sound || !bgm.on) return false;   // 아직 시작 전이면 첫 터치에서 시작
       bgm.paused = false;
+      const wantTheme = desiredTheme();
+      if (wantTheme !== bgm.theme) applyTheme(wantTheme);
       const a = ctx();
       if (a && a.state === 'suspended' && a.resume) { try { a.resume().catch(function () {}); } catch (e) {} }
       if (bgm.theme === 'mafia') {
@@ -8434,6 +8573,8 @@
         holdemStart(a);
       } else if (bgm.theme === 'lowtide') {
         lowtideStart(a);
+      } else if (bgm.theme === 'xmas') {
+        xmasStart(a);
       } else {
         if (a) rampBus(a, busTarget(), 1.0);
         if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.2;
@@ -8443,7 +8584,7 @@
       return true;
     }
 
-    // 지금 흘러야 할 테마 — 마피아방 > 홀덤펍 > 재즈바 > 술래잡기(참가자·야외) > 마을
+    // 지금 흘러야 할 테마 — 마피아방 > 홀덤펍 > 재즈바 > 술래잡기(참가자·야외) > 마을(12월 24~26일은 크리스마스 캐롤)
     function tagThemeWanted() {
       return !!(T.on && (T.phase === 'countdown' || T.phase === 'playing') && tagIAmParticipant() && sceneId === 'outside');
     }
@@ -8452,6 +8593,8 @@
       if (sceneId === 'holdem') return 'holdem';
       if (sceneId === 'jazzbar') return 'lowtide';
       if (tagThemeWanted()) return 'tag';
+      // 🎄 한국 시간 12월 24·25·26일에는 마을 BGM 자리에 크리스마스 캐롤 (못 받으면 원래 마을 BGM)
+      if (xmasBgmWanted() && !xmasBgm.failed) return 'xmas';
       return 'village';
     }
 
@@ -8468,6 +8611,7 @@
         if (tagBus) rampTag(a, 0.0001, 0.4);
         if (holdemBgm.src) holdemStop(a, 0.4);
         if (lowtideBgm.src) lowtideStop(a, 0.4);
+        if (xmasBgm.src) xmasStop(a, 0.4);
         if (bgm.bus) rampBus(a, 0.0001, 1.2);
         if (bgm.on && !bgm.paused) mafiaStart(a);
         else mafiaLoad();
@@ -8476,6 +8620,7 @@
         if (mafiaBgm.src) mafiaStop(a, 0.5);
         if (holdemBgm.src) holdemStop(a, 0.5);
         if (lowtideBgm.src) lowtideStop(a, 0.5);
+        if (xmasBgm.src) xmasStop(a, 0.5);
         tagBusNode(a);
         bgm.nextBar = a.currentTime + 0.12;
         if (bgm.on && !bgm.paused) rampTag(a, TAG_BGM_LEVEL, 0.7);
@@ -8484,6 +8629,7 @@
         // ♠️ 홀덤펍 — 마을 곡을 서서히 잠기게 하고 스모키 재즈 라운지 곡을 올립니다
         if (mafiaBgm.src) mafiaStop(a, 0.5);
         if (lowtideBgm.src) lowtideStop(a, 0.5);
+        if (xmasBgm.src) xmasStop(a, 0.5);
         if (tagBus) rampTag(a, 0.0001, 0.5);
         if (bgm.bus) rampBus(a, 0.0001, 0.8);
         if (bgm.on && !bgm.paused) holdemStart(a);
@@ -8492,18 +8638,29 @@
         // 🥃 재즈바 — 마을 곡과 다른 전용 곡을 잠기게 하고 느린 피아노 재즈를 올립니다
         if (mafiaBgm.src) mafiaStop(a, 1.0);
         if (holdemBgm.src) holdemStop(a, 0.8);
+        if (xmasBgm.src) xmasStop(a, 1.0);
         if (tagBus) rampTag(a, 0.0001, 0.8);
         if (bgm.bus) rampBus(a, 0.0001, 1.0);
         if (bgm.on && !bgm.paused) lowtideStart(a);
         else lowtideLoad();
+      } else if (next === 'xmas') {
+        // 🎄 크리스마스 캐롤 — 실내 전용 곡·추격전 곡과 마을 곡을 잠기게 하고 캐롤을 올립니다 (12월 24~26일)
+        if (mafiaBgm.src) mafiaStop(a, 0.8);
+        if (tagBus) rampTag(a, 0.0001, 0.7);
+        if (holdemBgm.src) holdemStop(a, 0.7);
+        if (lowtideBgm.src) lowtideStop(a, 0.9);
+        if (bgm.bus) rampBus(a, 0.0001, 0.6);
+        if (bgm.on && !bgm.paused) xmasStart(a);
+        else xmasLoad();
       } else {
         // 경기가 끝나거나 펍·재즈바를 나오면 전용 곡은 여운을 남기며 잠기고 마을 BGM이 부드럽게 돌아옵니다
         if (mafiaBgm.src) mafiaStop(a, 1.0);
         if (tagBus) rampTag(a, 0.0001, 0.9);
         if (holdemBgm.src) holdemStop(a, 0.9);
         if (lowtideBgm.src) lowtideStop(a, 1.1);
+        if (xmasBgm.src) xmasStop(a, 1.0);
         if (bgm.on && !bgm.paused && bgm.bus) {
-          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : prev === 'lowtide' ? 1.0 : 0.25);
+          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : prev === 'lowtide' ? 1.0 : prev === 'xmas' ? 1.0 : 0.25);
           rampBus(a, BGM_LEVEL, 1.2);
         }
       }
@@ -8626,6 +8783,18 @@
             playing: !!lowtideBgm.src,
             failed: !!lowtideBgm.failed,
             seconds: lowtideBgm.buf ? Math.round(lowtideBgm.buf.duration * 10) / 10 : 0
+          },
+          // 🎄 크리스마스 캐롤 테마 — 12월 24~26일(서울) 마을 BGM으로 실제 흐르는지 검수용
+          xmas: {
+            wanted: xmasBgmWanted(),
+            url: XMAS_BGM_URL,
+            loaded: !!xmasBgm.buf,
+            loading: xmasBgm.loading,
+            failed: !!xmasBgm.failed,
+            playing: !!xmasBgm.src,
+            level: xmasLevel(),
+            duration: xmasBgm.buf ? Math.round(xmasBgm.buf.duration * 10) / 10 : 0,
+            offset: Math.round(xmasBgm.offset * 100) / 100
           },
           // 🕵 마피아방 테마 — 승인된 시안 오디오가 실제로 실렸는지 검수용
           mafia: {
@@ -15541,6 +15710,10 @@
     mafiaTick();
     holdemTick();
     refreshTime();
+    // 자정을 넘겨 날짜가 바뀌면(12월 23→24일 캐롤 시작, 26→27일 캐롤 종료) BGM 테마도 바로 맞춥니다
+    const mdKey = TIME.month + '-' + TIME.day;
+    if (!bgmDateKey) bgmDateKey = mdKey;
+    else if (mdKey !== bgmDateKey) { bgmDateKey = mdKey; if (bgmSceneHook) bgmSceneHook(sceneId); }
     syncSolidSeason();   // 날짜가 바뀌어 크리스마스 소품이 빠지면 그 자리도 바로 열어 줍니다
     updateBuffHud();
     tagTick();
@@ -16601,6 +16774,7 @@
     setTestDate: function (d) {
       testDate = (d == null || d === '') ? null : parseYmd(d);
       refreshTime();
+      if (bgmSceneHook) bgmSceneHook(sceneId);   // 날짜가 바뀌면 크리스마스 캐롤 ↔ 마을 BGM도 바로 전환
       return { xmas: TIME.xmas, snowy: TIME.snowy, date: testDate ? dateLabel(testDate) : null };
     },
     // 예전 이름 — 달만 바꾸면 그 달 17일로 그려 봅니다
