@@ -1284,13 +1284,84 @@ window.ART = (function () {
   const FRUIT_SPOTS = [
     [-8, -24], [5.5, -25.5], [-1.5, -19], [8, -18.5], [-11, -17.5], [1.5, -30], [10.5, -24]
   ];
+  // 🌸 꽃 핀 자리 — 열매 자리에 몇 송이 더 얹어 잎 위를 고르게 덮습니다
+  const BLOSSOM_SPOTS = [
+    [-8, -24], [5.5, -25.5], [-1.5, -19], [8, -18.5], [-11, -17.5], [1.5, -30], [10.5, -24],
+    [-4.5, -28.5], [3.5, -13.5], [-8.5, -12.5]
+  ];
+  // 꽃 색 — 꽃잎/밝은 꽃잎/그늘 꽃잎/꽃술/진한 꽃술 (수확 뒤 첫 30초)
+  const BLOSSOM_PAL = {
+    tangerine: ['#fffdf4', '#ffffff', '#ffdcc0', '#ffd23e', '#eb9c1c'],
+    apple: ['#fff7f4', '#ffffff', '#ffc7d4', '#ffd23e', '#eb9c1c'],
+    pear: ['#fffef3', '#ffffff', '#eeddb8', '#ffd84a', '#e6a324'],
+    cherry: ['#ffc2d8', '#fff0f6', '#f597ba', '#ffdb62', '#e89c20'],
+    peach: ['#ffb6cf', '#ffe6ef', '#f08cb2', '#ffdb62', '#e89c20']
+  };
+  // 🌱 덜 익은 풋열매 — 초록 잎과 확실히 다른 밝은 연두(몸통/하이라이트/그늘)
+  const UNRIPE_PAL = ['#b2ec80', '#f4ffd9', '#67b95a'];
 
-  function fruitTree(size, fruit) {
+  // 과일꽃 한 송이 — 꽃잎 다섯 장 사이로 노란 꽃술이 보입니다
+  function drawBlossom(g, x, y, pal, small) {
+    x = Math.round(x); y = Math.round(y);
+    if (small) {
+      // 아직 덜 핀 꽃봉오리
+      ellipse(g, x, y, 1.7, 1.8, pal[2]);
+      ellipse(g, x, y - 0.2, 1.3, 1.3, pal[0]);
+      set(g, x - 1, y - 1, pal[1]);
+      return;
+    }
+    // 꽃잎 다섯 장을 둥글게 두르고 가운데에 노란 꽃술
+    ellipse(g, x, y, 2.9, 2.7, pal[2]);            // 꽃잎 테두리(그늘)
+    ellipse(g, x, y - 0.2, 2.4, 2.2, pal[0]);      // 꽃잎
+    ellipse(g, x - 0.5, y - 0.7, 1.5, 1.3, pal[1]); // 밝은 꽃잎
+    // 꽃잎 사이 홈 — 위·아래·양옆을 살짝 파입니다
+    set(g, x, y - 3, pal[2]); set(g, x, y + 2, pal[2]);
+    set(g, x - 3, y, pal[2]); set(g, x + 2, y, pal[2]);
+    // 꽃술
+    set(g, x, y, pal[4]);
+    set(g, x - 1, y, pal[3]); set(g, x + 1, y, pal[3]);
+    set(g, x, y - 1, pal[3]); set(g, x, y + 1, pal[3]);
+  }
+
+  // stage: 'flower'(딴 직후 0~30초) → 'unripe'(풋열매 30~60초) → 'ripe'(수확 가능)
+  function fruitTree(size, fruit, stage) {
     const s = size === 'big' ? 1.28 : 1;
+    const st = (stage === 'flower' || stage === 'unripe') ? stage : 'ripe';
     const pal = FRUIT_PAL[fruit] || FRUIT_PAL.apple;
-    return sprite('fruit-tree:' + size + ':' + fruit, 40 * s + 10, 46 * s + 10, function (g) {
+    return sprite('fruit-tree:' + size + ':' + fruit + ':' + st, 40 * s + 10, 46 * s + 10, function (g) {
       g.scale(s, s);
       treeShape(g);
+      if (st === 'flower') {
+        const bp = BLOSSOM_PAL[fruit] || BLOSSOM_PAL.apple;
+        BLOSSOM_SPOTS.forEach(function (p, i) {
+          drawBlossom(g, p[0], p[1], bp, i >= FRUIT_SPOTS.length);
+        });
+        return;
+      }
+      if (st === 'unripe') {
+        // 꽃은 지고 작고 밝은 연두 풋열매가 잎 위에 맺힙니다
+        FRUIT_SPOTS.forEach(function (p, i) {
+          const x = p[0], y = p[1];
+          if (fruit === 'cherry') {
+            rect(g, x, y - 3, 1, 3, '#6b4630');
+            rect(g, x + 1, y - 2, 1, 2, '#6b4630');
+            ellipse(g, x - 0.8, y + 0.8, 1.7, 1.6, UNRIPE_PAL[2]);
+            ellipse(g, x + 1.4, y + 1.2, 1.6, 1.5, UNRIPE_PAL[2]);
+            ellipse(g, x - 0.8, y + 0.7, 1.3, 1.2, UNRIPE_PAL[0]);
+            ellipse(g, x + 1.4, y + 1.1, 1.2, 1.1, UNRIPE_PAL[0]);
+            set(g, x - 1, y, UNRIPE_PAL[1]);
+            set(g, x + 1, y + 1, UNRIPE_PAL[1]);
+          } else {
+            if (i % 2 === 0) rect(g, x, y - 3, 1, 2, '#6b4630');
+            ellipse(g, x, y, 2.2, 2.0, UNRIPE_PAL[2]);
+            ellipse(g, x, y - 0.2, 1.8, 1.6, UNRIPE_PAL[0]);
+            set(g, x - 1, y - 1, UNRIPE_PAL[1]);
+            set(g, x, y - 2, UNRIPE_PAL[1]);
+          }
+        });
+        return;
+      }
+      // 다 자란 익은 과일 (수확 가능) — 기존 모습 그대로
       FRUIT_SPOTS.forEach(function (p, i) {
         const x = p[0], y = p[1];
         if (fruit === 'cherry') {
@@ -8988,7 +9059,7 @@ window.ART = (function () {
 
   function objectSprite(o) {
     switch (o.kind) {
-      case 'tree': return o.fruit ? fruitTree(o.size, o.fruit) : tree(o.size);
+      case 'tree': return o.fruit ? fruitTree(o.size, o.fruit, o.stage) : tree(o.size);
       case 'cherry': return cherryTree(o.size);
       case 'xmas_tree': return xmasTree();
       case 'snowman': return snowman(o.tint);
