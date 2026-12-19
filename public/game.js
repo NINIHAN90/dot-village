@@ -8374,7 +8374,7 @@
       on: false,      // 소리 버튼이 켜져 BGM을 돌리는 중
       paused: false,  // 탭이 백그라운드라 잠시 멈춤
       duck: false,    // (예전 호환) 마피아방에서는 마을 BGM을 낮춥니다
-      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' | 'lowtide' | 'xmas' — 지금 흐르는 배경음악
+      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' | 'lowtide' | 'cave' | 'xmas' — 지금 흐르는 배경음악
       bus: null,
       bar: 0,
       tagBar: 0,      // 🏃 술래잡기 테마의 마디 번호
@@ -8938,6 +8938,121 @@
         try { src.stop(A.currentTime + Math.max(0.05, secs || 0.9)); } catch (e) { try { src.stop(); } catch (e2) {} }
       }
       rampLowtide(A, 0.0001, secs || 0.9);
+      return had;
+    }
+
+    /* ----- 🪨 비밀 동굴 BGM (public/bgm/cave.mp3) -----
+       · 2026-12-19 사용자 요청: 만든 동굴 전용 곡(74.8초)을 비밀 동굴 실내 BGM으로 연결.
+         (평균 -16.7 dB·피크 -0.1 dB — 마을 BGM보다 조금 낮게 눌러 폭포 소리·효과음이 묻히지 않게)
+       · 동굴(cave)에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 이어받으며,
+         동굴 밖으로 나오면 이 곡이 잠기고 마을 BGM(12월 24~26일엔 캐롤)이 다시 올라옵니다.
+       · 음소거(소리 버튼)·탭 가림·볼륨은 재즈바·마피아 테마와 똑같이 따릅니다. */
+    const CAVE_BGM_URL = './bgm/cave.mp3?v=20261219e';
+    const CAVE_BGM_LEVEL = 0.45;
+    const caveBgm = {
+      buf: null,
+      loading: false,
+      failed: false,
+      src: null,
+      gain: null,
+      comp: null,
+      offset: 0,
+      startedAt: 0
+    };
+
+    function caveBusNode(a) {
+      if (!caveBgm.gain) {
+        const g = a.createGain();
+        g.gain.value = 0.0001;
+        // 휴대폰 스피커에서 소리가 지직거리지 않게 부드러운 리미터를 한 단계 둡니다
+        if (typeof a.createDynamicsCompressor === 'function') {
+          const comp = a.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 20;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.2;
+          g.connect(comp);
+          comp.connect(a.destination);
+          caveBgm.comp = comp;
+        } else {
+          g.connect(a.destination);
+        }
+        caveBgm.gain = g;
+      }
+      return caveBgm.gain;
+    }
+    function caveLevel() { return caveBgm.gain ? Math.round(caveBgm.gain.gain.value * 1000) / 1000 : 0; }
+    function rampCave(a, target, secs) {
+      if (!a || !caveBgm.gain) return;
+      const g = caveBgm.gain.gain;
+      const now = a.currentTime;
+      try {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
+      } catch (e) { g.value = target; }
+    }
+    function caveLoad() {
+      if (caveBgm.buf || caveBgm.loading || caveBgm.failed) return caveBgm.buf;
+      const a = ac;
+      if (!a || typeof fetch !== 'function') return null;
+      caveBgm.loading = true;
+      fetch(CAVE_BGM_URL).then(function (r) {
+        if (!r.ok) throw new Error('cave bgm ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (res, rej) { a.decodeAudioData(buf, res, rej); });
+      }).then(function (decoded) {
+        caveBgm.buf = decoded;
+        caveBgm.loading = false;
+        if (bgm.theme === 'cave' && bgm.on && !bgm.paused) caveStart(a);
+      }).catch(function () {
+        caveBgm.failed = true;
+        caveBgm.loading = false;
+        // 곡을 못 받아도 동굴이 무음이 되지 않게 마을 BGM을 다시 올립니다
+        if (bgm.theme === 'cave' && bgm.on && !bgm.paused && ac && bgm.bus) {
+          bgm.theme = 'village';
+          bgm.nextBar = ac.currentTime + 0.2;
+          rampBus(ac, BGM_LEVEL, 1.2);
+          bgmTick();
+        }
+      });
+      return null;
+    }
+    function caveStart(a) {
+      const A = a || ac;
+      if (!A) return false;
+      caveLoad();
+      caveBusNode(A);
+      if (!caveBgm.buf) return false;
+      if (!caveBgm.src) {
+        const src = A.createBufferSource();
+        src.buffer = caveBgm.buf;
+        src.loop = true;
+        src.connect(caveBgm.gain);
+        const dur = caveBgm.buf.duration || 0;
+        const off = dur > 0.5 ? (caveBgm.offset % dur) : 0;
+        try { src.start(A.currentTime, off); } catch (e) { try { src.start(); } catch (e2) {} }
+        caveBgm.src = src;
+        caveBgm.startedAt = A.currentTime - off;
+      }
+      rampCave(A, CAVE_BGM_LEVEL, 1.4);
+      return true;
+    }
+    function caveStop(a, secs) {
+      const A = a || ac;
+      if (!A) return false;
+      const had = !!caveBgm.src;
+      if (caveBgm.src) {
+        const dur = (caveBgm.buf && caveBgm.buf.duration) || 0;
+        const played = A.currentTime - caveBgm.startedAt;
+        caveBgm.offset = dur > 0.5 ? (played % dur) : 0;
+        const src = caveBgm.src;
+        caveBgm.src = null;
+        try { src.stop(A.currentTime + Math.max(0.05, secs || 0.9)); } catch (e) { try { src.stop(); } catch (e2) {} }
+      }
+      rampCave(A, 0.0001, secs || 0.9);
       return had;
     }
 
@@ -9524,7 +9639,7 @@
       const a = ac;
       if (!bgm.on || bgm.paused || !a) return;
       const theme = bgm.theme;
-      if (theme === 'mafia' || theme === 'holdem' || theme === 'lowtide' || theme === 'xmas') return;  // 전용 오디오 파일 재생 중엔 마디 예약 불필요
+      if (theme === 'mafia' || theme === 'holdem' || theme === 'lowtide' || theme === 'xmas' || theme === 'cave') return;  // 전용 오디오 파일 재생 중엔 마디 예약 불필요
       const bus = theme === 'tag' ? tagBus : bgm.bus;
       if (!bus) return;
       const barLen = theme === 'tag' ? TAG_BGM_BAR : BGM_BAR;
@@ -9561,6 +9676,8 @@
         holdemStart(a);                        // ♠️ 홀덤펍이면 스모키 재즈 라운지 곡
       } else if (bgm.theme === 'lowtide') {
         lowtideStart(a);                       // 🥃 재즈바면 느린 피아노 재즈
+      } else if (bgm.theme === 'cave') {
+        caveStart(a);                          // 🪨 비밀 동굴이면 동굴 전용 곡
       } else if (bgm.theme === 'xmas') {
         xmasStart(a);                          // 🎄 크리스마스 기간이면 캐롤
       } else {
@@ -9582,6 +9699,7 @@
       if (a && tagBus) rampTag(a, 0.0001, 0.35);
       if (a && holdemBgm.src) holdemStop(a, 0.35);
       if (a && lowtideBgm.src) lowtideStop(a, 0.35);
+      if (a && caveBgm.src) caveStop(a, 0.35);
       if (a && xmasBgm.src) xmasStop(a, 0.35);
       return true;
     }
@@ -9596,6 +9714,7 @@
       if (a && tagBus) rampTag(a, 0.0001, 0.2);
       if (a && holdemBgm.src) holdemStop(a, 0.25);
       if (a && lowtideBgm.src) lowtideStop(a, 0.25);
+      if (a && caveBgm.src) caveStop(a, 0.25);
       if (a && xmasBgm.src) xmasStop(a, 0.25);
       return true;
     }
@@ -9616,6 +9735,8 @@
         holdemStart(a);
       } else if (bgm.theme === 'lowtide') {
         lowtideStart(a);
+      } else if (bgm.theme === 'cave') {
+        caveStart(a);
       } else if (bgm.theme === 'xmas') {
         xmasStart(a);
       } else {
@@ -9635,6 +9756,7 @@
       if (sceneId === 'mafia') return 'mafia';
       if (sceneId === 'holdem') return 'holdem';
       if (sceneId === 'jazzbar') return 'lowtide';
+      if (sceneId === 'cave') return 'cave';
       if (tagThemeWanted()) return 'tag';
       // 🎄 한국 시간 12월 24·25·26일에는 마을 BGM 자리에 크리스마스 캐롤 (못 받으면 원래 마을 BGM)
       if (xmasBgmWanted() && !xmasBgm.failed) return 'xmas';
@@ -9654,6 +9776,7 @@
         if (tagBus) rampTag(a, 0.0001, 0.4);
         if (holdemBgm.src) holdemStop(a, 0.4);
         if (lowtideBgm.src) lowtideStop(a, 0.4);
+        if (caveBgm.src) caveStop(a, 0.4);
         if (xmasBgm.src) xmasStop(a, 0.4);
         if (bgm.bus) rampBus(a, 0.0001, 1.2);
         if (bgm.on && !bgm.paused) mafiaStart(a);
@@ -9663,6 +9786,7 @@
         if (mafiaBgm.src) mafiaStop(a, 0.5);
         if (holdemBgm.src) holdemStop(a, 0.5);
         if (lowtideBgm.src) lowtideStop(a, 0.5);
+        if (caveBgm.src) caveStop(a, 0.5);
         if (xmasBgm.src) xmasStop(a, 0.5);
         tagBusNode(a);
         bgm.nextBar = a.currentTime + 0.12;
@@ -9672,6 +9796,7 @@
         // ♠️ 홀덤펍 — 마을 곡을 서서히 잠기게 하고 스모키 재즈 라운지 곡을 올립니다
         if (mafiaBgm.src) mafiaStop(a, 0.5);
         if (lowtideBgm.src) lowtideStop(a, 0.5);
+        if (caveBgm.src) caveStop(a, 0.5);
         if (xmasBgm.src) xmasStop(a, 0.5);
         if (tagBus) rampTag(a, 0.0001, 0.5);
         if (bgm.bus) rampBus(a, 0.0001, 0.8);
@@ -9681,17 +9806,29 @@
         // 🥃 재즈바 — 마을 곡과 다른 전용 곡을 잠기게 하고 느린 피아노 재즈를 올립니다
         if (mafiaBgm.src) mafiaStop(a, 1.0);
         if (holdemBgm.src) holdemStop(a, 0.8);
+        if (caveBgm.src) caveStop(a, 1.0);
         if (xmasBgm.src) xmasStop(a, 1.0);
         if (tagBus) rampTag(a, 0.0001, 0.8);
         if (bgm.bus) rampBus(a, 0.0001, 1.0);
         if (bgm.on && !bgm.paused) lowtideStart(a);
         else lowtideLoad();
+      } else if (next === 'cave') {
+        // 🪨 비밀 동굴 — 마을 곡과 다른 실내 곡을 잠기게 하고 동굴 전용 곡을 올립니다
+        if (mafiaBgm.src) mafiaStop(a, 0.8);
+        if (holdemBgm.src) holdemStop(a, 0.8);
+        if (lowtideBgm.src) lowtideStop(a, 0.9);
+        if (xmasBgm.src) xmasStop(a, 0.9);
+        if (tagBus) rampTag(a, 0.0001, 0.8);
+        if (bgm.bus) rampBus(a, 0.0001, 1.0);
+        if (bgm.on && !bgm.paused) caveStart(a);
+        else caveLoad();
       } else if (next === 'xmas') {
         // 🎄 크리스마스 캐롤 — 실내 전용 곡·추격전 곡과 마을 곡을 잠기게 하고 캐롤을 올립니다 (12월 24~26일)
         if (mafiaBgm.src) mafiaStop(a, 0.8);
         if (tagBus) rampTag(a, 0.0001, 0.7);
         if (holdemBgm.src) holdemStop(a, 0.7);
         if (lowtideBgm.src) lowtideStop(a, 0.9);
+        if (caveBgm.src) caveStop(a, 0.9);
         if (bgm.bus) rampBus(a, 0.0001, 0.6);
         if (bgm.on && !bgm.paused) xmasStart(a);
         else xmasLoad();
@@ -9701,9 +9838,10 @@
         if (tagBus) rampTag(a, 0.0001, 0.9);
         if (holdemBgm.src) holdemStop(a, 0.9);
         if (lowtideBgm.src) lowtideStop(a, 1.1);
+        if (caveBgm.src) caveStop(a, 1.1);
         if (xmasBgm.src) xmasStop(a, 1.0);
         if (bgm.on && !bgm.paused && bgm.bus) {
-          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : prev === 'lowtide' ? 1.0 : prev === 'xmas' ? 1.0 : 0.25);
+          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : (prev === 'lowtide' || prev === 'cave') ? 1.0 : prev === 'xmas' ? 1.0 : 0.25);
           rampBus(a, BGM_LEVEL, 1.2);
         }
       }
@@ -9830,6 +9968,18 @@
             playing: !!lowtideBgm.src,
             failed: !!lowtideBgm.failed,
             seconds: lowtideBgm.buf ? Math.round(lowtideBgm.buf.duration * 10) / 10 : 0
+          },
+          // 🪨 비밀 동굴 테마 — 동굴에 들어가면 실제로 이 곡이 흐르는지 검수용
+          cave: {
+            url: CAVE_BGM_URL,
+            loaded: !!caveBgm.buf,
+            loading: caveBgm.loading,
+            failed: !!caveBgm.failed,
+            playing: !!caveBgm.src,
+            level: caveLevel(),
+            duration: caveBgm.buf ? Math.round(caveBgm.buf.duration * 10) / 10 : 0,
+            offset: Math.round(caveBgm.offset * 100) / 100,
+            scene: sceneId
           },
           // 🎄 크리스마스 캐롤 테마 — 12월 24~26일(서울) 마을 BGM으로 실제 흐르는지 검수용
           xmas: {
@@ -17726,6 +17876,7 @@
           lastErr: jazzLastErr
         },
         // 🪨 비밀 동굴 — 폭포 아래 도인 등장 상태 · 도인 창(검수용)
+        view: { zoom: Math.round(zoom * 100) / 100, camX: Math.round(cam.x), camY: Math.round(cam.y), w: viewW, h: viewH },
         cave: {
           dist: Math.round(caveHermitDist),
           reveal: Math.round(hermitRevealK * 100) / 100,
