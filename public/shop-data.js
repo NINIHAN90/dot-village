@@ -264,7 +264,7 @@
       desc: '긴 부리로 물길을 가르는 바다의 왕. 만나면 사연이 생길지도 물라요.' }
   ];
 
-  /* ------------------------------------------------------------ 가구 29종 */
+  /* ------------------------------------------------------------ 가구 42종 */
   // w, h : 방에서 차지하는 타일 칸 수 (flat 이면 그 위를 걸어다닐 수 있음)
   // 어느 가구든 네 방향(rot 0~3)으로 돌려 놓을 수 있고, 산 만큼 여러 개 놓을 수 있습니다.
   window.FURNITURE = {
@@ -289,6 +289,33 @@
       desc: '폭신한 이불과 베개 두 개. 두 사람이 나란히 누워도 넉넉한 더블 침대. 앞에서 [🛏️ 눕기]로 누워 보세요.' },
     sofa: { id: 'sofa', name: '폭신한 소파', price: 180, w: 2, h: 1, flat: false, sit: 'sit',
       desc: '앉으면 몸이 푹. 앞에서 [🪑 앉기]로 앉아 쉬어요.' },
+    // 🛋️ 포근한 소파·반려동물 집·오디오·벽난로·피아노·욕실 세트 13종 (2026-12-20)
+    plush_sofa: { id: 'plush_sofa', name: '포근한 구름 소파', price: 300, w: 3, h: 1, flat: false, sit: 'sit',
+      desc: '구름처럼 폭신한 쿠션 세 칸과 둥근 팔걸이를 얹은 패브릭 카우치 소파. 앞에서 [🪑 앉기]로 앉아 쉬어요.' },
+    cat_tower: { id: 'cat_tower', name: '원목 캣타워', price: 220, w: 1, h: 2, flat: false,
+      desc: '기둥과 해먹, 숨숨집, 작은 고양이까지 올라간 원목 캣타워. 창가에 두면 좋아요.' },
+    dog_house: { id: 'dog_house', name: '아늑한 강아지집', price: 160, w: 1, h: 1, flat: false,
+      desc: '빨간 지붕이 있는 나무 강아지집. 입구에 앉은 강아지가 반겨 줘요.' },
+    hamster_cage: { id: 'hamster_cage', name: '햄스터 하우스', price: 140, w: 1, h: 1, flat: false,
+      desc: '투명 케이지 안에 챗바퀴와 작은 햄스터가 살고 있는 아늑한 하우스.' },
+    rabbit_hutch: { id: 'rabbit_hutch', name: '토끼 하우스', price: 180, w: 2, h: 1, flat: false,
+      desc: '울타리와 건초, 작은 흰 토끼가 함께 사는 아기자기한 토끼집.' },
+    retro_audio: { id: 'retro_audio', name: '빈티지 오디오', price: 240, w: 2, h: 1, flat: false,
+      desc: '우드 턴테이블과 스피커 두 개를 나란히 올린 따뜻한 빈티지 오디오 세트.' },
+    fireplace: { id: 'fireplace', name: '벽난로', price: 260, w: 2, h: 1, flat: false,
+      desc: '붉은 벽돌 아치 안에서 장작불이 타닥타닥 타오르는 따뜻한 벽난로.' },
+    upright_piano: { id: 'upright_piano', name: '업라이트 피아노', price: 320, w: 2, h: 1, flat: false,
+      desc: '악보와 건반이 반짝이는 원목 업라이트 피아노와 포근한 의자.' },
+    giant_teddy: { id: 'giant_teddy', name: '커다란 곰인형', price: 150, w: 1, h: 1, flat: false,
+      desc: '리본을 목에 두른 포근한 대형 곰인형. 방 한쪽에 앉혀 두면 마음이 놓여요.' },
+    ceramic_bathtub: { id: 'ceramic_bathtub', name: '하얀 세라믹 욕조', price: 240, w: 2, h: 1, flat: false,
+      desc: '거품과 따뜻한 물이 가득한 하얀 세라믹 욕조. 금빛 수전이 포인트예요.' },
+    bathroom_sink: { id: 'bathroom_sink', name: '세면대', price: 160, w: 1, h: 1, flat: false,
+      desc: '동그란 거울과 하얀 세면 볼이 함께 있는 깔끔한 욕실 세면대.' },
+    toilet: { id: 'toilet', name: '양변기', price: 130, w: 1, h: 1, flat: false,
+      desc: '새하얗고 반짝이는 깔끔한 도기 양변기.' },
+    partition_wall: { id: 'partition_wall', name: '인테리어 가벽', price: 110, w: 2, h: 1, flat: false,
+      desc: '원목 상판과 크림색 널판으로 만든 가벽. 돌려서 가로로도 세로로도 세워 공간을 나눠요.' },
     table: { id: 'table', name: '원목 테이블', price: 100, w: 2, h: 1, flat: false,
       desc: '나무 결이 살아 있는 작은 탁자. 차 한 잔 두기 좋아요.' },
     plant: { id: 'plant', name: '초록 화분', price: 60, w: 1, h: 1, flat: false,
