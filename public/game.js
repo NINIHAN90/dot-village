@@ -6873,12 +6873,13 @@
       if (seat) return { kind: 'seat', label: seat.kind === 'lie' ? '🛏️ 눕기' : '🪑 앉기', seat: seat };
       // 우편함과 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다.
       const dr = nearDoor();
+      const drLabel = dr && dr.kind === 'cave' ? '🪨 동굴 들어가기' : '들어가기';
       if (box && dr) {
         if (box.dist <= distToDoor(dr)) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
-        return { kind: 'door', label: '들어가기', door: dr };
+        return { kind: 'door', label: drLabel, door: dr };
       }
       if (box) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
-      if (dr) return { kind: 'door', label: '들어가기', door: dr };
+      if (dr) return { kind: 'door', label: drLabel, door: dr };
       const sg = nearSign();
       if (sg) return { kind: 'sign', label: '표지판 보기', sign: sg };
       return null;
