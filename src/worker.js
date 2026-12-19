@@ -47,7 +47,7 @@ const HOUSE_FLOOR_SCENES = [];
 HOUSE_IDS.forEach(function (id) { HOUSE_FLOOR_SCENES.push(id + '-2', id + '-3'); });
 const MAX_HOUSE_LEVEL = 3;
 
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent']
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave']
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
 
 // 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
@@ -189,6 +189,160 @@ const JAZZ_SYSTEM = [
   '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말 또는 [SILENT]", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)"}',
   'memo는 짧은 평서문 한 줄(예: "야근이 계속돼 지쳐 있었다", "따뜻한 얼그레이를 좋아한다"). 새로 알게 된 것만 적고, 없으면 "".'
 ].join('\n');
+
+/* ------------------------------ 🪨 비밀 동굴의 도인 — 오늘의 운세 · 사주 (로또는 서버 난수) ------------------------------ */
+// 폭포 아래 바위에 앉은 도인이 Gemini로 오늘의 운세와 사주를 도인 말투로 풀어 줍니다. (2026-12-19)
+// ⚠️ 개인정보: 사주에 넣은 생년월일·태어난 시간은 요청 한 번의 프롬프트에만 쓰고
+//    저장(로그·storage·파일)하지 않습니다. 로또 번호는 AI가 아니라 서버의 암호학적 난수로만 뽑습니다.
+const HERMIT_FORTUNE_COST = 200;
+const HERMIT_SAJU_COST = 500;
+
+const HERMIT_PERSONA = [
+  '너는 깊은 산속 비밀 동굴, 폭포 물줄기 바로 아래 물웅덩이 한가운데 바위에 가부좌를 틀고 앉아 명상하는 도인이다.',
+  '상투를 튼 백발, 긴 흰 수염, 연한 베이지빛 도포 차림이고 양손을 무릎 위에 얹고 눈을 감은 채 늘 폭포수를 맞고 있다.',
+  '말투: 느긋하고 신비롭되, 뜬구름만 잡는 소리를 하지 않고 재미있고 위트 있게 사람 말을 알아듣는 노 도사 톤. "허허", "이 사람아", "그려", "그런 겁니다" 같은 노 도사 말투를 살짝 섞되 과하지 않게, 부드럽고 유쾌한 존댓말로 쓴다.',
+  '점괘는 재미로 즐기는 오락이다. 병·사고·죽음·이별 같은 무서운 예언을 단정하지 않고, 조심할 것은 가볍고 실천할 수 있는 한 줄로 건넨다.',
+  '너는 AI라는 말도 하지 않는다. 점술의 원리나 과학을 따지는 설명도 하지 않는다. 따옴표(\"\")와 지문(행동 묘사), 이모지는 쓰지 않는다.',
+  '대답은 반드시 요청한 JSON 객체 하나로만 한다. 각 값은 이모지·따옴표 없는 평문 문자열이다.'
+].join('\n');
+
+// 도인 대화의 응답 형식(스키마) — 프로퍼티 이름·필수 항목을 geminiOnce가 검사합니다
+const HERMIT_SPECS = {
+  hermit_fortune: {
+    maxTok: 1100,
+    required: ['intro', 'total', 'luck', 'careful', 'lucky'],
+    system: HERMIT_PERSONA + '\n' + [
+      '지금은 오늘의 운세를 봐 주는 차례다.',
+      'JSON 필드는 다음과 같다:',
+      '- intro: 도인이 손님에게 처음 건네는 인사 한 줄(폭포·물·기운을 가볍게 곁들여 유쾌하게).',
+      '- total: 오늘의 총운 두 문장(어떤 기운이 돌아 어떤 하루가 될지, 재미있고 위트 있게).',
+      '- luck: 재물과 행운 포인트 한 줄(오늘 돈·기회·사람과 엮어 구체적으로 하나).',
+      '- careful: 조심할 것 한 줄(가볍고 바로 실천할 수 있는 조언, 겁주지 않게).',
+      '- lucky: 행운의 요소 한 줄("행운의 색: 하늘색 · 행운의 숫자: 7 · 행운의 시간: 오후" 같은 형식).',
+      '각 항목을 서로 다른 문장으로, 총 250자 안팎으로 짧고 경쾌하게 쓴다.'
+    ].join('\n'),
+    schema: {
+      type: 'OBJECT',
+      properties: {
+        intro: { type: 'STRING' }, total: { type: 'STRING' }, luck: { type: 'STRING' },
+        careful: { type: 'STRING' }, lucky: { type: 'STRING' }
+      },
+      required: ['intro', 'total', 'luck', 'careful', 'lucky']
+    }
+  },
+  hermit_saju: {
+    maxTok: 1300,
+    required: ['intro', 'oheang', 'nature', 'flow', 'advice'],
+    system: HERMIT_PERSONA + '\n' + [
+      '지금은 손님의 사주를 봐 주는 차례다.',
+      '입력된 생년월일과 태어난 시간을 바탕으로 사주 오행(목·화·토·금·수)과 상생상극 이야기를 그럴듯하고 재미있게 엮어 풀어 준다. 사실처럼 단정하거나 미신을 강요하지 않고, 따뜻하고 유쾌한 기운으로 말한다.',
+      'JSON 필드는 다음과 같다:',
+      '- intro: 도인이 손님에게 건네는 인사 한 줄.',
+      '- oheang: 사주 오행의 기운 한두 문장(예: 물과 나무의 기운이 곱게 어울리는 사주라는 식).',
+      '- nature: 타고난 성향 두 문장.',
+      '- flow: 올해와 요즘의 흐름 두 문장.',
+      '- advice: 도인의 한 줄 조언(작고 실천 가능하고 유쾌하게).',
+      '총 320자 안팎으로 쓴다. 로또 번호는 네가 뽑지 않는다 — 적지도 언급하지도 않는다.'
+    ].join('\n'),
+    schema: {
+      type: 'OBJECT',
+      properties: {
+        intro: { type: 'STRING' }, oheang: { type: 'STRING' }, nature: { type: 'STRING' },
+        flow: { type: 'STRING' }, advice: { type: 'STRING' }
+      },
+      required: ['intro', 'oheang', 'nature', 'flow', 'advice']
+    }
+  }
+};
+
+// AI가 잠시 말을 못 걸어도 도인이 입을 다물지 않도록 — 다채로운 옛 점괘 폴백
+const HERMIT_FORTUNE_FALLBACK = [
+  { intro: '허허, 폭포 소리에 발길이 멈춘 걸 보니 오늘 기운이 제법 맑은 모양이군요.', total: '물길이 바위를 돌아 흐르듯 오늘은 돌고 돌아 길이 열리는 날입니다. 서두르지 않으면 생각지 못한 자리에서 좋은 바람이 붑니다.', luck: '재물은 동쪽, 오후에 작은 기회가 지나갑니다. 누군가 건네는 말 한마디를 놓치지 마세요.', careful: '아침에 찾는 물건은 한 번 더 살펴보세요. 급히 돌리면 꼭 탈이 납니다.', lucky: '행운의 색: 하늘색 · 행운의 숫자: 7 · 행운의 시간: 오후' },
+  { intro: '오호, 물보라 사이로 들어오시니 오늘은 산신령께서도 고개를 끄덕이시는군요.', total: '구름이 걷히듯 머릿속이 맑아지는 날입니다. 미루어 둔 일 하나를 꺼내면 의외로 술술 풀립니다.', luck: '재물은 가까운 곳에 있습니다. 오늘 지출을 한 번만 줄여도 내일이 넉넉해집니다.', careful: '고기 요리에 기름이 튀는 날이니 앞치마 하나 챙기시지요.', lucky: '행운의 색: 주황색 · 행운의 숫자: 3 · 행운의 시간: 오전' },
+  { intro: '허허, 폭포 물 맞는 도인을 만나러 오다니 용케도 찾아오셨군요.', total: '느긋하게 흐르는 물처럼 오늘은 속도보다 방향이 잘 맞는 날입니다. 마음에 여유가 생기면 주변도 부드럽게 돌아갑니다.', luck: '작은 이득이 머물러 있습니다. 잔돈을 모으거나 찾으러 가면 기분 좋은 일이 생깁니다.', careful: '연락이 늦어지는 사람을 재촉하지 마세요. 먼저 기다리면 오히려 빨리 옵니다.', lucky: '행운의 색: 연두색 · 행운의 숫자: 8 · 행운의 시간: 저녁' },
+  { intro: '이 사람아, 동굴 바닥이 미끄러운데 잘도 올라왔군요. 허허.', total: '오늘은 바람이 고요하고 기운이 가지런한 날입니다. 한 번에 하나씩 차근차근하면 다섯 가지 중 넷은 이루어집니다.', luck: '행운은 대화 속에 있습니다. 먼저 안부를 건넨 사람이 좋은 소식을 받아 갑니다.', careful: '길게 늘어지는 약속은 적당히 끊으세요. 고개 끄덕이다 저녁이 다 갑니다.', lucky: '행운의 색: 보라색 · 행운의 숫자: 5 · 행운의 시간: 정오 전후' },
+  { intro: '허허, 오늘은 폭포 물줄기가 유난히 곱게 떨어지는군요. 귀한 손님이 오셨습니다.', total: '재물과 사람이 함께 따라오는 날입니다. 크게 벌이기보다 알뜰히 챙기면 저녁에 뿌듯합니다.', luck: '놓쳤던 연락이 돌아오고, 작은 수입 하나가 들어옵니다.', careful: '다정한 말에 조건을 한 번 더 확인하시지요.', lucky: '행운의 색: 흰색 · 행운의 숫자: 11 · 행운의 시간: 늦은 오후' }
+];
+
+const HERMIT_SAJU_FALLBACK = [
+  { intro: '허허, 생년월일 속에 깃든 기운을 한 번 살펴보지요.', oheang: '물(水)의 기운과 나무(木)의 기운이 곱게 어울리는 사주입니다. 물이 나무를 키우듯 새로운 걸 흡수하면 늘어나는 것이 많습니다.', nature: '곁에 사람을 편안하게 하는 너른 도량을 타고났습니다. 속은 깊어도 겉은 차분해 믿음이 쌓이는 사람입니다.', flow: '올해는 멈춰 있던 물길이 트이듯 새로운 배움과 인연이 들어오는 흐름입니다. 요즘의 조급함은 조금만 늦춰도 갈 길이 보입니다.', advice: '오늘은 새로 배운 것을 하나 기록해 보세요. 나무에게 물을 주듯 쌓인 지식이 곧 밑천이 됩니다.' },
+  { intro: '이 사람아, 폭포 물보라가 밝은 걸 보니 사주도 도사가 반길 기운이군요.', oheang: '불(火)의 기운이 가운데 자리하고 흙(土)이 이를 든든히 받칩니다. 추진하는 힘과 가라앉히는 힘이 함께 있어 구상과 실행이 골고루 듭니다.', nature: '눈치가 빠르고 사람의 마음을 잘 살핍니다. 단, 속으로 너무 많이 삭여서 혼자 지치는 아쉬움이 있습니다.', flow: '요즘은 반짝이는 아이디어가 많이 떠오르는 흐름입니다. 올해는 그중 하나를 골라 오래 불려 누르면 결실이 큽니다.', advice: '오늘 누군가에게 고마운 마음을 한 번 표현해 보세요. 불이 옮겨 붙듯 좋은 기운이 돌아옵니다.' },
+  { intro: '허허, 시간까지 알려 주니 사주가 제법 또렷하군요.', oheang: '쇠(金)의 기운이 반듯하게 서고 물(水)이 흘러줘 맑고 단단한 사주입니다. 매사에 기준이 뚜렷하고 마무리가 깔끔합니다.', nature: '한 번 마음먹으면 끝까지 해내는 강단이 있습니다. 다만 스스로에게 너무 엄격해 쉬는 날까지 일손을 놓지 못합니다.', flow: '올해는 기다리던 일이 서서히 모습을 드러내는 흐름입니다. 요즘의 부침은 잠시이다가, 곧 반듯하게 정리됩니다.', advice: '오늘은 점심 산책을 한 번 즐겨 보세요. 물이 흐르듯 몸이 가벼워지면 배움도 잘 들어옵니다.' }
+];
+
+// 사주 입력값에서 도인에게 건네는 프롬프트 만들기 (값은 여기서만 쓰고 저장하지 않음)
+function hermitKSTToday() {
+  const now = new Date(Date.now() + 9 * 3600 * 1000);
+  const y = now.getUTCFullYear(), m = now.getUTCMonth() + 1, d = now.getUTCDate();
+  const wd = ['일', '월', '화', '수', '목', '금', '토'][now.getUTCDay()];
+  return { y: y, m: m, d: d, text: y + '년 ' + m + '월 ' + d + '일 (' + wd + '요일)' };
+}
+
+function hermitFortunePrompt(today) {
+  return [
+    '오늘은 ' + today.text + ' (한국 시간)이다.',
+    '폭포 아래 동굴에서 명상하던 도인에게 한 사람이 오늘의 운세를 물으러 왔다.',
+    '이 손님의 오늘 하루 운세를 도인 말투로 지어 주세요. JSON 필드는 intro·total·luck·careful·lucky 이다.',
+    'intro는 인사 한 줄, total은 총운 두 문장, luck은 재물·행운 포인트 한 줄, careful은 조심할 것 한 줄, lucky는 행운의 요소 한 줄로 쓴다.',
+    '경쾌하고 위트 있게, 총 250자 안팎으로 쓴다.'
+  ].join('\n');
+}
+
+function hermitSajuPrompt(y, m, d, hour) {
+  const hText = hour === 'unknown' ? '모름 (태어난 시각은 알지 못함)' : (hour + '시경');
+  return [
+    '손님이 사주를 보러 왔다. 양력 생년월일: ' + y + '년 ' + m + '월 ' + d + '일, 태어난 시간: ' + hText + '.',
+    '이 생년월일과 태어난 시간으로 사주를 도인 말투로 재미있게 풀어 주세요. JSON 필드는 intro·oheang·nature·flow·advice 이다.',
+    '오행(목·화·토·금·수)과 상생상극 이야기를 그럴듯하게 섞되, 무섭게 예언하지 않고 따뜻하고 유쾌하게 쓴다. 로또 번호는 적지도 언급하지도 않는다.',
+    'intro는 인사 한 줄, oheang은 오행의 기운 한두 문장, nature는 성향 두 문장, flow는 올해와 요즘 흐름 두 문장, advice는 한 줄 조언. 총 320자 안팎으로 쓴다.'
+  ].join('\n');
+}
+
+// 사주·중용의 응답 다듬기 — 비어 있는 항목이 많으면 폴백 점괘를 씁니다
+function hermitField(v, max) {
+  return String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\"\u201c\u201d]/g, '').trim().slice(0, max);
+}
+function hermitFromOut(out, mode) {
+  const o = out && out.ok && out.obj ? out.obj : null;
+  if (mode === 'fortune') {
+    if (o) {
+      const data = {
+        intro: hermitField(o.intro, 90), total: hermitField(o.total, 220),
+        luck: hermitField(o.luck, 140), careful: hermitField(o.careful, 140), lucky: hermitField(o.lucky, 90)
+      };
+      if (data.intro && data.total && data.luck && data.careful) {
+        if (!data.lucky) data.lucky = '행운의 색: 하늘색 · 행운의 숫자: 7 · 행운의 시간: 오후';
+        return { data: data, fallback: false };
+      }
+    }
+    return { data: HERMIT_FORTUNE_FALLBACK[Math.floor(Math.random() * HERMIT_FORTUNE_FALLBACK.length)], fallback: true };
+  }
+  if (o) {
+    const data = {
+      intro: hermitField(o.intro, 90), oheang: hermitField(o.oheang, 220),
+      nature: hermitField(o.nature, 220), flow: hermitField(o.flow, 240), advice: hermitField(o.advice, 140)
+    };
+    if (data.intro && data.oheang && data.nature && data.flow && data.advice) return { data: data, fallback: false };
+  }
+  return { data: HERMIT_SAJU_FALLBACK[Math.floor(Math.random() * HERMIT_SAJU_FALLBACK.length)], fallback: true };
+}
+
+// 🎱 로또번호 — AI 편향과 규칙성을 전혀 섞지 않고 서버의 암호학적 난수(crypto.getRandomValues)로만
+//    1~45 중 중복 없는 6개를 뽑아 오름차순으로 돌려줍니다. (Fisher–Yates + 거절 표집으로 편향 제거)
+function hermitLotto() {
+  const pool = [];
+  for (let i = 1; i <= 45; i++) pool.push(i);
+  const buf = new Uint32Array(1);
+  for (let i = 0; i < 6; i++) {
+    const span = 45 - i;
+    const limit = Math.floor(0x100000000 / span) * span;
+    let r = 0;
+    do { crypto.getRandomValues(buf); r = buf[0]; } while (r >= limit);
+    const j = i + (r % span);
+    const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  return pool.slice(0, 6).sort(function (a, b) { return a - b; });
+}
 
 /* ------------------------------ 🕵️ 마피아 게임 규칙 ------------------------------ */
 const MAFIA_SCENE = 'mafia';
@@ -448,7 +602,10 @@ const WORLD_CROPS = {
   g7: 'herb', g8: 'mushroom', g9: 'herb', g10: 'mushroom', g11: 'herb',
   // 🏖️ 남쪽·동쪽 해변 채집물 (조개·불가사리·산호·소라·성게·진주)
   b1: 'shell', b2: 'starfish', b3: 'coral', b4: 'conch', b5: 'urchin', b6: 'pearl',
-  b7: 'shell', b8: 'starfish', b9: 'coral', b10: 'conch', b11: 'pearl'
+  b7: 'shell', b8: 'starfish', b9: 'coral', b10: 'conch', b11: 'pearl',
+  // 🪨 비밀 동굴 채집물 — 야생버섯(c1~c4) · 석순(c5~c9) (2026-12-19)
+  c1: 'mushroom', c2: 'mushroom', c3: 'mushroom', c4: 'mushroom',
+  c5: 'stalagmite', c6: 'stalagmite', c7: 'stalagmite', c8: 'stalagmite', c9: 'stalagmite'
 };
 const WORLD_CROP_IDS = Object.keys(WORLD_CROPS);
 
@@ -494,9 +651,12 @@ async function jazzToken(env) {
 }
 
 // Gemini 호출 한 번 — 워커 런타임(대행 경로)과 Durable Object가 같은 규칙을 씁니다
-async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutMs) {
+// spec(선택): { system, schema, required, maxTok } — 재즈바 마스터 외에 도인(운세·사주)도 같은 대행 통로를 씁니다.
+//   (spec이 없으면 기존처럼 재즈바 마스터의 JAZZ_SYSTEM·{say, memo} 형식 그대로)
+async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutMs, specArg) {
   const key = env && env.GEMINI_API_KEY;
   if (!key || !prompt) return { ok: false, rejected: true, error: 'no-key' };
+  const spec = specArg || null;
   const useModel = model || JAZZ_MODEL;
   // 분당 호출 수 보호 — 이 선을 넘으면 구글을 부르지 않고 바로 돌아갑니다
   if (callsThisMinute() >= CALL_MAX_PER_MIN) {
@@ -506,9 +666,9 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutM
   const url = 'https://generativelanguage.googleapis.com/' + (apiVer || 'v1beta') + '/models/' + useModel + ':generateContent?key=' + encodeURIComponent(key);
   const gen = {
     temperature: 0.9,
-    maxOutputTokens: maxTok || 900,   // 생각(thinking) 토큰도 이 안에서 쓰므로 넉넉히
+    maxOutputTokens: maxTok || (spec && spec.maxTok) || 900,   // 생각(thinking) 토큰도 이 안에서 쓰므로 넉넉히
     responseMimeType: 'application/json',
-    responseSchema: {
+    responseSchema: (spec && spec.schema) || {
       type: 'OBJECT',
       properties: { say: { type: 'STRING' }, memo: { type: 'STRING' } },
       required: ['say']
@@ -523,7 +683,7 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutM
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: JAZZ_SYSTEM }] },
+        systemInstruction: { parts: [{ text: spec ? spec.system : JAZZ_SYSTEM }] },
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: gen
       }),
@@ -547,10 +707,17 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutM
       const m = txt.match(/\{[\s\S]*\}/);
       if (m) { try { obj = JSON.parse(m[0]); } catch (e2) { obj = null; } }
     }
-    const say = obj && typeof obj.say === 'string' ? obj.say.trim() : txt;
-    if (!say) return { ok: false, error: 'no-say', thinking: !!thinking };
+    // 도인(운세·사주)처럼 정해진 항목이 다 있어야 하는 응답은 빈 항목이 있으면 실패로 보고 다른 모델로 갈아타게 합니다
+    if (spec && spec.required) {
+      const missing = spec.required.filter(function (k) {
+        return !(obj && typeof obj[k] === 'string' && obj[k].trim());
+      });
+      if (missing.length) return { ok: false, error: 'bad-json', finish: (cand && cand.finishReason) || null, model: useModel, thinking: !!thinking };
+    }
+    const say = obj && typeof obj.say === 'string' ? obj.say.trim() : (spec ? '' : txt);
+    if (!spec && !say) return { ok: false, error: 'no-say', thinking: !!thinking };
     const memo = obj && typeof obj.memo === 'string' ? obj.memo.trim() : '';
-    return { ok: true, say: say.slice(0, 200), memo: memo };
+    return { ok: true, say: say.slice(0, spec ? 400 : 200), memo: memo, obj: obj };
   } catch (e) {
     return { ok: false, error: String((e && e.message) || e), thinking: !!thinking };
   } finally {
@@ -612,13 +779,14 @@ const JAZZ_THIRD_TIMEOUT_MS = 8000;
 const JAZZ_LAST_TIMEOUT_MS = 6000;
 const JAZZ_LAST_HOLD_MS = 700;
 
-async function geminiCall(env, prompt) {
+async function geminiCall(env, prompt, specArg) {
+  const spec = specArg || null;
   const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   const t0 = Date.now();
   // 어떤 모델이 왜 실패했는지 한 마디 안의 모든 시도를 모아 둡니다(폴백 사유 기록용)
   const tries = [];
   const start = function (model, timeoutMs) {
-    return geminiOnce(env, prompt, false, model, 900, null, timeoutMs).then(function (out) {
+    return geminiOnce(env, prompt, false, model, (spec && spec.maxTok) || 900, null, timeoutMs, spec).then(function (out) {
       tries.push({
         model: model, ok: !!(out && out.ok), status: (out && out.status) || null,
         error: (out && out.error) || null, finish: (out && out.finish) || null,
@@ -677,7 +845,8 @@ async function geminiCall(env, prompt) {
 // DO는 한 곳(미국 서부)에서만 돌기 때문에, 어느 PoP로 들어온 손님이든 호출은 항상 미국에서 나갑니다.
 const JAZZ_PROXY_NAME = 'jazz-us-west-1';
 
-async function jazzGenerate(env, prompt) {
+async function jazzGenerate(env, prompt, kind) {
+  const spec = (kind && HERMIT_SPECS[kind]) ? HERMIT_SPECS[kind] : null;
   let proxyErr = null;
   // 1) 미국 서부 DO — 지역 제한을 피하는 본선
   if (env && env.JAZZ_AI) {
@@ -687,7 +856,7 @@ async function jazzGenerate(env, prompt) {
       const res = await stub.fetch(new Request('https://do/generate', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
-        body: JSON.stringify({ prompt: prompt })
+        body: JSON.stringify({ prompt: prompt, kind: kind || '' })
       }));
       const data = await res.json();
       if (data && data.ok) {
@@ -700,7 +869,7 @@ async function jazzGenerate(env, prompt) {
     }
   }
   // 2) 예비 — 이 워커가 돌고 있는 PoP에서 직접 (미국 PoP로 들어온 손님이면 여기서도 통과합니다)
-  const out = await geminiCall(env, prompt);
+  const out = await geminiCall(env, prompt, spec);
   if (out && out.ok) { out.via = out.via || 'edge'; return out; }
   if (out && typeof out === 'object' && proxyErr) out.proxyErr = proxyErr;
   return out;
@@ -733,11 +902,14 @@ export class JazzAi {
     try { body = await request.json(); } catch (e) { body = null; }
     const prompt = body && typeof body.prompt === 'string' ? body.prompt : '';
     if (!prompt) return json({ ok: false, error: 'empty-prompt' }, 200);
-    const out = await geminiCall(this.env, prompt);
+    const kind = body && typeof body.kind === 'string' ? body.kind : '';
+    const spec = HERMIT_SPECS[kind] || null;
+    const out = await geminiCall(this.env, prompt, spec);
     return json({
       ok: !!out.ok,
       say: out.ok ? String(out.say || '') : '',
       memo: out.ok ? String(out.memo || '') : '',
+      obj: (out.ok && out.obj && typeof out.obj === 'object') ? out.obj : null,
       status: out.status || null,
       error: out.error || null,
       finish: out.finish || null,
@@ -846,6 +1018,47 @@ export default {
       }
     }
 
+    // 🪨 비밀 동굴의 도인 — 오늘의 운세 · 사주 (로또번호는 서버의 암호학적 난수)
+    //    · AI 대행은 재즈바 마스터와 같은 jazzGenerate(미국 서부 DO 우선)를 씁니다.
+    //    · ⚠️ 사주에 넣은 생년월일·태어난 시간은 이 요청의 프롬프트에만쓰고 저장하지 않습니다.
+    //    · 코인 차감은 화면(브라우저 지갑)이 응답을 확인한 뒤 한 번만 합니다.
+    if (url.pathname === '/api/hermit' && request.method === 'POST') {
+      try {
+        let body = null;
+        try { body = await request.json(); } catch (e) { body = null; }
+        if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad-request', message: '요청을 다시 보내 주세요' }, 400);
+        const mode = body.mode === 'saju' ? 'saju' : 'fortune';
+        if (mode === 'fortune') {
+          const today = hermitKSTToday();
+          const out = await jazzGenerate(env, hermitFortunePrompt(today), 'hermit_fortune');
+          const pick = hermitFromOut(out, 'fortune');
+          return json({ ok: true, mode: 'fortune', fallback: !!pick.fallback, data: pick.data, cost: HERMIT_FORTUNE_COST, model: (out && out.model) || null }, 200);
+        }
+        // 사주 — 입력값 검증 후 이 요청 계산에만 쓰고 어디에도 저장하지 않습니다
+        const y = Math.floor(Number(body.y)), m = Math.floor(Number(body.m)), dd = Math.floor(Number(body.d));
+        const nowK = new Date(Date.now() + 9 * 3600 * 1000);
+        const maxY = nowK.getUTCFullYear();
+        if (!isFinite(y) || y < 1910 || y > maxY || !isFinite(m) || m < 1 || m > 12 || !isFinite(dd) || dd < 1 || dd > 31) {
+          return json({ ok: false, error: 'bad-date', message: '생년월일을 다시 확인해 주세요' }, 400);
+        }
+        const chk = new Date(Date.UTC(y, m - 1, dd));
+        if (chk.getUTCFullYear() !== y || chk.getUTCMonth() !== m - 1 || chk.getUTCDate() !== dd) {
+          return json({ ok: false, error: 'bad-date', message: '생년월일을 다시 확인해 주세요' }, 400);
+        }
+        let hour = 'unknown';
+        if (body.hour !== undefined && body.hour !== null && body.hour !== '' && body.hour !== 'unknown') {
+          const h = Math.floor(Number(body.hour));
+          if (isFinite(h) && h >= 0 && h <= 23) hour = h;
+        }
+        const lotto = hermitLotto();
+        const out = await jazzGenerate(env, hermitSajuPrompt(y, m, dd, hour), 'hermit_saju');
+        const pick = hermitFromOut(out, 'saju');
+        return json({ ok: true, mode: 'saju', fallback: !!pick.fallback, data: pick.data, lotto: lotto, cost: HERMIT_SAJU_COST, model: (out && out.model) || null }, 200);
+      } catch (e) {
+        return json({ ok: false, error: 'server', message: '도인이 잠시 깊은 명상에 빠졌어요 · 잠시 뒤 다시 시도해 주세요' }, 200);
+      }
+    }
+
     if (url.pathname === '/health') {
       // 🥃 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건)를 함께 보여 줍니다.
       // (상태·모델·오류 문구만 — API 열쇠 같은 비밀값은 담기지 않습니다)
@@ -879,7 +1092,8 @@ export default {
         hats: HAT_IDS,
         outfits: OUTFIT_IDS,
         pets: PET_COLORS,
-        respawnSeconds: RESPAWN_MS / 1000
+        respawnSeconds: RESPAWN_MS / 1000,
+        hermit: { scene: 'cave', fortuneCost: HERMIT_FORTUNE_COST, sajuCost: HERMIT_SAJU_COST, caveCrops: ['c1','c2','c3','c4','c5','c6','c7','c8','c9'] }
       });
     }
 

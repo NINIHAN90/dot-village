@@ -3390,3 +3390,99 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .camp-panel .icon-wrap canvas { image-rendering: pixelated; }
 .grill-panel .cook-status { margin-bottom: 8px; }
 .camp-panel .shop-row .act button[disabled] { opacity: .55; }
+
+/* 🪨 비밀 동굴 — 도인 창(오늘의 운세 · 사주 · 로또번호) (2026-12-19) */
+.hermit-panel { max-width: 440px; }
+.hermit-top { display: flex; gap: 12px; align-items: stretch; margin: 2px 0 10px; }
+.hermit-portrait {
+  flex: none; width: 92px; height: 110px; image-rendering: pixelated;
+  border-radius: 14px; border: 1px solid #2c3a4c;
+  background: radial-gradient(circle at 50% 40%, #27455c, #141b2b 78%);
+}
+.hermit-top-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; justify-content: center; }
+.hermit-who { margin: 0; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; color: #5a7086; }
+.hermit-line { margin: 0; font-size: 12.5px; font-weight: 800; line-height: 1.45; color: var(--ink); word-break: keep-all; }
+.hermit-wallet { margin: 2px 0 0; }
+.hermit-menu { display: flex; flex-direction: column; gap: 9px; }
+.hermit-menu[hidden], .hermit-form[hidden], .hermit-load[hidden], .hermit-result[hidden], .hermit-foot [hidden] { display: none; }
+.hermit-opt {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 11px; border-radius: 14px;
+  background: linear-gradient(180deg, #fbfdff, #eef6fb);
+  border: 1px solid #cfe2ee;
+}
+.hermit-opt-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hermit-opt-title { font-size: 13px; font-weight: 900; color: #22405c; letter-spacing: -.01em; }
+.hermit-opt-desc { font-size: 10.8px; font-weight: 600; line-height: 1.45; color: var(--ink-soft); word-break: keep-all; }
+.hermit-buy { flex: none; white-space: nowrap; font-size: 11.5px; padding: 8px 10px; }
+.hermit-form { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 0; }
+.hermit-form-title { margin: 0; font-size: 12.5px; font-weight: 900; color: var(--ink); }
+.hermit-form-title small { margin-left: 4px; font-size: 10px; font-weight: 800; color: #5a7086; background: #eaf3f9; border-radius: 999px; padding: 2px 6px; }
+.hermit-date-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 6px; }
+.hermit-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hermit-field > span { font-size: 10.5px; font-weight: 800; color: var(--ink-soft); }
+.hermit-field input, .hermit-field select {
+  width: 100%; min-width: 0; padding: 8px 6px; border-radius: 10px;
+  border: 1px solid var(--panel-line); background: #fff; color: var(--ink);
+  font: inherit; font-size: 12.5px; font-weight: 800;
+}
+.hermit-field input:focus, .hermit-field select:focus { outline: 2px solid #9fcfe6; outline-offset: 1px; }
+.hermit-hour { max-width: 170px; }
+.hermit-privacy { margin: 0; }
+.hermit-load {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px 10px; border-radius: 14px; background: #eef6fb; border: 1px dashed #b9d6e6;
+  font-size: 12px; font-weight: 800; color: #35607e;
+}
+.hermit-load-dot { width: 9px; height: 9px; border-radius: 50%; background: #5aa6cf; animation: hermitPulse 0.9s ease-in-out infinite alternate; }
+@keyframes hermitPulse { from { transform: scale(0.7); opacity: .5; } to { transform: scale(1.15); opacity: 1; } }
+.hermit-result { display: flex; flex-direction: column; gap: 8px; }
+.hermit-card-kicker { margin: 0; font-size: 11.5px; font-weight: 900; color: #35607e; letter-spacing: .02em; }
+.hermit-card {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 11px; border-radius: 14px;
+  background: #fbfdff; border: 1px solid #cfe2ee;
+}
+.hermit-row { display: flex; flex-direction: column; gap: 2px; }
+.hermit-row + .hermit-row { padding-top: 6px; border-top: 1px dashed rgba(90,130,160,.22); }
+.hermit-k { font-size: 10.5px; font-weight: 900; color: #52718b; }
+.hermit-v { margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.55; color: var(--ink); word-break: keep-all; }
+.hermit-lucky {
+  margin: 2px 0 0; padding: 6px 8px; border-radius: 10px;
+  background: #eef8ee; color: #35643a; font-size: 11.5px; font-weight: 800; word-break: keep-all;
+}
+.hermit-lotto { padding: 9px 10px; border-radius: 14px; background: #fff9ee; border: 1px solid #f0dcb6; }
+.hermit-lotto-title { margin: 0 0 6px; font-size: 12px; font-weight: 900; color: #6b4c1c; }
+.hermit-lotto-title small { margin-left: 4px; font-size: 9.5px; font-weight: 800; color: #9a7a45; }
+.hermit-balls { display: flex; gap: 6px; flex-wrap: wrap; }
+.lb {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; color: #fff;
+  text-shadow: 0 1px 1px rgba(0,0,0,.28);
+  box-shadow: inset 0 -3px 4px rgba(0,0,0,.16), inset 0 2px 2px rgba(255,255,255,.42), 0 1px 2px rgba(0,0,0,.16);
+}
+.lb1 { background: #f2b62e; }
+.lb2 { background: #3f97d6; }
+.lb3 { background: #e35f58; }
+.lb4 { background: #83858f; }
+.lb5 { background: #4fa65a; }
+.hermit-lotto-note { margin: 6px 0 0; font-size: 9.8px; font-weight: 700; color: #9a7a45; }
+.hermit-fallback { margin: 0; font-size: 10.5px; font-weight: 700; color: var(--ink-soft); }
+.hermit-foot { margin-top: 10px; }
+@media (max-width: 400px) {
+  .hermit-opt { flex-direction: column; align-items: stretch; }
+  .hermit-buy { width: 100%; }
+  .lb { width: 28px; height: 28px; font-size: 12px; }
+}
+
+/* 📢 업데이트 알림 — 새 버전 첫 접속 자동 팝업은 최신 1건·번호 목록만 간결하게 (2026-12-19) */
+.update-list.update-summary { gap: 6px; margin-bottom: 12px; }
+.update-summary-item {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 10px 12px; border-radius: 12px;
+  background: #fff; border: 1px solid var(--panel-line);
+}
+.update-sum-n { flex: none; min-width: 17px; font-size: 13px; font-weight: 900; color: #c47f2c; font-variant-numeric: tabular-nums; }
+.update-sum-t { flex: 1; min-width: 0; font-size: 13px; font-weight: 900; line-height: 1.4; color: var(--ink); letter-spacing: -.01em; word-break: keep-all; }
+.update-tip.update-sum-note { margin-top: 8px; }

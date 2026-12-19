@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261219c">
+<link rel="stylesheet" href="./style.css?v=20261219d">
 </head>
 <body>
 <div id="app">
@@ -399,10 +399,12 @@
       </div>
       <p id="updateVersion" class="update-version">ver. 20261218j</p>
       <ul id="updateList" class="update-list"></ul>
+      <p id="updateSummaryNote" class="update-tip update-sum-note" hidden>전체 업데이트 내역은 내 캐릭터 창의 <b>📢 업데이트 소식</b>에서 볼 수 있어요.</p>
       <div class="modal-actions">
+        <button id="updateMore" class="ghost" hidden>전체 내역 보기</button>
         <button id="updateOk" class="primary">확인</button>
       </div>
-      <p class="update-tip">날짜를 누르면 그날 바뀐 내용이 펼쳐져요. 내 캐릭터 창의 <b>📢 업데이트 소식</b>에서 언제든 볼 수 있어요.</p>
+      <p id="updateTip" class="update-tip">날짜를 누르면 그날 바뀐 내용이 펼쳐져요. 내 캐릭터 창의 <b>📢 업데이트 소식</b>에서 언제든 볼 수 있어요.</p>
     </div>
   </div>
 
@@ -1078,14 +1080,83 @@
       <p class="shop-tip">모닥불 앞에서 생 마시멜로·생 고구마를 [굽기]로 구우면 1.6~2초 뒤 노릇하게 완성돼요. 구운 마시멜로와 군고구마는 둘 다 1분 동안 반짝반짝! 자판기는 모닥불 왼쪽 입구 쪽에 있어요.</p>
     </div>
   </div>
+
+  <!-- 🪨 비밀 동굴 — 폭포 아래 도인: 오늘의 운세 · 사주 · 로또번호 -->
+  <div id="hermitModal" class="overlay" hidden>
+    <div class="panel hermit-panel" role="dialog" aria-modal="true" aria-labelledby="hermitTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">🪨 비밀 동굴 · 폭포 아래</p>
+          <h2 id="hermitTitle">🧙 도인에게 묻기</h2>
+        </div>
+        <button class="close" id="hermitClose" aria-label="도인 창 닫기">✕</button>
+      </div>
+      <div class="hermit-top">
+        <canvas id="hermitPortrait" class="hermit-portrait" width="132" height="156" aria-hidden="true"></canvas>
+        <div class="hermit-top-info">
+          <p class="hermit-who">폭포수를 맞으며 명상 중인 도인</p>
+          <p id="hermitLine" class="hermit-line">“허허, 폭포 소리에 이끌려 여기까지 왔는가요. 무엇이 궁금하시오?”</p>
+          <p class="shop-wallet hermit-wallet">내 지갑 <b id="hermitCoins">🪙 0</b></p>
+        </div>
+      </div>
+      <p id="hermitWarn" class="shop-warn" role="alert" hidden></p>
+
+      <div id="hermitMenu" class="hermit-menu">
+        <div class="hermit-opt">
+          <div class="hermit-opt-body">
+            <b class="hermit-opt-title">🔮 오늘의 운세</b>
+            <span class="hermit-opt-desc">도인이 오늘 하루의 총운과 재물·행운 포인트, 조심할 것 한 줄을 봐 드려요.</span>
+          </div>
+          <button id="hermitFortuneBtn" class="primary hermit-buy" type="button">운세 보기 · 🪙 200</button>
+        </div>
+        <div class="hermit-opt">
+          <div class="hermit-opt-body">
+            <b class="hermit-opt-title">📜 사주 + 🎱 로또번호</b>
+            <span class="hermit-opt-desc">생년월일과 태어난 시간으로 사주를 풀고, 규칙 없는 완전 무작위 로또 번호 6개를 뽑아 드려요.</span>
+          </div>
+          <button id="hermitSajuBtn" class="primary hermit-buy" type="button">사주 풀기 · 🪙 500</button>
+        </div>
+      </div>
+
+      <div id="hermitSajuForm" class="hermit-form" hidden>
+        <p class="hermit-form-title">생년월일 <small>양력</small></p>
+        <div class="hermit-date-row">
+          <label class="hermit-field"><span>년</span>
+            <input id="hermitYear" type="number" inputmode="numeric" min="1910" max="2026" placeholder="예: 1990" autocomplete="off"></label>
+          <label class="hermit-field"><span>월</span>
+            <select id="hermitMonth" aria-label="태어난 월"></select></label>
+          <label class="hermit-field"><span>일</span>
+            <select id="hermitDay" aria-label="태어난 일"></select></label>
+        </div>
+        <label class="hermit-field hermit-hour"><span>태어난 시간</span>
+          <select id="hermitHour" aria-label="태어난 시간"></select></label>
+        <p class="shop-tip hermit-privacy">입력한 생년월일과 태어난 시간은 사주를 풀 때만 한 번 쓰고 어디에도 저장하지 않아요.</p>
+        <div class="modal-actions">
+          <button id="hermitSajuBack" class="ghost" type="button">← 뒤로</button>
+          <button id="hermitSajuGo" class="primary" type="button">사주 풀기 · 🪙 500</button>
+        </div>
+      </div>
+
+      <div id="hermitLoad" class="hermit-load" hidden>
+        <span class="hermit-load-dot" aria-hidden="true"></span>
+        <span id="hermitLoadText">도인이 눈을 감고 점을 보는 중…</span>
+      </div>
+
+      <div id="hermitResult" class="hermit-result" hidden></div>
+
+      <div class="modal-actions hermit-foot">
+        <button id="hermitClose2" class="primary" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
 </div>
 
-<script src="./art.js?v=20261219c"></script>
-<script src="./avatars.js?v=20261219c"></script>
-<script src="./hats.js?v=20261219c"></script>
-<script src="./world.js?v=20261219c"></script>
-<script src="./items.js?v=20261219c"></script>
-<script src="./shop-data.js?v=20261219c"></script>
-<script src="./game.js?v=20261219c"></script>
+<script src="./art.js?v=20261219d"></script>
+<script src="./avatars.js?v=20261219d"></script>
+<script src="./hats.js?v=20261219d"></script>
+<script src="./world.js?v=20261219d"></script>
+<script src="./items.js?v=20261219d"></script>
+<script src="./shop-data.js?v=20261219d"></script>
+<script src="./game.js?v=20261219d"></script>
 </body>
 </html>
