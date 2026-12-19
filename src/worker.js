@@ -684,14 +684,14 @@ const FURNITURE = {
   show_table: { w: 3, h: 1 },
   show_chair: { w: 1, h: 1 },
   show_shelf: { w: 2, h: 1 },
-  show_rug_apricot: { w: 4, h: 2 },
-  show_rug_sage: { w: 4, h: 2 },
-  show_rug_runner: { w: 1, h: 4 },
+  show_rug_apricot: { w: 4, h: 2, flat: true },
+  show_rug_sage: { w: 4, h: 2, flat: true },
+  show_rug_runner: { w: 1, h: 4, flat: true },
   bed: { w: 2, h: 2 },
   sofa: { w: 2, h: 1 },
   table: { w: 2, h: 1 },
   plant: { w: 1, h: 1 },
-  rug: { w: 2, h: 2 },
+  rug: { w: 2, h: 2, flat: true },
   fridge: { w: 1, h: 1 },
   sink: { w: 2, h: 1 },
   coffee: { w: 1, h: 1 },
@@ -704,15 +704,50 @@ const FURNITURE = {
   round_table: { w: 2, h: 2 },
   bookshelf: { w: 2, h: 1 },
   stove: { w: 1, h: 1 },
-  box: { w: 1, h: 1 }
+  box: { w: 1, h: 1 },
+  // 🛋️ 1·2·3층 집에 기본으로 놓여 있던 바닥 가구 — 집 주인이 옮기거나 회수할 수 있게 FURNITURE에 편입 (2026-12-19)
+  lamp_floor: { w: 1, h: 1 },
+  pot: { w: 1, h: 1 },
+  shelf: { w: 2, h: 1 }
 };
 const ROOM_W = 14, ROOM_H = 10;// 한 집에 놓을 수 있는 가구 수 — 종류별로 여러 개를 쌓아도 넉넉하게
-const MAX_FURNITURE = 48;
+const MAX_FURNITURE = 64;
 // 집마다 처음 한 번 기본으로 넣어 주는 가구 (예전엔 벽에 고정돼 있던 책장·화분)
 const DEFAULT_FURNITURE = [
   { id: 'bookshelf', x: 1, y: 3, rot: 0 },
   { id: 'plant', x: 12, y: 3, rot: 0 }
 ];
+
+// 🛋️ 1·2·3층 집 기본 바닥 가구 — world.js HOUSE_ROOMS(1층)·upper(2)·upper(3)에 그림으로 놓여 있던
+// 바닥 가구 그대로입니다(창문·벽시계·액자·벽선반·현관 매트·계단은 건축 구조·벽 장식이라 고정이라 넣지 않습니다).
+// x, y는 world.js의 중심·바닥 좌표(타일) — 편입할 때 실제 그려지던 자리에 가장 가까운 정수 타일로 맞춥니다.
+const HOUSE_DEFAULT_FURN = (function () {
+  const lamp1F = {
+    'house-1': { x: 12.2, y: 7.6 }, 'house-2': { x: 3.0, y: 7.8 },
+    'house-6': { x: 12.2, y: 7.6 }, 'house-7': { x: 3.0, y: 7.8 },
+    'house-8': { x: 12.2, y: 7.6 }, 'house-9': { x: 12.2, y: 7.6 }
+  };
+  const upper2 = [
+    { id: 'lamp_floor', x: 3.0, y: 3.8, rot: 0 },
+    { id: 'rug', x: 7.0, y: 6.4, rot: 0 },
+    { id: 'plant', x: 12.6, y: 3.9, rot: 0 }
+  ];
+  const upper3 = [
+    { id: 'shelf', x: 12.2, y: 3.9, rot: 0 },
+    { id: 'plant', x: 1.6, y: 3.8, rot: 0 },
+    { id: 'rug', x: 7.0, y: 6.6, rot: 0 },
+    { id: 'chair', x: 9.8, y: 6.2, rot: 0 },
+    { id: 'pot', x: 12.8, y: 8.8, rot: 0 },
+    { id: 'lamp_floor', x: 2.0, y: 6.4, rot: 0 }
+  ];
+  const out = {};
+  HOUSE_IDS.forEach(function (h) {
+    out[h] = lamp1F[h] ? [{ id: 'lamp_floor', x: lamp1F[h].x, y: lamp1F[h].y, rot: 0 }] : [];
+    out[h + '-2'] = upper2.map(function (d) { return Object.assign({}, d); });
+    out[h + '-3'] = upper3.map(function (d) { return Object.assign({}, d); });
+  });
+  return out;
+})();
 
 // 🧱 벽지·바닥재 — shop-data.js의 WALLPAPERS / FLOORS와 같은 id만 받습니다.
 // 집 주인이 바꾸면 집별로 storage에 남겨 두어 다른 사람이 놀라 와도·새로고침해도 그대로 보입니다.
@@ -1281,6 +1316,8 @@ export class VillageRoom {
     this.items = {};
     this.claims = {};
     this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
+    // 🛋️ world.js 기본 바닥 가구를 가구 목록으로 1회 편입한 집 방 — houseId('house-3-2' 포함) -> true
+    this.furnAdopted = {};
     this.decor = {};       // houseId -> { wall, floor } — 집별(층별) 벽지·바닥재
     // 🏡 집 업그레이드 단계 — houseId -> 1·2·3 (층별 방은 'house-3-2'처럼 따로 저장)
     this.levels = {};
@@ -1320,6 +1357,8 @@ export class VillageRoom {
       if (claims && typeof claims === 'object') this.claims = claims;
       const furniture = await ctx.storage.get('houseFurniture');
       if (furniture && typeof furniture === 'object') this.furniture = normalizeFurniture(furniture);
+      const adopted = await ctx.storage.get('houseFurnAdopted');
+      if (adopted) this.furnAdopted = normalizeFurnAdopted(adopted);
       const decor = await ctx.storage.get('houseDecor');
       if (decor && typeof decor === 'object') this.decor = normalizeDecor(decor);
       const levels = await ctx.storage.get('houseLevels');
@@ -2181,6 +2220,12 @@ export class VillageRoom {
       this.broadcastAll({ t: 'houses', houses: this.claims });
     }
 
+    // 🛋️ 집 주인이 자기 집(1·2·3층)에 들어와 있으면 그 방의 기본 바닥 가구를 1회 편입합니다
+    // (새로고침·재접속으로 집 안에 바로 돌아온 경우)
+    if (houseBaseId(st.scene) && this.isHouseOwner(houseBaseId(st.scene), st)) {
+      try { await this.adoptHouseDefaults(st.scene, st.id); } catch (e) { /* 편입이 실패해도 입장은 계속 */ }
+    }
+
     const player = publicPlayer(st);
     // 같은 장면(여기서는 마을)에 있는 사람만 보냅니다
     const others = live
@@ -2198,6 +2243,7 @@ export class VillageRoom {
         items: taken,
         houses: this.claims,
         furniture: this.furniture,
+        furnAdopted: Object.keys(this.furnAdopted),
         decor: this.decor,
         // 🏡 집 업그레이드 단계 (집별 1·2·3층)
         levels: this.levels,
@@ -2616,7 +2662,7 @@ export class VillageRoom {
   }
 
   // 마을 ↔ 집/빵집/마피아방으로 옮겨 갑니다
-  onScene(ws, st, msg) {
+  async onScene(ws, st, msg) {
     if (!st.joined) return;
     const next = String(msg.scene || '');
     if (SCENES.indexOf(next) === -1 || st.scene === next) return;
@@ -2631,6 +2677,11 @@ export class VillageRoom {
     // 다른 공간으로 옮기면 앉기·눕기 자세는 풀립니다(가구는 그 공간에만 있으니까요)
     st.pose = '';
     ws.serializeAttachment(st);
+    // 🛋️ 집 주인이 그 방에 처음 들어오면 world.js의 기본 바닥 가구를 가구 목록으로 1회 편입합니다
+    // (빈집에 구경 온 손님은 그냥 지나가고, 집 주인만 — 옮기거나 치울 수 있게)
+    if (houseBaseId(next) && this.isHouseOwner(houseBaseId(next), st)) {
+      try { await this.adoptHouseDefaults(next, st.id); } catch (e) { /* 편입이 실패해도 이동은 계속 */ }
+    }
     if (prev === MAFIA_SCENE) this.mafiaLeave(st);
     if (next === MAFIA_SCENE) this.mafiaJoin(ws, st);
     // ♠️ 홀덤펍 — 들어오면 유예 자리 승계·상태 전송, 나가면 자리를 정리하고 칩은 서버가 정산합니다
@@ -2681,6 +2732,40 @@ export class VillageRoom {
     try { ws.send(JSON.stringify({ t: 'claim_ok', houseId: houseId, nick: st.nickname })); } catch (e) {}
     this.broadcastAll({ t: 'house_claimed', houseId: houseId, nick: st.nickname, by: st.id });
     this.broadcastScene({ t: 'system', text: st.nickname + '님이 ' + houseName(houseId) + '을(를) 가지게 되었어요' }, st.scene);
+  }
+
+  // 🛋️ 집 주인이 그 방(1·2·3층)에 처음 들어오면 world.js에 기본으로 놓여 있던 바닥 가구를
+  // 가구 목록(this.furniture[houseKey])으로 1회 편입합니다. 그러면 집 주인은 [🪑 가구 배치]에서
+  // 그 가구를 옮기거나 회수할 수 있고, 회수한 가구는 다른 층에도 다시 놓을 수 있습니다.
+  // 이미 다른 가구를 놓아 둔 자리면 겹치지 않는 가장 가까운 자리로 옮겨 놓고, 계단·현관 길은 막지 않습니다.
+  // 편입한 방은 this.furnAdopted에 남겨(새로고침·재접속에도 유지) world.js 기본 그림 대신 놓인 가구로 보여 줍니다.
+  async adoptHouseDefaults(houseKey, byId) {
+    const key = String(houseKey || '');
+    const base = houseBaseId(key);
+    if (!base) return false;
+    if (key !== base && !/^house-\d-[23]$/.test(key)) return false;
+    if (this.furnAdopted[key]) return false;     // 이미 편입한 방이면 그대로 둡니다
+    const floor = houseFloorNum(key);
+    const lv = clampInt(this.levels[base], 1, MAX_HOUSE_LEVEL, 1);
+    if (floor > lv) return false;                // 아직 없는 층이면 나중에 들어올 때 편입
+    const defaults = HOUSE_DEFAULT_FURN[key] || [];
+    const list = Array.isArray(this.furniture[key]) ? this.furniture[key].slice() : [];
+    let changed = false;
+    defaults.forEach((d) => {
+      if (!FURNITURE[d.id]) return;
+      if (list.length >= MAX_FURNITURE) return;
+      const spot = defaultFurnitureSpot(base, floor, lv, list, d);
+      if (!spot) return;
+      list.push({ id: d.id, x: spot.x, y: spot.y, rot: spot.rot });
+      changed = true;
+    });
+    this.furnAdopted[key] = true;
+    if (changed) this.furniture[key] = list;
+    await this.ctx.storage.put('houseFurnAdopted', this.furnAdopted);
+    if (changed) await this.ctx.storage.put('houseFurniture', this.furniture);
+    // 집에 있거나 다른 방에 있는 모두에게 — 그 방을 보고 있는 손님 화면도 바로 바뀝니다
+    this.broadcastAll({ t: 'furn_adopted', house: key, items: list, by: byId || 'defaults' });
+    return true;
   }
 
   // 내 집 가구 — 집 주인만 바꿀 수 있고, 바뀌면 모두에게 알립니다
@@ -5443,6 +5528,21 @@ function normalizeFurniture(saved) {
   return out;
 }
 
+// 🛋️ 기본 가구 편입 표시 — 저장된 값은 배열이나 객체 어느 쌍이었어도 집 방 열쇠만 골라 챙깁니다
+function normalizeFurnAdopted(saved) {
+  const out = {};
+  const keys = Array.isArray(saved) ? saved
+    : (saved && typeof saved === 'object' ? Object.keys(saved).filter(function (k) { return !!saved[k]; }) : []);
+  keys.forEach(function (k) {
+    if (typeof k !== 'string') return;
+    const base = houseBaseId(k);
+    if (!base) return;
+    if (k !== base && !/^house-\d-[23]$/.test(k)) return;
+    out[k] = true;
+  });
+  return out;
+}
+
 // 🧱 집별(층별) 벽지·바닥재 — 저장된 값 중 아는 id만 남깁니다(모르는 id는 기본값으로)
 function normalizeDecor(saved) {
   const out = {};
@@ -5511,6 +5611,116 @@ function latestFarmResetAt(now) {
   let at = Math.floor(shifted / day) * day + FARM_RESET_HOUR * 3600000;   // 그날 08:00 (KST 벽시계)
   if (at > shifted) at -= day;                   // 아직 08:00 전이면 어제 08:00
   return at - KST;
+}
+
+// 🛋️ 계단이 차지하는 칸 — public/game.js의 stairReserveCells와 같은 규칙입니다.
+function houseStairCells(base, floor, lv) {
+  const out = new Set();
+  const add = function (x0, y0, x1, y1) {
+    for (let ty = Math.max(3, Math.floor(y0)); ty <= Math.floor(y1); ty++) {
+      for (let tx = Math.max(0, Math.floor(x0)); tx <= Math.min(ROOM_W - 1, Math.floor(x1)); tx++) out.add(ty * ROOM_W + tx);
+    }
+  };
+  if (floor === 1) {
+    if (lv >= 2) add(11.0, 7.9, 13.9, 9.9);        // 1층 → 2층 계단(오른쪽 아래)
+  } else if (floor === 2) {
+    add(10.8, 7.9, 13.9, 9.9);                      // 2층 → 1층 계단
+    if (lv >= 3) add(0.4, 7.8, 3.2, 9.9);           // 2층 → 3층 계단
+  } else if (floor === 3) {
+    add(0.4, 7.8, 3.2, 9.9);                        // 3층 → 2층 계단
+  }
+  return out;
+}
+
+// 집 한 층의 길 — 스폰 자리에서 현관(1층)·계단(2·3층)까지 걸어갈 수 있는지 (서 있는 칸 기준 BFS)
+function floorPathOk(base, floor, lv, list) {
+  const W = ROOM_W, H = ROOM_H;
+  const block = new Uint8Array(W * H);
+  for (let i = 0; i < W * 3; i++) block[i] = 1;     // 벽줄(0~2행)
+  list.forEach(function (it) {
+    const def = FURNITURE[it.id];
+    if (!def || def.flat) return;
+    const r = clampInt(it.rot, 0, 3, 0);
+    const iw = r % 2 ? def.h : def.w, ih = r % 2 ? def.w : def.h;
+    for (let dy = 0; dy < ih; dy++) for (let dx = 0; dx < iw; dx++) {
+      const x = it.x + dx, y = it.y + dy;
+      if (x >= 0 && y >= 0 && x < W && y < H) block[y * W + x] = 1;
+    }
+  });
+  const start = floor === 1 ? [7, 8] : (floor === 2 ? [9, 8] : [3, 8]);
+  const targets = [];
+  if (floor === 1) {
+    targets.push([7, 9]);                    // 현관 매트
+    if (lv >= 2) targets.push([12, 8]);      // 2층 올라가는 계단
+  } else if (floor === 2) {
+    targets.push([12, 8]);                   // 1층 내려가는 계단
+    if (lv >= 3) targets.push([1, 8]);       // 3층 올라가는 계단
+  } else {
+    targets.push([1, 8]);                    // 2층 내려가는 계단
+  }
+  const si = start[1] * W + start[0];
+  if (block[si]) return false;
+  const seen = new Uint8Array(W * H);
+  seen[si] = 1;
+  const q = [si];
+  let head = 0;
+  while (head < q.length) {
+    const cur = q[head++];
+    const cx = cur % W, cy = (cur / W) | 0;
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let i = 0; i < 4; i++) {
+      const nx = cx + dirs[i][0], ny = cy + dirs[i][1];
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const ni = ny * W + nx;
+      if (seen[ni] || block[ni]) continue;
+      seen[ni] = 1;
+      q.push(ni);
+    }
+  }
+  return targets.every(function (t) { return !!seen[t[1] * W + t[0]]; });
+}
+
+// 기본 가구가 들어갈 자리 — world.js에서 그려지던 중심·바닥 좌표에 가장 가까운 정수 타일부터,
+// 이미 놓인 가구(바닥 러그 포함)·계단 자리와 겹치지 않고 현관·계단 길을 막지 않는 자리를 고릅니다.
+function defaultFurnitureSpot(base, floor, lv, list, d) {
+  const def = FURNITURE[d.id];
+  if (!def) return null;
+  const rot = clampInt(d.rot, 0, 3, 0);
+  const w = rot % 2 ? def.h : def.w;
+  const h = rot % 2 ? def.w : def.h;
+  const reserve = houseStairCells(base, floor, lv);
+  // 이미 놓인 가구가 차지한 칸 (러그 같은 flat 포함 — 겹치지 않게)
+  const occ = new Set();
+  list.forEach(function (it) {
+    const fd = FURNITURE[it.id];
+    if (!fd) return;
+    const ir = clampInt(it.rot, 0, 3, 0);
+    const iw = ir % 2 ? fd.h : fd.w, ih = ir % 2 ? fd.w : fd.h;
+    for (let dy = 0; dy < ih; dy++) for (let dx = 0; dx < iw; dx++) occ.add((it.y + dy) * ROOM_W + (it.x + dx));
+  });
+  const cands = [];
+  for (let y = 3; y + h <= ROOM_H; y++) {
+    for (let x = 0; x + w <= ROOM_W; x++) {
+      // 가구의 바닥 가운데 = (x + w/2, y + h) — world.js 기본 가구의 (x, y)와 맞춥니다
+      const dx = (x + w / 2) - d.x, dy = (y + h) - d.y;
+      cands.push({ x: x, y: y, d: dx * dx + dy * dy });
+    }
+  }
+  cands.sort(function (a, b) { return (a.d - b.d) || (a.y - b.y) || (a.x - b.x); });
+  for (let i = 0; i < cands.length; i++) {
+    const c = cands[i];
+    let bad = false;
+    for (let dy = 0; dy < h && !bad; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        const key = (c.y + dy) * ROOM_W + (c.x + dx);
+        if (occ.has(key) || reserve.has(key)) { bad = true; break; }
+      }
+    }
+    if (bad) continue;
+    if (!floorPathOk(base, floor, lv, list.concat([{ id: d.id, x: c.x, y: c.y, rot: rot }]))) continue;
+    return { x: c.x, y: c.y, rot: rot };
+  }
+  return null;
 }
 
 // 방 안에서 그 가구가 들어갈 빈 자리를 찾습니다 (벽·이미 놓인 가구 피하기).

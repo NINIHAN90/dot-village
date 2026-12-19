@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219p';
+  const APP_VERSION = '20261219q';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -838,6 +838,8 @@
         // 🏡 집 업그레이드 단계 (집별 1·2·3층) — 서버가 진짜지만 화면 첫 그림에도 먼저 입힙니다
         levels: S.levels,
         furnMigrated: S.furnMigrated,
+        // 🛋️ 기본 바닥 가구를 가구 목록으로 편입한 집 방 — 서버가 진짜
+        furnAdopted: S.furnAdopted || [],
         tickets: S.tickets,
         // 내가 가진 집과 예전 닉네임들 — 닉네임을 바꾸거나 기기를 바꿔도
         // 서버가 이 집을 찾아 줄 수 있게 함께 보관합니다(서버 승계용).
@@ -1273,6 +1275,8 @@
     box: (save.box && typeof save.box === 'object') ? save.box : {},
     // 책장·화분을 가구로 옮긴 집 목록(집마다 1회)
     furnMigrated: Array.isArray(save.furnMigrated) ? save.furnMigrated : [],
+    // 🛋️ world.js 기본 바닥 가구를 가구 목록으로 편입한 집 방 목록 — 서버가 진짜(편입한 방은 기본 그림을 빼고 놓인 가구로 그립니다)
+    furnAdopted: Array.isArray(save.furnAdopted) ? save.furnAdopted.filter(function (k) { return typeof k === 'string'; }) : [],
     // 상점에서 산 변경권. 처음 쓰는 저장 데이터에는 없으므로 0장으로 채웁니다.
     tickets: {
       nick: (save.tickets && Number.isFinite(save.tickets.nick)) ? Math.max(0, Math.floor(save.tickets.nick)) : 0,
@@ -1371,6 +1375,13 @@
   }
 
   Object.keys(S.placed).forEach(function (h) { S.placed[h] = normalizePlaced(S.placed[h]); });
+
+  // 🛋️ world.js 집 실내 기본 바닥 가구 — 집 주인이 그 방에 처음 들어가면 서버가 가구 목록으로 1회 편입해서
+  // [🪑 가구 배치]에서 옮기거나 회수할 수 있게 됩니다. (창문·벽시계·액자·벽선반·현관 매트·계단은 고정 장식이라 뺍니다)
+  const HOUSE_DEFAULT_FURN_KINDS = ['lamp_floor', 'plant', 'pot', 'rug', 'chair', 'table', 'shelf'];
+  function houseFloorAdopted(key) {
+    return Array.isArray(S.furnAdopted) && S.furnAdopted.indexOf(key) !== -1;
+  }
 
   /* ---- 집마다 책장·화분을 가구로 한 번만 넣어 주기 ---- */
   // 예전엔 집 벽에 고정돼 있던 책장·화분을 가구 목록으로 옮깁니다(집마다 1회).
@@ -2059,6 +2070,10 @@
     } else if (floor === 2 && lv < 3) {
       objects = base.objects.filter(function (o) { return o.kind !== 'stairs_up'; });
     }
+    // 🛋️ 기본 가구를 편입한 방은 world.js 기본 가구 그림을 빼고 놓인 가구 목록(S.placed)으로 그립니다
+    if (houseFloorAdopted(id)) {
+      objects = objects.filter(function (o) { return HOUSE_DEFAULT_FURN_KINDS.indexOf(o.kind) === -1; });
+    }
     const theme = decorOf(id) ? houseThemeFor(id, base.theme) : base.theme;
     if (!objects.length && !theme) return base;
     return Object.assign({}, base, { theme: theme, objects: objects });
@@ -2068,7 +2083,7 @@
   // 마을(밖)은 집 업그레이드 서명을 함께 넣어, 집이 커지면 그림·충돌이 함께 새로 만들어집니다.
   function sceneGfxKey(id) {
     if (id === 'outside') return 'lv' + outsideLevelSig;
-    return decorKey(id) + (isHouseScene(id) ? '|L' + houseLevel(id) : '');
+    return decorKey(id) + (isHouseScene(id) ? '|L' + houseLevel(id) + (houseFloorAdopted(id) ? '|A1' : '') : '');
   }
 
   // 벽지·바닥재가 바뀌면 지금 서 있는 방을 바로 다시 그립니다
@@ -12337,6 +12352,10 @@
             if (isHouseScene(sceneId)) applyDecorToScene();
             renderWorkshopIfOpen();
           }
+          // 🛋️ 기본 바닥 가구를 가구 목록으로 편입한 집 방 — 서버가 진짜입니다
+          if (Array.isArray(msg.furnAdopted)) {
+            S.furnAdopted = msg.furnAdopted.filter(function (k) { return typeof k === 'string'; });
+          }
           if (msg.world && typeof msg.world === 'object') applyServerWorld(msg.world);
           if (S.mailOpen) renderMailbox();
           const localPlaced = S.placed;
@@ -12353,6 +12372,8 @@
             rebuildFurnSolid();
             persist();
           }
+          // 편입 표시·가구 목록이 바뀌었으면 지금 서 있는 방 그림을 다시 만듭니다
+          if (isHouseScene(sceneId)) applyDecorToScene();
           players.clear();
           (msg.players || []).forEach(addPlayer);
           (msg.items || []).forEach(function (id) { hiddenItems.add(id); });
@@ -12717,6 +12738,20 @@
             persist();
             if (msg.house === sceneId) rebuildFurnSolid();
             if (S.furnishOpen) renderFurnish();
+          }
+          break;
+        }
+        case 'furn_adopted': {
+          // 🛋️ 집 주인이 그 방에 처음 들어와 world.js 기본 가구를 가구 목록으로 편입했습니다
+          if (typeof msg.house === 'string') {
+            S.placed[msg.house] = normalizePlaced(msg.items);
+            if (S.furnAdopted.indexOf(msg.house) === -1) S.furnAdopted.push(msg.house);
+            persist();
+            if (msg.house === sceneId) applyDecorToScene();
+            if (S.furnishOpen) renderFurnish();
+            if (msg.by && msg.by === S.selfId) {
+              toast('🛋️ 이 방의 기본 가구도 [🪑 가구 배치]에서 옮기거나 치울 수 있어요');
+            }
           }
           break;
         }
@@ -19398,10 +19433,16 @@
         bannerText: dom.placeBanner.hidden ? '' : dom.placeBanner.textContent.replace(/\s+/g, ' ').trim(),
         canDecorate: canDecorate(),
         owned: S.owned,
+        adopted: (S.furnAdopted || []).slice(),
         placed: placedFor(sceneId).map(function (f) { return { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) }; }),
         ownRows: rows(dom.ownList),
         placedRows: rows(dom.placedList)
       };
+    },
+    // 🛋️ 검수용 — 지금 방에 world.js 정적 기본 가구 그림이 남아 있는지 (편입한 방은 빼고 놓인 가구로 그려야 함)
+    staticFurniture: function () {
+      return GFX.objects.filter(function (b) { return HOUSE_DEFAULT_FURN_KINDS.indexOf(b.o.kind) !== -1; })
+        .map(function (b) { return { kind: b.o.kind, x: b.o.x, y: b.o.y }; });
     },
     place: function (id, from) {
       beginPlace(id, from || null);

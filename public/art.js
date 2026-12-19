@@ -5720,8 +5720,95 @@ window.ART = (function () {
     });
   }
 
+  // ---------------- 집 기본 바닥 가구 (1×1 스탠드 조명 · 도자기 화분 / 2×1 작은 책장) ----------------
+  // world.js HOUSE_ROOMS·upper(2)·upper(3)에 기본으로 그려지던 그림 그대로를 가구 스프라이트로 씁니다.
+  // 집 주인이 기본 가구를 옮기거나 돌려도 모습이 그대로 이어집니다.
+  function furnLampFloor(rot) {
+    return sprite('furn:lamp_floor:' + rot, 18, 42, function (g) {
+      if (rot === 3) g.scale(-1, 1);
+      shadow(g, 5, 2, 0.16);
+      rect(g, -5, -3, 10, 3, '#8a5f3f');
+      rect(g, -1, -30, 2, 28, '#a3744d');
+      poly(g, [[-8, -30], [8, -30], [5, -40], [-5, -40]], '#f2d9a8');
+      rect(g, -8, -30, 16, 2, '#e0c187');
+      rect(g, -5, -40, 10, 2, '#e0c187');
+      rect(g, -5, -38, 10, 7, '#ffeec2');
+    });
+  }
+
+  function furnPot(rot) {
+    return sprite('furn:pot:' + rot, 22, 30, function (g) {
+      if (rot === 3) g.scale(-1, 1);
+      shadow(g, 5.5, 2, 0.2);
+      // 화분
+      rect(g, -6, -6, 12, 3, '#d98c66');
+      rect(g, -5, -6, 10, 1, '#b96f4e');
+      poly(g, [[-5, -3], [5, -3], [4, 0], [-4, 0]], '#c47a58');
+      rect(g, -4, -3, 1, 3, '#a8613f');
+      // 흙
+      rect(g, -4, -7, 8, 1, '#7a5138');
+      // 잎
+      ellipse(g, 0, -12, 4.4, 4.4, '#5f9e5a');
+      ellipse(g, -3, -10, 3, 3, '#6cbb6e');
+      ellipse(g, 3, -11, 2.6, 3, '#4f8c56');
+      // 꽃
+      rect(g, -1, -16, 2, 2, '#f08fa6');
+      rect(g, 2, -14, 2, 2, '#f7e9a0');
+      rect(g, -3, -14, 1, 1, '#fff2f6');
+      set(g, 0, -15, '#ffe0ec');
+    });
+  }
+
+  function furnShelf(rot) {
+    // 옆모습 (1×2칸) — 원목 옆판과 앞으로 살짝 내민 책서리
+    if (rot === 1 || rot === 3) {
+      return sprite('furn:shelf:' + rot, 26, 46, function (g) {
+        shadow(g, 9, 2.6, 0.22);
+        if (rot === 3) g.scale(-1, 1);
+        rect(g, -9, -40, 18, 40, '#a3744d');
+        rect(g, -9, -40, 1, 40, '#c99a6b');
+        rect(g, 8, -40, 1, 40, '#8a5f3f');
+        for (let i = 0; i < 4; i++) {
+          const sy = -33 + i * 9;
+          rect(g, -8, sy + 7, 16, 1, 'rgba(111,74,50,.35)');
+          rect(g, 2, sy + 1, 4, 6, ['#e4715a', '#5f9e5a', '#6fb3d8', '#f2c94c'][i]);
+        }
+        rect(g, -10, -42, 20, 2, '#c99a6b');
+        rect(g, -10, -2, 20, 2, '#8a5f3f');
+      });
+    }
+    // 뒷모습 — 책 없이 나무결만 있는 뒤판
+    if (rot === 2) {
+      return sprite('furn:shelf:2', 38, 42, function (g) {
+        shadow(g, 13, 2.6, 0.2);
+        rect(g, -16, -34, 32, 34, '#8a5f3f');
+        rect(g, -15, -33, 30, 32, '#a3744d');
+        for (let i = 0; i < 5; i++) rect(g, -12 + i * 6, -32, 1, 30, 'rgba(111,74,50,.25)');
+        rect(g, -16, -34, 32, 2, '#c99a6b');
+        rect(g, -16, -4, 32, 2, '#8a5f3f');
+      });
+    }
+    // 앞모습 — world.js 기본 책장 그림 그대로
+    return sprite('furn:shelf:0', 38, 42, function (g) {
+      shadow(g, 13, 2.6, 0.2);
+      rect(g, -16, -34, 32, 34, '#a3744d');
+      rect(g, -14, -32, 28, 30, '#8a5f3f');
+      [-31, -23, -15, -7].forEach(function (y, i) {
+        rect(g, -14, y + 8, 28, 2, '#c99a6b');
+        for (let k = 0; k < 5; k++) {
+          const n = hash2(k, i, 61);
+          const h = 5 + Math.floor(n * 3);
+          rect(g, -12 + k * 5, y + 8 - h, 3, h, ['#e4715a', '#5f9e5a', '#6fb3d8', '#f2c94c', '#b28bd1'][Math.floor(n * 5)]);
+        }
+      });
+      rect(g, -16, -34, 32, 2, '#c99a6b');
+      rect(g, -16, -6, 32, 2, '#c99a6b');
+    });
+  }
+
   const FURN_DRAW = {
     bed: furnBed, sofa: furnSofa, table: furnTable, plant: furnPlant, rug: furnRug,
+    lamp_floor: furnLampFloor, pot: furnPot, shelf: furnShelf,
     fridge: furnFridge, sink: furnSink, coffee: furnCoffee, vanity: furnVanity,
     wardrobe: furnWardrobe, hanger: furnHanger, tv: furnTv, chair: furnChair,
     desk: furnDesk, round_table: furnRoundTable, bookshelf: furnBookshelf,
