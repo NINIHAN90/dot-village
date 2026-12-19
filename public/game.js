@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219i';
+  const APP_VERSION = '20261219j';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,15 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-19',
+      title: '12월 19일 업데이트 (7) — ✂️ 게임 안 안내 문구 정리',
+      summary: '✂️ 길고 겹치던 안내 문구를 짧고 담백하게 다듬었어요',
+      items: [
+        { icon: '✂️', title: '게임 안 안내 문구 정리',
+          body: '모닥불·도인·보관함·잡화점 등 창마다 길게 붙어 있던 설명과 중복 안내를 짧게 다듬었어요. 게임 규칙과 가격은 그대로예요.' }
+      ]
+    },
     {
       date: '2026-12-19',
       title: '12월 19일 업데이트 (6) — 🐟 캠핑장 모닥불에서 고등어·오징어·송어·도미·은어를 구워 먹을 수 있어요',
@@ -2991,26 +3000,26 @@
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen(); renderWorkshopIfOpen();
     if (row.kind === 'rod') {
       sfx.fanfare();
-      toast('🎣 낚시대를 샀어요! 연못가에서 낚시해 보세요');
+      toast('🎣 낚시대를 샀어요!');
     } else if (row.kind === 'hoe') {
       sfx.fanfare();
-      toast('🌱 호미를 샀어요! 오른쪽 텃밭 빈 밭에서 [심기]를 눌러 보세요');
+      toast('🌱 호미를 샀어요!');
     } else if (row.kind === 'churu') {
       sfx.pickup();
-      toast('🐱 츄르를 샀어요 (가방 ' + gatherCount(CHURU) + '개) · 우물가 고양이에게 줘 보세요');
+      toast('🐱 츄르를 샀어요 (가방 ' + gatherCount(CHURU) + '개)');
     } else if (row.kind === 'ticket') {
       sfx.fanfare();
-      toast('🎫 ' + row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 캐릭터 창에서 쓸 수 있어요 (보유 ' + ticketCount(row.item) + '장)');
+      toast('🎫 ' + row.name + josa(row.name, '을', '를') + ' 샀어요 (보유 ' + ticketCount(row.item) + '장)');
     } else if (row.kind === 'hat') {
       // 산 모자는 바로 써 보고, 내 캐릭터 창에서 언제든 바꿀 수 있게 합니다.
       equipHat(row.id);
       sfx.fanfare();
-      toast('🎩 ' + row.name + josa(row.name, '을', '를') + ' 샀어요! 바로 써 봤어요 · 내 캐릭터 창에서 바꿀 수 있어요');
+      toast('🎩 ' + row.name + josa(row.name, '을', '를') + ' 샀어요!');
     } else if (row.kind === 'outfit') {
       // 산 의상은 바로 입어 보고, 내 캐릭터 창 옷장에서 언제든 갈아입을 수 있게 합니다.
       equipOutfit(row.id);
       sfx.fanfare();
-      toast('👕 ' + row.name + josa(row.name, '을', '를') + ' 샀어요! 바로 입어 봤어요 · 내 캐릭터 창에서 바꿀 수 있어요');
+      toast('👕 ' + row.name + josa(row.name, '을', '를') + ' 샀어요!');
     } else if (row.kind === 'wall' || row.kind === 'floor') {
       // 산 벽지·바닥재는 바로 적용해 보고, 내 집에서 언제든 다시 바꿀 수 있게 합니다.
       const house = myHouseHere() ? sceneId : (myHouse() || '');
@@ -3018,14 +3027,14 @@
       if (house) {
         applyDecor(row.kind, row.item, house);
         toast((row.kind === 'wall' ? '🧱 ' : '🪵 ') + row.name + josa(row.name, '을', '를') +
-          ' 샀어요! ' + houseName(house) + '에 바로 적용했어요 · 집 안 [🎨 벽지·바닥]에서 바꿀 수 있어요');
+          ' 샀어요! ' + houseName(house) + '에 적용했어요');
       } else {
         toast((row.kind === 'wall' ? '🧱 ' : '🪵 ') + row.name + josa(row.name, '을', '를') +
-          ' 샀어요 · 내 집에서 [🎨 벽지·바닥]으로 바꿔 보세요');
+          ' 샀어요 · 내 집에서 바꿀 수 있어요');
       }
     } else {
       sfx.pickup();
-      toast(row.name + josa(row.name, '을', '를') + ' 샀어요 · 내 집에서 놓아 보세요');
+      toast(row.name + josa(row.name, '을', '를') + ' 샀어요');
     }
     return true;
   }
@@ -3266,14 +3275,7 @@
     }
     const catDef = SHOP_CATS.filter(function (c) { return c.id === shopCat; })[0] || {};
     if (dom.buyCatNote) {
-      const extra = shopCat === 'furniture'
-        ? ' · 보유한 만큼 여러 개를 놓을 수 있어요'
-        : shopCat === 'hat' ? ' · 쓰고 벗는 건 언제든 무료'
-        : shopCat === 'outfit' ? ' · 갈아입는 건 언제든 무료'
-        : shopCat === 'decor' ? ''
-        : shopCat === 'goods' ? ' · 쓰면 줄어드는 물건이에요'
-        : '';
-      dom.buyCatNote.textContent = (catDef.desc || '') + extra;
+      dom.buyCatNote.textContent = catDef.desc || '';
     }
 
     const rows = STOCK.filter(function (s) { return (s.cat || 'goods') === shopCat; });
@@ -3319,7 +3321,6 @@
         const n = S.owned[s.id] || 0;
         const placed = placedFor(myHouse() || '').filter(function (f) { return f.id === s.id; }).length;
         meta.appendChild(el('span', 'have', ' · 보유 ' + n + '개' + (placed ? ' (놓은 ' + placed + '개)' : '')));
-        meta.appendChild(el('span', 'desc', ' · 산 만큼 여러 개 놓기'));
       }
       if (s.kind === 'churu') {
         meta.appendChild(el('span', 'have', ' · 가방 ' + gatherCount(CHURU) + '개'));
@@ -3327,14 +3328,14 @@
       if (s.kind === 'ticket') {
         meta.appendChild(el('span', 'have', ' · 보유 ' + ticketCount(s.item) + '장'));
       }
-      if (s.kind === 'hat') {
-        meta.appendChild(el('span', ownedHat ? 'have' : 'desc', ownedHat ? ' · 보유 중' : ' · 한 번 사면 계속 써요'));
+      if (s.kind === 'hat' && ownedHat) {
+        meta.appendChild(el('span', 'have', ' · 보유 중'));
       }
-      if (s.kind === 'outfit') {
-        meta.appendChild(el('span', ownedOutfit ? 'have' : 'desc', ownedOutfit ? ' · 보유 중' : ' · 한 번 사면 계속 입어요'));
+      if (s.kind === 'outfit' && ownedOutfit) {
+        meta.appendChild(el('span', 'have', ' · 보유 중'));
       }
-      if (s.kind === 'wall' || s.kind === 'floor') {
-        meta.appendChild(el('span', ownedDecor ? 'have' : 'desc', ownedDecor ? ' · 보유 중' : ' · 한 번 사면 계속 써요'));
+      if ((s.kind === 'wall' || s.kind === 'floor') && ownedDecor) {
+        meta.appendChild(el('span', 'have', ' · 보유 중'));
       }
       if (s.desc && s.kind !== 'furniture' && s.kind !== 'hat' && s.kind !== 'outfit' && s.kind !== 'wall' && s.kind !== 'floor') {
         meta.appendChild(el('span', 'desc', (meta.childNodes.length ? ' · ' : '') + s.desc));
@@ -3464,8 +3465,6 @@
         meta.appendChild(el('span', 'have', ' · 보유 ' + n + '개' + (placed ? ' (놓은 ' + placed + '개)' : '')));
       } else if (ownedDecor) {
         meta.appendChild(el('span', 'have', ' · 보유 중'));
-      } else {
-        meta.appendChild(el('span', 'desc', ' · 한 번 사면 계속 써요'));
       }
       info.appendChild(meta);
       const act = el('div', 'act');
@@ -3533,8 +3532,7 @@
     if (isHouseScene(sceneId) && houseBaseOf(sceneId) === mine) applyDecorToScene();
     net.send({ t: 'house_upgrade', house: mine, level: level });
     sfx.fanfare();
-    toast('🏡 ' + houseName(mine) + '이 ' + info.name + '이 되었어요! ' +
-      (level === 2 ? '1층 구석 계단을 밟으면 2층 방으로 올라가요' : '2층 구석 계단을 밟으면 다락방으로 올라가요'));
+    toast('🏡 ' + houseName(mine) + '이 ' + info.name + '이 되었어요!');
     renderWorkshop();
     updateFurnishButton();
     updateWallet();
@@ -4132,8 +4130,8 @@
         if (next) bits.push(titleKindName(kind) + ' ' + (next.need - have) + titleShortUnit(kind));
       });
       dom.titleNote.textContent = bits.length
-        ? '다음 칭호까지 ' + bits.join(' · ') + ' 남았어요. 밭에 작물을 심을 때·물고기를 낚을 때·빵을 구울 때·게임(마피아·술래잡기) 한 판을 마칠 때·홀덤 한 판을 마칠 때마다 1씩 쌓여요.'
-        : '모든 칭호를 다 모았어요! 이제 마음에 드는 칭호를 골라 달아 보세요.';
+        ? '다음 칭호까지: ' + bits.join(' · ')
+        : '모든 칭호를 다 모았어요!';
     }
   }
 
@@ -4416,8 +4414,8 @@
     });
     if (dom.decorNote) {
       dom.decorNote.textContent = decorTab === 'wall'
-        ? '벽지는 방의 벽면에 바로 적용돼요. 다른 사람이 놀러 와도 바뀐 모습 그대로 보여요.'
-        : '바닥재는 방 전체 마루에 적용돼요. 벽지와 따로 골라도 잘 어울려요.';
+        ? '벽지는 방의 벽면에 바로 적용돼요.'
+        : '바닥재는 방 전체 마루에 적용돼요.';
     }
   }
 
@@ -4882,7 +4880,7 @@
     persist();
     celebrate();
     sfx.fanfare();
-    toast('🎉 고양이와 하트 10개를 채웠어요! 🐱 고양이 모자를 받았어요 · 내 캐릭터 창에서 써 보세요');
+    toast('🎉 고양이 모자를 받았어요!');
     appendChat({ system: true, text: '🐱 ' + S.nickname + '님이 츄르 10개로 고양이 모자를 받았어요!' });
     renderHatListIfOpen();
     return true;
@@ -4925,7 +4923,7 @@
     if (dom.catNote) {
       dom.catNote.textContent = S.catLove >= CAT_FEED_MAX
         ? '고양이가 내 손끝에 얼굴을 부벼요. 골골골… 🐱'
-        : '머리를 쓰다듬어 주면 야옹~ 하고 울어요. 츄르를 주면 하트가 하나씩 차요.';
+        : '쓰다듬거나 츄르를 주면 호감도가 올라요.';
     }
     if (dom.catArt) {
       const src = ART.catSprite(0).canvas;
@@ -5240,7 +5238,7 @@
       if (dom.shelterNameNote) {
         dom.shelterNameNote.textContent = S.pets.length >= PET_MAX
           ? '분양소가 좁아요 · 한 사람이 ' + PET_MAX + '마리까지 데려갈 수 있어요'
-          : '이름은 [내 동물] 탭과 내 캐릭터 창에서 볼 수 있어요.';
+          : '이름은 나중에 [내 동물]에서 바꿀 수 있어요.';
       }
     }
 
@@ -5628,10 +5626,10 @@
     }
     if (dom.dailyNote) {
       dom.dailyNote.textContent = st.done
-        ? '자정(00:00)이 지나면 새 의뢰가 걸립니다. 내일 다시 들러 주세요!'
+        ? '자정(00:00)이 지나면 새 의뢰가 걸려요'
         : (st.accepted
-          ? '재료는 ' + dailyItemHint(def) + '. 자정(00:00)이 지나면 새 의뢰로 바뀝니다.'
-          : '재료는 마을에서 모아 오면 돼요. [의뢰 수락]을 누른 뒤 [보상 받기]로 납품해요.');
+          ? '재료는 ' + dailyItemHint(def) + ' · 자정(00:00)에 새 의뢰로 바뀌어요'
+          : '재료를 모아 [의뢰 수락] → [보상 받기]로 납품해요');
     }
     if (dom.dailyArt) {
       const src = (ART.objectSprite({ kind: 'quest_npc' }) || {}).canvas;
@@ -5734,7 +5732,7 @@
     if (!dom.petList) return;
     dom.petList.textContent = '';
     if (!S.pets.length) {
-      dom.petList.appendChild(el('p', 'hat-empty', '아직 반려동물이 없어요 · 마을 광장 북쪽 🐾 분양소에서 분양받아 보세요.'));
+      dom.petList.appendChild(el('p', 'hat-empty', '아직 반려동물이 없어요.'));
       return;
     }
     const cur = Math.max(0, Math.min(S.pets.length - 1, S.petIdx | 0));
@@ -5908,8 +5906,7 @@
     }
     if (dom.cookNote) {
       const ing = COOK_RECIPES.map(function (r) { return itemName('gather', r.need) + ' ' + gatherCount(r.need); }).join(' · ');
-      dom.cookNote.textContent = '재료 하나로 요리 하나를 만들어요. ' + ing +
-        ' · 조리 시간은 계란프라이·따뜻한 우유 30초, 스테이크 1분이에요. 만든 요리는 가방에서 [먹기]로 먹거나 잡화점에 팔 수 있어요.';
+      dom.cookNote.textContent = '가방 재료: ' + ing;
     }
     if (!COOK_RECIPES.length) {
       dom.cookList.appendChild(el('p', 'shop-empty', '아직 만들 수 있는 요리가 없어요.'));
@@ -6038,7 +6035,7 @@
       burst(p.x, p.y - 34, '#ffe6a8', 14);
     }
     sfx.cookDone();
-    toast('🍳 ' + r.name + ' 완성! 가방에 담았어요 · [먹기] 또는 잡화점에서 팔기');
+    toast('🍳 ' + r.name + ' 완성! 가방에 담았어요');
     return true;
   }
 
@@ -6112,10 +6109,6 @@
     if (shop && shop.name) return shop.name;
     const f = fishDef(raw);
     return f ? f.name : raw;
-  }
-  function grillRawDesc(raw, def) {
-    const shop = campShopRow(raw);
-    return (def && def.desc) || (shop && shop.desc) || '';
   }
   function grillUnit(def) { return grillIsFish(def) ? '마리' : '개'; }
   function grillBagWarnText() {
@@ -6195,7 +6188,7 @@
     const v = nearVending() || scene.objects.filter(function (o) { return o.kind === 'vending'; })[0];
     if (v) burst(v.x * TILE, v.y * TILE - 26, '#ffe6a8', 8);
     sfx.pickup();
-    toast(r.icon + ' ' + r.name + josa(r.name, '을', '를') + ' 샀어요 · 가방 ' + gatherCount(id) + '개 · 모닥불에 구워 보세요');
+    toast(r.icon + ' ' + r.name + josa(r.name, '을', '를') + ' 샀어요 · 가방 ' + gatherCount(id) + '개');
     return true;
   }
 
@@ -6222,8 +6215,8 @@
       return n + (grillIsFish(CAMP_GRILL[raw]) ? fishBagCount(raw) : 0);
     }, 0);
     if (dom.grillNote) {
-      let note = '가방의 생 간식과 낚은 물고기를 꼬챙이에 꿰어 모닥불에 굽습니다. 생 마시멜로 ' +
-        gatherCount('marshmallow_raw') + '개 · 생 고구마 ' + gatherCount('sweetpotato_raw') + '개 · 구울 수 있는 물고기 ' + fishTotal + '마리';
+      let note = '생 간식이나 물고기를 구울 수 있어요. 생 마시멜로 ' +
+        gatherCount('marshmallow_raw') + '개 · 생 고구마 ' + gatherCount('sweetpotato_raw') + '개 · 물고기 ' + fishTotal + '마리';
       if (bagFull) note += ' · ' + grillBagWarnText();
       dom.grillNote.textContent = note;
     }
@@ -6242,7 +6235,7 @@
       const fish = grillIsFish(r);
       if (fish && !fishHead) {
         fishHead = true;
-        dom.grillList.appendChild(el('div', 'camp-group', '🐟 낚은 물고기 구이 — 남쪽 해변 낚시터에서 낚아 온 물고기를 구워요'));
+        dom.grillList.appendChild(el('div', 'camp-group', '🐟 물고기 구이'));
       }
       const have = grillRawHave(raw, r);
       const rawName = grillRawName(raw, r);
@@ -6253,13 +6246,11 @@
       info.appendChild(el('div', 'name', r.icon + ' ' + r.name));
       const meta = el('div', 'meta');
       meta.appendChild(el('span', have > 0 ? 'have' : 'desc', rawName + ' ' + have + grillUnit(r)));
-      meta.appendChild(el('span', 'desc', ' · 가방 완성 ' + gatherCount(r.dish) + '개'));
-      meta.appendChild(el('span', 'price', ' · ' + (Math.max(1000, Number(r.ms) || 1800) / 1000).toFixed(1) + '초'));
+      meta.appendChild(el('span', 'desc', ' · 가방 ' + gatherCount(r.dish) + '개'));
+      meta.appendChild(el('span', 'price', ' · ' + ((GATHER_ITEMS[r.dish] || {}).price || 0) + '코인'));
+      meta.appendChild(el('span', 'desc', ' · ' + (Math.max(1000, Number(r.ms) || 1800) / 1000).toFixed(1) + '초'));
       if (mine) meta.appendChild(el('span', 'have', ' · 굽는 중'));
       info.appendChild(meta);
-      const desc = el('div', 'meta');
-      desc.appendChild(el('span', 'desc', grillRawDesc(raw, r)));
-      info.appendChild(desc);
       const act = el('div', 'act');
       const label = mine ? '굽는 중…' : (have <= 0 ? (fish ? '물고기 없음' : '재료 없음') : (bagFull ? '가방 가득' : '굽기'));
       const b = el('button', 'mini' + (have > 0 && !g && !bagFull ? ' accent' : ''), label);
@@ -6308,7 +6299,7 @@
     if (fire) burst(fire.x * TILE, fire.y * TILE - 16, '#ffb347', 10);
     net.send({ t: 'camp_grill', raw: raw });
     sfx.cook();
-    toast('🔥 ' + rawName + josa(rawName, '을', '를') + ' 꼬챙이에 꽂았어요 · 잠깐만 기다려 주세요!');
+    toast('🔥 ' + rawName + josa(rawName, '을', '를') + ' 꼬챙이에 꽂았어요');
     return true;
   }
 
@@ -6336,7 +6327,7 @@
     if (fire) burst(fire.x * TILE, fire.y * TILE - 18, '#ffe08a', 18);
     sfx.cookDone();
     self.bubble = { text: def.icon + ' 완성!', until: performance.now() + 2200 };
-    toast('🔥 ' + def.name + ' 완성! 가방에 담았어요 · [먹기]로 먹거나 잡화점에서 팔기');
+    toast('🔥 ' + def.name + ' 완성! 가방에 담았어요');
     return true;
   }
 
@@ -6620,8 +6611,8 @@
     if (dom.seedTitle) dom.seedTitle.textContent = '무엇을 심을까요?';
     if (dom.seedNote) {
       dom.seedNote.textContent = have.length
-        ? '가방에 있는 채집물 하나를 심어요. 60초마다 다시 자라 모두 ' + FARM_MAX + '번 수확할 수 있어요. 밭은 매일 아침 8시에 새로 시작해요.'
-        : '가방에 심을 채집물이 없어요. 마을에서 야채·허브·버섯을 캐 보세요!';
+        ? '가방에 있는 채집물 하나를 심어요 · 60초마다 자라 모두 ' + FARM_MAX + '번 수확해요 · 매일 아침 8시에 새로 시작해요.'
+        : '가방에 심을 채집물이 없어요 · 마을에서 야채·허브·버섯을 캐 보세요';
     }
     if (!have.length) {
       dom.seedList.appendChild(el('p', 'shop-empty', '가방이 비어 있어요 · 밭에는 당근·양배추·허브·버섯만 심을 수 있고, 나무 과일은 심을 수 없어요.'));
@@ -7284,13 +7275,13 @@
     enterScene(o.scene, target.spawn, {
       notice: o.scene === 'bakery' ? '빵집 안으로 들어왔어요'
         : o.scene === 'shop' ? '동네 잡화점에 들어왔어요'
-        : o.scene === 'workshop' ? '🪑 공방 가구점에 들어왔어요 · 털보 아저씨에게 가구·벽지·바닥재와 집 업그레이드를 맡길 수 있어요'
-        : o.scene === 'shelter' ? '🐾 유기동물 분양소에 들어왔어요 · 카운터나 우리 앞에서 [🐾 분양소 상담]을 눌러 보세요'
-        : o.scene === 'mafia' ? '🕵️ 마피아 게임방에 들어왔어요 · [시작(준비)]를 눌러 게임을 시작하세요'
-        : o.scene === 'holdem' ? '♠️ 홀덤펍에 들어왔어요 · [🪑 앉기]로 테이블에 앉아 보세요'
-        : o.scene === 'jazzbar' ? '🥃 재즈바 「로우 타이드」에 들어왔어요 · 카운터 앞에서 [🍸 바에서 한 잔]'
-        : o.scene === 'tent' ? '⛺ 텐트 안으로 들어왔어요 · 침낭에 누워 잠깐 쉬어 가세요'
-        : o.scene === 'cave' ? '🪨 비밀 동굴에 들어왔어요 · 안쪽 폭포 아래에 도인이 계시다는 소문이 있어요'
+        : o.scene === 'workshop' ? '🪑 공방 가구점에 들어왔어요'
+        : o.scene === 'shelter' ? '🐾 유기동물 분양소에 들어왔어요'
+        : o.scene === 'mafia' ? '🕵️ 마피아 게임방에 들어왔어요'
+        : o.scene === 'holdem' ? '♠️ 홀덤펍에 들어왔어요'
+        : o.scene === 'jazzbar' ? '🥃 로우 타이드에 들어왔어요'
+        : o.scene === 'tent' ? '⛺ 텐트 안으로 들어왔어요'
+        : o.scene === 'cave' ? '🪨 비밀 동굴에 들어왔어요'
         : '집 안으로 들어왔어요'
     });
     sfx.door();
@@ -7305,12 +7296,12 @@
       notice: leaving === 'bakery' ? '빵집에서 나왔어요'
         : leaving === 'shop' ? '잡화점에서 나왔어요'
         : leaving === 'workshop' ? '🪑 공방 가구점에서 나왔어요'
-        : leaving === 'shelter' ? '🐾 분양소에서 나왔어요 · 데리고 온 동물도 함께 나왔어요'
+        : leaving === 'shelter' ? '🐾 분양소에서 나왔어요'
         : leaving === 'mafia' ? '마피아방에서 나왔어요'
         : leaving === 'holdem' ? '♠️ 홀덤펍에서 나왔어요 · 테이블 칩은 지갑으로 돌려받았어요'
-        : leaving === 'jazzbar' ? '🥃 로우 타이드에서 나왔어요 · 파도 소리가 다시 크게 들려요'
+        : leaving === 'jazzbar' ? '🥃 로우 타이드에서 나왔어요'
         : leaving === 'tent' ? '⛺ 텐트 밖으로 나왔어요'
-        : leaving === 'cave' ? '🪨 동굴 밖으로 나왔어요 · 폭포 소리가 멀어져요'
+        : leaving === 'cave' ? '🪨 동굴 밖으로 나왔어요'
         : '집 밖으로 나왔어요'
     });
     sfx.door();
@@ -7878,7 +7869,7 @@
     if (sess.remaining <= 0) cnt.classList.add('is-zero');
     head.appendChild(cnt);
     wrap.appendChild(head);
-    wrap.appendChild(el('p', 'hermit-follow-note', '이 사주를 이어받아 더 물어보세요 · 사주 1회에 추가 코인 없이 ' + HERMIT_SAJU_FOLLOWUPS + '회 포함'));
+    wrap.appendChild(el('p', 'hermit-follow-note', '이 사주를 이어받아 더 물어보세요 · 추가 코인 없이 ' + HERMIT_SAJU_FOLLOWUPS + '회'));
 
     if (sess.qa.length) {
       const list = el('div', 'hermit-qa-list');
@@ -7909,7 +7900,6 @@
     if (sess.error) wrap.appendChild(el('p', 'hermit-follow-warn', sess.error));
 
     if (sess.remaining > 0 && !sess.busy) {
-      if (sess.qa.length) wrap.appendChild(el('p', 'hermit-follow-left', '남은 꼬리질문 ' + sess.remaining + '회 · 추가 코인 없음'));
       const chips = el('div', 'hermit-chips');
       HERMIT_FOLLOW_CHIPS.forEach(function (c) {
         const b = el('button', 'hermit-chip', c.label);
@@ -7923,7 +7913,7 @@
       inp.id = 'hermitQInput';
       inp.type = 'text';
       inp.maxLength = 80;
-      inp.placeholder = '직접 궁금한 걸 적어 보세요 (예: 내년 상반기 조심할 점은?)';
+      inp.placeholder = '궁금한 걸 적어 보세요 (예: 내년 상반기 조심할 점은?)';
       inp.setAttribute('autocomplete', 'off');
       inp.setAttribute('enterkeyhint', 'send');
       inp.setAttribute('aria-label', '도인에게 꼬리질문 입력');
@@ -7935,7 +7925,7 @@
       row.appendChild(go);
       wrap.appendChild(row);
     } else if (sess.remaining <= 0) {
-      wrap.appendChild(el('p', 'hermit-follow-done', '꼬리질문 ' + HERMIT_SAJU_FOLLOWUPS + '회를 모두 썼어요 · 새 사주를 보려면 창을 닫고 다시 사주를 풀어 주세요'));
+      wrap.appendChild(el('p', 'hermit-follow-done', '꼬리질문 ' + HERMIT_SAJU_FOLLOWUPS + '회를 모두 썼어요'));
     }
     box.appendChild(wrap);
   }
@@ -7986,20 +7976,18 @@
       // 🎱 로또 번호만 — 서버의 암호학적 난수로 뽑은 6개 (사주와 별개)
       box.appendChild(el('p', 'hermit-card-kicker', '🎱 로또 번호'));
       const lt = el('div', 'hermit-lotto');
-      const tt = el('p', 'hermit-lotto-title', '오늘의 행운 번호 ');
-      tt.appendChild(el('small', '', '완전 무작위 · AI 미개입'));
+      const tt = el('p', 'hermit-lotto-title', '오늘의 행운 번호');
       lt.appendChild(tt);
       const balls = el('div', 'hermit-balls');
       (last.lotto || []).forEach(function (n) {
         balls.appendChild(el('span', hermitBallClass(n), String(n)));
       });
       lt.appendChild(balls);
-      lt.appendChild(el('p', 'hermit-lotto-note', '1~45 중 중복 없이 6개 · 오름차순 · 서버 암호학적 난수'));
       box.appendChild(lt);
       if (d.line) box.appendChild(el('p', 'hermit-lucky', '🙏 ' + d.line));
     }
     if (last.fallback) {
-      box.appendChild(el('p', 'hermit-fallback', '도인이 잠시 말을 고르느라 옛 점괘로 대신했어요.'));
+      box.appendChild(el('p', 'hermit-fallback', '잠시 말을 고르느라 기본 점괘로 대신했어요.'));
     }
   }
 
@@ -8162,7 +8150,7 @@
     if (sess.busy || sess.remaining <= 0) return;
     const q = String(qRaw == null ? '' : qRaw).replace(/\s+/g, ' ').trim().slice(0, 80);
     if (!q) {
-      sess.error = '궁금한 것을 한 줄 적어 주세요 (예: 내년 상반기 조심할 점은?)';
+      sess.error = '궁금한 것을 한 줄 적어 주세요';
       sess.draft = '';
       renderHermit();
       hermitScrollPanel(true);
@@ -8208,7 +8196,7 @@
       return;
     }
     hermitBusy = true;
-    hermitBusyText = '도인이 주머니에서 번호 공 여섯 개를 꺼내는 중…';
+    hermitBusyText = '도인이 번호 공을 꺼내는 중…';
     hermitLast = null;
     hermitFormOpen = false;
     hermitSetWarn('');
@@ -13394,12 +13382,11 @@
     if (dom.boxOver) {
       dom.boxOver.hidden = !over;
       if (over) {
-        dom.boxOver.textContent = '⚠️ 보관함이 ' + (total - cap) + '칸 넘게 들어 있어요 · 든 물건은 그대로 있고, 지금은 꺼내기만 할 수 있어요';
+        dom.boxOver.textContent = '⚠️ 보관함이 ' + (total - cap) + '칸 넘게 들어 있어요 · 지금은 꺼내기만 돼요';
       }
     }
     if (dom.boxTip) {
-      dom.boxTip.textContent = '한 개씩 넣고 뺄거나 [전부]로 한꺼번에 옮길 수 있어요. 보관함은 지금 ' + cap + '칸(나무 보관함 '
-        + boxBoxesIn(house) + '개 × ' + BOX_SLOTS + '칸), 가방은 30칸까지예요.';
+      dom.boxTip.textContent = '';
     }
     dom.boxBagList.innerHTML = '';
     dom.boxStoreList.innerHTML = '';
@@ -13426,7 +13413,7 @@
     if (room <= 0) {
       toast(boxTotal(house) > boxCap(house)
         ? '📦 보관함 칸보다 많이 들어 있어요 · 꺼내기만 할 수 있어요'
-        : '📦 보관함이 가득 찾어요 · 잠시 꺼내서 자리를 만들어 주세요');
+        : '📦 보관함이 가득 찼어요 · 잠시 꺼내서 자리를 만들어 주세요');
       return;
     }
     if (cnt > room) {
@@ -13452,7 +13439,7 @@
     let cnt = Math.min(Math.max(1, Math.floor(Number(n) || 1)), have);
     if (!cnt) return;
     const room = BAG_MAX - bagTotal();
-    if (room <= 0) { toast('🎒 가방이 가득 찾어요 · 잡화점에서 팔거나 보관함에 더 넣어 두세요'); return; }
+    if (room <= 0) { toast('🎒 가방이 가득 찼어요 · 잡화점에서 팔거나 보관함에 더 넣어 두세요'); return; }
     if (cnt > room) {
       cnt = room;
       toast('🎒 가방에 ' + cnt + '개만 들어가요');
@@ -14655,8 +14642,6 @@
       ? '아바타 변경권이 없어요. 🪙 지갑이나 동네 잡화점에서 사면 바꿀 수 있어요.'
       : '저장하면 아바타 변경권 1장을 써요 (남은 ' + avT + '장).';
 
-    dom.ticketNote.hidden = !(nickLocked || avatarLocked);
-
     editAvatar = S.avatar;
     buildAvatarList(dom.editAvatarList, editAvatar, function (i) { editAvatar = i; }, avatarLocked);
     renderHatList();
@@ -14722,8 +14707,8 @@
     });
     if (dom.hatNote) {
       dom.hatNote.textContent = owned.length
-        ? '가진 모자를 누르면 바로 쓰고, [쓰지 않음]을 누르면 벗어요. 변경권은 들지 않아요.'
-        : '아직 가진 모자가 없어요. 동네 잡화점 "사기" 탭에서 모자를 사거나, 빵집 퀘스트를 깨면 요리사 모자, 마피아 게임을 5판 마치면 마피아 모자를 받아요.';
+        ? '가진 모자를 누르면 바로 쓰고, [쓰지 않음]을 누르면 벗어요.'
+        : '아직 가진 모자가 없어요 · 잡화점 🎩 액세서리에서 살 수 있어요.';
     }
   }
 
@@ -14792,8 +14777,8 @@
     });
     if (dom.outfitNote) {
       dom.outfitNote.textContent = owned.length
-        ? '가진 의상을 누르면 바로 갈아입고, [기본 복장]을 누르면 원래 옷으로 돌아가요. 변경권은 들지 않아요.'
-        : '아직 가진 의상이 없어요. 동네 잡화점 "사기" 탭의 👕 의상에서 사면 여기서 갈아입을 수 있어요.';
+        ? '가진 의상을 누르면 바로 갈아입고, [기본 복장]을 누르면 원래 옷으로 돌아가요.'
+        : '아직 가진 의상이 없어요 · 잡화점 👕 의상에서 살 수 있어요.';
     }
   }
 
@@ -14863,7 +14848,7 @@
     const free = (SALON_PRICE.style || 0) <= 0 && (SALON_PRICE.color || 0) <= 0;
     if (dom.salonNote) {
       dom.salonNote.textContent = free
-        ? '지금은 미용실 오픈 기념으로 머리 모양·색을 무료로 바꿀 수 있어요. 고르면 바로 적용돼요!'
+        ? '고르면 바로 적용돼요 · 무료'
         : '한 번 바꿀 때 ' + Math.max(SALON_PRICE.style || 0, SALON_PRICE.color || 0) + '코인이 들어요.';
     }
     renderSalonPreview();
@@ -15447,7 +15432,7 @@
       const have = breadHaveNote();
       if (S.wheatCount >= WHEAT_GOAL) {
         dom.questTitle.textContent = '밀을 또 모아 왔구나!';
-        dom.questText.textContent = '밀 10개로 빵 하나를 구워 줄게. 🥖 바게트는 먹으면 10분 동안 걷는 속도가 1.4배로 가벼워지고, 🥐 소금빵은 10분 동안 낚시에서 물고기가 무는 시간이 절반으로 줄어든단다. 받은 빵은 가방에서 [먹기]를 누르면 그 자리에서 효과가 나.' + have;
+        dom.questText.textContent = '밀 10개로 빵 하나를 구워 줄게. 어떤 빵으로 구울까?' + have;
         dom.questAccept.hidden = true;          // 빵 고르기 버튼으로 대신합니다
         if (dom.questBreadPick) dom.questBreadPick.hidden = false;
         if (dom.questBreadNote) dom.questBreadNote.hidden = false;
@@ -15455,7 +15440,7 @@
         dom.questLater.textContent = '조금 있다가';
       } else {
         dom.questTitle.textContent = '또 와 줘서 고마워';
-        dom.questText.textContent = '밀 10개를 모아 오면 빵 하나를 구워 줄게. 🥖 바게트는 먹으면 10분 동안 발걸음이 1.4배 빨라지고, 🥐 소금빵은 10분 동안 낚시 입질을 기다리는 시간이 절반으로 줄어. 둘 다 가방에서 [먹기]로 먹으면 바로 효과가 생긴단다.' + have;
+        dom.questText.textContent = '밀 10개를 모아 오면 빵 하나를 구워 줄게.' + have;
         dom.questAccept.textContent = '닫기';
         dom.questLater.hidden = true;
       }
@@ -15472,7 +15457,7 @@
     }
     if (S.quest === 'active') {
       dom.questTitle.textContent = '밀가루가 필요해!';
-      dom.questText.textContent = '빵을 만들기 위한 밀가루가 필요해! 마을의 밭에서 밀 10개를 구해줘. 밀은 캐면 1분마다 다시 자란단다.';
+      dom.questText.textContent = '빵을 만들기 위한 밀가루가 필요해! 마을의 밭에서 밀 10개를 구해줘.';
       dom.questAccept.textContent = '알겠어요';
       dom.questAccept.hidden = false;
       dom.questLater.hidden = true;
@@ -17683,7 +17668,7 @@
       dom.updateTitle.textContent = summary && top ? (updateDateLabel(top.date) + ' 업데이트 내용') : '📢 마을 업데이트 소식';
     }
     if (dom.updateTip) dom.updateTip.hidden = summary;
-    if (dom.updateSummaryNote) dom.updateSummaryNote.hidden = !summary;
+    if (dom.updateSummaryNote) dom.updateSummaryNote.hidden = true;
     if (dom.updateMore) dom.updateMore.hidden = !summary;
     dom.updateModal.hidden = false;
   }
@@ -18889,7 +18874,7 @@
         tickets: { nick: dom.ticketNick.textContent, avatar: dom.ticketAvatar.textContent },
         note: dom.nickNote.hidden ? null : dom.nickNote.textContent,
         avatarNote: dom.avatarNote.hidden ? null : dom.avatarNote.textContent,
-        banner: dom.ticketNote.hidden ? null : dom.ticketNote.textContent
+        banner: (dom.ticketNote && !dom.ticketNote.hidden) ? dom.ticketNote.textContent : null
       };
     },
     typeNick: function (v) {

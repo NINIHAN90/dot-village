@@ -223,11 +223,11 @@
     { id: 'loach', name: '미꾸라지', rarity: 'common', price: 32,
       desc: '미끌미끌, 손에서 빠져나가기 일쑤. 뻘 속을 좋아해요.' },
     { id: 'trout', name: '송어', rarity: 'uncommon', price: 42,
-      desc: '등에 점이 콕콕. 맑고 차가운 물에서만 자라요. 캠핑장 모닥불에서 구워 먹을 수 있어요.' },
+      desc: '등에 점이 콕콕. 맑고 차가운 물에서만 자라요.' },
     { id: 'catfish', name: '메기', rarity: 'uncommon', price: 48,
       desc: '긴 수염과 넓은 입. 밤이 되면 연못가로 올라와요.' },
     { id: 'sweetfish', name: '은어', rarity: 'uncommon', price: 55,
-      desc: '수박 향이 난다는 물고기. 은빛 몸이 물속에서 반짝여요. 캠핑장 모닥불에서 구워 먹을 수 있어요.' },
+      desc: '수박 향이 난다는 물고기. 은빛 몸이 물속에서 반짝여요.' },
     { id: 'brocade', name: '비단잉어', rarity: 'rare', price: 80,
       desc: '비단 같은 무늬를 가진 잉어. 연못의 주인처럼 유유히 헤엄쳐요.' },
     { id: 'rainbow', name: '무지개송어', rarity: 'rare', price: 95,
@@ -239,13 +239,13 @@
     { id: 'sardine', name: '정어리', rarity: 'common', price: 24, hab: 'sea',
       desc: '떼를 지어 반짝이는 은빛 물고기. 파도 밑에서 세상이 소란해져요.' },
     { id: 'mackerel', name: '고등어', rarity: 'common', price: 26, hab: 'sea',
-      desc: '등에 물결 무늬가 줄줄이. 회로 떠도, 구워도 맛있는 바다의 얼굴. 캠핑장 모닥불에서 구워 먹을 수 있어요.' },
+      desc: '등에 물결 무늬가 줄줄이. 회로 떠도, 구워도 맛있는 바다의 얼굴.' },
     { id: 'squid', name: '오징어', rarity: 'common', price: 28, hab: 'sea',
-      desc: '눈이 동그랗고 다리가 열 개. 물에서 나오면 깜빡깜빡 색이 변해요. 캠핑장 모닥불에서 구워 먹을 수 있어요.' },
+      desc: '눈이 동그랗고 다리가 열 개. 물에서 나오면 깜빡깜빡 색이 변해요.' },
     { id: 'anchovy', name: '멸치', rarity: 'common', price: 20, hab: 'sea',
       desc: '손끝만 한 자잘한 은빛. 말려 두면 국물이 깊어지는 물고기.' },
     { id: 'bream', name: '도미', rarity: 'uncommon', price: 46, hab: 'sea',
-      desc: '분홍빛 몸에 작은 점. 잔칫상에 오르던 바다의 귀한 손님. 캠핑장 모닥불에서 구워 먹을 수 있어요.' },
+      desc: '분홍빛 몸에 작은 점. 잔칫상에 오르던 바다의 귀한 손님.' },
     { id: 'rockfish', name: '우럭', rarity: 'uncommon', price: 50, hab: 'sea',
       desc: '바위 틈에 숨어 지내는 얼룩무늬 물고기. 입이 크고 힘이 세요.' },
     { id: 'seahorse', name: '해마', rarity: 'uncommon', price: 58, hab: 'sea',
@@ -314,7 +314,7 @@
     stove: { id: 'stove', name: '가스레인지', price: 240, w: 1, h: 1, flat: false,
       desc: '두 화구와 오븐이 달린 가스레인지. 가까이에서 [요리하기]로 목장 재료를 요리해요.' },
     box: { id: 'box', name: '나무 보관함', price: 200, w: 1, h: 1, flat: false, store: true,
-      desc: '내 집에 놓고 채집물·물고기·바게트·요리를 잠시 맡겨 두는 나무 상자예요. 가방이 넘칠 때 앞에서 [📦 보관함 열기]로 넣고 빼요. 보관함은 45칸까지 들어가요.' }
+      desc: '집에 놓고 물건을 맡겨 두는 나무 상자 · 45칸' }
   };
 
   /* ------------------------------------------------------------ 🐄 목장 · 🍳 요리 */
@@ -362,9 +362,9 @@
   // (서버 src/worker.js의 CAMP_SHOP·CAMP_GRILL과 같은 id·이름·가격·시간을 유지하세요)
   window.CAMP_SHOP = [
     { id: 'marshmallow_raw', name: '생 마시멜로', price: 12, icon: '🍡',
-      desc: '폭신폭신한 흰 마시멜로. 모닥불에 구우면 구운 마시멜로(17코인)가 돼요.' },
+      desc: '폭신폭신한 흰 마시멜로 · 모닥불에 구워요.' },
     { id: 'sweetpotato_raw', name: '생 고구마', price: 14, icon: '🍠',
-      desc: '자줏빛 생 고구마. 모닥불에 구우면 군고구마(19코인)가 돼요.' }
+      desc: '자줏빛 생 고구마 · 모닥불에 구워요.' }
   ];
   // rawId -> { dish, name, icon, ms, say } — ms는 굽는 시간(1.6~2.2초)
   // fish: true 인 항목은 자판기 간식이 아니라 가방 어망(S.fishBag)의 물고기를 꺼내 구워요.
@@ -372,16 +372,11 @@
     marshmallow_raw: { dish: 'marshmallow', name: '구운 마시멜로', icon: '🍡', ms: 1600, say: '🍡 달짝지근~' },
     sweetpotato_raw: { dish: 'sweetpotato', name: '군고구마', icon: '🍠', ms: 2000, say: '🍠 따끈따끈~' },
     // 🐟 낚은 물고기를 모닥불에 구우면 완성되는 생선구이 5종 (2026-12-19)
-    mackerel: { fish: true, srcName: '고등어', dish: 'grilled_mackerel', name: '구운 고등어', icon: '🐟', ms: 1800, say: '🐟 노릇노릇~',
-      desc: '낚은 고등어를 모닥불에 노릇하게 구워요. 구운 고등어(38코인)가 돼요.' },
-    squid: { fish: true, srcName: '오징어', dish: 'grilled_squid', name: '통오징어 구이', icon: '🦑', ms: 1800, say: '🦑 쫄깃쫄깃~',
-      desc: '낚은 오징어를 꼬챙이에 꿰어 통째로 구워요. 통오징어 구이(40코인)가 돼요.' },
-    trout: { fish: true, srcName: '송어', dish: 'grilled_trout', name: '송어 소금구이', icon: '🐟', ms: 2000, say: '🐟 짭조름~',
-      desc: '낚은 송어를 소금 간해 구워요. 송어 소금구이(58코인)가 돼요.' },
-    bream: { fish: true, srcName: '도미', dish: 'grilled_bream', name: '도미 통구이', icon: '🐠', ms: 2000, say: '🐠 통통 도미~',
-      desc: '낚은 도미를 통째로 구워요. 도미 통구이(64코인)가 돼요.' },
-    sweetfish: { fish: true, srcName: '은어', dish: 'grilled_sweetfish', name: '은어 숯불구이', icon: '🐟', ms: 2200, say: '🐟 향긋한 은어~',
-      desc: '낚은 은어를 숯불에 구워요. 은어 숯불구이(75코인)가 돼요.' }
+    mackerel: { fish: true, srcName: '고등어', dish: 'grilled_mackerel', name: '구운 고등어', icon: '🐟', ms: 1800, say: '🐟 노릇노릇~' },
+    squid: { fish: true, srcName: '오징어', dish: 'grilled_squid', name: '통오징어 구이', icon: '🦑', ms: 1800, say: '🦑 쫄깃쫄깃~' },
+    trout: { fish: true, srcName: '송어', dish: 'grilled_trout', name: '송어 소금구이', icon: '🐟', ms: 2000, say: '🐟 짭조름~' },
+    bream: { fish: true, srcName: '도미', dish: 'grilled_bream', name: '도미 통구이', icon: '🐠', ms: 2000, say: '🐠 통통 도미~' },
+    sweetfish: { fish: true, srcName: '은어', dish: 'grilled_sweetfish', name: '은어 숯불구이', icon: '🐟', ms: 2200, say: '🐟 향긋한 은어~' }
   };
 
   /* ------------------------------------------------------------ 🧱 벽지 · 바닥재 */
@@ -439,8 +434,8 @@
   // 잡화점에는 도구·의상·액세서리·생활용품(보관함)·잡화만 남깁니다.
   window.SHOP_CATS = [
     { id: 'tool', name: '🔧 도구', desc: '한 번 사면 평생 써요' },
-    { id: 'outfit', name: '👕 의상', desc: '한 번 사면 영구 보유 · 언제든 갈아입어요' },
-    { id: 'hat', name: '🎩 액세서리', desc: '한 번 사면 영구 보유 · 중복 구매 없음' },
+    { id: 'outfit', name: '👕 의상', desc: '한 번 사면 평생 보유 · 언제든 갈아입어요' },
+    { id: 'hat', name: '🎩 액세서리', desc: '한 번 사면 평생 보유' },
     { id: 'home', name: '📦 생활용품', desc: '집에 놓고 쓰는 살림살이' },
     { id: 'goods', name: '🍬 잡화', desc: '쓰면 줄어드는 소모품' }
   ];
@@ -449,13 +444,13 @@
   // 가구·벽지·바닥재는 공방에서만 팔고, 집 업그레이드도 공방 털보 아저씨가 맡습니다.
   window.WORKSHOP_CATS = [
     { id: 'furniture', name: '🪑 가구', desc: '산 만큼 여러 개 놓아요 · 네 방향 회전' },
-    { id: 'decor', name: '🧱 벽지·바닥재', desc: '한 번 사면 영구 보유 · 내 집에 바로 적용' },
-    { id: 'upgrade', name: '🏡 집 업그레이드', desc: '2층집 10,000코인 · 3층집 50,000코인' }
+    { id: 'decor', name: '🧱 벽지·바닥재', desc: '한 번 사면 평생 보유' },
+    { id: 'upgrade', name: '🏡 집 업그레이드', desc: '2층집 10,000 · 3층집 50,000코인' }
   ];
   // 집 업그레이드 가격 — 공방 털보 아저씨가 맡습니다
   window.HOUSE_UPGRADE = {
-    2: { price: 10000, name: '2층집', desc: '2층 창문과 발코니가 생기고, 1층 구석 계단으로 올라가는 2층 방이 생겨요. 2층 방은 1층과 따로 가구·벽지·바닥재를 꾸밀 수 있어요.' },
-    3: { price: 50000, name: '3층집', desc: '다락 지붕과 테라스가 있는 3층집이에요. 2층 방 구석 계단으로 아늑한 다락방에 올라가고, 세 층을 각각 꾸밀 수 있어요.' }
+    2: { price: 10000, name: '2층집', desc: '2층 창문과 발코니가 생기고, 1층 구석 계단으로 2층 방에 올라가요. 2층은 따로 꾸밀 수 있어요.' },
+    3: { price: 50000, name: '3층집', desc: '다락 지붕과 테라스가 있는 3층집이에요. 2층 구석 계단으로 다락방에 올라가요.' }
   };
 
   /* ------------------------------------------------------------ 텃밭 작물 */
@@ -491,19 +486,19 @@
   window.STOCK = [
     // 🔧 도구
     { id: 'rod', kind: 'rod', cat: 'tool', name: '낚시대', price: 120, once: true,
-      desc: '연못가에서 물고기를 낚을 수 있어요. 한 번 사면 계속 써요.' },
+      desc: '연못가·바다 낚시터에서 낚시해요.' },
     { id: 'hoe', kind: 'hoe', cat: 'tool', name: '호미', price: 120, once: true,
-      desc: '텃밭을 갈아 작물을 심고 수확할 수 있어요. 한 번 사면 계속 써요.' },
+      desc: '텃밭에 작물을 심고 수확해요.' },
     // 📦 생활용품 — 보관함 상자는 잡화점에 남습니다 (공방은 가구·벽지·바닥재만)
     { id: 'box', kind: 'furniture', cat: 'home', name: '나무 보관함', price: 200,
-      desc: '내 집에 놓고 채집물·물고기·바게트·요리를 맡겨 두는 나무 상자예요. 가방이 넘칠 때 앞에서 [📦 보관함 열기]로 넣고 빼요. 보관함은 45칸까지 들어가요.' },
+      desc: '집에 놓고 물건을 맡겨 둬요 · 45칸' },
     // 🍬 잡화
     { id: 'churu', kind: 'churu', cat: 'goods', name: '고양이 간식 츄르', price: 70,
-      desc: '우물가 고양이에게 주면 호감도가 올라요. 하트 10개를 채우면 고양이 모자!' },
+      desc: '우물가 고양이 호감도 +1 · 하트 10개를 채우면 고양이 모자' },
     { id: 'ticket-nick', kind: 'ticket', cat: 'goods', item: 'nick', icon: '🎫', name: '닉네임 변경권', price: 500,
-      desc: '내 캐릭터 창에서 닉네임을 한 번 바꿀 수 있어요. 한 장에 한 번.' },
+      desc: '내 캐릭터 창에서 닉네임을 한 번 바꿔요.' },
     { id: 'ticket-avatar', kind: 'ticket', cat: 'goods', item: 'avatar', icon: '🎫', name: '아바타 변경권', price: 200,
-      desc: '내 캐릭터 창에서 아바타를 한 번 바꿀 수 있어요. 한 장에 한 번.' }
+      desc: '내 캐릭터 창에서 아바타를 한 번 바꿔요.' }
   ].concat(OUTFIT_STOCK).concat(HAT_STOCK);
 
   // 🪑 공방 가구점 판매 목록 — 가구(보관함 상자 제외) + 벽지 + 바닥재

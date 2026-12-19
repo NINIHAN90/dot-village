@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261219i">
+<link rel="stylesheet" href="./style.css?v=20261219j">
 </head>
 <body>
 <div id="app">
@@ -168,13 +168,11 @@
         </li>
         <li>
           <b>👻 유령</b>
-          <p>사망한 사람은 하얗고 반투명한 유령이 되어 방 안을 둘러볼 수 있어요.
-            스포일러를 막기 위해 채팅은 잠기고, 살아있는 사람과는 말을 나눌 수 없어요.</p>
+          <p>사망하면 하얀 반투명 유령이 되어 방을 둘러볼 수 있어요. 채팅은 잠겨요.</p>
         </li>
         <li>
           <b>🕵️ 퀘스트</b>
-          <p>마피아 게임을 <em>5판 끝까지</em> 마치면 한정판 <b>마피아 모자(중절모)</b>를 받아요.
-            대기실에서 진행도를 확인할 수 있어요.</p>
+          <p>마피아 게임을 <em>5판 끝까지</em> 마치면 한정판 <b>마피아 모자(중절모)</b>를 받아요.</p>
         </li>
       </ol>
       <div class="modal-actions">
@@ -242,14 +240,12 @@
         </div>
         <button class="close" id="hdBuyinClose" aria-label="닫기">✕</button>
       </div>
-      <p class="lede hd-buyin-note">블라인드는 <b>10 / 20코인</b>이에요. 앉을 때 고른 코인이 테이블 칩으로 바뀌고,
-        일어나면 남은 칩이 그대로 코인으로 돌아옵니다.<br>앉은 뒤 다른 사람과 함께 [✅ 준비]를 누르면 시작해요. 혼자면 [🤖 봇 +1]로 AI를 부를 수 있어요.</p>
+      <p class="lede hd-buyin-note">블라인드 <b>10 / 20코인</b> · 앉을 때 고른 코인이 테이블 칩이 돼요.<br>다른 사람과 함께 [✅ 준비]를 누르면 시작하고, 혼자면 [🤖 봇 +1]로 AI를 불러요.</p>
       <p class="shop-wallet">내 지갑 <b id="hdBuyinCoins">🪙 0</b></p>
       <p class="price-title">얼마를 들고 앉을까요?</p>
       <div id="hdBuyinList" class="shop-list"></div>
       <p id="hdFreeChipNote" class="hd-free-note" hidden></p>
-      <p class="shop-tip">코인이 모자라면 <b>하루 한 번 무료 칩 200코인</b>을 받을 수 있어요.
-        테이블을 떠날 때 남은 칩은 자동으로 지갑에 돌아옵니다.</p>
+      <p class="shop-tip">코인이 모자라면 <b>하루 한 번 무료 칩 200코인</b>을 받을 수 있어요.</p>
     </div>
   </div>
 
@@ -263,7 +259,7 @@
         <button class="close" id="hdRulesClose" aria-label="규칙 닫기">✕</button>
       </div>
       <p class="rules-tip">2~6명이 앉아 <b>내 패 2장 + 커뮤니티 카드 5장</b> 중 가장 좋은 5장을 만드는 게임이에요.
-        블라인드 10/20코인, 자기 차례 20초가 지나면 자동으로 체크(콜할 게 있으면 폴드)됩니다.</p>
+        블라인드 10/20코인 · 차례가 20초 지나면 자동으로 체크(콜할 게 있으면 폴드)돼요.</p>
       <p class="price-title">족보 (강한 순서)</p>
       <table class="rules-table hd-rank-table">
         <tbody>
@@ -281,10 +277,8 @@
       <ol class="rules-list">
         <li><b>🃏 진행 순서</b><p>프리플랍(내 패 2장) → 플랍(3장) → 턴(1장) → 리버(1장) → 쇼다운.
           각 단계마다 체크·콜·레이즈·폴드·올인으로 칩을 겁니다.</p></li>
-        <li><b>🪙 코인 정산</b><p>앉을 때 고른 코인이 테이블 칩이 되고, 이긴 팟은 칩으로 쌓입니다.
-          [일어나기]나 펍을 나가면 남은 칩이 지갑 코인으로 돌아옵니다.</p></li>
-        <li><b>🤖 AI 봇</b><p>자리에 앉아 혼자 즐기고 싶을 때만 [🤖 봇 +1]로 타짜 냥이·신사 곰돌이·포커 여우 같은 봇을 부를 수 있어요.
-          봇은 늘 준비된 상태라 [✅ 준비]나 [▶ 시작]을 누르면 바로 시작합니다.</p></li>
+        <li><b>🪙 코인 정산</b><p>앉을 때 고른 코인이 테이블 칩이 되고, [일어나기]나 펍을 나가면 남은 칩이 지갑 코인으로 돌아와요.</p></li>
+        <li><b>🤖 AI 봇</b><p>혼자 하고 싶을 때 [🤖 봇 +1]로 AI 봇을 불러요. 봇은 늘 준비된 상태라 바로 시작해요.</p></li>
       </ol>
       <div class="modal-actions">
         <button id="hdRulesOk" class="primary">알겠어요!</button>
@@ -397,14 +391,13 @@
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
-      <p id="updateVersion" class="update-version">ver. 20261218j</p>
+      <p id="updateVersion" class="update-version">ver. 20261219j</p>
       <ul id="updateList" class="update-list"></ul>
-      <p id="updateSummaryNote" class="update-tip update-sum-note" hidden>전체 업데이트 내역은 내 캐릭터 창의 <b>📢 업데이트 소식</b>에서 볼 수 있어요.</p>
       <div class="modal-actions">
         <button id="updateMore" class="ghost" hidden>전체 내역 보기</button>
         <button id="updateOk" class="primary">확인</button>
       </div>
-      <p id="updateTip" class="update-tip">날짜를 누르면 그날 바뀐 내용이 펼쳐져요. 내 캐릭터 창의 <b>📢 업데이트 소식</b>에서 언제든 볼 수 있어요.</p>
+      <p id="updateTip" class="update-tip">날짜를 누르면 그날 바뀐 내용이 펼쳐져요.</p>
     </div>
   </div>
 
@@ -463,7 +456,7 @@
       </div>
       <p id="transferAskText" class="transfer-ask-text">캐릭터를 이 브라우저로 이어받을까요?</p>
       <p id="transferAskWarn" class="transfer-warn" hidden></p>
-      <p class="field-note transfer-in-note">닉네임·코인·가방·도감·머리·모자·칭호·기록·집까지 그대로 옮겨져요. 코드는 한 번만 쓸 수 있어요.</p>
+      <p class="field-note transfer-in-note">코드는 24시간 안에 한 번만 쓸 수 있어요.</p>
       <div class="modal-actions">
         <button id="transferAskNo" class="ghost" type="button">취소</button>
         <button id="transferAskYes" class="primary big" type="button">이어받기</button>
@@ -475,7 +468,7 @@
     <div class="panel entry-panel">
       <p class="eyebrow">링크만 있으면 누구나</p>
       <h1>소소한 동네 마을</h1>
-      <p class="lede">작은 마을을 같이 걸어 다니고, 문 앞에서 집에 들어가 보고 빈집도 얻어 보세요. 숨은 물건 열 가지와 채집물, 연못 물고기, 동네 잡화점의 가구로 내 집을 꾸미는 재미도 기다리고 있어요.</p>
+      <p class="lede">작은 마을을 같이 걸어 다니고, 빈집도 얻어 내 집으로 꾸며 보세요.</p>
 
       <label class="field">
         <span>닉네임</span>
@@ -489,7 +482,7 @@
 
       <button id="enterBtn" class="primary big">마을로 들어가기</button>
       <button id="entryTransferBtn" class="ghost big entry-transfer" type="button">🔄 기존 캐릭터 이어하기</button>
-      <p class="entry-note">한 번 정한 닉네임과 캐릭터는 그대로예요. 바꾸고 싶으면 🪙 지갑이나 동네 잡화점에서 변경권을 사면 돼요.</p>
+      <p class="entry-note">닉네임과 캐릭터는 한 번 정하면 바뀌지 않아요 · 변경권은 🪙 지갑에서 사요.</p>
       <p class="tip"><b>PC</b> 방향키·WASD로 걷기 · Space로 줍기/들어가기 · Enter로 대화<br>
       <b>폰</b> 화면을 눌러 걸어가기 · 왼쪽 아래 조이스틱을 끌어서 걷기 · 오른쪽 아래 버튼은 가까운 것에 맞춰 바뀌어요</p>
     </div>
@@ -564,7 +557,7 @@
         <div id="shopCats" class="shop-cats" role="tablist" aria-label="사기 카테고리"></div>
         <p id="buyCatNote" class="buy-cat-note"></p>
         <div id="buyList" class="shop-list"></div>
-        <p class="shop-tip">모자·의상은 한 번 사면 계속 가져요. 내 캐릭터 창에서 변경권 없이 언제든 갈아입을 수 있어요.<br>가구·벽지·바닥재는 마을 북쪽 <b>공방 가구점</b>에서 팔아요. 집 업그레이드(2층·10,000 / 3층·50,000)도 공방 털보 아저씨가 맡아요.<br>나무 보관함을 놓으면 가방(30칸)이 넘칠 때 물건을 맡겨 둘 수 있어요(보관함 한 개 45칸, 놓은 개수만큼 칸이 늘어나요).<br>가스레인지를 집에 놓으면 목장 재료로 요리를 만들 수 있어요.<br>텃밭은 호미가 있어야 갈 수 있어요. 우물가 고양이에게 츄르를 주면 고양이 모자를 받아요.</p>
+        <p class="shop-tip">가구·벽지·바닥재와 집 업그레이드는 마을 북쪽 <b>공방 가구점</b>에서 해요.</p>
       </div>
     </div>
   </div>
@@ -584,9 +577,8 @@
       <div id="workshopList" class="shop-list"></div>
       <div id="workshopUpgrade" hidden>
         <div id="upgradeCard"></div>
-        <p class="shop-tip">업그레이드하면 마을 지도 위 집 외관이 2층·3층으로 바뀌고, 1층 구석에 올라가는 계단이 생겨요. 층마다 가구·벽지·바닥재를 따로 꾸밀 수 있어요.</p>
       </div>
-      <p class="shop-tip">가구는 산 만큼 여러 개 놓을 수 있어요. 산 가구는 내 집에서 [🪑 가구 배치]로 꾸며 보세요.<br>벽지·바닥재는 산 뒤에 집 안 [🎨 벽지·바닥]에서 층별로 골라 적용해요.</p>
+      <p class="shop-tip">산 가구·벽지·바닥재는 내 집에서 [🪑 가구 배치]·[🎨 벽지·바닥]으로 꾸며요.</p>
     </div>
   </div>
 
@@ -617,12 +609,11 @@
           <div class="icon-wrap emoji">🐟</div>
           <div class="info">
             <div class="name">어망 <b id="bagFishCount">0마리</b></div>
-            <div class="meta"><span id="bagFishNote" class="desc">물고기 도감 0/10</span></div>
+            <div class="meta"><span id="bagFishNote" class="desc">물고기 도감 0/20</span></div>
           </div>
         </div>
       </div>
       <div id="bagFishList" class="shop-list bag-fish"></div>
-      <p class="shop-tip">가방에 든 물건은 마을 오른쪽 <b>동네 잡화점</b> 안 상인에게 팔 수 있어요. 만든 요리는 [먹기]로 먹으면 5분 동안 반짝여요.</p>
     </div>
   </div>
 
@@ -643,7 +634,6 @@
       <p class="price-title">📦 보관함 → 내 가방</p>
       <div id="boxStoreList" class="shop-list"></div>
       <p id="boxStoreEmpty" class="shop-empty" hidden>보관함이 비어 있어요 · 가방 물건을 넣어 두세요</p>
-      <p id="boxTip" class="shop-tip">한 개씩 넣고 뺄거나 [전부]로 한까번에 옮길 수 있어요. 보관함은 한 개에 45칸(놓은 개수만큼 늘어나요), 가방은 30칸까지예요.</p>
     </div>
   </div>
 
@@ -669,7 +659,7 @@
         <button id="giftPlus" class="gift-step" type="button" aria-label="수량 늘리기">＋</button>
         <button id="giftSend" class="primary" type="button">🎁 1개 선물 보내기</button>
       </div>
-      <p class="shop-tip">선물은 같은 공간에서 가까이 있을 때만 보낼 수 있어요. 받는 사람 가방이 가득 차면 보낸 물건은 내 가방으로 돌아옵니다.</p>
+      <p class="shop-tip">가까이 있는 이웃에게만 보낼 수 있어요 · 받는 사람 가방이 가득 차면 돌아와요.</p>
     </div>
   </div>
 
@@ -700,7 +690,7 @@
         </div>
         <button class="close" id="decorClose" aria-label="닫기">✕</button>
       </div>
-      <p class="shop-tip">잡화점에서 산 벽지와 바닥재를 여기서 바로 바꿔 붙일 수 있어요. 다른 사람이 놀러 와도 바뀐 모습 그대로 보여요.</p>
+      <p class="shop-tip">가진 벽지와 바닥재를 여기서 바로 바꿔요.</p>
       <div class="decor-tabs" role="tablist" aria-label="벽지와 바닥재">
         <button id="decorTabWall" class="shop-cat active" type="button" role="tab" aria-selected="true">🧱 벽지</button>
         <button id="decorTabFloor" class="shop-cat" type="button" role="tab" aria-selected="false">🪵 바닥재</button>
@@ -737,7 +727,7 @@
         <button id="mailClear" class="mini accent" type="button" hidden>모두 비우기</button>
       </div>
       <div id="mailList" class="mail-list"></div>
-      <p class="shop-tip mail-tip">집 앞 우편함에는 누구나 인사를 남길 수 있어요. 새 편지가 도착하면 우편함 깃발이 올라가요.</p>
+      <p class="shop-tip mail-tip">누구나 인사를 남길 수 있어요 · 새 편지가 오면 깃발이 올라가요.</p>
     </div>
   </div>
 
@@ -756,14 +746,14 @@
           <p class="cat-name">치즈태비 · 우물가 고양이</p>
           <p id="catHearts" class="cat-hearts" aria-label="호감도 하트">♡♡♡♡♡♡♡♡♡♡</p>
           <p id="catLoveText" class="cat-love-text">호감도 0 / 10</p>
-          <p id="catNote" class="cat-note">머리를 쓰다듬어 주면 야옹~ 하고 울어요.</p>
+          <p id="catNote" class="cat-note">쓰다듬거나 츄르를 주면 호감도가 올라요.</p>
         </div>
       </div>
       <div class="modal-actions">
         <button id="catPet" class="ghost">🤲 쓰다듬기</button>
         <button id="catFeed" class="primary">🍬 츄르 먹이기 (0)</button>
       </div>
-      <p class="shop-tip">츄르는 동네 잡화점 <b>🍬 잡화</b>에서 70코인에 팔아요. 하트 10개를 모두 채우면 <b>🐱 고양이 모자</b>를 받아요.</p>
+      <p class="shop-tip">하트 10개를 채우면 <b>🐱 고양이 모자</b>를 받아요 · 츄르는 잡화점 <b>🍬 잡화</b>에서 팔아요.</p>
     </div>
   </div>
 
@@ -776,7 +766,7 @@
         </div>
         <button class="close" id="seedClose" aria-label="닫기">✕</button>
       </div>
-      <p id="seedNote" class="lede seed-note">가방에 있는 채집물 하나를 심어요. 60초마다 다시 자라 모두 열 번 수확할 수 있어요.</p>
+      <p id="seedNote" class="lede seed-note">가방에 있는 채집물 하나를 심어요 · 60초마다 자라 모두 5번 수확해요 · 매일 아침 8시에 새로 시작해요.</p>
       <div id="seedList" class="shop-list"></div>
     </div>
   </div>
@@ -790,13 +780,13 @@
         </div>
         <button class="close" id="cookClose" aria-label="닫기">✕</button>
       </div>
-      <p id="cookNote" class="lede seed-note">재료 하나로 요리 하나를 만들어요. 만든 요리는 가방에서 [먹기]로 먹거나 잡화점에 팔 수 있어요.</p>
+      <p id="cookNote" class="lede seed-note">가방 재료로 요리를 만들어요.</p>
       <div id="cookStatus" class="cook-status" hidden>
         <span id="cookStatusText" class="cook-status-text">🍳 조리 중...</span>
         <span class="cook-status-bar"><i id="cookBar"></i></span>
       </div>
       <div id="cookList" class="shop-list"></div>
-      <p class="shop-tip">가스레인지 가까이에 서면 언제든 [🍳 요리하기]가 떠요. 계란프라이·따뜻한 우유는 30초, 스테이크는 1분 걸리고, 조리 중에는 다른 요리를 시작할 수 없어요. 먹은 요리는 5분 동안 캐릭터 주변에 반짝이가 떠다녀요.</p>
+      <p class="shop-tip">조리 중에는 다른 요리를 시작할 수 없어요.</p>
     </div>
   </div>
 
@@ -827,7 +817,6 @@
         <button class="close" id="avatarClose" aria-label="닫기">✕</button>
       </div>
       <p class="ticket-wallet">🎫 닉네임 변경권 <b id="ticketNick">0</b>장 · 아바타 변경권 <b id="ticketAvatar">0</b>장</p>
-      <p class="ticket-note" id="ticketNote" hidden>처음 정한 닉네임과 캐릭터는 그대로예요. 바꾸려면 동네 잡화점에서 변경권을 사야 해요.</p>
       <label class="field">
         <span>닉네임 <em class="lock-tag" id="nickLockTag" hidden>🔒 변경권 필요</em></span>
         <input id="editNickInput" maxlength="10" autocomplete="off" aria-label="닉네임">
@@ -851,7 +840,7 @@
       <div class="field">
         <span>🐾 반려동물 <em class="free-tag">변경권 없이</em></span>
         <div id="petList" class="hat-list pet-list" role="radiogroup" aria-label="데리고 다닐 동물 고르기"></div>
-        <small class="field-note" id="petNote">데리고 다닐 동물을 누르면 바로 바뀌어요. 새 동물은 마을 광장 북쪽 🐾 분양소에서 분양받아요.</small>
+        <small class="field-note" id="petNote">새 동물은 마을 광장 북쪽 🐾 분양소에서 분양받아요.</small>
         <div class="pet-manage-btns">
           <button id="petFeedNow" class="mini accent" type="button">🍖 먹이 주기</button>
           <button id="petRenameBtn" class="mini" type="button">✏️ 이름 바꾸기</button>
@@ -904,19 +893,18 @@
         <label class="field pet-name-field">
           <span>지어 줄 이름</span>
           <input id="shelterName" maxlength="8" placeholder="예: 나비 (비우면 자동)" autocomplete="off" aria-label="반려동물 이름">
-          <small class="field-note" id="shelterNameNote">이름은 [내 동물] 탭과 내 캐릭터 창에서 볼 수 있어요.</small>
+          <small class="field-note" id="shelterNameNote">이름은 나중에 [내 동물]에서 바꿀 수 있어요.</small>
         </label>
         <div id="shelterAdoptList" class="shop-list"></div>
-        <p class="shop-tip">분양받은 동물은 내 캐릭터 뒤를 졸졸 따라다니고, 같은 공간에 있는 다른 사람 화면에도 함께 보여요. 한 마리만 데리고 다닐 수 있어요.</p>
+        <p class="shop-tip">분양받은 동물은 내 뒤를 따라다녀요 · 한 마리만 데리고 다녀요.</p>
       </div>
       <div id="shelterFoodPane" hidden>
         <div id="shelterFoodList" class="shop-list"></div>
-        <p id="shelterFoodNote" class="shop-tip">먹이는 동물 종류별로 한 봉지씩 사 두면 돼요. 시간이 지나 배고파지면 머리 위에 🍖 말풍선이 떠요.</p>
+        <p id="shelterFoodNote" class="shop-tip">배고파지면 머리 위에 🍖 말풍선이 떠요.</p>
       </div>
       <div id="shelterMinePane" hidden>
         <div id="shelterMineList" class="shop-list"></div>
-        <p id="shelterMineEmpty" class="shop-empty">아직 데려온 동물이 없어요 · [🐾 분양]에서 마음에 드는 아이를 골라 보세요.</p>
-        <p class="shop-tip">데리고 다닐 동물을 [데리고 다니기]로 바꿀 수 있어요. 배고픈 동물에게는 [🍖 밥 주기]를 눌러 주세요.</p>
+        <p id="shelterMineEmpty" class="shop-empty">아직 데려온 동물이 없어요 · [🐾 분양]에서 골라 보세요.</p>
       </div>
     </div>
   </div>
@@ -967,7 +955,7 @@
       </div>
       <p class="shop-wallet jazz-wallet">내 지갑 <b id="jazzCoins">🪙 0</b></p>
       <div id="jazzDrinks" class="jazz-drinks"></div>
-      <p class="jazz-note" id="jazzNote">한 잔을 고르면 그 자리에서 마셔요. 말을 걸고 싶으면 아래 채팅창에 그냥 적으면 마스터가 조용히 듣고 있어요.</p>
+      <p class="jazz-note" id="jazzNote">한 잔 고르면 그 자리에서 마셔요 · 말은 아래 채팅창에 적으면 돼요.</p>
       <div class="modal-actions">
         <button id="jazzClose2" class="primary">바로 이만</button>
       </div>
@@ -1002,7 +990,7 @@
         <button id="dailyAccept" class="primary">📋 의뢰 수락</button>
         <button id="dailyClaim" class="primary" hidden>🪙 보상 받기</button>
       </div>
-      <p id="dailyNote" class="shop-tip">재료는 마을에서 모아 오면 돼요. 자정(00:00)이 지나면 새 의뢰가 걸립니다.</p>
+      <p id="dailyNote" class="shop-tip">재료를 모아 [의뢰 수락] → [보상 받기]로 납품해요 · 자정(00:00)에 새 의뢰가 걸려요.</p>
     </div>
   </div>
 
@@ -1016,7 +1004,7 @@
         </div>
         <button class="close" id="titleClose" aria-label="닫기">✕</button>
       </div>
-      <p class="shop-tip">밭에 작물을 심은 횟수·물고기를 실제로 낚아 올린 횟수·빵을 구운 횟수·게임(마피아·술래잡기)을 마친 판 수·홀덤을 마친 판 수가 쌓이면 칭호가 열려요. 달고 있는 칭호는 내 이름표 옆에 붙어서 마을 사람들 모두에게 보입니다.</p>
+      <p class="shop-tip">기록이 쌓이면 칭호가 열려요 · 단 칭호는 이름표 옆에 붙어요.</p>
       <div class="title-stats">
         <div class="title-stat farm">
           <span class="title-stat-ico" aria-hidden="true">🌱</span>
@@ -1057,7 +1045,7 @@
       <p class="shop-wallet">내 지갑 <b id="vendingCoins">🪙 0</b></p>
       <p id="vendingWarn" class="shop-warn" role="alert" hidden></p>
       <div id="vendingList" class="shop-list"></div>
-      <p class="shop-tip">산 간식은 가방에 담겨요. 캠핑장 모닥불 앞에서 [🔥 모닥불에 굽기]를 누르면 생 마시멜로는 구운 마시멜로(1분 반짝), 생 고구마는 군고구마(1분 반짝)로 구워져요.</p>
+      <p class="shop-tip">산 간식은 가방에 담겨요 · 모닥불에 구워 먹어요.</p>
     </div>
   </div>
 
@@ -1077,7 +1065,7 @@
       </div>
       <p id="grillNote" class="lede seed-note"></p>
       <div id="grillList" class="shop-list"></div>
-      <p class="shop-tip">모닥불 앞에서 생 마시멜로·생 고구마를 [굽기]로 구우면 1.6~2초 뒤 노릇하게 완성돼요. 남쪽 해변 낚시터에서 낚은 물고기(고등어·오징어·송어·도미·은어)도 꼬챙이에 꿰어 구울 수 있어요. 자판기는 모닥불 왼쪽 입구 쪽에 있어요.</p>
+      <p class="shop-tip">자판기는 모닥불 왼쪽 입구 쪽에 있어요.</p>
     </div>
   </div>
 
@@ -1105,21 +1093,21 @@
         <div class="hermit-opt">
           <div class="hermit-opt-body">
             <b class="hermit-opt-title">🔮 오늘의 운세</b>
-            <span class="hermit-opt-desc">도인이 오늘 하루의 총운과 재물·행운 포인트, 조심할 것 한 줄을 봐 드려요.</span>
+            <span class="hermit-opt-desc">오늘의 총운과 행운 포인트 한 줄</span>
           </div>
           <button id="hermitFortuneBtn" class="primary hermit-buy" type="button">운세 보기 · 🪙 200</button>
         </div>
         <div class="hermit-opt">
           <div class="hermit-opt-body">
             <b class="hermit-opt-title">📜 사주 풀이</b>
-            <span class="hermit-opt-desc">생년월일과 태어난 시간으로 오행·성향·시기 흐름·직업·재물·관계운을 풀고, 꼬리질문 3회가 추가 코인 없이 포함돼요.</span>
+            <span class="hermit-opt-desc">생년월일·시간으로 사주 풀이와 꼬리질문 3회</span>
           </div>
           <button id="hermitSajuBtn" class="primary hermit-buy" type="button">사주 풀기 · 🪙 500</button>
         </div>
         <div class="hermit-opt">
           <div class="hermit-opt-body">
             <b class="hermit-opt-title">🎱 로또 번호</b>
-            <span class="hermit-opt-desc">생년월일 없이 바로, 1~45 중 중복 없는 번호 6개를 완전 무작위로 뽑아 드려요.</span>
+            <span class="hermit-opt-desc">1~45 중 번호 6개를 바로 뽑아 드려요</span>
           </div>
           <button id="hermitLottoBtn" class="primary hermit-buy" type="button">번호 뽑기 · 🪙 200</button>
         </div>
@@ -1137,7 +1125,7 @@
         </div>
         <label class="hermit-field hermit-hour"><span>태어난 시간</span>
           <select id="hermitHour" aria-label="태어난 시간"></select></label>
-        <p class="shop-tip hermit-privacy">입력한 생년월일과 태어난 시간은 사주를 풀 때만 한 번 쓰고 어디에도 저장하지 않아요.</p>
+        <p class="shop-tip hermit-privacy">입력한 생년월일과 시간은 저장하지 않아요.</p>
         <div class="modal-actions">
           <button id="hermitSajuBack" class="ghost" type="button">← 뒤로</button>
           <button id="hermitSajuGo" class="primary" type="button">사주 풀기 · 🪙 500</button>
@@ -1158,12 +1146,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261219i"></script>
-<script src="./avatars.js?v=20261219i"></script>
-<script src="./hats.js?v=20261219i"></script>
-<script src="./world.js?v=20261219i"></script>
-<script src="./items.js?v=20261219i"></script>
-<script src="./shop-data.js?v=20261219i"></script>
-<script src="./game.js?v=20261219i"></script>
+<script src="./art.js?v=20261219j"></script>
+<script src="./avatars.js?v=20261219j"></script>
+<script src="./hats.js?v=20261219j"></script>
+<script src="./world.js?v=20261219j"></script>
+<script src="./items.js?v=20261219j"></script>
+<script src="./shop-data.js?v=20261219j"></script>
+<script src="./game.js?v=20261219j"></script>
 </body>
 </html>
