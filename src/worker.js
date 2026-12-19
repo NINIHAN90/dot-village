@@ -142,6 +142,7 @@ const JAZZ_SHARED_KEY = 'jazzSharedMemos';
 const JAZZ_SHARED_SEED_FLAG = 'sharedMemoSeeded20261220a';   // 1회성: 거봉맘 부탁 씨앗
 const JAZZ_SHARED_SEED_TEXT = '거봉맘 부탁: 거봉아빠님 오시면 약속대로 먼저 숙이고 사과하며 잘 풀기';
 const JAZZ_SHARED_TEST_CLEAN_FLAG = 'sharedMemoTestCleaned20261220a';   // 1회성: 검수수첩 테스트 메모 정리
+const JAZZ_TEST_CLEAN_FLAG_1220C = 'jazzTestClean20261220c';   // 1회성: 12-20 ISFJ 톤 검수 손님별 기록 정리
 const JAZZ_TIMEOUT_MS = 22000;       // Gemini가 이 시간 안에 답하지 않으면 과묵한 대사로 (3.5-flash-lite는 첫 토큰이 느릴 때가 있어 넉넉히)
 const JAZZ_GREET_GAP_MS = 5000;      // 잠깐 나갔다 들어와도 다시 인사하도록 5초에 한 번만
 const JAZZ_BUSY_MS = 28000;           // 답을 만드는 동안의 잠금 — 이보다 오래 걸리면(요청이 사라진 경우) 풀립니다
@@ -1492,6 +1493,8 @@ export class VillageRoom {
       try { await this.seedJazzSharedMemo(); } catch (e) { /* 씨앗에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 한 번만 — 실서버 검수(검수수첩A/B)가 남긴 테스트 공용 메모·손님별 기록을 지웁니다.
       try { await this.cleanJazzSharedTest(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-20 한 번만 — ISFJ 톤 실서버 검수(검수톤·검수새봄)가 남긴 손님별 기록을 지웁니다.
+      try { await this.cleanJazzTest1220c(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
     });
   }
 
@@ -2465,6 +2468,27 @@ export class VillageRoom {
     if (this.jazzSharedMemos.length !== before) await this.jazzSaveShared();
     if (jazzChanged) await this.jazzSave();
     try { await this.ctx.storage.put(JAZZ_SHARED_TEST_CLEAN_FLAG, Date.now()); } catch (e) {}
+    return true;
+  }
+
+  // 2026-12-20 한 번만 — ISFJ 톤 실서버 검수가 남긴 테스트 손님별 기록('검수톤'·'검수새봄'·'확인')을 지웁니다.
+  // 공용 수첩에 그 이름이 든 줄이 있으면 함께 거릅니다. 실제 손님 기록은 건드리지 않습니다.
+  async cleanJazzTest1220c() {
+    const done = await this.ctx.storage.get(JAZZ_TEST_CLEAN_FLAG_1220C);
+    if (done) return false;
+    const names = { '검수톤': 1, '검수새봄': 1, '확인': 1 };
+    let jazzChanged = false;
+    Object.keys(this.jazz).forEach(function (k) {
+      if (names[k]) { delete this.jazz[k]; jazzChanged = true; }
+    }.bind(this));
+    const before = this.jazzSharedMemos.length;
+    this.jazzSharedMemos = this.jazzSharedMemos.filter(function (m) {
+      const s = String(m || '');
+      return !(s.indexOf('검수톤') >= 0 || s.indexOf('검수새봄') >= 0 || s.indexOf('검수수첩') >= 0);
+    });
+    if (this.jazzSharedMemos.length !== before) await this.jazzSaveShared();
+    if (jazzChanged) await this.jazzSave();
+    try { await this.ctx.storage.put(JAZZ_TEST_CLEAN_FLAG_1220C, Date.now()); } catch (e) {}
     return true;
   }
 
