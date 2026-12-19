@@ -73,6 +73,7 @@ const SOSO_ID = 'villager-soso';
 // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다.
 const TEST_CLAIM_NICKS_1219Q = ['검수19q'];
 const TEST_HOUSE_1219Q = 'house-8';
+const TEST_CLAIM_FLAG_1219Q = 'testClaimsCleared20261219q';
 
 const NICK_HISTORY_MAX = 10;
 
@@ -1731,29 +1732,36 @@ export class VillageRoom {
   // 가구·기본 가구 편입 표시·벽지/바닥재·우편함을 검수 전 빈집 상태(1층 기본 책장·화분만)로 되돌립니다.
   // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다(검수 마무리 2026-12-19).
   async resetTestClaim1219q() {
+    // 한 번만 실행합니다 — 검수 이름이 아니면 아무것도 건드리지 않고 표시만 남깁니다.
+    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG_1219Q);
+    if (done) return false;
     const id = TEST_HOUSE_1219Q;
     const c = this.claims[id];
-    if (!c || TEST_CLAIM_NICKS_1219Q.indexOf(c.nick) === -1) return false;
-    delete this.claims[id];
-    delete this.levels[id];
-    delete this.decor[id];
-    delete this.mailboxes[id];
-    // 1층 가구는 검수 전 상태(예전 1회성 기본 편입 책장·화분)로 되돌리고 2·3층 기록은 비웁니다
-    this.furniture[id] = DEFAULT_FURNITURE.map(function (d) { return Object.assign({}, d); });
-    for (let f = 2; f <= MAX_HOUSE_LEVEL; f++) {
-      const key = id + '-' + f;
-      delete this.furniture[key];
-      delete this.decor[key];
-      delete this.furnAdopted[key];
+    let changed = false;
+    if (c && TEST_CLAIM_NICKS_1219Q.indexOf(c.nick) !== -1) {
+      delete this.claims[id];
+      delete this.levels[id];
+      delete this.decor[id];
+      delete this.mailboxes[id];
+      // 1층 가구는 검수 전 상태(예전 1회성 기본 편입 책장·화분)로 되돌리고 2·3층 기록은 비웁니다
+      this.furniture[id] = DEFAULT_FURNITURE.map(function (d) { return Object.assign({}, d); });
+      for (let f = 2; f <= MAX_HOUSE_LEVEL; f++) {
+        const key = id + '-' + f;
+        delete this.furniture[key];
+        delete this.decor[key];
+        delete this.furnAdopted[key];
+      }
+      delete this.furnAdopted[id];
+      await this.ctx.storage.put('claims', this.claims);
+      await this.ctx.storage.put('houseLevels', this.levels);
+      await this.ctx.storage.put('houseDecor', this.decor);
+      await this.ctx.storage.put('mailboxes', this.mailboxes);
+      await this.ctx.storage.put('houseFurniture', this.furniture);
+      await this.ctx.storage.put('houseFurnAdopted', this.furnAdopted);
+      changed = true;
     }
-    delete this.furnAdopted[id];
-    await this.ctx.storage.put('claims', this.claims);
-    await this.ctx.storage.put('houseLevels', this.levels);
-    await this.ctx.storage.put('houseDecor', this.decor);
-    await this.ctx.storage.put('mailboxes', this.mailboxes);
-    await this.ctx.storage.put('houseFurniture', this.furniture);
-    await this.ctx.storage.put('houseFurnAdopted', this.furnAdopted);
-    return true;
+    await this.ctx.storage.put(TEST_CLAIM_FLAG_1219Q, true);
+    return changed;
   }
 
   /* ------------------------------ 소유권 복구 ------------------------------ */
