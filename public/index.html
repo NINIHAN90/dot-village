@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261220e">
+<link rel="stylesheet" href="./style.css?v=20261220f">
 </head>
 <body>
 <div id="app">
@@ -47,6 +47,7 @@
       <button id="furnishBtn" class="chip btn furnish" aria-label="가구 배치" hidden><span class="ico">🪑</span><span class="lbl">가구 배치</span></button>
       <button id="decorBtn" class="chip btn furnish" aria-label="벽지·바닥재" hidden><span class="ico">🧱</span><span class="lbl">벽지·바닥</span></button>
       <button id="btnAvatar" class="chip btn" aria-label="내 캐릭터 바꾸기"><span class="ico">👤</span><span class="lbl">내 캐릭터</span></button>
+      <button id="petBtn" class="chip btn pet-btn" type="button" aria-label="반려동물 관리" aria-haspopup="dialog" title="반려동물"><span class="ico">🐾</span><span class="lbl">반려동물</span><i id="petBtnDot" class="pet-dot" hidden aria-hidden="true"></i></button>
       <button id="btnSound" class="chip btn icon" aria-label="소리 켜기/끄기" aria-pressed="true">🔊</button>
     </div>
   </header>
@@ -391,7 +392,7 @@
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
-      <p id="updateVersion" class="update-version">ver. 20261220e</p>
+      <p id="updateVersion" class="update-version">ver. 20261220f</p>
       <ul id="updateList" class="update-list"></ul>
       <div class="modal-actions">
         <button id="updateMore" class="ghost" hidden>전체 내역 보기</button>
@@ -413,6 +414,28 @@
       </div>
       <p id="petHouseNote" class="shop-tip">이 집에 머무를 반려동물을 한 마리 골라요. 배정한 동물은 이 집이 놓인 층에서만 지내요.</p>
       <div id="petHouseList" class="shop-list"></div>
+    </div>
+  </div>
+
+  <!-- 🐾 상단 🐾 반려동물 전용 관리 창 — 어디서든 내 반려동물 전체를 보고 동물별 밥 주기·데리고 다니기 -->
+  <div id="petManageModal" class="overlay" hidden>
+    <div class="panel petmanage-panel" role="dialog" aria-modal="true" aria-labelledby="petManageTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">내 반려동물</p>
+          <h2 id="petManageTitle">🐾 반려동물 관리</h2>
+        </div>
+        <button class="close" id="petManageClose" aria-label="반려동물 관리 닫기" type="button">✕</button>
+      </div>
+      <div class="petmanage-top">
+        <p id="petManageSummary" class="petmanage-summary">🚶 지금은 혼자 다녀요</p>
+        <div class="petmanage-btns">
+          <button id="petManageWalkNone" class="pm-btn" type="button">🚶 혼자 다니기</button>
+          <button id="petManageFeedAll" class="pm-btn accent" type="button">🍖 모두 밥 주기</button>
+        </div>
+      </div>
+      <div id="petManageList" class="shop-list"></div>
+      <p id="petManageEmpty" class="shop-empty" hidden>아직 함께하는 반려동물이 없어요 · 유기동물 분양소에서 입양해 보세요</p>
     </div>
   </div>
 
@@ -856,9 +879,10 @@
       <div class="field">
         <span>🐾 반려동물 <em class="free-tag">변경권 없이</em></span>
         <div id="petList" class="hat-list pet-list" role="radiogroup" aria-label="데리고 다닐 동물 고르기"></div>
-        <small class="field-note" id="petNote">새 동물은 마을 광장 북쪽 🐾 분양소에서 분양받아요.</small>
+        <small class="field-note" id="petNote">새 동물은 마을 광장 북쪽 🐾 분양소에서 분양받아요 · 동물별 밥 주기는 [🐾 반려동물 관리]에서 해요.</small>
         <div class="pet-manage-btns">
-          <button id="petFeedNow" class="mini accent" type="button">🍖 먹이 주기</button>
+          <button id="petManageBtn" class="mini accent" type="button">🐾 반려동물 관리</button>
+          <button id="petFeedNow" class="mini" type="button">🍖 먹이 주기</button>
           <button id="petRenameBtn" class="mini" type="button">✏️ 이름 바꾸기</button>
         </div>
       </div>
@@ -920,7 +944,7 @@
       </div>
       <div id="shelterMinePane" hidden>
         <div id="shelterMineList" class="shop-list"></div>
-        <p id="shelterMineEmpty" class="shop-empty">아직 데려온 동물이 없어요 · [🐾 분양]에서 골라 보세요.</p>
+        <p id="shelterMineEmpty" class="shop-empty">아직 함께하는 반려동물이 없어요 · 유기동물 분양소에서 입양해 보세요</p>
       </div>
     </div>
   </div>
@@ -1162,12 +1186,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261220e"></script>
-<script src="./avatars.js?v=20261220e"></script>
-<script src="./hats.js?v=20261220e"></script>
-<script src="./world.js?v=20261220e"></script>
-<script src="./items.js?v=20261220e"></script>
-<script src="./shop-data.js?v=20261220e"></script>
-<script src="./game.js?v=20261220e"></script>
+<script src="./art.js?v=20261220f"></script>
+<script src="./avatars.js?v=20261220f"></script>
+<script src="./hats.js?v=20261220f"></script>
+<script src="./world.js?v=20261220f"></script>
+<script src="./items.js?v=20261220f"></script>
+<script src="./shop-data.js?v=20261220f"></script>
+<script src="./game.js?v=20261220f"></script>
 </body>
 </html>

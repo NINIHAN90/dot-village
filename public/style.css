@@ -101,6 +101,20 @@ html, body {
 .chip.btn:hover { background: #fff; }
 .chip.btn:active { transform: scale(.95); }
 .chip.btn.icon { padding: 0; width: 32px; justify-content: center; font-size: 14px; }
+/* 🐾 상단 반려동물 버튼 — 배고픈 동물이 있으면 작은 빨간 점 배지 */
+.chip.pet-btn { position: relative; }
+.chip.pet-btn .pet-dot {
+  position: absolute;
+  top: 3px; right: 3px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #e8654f;
+  border: 1.5px solid #fffaf1;
+  box-shadow: 0 0 0 1px rgba(176, 73, 47, .28);
+  pointer-events: none;
+}
+.chip.pet-btn .pet-dot[hidden] { display: none; }
+.chip.pet-btn.has-hungry { border-color: #f0b7a6; background: #fff6f1; }
 .chip.live .dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: #8d8d8d;
@@ -2589,6 +2603,70 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .pet-list .hat-opt.pet-off { border-style: dashed; color: #6b5f52; }
 .pet-list .hat-opt.pet-off .none-mark { font-size: 22px; }
 
+/* 🐾 상단 🐾 반려동물 전용 관리 창 · 분양소 [내 동물] 공용 카드 */
+.petmanage-panel { max-width: 470px; }
+.petmanage-top {
+  margin: 2px 0 10px;
+  padding: 10px 11px;
+  border-radius: 13px;
+  background: #fdf3e3;
+  border: 1.5px solid #f0e2cc;
+}
+.petmanage-summary {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #6b5f52;
+  word-break: keep-all;
+}
+.petmanage-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.petmanage-btns button,
+.pet-manage-btns button {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1.5px solid #e3d3b6;
+  background: #fffaf1;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.petmanage-btns button:hover,
+.pet-manage-btns button:hover { background: #fff; }
+.petmanage-btns button.accent,
+.pet-manage-btns button.accent {
+  border-color: #e6b3a4;
+  background: #fdece7;
+  color: #b0492f;
+}
+.petmanage-btns button[disabled],
+.pet-manage-btns button[disabled] { opacity: .45; cursor: default; }
+.petmanage-btns button { flex: 1 1 auto; }
+/* 동물 카드 — 정보 줄은 위쪽 가로 전체를 쓰고 버튼 줄은 아래쪽(글자가 세로로 접히지 않게) */
+.shop-row.pet-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 11px;
+}
+.pet-card-top { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.pet-card-top .info { flex: 1; min-width: 0; }
+.pet-card .name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 5px; font-size: 13px; }
+.pet-card .name .pet-tag { margin-left: 0; }
+.pet-card .meta { line-height: 1.45; }
+.pet-card .pet-card-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(150, 130, 100, .24);
+}
+.pet-card .pet-card-btns button.mini { flex: 1 1 auto; height: 32px; padding: 0 8px; font-size: 11.5px; }
+
 /* 📋 우물 옆 게시판 · 일일 의뢰 */
 .daily-panel { max-width: 460px; }
 .daily-top { display: flex; align-items: center; gap: 14px; margin: 2px 0 12px; }
@@ -2677,8 +2755,7 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 /* ✏️ 반려동물 이름 짓기 창 */
 .petname-panel { max-width: 420px; }
 .petname-note { margin: 0 0 10px; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
-.pet-manage-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-.pet-full-txt { font-size: 9.5px; font-weight: 800; color: #6d7f5f; }
+.pet-manage-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }.pet-full-txt { font-size: 9.5px; font-weight: 800; color: #6d7f5f; }
 
 /* 💗 반려동물 친밀도 — 내 캐릭터·분양소 [내 동물]에서 포만감과 함께 보여 줍니다 */
 .pet-bond {

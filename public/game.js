@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220e';
+  const APP_VERSION = '20261220f';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -35,17 +35,19 @@
   const UPDATE_POSTS = [
     {
       date: '2026-12-20',
-      title: '🐾 반려동물 집 배정·집에서 쉬기 & 따라오기 0~1마리 지원',
-      summary: '🐾 집에 놓은 동물 집 가구에 내 반려동물을 배정해 그 층에서만 지내고 쉬게 해요 · 따라오기 0~1마리(혼자 다니기) 지원 · 반려동물마다 따로 배고파지고 따로 먹이를 줘요',
+      title: '🐾 반려동물 집 배정·집에서 쉬기 & 상단 🐾 반려동물 관리 탭',
+      summary: '🐾 상단 🐾 버튼으로 어디서든 내 반려동물 전체를 보고 동물별 밥 주기·모두 밥 주기·데리고 다니기를 바꿔요 · 집에 놓은 동물 집 가구에 배정해 그 층에서만 지내고 쉬게 해요 · 따라오기 0~1마리(혼자 다니기) 지원 · 반려동물마다 따로 배고파지고 따로 먹이를 줘요',
       items: [
+        { icon: '🐾', title: '상단 🐾 버튼으로 어디서든 반려동물을 관리해요',
+          body: '바깥쪽 상단 버튼 줄에 [🐾 반려동물] 버튼을 새로 넣었어요. 어디에 있든 누르면 내 반려동물 전체가 한 창에 보이고, 동물마다 [🍖 밥 주기]·[🚶 데리고 다니기 / 따라오기 끄기]·[✏️ 이름]을 바로 누를 수 있어요. 배고픈 동물이 있으면 🐾 버튼 위에 작은 빨간 점이 떠요. 창 위쪽의 [🚶 혼자 다니기]와 [🍖 모두 밥 주기]로 한 번에 바꿀 수 있고, 분양소 [🏠 내 동물] 탭도 같은 카드 모양으로 정리해 글자가 세로로 접히지 않아요.' },
         { icon: '🏠', title: '동물 집 가구에 내 반려동물을 배정할 수 있어요',
           body: '내 집에 놓은 원목 캣타워·아늑한 강아지집·햄스터 하우스·토끼 하우스 앞에서 [🐾 반려동물 배정]을 누르면 그 집에 머무를 내 반려동물 한 마리를 고를 수 있어요. 한 방에 동물 집이 여러 개면 각각 다른 동물을 배정할 수 있고, 배정은 서버에 저장돼 집을 나갔다 들어와도·새로고침해도·손님이 놀러 와도 그대로 보여요. 동물 집 가구를 회수하면 배정도 함께 풀려요.' },
         { icon: '🐱', title: '배정한 동물은 자기 집이 있는 층에서만 지내요',
           body: '집에 머무는 반려동물은 배정한 가구가 놓인 층(1층·2층·3층)에만 나타나요. 그 층 바닥을 자유롭게 돌아다니다가 자기 집 가구 옆에 가서 엎드려 쉬어요. 손님이 그 층에 들어와도 쉬는 동물이 보여요.' },
         { icon: '🚶', title: '따라오기 0~1마리 — 혼자 다닐 수도 있어요',
-          body: '내 캐릭터 창의 반려동물 목록에 [🚶 혼자 다니기]를 넣었어요. 아무도 따라오지 않게 끄면 집에 배정한 동물은 제 집이 있는 층으로 돌아가 쉬고, 다시 [데리고 다니기]를 누르거나 다른 동물을 고르면 그 동물이 내 옆을 따라와요. 집에 앉혀 둔 동물도 데리고 나가면 내 옆을 따라다녀요.' },
+          body: '내 캐릭터 창과 상단 🐾 반려동물 관리 창의 [🚶 혼자 다니기]를 누르면 아무도 따라오지 않게 끌 수 있어요. 끄면 집에 배정한 동물은 제 집이 있는 층으로 돌아가 쉬고, 다시 [🚶 데리고 다니기]를 누르거나 다른 동물을 고르면 그 동물이 내 옆을 따라와요. 집에 앉혀 둔 동물도 데리고 나가면 내 옆을 따라다녀요.' },
         { icon: '🍖', title: '반려동물마다 따로 배고파지고 따로 먹이를 줘요',
-          body: '이제 보유한 반려동물 한 마리 한 마리가 각자 시간이 지나면 배고파져요. 집에서 쉬는 동물에게도 가까이 가서 [🍖 밥 주기]를 누르거나, 분양소 [🏠 내 동물]·내 캐릭터 창에서 동물마다 따로 먹이를 줄 수 있어요. 어느 동물이 배고픈지도 각각 표시돼요.' }
+          body: '이제 보유한 반려동물 한 마리 한 마리가 각자 시간이 지나면 배고파져요. 집에서 쉬는 동물에게도 가까이 가서 [🍖 밥 주기]를 누르거나, 분양소 [🏠 내 동물]·상단 🐾 반려동물 관리 창에서 동물마다 따로 먹이를 줄 수 있어요. 배고픈 동물이 여러 마리면 [🍖 모두 밥 주기]로 한 번에 먹일 수 있고, 어느 동물이 배고픈지도 각각 표시돼요.' }
       ]
     },
     {
@@ -1074,6 +1076,11 @@
     petRenameBtn: $('#petRenameBtn'), petFeedNow: $('#petFeedNow'), petNameModal: $('#petNameModal'), petNameInput: $('#petNameInput'),
     petNameSave: $('#petNameSave'), petNameClose: $('#petNameClose'), petNameNote: $('#petNameNote'), petNameTitle: $('#petNameTitle'),
     petList: $('#petList'), petNote: $('#petNote'),
+    // 🐾 상단 🐾 반려동물 전용 관리 창
+    petBtn: $('#petBtn'), petBtnDot: $('#petBtnDot'), petManageBtn: $('#petManageBtn'),
+    petManageModal: $('#petManageModal'), petManageClose: $('#petManageClose'),
+    petManageSummary: $('#petManageSummary'), petManageWalkNone: $('#petManageWalkNone'), petManageFeedAll: $('#petManageFeedAll'),
+    petManageList: $('#petManageList'), petManageEmpty: $('#petManageEmpty'),
     // 🐾 동물 집 가구 배정 창
     petHouseModal: $('#petHouseModal'), petHouseClose: $('#petHouseClose'),
     petHouseTitle: $('#petHouseTitle'), petHouseNote: $('#petHouseNote'), petHouseList: $('#petHouseList'),
@@ -2349,6 +2356,7 @@
       if (S.mapOpen) { closeMap(); return; }
       if (S.furnishOpen) { closeFurnish(); return; }
       if (dom.petHouseModal && !dom.petHouseModal.hidden) { closePetHouse(); return; }
+      if (petManageOpen()) { closePetManage(); return; }
       if (S.workshopOpen) { closeWorkshop(); return; }
       if (S.signOpen) { closeSign(); return; }
       if (S.mailOpen) { closeMailbox(); return; }
@@ -5333,6 +5341,7 @@
     net.send({ t: 'pet', pet: self.pet });
     renderPetListIfOpen();
     renderShelterIfOpen();
+    renderPetManageIfOpen();
     updatePetFeedBtn();
   }
 
@@ -5452,51 +5461,12 @@
       });
     }
 
-    // 내 동물
+    // 내 동물 — 정보는 위쪽 가로 전체, 버튼은 아래쪽 카드로 정리(글자가 세로로 접히지 않게)
     if (dom.shelterMineList) {
       dom.shelterMineList.textContent = '';
       if (dom.shelterMineEmpty) dom.shelterMineEmpty.hidden = S.pets.length > 0;
       S.pets.forEach(function (pet, i) {
-        const sp = petSpeciesDef(pet.sp);
-        const cd = petColorDef(pet.sp, pet.c);
-        const isActive = i === (S.petIdx | 0);
-        const hungry = petHungry(pet);
-        const stayAt = petStayLocation(pet);
-        const row = el('div', 'shop-row');
-        const wrap = el('div', 'icon-wrap pet');
-        const cv = petIconCanvas(pet.sp, pet.c, 34);
-        if (cv) wrap.appendChild(cv);
-        const info = el('div', 'info');
-        const nm = el('div', 'name', pet.n);
-        nm.appendChild(el('span', 'pet-tag' + (hungry ? ' hungry' : (stayAt && !isActive ? ' stay' : '')),
-          hungry ? '🍖 배고파요' : (isActive ? '데리고 다니는 중' : (stayAt ? '🏠 ' + stayAt.floor + '층에서 쉬는 중' : '쉬는 중'))));
-        info.appendChild(nm);
-        const meta = el('div', 'meta');
-        const bd = petBondInfo(pet);
-        meta.appendChild(el('span', 'desc', (sp ? sp.name : '동물') + ' · ' + (cd ? cd.name : '') +
-          ' · ' + petFullnessText(pet)));
-        meta.appendChild(el('span', 'pet-bond-line', '💗 친밀도 ' + bd.pct + '% · Lv.' + bd.lv + ' ' + bd.name + (bd.pts >= PET_BOND_MAX ? ' ♥' : '')));
-        if (stayAt) {
-          meta.appendChild(el('span', 'pet-stay-line', '🏠 ' + stayAt.floorLabel + ' · ' + stayAt.furnName +
-            (isActive ? ' 배정 (따라오기 끄면 여기서 쉬어요)' : '에서 머물러요')));
-        }
-        info.appendChild(meta);
-        const act = el('div', 'act');
-        // 🍖 이제 모든 동물에게 따로 먹이를 줄 수 있어요 (따라오지 않는 동물도 포함)
-        const fb = el('button', 'mini' + (hungry ? ' accent' : ''), hungry ? '🍖 밥 주기' : '🍖 먹이 주기');
-        fb.type = 'button';
-        fb.addEventListener('click', function () { feedPet(pet); });
-        act.appendChild(fb);
-        const rb = el('button', 'mini', '✏️ 이름');
-        rb.type = 'button';
-        rb.addEventListener('click', function () { openPetRename(i); });
-        act.appendChild(rb);
-        const sb = el('button', 'mini' + (isActive ? '' : ' accent'), isActive ? '🚶 따라오기 끄기' : '데리고 다니기');
-        sb.type = 'button';
-        sb.addEventListener('click', function () { setActivePet(isActive ? -1 : i); });
-        act.appendChild(sb);
-        row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
-        dom.shelterMineList.appendChild(row);
+        dom.shelterMineList.appendChild(petCardEl(pet, i));
       });
     }
   }
@@ -5596,6 +5566,7 @@
     renderShelter();
     renderPetListIfOpen();
     renderPetHouseIfOpen();
+    renderPetManageIfOpen();
     updatePetFeedBtn();
     return true;
   }
@@ -5630,7 +5601,8 @@
     return '포만감 ' + pct + '% · ' + (h > 0 ? h + '시간 ' : '') + m + '분 남음';
   }
 
-  function feedPet(pet) {
+  function feedPet(pet, opts) {
+    const quiet = !!(opts && opts.quiet);   // 🍖 모두 밥 주기 — 한 번에 여러 마리에게 줄 때는 토스트를 마지막에 한 번만
     if (!pet) {
       toast('아직 반려동물이 없어요 · 광장 북쪽 🐾 분양소에서 분양받아 보세요');
       return false;
@@ -5663,7 +5635,7 @@
       st.hearts = performance.now() + 1600;
     }
     sfx.feed();
-    toast('🍖 ' + pet.n + josa(pet.n, '이', '가') + ' 맛있게 먹었어요 · ' + (wasHungry ? '포만감 가득 · ' : '') +
+    if (!quiet) toast('🍖 ' + pet.n + josa(pet.n, '이', '가') + ' 맛있게 먹었어요 · ' + (wasHungry ? '포만감 가득 · ' : '') +
       '💗 친밀도 +' + PET_BOND_UP + ' (' + afterBond.pct + '%)' +
       (afterBond.lv > beforeBond.lv ? ' · Lv.' + afterBond.lv + ' ' + afterBond.name + '!' : ''));
     net.send({ t: 'pet_feed' });
@@ -5674,8 +5646,31 @@
     renderPetListIfOpen();
     renderShelterIfOpen();
     renderPetHouseIfOpen();
+    renderPetManageIfOpen();
     updatePetFeedBtn();
     return true;
+  }
+
+  // 🍖 모두 밥 주기 — 지금 배고픈 동물 중 먹이가 있는 동물에게 한 마리씩 먹이를 줍니다
+  function feedAllHungryPets() {
+    const hungry = S.pets.filter(function (p) { return petHungry(p); });
+    if (!hungry.length) { toast('지금은 배고픈 동물이 없어요'); return { fed: 0, noFood: 0 }; }
+    const fed = [], noFood = [];
+    hungry.forEach(function (pet) {
+      if (petFoodCount(pet.sp) <= 0) { noFood.push(pet); return; }
+      if (feedPet(pet, { quiet: true })) fed.push(pet);
+    });
+    renderPetManageIfOpen(); renderShelterIfOpen(); renderPetListIfOpen(); renderPetHouseIfOpen(); updatePetFeedBtn();
+    if (fed.length) {
+      sfx.feed();
+      const names = fed.map(function (p) { return p.n; }).join('·');
+      toast('🍖 ' + names + '에게 밥을 줬어요' + (noFood.length
+        ? ' · 먹이가 없어 못 준 동물: ' + noFood.map(function (p) { return p.n; }).join('·')
+        : ''));
+    } else {
+      toast('🍖 먹이가 없어요 · 분양소 [🍖 먹이]에서 먹이를 사 주세요');
+    }
+    return { fed: fed.length, noFood: noFood.length };
   }
 
   // 예전 이름 그대로의 호환 — 지금 따라오는 동물, 없으면 첫 번째 동물에게 먹이를 줍니다
@@ -5759,6 +5754,7 @@
     if (S.furnishOpen) renderFurnish();
     renderShelterIfOpen();
     renderPetListIfOpen();
+    renderPetManageIfOpen();
     return true;
   }
 
@@ -6027,7 +6023,21 @@
   }
 
   let petFeedBtnState = '';
+  // 🐾 상단 🐾 버튼 위 작은 빨간 점 — 배고픈 동물이 한 마리라도 있으면 보여 줍니다
+  let petBtnBadgeState = -1;
+  function updatePetBtnBadge() {
+    if (!dom.petBtn) return;
+    let n = 0;
+    S.pets.forEach(function (p) { if (petHungry(p)) n++; });
+    if (n === petBtnBadgeState) return;
+    petBtnBadgeState = n;
+    dom.petBtn.classList.toggle('has-hungry', n > 0);
+    if (dom.petBtnDot) dom.petBtnDot.hidden = n === 0;
+    dom.petBtn.title = n > 0 ? ('반려동물 · 배고픈 동물 ' + n + '마리') : '반려동물';
+    dom.petBtn.setAttribute('aria-label', n > 0 ? ('반려동물 관리 · 배고픈 동물 ' + n + '마리') : '반려동물 관리');
+  }
   function updatePetFeedBtn() {
+    updatePetBtnBadge();
     if (!dom.petFeedNear) return;
     const pet = petFeedNearTarget();
     const hungry = !!pet;
@@ -6103,6 +6113,8 @@
       net.send({ t: 'pet', pet: self.pet });
     }
     updatePetFeedBtn();
+    // 🐾 반려동물 관리 창이 열려 있으면 남은 시간·배고픔 표시를 몇 초마다 새로 그립니다
+    if (petManageOpen() && performance.now() - petManageRenderedAt > 1500) renderPetManage();
     syncDailyIfNeeded();
   }
 
@@ -6357,11 +6369,13 @@
   }
   /* ----- ✏️ 반려동물 이름 짓기·바꾸기 ----- */
   let renamePetIdx = -1;
+  let renameBackTo = '';   // 'manage' — 반려동물 관리 창에서 이름을 바꾸다 왔으면 저장/취소 뒤 그 창으로 돌아가요
 
   function openPetRename(i) {
     if (!S.pets.length) { toast('아직 반려동물이 없어요 · 분양소에서 분양받아 보세요'); return; }
     const idx = Math.max(0, Math.min(S.pets.length - 1, (i === undefined || i === null) ? (S.petIdx | 0) : (i | 0)));
     renamePetIdx = idx;
+    renameBackTo = petManageOpen() ? 'manage' : '';
     const pet = S.pets[idx];
     const sp = petSpeciesDef(pet.sp), cd = petColorDef(pet.sp, pet.c);
     if (dom.petNameTitle) dom.petNameTitle.textContent = '이름 지어 주기';
@@ -6369,6 +6383,7 @@
     if (dom.petNameInput) dom.petNameInput.value = pet.n || '';
     closeAvatarModal();
     closeShelter();
+    closePetManage();
     if (dom.petNameModal) dom.petNameModal.hidden = false;
     walkPath = null;
     setChatOpen(false);
@@ -6379,6 +6394,9 @@
   function closePetRename() {
     if (dom.petNameModal) dom.petNameModal.hidden = true;
     renamePetIdx = -1;
+    const back = renameBackTo;
+    renameBackTo = '';
+    if (back === 'manage' && S.joined) openPetManage();
   }
 
   function savePetRename() {
@@ -6414,6 +6432,103 @@
     if (dom.avatarModal && !dom.avatarModal.hidden) renderPetList();
   }
 
+  /* ------------------------------------------------------------------ 🐾 반려동물 카드 · 바깥쪽 🐾 전용 관리 창 */
+  // 카드 하나 — 정보 줄은 위쪽 가로 전체를 쓰고 버튼 줄은 아래쪽에 둬서 좀은 화면에서도 글자가 세로로 접히지 않아요.
+  // 분양소 [🏠 내 동물] 탭과 상단 🐾 반려동물 관리 창이 같은 카드를 씁니다.
+  function petCardEl(pet, i) {
+    const sp = petSpeciesDef(pet.sp);
+    const cd = petColorDef(pet.sp, pet.c);
+    const isActive = i === (S.petIdx | 0);
+    const hungry = petHungry(pet);
+    const stayAt = petStayLocation(pet);
+    const card = el('div', 'shop-row pet-card');
+    const top = el('div', 'pet-card-top');
+    const wrap = el('div', 'icon-wrap pet');
+    const cv = petIconCanvas(pet.sp, pet.c, 34);
+    if (cv) wrap.appendChild(cv);
+    top.appendChild(wrap);
+    const info = el('div', 'info');
+    const nm = el('div', 'name');
+    nm.appendChild(document.createTextNode(pet.n));
+    nm.appendChild(el('span', 'pet-tag' + (hungry ? ' hungry' : (stayAt && !isActive ? ' stay' : '')),
+      hungry ? '🍖 배고파요' : (isActive ? '데리고 다니는 중' : (stayAt ? '🏠 ' + stayAt.floor + '층에서 쉬는 중' : '쉬는 중'))));
+    info.appendChild(nm);
+    const meta = el('div', 'meta');
+    meta.appendChild(el('span', 'desc', (sp ? sp.name : '동물') + ' · ' + (cd ? cd.name : '') + ' · ' + petFullnessText(pet)));
+    info.appendChild(meta);
+    const bd = petBondInfo(pet);
+    info.appendChild(el('div', 'meta pet-bond-line', '💗 친밀도 ' + bd.pct + '% · Lv.' + bd.lv + ' ' + bd.name + (bd.pts >= PET_BOND_MAX ? ' ♥' : '')));
+    let stayText;
+    if (isActive) stayText = '🏡 따라오는 중' + (stayAt ? ' (' + stayAt.floor + '층 · ' + stayAt.furnName + ' 배정)' : '');
+    else if (stayAt) stayText = '🏡 ' + stayAt.floor + '층 · ' + stayAt.furnName + '에서 머물러요';
+    else stayText = '🏡 집에서 쉬는 중';
+    info.appendChild(el('div', 'pet-stay-line', stayText));
+    top.appendChild(info);
+    card.appendChild(top);
+
+    const btns = el('div', 'pet-card-btns');
+    const fb = el('button', 'mini' + (hungry ? ' accent' : ''), hungry ? '🍖 밥 주기' : '🍖 먹이 주기');
+    fb.type = 'button';
+    fb.addEventListener('click', function () { feedPet(pet); });
+    btns.appendChild(fb);
+    const sb = el('button', 'mini' + (isActive ? '' : ' accent'), isActive ? '🚶 따라오기 끄기' : '🚶 데리고 다니기');
+    sb.type = 'button';
+    sb.addEventListener('click', function () { setActivePet(isActive ? -1 : i); });
+    btns.appendChild(sb);
+    const rb = el('button', 'mini', '✏️ 이름');
+    rb.type = 'button';
+    rb.addEventListener('click', function () { openPetRename(i); });
+    btns.appendChild(rb);
+    card.appendChild(btns);
+    return card;
+  }
+
+  let petManageRenderedAt = 0;
+  function petManageOpen() { return !!(dom.petManageModal && !dom.petManageModal.hidden); }
+
+  function renderPetManage() {
+    if (!dom.petManageModal || dom.petManageModal.hidden) return;
+    petManageRenderedAt = performance.now();
+    const ap = activePet();
+    if (dom.petManageSummary) {
+      dom.petManageSummary.textContent = ap
+        ? '🐾 지금 ' + ap.n + josa(ap.n, '이', '가') + ' 따라오는 중이에요'
+        : (S.pets.length ? '🚶 지금은 혼자 다녀요 · 따라오는 동물이 없어요' : '🐾 함께하는 반려동물이 없어요');
+    }
+    if (dom.petManageWalkNone) {
+      dom.petManageWalkNone.disabled = !S.pets.length || (S.petIdx | 0) < 0;
+    }
+    let hungryFeedable = 0;
+    S.pets.forEach(function (p) { if (petHungry(p) && petFoodCount(p.sp) > 0) hungryFeedable++; });
+    if (dom.petManageFeedAll) {
+      dom.petManageFeedAll.disabled = hungryFeedable <= 0;
+      dom.petManageFeedAll.textContent = hungryFeedable > 0 ? '🍖 모두 밥 주기 (' + hungryFeedable + '마리)' : '🍖 모두 밥 주기';
+    }
+    if (dom.petManageList) {
+      dom.petManageList.textContent = '';
+      S.pets.forEach(function (pet, i) { dom.petManageList.appendChild(petCardEl(pet, i)); });
+    }
+    if (dom.petManageEmpty) dom.petManageEmpty.hidden = S.pets.length > 0;
+  }
+
+  function renderPetManageIfOpen() { if (petManageOpen()) renderPetManage(); }
+
+  function openPetManage() {
+    if (!S.joined || !dom.petManageModal) return false;
+    closeAvatarModal();
+    closeShelter();
+    closePetHouse();
+    dom.petManageModal.hidden = false;
+    walkPath = null;
+    setChatOpen(false);
+    renderPetManage();
+    return true;
+  }
+
+  function closePetManage() {
+    if (dom.petManageModal) dom.petManageModal.hidden = true;
+  }
+
   if (dom.shelterClose) dom.shelterClose.addEventListener('click', closeShelter);
   if (dom.salonClose) dom.salonClose.addEventListener('click', closeSalon);
   if (dom.salonModal) dom.salonModal.addEventListener('click', function (e) { if (e.target === dom.salonModal) closeSalon(); });
@@ -6444,6 +6559,16 @@
   // 🐾 동물 집 가구 배정 창 닫기
   if (dom.petHouseClose) dom.petHouseClose.addEventListener('click', closePetHouse);
   if (dom.petHouseModal) dom.petHouseModal.addEventListener('click', function (e) { if (e.target === dom.petHouseModal) closePetHouse(); });
+  // 🐾 상단 🐾 반려동물 버튼 · 전용 관리 창
+  if (dom.petBtn) dom.petBtn.addEventListener('click', function () {
+    if (!S.joined) return;
+    if (petManageOpen()) closePetManage(); else openPetManage();
+  });
+  if (dom.petManageBtn) dom.petManageBtn.addEventListener('click', function () { openPetManage(); });
+  if (dom.petManageClose) dom.petManageClose.addEventListener('click', closePetManage);
+  if (dom.petManageModal) dom.petManageModal.addEventListener('click', function (e) { if (e.target === dom.petManageModal) closePetManage(); });
+  if (dom.petManageWalkNone) dom.petManageWalkNone.addEventListener('click', function () { setActivePet(-1); });
+  if (dom.petManageFeedAll) dom.petManageFeedAll.addEventListener('click', function () { feedAllHungryPets(); });
 
   // 🍳 가스레인지 요리
   let cookOpen = false;
@@ -18906,6 +19031,7 @@
       (dom.hermitModal && !dom.hermitModal.hidden) ||
       (dom.petNameModal && !dom.petNameModal.hidden) ||
       (dom.petHouseModal && !dom.petHouseModal.hidden) ||
+      (dom.petManageModal && !dom.petManageModal.hidden) ||
       (dom.decorModal && !dom.decorModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) ||
       (dom.holdemBuyinModal && !dom.holdemBuyinModal.hidden) ||
@@ -20256,7 +20382,7 @@
       };
       return {
         coins: r('#coinChip'), fish: r('#btnFish'), bag: r('#bag'), book: r('#btnBook'), map: r('#btnMap'),
-        avatar: r('#btnAvatar'), sound: r('#btnSound'), furnish: r('#furnishBtn'), placeBanner: r('#placeBanner'),
+        avatar: r('#btnAvatar'), petBtn: r('#petBtn'), sound: r('#btnSound'), furnish: r('#furnishBtn'), placeBanner: r('#placeBanner'),
         chatToggle: r('#chatToggle'), chatPanel: r('#chatPanel'), chatLog: r('#chatLog'),
         hud: r('#hud'), stick: r('#stick'), stickBase: r('#stickBase'), action: r('#actionBtn'),
         chatBar: r('#chatBar'), hudVar: getComputedStyle(document.documentElement).getPropertyValue('--hud-h').trim()
@@ -20623,6 +20749,7 @@
       renderShelterIfOpen();
       renderPetListIfOpen();
       renderPetHouseIfOpen();
+      renderPetManageIfOpen();
       return petHungry(pet);
     },
     setPetHungry: function (v, idx) {
@@ -20636,9 +20763,58 @@
       renderShelterIfOpen();
       renderPetListIfOpen();
       renderPetHouseIfOpen();
+      renderPetManageIfOpen();
       return petHungry(pet);
     },
     feedPet: function (idx) { return feedPet(idx === undefined ? (activePet() || petAt(0)) : petAt(idx)); },
+    feedAllPets: function () { return feedAllHungryPets(); },
+    // 🐾 상단 🐾 반려동물 버튼 · 전용 관리 창(검수용)
+    petBtn: function () {
+      const e = dom.petBtn;
+      if (!e) return null;
+      const b = e.getBoundingClientRect();
+      return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height),
+        title: e.title, aria: e.getAttribute('aria-label'), hungry: e.classList.contains('has-hungry'),
+        dotHidden: dom.petBtnDot ? dom.petBtnDot.hidden : null, text: e.textContent.replace(/\s+/g, ' ').trim() };
+    },
+    openPetManage: function () { return openPetManage(); },
+    closePetManage: function () { closePetManage(); return !petManageOpen(); },
+    petManageState: function () {
+      const r = function (e) {
+        if (!e) return null;
+        const b = e.getBoundingClientRect();
+        return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), hidden: !!e.hidden, disabled: !!e.disabled, text: e.textContent.replace(/\s+/g, ' ').trim() };
+      };
+      return {
+        open: petManageOpen(),
+        summary: dom.petManageSummary ? dom.petManageSummary.textContent : '',
+        walkNone: r(dom.petManageWalkNone),
+        feedAll: r(dom.petManageFeedAll),
+        empty: r(dom.petManageEmpty),
+        cards: dom.petManageList ? Array.prototype.map.call(dom.petManageList.querySelectorAll('.pet-card'), function (c) {
+          const cb = c.getBoundingClientRect();
+          const info = c.querySelector('.info');
+          const ib = info ? info.getBoundingClientRect() : null;
+          const btns = c.querySelector('.pet-card-btns');
+          const bb = btns ? btns.getBoundingClientRect() : null;
+          return { text: c.textContent.replace(/\s+/g, ' ').trim(),
+            buttons: Array.prototype.map.call(c.querySelectorAll('button'), function (b) { return b.textContent.trim(); }),
+            w: Math.round(cb.width), h: Math.round(cb.height),
+            infoW: ib ? Math.round(ib.width) : 0, infoH: ib ? Math.round(ib.height) : 0,
+            btnsY: bb ? Math.round(bb.y) : 0, infoBottom: ib ? Math.round(ib.bottom) : 0 };
+        }) : [],
+        shelterCards: dom.shelterMineList ? Array.prototype.map.call(dom.shelterMineList.querySelectorAll('.pet-card'), function (c) {
+          const info = c.querySelector('.info');
+          const ib = info ? info.getBoundingClientRect() : null;
+          const btns = c.querySelector('.pet-card-btns');
+          const bb = btns ? btns.getBoundingClientRect() : null;
+          return { text: c.textContent.replace(/\s+/g, ' ').trim(),
+            buttons: Array.prototype.map.call(c.querySelectorAll('button'), function (b) { return b.textContent.trim(); }),
+            w: Math.round(c.getBoundingClientRect().width), infoW: ib ? Math.round(ib.width) : 0,
+            btnsY: bb ? Math.round(bb.y) : 0, infoBottom: ib ? Math.round(ib.bottom) : 0 };
+        }) : []
+      };
+    },
     /* ----- 📋 일일 의뢰 (검수용) ----- */
     daily: function () {
       const d = dailyState();
