@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261220c">
+<link rel="stylesheet" href="./style.css?v=20261220d">
 </head>
 <body>
 <div id="app">
@@ -391,13 +391,28 @@
         </div>
         <button class="close" id="updateClose" aria-label="업데이트 소식 닫기">✕</button>
       </div>
-      <p id="updateVersion" class="update-version">ver. 20261220c</p>
+      <p id="updateVersion" class="update-version">ver. 20261220d</p>
       <ul id="updateList" class="update-list"></ul>
       <div class="modal-actions">
         <button id="updateMore" class="ghost" hidden>전체 내역 보기</button>
         <button id="updateOk" class="primary">확인</button>
       </div>
       <p id="updateTip" class="update-tip">날짜를 누르면 그날 바뀐 내용이 펼쳐져요.</p>
+    </div>
+  </div>
+
+  <!-- 🐾 반려동물 집 배정 — 동물 집 가구에 머무를 내 반려동물 한 마리를 골라요 -->
+  <div id="petHouseModal" class="overlay" hidden>
+    <div class="panel pethouse-panel" role="dialog" aria-modal="true" aria-labelledby="petHouseTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">반려동물 집 배정</p>
+          <h2 id="petHouseTitle">🐾 반려동물 집</h2>
+        </div>
+        <button class="close" id="petHouseClose" aria-label="닫기">✕</button>
+      </div>
+      <p id="petHouseNote" class="shop-tip">이 집에 머무를 반려동물을 한 마리 골라요. 배정한 동물은 이 집이 놓인 층에서만 지내요.</p>
+      <div id="petHouseList" class="shop-list"></div>
     </div>
   </div>
 
@@ -896,11 +911,11 @@
           <small class="field-note" id="shelterNameNote">이름은 나중에 [내 동물]에서 바꿀 수 있어요.</small>
         </label>
         <div id="shelterAdoptList" class="shop-list"></div>
-        <p class="shop-tip">분양받은 동물은 내 뒤를 따라다녀요 · 한 마리만 데리고 다녀요.</p>
+        <p class="shop-tip">분양받은 동물은 내 뒤를 따라다녀요 · 최대 한 마리까지 데리고 다니고, [내 동물]에서 따라오기를 끄거나 집에 배정할 수 있어요.</p>
       </div>
       <div id="shelterFoodPane" hidden>
         <div id="shelterFoodList" class="shop-list"></div>
-        <p id="shelterFoodNote" class="shop-tip">배고파지면 머리 위에 🍖 말풍선이 떠요.</p>
+        <p id="shelterFoodNote" class="shop-tip">동물마다 따로 배고파져요 · 집에서 쉬는 동물에게도 먹이를 줄 수 있어요.</p>
       </div>
       <div id="shelterMinePane" hidden>
         <div id="shelterMineList" class="shop-list"></div>
@@ -1146,12 +1161,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261220c"></script>
-<script src="./avatars.js?v=20261220c"></script>
-<script src="./hats.js?v=20261220c"></script>
-<script src="./world.js?v=20261220c"></script>
-<script src="./items.js?v=20261220c"></script>
-<script src="./shop-data.js?v=20261220c"></script>
-<script src="./game.js?v=20261220c"></script>
+<script src="./art.js?v=20261220d"></script>
+<script src="./avatars.js?v=20261220d"></script>
+<script src="./hats.js?v=20261220d"></script>
+<script src="./world.js?v=20261220d"></script>
+<script src="./items.js?v=20261220d"></script>
+<script src="./shop-data.js?v=20261220d"></script>
+<script src="./game.js?v=20261220d"></script>
 </body>
 </html>

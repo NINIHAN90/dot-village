@@ -749,6 +749,9 @@ const FURNITURE = {
 };
 const ROOM_W = 14, ROOM_H = 10;// 한 집에 놓을 수 있는 가구 수 — 종류별로 여러 개를 쌓아도 넉넉하게
 const MAX_FURNITURE = 64;
+// 🐾 반려동물 집 가구 — 이 가구에는 내 반려동물 한 마리를 배정해 그 가구가 놓인 층에서 머물게 합니다.
+// (shop-data.js의 window.PET_FURNITURE와 같은 목록)
+const PET_FURNITURE_IDS = ['cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch'];
 // 집마다 처음 한 번 기본으로 넣어 주는 가구 (예전엔 벽에 고정돼 있던 책장·화분)
 const DEFAULT_FURNITURE = [
   { id: 'bookshelf', x: 1, y: 3, rot: 0 },
@@ -3020,7 +3023,13 @@ export class VillageRoom {
       const ew = rot % 2 ? def.h : def.w;
       const eh = rot % 2 ? def.w : def.h;
       if (x < 0 || y < 3 || x + ew > ROOM_W || y + eh > ROOM_H) return;
-      items.push({ id: it.id, x: x, y: y, rot: rot });
+      const item = { id: it.id, x: x, y: y, rot: rot };
+      // 🐾 반려동물 집 가구에 배정된 동물 한 마리 — 종류·색·이름만 검증해 보관합니다
+      if (PET_FURNITURE_IDS.indexOf(it.id) !== -1) {
+        const ap = cleanAssignedPet(it.assignedPet);
+        if (ap) item.assignedPet = ap;
+      }
+      items.push(item);
     });
 
     this.furniture[houseId] = items;
@@ -5678,6 +5687,18 @@ function cleanPet(v) {
   return { sp: sp, c: c, n: n || '친구', hungry: !!v.hungry, maxBond: !!v.maxBond };
 }
 
+// 🐾 반려동물 집 가구에 배정된 동물 — { sp, c, n }만 받습니다(화면의 분양 동물 종류·색과 같은 id).
+function cleanAssignedPet(v) {
+  if (!v || typeof v !== 'object') return null;
+  const sp = typeof v.sp === 'string' ? v.sp : '';
+  const colors = PET_COLORS[sp];
+  if (!colors) return null;
+  const c = typeof v.c === 'string' ? v.c : '';
+  if (colors.indexOf(c) === -1) return null;
+  const n = String(v.n || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
+  return { sp: sp, c: c, n: n || '친구' };
+}
+
 function houseName(id) {
   return {
     'house-1': '크림색 집', 'house-2': '버터색 집', 'house-3': '민트색 집',
@@ -5738,7 +5759,13 @@ function normalizeFurniture(saved) {
         const eh = rot % 2 ? def.w : def.h;
         const x = clampInt(Math.round(Number(it.x)), 0, Math.max(0, ROOM_W - ew), 0);
         const y = clampInt(Math.round(Number(it.y)), 3, Math.max(3, ROOM_H - eh), 3);
-        return { id: it.id, x: x, y: y, rot: rot };
+        const item = { id: it.id, x: x, y: y, rot: rot };
+        // 🐾 반려동물 집 가구에 배정된 동물 — 새로고침·손님 화면에도 그대로 보이게 함께 저장합니다
+        if (PET_FURNITURE_IDS.indexOf(it.id) !== -1) {
+          const ap = cleanAssignedPet(it.assignedPet);
+          if (ap) item.assignedPet = ap;
+        }
+        return item;
       });
   });
   return out;

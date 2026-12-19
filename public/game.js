@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220c';
+  const APP_VERSION = '20261220d';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,21 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-20',
+      title: '🐾 반려동물 집 배정·집에서 쉬기 & 따라오기 0~1마리 지원',
+      summary: '🐾 집에 놓은 동물 집 가구에 내 반려동물을 배정해 그 층에서만 지내고 쉬게 해요 · 따라오기 0~1마리(혼자 다니기) 지원 · 반려동물마다 따로 배고파지고 따로 먹이를 줘요',
+      items: [
+        { icon: '🏠', title: '동물 집 가구에 내 반려동물을 배정할 수 있어요',
+          body: '내 집에 놓은 원목 캣타워·아늑한 강아지집·햄스터 하우스·토끼 하우스 앞에서 [🐾 반려동물 배정]을 누르면 그 집에 머무를 내 반려동물 한 마리를 고를 수 있어요. 한 방에 동물 집이 여러 개면 각각 다른 동물을 배정할 수 있고, 배정은 서버에 저장돼 집을 나갔다 들어와도·새로고침해도·손님이 놀러 와도 그대로 보여요. 동물 집 가구를 회수하면 배정도 함께 풀려요.' },
+        { icon: '🐱', title: '배정한 동물은 자기 집이 있는 층에서만 지내요',
+          body: '집에 머무는 반려동물은 배정한 가구가 놓인 층(1층·2층·3층)에만 나타나요. 그 층 바닥을 자유롭게 돌아다니다가 자기 집 가구 옆에 가서 엎드려 쉬어요. 손님이 그 층에 들어와도 쉬는 동물이 보여요.' },
+        { icon: '🚶', title: '따라오기 0~1마리 — 혼자 다닐 수도 있어요',
+          body: '내 캐릭터 창의 반려동물 목록에 [🚶 혼자 다니기]를 넣었어요. 아무도 따라오지 않게 끄면 집에 배정한 동물은 제 집이 있는 층으로 돌아가 쉬고, 다시 [데리고 다니기]를 누르거나 다른 동물을 고르면 그 동물이 내 옆을 따라와요. 집에 앉혀 둔 동물도 데리고 나가면 내 옆을 따라다녀요.' },
+        { icon: '🍖', title: '반려동물마다 따로 배고파지고 따로 먹이를 줘요',
+          body: '이제 보유한 반려동물 한 마리 한 마리가 각자 시간이 지나면 배고파져요. 집에서 쉬는 동물에게도 가까이 가서 [🍖 밥 주기]를 누르거나, 분양소 [🏠 내 동물]·내 캐릭터 창에서 동물마다 따로 먹이를 줄 수 있어요. 어느 동물이 배고픈지도 각각 표시돼요.' }
+      ]
+    },
     {
       date: '2026-12-20',
       title: '🛋️ 포근한 소파·반려동물 집·욕실 세트 등 가구 13종 추가',
@@ -531,6 +546,9 @@
   const FISH = window.FISH || [];
   const FISH_RARITY = window.FISH_RARITY || {};
   const FURN = window.FURNITURE || {};
+  // 🐾 반려동물 집 가구 — 여기에 내 반려동물 한 마리를 배정해 그 가구가 놓인 층에서 머물게 합니다
+  const PET_FURN = window.PET_FURNITURE || ['cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch'];
+  function isPetFurniture(id) { return PET_FURN.indexOf(id) !== -1; }
   // 🧱 벽지·바닥재 — 잡화점에서 사서 내 집에 바로 적용합니다 (서버가 집별로 기억해요)
   const WALLPAPERS = window.WALLPAPERS || [];
   const FLOORS = window.FLOORS || [];
@@ -877,10 +895,11 @@
         grill: S.grill || null,
         // 소리 켜짐/꺼짐 — 끄면 BGM·효과음이 함께 조용해집니다(?v=20261214a)
         sound: S.sound,
-        // 🐾 반려동물 — 입양한 동물·데리고 다니는 동물·마지막 밥 준 시각·먹이
+        // 🐾 반려동물 — 입양한 동물(각자 fedAt·bond)·데리고 다니는 동물 인덱스(-1이면 혼자)·먹이
+        // (예전 호환용으로 지금 따라오는 동물의 fedAt을 petFedAt에도 넣어 둡니다)
         pets: S.pets,
         petIdx: S.petIdx,
-        petFedAt: S.petFedAt,
+        petFedAt: activePet() ? activePet().fedAt : 0,
         petFood: S.petFood,
         // 📋 오늘의 의뢰 상태 (날짜와 함께 저장 — 자정이 지나면 새 의뢰)
         daily: S.daily,
@@ -1053,6 +1072,9 @@
     petRenameBtn: $('#petRenameBtn'), petFeedNow: $('#petFeedNow'), petNameModal: $('#petNameModal'), petNameInput: $('#petNameInput'),
     petNameSave: $('#petNameSave'), petNameClose: $('#petNameClose'), petNameNote: $('#petNameNote'), petNameTitle: $('#petNameTitle'),
     petList: $('#petList'), petNote: $('#petNote'),
+    // 🐾 동물 집 가구 배정 창
+    petHouseModal: $('#petHouseModal'), petHouseClose: $('#petHouseClose'),
+    petHouseTitle: $('#petHouseTitle'), petHouseNote: $('#petHouseNote'), petHouseList: $('#petHouseList'),
     // 💇 동네 미용실 — 머리 모양 15종 · 머리색 10색
     salonModal: $('#salonModal'), salonClose: $('#salonClose'), salonPreview: $('#salonPreview'),
     salonStyleName: $('#salonStyleName'), salonStyleList: $('#salonStyleList'),
@@ -1320,11 +1342,13 @@
         if (out.some(function (o) { return o.sp === p.sp && o.c === p.c; })) return;
         const nm = (typeof p.n === 'string' ? p.n.trim() : '').slice(0, 8);
         out.push({ sp: p.sp, c: p.c, n: nm || cDef.nick || cDef.name,
-          bond: Math.max(0, Math.min(100, Math.round(Number(p.bond) || 0))) });
+          bond: Math.max(0, Math.min(100, Math.round(Number(p.bond) || 0))),
+          // 🍖 동물마다 따로 먹이를 먹은 시각(ms) — 0이면 예전 저장본이라 아래에서 채웁니다
+          fedAt: (Number.isFinite(Number(p.fedAt)) && Number(p.fedAt) > 0) ? Math.max(0, Number(p.fedAt)) : 0 });
       });
       return out.slice(0, PET_MAX);
     })(),
-    petIdx: Number.isFinite(save.petIdx) ? Math.max(0, Math.min(PET_MAX - 1, Math.floor(save.petIdx))) : 0,
+    petIdx: Number.isFinite(save.petIdx) ? Math.max(-1, Math.min(PET_MAX - 1, Math.floor(save.petIdx))) : -1,
     petFedAt: Number.isFinite(save.petFedAt) ? Math.max(0, Number(save.petFedAt)) : 0,
     petFood: (function () {
       const src = (save.petFood && typeof save.petFood === 'object') ? save.petFood : {};
@@ -1339,6 +1363,18 @@
     daily: (save.daily && typeof save.daily === 'object' && typeof save.daily.date === 'string') ? save.daily : null
   };
 
+  // 🐾 반려동물마다 따로 배고픔(fedAt) — 예전 저장본에는 하나뿐인 petFedAt을 지금 따라오는 동물에게 물려줍니다
+  (function migratePetFedAt() {
+    const legacyAt = (Number.isFinite(save.petFedAt) && save.petFedAt > 0) ? save.petFedAt : 0;
+    const legacyIdx = Number.isFinite(save.petIdx) ? Math.floor(save.petIdx) : 0;
+    S.pets.forEach(function (pet, i) {
+      if (pet.fedAt > 0) return;
+      pet.fedAt = (legacyAt && i === legacyIdx) ? legacyAt : Date.now();
+    });
+    // 예전 저장본에는 petIdx가 늘 0 이상이었습니다 — 처음 저장이면 동물이 있을 땐 첫 동물이 따라오게
+    if (S.pets.length && !Number.isFinite(save.petIdx)) S.petIdx = 0;
+    if (!S.pets.length) S.petIdx = -1;   // -1 = 아무도 따라오지 않음(0마리)
+  })();
   // 저장된 칭호가 지금 기록으로는 열리지 않는 것(저장 데이터 편집 등)이면 달지 않은 것으로 정리합니다.
   if (S.title && !titleUnlocked(S.title)) S.title = '';
   // 🎮 게임 기록이 생기기 전에 저장한 분은 그때까지의 마피아·술래잡기 판 수를 이어받습니다
@@ -1362,6 +1398,25 @@
 
   function furnSize(f) { return furnSpan(f && f.id, f && f.rot); }
 
+  // 🐾 반려동물 집 가구에 배정된 동물 — { sp, c, n }만 남깁니다(동물 종류·색은 분양소 목록과 같은 id)
+  function cleanAssignedPet(v) {
+    if (!v || typeof v !== 'object') return null;
+    const sp = typeof v.sp === 'string' ? v.sp : '';
+    const cd = petColorDef(sp, v.c);
+    if (!cd) return null;
+    const n = String(v.n || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
+    return { sp: sp, c: String(v.c), n: n || cd.nick || cd.name };
+  }
+  function petKeyOf(sp, c) { return String(sp || '') + ':' + String(c || ''); }
+  function clonePlacedItem(f) {
+    const o = { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) };
+    if (isPetFurniture(f.id) && f.assignedPet) {
+      const ap = cleanAssignedPet(f.assignedPet);
+      if (ap) o.assignedPet = ap;
+    }
+    return o;
+  }
+
   // 예전 저장 데이터의 가구에는 rot이 없습니다 — 0으로 채워 새 형식에 맞춥니다.
   // 침대가 2×1에서 2×2로 커진 뒤처럼 돌린 모양이 방 밖으로 넘치면 방 안쪽으로 밀어 넣습니다.
   const HOUSE_ROOM = { w: 14, h: 10, wall: 3 };
@@ -1373,12 +1428,18 @@
       if (!isFinite(x) || !isFinite(y)) return;
       const rot = furnRot(f.rot);
       const span = furnSpan(f.id, rot);
-      out.push({
+      const item = {
         id: f.id,
         x: Math.max(0, Math.min(x, HOUSE_ROOM.w - span.w)),
         y: Math.max(HOUSE_ROOM.wall, Math.min(y, HOUSE_ROOM.h - span.h)),
         rot: rot
-      });
+      };
+      // 🐾 동물 집 가구에 배정된 반려동물 — 서버에서 온 값도 그대로 유지합니다
+      if (isPetFurniture(f.id)) {
+        const ap = cleanAssignedPet(f.assignedPet);
+        if (ap) item.assignedPet = ap;
+      }
+      out.push(item);
     });
     return out;
   }
@@ -2282,6 +2343,7 @@
       if (S.walletOpen) { closeWallet(); return; }
       if (S.mapOpen) { closeMap(); return; }
       if (S.furnishOpen) { closeFurnish(); return; }
+      if (dom.petHouseModal && !dom.petHouseModal.hidden) { closePetHouse(); return; }
       if (S.workshopOpen) { closeWorkshop(); return; }
       if (S.signOpen) { closeSign(); return; }
       if (S.mailOpen) { closeMailbox(); return; }
@@ -4348,7 +4410,8 @@
       }
       cands.sort(function (a, b) { return a.d - b.d; });
       if (cands.length) {
-        keep.push({ id: f.id, x: cands[0].x, y: cands[0].y, rot: furnRot(f.rot) });
+        // 🐾 반려동물 집 가구를 옮겨도 배정된 동물은 그대로 따라갑니다
+        keep.push(Object.assign({}, f, { x: cands[0].x, y: cands[0].y, rot: furnRot(f.rot) }));
         moved++;
       } else {
         keep.push(f);   // 빈 자리가 없으면 그대로 둡니다
@@ -4554,7 +4617,18 @@
       info.appendChild(el('div', 'name', def.name));
       const rotTag = furnRot(f.rot) % 2 ? ' · 세로' : '';
       info.appendChild(el('div', 'meta', '가로 ' + (f.x + 1) + ' · 세로 ' + (f.y + 1) + '칸 · ' + span.w + '×' + span.h + rotTag));
+      // 🐾 동물 집 가구 — 지금 배정된 반려동물을 보여 줍니다
+      if (isPetFurniture(f.id)) {
+        info.appendChild(el('div', 'meta', f.assignedPet
+          ? '🐾 ' + f.assignedPet.n + '이(가) 이 집에 머물러요'
+          : '🐾 반려동물을 배정할 수 있어요'));
+      }
       const act = el('div', 'act');
+      if (isPetFurniture(f.id)) {
+        const ab = el('button', 'mini', f.assignedPet ? '🐾 바꾸기' : '🐾 배정');
+        ab.addEventListener('click', function () { openPetHouse(i); });
+        act.appendChild(ab);
+      }
       const move = el('button', 'mini', '옮기기');
       move.addEventListener('click', function () { beginPlace(f.id, { x: f.x, y: f.y, rot: furnRot(f.rot) }); });
       const take = el('button', 'mini accent', '회수');
@@ -4796,9 +4870,7 @@
     net.send({
       t: 'house_furniture',
       house: house,
-      items: placedFor(house).map(function (f) {
-        return { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) };
-      })
+      items: placedFor(house).map(function (f) { return clonePlacedItem(f); })
     });
   }
 
@@ -4816,7 +4888,7 @@
         : '여기에는 놓을 수 없어요. 다른 칸을 골라 주세요');
       return false;
     }
-    const prev = placedFor(sceneId).map(function (f) { return { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) }; });
+    const prev = placedFor(sceneId).map(function (f) { return clonePlacedItem(f); });
     const next = prev.filter(function (f) { return !(ignore && f.x === ignore.x && f.y === ignore.y && f.id === ignore.id); });
     next.push({ id: placing.id, x: tx, y: ty, rot: rot });
     S.placed[sceneId] = next;
@@ -4852,7 +4924,13 @@
     sendFurniture(sceneId);
     renderFurnish();
     const def = FURN[gone.id];
+    const goneAssigned = (gone.assignedPet && gone.assignedPet.n) || '';
     toast((def ? def.name : '가구') + josa(def ? def.name : '가구', '을', '를') + ' 회수했어요');
+    // 🐾 반려동물 집 가구를 회수하면 그 집에 배정됐던 동물의 배정도 함께 풀립니다
+    if (gone.assignedPet) {
+      toast((def ? def.name : '동물 집') + josa(def ? def.name : '동물 집', '을', '를') + ' 회수했어요 · ' +
+        (goneAssigned || '반려동물') + ' 배정도 풀렸어요');
+    }
     // 📦 보관함을 회수하면 칸이 줄지만 든 물건은 지워지지 않습니다 — 그대로 있다는 걸 알려 줍니다
     if (gone.id === BOX_ID) {
       const left = boxTotal(sceneId);
@@ -5174,14 +5252,28 @@
   }
   function activePet() {
     if (!S.pets.length) return null;
-    const i = Math.max(0, Math.min(S.pets.length - 1, S.petIdx | 0));
+    const i = S.petIdx | 0;
+    if (i < 0 || i >= S.pets.length) return null;   // -1 = 아무도 따라오지 않음(0마리)
     return S.pets[i] || null;
   }
-  function petHungryMsLeft() {
-    if (!activePet()) return 0;
-    return Math.max(0, PET_HUNGRY_MS - (Date.now() - (S.petFedAt || 0)));
+  // 인덱스(또는 생략하면 지금 따라오는 동물, 없으면 첫 동물)로 반려동물을 찾습니다
+  function petAt(idx) {
+    if (!S.pets.length) return null;
+    let i;
+    if (idx === undefined || idx === null) i = ((S.petIdx | 0) >= 0 ? (S.petIdx | 0) : 0);
+    else i = Math.floor(Number(idx));
+    if (!isFinite(i) || i < 0 || i >= S.pets.length) return null;
+    return S.pets[i] || null;
   }
-  function petHungry() { return !!activePet() && petHungryMsLeft() <= 0; }
+  // 🍖 동물마다 따로 배고픔 — 각 동물의 마지막 밥 시각(pet.fedAt)부터 32시간이 지나면 배고파집니다
+  function petHungryMsLeft(pet) {
+    const p = pet || activePet();
+    if (!p) return 0;
+    const fed = Number(p.fedAt) || 0;
+    if (fed <= 0) return 0;
+    return Math.max(0, PET_HUNGRY_MS - (Date.now() - fed));
+  }
+  function petHungry(pet) { const p = pet || activePet(); return !!p && petHungryMsLeft(p) <= 0; }
   function petFoodCount(sp) { return Math.max(0, Math.floor(S.petFood[sp] || 0)); }
 
   let petTalk = null;   // { text, until } — 내 반려동물 머리 위 말풍선
@@ -5332,37 +5424,41 @@
       S.pets.forEach(function (pet, i) {
         const sp = petSpeciesDef(pet.sp);
         const cd = petColorDef(pet.sp, pet.c);
-        const isActive = i === (Math.max(0, Math.min(S.pets.length - 1, S.petIdx | 0)));
-        const hungry = isActive && petHungry();
+        const isActive = i === (S.petIdx | 0);
+        const hungry = petHungry(pet);
+        const stayAt = petStayLocation(pet);
         const row = el('div', 'shop-row');
         const wrap = el('div', 'icon-wrap pet');
         const cv = petIconCanvas(pet.sp, pet.c, 34);
         if (cv) wrap.appendChild(cv);
         const info = el('div', 'info');
         const nm = el('div', 'name', pet.n);
-        nm.appendChild(el('span', 'pet-tag' + (hungry ? ' hungry' : ''), hungry ? '🍖 배고파요' : (isActive ? '데리고 다니는 중' : '쉬는 중')));
+        nm.appendChild(el('span', 'pet-tag' + (hungry ? ' hungry' : (stayAt && !isActive ? ' stay' : '')),
+          hungry ? '🍖 배고파요' : (isActive ? '데리고 다니는 중' : (stayAt ? '🏠 ' + stayAt.floor + '층에서 쉬는 중' : '쉬는 중'))));
         info.appendChild(nm);
         const meta = el('div', 'meta');
         const bd = petBondInfo(pet);
         meta.appendChild(el('span', 'desc', (sp ? sp.name : '동물') + ' · ' + (cd ? cd.name : '') +
-          ' · ' + petFullnessText(pet, isActive)));
+          ' · ' + petFullnessText(pet)));
         meta.appendChild(el('span', 'pet-bond-line', '💗 친밀도 ' + bd.pct + '% · Lv.' + bd.lv + ' ' + bd.name + (bd.pts >= PET_BOND_MAX ? ' ♥' : '')));
+        if (stayAt) {
+          meta.appendChild(el('span', 'pet-stay-line', '🏠 ' + stayAt.floorLabel + ' · ' + stayAt.furnName +
+            (isActive ? ' 배정 (따라오기 끄면 여기서 쉬어요)' : '에서 머물러요')));
+        }
         info.appendChild(meta);
         const act = el('div', 'act');
-        if (isActive) {
-          const fb = el('button', 'mini accent', hungry ? '🍖 밥 주기' : '🍖 먹이 주기');
-          fb.type = 'button';
-          fb.addEventListener('click', function () { feedActivePet(); });
-          act.appendChild(fb);
-        }
+        // 🍖 이제 모든 동물에게 따로 먹이를 줄 수 있어요 (따라오지 않는 동물도 포함)
+        const fb = el('button', 'mini' + (hungry ? ' accent' : ''), hungry ? '🍖 밥 주기' : '🍖 먹이 주기');
+        fb.type = 'button';
+        fb.addEventListener('click', function () { feedPet(pet); });
+        act.appendChild(fb);
         const rb = el('button', 'mini', '✏️ 이름');
         rb.type = 'button';
         rb.addEventListener('click', function () { openPetRename(i); });
         act.appendChild(rb);
-        const sb = el('button', 'mini' + (isActive ? '' : ' accent'), isActive ? '데리고 있음' : '데리고 다니기');
+        const sb = el('button', 'mini' + (isActive ? '' : ' accent'), isActive ? '🚶 따라오기 끄기' : '데리고 다니기');
         sb.type = 'button';
-        sb.disabled = isActive;
-        sb.addEventListener('click', function () { setActivePet(i); });
+        sb.addEventListener('click', function () { setActivePet(isActive ? -1 : i); });
         act.appendChild(sb);
         row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
         dom.shelterMineList.appendChild(row);
@@ -5409,9 +5505,8 @@
     }
     const nm = (typeof name === 'string' ? name.trim() : '').slice(0, 8) || (cd.nick || cd.name);
     S.coins -= cd.price;
-    S.pets.push({ sp: sp, c: c, n: nm });
+    S.pets.push({ sp: sp, c: c, n: nm, bond: 0, fedAt: Date.now() });
     S.petIdx = S.pets.length - 1;
-    S.petFedAt = Date.now();
     self.petPos = { x: self.x - 10, y: self.y + 8 };
     persist();
     updateWallet();
@@ -5444,49 +5539,63 @@
     return true;
   }
 
+  // 🐾 따라오기 — 최대 1마리. index = -1이면 아무도 안 따라옵니다(0마리)
   function setActivePet(index) {
-    const i = Math.max(0, Math.min(S.pets.length - 1, Math.floor(Number(index) || 0)));
-    if (!S.pets[i] || i === S.petIdx) return false;
+    if (!S.pets.length) return false;
+    const n = Math.floor(Number(index));
+    const i = (n < 0) ? -1 : Math.max(0, Math.min(S.pets.length - 1, isFinite(n) ? n : 0));
+    if (i === S.petIdx) return false;
+    const prev = ((S.petIdx | 0) >= 0 && (S.petIdx | 0) < S.pets.length) ? S.pets[S.petIdx | 0] : null;
     S.petIdx = i;
     persist();
-    self.petPos = { x: self.x - 8, y: self.y + 8 };
+    if (i >= 0) {
+      self.petPos = { x: self.x - 8, y: self.y + 8 };
+      toast('🐾 이제 ' + S.pets[i].n + josa(S.pets[i].n, '이', '가') + ' 따라와요');
+    } else {
+      self.petPos = null;
+      toast('🚶 이제 혼자 다녀요' + (prev ? ' · ' + prev.n + josa(prev.n, '은', '는') + ' 자기 자리에서 쉬어요' : ''));
+    }
     syncSelfPet();
     sendPet();
-    toast('🐾 이제 ' + S.pets[i].n + josa(S.pets[i].n, '이', '가') + ' 따라와요');
     sfx.join();
     renderShelter();
+    renderPetListIfOpen();
+    renderPetHouseIfOpen();
+    updatePetFeedBtn();
     return true;
   }
 
-  // 🍖 밥 주기 — 지금 데리고 다니는 동물이 배고플 때만 먹이를 먹습니다.
+  // 🍖 밥 주기 — 이제 보유한 동물마다 따로 배고파지고, 어느 동물에게든 먹이를 줄 수 있어요.
   // 배고픈 채로 오래 두면 친밀도가 시간당 2씩 조금씩 줄어요 (밥을 주면 그만큼 깎인 값에서 다시 올라감)
-  function petBondDecay(pet, base) {
-    if (!pet || pet !== activePet() || !petHungry()) return 0;
-    const overMs = Date.now() - (S.petFedAt + PET_HUNGRY_MS);
+  function petBondDecay(pet) {
+    if (!pet || !petHungry(pet)) return 0;
+    const fed = Number(pet.fedAt) || 0;
+    if (fed <= 0) return 0;
+    const overMs = Date.now() - (fed + PET_HUNGRY_MS);
     if (overMs <= 0) return 0;
     return Math.floor(overMs / 3600000) * 2;
   }
 
   function petBondInfo(pet) {
     const base = Math.max(0, Math.min(PET_BOND_MAX, Math.round(Number(pet && pet.bond) || 0)));
-    const pts = Math.max(0, base - petBondDecay(pet, base));
+    const pts = Math.max(0, base - petBondDecay(pet));
     let step = PET_BOND_STEPS[0];
     PET_BOND_STEPS.forEach(function (x) { if (pts >= x.at) step = x; });
     return { pts: pts, pct: pts, lv: step.lv, name: step.name, base: base };
   }
 
-  // 포만감 — 데리고 다니는 동물만 시간이 흐르고, 나머지는 가득 찬 상태로 쉽니다
-  function petFullnessText(pet, isActive) {
-    if (!isActive) return '포만감 가득';
-    if (petHungry()) return '포만감 0% · 배고파요';
-    const leftMs = Math.max(0, petHungryMsLeft());
+  // 포만감 — 이제 모든 동물의 시간이 똑같이 흐릅니다(따라오는 동물·집에서 쉬는 동물 모두)
+  function petFullnessText(pet) {
+    const p = pet || activePet();
+    if (!p) return '';
+    if (petHungry(p)) return '포만감 0% · 배고파요';
+    const leftMs = petHungryMsLeft(p);
     const pct = Math.min(100, Math.round(leftMs / PET_HUNGRY_MS * 100));
     const h = Math.floor(leftMs / 3600000), m = Math.floor((leftMs % 3600000) / 60000);
     return '포만감 ' + pct + '% · ' + (h > 0 ? h + '시간 ' : '') + m + '분 남음';
   }
 
-  function feedActivePet() {
-    const pet = activePet();
+  function feedPet(pet) {
     if (!pet) {
       toast('아직 반려동물이 없어요 · 광장 북쪽 🐾 분양소에서 분양받아 보세요');
       return false;
@@ -5499,39 +5608,418 @@
     }
     // 밥을 주기 전에 깎인 친밀도를 먼저 계산합니다 (먹인 시각을 새로 찍으면 방치 시간이 사라져요)
     const beforeBond = petBondInfo(pet);
-    const wasHungry = petHungry();
+    const wasHungry = petHungry(pet);
+    const isActive = pet === activePet();
     S.petFood[pet.sp] = petFoodCount(pet.sp) - 1;
-    S.petFedAt = Date.now();
+    pet.fedAt = Date.now();
+    if (isActive) S.petFedAt = pet.fedAt;
     pet.bond = Math.min(PET_BOND_MAX, beforeBond.pts + PET_BOND_UP);
     const afterBond = petBondInfo(pet);
     persist();
-    const pos = self.petPos || { x: self.x, y: self.y };
+    const st = stayPets.get(petKeyOf(pet.sp, pet.c));
+    const pos = isActive ? (self.petPos || { x: self.x, y: self.y }) : (st ? { x: st.x, y: st.y } : { x: self.x, y: self.y });
     burst(pos.x, pos.y - 10, '#ff8fa3', 14);
     burst(pos.x, pos.y - 16, '#ffc2cf', 8);
-    petTalk = { text: '냠냠! 🍖 고마워요', until: performance.now() + 2400 };
-    self.petHearts = performance.now() + 1600;
+    if (isActive) {
+      petTalk = { text: '냠냠! 🍖 고마워요', until: performance.now() + 2400 };
+      self.petHearts = performance.now() + 1600;
+    } else if (st) {
+      st.talk = { text: '냠냠! 🍖 고마워요', until: performance.now() + 2400 };
+      st.hearts = performance.now() + 1600;
+    }
     sfx.feed();
     toast('🍖 ' + pet.n + josa(pet.n, '이', '가') + ' 맛있게 먹었어요 · ' + (wasHungry ? '포만감 가득 · ' : '') +
       '💗 친밀도 +' + PET_BOND_UP + ' (' + afterBond.pct + '%)' +
       (afterBond.lv > beforeBond.lv ? ' · Lv.' + afterBond.lv + ' ' + afterBond.name + '!' : ''));
     net.send({ t: 'pet_feed' });
-    syncSelfPet();
-    sendPet();
+    if (isActive) {
+      syncSelfPet();
+      sendPet();
+    }
+    renderPetListIfOpen();
+    renderShelterIfOpen();
+    renderPetHouseIfOpen();
+    updatePetFeedBtn();
+    return true;
+  }
+
+  // 예전 이름 그대로의 호환 — 지금 따라오는 동물, 없으면 첫 번째 동물에게 먹이를 줍니다
+  function feedActivePet() { return feedPet(activePet() || petAt(0)); }
+
+  /* ------------------------------------------------------------------ 🐾 동물 집 가구에 반려동물 배정 */
+  let petHouseIdx = -1;
+
+  // 이 동물이 어느 집(몇 층)·어느 동물 집 가구에 머무는지 — 없으면 null
+  function petStayLocation(pet) {
+    if (!pet) return null;
+    const key = petKeyOf(pet.sp, pet.c);
+    const mine = myHouse();
+    const keys = [];
+    if (mine) { keys.push(mine); for (let fl = 2; fl <= 3; fl++) keys.push(mine + '-' + fl); }
+    Object.keys(S.placed || {}).forEach(function (h) {
+      if (isHouseScene(h) && keys.indexOf(h) === -1) keys.push(h);
+    });
+    for (let i = 0; i < keys.length; i++) {
+      const h = keys[i];
+      const list = placedFor(h);
+      for (let j = 0; j < list.length; j++) {
+        const f = list[j];
+        if (!isPetFurniture(f.id) || !f.assignedPet) continue;
+        if (petKeyOf(f.assignedPet.sp, f.assignedPet.c) !== key) continue;
+        const def = FURN[f.id];
+        const fl = houseFloorOf(h);
+        const base = houseBaseOf(h);
+        return { house: h, base: base, floor: fl,
+          floorLabel: (HOUSE_NAMES[base] || '집') + ' ' + fl + '층',
+          furnId: f.id, furnName: def ? def.name : '동물 집', index: j };
+      }
+    }
+    return null;
+  }
+
+  // 🐾 동물 집 가구에 머무를 동물을 배정(또는 pet=null이면 배정 해제).
+  // 한 동물은 한 집에만 머물 수 있어 다른 집(층 포함)의 배정은 먼저 풉니다.
+  function assignPetToFurniture(furnIndex, pet) {
+    if (!canDecorate()) { toast('내 집에서만 반려동물 집을 배정할 수 있어요'); return false; }
+    const i = Math.floor(Number(furnIndex));
+    const list = placedFor(sceneId);
+    const f = list[i];
+    if (!f || !isPetFurniture(f.id)) return false;
+    const key = pet ? petKeyOf(pet.sp, pet.c) : '';
+    const mineBase = myHouseHere() || houseBaseOf(sceneId);
+    const floors = [];
+    if (mineBase) { floors.push(mineBase); for (let fl = 2; fl <= 3; fl++) floors.push(mineBase + '-' + fl); }
+    const changed = {};
+    if (key) {
+      floors.forEach(function (h) {
+        const arr = placedFor(h);
+        let touched = false;
+        arr.forEach(function (it) {
+          if (!isPetFurniture(it.id) || !it.assignedPet) return;
+          if (petKeyOf(it.assignedPet.sp, it.assignedPet.c) !== key) return;
+          delete it.assignedPet;
+          touched = true;
+        });
+        if (touched) changed[h] = true;
+      });
+      f.assignedPet = { sp: pet.sp, c: pet.c, n: pet.n };
+      changed[sceneId] = true;
+    } else if (f.assignedPet) {
+      delete f.assignedPet;
+      changed[sceneId] = true;
+    }
+    persist();
+    Object.keys(changed).forEach(function (h) { sendFurniture(h); });
+    const def = FURN[f.id];
+    const nm = def ? def.name : '동물 집';
+    if (pet) {
+      const active = pet === activePet();
+      toast('🐾 ' + pet.n + josa(pet.n, '을', '를') + ' ' + houseFloorOf(sceneId) + '층 ' + nm + '에 배정했어요' +
+        (active ? ' · 지금 따라오는 중이라 따라오기를 끄면 여기서 쉬어요' : ''));
+    } else {
+      toast('🐾 ' + nm + ' 배정을 풀었어요');
+    }
+    sfx.pickup();
+    renderPetHouseIfOpen();
+    if (S.furnishOpen) renderFurnish();
+    renderShelterIfOpen();
     renderPetListIfOpen();
     return true;
+  }
+
+  function openPetHouse(index) {
+    if (!canDecorate()) { toast('내 집에서만 반려동물 집을 배정할 수 있어요'); return false; }
+    const i = Math.floor(Number(index));
+    const list = placedFor(sceneId);
+    if (!list[i] || !isPetFurniture(list[i].id)) return false;
+    if (placing) cancelPlace(true);
+    closeFurnish();
+    closeShelter();
+    closeAvatarModal();
+    petHouseIdx = i;
+    dom.petHouseModal.hidden = false;
+    walkPath = null;
+    setChatOpen(false);
+    renderPetHouse();
+    return true;
+  }
+
+  function closePetHouse() {
+    if (!dom.petHouseModal) return;
+    dom.petHouseModal.hidden = true;
+    petHouseIdx = -1;
+  }
+
+  function renderPetHouseIfOpen() {
+    if (dom.petHouseModal && !dom.petHouseModal.hidden) renderPetHouse();
+  }
+
+  function renderPetHouse() {
+    if (!dom.petHouseModal || dom.petHouseModal.hidden) return;
+    const list = placedFor(sceneId);
+    const f = list[petHouseIdx];
+    if (!f || !isPetFurniture(f.id)) { closePetHouse(); return; }
+    const def = FURN[f.id] || { name: '동물 집' };
+    const ap = f.assignedPet;
+    const fl = houseFloorOf(sceneId);
+    if (dom.petHouseTitle) dom.petHouseTitle.textContent = '🐾 ' + (def.name || '동물 집');
+    if (dom.petHouseNote) {
+      dom.petHouseNote.textContent = (houseName(sceneId) || '집') + '에 놓인 ' + (def.name || '동물 집') +
+        '예요. 이 집에 머무를 반려동물 한 마리를 골라요 · 배정한 동물은 이 ' + fl + '층에서만 지내요.' +
+        (ap ? ' 지금 ' + ap.n + '이(가) 이 집에 머물러요.' : ' 아직 배정된 동물이 없어요.');
+    }
+    dom.petHouseList.textContent = '';
+    if (!S.pets.length) {
+      dom.petHouseList.appendChild(el('p', 'shop-empty', '아직 반려동물이 없어요 · 광장 북쪽 🐾 분양소에서 분양받아 보세요.'));
+      return;
+    }
+    S.pets.forEach(function (pet) {
+      const sp = petSpeciesDef(pet.sp);
+      const cd = petColorDef(pet.sp, pet.c);
+      const here = !!ap && petKeyOf(ap.sp, ap.c) === petKeyOf(pet.sp, pet.c);
+      const isActive = pet === activePet();
+      const loc = petStayLocation(pet);
+      const hungry = petHungry(pet);
+      const row = el('div', 'shop-row');
+      const wrap = el('div', 'icon-wrap pet');
+      const cv = petIconCanvas(pet.sp, pet.c, 34);
+      if (cv) wrap.appendChild(cv);
+      const info = el('div', 'info');
+      const nm = el('div', 'name', pet.n);
+      nm.appendChild(el('span', 'pet-tag' + (hungry ? ' hungry' : (here ? ' stay' : '')),
+        hungry ? '🍖 배고파요' : (here ? (isActive ? '배정됨 · 따라오는 중' : '이 집에 머무는 중') : (isActive ? '데리고 다니는 중' : (loc ? '🏠 ' + loc.floor + '층' : '쉬는 중')))));
+      info.appendChild(nm);
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'desc', (sp ? sp.name : '동물') + ' · ' + (cd ? cd.name : '') + ' · ' + petFullnessText(pet)));
+      info.appendChild(meta);
+      if (loc && !here) info.appendChild(el('span', 'pet-stay-line', '🏠 ' + loc.floorLabel + ' · ' + loc.furnName + '에서 머물러요'));
+      const act = el('div', 'act');
+      const b = el('button', 'mini' + (here ? '' : ' accent'), here ? '배정 해제' : '여기에 배정');
+      b.type = 'button';
+      b.addEventListener('click', function () { assignPetToFurniture(petHouseIdx, here ? null : pet); });
+      act.appendChild(b);
+      row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
+      dom.petHouseList.appendChild(row);
+    });
+  }
+
+  /* ------------------------------------------------------------------ 🐾 집에 머무는 반려동물 */
+  // 동물 집 가구에 배정된 동물은 그 가구가 놓인 층에만 나타나 바닥을 자유롭게 돌아다니다
+  // 자기 집 가구 옆으로 돌아와 엎드려 쉽니다. (위치는 화면이 계산 — 서버에는 배정만 저장)
+  const stayPets = new Map();   // petKey -> state
+  let stayPetsScene = '';
+
+  function petTileWalkable(tx, ty) {
+    if (!scene || !scene.interior) return false;
+    if (tx < 0 || ty < (scene.wallRows || 3) || tx >= scene.width || ty >= scene.height) return false;
+    if (solidAt(tx, ty)) return false;
+    return canStand((tx + 0.5) * TILE, (ty + 0.78) * TILE);
+  }
+
+  // 자기 집 가구 바로 옆(앞쪽 우선)의 빈 바닥 자리
+  function petRestSpotFor(f) {
+    const span = furnSize(f);
+    const cx = f.x + span.w / 2, cy = f.y + span.h;
+    const cands = [];
+    for (let ty = f.y - 1; ty <= f.y + span.h; ty++) {
+      for (let tx = f.x - 1; tx <= f.x + span.w; tx++) {
+        const inside = tx >= f.x && tx < f.x + span.w && ty >= f.y && ty < f.y + span.h;
+        if (inside) continue;
+        if (!petTileWalkable(tx, ty)) continue;
+        const dx = (tx + 0.5) - cx, dy = (ty + 0.5) - cy;
+        cands.push({ x: (tx + 0.5) * TILE, y: (ty + 0.8) * TILE, d: dx * dx + dy * dy + (ty < f.y ? 3 : 0) });
+      }
+    }
+    cands.sort(function (a, b) { return a.d - b.d; });
+    if (cands.length) return { x: cands[0].x, y: cands[0].y };
+    for (let ty = scene.wallRows || 3; ty < scene.height; ty++) {
+      for (let tx = 0; tx < scene.width; tx++) {
+        if (petTileWalkable(tx, ty)) return { x: (tx + 0.5) * TILE, y: (ty + 0.8) * TILE };
+      }
+    }
+    return { x: scene.width * TILE / 2, y: scene.height * TILE / 2 };
+  }
+
+  // 이 장면에서 같은 동물이 지금 누군가를 따라다니고 있으면 쉬는 모습은 숨깁니다(둘로 보이지 않게)
+  function petStayShownWhileFollowing(sceneKey, key, mineHouse) {
+    if (mineHouse) {
+      const ap = activePet();
+      return !!(ap && petKeyOf(ap.sp, ap.c) === key);
+    }
+    const base = houseBaseOf(sceneKey);
+    const claim = S.claims[base] || {};
+    let hide = false;
+    players.forEach(function (p) {
+      if (hide || p.scene !== sceneId || !p.pet) return;
+      if (claim.nick && p.nickname !== claim.nick) return;
+      if (petKeyOf(p.pet.sp, p.pet.c) === key) hide = true;
+    });
+    return hide;
+  }
+
+  function stayPickWander(s) {
+    for (let attempt = 0; attempt < 14; attempt++) {
+      const tx = Math.floor(Math.random() * scene.width);
+      const ty = (scene.wallRows || 3) + Math.floor(Math.random() * Math.max(1, scene.height - (scene.wallRows || 3)));
+      if (!petTileWalkable(tx, ty)) continue;
+      const px = (tx + 0.5) * TILE, py = (ty + 0.8) * TILE;
+      if (Math.hypot(px - s.x, py - s.y) < 34) continue;
+      const path = findPath(s.x, s.y, px, py);
+      if (!path || !path.length || path.length > 16) continue;
+      return { x: px, y: py, path: path, home: false };
+    }
+    return null;
+  }
+
+  function stayGoHome(s) {
+    const path = findPath(s.x, s.y, s.home.x, s.home.y);
+    if (!path || !path.length) return null;
+    return { x: s.home.x, y: s.home.y, path: path, home: true };
+  }
+
+  function updateStayPet(s, dt, now) {
+    if (s.mode === 'rest') {
+      if (now < s.restUntil) return;
+      const t = stayPickWander(s);
+      if (t) { s.target = t; s.mode = 'walk'; }
+      else s.restUntil = now + 2500;
+      return;
+    }
+    if (s.mode === 'pause') {
+      if (now < s.waitUntil) return;
+      // 절반쯤은 자기 집으로 돌아가 쉬고, 나머지는 다른 곳으로 한 번 더 산책
+      const back = Math.random() < 0.55;
+      const t = back ? stayGoHome(s) : stayPickWander(s);
+      if (t) { s.target = t; s.mode = 'walk'; }
+      else { s.mode = 'rest'; s.restUntil = now + 5000; }
+      return;
+    }
+    if (!s.target || !s.target.path || !s.target.path.length) {
+      s.mode = 'pause'; s.waitUntil = now + 1200; return;
+    }
+    const wp = s.target.path[0];
+    const dx = wp.x - s.x, dy = wp.y - s.y;
+    const d = Math.hypot(dx, dy);
+    const step = s.speed * dt;
+    if (d <= Math.max(1.4, step)) {
+      s.x = wp.x; s.y = wp.y;
+      s.target.path.shift();
+      if (!s.target.path.length) {
+        const wasHome = !!s.target.home;
+        s.target = null;
+        if (wasHome) {
+          s.mode = 'rest';
+          s.restUntil = now + 7000 + Math.random() * 8000;
+          s.dir = 'down';
+        } else {
+          s.mode = 'pause';
+          s.waitUntil = now + 1000 + Math.random() * 2600;
+        }
+      }
+      return;
+    }
+    s.x += dx / d * step;
+    s.y += dy / d * step;
+    s.animT = (s.animT || 0) + dt * 7.5;
+    if (Math.abs(dx) > Math.abs(dy)) s.dir = dx > 0 ? 'right' : 'left';
+    else s.dir = dy > 0 ? 'down' : 'up';
+  }
+
+  function updateStayPets(dt) {
+    if (stayPetsScene !== sceneId) { stayPets.clear(); stayPetsScene = sceneId; }
+    if (!isHouseScene(sceneId)) { if (stayPets.size) stayPets.clear(); return; }
+    const now = performance.now();
+    const mineHouse = !!myHouseHere();
+    const seen = {};
+    placedFor(sceneId).forEach(function (f, idx) {
+      if (!isPetFurniture(f.id) || !f.assignedPet) return;
+      const ap = f.assignedPet;
+      const key = petKeyOf(ap.sp, ap.c);
+      if (seen[key]) return;   // 같은 동물이 두 집에 배정됐다면 첫 집만
+      // 지금 이 장면에서 따라오고 있으면 쉬는 모습은 숨깁니다(둘로 보이지 않게)
+      if (petStayShownWhileFollowing(sceneId, key, mineHouse)) { stayPets.delete(key); return; }
+      seen[key] = true;
+      const restSpot = petRestSpotFor(f);
+      let s = stayPets.get(key);
+      if (!s) {
+        s = {
+          key: key, sp: ap.sp, c: ap.c, n: ap.n,
+          furnId: f.id, furnIndex: idx, home: restSpot,
+          x: restSpot.x, y: restSpot.y, dir: 'down',
+          mode: 'rest', animT: 0, restUntil: now + 2500 + Math.random() * 3500,
+          waitUntil: 0, target: null, speed: 19 + Math.random() * 5,
+          hearts: 0, talk: null, owner: null
+        };
+        stayPets.set(key, s);
+      } else {
+        // 이름·가구 위치가 바뀌었을 수 있어 맞춥니다 (가구를 옮겼으면 집으로 돌아가는 길도 다시 잡습니다)
+        const movedHome = Math.hypot(restSpot.x - s.home.x, restSpot.y - s.home.y) > 4;
+        s.n = ap.n; s.furnId = f.id; s.furnIndex = idx; s.home = restSpot;
+        if (movedHome && s.target && s.target.home) { s.target = null; s.mode = 'pause'; s.waitUntil = now; }
+      }
+      s.owner = mineHouse ? (S.pets.filter(function (p) { return petKeyOf(p.sp, p.c) === key; })[0] || null) : null;
+      if (mineHouse && s.owner) s.n = s.owner.n;
+      updateStayPet(s, dt, now);
+    });
+    Array.from(stayPets.keys()).forEach(function (k) { if (!seen[k]) stayPets.delete(k); });
+  }
+
+  function stayPetsHere() {
+    if (stayPetsScene !== sceneId) return [];
+    const out = [];
+    stayPets.forEach(function (s) { out.push(s); });
+    return out;
+  }
+
+  function stayPetNearHungry(maxDist) {
+    if (!isHouseScene(sceneId)) return null;
+    let best = null;
+    stayPets.forEach(function (s) {
+      if (!s.owner || !petHungry(s.owner)) return;
+      const d = Math.hypot(s.x - self.x, s.y - (self.y - 2));
+      if (d > (maxDist || 56)) return;
+      if (!best || d < best.d) best = { st: s, pet: s.owner, d: d };
+    });
+    return best;
+  }
+
+  // 지금 밥 주기 버튼이 가리킬 동물 — 따라오는 동물이 배고프면 그 동물, 아니면 가까이 있는 배고픈 집 동물
+  function petFeedNearTarget() {
+    const ap = activePet();
+    if (ap && petHungry(ap)) return ap;
+    const near = stayPetNearHungry(56);
+    return near ? near.pet : null;
   }
 
   let petFeedBtnState = '';
   function updatePetFeedBtn() {
     if (!dom.petFeedNear) return;
-    const pet = activePet();
-    const hungry = !!pet && petHungry();
+    const pet = petFeedNearTarget();
+    const hungry = !!pet;
     const label = !hungry ? '' : (petFoodCount(pet.sp) > 0 ? '밥 주기' : '먹이 필요');
-    const state = hungry ? '1|' + label : '0';
+    const state = hungry ? '1|' + label + '|' + petKeyOf(pet.sp, pet.c) : '0';
     if (state === petFeedBtnState) return;
     petFeedBtnState = state;
     dom.petFeedNear.hidden = !hungry;
     if (dom.petFeedNearName) dom.petFeedNearName.textContent = label;
+  }
+
+  // 모든 동물의 배고픔 변화를 살펴 알림을 띄웁니다 (동물마다 따로 관리)
+  const petHungrySeen = new Map();
+  function notePetHungerChanges() {
+    S.pets.forEach(function (pet) {
+      const key = petKeyOf(pet.sp, pet.c);
+      const h = petHungry(pet);
+      const prev = petHungrySeen.get(key);
+      petHungrySeen.set(key, h);
+      if (prev === undefined || prev === h || !h) return;
+      if (pet === activePet()) {
+        toast('🍖 ' + pet.n + josa(pet.n, '이', '가') + ' 배고파해요 · [🍖 밥 주기]로 먹이를 주세요');
+      } else {
+        const loc = petStayLocation(pet);
+        if (loc && loc.house === sceneId) toast('🍖 ' + pet.n + josa(pet.n, '이', '가') + ' 배고파해요 · 다가가 [밥 주기]로 먹여 주세요');
+      }
+    });
   }
 
   // 반려동물이 캐릭터 뒤를 따라옵니다 — 발끝이 조금 늦게 따라와 졸졸 걷는 느낌을 냅니다
@@ -5561,15 +6049,20 @@
       else if (Math.abs(dy) > 0.5) p.petDir = dy > 0 ? 'down' : 'up';
       else p.petDir = p.dir || 'down';
     }
+    // 🐾 집에 머무는 동물 — 배정된 층에서만 돌아다니고 자기 집에서 쉽니다
+    updateStayPets(dt);
+    notePetHungerChanges();
     // 배가 고파지는 순간 — 머리 위에 말풍선이 뜨고 [밥 주기] 버튼이 나타납니다
-    if (self.pet && !self.pet.hungry && petHungry()) {
+    const petNow = activePet();
+    if (petNow && self.pet && !self.pet.hungry && petHungry(petNow)) {
       syncSelfPet();
       net.send({ t: 'pet', pet: self.pet });
-      const pet = activePet();
-      if (pet) toast('🍖 ' + pet.n + josa(pet.n, '이', '가') + ' 배고파해요 · [🍖 밥 주기]로 먹이를 주세요');
     }
-    // 친밀도가 100이 되거나(하트) 시간이 지나 깎여 100 아래로 내려가면 다른 사람 화면에도 바로 알립니다
-    const petNow = activePet();
+    // 따라오는 동물이 바뀌거나, 친밀도 100(하트) 상태가 바뀌면 다른 사람 화면에도 바로 알립니다
+    if (self.pet && petNow && self.pet.n !== petNow.n) {
+      syncSelfPet();
+      net.send({ t: 'pet', pet: self.pet });
+    }
     if (self.pet && petNow && !!self.pet.maxBond !== (petBondInfo(petNow).pts >= PET_BOND_MAX)) {
       syncSelfPet();
       net.send({ t: 'pet', pet: self.pet });
@@ -5792,8 +6285,18 @@
       dom.petList.appendChild(el('p', 'hat-empty', '아직 반려동물이 없어요.'));
       return;
     }
-    const cur = Math.max(0, Math.min(S.pets.length - 1, S.petIdx | 0));
+    const cur = ((S.petIdx | 0) >= 0 && (S.petIdx | 0) < S.pets.length) ? (S.petIdx | 0) : -1;
     if (dom.petFeedNow) dom.petFeedNow.disabled = !S.pets.length;
+    // 🚶 따라오기 0마리 — 아무도 안 따라오게 하기
+    const off = el('button', 'hat-opt pet-off');
+    off.type = 'button';
+    off.setAttribute('role', 'radio');
+    off.setAttribute('aria-checked', cur === -1 ? 'true' : 'false');
+    off.appendChild(el('span', 'none-mark', '🚶'));
+    off.appendChild(el('small', null, '혼자 다니기' + (cur === -1 ? ' · 따라오는 동물 없음' : '')));
+    off.appendChild(el('small', 'pet-full-txt', '아무도 따라오지 않아요'));
+    off.addEventListener('click', function () { setActivePet(-1); });
+    dom.petList.appendChild(off);
     S.pets.forEach(function (pet, i) {
       const b = el('button', 'hat-opt');
       b.type = 'button';
@@ -5810,7 +6313,9 @@
       bond.appendChild(fill);
       b.appendChild(bond);
       b.appendChild(el('small', 'pet-bond-txt', '친밀도 ' + bd.pct + '% · Lv.' + bd.lv + ' ' + bd.name));
-      b.appendChild(el('small', 'pet-full-txt', petFullnessText(pet, i === cur)));
+      b.appendChild(el('small', 'pet-full-txt', petFullnessText(pet)));
+      const stayAt = petStayLocation(pet);
+      if (stayAt) b.appendChild(el('small', 'pet-stay-line', '🏠 ' + stayAt.floor + '층 ' + stayAt.furnName + (i === cur ? '' : '에서 쉬는 중')));
       b.addEventListener('click', function () { setActivePet(i); });
       dom.petList.appendChild(b);
     });
@@ -5848,9 +6353,22 @@
     const pet = S.pets[renamePetIdx];
     const old = pet.n;
     pet.n = nm;
+    // 🐾 동물 집 가구에 배정된 이름도 함께 맞춥니다 (손님 화면 이름표까지)
+    const key = petKeyOf(pet.sp, pet.c);
+    const renamedHouses = {};
+    Object.keys(S.placed || {}).forEach(function (h) {
+      placedFor(h).forEach(function (it) {
+        if (!isPetFurniture(it.id) || !it.assignedPet) return;
+        if (petKeyOf(it.assignedPet.sp, it.assignedPet.c) !== key) return;
+        it.assignedPet.n = nm;
+        renamedHouses[h] = true;
+      });
+    });
     persist();
+    Object.keys(renamedHouses).forEach(function (h) { sendFurniture(h); });
     renderPetListIfOpen();
     renderShelterIfOpen();
+    renderPetHouseIfOpen();
     sendPet();
     closePetRename();
     toast('🐾 ' + (old && old !== nm ? old + ' → ' + nm : nm) + josa(nm, '으로', '로') + ' 이름을 지었어요');
@@ -5880,15 +6398,17 @@
   if (dom.dailyModal) dom.dailyModal.addEventListener('click', function (e) { if (e.target === dom.dailyModal) closeDailyQuest(); });
   if (dom.dailyAccept) dom.dailyAccept.addEventListener('click', function () { acceptDailyQuest(); });
   if (dom.dailyClaim) dom.dailyClaim.addEventListener('click', function () { claimDailyQuest(); });
-  if (dom.petFeedNear) dom.petFeedNear.addEventListener('click', function () { feedActivePet(); });
+  if (dom.petFeedNear) dom.petFeedNear.addEventListener('click', function () { feedPet(petFeedNearTarget()); });
   if (dom.petRenameBtn) dom.petRenameBtn.addEventListener('click', function () { openPetRename(); });
   if (dom.petFeedNow) dom.petFeedNow.addEventListener('click', function () {
     if (feedActivePet()) renderPetListIfOpen();
-  });
-  if (dom.petNameSave) dom.petNameSave.addEventListener('click', savePetRename);
+  });  if (dom.petNameSave) dom.petNameSave.addEventListener('click', savePetRename);
   if (dom.petNameClose) dom.petNameClose.addEventListener('click', closePetRename);
   if (dom.petNameModal) dom.petNameModal.addEventListener('click', function (e) { if (e.target === dom.petNameModal) closePetRename(); });
   if (dom.petNameInput) dom.petNameInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); savePetRename(); } });
+  // 🐾 동물 집 가구 배정 창 닫기
+  if (dom.petHouseClose) dom.petHouseClose.addEventListener('click', closePetHouse);
+  if (dom.petHouseModal) dom.petHouseModal.addEventListener('click', function (e) { if (e.target === dom.petHouseModal) closePetHouse(); });
 
   // 🍳 가스레인지 요리
   let cookOpen = false;
@@ -7215,6 +7735,12 @@
       cands.push({ d: bx.d,
         make: function () { return { kind: 'box', label: '📦 보관함 열기', box: bx.f }; } });
     }
+    // 🐾 동물 집 가구 — 내 집에서만 [반려동물 배정]을 할 수 있습니다
+    const ph = nearPetFurniture();
+    if (ph) {
+      cands.push({ d: ph.d,
+        make: function () { return { kind: 'petHouse', label: ph.f.assignedPet ? '🐾 반려동물 바꾸기' : '🐾 반려동물 배정', fur: ph.f, index: ph.index }; } });
+    }
     const seat = nearSeat();
     if (seat) {
       cands.push({ d: seat.d,
@@ -7315,6 +7841,7 @@
       case 'seat': sitOn(it.seat); break;
       case 'stand': standUp(false); break;
       case 'box': openBox(sceneId); break;
+      case 'petHouse': openPetHouse(it.index); break;
       case 'exit': leaveScene(); break;
       default: break;
     }
@@ -13925,6 +14452,22 @@
     return best;
   }
 
+  // 🐾 동물 집 가구 앞인지 — 내 집(1·2·3층)에서만 반려동물을 배정할 수 있습니다
+  function nearPetFurniture() {
+    if (!canDecorate()) return null;
+    let best = null;
+    placedFor(sceneId).forEach(function (f, i) {
+      if (!isPetFurniture(f.id)) return;
+      const span = furnSize(f);
+      const cx = (f.x + span.w / 2) * TILE;
+      const cy = (f.y + span.h) * TILE - 4;
+      const d = Math.hypot(cx - self.x, cy - (self.y - 2));
+      if (d > 46) return;
+      if (!best || d < best.d) best = { f: f, index: i, d: d };
+    });
+    return best;
+  }
+
   /* ----- 앉은 자세 그림 (20×28) -----
      서 있는 그림의 머리·몸통(0~19행)을 그대로 쓰고, 다리만 무릎을 굽힌 모습으로 다시 그립니다. */
   const poseCache = new Map();
@@ -16424,6 +16967,10 @@
       if (p.scene !== sceneId || !p.pet || !p.petPos) return;
       drawables.push({ sortY: p.petPos.y, type: 'pet', p: p });
     });
+    // 🐾 집에 머무는 동물 — 배정된 가구가 놓인 이 층에만 보입니다
+    stayPetsHere().forEach(function (s) {
+      drawables.push({ sortY: s.y, type: 'staypet', s: s });
+    });
     // 🥃 재즈바 — 카운터 위 스탠드 조명이 마스터와 술병을 비추는 따뜻한 빛무리
     if (sceneId === 'jazzbar') drawJazzBarGlow();
     drawables.sort(function (a, b) { return a.sortY - b.sortY; });
@@ -16474,6 +17021,8 @@
         }
       } else if (d.type === 'pet') {
         drawPetFor(d.p, t);
+      } else if (d.type === 'staypet') {
+        drawStayPet(d.s, t);
       } else {
         drawPlayer(d.p, t);
       }
@@ -16549,6 +17098,7 @@
     drawBubble(self);
     players.forEach(function (p) { if (p.scene === sceneId) drawBubble(p); });
     drawPetLabels(t);
+    drawStayPetLabels(t);
     if (sceneId === 'outside') drawCatBubble(t);
     if (sceneId === 'jazzbar') drawJazzMaster();
     drawNpcTalk();
@@ -17049,6 +17599,78 @@
     ctx.textBaseline = 'alphabetic';
   }
 
+  // 🐾 집에 머무는 동물 그리기 — 쉴 때는 엎드린 그림(살랑 호흡), 돌아다닐 때는 걷는 그림
+  function drawStayPet(s, t) {
+    if (!s) return;
+    const inRest = s.mode === 'rest';
+    const sp = inRest
+      ? ART.petRestSprite(s.sp, s.c, s.dir === 'left' || s.dir === 'up')
+      : ART.petSprite(s.sp, s.c, Math.floor(s.animT || 0) % 4, s.dir || 'down');
+    if (!sp) return;
+    const hop = s.hearts && performance.now() < s.hearts ? -Math.abs(Math.sin(t * 12)) * 1.6 : 0;
+    const breathe = inRest ? Math.round(Math.sin(t * 1.8 + (s.x + s.y) * 0.05)) : 0;
+    ctx.drawImage(sp.canvas, Math.round(s.x - sp.ax), Math.round(s.y - sp.ay + hop + breathe));
+  }
+
+  // 집에 머무는 동물의 이름표·배고픔 말풍선·잠자는 Zzz — 화면 공간에 그립니다
+  function drawStayPetLabels(t) {
+    const list = stayPetsHere();
+    if (!list.length) return;
+    const now = performance.now();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    list.forEach(function (s) {
+      const pk = (ART.PET_SCALE && ART.PET_SCALE[s.sp]) || 1;
+      const top = s.mode === 'rest' ? Math.round(13 * pk) + 4 : Math.round(26 * pk) + 3;
+      const head = project(s.x, s.y - top);
+      if (head.x < -70 || head.x > viewW + 70 || head.y < -50 || head.y > viewH + 50) return;
+      const name = String(s.n || '친구');
+      ctx.font = FONT_11B;
+      const nw = ctx.measureText(name).width + 12;
+      ctx.fillStyle = 'rgba(255,250,241,.82)';
+      roundRect(head.x - nw / 2, head.y - 7, nw, 14, 7);
+      ctx.fill();
+      ctx.fillStyle = '#5b4a3a';
+      ctx.fillText(name, head.x, head.y + 0.5);
+      // 쉬는 중이면 머리 위로 살랑살랑 Zzz
+      if (s.mode === 'rest') {
+        ctx.fillStyle = '#7c8fb0';
+        ctx.font = '800 9px ' + FONT_STACK;
+        for (let i = 0; i < 3; i++) {
+          const ph = (t * 0.55 + i * 0.33) % 1;
+          ctx.globalAlpha = Math.max(0, 1 - ph) * 0.85;
+          ctx.fillText('z', head.x + nw / 2 + 4 + ph * 7 + i * 1.5, head.y - 5 - ph * 13 - i * 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+      let text = '';
+      if (s.owner) {
+        if (s.talk && s.talk.until > now) text = s.talk.text;
+        else if (petHungry(s.owner)) text = '🍖 배고파요..';
+      }
+      if (!text) return;
+      ctx.font = FONT_115;
+      const tw = ctx.measureText(text).width + 16;
+      const bx = head.x - tw / 2, by = head.y - 26;
+      ctx.fillStyle = 'rgba(255,252,244,.97)';
+      ctx.strokeStyle = 'rgba(74,58,45,.18)';
+      ctx.lineWidth = 1;
+      roundRect(bx, by, tw, 20, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(head.x - 4, by + 20);
+      ctx.lineTo(head.x, by + 26);
+      ctx.lineTo(head.x + 4, by + 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#3a2f28';
+      ctx.fillText(text, head.x, by + 10.5);
+    });
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
   // 고양이 머리 위 말풍선 — 쓰다듬으면 '야옹~ 🐱', 하트가 차면 하트 줄
   function drawCatBubble(t) {
     const o = catObject();
@@ -17246,6 +17868,10 @@
       const st = interaction.stove;
       const span = furnSize(st);
       px = (st.x + span.w / 2) * TILE; py = st.y * TILE - 34;
+    } else if (interaction.kind === 'petHouse') {
+      const ph = interaction.fur;
+      const span = furnSize(ph);
+      px = (ph.x + span.w / 2) * TILE; py = ph.y * TILE - 34;
     } else if (interaction.kind === 'holdem') {
       // 홀덤펍 테이블 위에 안내 말품을 띄워 둔다
       const t = scene.objects.filter(function (o) { return o.kind === 'holdem_table'; })[0];
@@ -18244,6 +18870,7 @@
       (dom.jazzModal && !dom.jazzModal.hidden) ||
       (dom.hermitModal && !dom.hermitModal.hidden) ||
       (dom.petNameModal && !dom.petNameModal.hidden) ||
+      (dom.petHouseModal && !dom.petHouseModal.hidden) ||
       (dom.decorModal && !dom.decorModal.hidden) ||
       (dom.mafiaRulesModal && !dom.mafiaRulesModal.hidden) ||
       (dom.holdemBuyinModal && !dom.holdemBuyinModal.hidden) ||
@@ -19443,7 +20070,11 @@
         canDecorate: canDecorate(),
         owned: S.owned,
         adopted: (S.furnAdopted || []).slice(),
-        placed: placedFor(sceneId).map(function (f) { return { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) }; }),
+        placed: placedFor(sceneId).map(function (f) {
+          const out = { id: f.id, x: f.x, y: f.y, rot: furnRot(f.rot) };
+          if (f.assignedPet) out.assignedPet = { sp: f.assignedPet.sp, c: f.assignedPet.c, n: f.assignedPet.n };
+          return out;
+        }),
         ownRows: rows(dom.ownList),
         placedRows: rows(dom.placedList)
       };
@@ -19872,46 +20503,85 @@
     pets: function () {
       const pet = activePet();
       return {
-        owned: S.pets.map(function (p) { const b = petBondInfo(p); return { sp: p.sp, c: p.c, n: p.n, bond: b.pts, baseBond: b.base, lv: b.lv, lvName: b.name }; }),
+        owned: S.pets.map(function (p) {
+          const b = petBondInfo(p);
+          const loc = petStayLocation(p);
+          return { sp: p.sp, c: p.c, n: p.n, key: petKeyOf(p.sp, p.c), bond: b.pts, baseBond: b.base, lv: b.lv, lvName: b.name,
+            fedAt: p.fedAt, hungry: petHungry(p), leftMs: Math.round(petHungryMsLeft(p)),
+            stay: loc ? { house: loc.house, floor: loc.floor, furnId: loc.furnId, furnName: loc.furnName, index: loc.index } : null };
+        }),
         idx: S.petIdx,
-        active: pet ? { sp: pet.sp, c: pet.c, n: pet.n, bond: petBondInfo(pet).pts } : null,
+        active: pet ? { sp: pet.sp, c: pet.c, n: pet.n, bond: petBondInfo(pet).pts, hungry: petHungry(pet) } : null,
         food: S.petFood,
         fedAt: S.petFedAt,
         hungryMs: PET_HUNGRY_MS,
-        leftMs: Math.round(petHungryMsLeft()),
-        hungry: petHungry(),
+        leftMs: Math.round(petHungryMsLeft(pet)),
+        hungry: petHungry(pet),
         pos: self.petPos ? { x: Math.round(self.petPos.x), y: Math.round(self.petPos.y) } : null,
         selfPet: self.pet ? { sp: self.pet.sp, c: self.pet.c, n: self.pet.n, hungry: self.pet.hungry, maxBond: !!self.pet.maxBond } : null,
         feedBtn: dom.petFeedNear ? { hidden: dom.petFeedNear.hidden, text: dom.petFeedNear.textContent.replace(/\s+/g, ' ').trim() } : null,
+        // 🐾 이 층에서 쉬거나 돌아다니는 집 동물(내 집이면 owner 정보로 배고픔 포함)
+        stayPets: stayPetsHere().map(function (s) {
+          return { key: s.key, sp: s.sp, c: s.c, n: s.n, mode: s.mode, x: Math.round(s.x), y: Math.round(s.y),
+            dir: s.dir, home: { x: Math.round(s.home.x), y: Math.round(s.home.y) }, furnId: s.furnId,
+            owner: !!s.owner, hungry: s.owner ? petHungry(s.owner) : null };
+        }),
         others: Array.from(players.values()).map(function (p) {
           return { nickname: p.nickname, scene: p.scene, pet: p.pet, petPos: p.petPos ? { x: Math.round(p.petPos.x), y: Math.round(p.petPos.y) } : null };
         })
       };
     },
     setPetActive: function (i) { return setActivePet(i); },
-    setPetStarve: function (hours) {
-      if (!activePet()) return false;
-      S.petFedAt = Date.now() - PET_HUNGRY_MS - Math.max(0, Number(hours) || 0) * 3600000;
+    // 🐾 검수용 — 동물 집 가구 배정 상태와 창
+    petHouses: function () {
+      return placedFor(sceneId).map(function (f, i) {
+        if (!isPetFurniture(f.id)) return null;
+        const def = FURN[f.id];
+        return { index: i, id: f.id, name: def ? def.name : f.id, x: f.x, y: f.y,
+          assignedPet: f.assignedPet ? { sp: f.assignedPet.sp, c: f.assignedPet.c, n: f.assignedPet.n, key: petKeyOf(f.assignedPet.sp, f.assignedPet.c) } : null };
+      }).filter(Boolean);
+    },
+    nearPetHouse: function () { const n = nearPetFurniture(); return n ? { index: n.index, id: n.f.id, d: Math.round(n.d) } : null; },
+    openPetHouse: function (i) { return openPetHouse(i); },
+    closePetHouse: function () { closePetHouse(); return dom.petHouseModal.hidden; },
+    petHouseState: function () {
+      return {
+        open: !!(dom.petHouseModal && !dom.petHouseModal.hidden),
+        title: dom.petHouseTitle ? dom.petHouseTitle.textContent : '',
+        note: dom.petHouseNote ? dom.petHouseNote.textContent : '',
+        rows: dom.petHouseList ? Array.prototype.map.call(dom.petHouseList.querySelectorAll('.shop-row'), function (r) {
+          return { text: r.textContent.replace(/\s+/g, ' ').trim(), button: (r.querySelector('button') || {}).textContent || '' };
+        }) : []
+      };
+    },
+    assignPetAt: function (furnIndex, petIndex) { return assignPetToFurniture(furnIndex, (petIndex == null || petIndex < 0) ? null : petAt(petIndex)); },
+    setPetStarve: function (hours, idx) {
+      const pet = petAt(idx === undefined ? null : idx);
+      if (!pet) return false;
+      pet.fedAt = Date.now() - PET_HUNGRY_MS - Math.max(0, Number(hours) || 0) * 3600000;
       persist();
       syncSelfPet();
       net.send({ t: 'pet', pet: self.pet });
       updatePetFeedBtn();
       renderShelterIfOpen();
       renderPetListIfOpen();
-      return petHungry();
+      renderPetHouseIfOpen();
+      return petHungry(pet);
     },
-    setPetHungry: function (v) {
-      if (!activePet()) return false;
-      S.petFedAt = (v === false) ? Date.now() : Date.now() - PET_HUNGRY_MS - 1000;
+    setPetHungry: function (v, idx) {
+      const pet = petAt(idx === undefined ? null : idx);
+      if (!pet) return false;
+      pet.fedAt = (v === false) ? Date.now() : Date.now() - PET_HUNGRY_MS - 1000;
       persist();
       syncSelfPet();
       net.send({ t: 'pet', pet: self.pet });
       updatePetFeedBtn();
       renderShelterIfOpen();
       renderPetListIfOpen();
-      return petHungry();
+      renderPetHouseIfOpen();
+      return petHungry(pet);
     },
-    feedPet: function () { return feedActivePet(); },
+    feedPet: function (idx) { return feedPet(idx === undefined ? (activePet() || petAt(0)) : petAt(idx)); },
     /* ----- 📋 일일 의뢰 (검수용) ----- */
     daily: function () {
       const d = dailyState();

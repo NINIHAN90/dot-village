@@ -8039,6 +8039,111 @@ window.ART = (function () {
     return petShrinkCache.get(sk);
   }
 
+  // 🐾 집에서 쉬는 반려동물 — 몸을 납작하게 말고 엎드려 잠든 모습(눈을 감은 얼굴).
+  //    자기 집 가구 옆에서 쉴 때 이 그림을 씁니다. flip=true면 왼쪽을 향해 눕습니다.
+  const petRestCache = new Map();
+  function petRestSprite(sp, c, flip) {
+    const species = PET_PAL[sp] ? sp : 'cat';
+    const colors = Object.keys(PET_PAL[species]);
+    const color = colors.indexOf(c) !== -1 ? c : colors[0];
+    const key = 'pet-rest:' + species + ':' + color + ':' + (flip ? 1 : 0);
+    if (petRestCache.has(key)) return petRestCache.get(key);
+    const pal = petPal(species, color);
+    const base = sprite('petrest:' + key, 34, 30, function (g) {
+      if (flip) g.scale(-1, 1);
+      const P = pal;
+      const fur = P.fur, furL = P.furL, furD = P.furD, belly = P.belly, ear = P.ear;
+      const collar = petCollar(species);
+      const cells = new Map();
+      const put = function (x, y, col) { cells.set(Math.round(x) + ':' + Math.round(y), col); };
+      const ell = function (cx, cy, rx, ry, col) {
+        for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+          const dy = (y + 0.5 - cy) / ry;
+          const dd = 1 - dy * dy;
+          if (dd <= 0) continue;
+          const w = Math.round(Math.sqrt(dd) * rx);
+          for (let x = Math.round(cx) - w; x <= Math.round(cx) + w; x++) put(x, y, col);
+        }
+      };
+      const box = function (x, y, w, h, col) {
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, col);
+      };
+      // 꼬리·꽁지 — 오른쪽에 둥글게 감고 엎드립니다
+      if (species === 'cat') {
+        [[6, -5], [7, -5], [8, -5], [9, -6], [10, -7], [10, -8], [9, -8]].forEach(function (q) { put(q[0], q[1], furD); });
+      } else if (species === 'dog') {
+        ell(7.4, -6.4, 2.2, 1.7, ear);
+      } else if (species === 'rabbit') {
+        ell(7.4, -5.8, 2.2, 2.2, belly);
+      } else {
+        ell(6.4, -5.2, 1.5, 1.3, furD);
+      }
+      // 몸통 — 바닥에 납작하게 엎드린 둥근 몸
+      ell(0, -5.2, 8.0, 4.2, fur);
+      ell(0.8, -4.4, 4.8, 2.4, belly);
+      if (P.patch) ell(2.8, -5.8, 2.0, 1.5, P.patch);
+      // 앞발을 포갠 자리
+      box(-7, -2, 4, 2, fur);
+      box(-2, -2, 4, 2, fur);
+      // 머리 — 앞발 위에 살포시 내려놓은 둥근 머리
+      ell(-4.8, -6.6, 4.4, 3.9, fur);
+      ell(-4.8, -8.6, 2.0, 1.0, furL);
+      if (P.patch) ell(-6.6, -7.6, 1.6, 1.3, P.patch);
+      // 귀
+      if (species === 'cat') {
+        [[-7.4, -9.6], [-2.8, -9.6]].forEach(function (q) {
+          const cx = q[0], cy = q[1];
+          for (let i = 0; i < 3; i++) {
+            const half = Math.max(0, 1 - Math.floor(i * 0.6));
+            for (let x = Math.round(cx) - half; x <= Math.round(cx) + half; x++) put(x, cy - i, fur);
+          }
+          put(cx, cy - 3, ear);
+        });
+      } else if (species === 'dog') {
+        ell(-1.6, -6.2, 1.8, 2.8, ear);
+        ell(-8.0, -8.0, 1.6, 2.2, ear);
+      } else if (species === 'rabbit') {
+        ell(-7.2, -10.6, 1.2, 3.8, fur);
+        ell(-7.2, -10.6, 0.4, 3.0, ear);
+        ell(-3.2, -10.4, 1.2, 3.8, fur);
+        ell(-3.2, -10.4, 0.4, 3.0, ear);
+      } else {
+        ell(-8.0, -8.6, 1.6, 1.6, P.patch || ear);
+        ell(-1.8, -8.6, 1.6, 1.6, P.patch || ear);
+      }
+      // 목걸이와 방울
+      box(-5, -4.4, 5, 1, collar);
+      put(-2, -3.4, '#f2c14e');
+      // 감은 눈 — 가느다란 선. 편히 자고 있는 얼굴
+      box(-6, -6.2, 2, 1, '#3a2f2a');
+      box(-3, -6.2, 2, 1, '#3a2f2a');
+      // 코·입
+      if (species === 'dog') {
+        ell(-4.8, -4.9, 1.8, 1.2, furL);
+        put(-5, -5, '#4a3a33');
+      } else if (species === 'rabbit') {
+        ell(-4.8, -5.0, 1.6, 1.2, belly);
+        put(-5, -5, '#e08a92');
+      } else if (species === 'hamster') {
+        ell(-6.2, -5.0, 1.6, 1.2, belly);
+        ell(-3.4, -5.0, 1.6, 1.2, belly);
+        put(-4.8, -5, '#6b4a45');
+      } else {
+        put(-4.8, -5.0, '#e08a92');
+      }
+      drawPetGrid(g, cells);
+      // 고양이 수염
+      if (species === 'cat') {
+        g.fillStyle = PET_INK;
+        [[-9, -6], [-10, -6], [-9, -4], [-10, -4]].forEach(function (q) { g.fillRect(q[0], q[1], 1, 1); });
+      }
+    });
+    const k = PET_SCALE[species] || 1;
+    const out = k >= 1 ? base : shrinkSprite(base, k);
+    petRestCache.set(key, out);
+    return out;
+  }
+
   /* ---------------- 🐾 분양소 건물·소품 ---------------- */
   // 발자국 도장 — 간판·표찰에 함께 씁니다
   function paw(g, cx, cy, s, color) {
@@ -11279,6 +11384,7 @@ window.ART = (function () {
     furnitureSprite: furnitureSprite,
     catSprite: catSprite,
     petSprite: petSprite,
+    petRestSprite: petRestSprite,
     PET_SCALE: PET_SCALE,
     PET_PAL: PET_PAL,
     cowSprite: cowSprite,

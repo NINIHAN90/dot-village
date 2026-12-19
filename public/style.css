@@ -2549,7 +2549,13 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   font-weight: 900;
 }
 .pet-tag.hungry { background: #fdeaea; color: #b8453f; }
+.pet-tag.stay { background: #eaf2fb; color: #3f6592; }
 .pet-list .hat-opt canvas { width: 36px; height: 34px; }
+/* 🐾 반려동물 집 배정 창 */
+.pethouse-panel { max-width: 460px; }
+.pet-stay-line { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 800; color: #3f6592; }
+.pet-list .hat-opt.pet-off { border-style: dashed; color: #6b5f52; }
+.pet-list .hat-opt.pet-off .none-mark { font-size: 22px; }
 
 /* 📋 우물 옆 게시판 · 일일 의뢰 */
 .daily-panel { max-width: 460px; }

@@ -292,14 +292,14 @@
     // 🛋️ 포근한 소파·반려동물 집·오디오·벽난로·피아노·욕실 세트 13종 (2026-12-20)
     plush_sofa: { id: 'plush_sofa', name: '포근한 구름 소파', price: 300, w: 3, h: 1, flat: false, sit: 'sit',
       desc: '구름처럼 폭신한 쿠션 세 칸과 둥근 팔걸이를 얹은 패브릭 카우치 소파. 앞에서 [🪑 앉기]로 앉아 쉬어요.' },
-    cat_tower: { id: 'cat_tower', name: '원목 캣타워', price: 220, w: 1, h: 2, flat: false,
-      desc: '기둥과 해먹, 숨숨집, 작은 고양이까지 올라간 원목 캣타워. 창가에 두면 좋아요.' },
-    dog_house: { id: 'dog_house', name: '아늑한 강아지집', price: 160, w: 1, h: 1, flat: false,
-      desc: '빨간 지붕이 있는 나무 강아지집. 입구에 앉은 강아지가 반겨 줘요.' },
-    hamster_cage: { id: 'hamster_cage', name: '햄스터 하우스', price: 140, w: 1, h: 1, flat: false,
-      desc: '투명 케이지 안에 챗바퀴와 작은 햄스터가 살고 있는 아늑한 하우스.' },
-    rabbit_hutch: { id: 'rabbit_hutch', name: '토끼 하우스', price: 180, w: 2, h: 1, flat: false,
-      desc: '울타리와 건초, 작은 흰 토끼가 함께 사는 아기자기한 토끼집.' },
+    cat_tower: { id: 'cat_tower', name: '원목 캣타워', price: 220, w: 1, h: 2, flat: false, petHouse: true,
+      desc: '기둥과 해먹, 숨숨집, 작은 고양이까지 올라간 원목 캣타워. 창가에 두면 좋아요. 🐾 반려동물을 배정해 이 층에서 머물게 할 수 있어요.' },
+    dog_house: { id: 'dog_house', name: '아늑한 강아지집', price: 160, w: 1, h: 1, flat: false, petHouse: true,
+      desc: '빨간 지붕이 있는 나무 강아지집. 입구에 앉은 강아지가 반겨 줘요. 🐾 반려동물을 배정해 이 층에서 머물게 할 수 있어요.' },
+    hamster_cage: { id: 'hamster_cage', name: '햄스터 하우스', price: 140, w: 1, h: 1, flat: false, petHouse: true,
+      desc: '투명 케이지 안에 챗바퀴와 작은 햄스터가 살고 있는 아늑한 하우스. 🐾 반려동물을 배정해 이 층에서 머물게 할 수 있어요.' },
+    rabbit_hutch: { id: 'rabbit_hutch', name: '토끼 하우스', price: 180, w: 2, h: 1, flat: false, petHouse: true,
+      desc: '울타리와 건초, 작은 흰 토끼가 함께 사는 아기자기한 토끼집. 🐾 반려동물을 배정해 이 층에서 머물게 할 수 있어요.' },
     retro_audio: { id: 'retro_audio', name: '빈티지 오디오', price: 240, w: 2, h: 1, flat: false,
       desc: '우드 턴테이블과 스피커 두 개를 나란히 올린 따뜻한 빈티지 오디오 세트.' },
     fireplace: { id: 'fireplace', name: '벽난로', price: 260, w: 2, h: 1, flat: false,
@@ -605,6 +605,8 @@
   // 포만감은 아주 천천히 줄어요 — 32시간에 걸쳐 100% → 0% (하루 25%p, 하루 한 번만 먹여도 유지)
   window.PET_HUNGRY_MS = 32 * 60 * 60 * 1000;
   window.PET_MAX = 8;   // 한 사람이 분양소에서 데려올 수 있는 동물 수
+  // 🐾 반려동물 집 가구 — 이 가구에는 내 반려동물 한 마리를 배정해 그 가구가 놓인 층에서 머물게 할 수 있어요.
+  window.PET_FURNITURE = ['cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch'];
 
   /* ------------------------------------------------------------ 빵집 반복 납품 · 굽기 */
   // 1회 퀘스트를 깬 뒤에는 밀 10개를 가져갈 때마다 아래 빵 중 하나를 골라 구워 줍니다.
