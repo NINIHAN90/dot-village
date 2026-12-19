@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219g';
+  const APP_VERSION = '20261219h';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,15 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-19',
+      title: '12월 19일 업데이트 (5) — 📦 2층·3층 집에서도 보관함을 층마다 따로 열 수 있어요',
+      summary: '📦 1층·2층·3층 집 보관함이 층마다 따로 열려요 · 위층 보관함에는 위층 물건만, 1층 보관함에는 1층 물건만 들어 있어요',
+      items: [
+        { icon: '📦', title: '2층·3층에서도 내 집 보관함을 열 수 있어요',
+          body: '그동안 2층·3층 집에 나무 보관함을 놓아도 보관함을 열 수 없었어요. 이제 본인 집이면 어느 층에서든 [📦 보관함 열기]가 떠요. 1층·2층·3층 보관함은 서로 다른 보관함이라 층마다 따로 물건을 넣어 둘 수 있고, 보관함 창 제목에도 1층·2층·3층 보관함인지 표시돼요.' }
+      ]
+    },
     {
       date: '2026-12-19',
       title: '12월 19일 업데이트 (4) — 📜 도인의 사주 풀이가 풍성해지고, 꼬리질문 3회가 추가 코인 없이 따라와요',
@@ -964,7 +973,7 @@
     transferAskModal: $('#transferAskModal'), transferAskClose: $('#transferAskClose'), transferAskNo: $('#transferAskNo'),
     transferAskYes: $('#transferAskYes'), transferAskText: $('#transferAskText'), transferAskWarn: $('#transferAskWarn'),
     // 📦 집 안 보관함 상자
-    boxModal: $('#boxModal'), boxClose: $('#boxClose'),
+    boxModal: $('#boxModal'), boxClose: $('#boxClose'), boxTitle: $('#boxTitle'), boxEyebrow: $('#boxEyebrow'),
     boxBagList: $('#boxBagList'), boxStoreList: $('#boxStoreList'),
     boxBagTotal: $('#boxBagTotal'), boxStoreTotal: $('#boxStoreTotal'),
     boxBagEmpty: $('#boxBagEmpty'), boxStoreEmpty: $('#boxStoreEmpty'),
@@ -13295,6 +13304,10 @@
   function renderBox() {
     if (!dom.boxModal) return;
     const house = boxHouse || sceneId;
+    const floor = houseFloorOf(house);
+    // 📦 어느 층 보관함인지 한눈에 — 제목·부제에 층과 집 이름을 표시합니다
+    if (dom.boxTitle) dom.boxTitle.textContent = '📦 ' + floor + '층 보관함';
+    if (dom.boxEyebrow) dom.boxEyebrow.textContent = '집 안 보관함 · ' + houseName(house);
     const store = boxStore(house);
     const bagRows = bagRowsList();
     const boxRows = boxRowsList(house);
@@ -13752,8 +13765,8 @@
   }
 
   function canUseBoxHere() {
-    if (!isHouseScene(sceneId)) return false;
-    return !!S.claims[sceneId] && S.claims[sceneId].nick === S.nickname;
+    // 🏡 1층·2층·3층 모두 내 집이면 보관함을 열 수 있습니다 (소유권은 집 기준 house-N에만 있습니다)
+    return !!myHouseHere();
   }
 
   function nearBox() {
