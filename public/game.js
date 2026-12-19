@@ -11903,6 +11903,7 @@
     // (백그라운드에서 OS가 소켓을 닫았거나, 재시도 횟수를 넘겨 혼자 모드가 돼 있었어도 다시 붙습니다)
     function wake() {
       if (S.superseded) return;
+      if (!S.joined) return;   // 입장 전(닉네임 입력 전) pageshow·visibilitychange에 손님이 먼저 접속하지 않게
       if (S.connected && ws && ws.readyState === 1) {
         // 살아 있는 연결이면 홀덤 상태를 바로 다시 받아 최신 스택으로 맞춥니다
         if (sceneId === 'holdem') { H.syncAt = 0; send({ t: 'holdem_sync' }); }
