@@ -135,7 +135,12 @@ const JAZZ_MASTER = '마스터';
 const JAZZ_TEXT_MAX = 120;
 const JAZZ_HISTORY_MAX = 24;         // 최근 대화 12왕복
 const JAZZ_MEMO_MAX = 15;            // 핵심 기억 메모
-const JAZZ_MEMO_LEN = 60;
+const JAZZ_MEMO_LEN = 80;
+// 2026-12-20 가게 공용 수첩 — 손님별 수첩(jazz)과 별도로 바 전체가 함께 보는 메모(최대 20줄)
+const JAZZ_SHARED_MEMO_MAX = 20;
+const JAZZ_SHARED_KEY = 'jazzSharedMemos';
+const JAZZ_SHARED_SEED_FLAG = 'sharedMemoSeeded20261220a';   // 1회성: 거봉맘 부탁 씨앗
+const JAZZ_SHARED_SEED_TEXT = '거봉맘 부탁: 거봉아빠님 오시면 약속대로 먼저 숙이고 사과하며 잘 풀기';
 const JAZZ_TIMEOUT_MS = 22000;       // Gemini가 이 시간 안에 답하지 않으면 과묵한 대사로 (3.5-flash-lite는 첫 토큰이 느릴 때가 있어 넉넉히)
 const JAZZ_GREET_GAP_MS = 5000;      // 잠깐 나갔다 들어와도 다시 인사하도록 5초에 한 번만
 const JAZZ_BUSY_MS = 28000;           // 답을 만드는 동안의 잠금 — 이보다 오래 걸리면(요청이 사라진 경우) 풀립니다
@@ -198,8 +203,9 @@ const JAZZ_SYSTEM = [
   '손님 닉네임(중요): 너는 [지금 말 건넨 손님]과 [지금 바 안] 목록에 적힌 손님들의 닉네임을 정확히 알고 있다. 자연스러울 때 "○○님"처럼 닉네임으로 부를 수 있고, 매 대답마다 억지로 반복하지는 않는다. 손님이 본인 닉네임이나 다른 손님 닉네임을 물으면 절대 모른 척하거나 농담으로 회피하지 말고, 목록에 적힌 닉네임을 그대로 정확히 답한다(예: "○○님이시죠"). 목록에 없는 사람의 닉네임만 "그분은 아직 못 들어 봤네요" 하고 솔직히 말한다.',
   '바에 손님이 둘 이상일 때는 손님끼리 나누는 대화를 조용히 듣기만 한다. 마스터를 부르거나 조언·대답을 구할 때만 입을 연다.',
   '지금은 말하지 않아야 할 때라고 판단되면 say에 정확히 [SILENT]만 넣는다(다른 말은 쓰지 않는다). memo는 그때도 적어도 된다.',
-  '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말 또는 [SILENT]", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)"}',
-  'memo는 짧은 평서문 한 줄(예: "야근이 계속돼 지쳐 있었다", "따뜻한 얼그레이를 좋아한다"). 손님이 처음 시키거나 좋아하는 음료·술, 자주 오는 단골의 취향·주요 사건(가족·아기·일·취미 등)은 꼭 memo에 짧게 남겨 둔다. 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 "", 없으면 "".'
+  '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말 또는 [SILENT]", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)", "shared_memo": "다른 손님에게 전할 가게 공용 부탁 한 줄(없으면 빈 문자열)"}',
+  'memo는 짧은 평서문 한 줄(예: "야근이 계속돼 지쳐 있었다", "따뜻한 얼그레이를 좋아한다"). 손님이 처음 시키거나 좋아하는 음료·술, 자주 오는 단골의 취향·주요 사건(가족·아기·일·취미 등)은 꼭 memo에 짧게 남겨 둔다. 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 "", 없으면 "".',
+  '가게 공용 수첩(중요): [가게 공용 수첩 — 모든 손님과 공유]에 적힌 줄은 손님별 기억이 아니라 바 전체가 함께 보는 메모다. 손님이 다른 손님에 관한 부탁·전달사항·화해나 사과 요청·가게 전체 공지(예: "○○님 오면 이렇게 대해 줘", "○○한테 사과해 줘")를 하면 지금 손님의 memo가 아니라 shared_memo에 "부탁한사람 → 대상: 핵심 내용" 형식으로 짧게 한 줄 적는다(예: "거봉맘 → 거봉아빠: 오면 먼저 사과하고 풀기"). 개인적인 일상·취향만은 기존 memo에 적고, shared_memo에 적을 것이 없으면 ""로 둔다. 공용 수첩에 대상으로 적힌 손님이 바에 들어오거나 "나한테 전할 말 없어?"·"나 누구야?"처럼 물으면 공용 수첩에 적힌 부탁을 정확히 기억해 그대로 지키고 자연스럽게 전한다. 공용 수첩에 없는 것은 지어내지 않는다.'
 ].join('\n');
 
 /* ------------------------------ 🪨 비밀 동굴의 도인 — 오늘의 운세 · 사주 (로또는 서버 난수) ------------------------------ */
@@ -871,7 +877,7 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutM
     responseMimeType: 'application/json',
     responseSchema: (spec && spec.schema) || {
       type: 'OBJECT',
-      properties: { say: { type: 'STRING' }, memo: { type: 'STRING' } },
+      properties: { say: { type: 'STRING' }, memo: { type: 'STRING' }, shared_memo: { type: 'STRING' } },
       required: ['say']
     }
   };
@@ -918,7 +924,8 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutM
     const say = obj && typeof obj.say === 'string' ? obj.say.trim() : (spec ? '' : txt);
     if (!spec && !say) return { ok: false, error: 'no-say', thinking: !!thinking };
     const memo = obj && typeof obj.memo === 'string' ? obj.memo.trim() : '';
-    return { ok: true, say: say.slice(0, spec ? 400 : 200), memo: memo, obj: obj };
+    const sharedMemo = obj && typeof obj.shared_memo === 'string' ? obj.shared_memo.trim() : '';
+    return { ok: true, say: say.slice(0, spec ? 400 : 200), memo: memo, shared_memo: sharedMemo, obj: obj };
   } catch (e) {
     return { ok: false, error: String((e && e.message) || e), thinking: !!thinking };
   } finally {
@@ -1110,6 +1117,7 @@ export class JazzAi {
       ok: !!out.ok,
       say: out.ok ? String(out.say || '') : '',
       memo: out.ok ? String(out.memo || '') : '',
+      shared_memo: out.ok ? String(out.shared_memo || '') : '',
       obj: (out.ok && out.obj && typeof out.obj === 'object') ? out.obj : null,
       status: out.status || null,
       error: out.error || null,
@@ -1187,11 +1195,12 @@ export default {
       while (cur) {
         const say = out.ok ? out.say : JAZZ_FALLBACK[Math.floor(Math.random() * JAZZ_FALLBACK.length)];
         const memo = out.ok ? (out.memo || '') : '';
+        const sharedMemo = out.ok ? (out.shared_memo || '') : '';
         const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300), via: out.via || null, proxyErr: out.proxyErr || null, tries: out.tries || null };
         if (errInfo) { fallback++; lastErr = errInfo; }
         const finRes = await stub.fetch(new Request('https://do/jazz-finish', {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
-          body: JSON.stringify({ reqId: cur.reqId, ok: true, say: say, memo: memo, error: errInfo })
+          body: JSON.stringify({ reqId: cur.reqId, ok: true, say: say, memo: memo, shared_memo: sharedMemo, error: errInfo })
         }));
         const fin = await finRes.json();
         if (fin && fin.sent) sent++;
@@ -1268,11 +1277,12 @@ export default {
       let jazzLastErr = null;
       let jazzErrLog = [];
       let jazzProxy = null;
+      let jazzSharedCount = 0;
       try {
         const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
         const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/diag-jazz'));
         const diag = await r.json();
-        if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; }
+        if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; }
       } catch (e) { /* 진단 정보를 못 읽어도 /health는 답합니다 */ }
       // 🌎 Gemini 대행 DO가 실제로 어느 지역(미국)에서 도는지
       try {
@@ -1286,6 +1296,7 @@ export default {
         jazzProxy: jazzProxy,
         jazzLastErr: jazzLastErr,
         jazzErrLog: jazzErrLog,
+        jazzSharedCount: jazzSharedCount,
         scenes: SCENES,
         houses: HOUSE_IDS,
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
@@ -1344,6 +1355,8 @@ export class VillageRoom {
     this.transferFails = [];   // 최근에 틀린 코드 시각 — 무작위로 코드를 찍어 보지 못하게 잠깐 막습니다
     // 🥃 재즈바 마스터의 기억 — 닉네임별 최근 대화·핵심 메모·마지막으로 말한 시각
     this.jazz = {};
+    // 📒 가게 공용 수첩 — 손님별 기억과 별도로 바 전체가 함께 보는 메모(최대 20줄, ctx.storage('jazzSharedMemos'))
+    this.jazzSharedMemos = [];
     // 🩺 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건) — /health의 jazzLastErr로 보입니다
     this.jazzErrLog = [];
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
@@ -1389,6 +1402,10 @@ export class VillageRoom {
       // 🥃 재즈바 마스터의 기억 — 잠들었다 깨어도 손님과 나눈 이야기가 이어집니다
       const savedJazz = await ctx.storage.get(JAZZ_MEMORY_KEY);
       if (savedJazz && typeof savedJazz === 'object') this.jazz = savedJazz;
+      const savedSharedMemos = await ctx.storage.get(JAZZ_SHARED_KEY);
+      this.jazzSharedMemos = Array.isArray(savedSharedMemos)
+        ? savedSharedMemos.map(function (m) { return String(m || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).slice(-JAZZ_SHARED_MEMO_MAX)
+        : [];
       const savedErrLog = await ctx.storage.get(JAZZ_ERR_KEY);
       if (Array.isArray(savedErrLog)) this.jazzErrLog = savedErrLog.slice(-JAZZ_ERR_MAX);
       // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
@@ -1453,6 +1470,8 @@ export class VillageRoom {
       if (await this.resetHouse7()) { /* 안에서 저장합니다 */ }
       // 2026-12-19 검수용 임시 소유권 정리 — 검수 이름이 잡고 있으면 테스트 집을 빈집으로 되돌립니다.
       try { await this.resetTestClaim1219q(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-20 한 번만 — 사용자가 게임에서 이미 말한 거봉맘 부탁을 가게 공용 수첩에 씨앗으로 남깁니다.
+      try { await this.seedJazzSharedMemo(); } catch (e) { /* 씨앗에 실패해도 마을 기동은 계속 */ }
     });
   }
 
@@ -1465,7 +1484,8 @@ export class VillageRoom {
       return json({
         ok: true,
         lastErr: this.jazzErrLog.length ? this.jazzErrLog[this.jazzErrLog.length - 1] : null,
-        log: this.jazzErrLog.slice(-10)
+        log: this.jazzErrLog.slice(-10),
+        sharedCount: Array.isArray(this.jazzSharedMemos) ? this.jazzSharedMemos.length : 0
       });
     }
     // 워커가 예외를 잡았을 때 그 사유를 기록해 둡니다 (마스터가 먹통이 된 이유 확인용)
@@ -2377,6 +2397,40 @@ export class VillageRoom {
     try { return this.ctx.storage.put(JAZZ_MEMORY_KEY, this.jazz); } catch (e) { return Promise.resolve(); }
   }
 
+  // 📒 가게 공용 수첩 — 손님별 기억(jazz)과 별도 저장 키(jazzSharedMemos)에 남깁니다
+  jazzSaveShared() {
+    try { return this.ctx.storage.put(JAZZ_SHARED_KEY, this.jazzSharedMemos); } catch (e) { return Promise.resolve(); }
+  }
+
+  // 공용 수첩에 한 줄 추가 — 공백 정리·길이 제한·중복(같은 줄) 제외 후 최대 20줄 유지
+  jazzAddSharedMemo(line) {
+    const text = String(line || '').replace(/\s+/g, ' ').trim().slice(0, JAZZ_MEMO_LEN);
+    if (!text) return false;
+    if (!Array.isArray(this.jazzSharedMemos)) this.jazzSharedMemos = [];
+    if (this.jazzSharedMemos.indexOf(text) >= 0) return false;
+    this.jazzSharedMemos.push(text);
+    if (this.jazzSharedMemos.length > JAZZ_SHARED_MEMO_MAX) this.jazzSharedMemos = this.jazzSharedMemos.slice(-JAZZ_SHARED_MEMO_MAX);
+    return true;
+  }
+
+  // 2026-12-20 한 번만 하는 씨앗 — 사용자가 게임에서 이미 남긴 거봉맘 부탁을 가게 공용 수첩에 한 줄 적어 둡니다.
+  // 이미 비슷한 부탁(거봉아빠·사과)이 적혀 있으면 같은 줄을 또 넣지 않습니다.
+  async seedJazzSharedMemo() {
+    const done = await this.ctx.storage.get(JAZZ_SHARED_SEED_FLAG);
+    if (done) return false;
+    const dup = this.jazzSharedMemos.some(function (m) {
+      const s = String(m || '');
+      return s.indexOf('거봉아빠') >= 0 && s.indexOf('사과') >= 0;
+    });
+    if (!dup) {
+      this.jazzSharedMemos.push(JAZZ_SHARED_SEED_TEXT.slice(0, JAZZ_MEMO_LEN));
+      if (this.jazzSharedMemos.length > JAZZ_SHARED_MEMO_MAX) this.jazzSharedMemos = this.jazzSharedMemos.slice(-JAZZ_SHARED_MEMO_MAX);
+      await this.jazzSaveShared();
+    }
+    try { await this.ctx.storage.put(JAZZ_SHARED_SEED_FLAG, Date.now()); } catch (e) {}
+    return true;
+  }
+
   // 🩺 폴백(모델이 답하지 못함) 사유를 최근 20건까지 남깁니다 — /health의 jazzLastErr로 바로 확인
   async jazzLogError(info) {
     if (!info || typeof info !== 'object') return null;
@@ -2578,6 +2632,10 @@ export class VillageRoom {
       const dup = mem.memos.some(function (m) { return m === memo; });
       if (!dup) mem.memos.push(memo);
     }
+    // 📒 마스터가 다른 손님에 관한 부탁·전달사항을 적어 보내면 가게 공용 수첩에 남깁니다
+    if (body.shared_memo) {
+      if (this.jazzAddSharedMemo(body.shared_memo)) await this.jazzSaveShared();
+    }
     this.jazzDiag = { at: now, ok: !!body.ok, error: body.error || null, silent: silent, fallback: !body.ok };
     // 폴백이 났으면 그 사유를 서버에 남깁니다 (나중에 /health에서 바로 확인)
     if (body.error) await this.jazzLogError(Object.assign({ hello: !!req.hello }, body.error));
@@ -2635,26 +2693,35 @@ export class VillageRoom {
     const banterRule = '손님이 장난으로 놀리거나 태클을 걸면("마스터 바꿀까?", "저 마스터 잘라줘", "기억도 못 하네", "기싸움하네" 등) 절대 이기려 들거나 빈정거리며 말대꾸하지 말고, "어이구, 제가 졌네요", "월급이라도 깎여야 할 판이네요", "저 잘리면 갈 데가 없어요, 한 번만 봐주시죠", "다음엔 꼭 기억해 둘게요"처럼 한 수 접고 능글맞게 웃어넘겨라. "사장이 저라서 못 자른다", "사장이라 제가 저를 자를 수 없다", "제 가게라서 어쩔 수 없다", "저보다 나은 사람을 찾으시나 보네요", "기싸움이라니요" 같은 사장 부심·핑계·비아냥·변명·말대꾸는 금지다.';
     const memoryRule = '기억: [이 손님에 대해 기억하는 것]과 [최근 대화]에 실제로 적혀 있는 내용은 네가 아는 것이니, 손님이 물으면 모른 척하거나 얼버무리지 말고 정확히 짚어 답하라. 기억에 정말 없는 단골 주문·취향·습관은 아는 척 지어내지 말고("평소에 드시던 걸로" 같은 말 금지), "그건 미처 못 적었네요" 하고 가볍게 인정하라.';
     const nickRule = '닉네임: [지금 말 건넨 손님]과 [지금 바 안] 목록에 적힌 닉네임은 네가 정확히 아는 것이다. 본인이나 다른 손님 닉네임을 물으면 절대 모른 척하거나 농담으로 회피하지 말고 목록에 적힌 그대로 정확히 답하라(예: "○○님이시죠"). 목록에 없는 사람만 "그분은 아직 못 들어 봤네요" 하고 솔직히 말하라.';
+    const sharedRule = '가게 공용 수첩: [가게 공용 수첩 — 모든 손님과 공유]에 적힌 부탁·전달사항은 네가 가게 전체를 위해 기억하는 것이다. 거기에 대상으로 적힌 손님이 바에 들어왔거나 나한테 전할 말을 묻거나 그 얘기를 꺼내면 공용 수첩에 적힌 내용을 정확히 짚어 그대로 대해 주고 자연스럽게 전하라. 공용 수첩에 없는 것은 지어내지 말라.';
     const ask = mode === 'greet'
-      ? '지금 손님이 바에 막 들어왔다. 위 기억 중 가장 최근 것 하나만 자연스럽게 꺼내 1~2문장으로 짧게 안부를 건네라. 기억을 나열하지 말고, 새로 온 손님처럼 굴지 말라. 구체적인 것(지난번에 말한 일·음료·마을 얘기)을 짚어 한 템포 쉬어 가며 느긋하고 담백하게 묻고, 억지 위로나 뜬구름 잡는 말은 하지 않는다. 기억에 없는 것을 아는 척 지어내지 말라. ' + nickRule
+      ? '지금 손님이 바에 막 들어왔다. 위 기억 중 가장 최근 것 하나만 자연스럽게 꺼내 1~2문장으로 짧게 안부를 건네라. 기억을 나열하지 말고, 새로 온 손님처럼 굴지 말라. 구체적인 것(지난번에 말한 일·음료·마을 얘기)을 짚어 한 템포 쉬어 가며 느긋하고 담백하게 묻고, 억지 위로나 뜬구름 잡는 말은 하지 않는다. 기억에 없는 것을 아는 척 지어내지 말라. ' + nickRule + ' ' + sharedRule
       : (n >= 2
-        ? '위 대화에 이어 판단하라. 손님들이 서로 나누는 대화이고 마스터에게 하는 말이 아니면 정확히 [SILENT]만 출력하라. 마스터를 부르거나(마스터·사장님·바텐더 등) 조언·고민·안부를 구하거나 음료·음악·바에 대해 물을 때만 1~2문장으로 답하라. 손님 말의 요지를 정확히 읽고 요지에 직접 답하되, 한 템포 쉬어 가는 느긋하고 여유로운 어른 남자 바텐더 말투로 답하라. 위로는 손님이 힘들다고 할 때만 짧게 한 번. ' + banterRule + ' ' + memoryRule + ' ' + nickRule
-        : '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고, 그 말에 직접 맞장구치거나 답하라. 손님이 사실을 말하거나 반박·정정을 하면 맞는 말은 바로 인정하고("아, 그건 그렇죠") 그 상황에 맞는 현실적인 한마디를 하라. 감성 위로로 얼버무리거나 말을 비틀지 말라. 위로("힘드셨겠어요" 등)는 손님이 힘들다·지쳤다·속상하다고 할 때만 짧게 한 번 붙이고, 사실 전달·잡담·질문·반박에는 억지로 붙이지 말라. 뜬구름 잡는 말·시적 비유·지어낸 감정 추측·과도한 말줄임표를 쓰지 말라. 분석·팩트 체크·훈계도 하지 말고, 느긋하고 여유로운 어른 남자 바텐더(동네 단골 바 사장님)처럼 한 템포 쉬어 담백하고 구체적으로 1~2문장으로 답하라. 너무 싹싹하거나 들뜬 알바생·상담원 말투와 감탄 부호(!)는 쓰지 말라. 짧은 감탄사·혼잣말처럼 대꾸가 필요 없는 말이면 [SILENT]만 출력해도 된다. ' + banterRule + ' ' + memoryRule + ' ' + nickRule);
-    return [
+        ? '위 대화에 이어 판단하라. 손님들이 서로 나누는 대화이고 마스터에게 하는 말이 아니면 정확히 [SILENT]만 출력하라. 마스터를 부르거나(마스터·사장님·바텐더 등) 조언·고민·안부를 구하거나 음료·음악·바에 대해 물을 때만 1~2문장으로 답하라. 손님 말의 요지를 정확히 읽고 요지에 직접 답하되, 한 템포 쉬어 가는 느긋하고 여유로운 어른 남자 바텐더 말투로 답하라. 위로는 손님이 힘들다고 할 때만 짧게 한 번. ' + banterRule + ' ' + memoryRule + ' ' + nickRule + ' ' + sharedRule
+        : '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고, 그 말에 직접 맞장구치거나 답하라. 손님이 사실을 말하거나 반박·정정을 하면 맞는 말은 바로 인정하고("아, 그건 그렇죠") 그 상황에 맞는 현실적인 한마디를 하라. 감성 위로로 얼버무리거나 말을 비틀지 말라. 위로("힘드셨겠어요" 등)는 손님이 힘들다·지쳤다·속상하다고 할 때만 짧게 한 번 붙이고, 사실 전달·잡담·질문·반박에는 억지로 붙이지 말라. 뜬구름 잡는 말·시적 비유·지어낸 감정 추측·과도한 말줄임표를 쓰지 말라. 분석·팩트 체크·훈계도 하지 말고, 느긋하고 여유로운 어른 남자 바텐더(동네 단골 바 사장님)처럼 한 템포 쉬어 담백하고 구체적으로 1~2문장으로 답하라. 너무 싹싹하거나 들뜬 알바생·상담원 말투와 감탄 부호(!)는 쓰지 말라. 짧은 감탄사·혼잣말처럼 대꾸가 필요 없는 말이면 [SILENT]만 출력해도 된다. ' + banterRule + ' ' + memoryRule + ' ' + nickRule + ' ' + sharedRule);
+    // 📒 가게 공용 수첩 — 손님이 있고 비어 있지 않을 때만 함께 보여 줍니다(입장 인사 포함)
+    const sharedLines = (n > 0 && Array.isArray(this.jazzSharedMemos) && this.jazzSharedMemos.length)
+      ? this.jazzSharedMemos.map(function (m, i) { return (i + 1) + '. ' + m; }).join('\n')
+      : '';
+    const parts = [
       '[지금 바 안]',
       roomLine,
       cleanMe ? '[지금 말 건넨 손님] ' + cleanMe : '',
       '',
       '[이 손님에 대해 기억하는 것]',
       memories,
-      '',
+      ''
+    ];
+    if (sharedLines) parts.push('[가게 공용 수첩 — 모든 손님과 공유]', sharedLines, '');
+    parts.push(
       '[최근 대화 — 오래된 것부터]',
       recent,
       '',
       userText ? '[손님이 방금 한 말]\n' + userText + '\n' : '',
       '[지시]',
       ask
-    ].join('\n');
+    );
+    return parts.join('\n');
   }
 
   // Gemini 호출 — DO 출구가 막히면(지역 제한) 워커 대행 경로(/jazz-ai)로 한 번 더 시도합니다
@@ -2668,7 +2735,7 @@ export class VillageRoom {
     const out = await geminiCall(this.env, prompt);
     if (out.ok) {
       this.jazzDiag = { at: Date.now(), via: 'direct', ok: true };
-      return { say: out.say, memo: out.memo };
+      return { say: out.say, memo: out.memo, shared_memo: out.shared_memo || '' };
     }
     this.jazzDiag = { at: Date.now(), via: 'direct', status: out.status || null, error: out.error || null, body: (out.body || '').slice(0, 200) };
     // 2) 워커 대행 호출 — DO와 다른 출구로 나가므로 지역 제한을 피할 수 있습니다
