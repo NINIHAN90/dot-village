@@ -3521,14 +3521,19 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   cursor: pointer; white-space: nowrap;
 }
 .hermit-chip:active { transform: translateY(1px); background: #eaf6ff; }
+.hermit-follow-left { margin: 2px 0 0; font-size: 10.5px; font-weight: 900; color: #2c6288; text-align: right; }
 .hermit-q-row { display: flex; gap: 6px; align-items: stretch; }
 .hermit-q-input {
-  flex: 1; min-width: 0; padding: 9px 10px; border-radius: 11px;
+  flex: 1; min-width: 0; height: 38px; padding: 0 10px; border-radius: 11px;
   border: 1px solid var(--panel-line); background: #fff; color: var(--ink);
   font: inherit; font-size: 12.5px; font-weight: 700;
 }
 .hermit-q-input:focus { outline: 2px solid #9fcfe6; outline-offset: 1px; }
-.hermit-q-go { flex: none; padding: 8px 12px; font-size: 12px; white-space: nowrap; }
+/* button.primary의 width:100%·height:48px를 덮어 입력칸 옆에 나란히 서게 */
+button.hermit-q-go {
+  flex: none; width: auto; height: 38px; min-width: 58px; padding: 0 14px;
+  font-size: 12.5px; border-radius: 11px; box-shadow: 0 4px 10px rgba(201, 90, 68, .24); white-space: nowrap;
+}
 .hermit-follow-done { margin: 0; font-size: 11px; font-weight: 800; color: #5a7086; text-align: center; word-break: keep-all; }
 @media (max-width: 400px) {
   .hermit-opt { flex-direction: column; align-items: stretch; }

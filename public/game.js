@@ -7830,6 +7830,7 @@
     if (sess.error) wrap.appendChild(el('p', 'hermit-follow-warn', sess.error));
 
     if (sess.remaining > 0 && !sess.busy) {
+      if (sess.qa.length) wrap.appendChild(el('p', 'hermit-follow-left', '남은 꼬리질문 ' + sess.remaining + '회 · 추가 코인 없음'));
       const chips = el('div', 'hermit-chips');
       HERMIT_FOLLOW_CHIPS.forEach(function (c) {
         const b = el('button', 'hermit-chip', c.label);
