@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219e';
+  const APP_VERSION = '20261219f';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,19 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-19',
+      title: '12월 19일 업데이트 (3) — ♠️ 홀덤펍이 화면 끔·앱 전환에도 자리와 칩을 지켜요',
+      summary: '♠️ 홀덤펍에서 게임하다 화면이 꺼지거나 다른 앱을 보다 와도 자리와 칩이 날아가지 않아요 · ↔ 90초 안에 돌아오면 그 자리·최신 스택(이긴 돈 포함) 그대로 이어서 · ↔ 유예가 지나거나 펍 밖으로 다시 접속하면 서버가 맡아 둔 최신 칩을 지갑으로 정확히 한 번만 돌려드려요',
+      items: [
+        { icon: '♠️', title: '화면이 꺼지거나 다른 앱을 봐도 90초 동안 자리와 칩을 지켜요',
+          body: '홀덤펍 테이블에 앉은 채 화면이 꺼지거나 다른 앱으로 전환해 연결이 끊겨도, 이제 바로 자리를 비우지 않고 90초 동안 내 자리와 최신 스택을 그대로 지켜 둡니다. 다른 사람 화면에는 [연결 끊김]으로 보이고, 연결이 끊긴 사람이 있으면 다음 판은 잠시 멈춰 둡니다.' },
+        { icon: '↔', title: '90초 안에 돌아오면 그 자리·최신 스택 그대로 이어서 해요',
+          body: '같은 기기로 다시 접속하면 앉아 있던 자리와 그동안 늘어난 스택(팟에서 딴 돈 포함) 그대로 이어서 플레이할 수 있어요. 내 차례가 되면 기존처럼 20초 안에 자동으로 체크·폴드돼요. 화면이 다시 켜지면 끊긴 연결을 바로 되살리고 테이블 상태를 다시 받아요.' },
+        { icon: '🪙', title: '유예가 지나거나 펍 밖으로 나가면 최신 칩을 지갑으로 정확히 한 번만 돌려드려요',
+          body: '90초가 지나 자리가 정리되거나 펍 밖으로 다시 접속하면, 서버가 보 유예·교환하던 최신 스택을 잠깐 안전하게 보관했다가 holdem_cashout으로 한 번만 지갑에 돌려드립니다. 지급 확인(ack)까지 받아 같은 칩이 두 번 들어오거나 0으로 사라지는 일이 없어요.' }
+      ]
+    },
     {
       date: '2026-12-19',
       title: '12월 19일 업데이트 (2) — 🪨 비밀 동굴 · 🌊 폭포 · 🧙 도인(오늘의 운세 · 사주 풀이 · 로또 번호)',
@@ -767,9 +780,11 @@
         mafiaHatGiven: S.mafiaHatGiven,
         // 🏃 바통터치 술래잡기를 90초까지 마친 횟수 (10판이면 한정 모자)
         tagPlays: S.tagPlays,
-        // ♠️ 홀덤펍 — 테이블에 맡긴 칩(앉아 있는 동안). 새로고침·앱 종료로 판이 끊기면
-        // 다음에 들어올 때 지갑으로 돌려받습니다.
+        // ♠️ 홀덤펍 — 서버가 권위 있는 스택을 가집니다. 여기는 현재 테이블 스택을 비추는 거울값이고,
+        // 정산은 서버 holdem_cashout이 지갑에 정확히 한 번만 넣어 줍니다.
         holdemStack: S.holdemStack || 0,
+        holdemV2: S.holdemV2 ? 1 : 0,
+        holdemCashouts: S.holdemCashouts || [],
         // 무료 칩을 받은 날 (하루 한 번 200코인)
         freeChipDay: S.freeChipDay || 0,
         // 🍳 요리를 먹으면 5분(300초) 동안 캐릭터 주변에 반짝이가 떠다닙니다 — 남은 시각을 저장해 두어요
@@ -1203,8 +1218,12 @@
     mafiaHatGiven: !!save.mafiaHatGiven,
     // 🏃 바통터치 술래잡이 — 90초 정상 종료까지 참가한 횟수
     tagPlays: Number.isFinite(save.tagPlays) ? Math.max(0, Math.floor(save.tagPlays)) : 0,
-    // ♠️ 홀덤펍 — 테이블에 맡긴 칩과 무료 칩 받은 날
+    // ♠️ 홀덤펍 — 테이블에 맡긴 칩(서버 스택 비추기)과 무료 칩 받은 날
     holdemStack: Number.isFinite(save.holdemStack) ? Math.max(0, Math.floor(save.holdemStack)) : 0,
+    // 서버 정산(holdem_cashout) 방식으로 한 번이라도 옮겨 았는지 — 예전에 맡겨 둔 칩을 1회만 돌려받기 위한 표시
+    holdemV2: !!save.holdemV2,
+    // 이미 지갑에 넣은 holdem_cashout id — 같은 정산이 다시 와도 두 번 넣지 않습니다
+    holdemCashouts: Array.isArray(save.holdemCashouts) ? save.holdemCashouts.filter(function (x) { return typeof x === 'string' && x; }).slice(-30) : [],
     freeChipDay: Number.isFinite(save.freeChipDay) ? Math.max(0, Math.floor(save.freeChipDay)) : 0,
     // 🐾 분양받은 반려동물 — [{sp, c, n}] · 지금 데리고 다니는 인덱스 · 마지막 밥 준 시각 · 먹이 개수
     pets: (function () {
@@ -2013,13 +2032,13 @@
   function enterScene(id, at, opts) {
     const sc = SCENES[id];
     if (!sc || id === sceneId && !(opts && opts.force)) return;
-    // ♠️ 홀덤펍을 떠날 때는 테이블 칩을 먼저 지감으로 돌려받고 자리를 정리합니다
-    // (출입문·디버그 이동·서버 장면 변경 어느 길로 나가도 빠짐없이 정산)
+    // ♠️ 홀덤펍을 떠날 때는 자리를 정리하고, 남은 칩은 서버가 holdem_cashout으로 지갑에 정확히 정산합니다
+    // (여기서 로컬 환불을 하면 서버 정산과 겹쳐 두 번 들어올 수 있어 하지 않습니다)
     if (sceneId === 'holdem' && id !== 'holdem' && H.you && H.you.seated) {
-      cashOutHoldem(false);
       net.send({ t: 'holdem_stand' });
       H.you = null;
       H.seatCharged = false;
+      if (S.holdemStack) { S.holdemStack = 0; persist(); }
     }
     sceneId = id;
     scene = sc;
@@ -8947,7 +8966,7 @@
        · 동굴(cave)에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 이어받으며,
          동굴 밖으로 나오면 이 곡이 잠기고 마을 BGM(12월 24~26일엔 캐롤)이 다시 올라옵니다.
        · 음소거(소리 버튼)·탭 가림·볼륨은 재즈바·마피아 테마와 똑같이 따릅니다. */
-    const CAVE_BGM_URL = './bgm/cave.mp3?v=20261219e';
+    const CAVE_BGM_URL = './bgm/cave.mp3?v=20261219f';
     const CAVE_BGM_LEVEL = 0.45;
     const caveBgm = {
       buf: null,
@@ -10193,11 +10212,14 @@
 
   // 탭이 백그라운드로 가면 BGM을 잠시 멈추고(배터리·모바일 배려), 돌아오면 이어서 재생
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) sfx.bgmPause();
-    else sfx.bgmResume();
+    if (document.hidden) { sfx.bgmPause(); return; }
+    sfx.bgmResume();
+    // 📱 화면이 다시 켜졌는데 WebSocket이 끊겨 있으면 즉시 재연결하고 홀덤 상태/정산을 받아 복구합니다
+    try { net.wake(); } catch (e) {}
   });
   window.addEventListener('pagehide', function () { sfx.bgmPause(); });
-  window.addEventListener('pageshow', function () { if (!document.hidden) sfx.bgmResume(); });
+  window.addEventListener('pageshow', function () { if (!document.hidden) { sfx.bgmResume(); try { net.wake(); } catch (e) {} } });
+  window.addEventListener('online', function () { try { net.wake(); } catch (e) {} });
 
   /* ------------------------------------------------------------------ 마피아 게임방 */
   // 서버(src/worker.js)가 판을 진행하고, 여기서는 그 상태를 그리고 내 선택을 보냅니다.
@@ -10796,19 +10818,31 @@
 
   function hdFmt(n) { return String(Math.max(0, Math.round(Number(n) || 0))); }
 
-  // 테이블에 맡긴 칩을 지갑으로 돌려놓습니다 (일어나기·펍 나가기·새로고침 대비)
-  function cashOutHoldem(silent) {
-    const n = Math.max(0, Math.floor(S.holdemStack || 0));
+  // ♠️ 서버가 보내는 holdem_cashout(테이블에서 정리된 최신 스택 — 딴 돈 포함)을 지갑에 정확히 한 번만 넣습니다.
+  //  · 같은 id가 다시 와도(ack 유실 등) 두 번 넣지 않고 확인만 다시 보냅니다.
+  //  · 정산을 받으면 클라이언트의 테이블 맡김 미러(S.holdemStack)는 0으로 비웁니다.
+  function applyHoldemCashout(msg) {
+    const id = typeof (msg && msg.id) === 'string' ? msg.id : '';
+    const amount = Math.max(0, Math.floor(Number(msg && msg.amount) || 0));
+    const seen = Array.isArray(S.holdemCashouts) ? S.holdemCashouts : [];
+    if (id && seen.indexOf(id) !== -1) {
+      net.send({ t: 'holdem_cashout_ack', id: id });
+      return 0;
+    }
+    if (id) {
+      seen.push(id);
+      S.holdemCashouts = seen.slice(-30);
+    }
     S.holdemStack = 0;
-    if (!n) return 0;
-    addCoins(n);
+    if (amount > 0) addCoins(amount);
     updateWallet();
     persist();
-    if (!silent) {
-      toast('🪙 테이블에 둔 칩 ' + n + '코인을 지갑으로 돌려받았어요');
+    if (id) net.send({ t: 'holdem_cashout_ack', id: id });
+    if (amount > 0) {
+      toast('🪙 홀덤펍 테이블 칩 ' + amount + '코인을 지갑으로 돌려받았어요');
       sfx.pickup();
     }
-    return n;
+    return amount;
   }
 
   // ♠️ 홀덤 한 판이 끝났을 때 홀덤 기록 +1 — 판마다 다른 handId로 한 번만 셉니다.
@@ -10826,6 +10860,8 @@
   }
 
   function holdemApply(msg) {
+    // 홀덤펍 밖으로 나간 뒤 늦게 도착한 옛 상태가 지갑을 다시 건드리지 않게 합니다
+    if (!inHoldemRoom()) return;
     const wasSeated = !!(H.you && H.you.seated);
     H.on = true;
     H.phase = typeof msg.phase === 'string' ? msg.phase : 'idle';
@@ -10849,10 +10885,10 @@
         S.holdemStack = st;
         persist();
       }
-    } else if (wasSeated || S.holdemStack > 0) {
-      // 자리에서 나왔거나 테이블이 정리됨 → 맡긴 칩을 돌려받습니다
+    } else if (wasSeated) {
+      // 서버가 자리를 정리했습니다 — 지갑 정산은 서버의 holdem_cashout이 정확히 한 번만 해 줍니다 (여기서 로컬 환불 금지)
       H.seatCharged = false;
-      cashOutHoldem(false);
+      if (S.holdemStack) { S.holdemStack = 0; persist(); }
     }
     countHoldemHand();
     renderHoldem();
@@ -10896,6 +10932,7 @@
     if (s.allin) tag('allin', '올인');
     else if (s.folded) tag('', '폴드');
     else if (s.waiting) tag('wait', '다음 판');
+    else if (s.disconnected) tag('wait', '연결 끊김');
     else if (s.last) tag('act', s.last);
     if (tags.childNodes.length) li.appendChild(tags);
     if (Array.isArray(s.cards) && s.cards.length) {
@@ -11157,6 +11194,7 @@
     const pay = Math.max(0, Math.round(Number(buyin) || 0));
     if (!pay) return false;
     H.seatCharged = true;
+    S.holdemV2 = true;   // 이제부터 정산은 서버(holdem_cashout)가 합니다
     addCoins(-pay);
     S.holdemStack = Math.max(0, Math.floor(Number(stack) || pay));
     updateWallet();
@@ -11861,6 +11899,26 @@
       connect();
     }
 
+    // 📱 화면이 다시 켜지거나 앱으로 돌아왔을 때 — 끊긴 연결을 기다리지 않고 바로 되살립니다
+    // (백그라운드에서 OS가 소켓을 닫았거나, 재시도 횟수를 넘겨 혼자 모드가 돼 있었어도 다시 붙습니다)
+    function wake() {
+      if (S.superseded) return;
+      if (S.connected && ws && ws.readyState === 1) {
+        // 살아 있는 연결이면 홀덤 상태를 바로 다시 받아 최신 스택으로 맞춥니다
+        if (sceneId === 'holdem') { H.syncAt = 0; send({ t: 'holdem_sync' }); }
+        return;
+      }
+      if (ws && ws.readyState === 0) return;   // 이미 연결 중이면 결과를 기다립니다
+      leaving = false;
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+      S.connecting = false;
+      S.tries = 0;
+      S.offline = false;
+      setConn('wait', '다시 연결 중…');
+      connect();
+    }
+
     function scheduleReconnect() {
       if (leaving) return;
       if (reconnectTimer) return;
@@ -12085,6 +12143,11 @@
         }
         case 'holdem_state': {
           holdemApply(msg);
+          break;
+        }
+        case 'holdem_cashout': {
+          // 서버가 테이블에서 정리된 최신 스택(딴 돈 포함)을 지갑으로 정확히 한 번 넣어 줍니다
+          applyHoldemCashout(msg);
           break;
         }
         /* ----- 🏃 바통터치 술래잡기 ----- */
@@ -12490,7 +12553,7 @@
       }
     }
 
-    return { connect: connect, send: send, goOffline: goOffline, isPreview: isPreview, connLabel: connLabel, leave: leave, resume: resume };
+    return { connect: connect, send: send, goOffline: goOffline, isPreview: isPreview, connLabel: connLabel, leave: leave, resume: resume, wake: wake };
   })();
 
   function updateConnCount() {
@@ -17778,15 +17841,19 @@
   function boot() {
     resize();
     document.getElementById('app').classList.add('intro-mode');
-    // ♠️ 지난번에 홀덤펍 테이블에 맡긴 칩이 있으면(새로고침·앱 종료) 지갑으로 돌려받습니다
-    if (S.holdemStack > 0) {
-      const back = S.holdemStack;
-      S.holdemStack = 0;
-      addCoins(back);
+    // ♠️ 예전 버전에서 테이블에 맡긴 칩(S.holdemStack)이 남아 있으면 한 번만 지갑으로 돌려받습니다.
+    // 새 버전부터는 서버(holdem_cashout)가 권위 있는 스택을 정산하므로 여기서 환불하지 않습니다.
+    if (!S.holdemV2) {
+      if (S.holdemStack > 0) {
+        const back = S.holdemStack;
+        S.holdemStack = 0;
+        addCoins(back);
+        setTimeout(function () {
+          toast('🪙 지난번 테이블에 맡겨 둔 칩 ' + back + '코인을 지갑으로 돌려받았어요');
+        }, 1500);
+      }
+      S.holdemV2 = true;
       persist();
-      setTimeout(function () {
-        toast('🪙 지난번 테이블에 맡겨 둔 칩 ' + back + '코인을 지갑으로 돌려받았어요');
-      }, 1500);
     }
     self.x = scene.spawn.x * TILE;
     self.y = scene.spawn.y * TILE;
@@ -17942,7 +18009,7 @@
           on: H.on, phase: H.phase, street: H.street, handNo: H.handNo, pot: H.pot,
           board: H.board.slice(), you: H.you,
           seats: H.seats.map(function (s) {
-            return s ? { seat: s.seat, nick: s.nick, bot: !!s.bot, stack: s.stack, bet: s.bet, folded: s.folded, allin: s.allin, turn: s.turn, waiting: s.waiting, ready: !!s.ready, cards: s.cards } : null;
+            return s ? { seat: s.seat, nick: s.nick, bot: !!s.bot, stack: s.stack, bet: s.bet, folded: s.folded, allin: s.allin, turn: s.turn, waiting: s.waiting, ready: !!s.ready, disconnected: !!s.disconnected, cards: s.cards } : null;
           }),
           escrow: S.holdemStack || 0,
           panelOpen: dom.holdemHud ? !dom.holdemHud.hidden : false,

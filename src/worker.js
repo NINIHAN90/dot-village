@@ -395,6 +395,10 @@ const HOLDEM_MAX_BUYIN = 2000;
 const HOLDEM_TURN_MS = 20 * 1000;     // 한 사람의 차례 제한(자동 체크/폴드)
 const HOLDEM_NEXT_MS = 6000;          // 판이 끝난 뒤 다음 판까지
 const HOLDEM_READY_MS = 1800;         // 모두 준비를 누른 뒤 첫 카드를 돌리기까지
+// 연결이 끊겨도(화면 꺼짐·다른 앱 전환) 자리와 칩을 지켜 주는 유예 시간 — 이 안에 돌아오면 그 자리·최신 스택 그대로
+const HOLDEM_GRACE_MS = 90 * 1000;
+const HOLDEM_CASHOUT_KEY = 'holdemCashout';  // 유저별 미정산 칩 (서버 storage — 잠들어도 안전)
+const HOLDEM_SEATS_KEY = 'holdemSeats';      // 유예 중인 자리·스택 스냅샷 (서버 storage — 잠들어도 안전)
 const HOLDEM_BOT_STACK = 500;         // 봇이 앉을 때 칩
 const HOLDEM_BOT_NAMES = [
   { nick: '타짜 냥이', avatar: 1 },
@@ -1148,6 +1152,9 @@ export class VillageRoom {
     this.mailboxes = {};   // houseId -> [{ id, from, text, at, read }]
     // ♠️ 홀덤펍 — 테이블 하나. 서버가 판을 진행하고, 화면은 상태를 그립니다.
     this.holdem = this.holdemEmpty();
+    // ♠️ 홀덤펍 미정산 칩 — 자리에서 정리된 사람의 남은 스택(딴 돈 포함)을 유저 식별자별로 보관해
+    // 다음 접속 때 holdem_cashout으로 정확히 한 번 지갑에 돌려줍니다. ctx.storage('holdemCashout')에 저장합니다.
+    this.pendingHoldem = {};
     // 🏃 바통터치 술래잡기 — 모집(lobby) → 카운트다운 → 90초 본 경기. ctx.storage('tag')에 저장합니다.
     this.tag = tagEmpty();
     // 📲 캐릭터 이어하기 코드 — code -> { store, cid, nick, at, exp }. ctx.storage('transfers')에 저장합니다.
@@ -1200,11 +1207,53 @@ export class VillageRoom {
       if (savedJazz && typeof savedJazz === 'object') this.jazz = savedJazz;
       const savedErrLog = await ctx.storage.get(JAZZ_ERR_KEY);
       if (Array.isArray(savedErrLog)) this.jazzErrLog = savedErrLog.slice(-JAZZ_ERR_MAX);
+      // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
+      const savedCashout = await ctx.storage.get(HOLDEM_CASHOUT_KEY);
+      if (savedCashout && typeof savedCashout === 'object') {
+        const cleanCashout = {};
+        Object.keys(savedCashout).forEach(function (k) {
+          const rec = savedCashout[k];
+          if (!rec || typeof rec !== 'object' || !Array.isArray(rec.items)) return;
+          const items = rec.items.filter(function (it) { return it && typeof it.id === 'string' && Math.floor(Number(it.amount) || 0) > 0; })
+            .map(function (it) { return { id: it.id, amount: Math.max(0, Math.floor(Number(it.amount) || 0)), reason: String(it.reason || ''), at: Number(it.at) || 0 }; });
+          if (items.length) cleanCashout[k] = { nick: String(rec.nick || ''), cid: String(rec.cid || ''), at: Number(rec.at) || 0, items: items };
+        });
+        this.pendingHoldem = cleanCashout;
+      }
+      const savedHoldemSeats = await ctx.storage.get(HOLDEM_SEATS_KEY);
+      if (savedHoldemSeats && Array.isArray(savedHoldemSeats.seats) && savedHoldemSeats.seats.length) {
+        const fresh = this.holdemEmpty();
+        const liveIds = {};
+        try {
+          this.ctx.getWebSockets().forEach(function (w) {
+            const s = safeState(w);
+            if (s && s.joined && !s.kicked && (s.scene || 'outside') === HOLDEM_SCENE) liveIds[s.id] = true;
+          });
+        } catch (e) {}
+        const nowR = Date.now();
+        savedHoldemSeats.seats.forEach(function (s) {
+          if (!s || !(s.seat >= 0 && s.seat < HOLDEM_SEATS)) return;
+          const live = !!liveIds[s.id];
+          fresh.seats[s.seat] = {
+            id: String(s.id || ''),
+            uid: String(s.uid || ''),
+            cid: String(s.cid || ''),
+            nick: String(s.nick || '이웃'),
+            bot: false,
+            avatar: Number(s.avatar) | 0,
+            stack: Math.max(0, Math.round(Number(s.stack) || 0)),
+            disconnected: !live,
+            disconnectAt: live ? 0 : (Number(s.disconnectAt) || nowR)
+          };
+        });
+        this.holdem = fresh;
+        // 잠든 사이 유예가 끝난 자리는 바로 미정산으로 옮기고, 남은 자리는 타이머·알람을 다시 겁니다
+        this.holdemGraceCheck(nowR);
+        await this.armAlarm(nowR);
+      }
       if (this.tag.phase === 'countdown' || this.tag.phase === 'playing') {
-        const tagAt = this.tag.phase === 'countdown' ? this.tag.phaseEndsAt : this.tag.endsAt;
-        if (tagAt > 0) {
-          try { await ctx.storage.setAlarm(Math.max(Date.now() + 10, tagAt)); } catch (e) {}
-        }
+        // 술래잡기 알람과 홀덤 유예 만료 알람 중 더 이른 시각으로 다시 겁니다
+        try { await this.armAlarm(Date.now()); } catch (e) {}
       }
       // 옛 닉네임으로 남은 집 소유권을 지금 닉네임으로 옮겨 저장합니다(바뀐 게 있을 때만).
       if (this.migrateLegacyClaims()) {
@@ -1369,6 +1418,8 @@ export class VillageRoom {
       case 'holdem_start': return this.onHoldemStart(ws, st);
       case 'holdem_rebuy': return this.onHoldemRebuy(ws, st, msg);
       case 'holdem_act': return this.onHoldemAct(ws, st, msg);
+      // ♠️ 홀덤 미정산 칩 — 클라이언트가 지갑에 넣고 확인(ack)하면 서버 보관함에서 지웁니다
+      case 'holdem_cashout_ack': return this.onHoldemCashoutAck(st, msg);
       // 서버가 잠들었다 깨어난 뒤에도 화면이 테이블과 어긋나지 않게 상태를 다시 받습니다
       case 'holdem_sync': return this.holdemSendState(ws, st);
       // 🏃 바통터치 술래잡기
@@ -1398,8 +1449,9 @@ export class VillageRoom {
     const st = safeState(ws);
     // 마피아방에서 나가면 판에서도 빠집니다 (새로고침·연결 끊김 포함)
     if (st && (st.scene || 'outside') === MAFIA_SCENE) this.mafiaLeave(st);
-    // 홀덤펍 자리도 정리합니다
-    if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemLeave(st);
+    // ♠️ 홀덤펍 — 화면 꺼짐·다른 앱 전환으로 끊겼다고 바로 자리를 지우지 않습니다.
+    //   유예 시간(90초) 동안 자리와 스택을 지키고, 안에 돌아오면 그대로 이어서 합니다.
+    if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemDisconnect(st);
     // 🏃 술래잡기 — 야외에서 끊긴 참가자는 판에서 빠집니다
     if (st && (st.scene || 'outside') === TAG_SCENE) this.tagLeaveGame(st);
     // 새 연결에게 자리를 비켜 준 소켓(kicked)은 이미 내보내기를 알렸습니다
@@ -1412,7 +1464,7 @@ export class VillageRoom {
   async webSocketError(ws) {
     const st = safeState(ws);
     if (st && (st.scene || 'outside') === MAFIA_SCENE) this.mafiaLeave(st);
-    if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemLeave(st);
+    if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemDisconnect(st);
     if (st && (st.scene || 'outside') === TAG_SCENE) this.tagLeaveGame(st);
     if (st && st.joined && !st.kicked) {
       this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
@@ -2016,7 +2068,15 @@ export class VillageRoom {
 
     this.broadcastScene({ t: 'player_join', player: player }, st.scene, ws);
     if (st.scene === MAFIA_SCENE) { this.mafiaJoin(ws, st); this.mafiaSendState(ws, st); }
-    if (st.scene === HOLDEM_SCENE) { this.holdemEnter(ws, st); this.holdemSendState(ws, st); }
+    if (st.scene === HOLDEM_SCENE) {
+      // 같은 사람의 유예 자리가 있으면 그 자리·최신 스택 그대로 이어받습니다
+      this.holdemEnter(ws, st);
+    } else {
+      // 홀덤펍 밖으로 다시 접속했으면 유예 중이던 자리는 바로 정산해 지갑으로 돌려줍니다
+      this.holdemSettleOtherScene(st);
+    }
+    // 어느 씬에 들어와도 미정산 홀덤 칩이 있으면 holdem_cashout으로 보내 줍니다
+    this.holdemFlushPending(ws, st);
     // 🏃 술래잡기 — 야외로 들어온 사람에게 모집·진행 상태를 알려 줍니다(끊겼다 돌아온 참가자 자리도 승계)
     if (st.scene === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
   }
@@ -2409,7 +2469,7 @@ export class VillageRoom {
     ws.serializeAttachment(st);
     if (prev === MAFIA_SCENE) this.mafiaLeave(st);
     if (next === MAFIA_SCENE) this.mafiaJoin(ws, st);
-    // ♠️ 홀덤펍 — 들어오면 테이블 상태를, 나가면 자리를 정리합니다
+    // ♠️ 홀덤펍 — 들어오면 유예 자리 승계·상태 전송, 나가면 자리를 정리하고 칩은 서버가 정산합니다
     if (prev === HOLDEM_SCENE) this.holdemLeave(st);
     if (next === HOLDEM_SCENE) this.holdemEnter(ws, st);
     // 🏃 술래잡기 — 야외를 떠난 참가자는 판에서 빠집니다
@@ -2427,6 +2487,8 @@ export class VillageRoom {
     if (next === MAFIA_SCENE) this.mafiaSendState(ws, st);
     if (next === HOLDEM_SCENE) this.holdemSendState(ws, st);
     if (next === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
+    // 홀덤펍에서 나오며 정산된 칩(미정산 포함)이 있으면 바로 보내 줍니다
+    if (prev === HOLDEM_SCENE) this.holdemFlushPending(ws, st);
   }
 
   // 빈집 소유권 — 한 사람(닉네임)당 한 채만
@@ -3525,13 +3587,16 @@ export class VillageRoom {
     return { ok: true };
   }
 
-  // 카운트다운 전환과 90초 종료 시각에 맞춰 Durable Object 알람을 겁니다.
+  // 카운트다운 전환과 90초 종료 시각, 홀덤 유예 만료 시각에 맞춰 Durable Object 알람을 겁니다.
   async armAlarm(now) {
     const t = now || Date.now();
     let next = 0;
     const g = this.tag;
     if (g.phase === 'countdown' && g.phaseEndsAt) next = g.phaseEndsAt;
     else if (g.phase === 'playing' && g.endsAt) next = g.endsAt;
+    // ♠️ 홀덤 — 연결이 끊긴 자리의 유예 만료 시각도 알람으로 깨워 정산합니다 (잠들어도 setTimeout이 사라지지 않게)
+    const hg = this.holdemNextGraceAt();
+    if (hg && (!next || hg < next)) next = hg;
     try {
       if (next) await this.ctx.storage.setAlarm(Math.max(t + 10, next));
       else { await this.ctx.storage.deleteAlarm(); }
@@ -3582,7 +3647,7 @@ export class VillageRoom {
         g.phase = 'playing';
         g.endsAt = g.phaseEndsAt + TAG_PLAY_MS;
         await this.tagSave();
-        try { await this.ctx.storage.setAlarm(g.endsAt); } catch (e) {}
+        try { await this.armAlarm(now); } catch (e) {}
         this.broadcastScene({
           t: 'tag_go', gameId: g.gameId, taggerId: g.taggerId, taggerNick: g.taggerNick,
           playMs: TAG_PLAY_MS, endsInMs: Math.max(0, g.endsAt - now)
@@ -3634,7 +3699,7 @@ export class VillageRoom {
     // 상태를 먼저 비워(await 사이에 다른 메시지가 끼어들어도 두 번 끝나지 않게)
     this.tag = tagEmpty();
     try { await this.ctx.storage.put('tag', this.tag); } catch (e) {}
-    try { await this.ctx.storage.deleteAlarm(); } catch (e) {}
+    try { await this.armAlarm(now); } catch (e) {}
     if (reason === 'time') {
       const msg = '🏁 도망자 승리! 마지막 술래: ' + prev.taggerNick;
       this.broadcastScene({
@@ -3784,6 +3849,7 @@ export class VillageRoom {
     const now = Date.now();
     try { this.maybeDailyFarmReset(); } catch (e) {}
     try { await this.tagAdvance(now); } catch (e) { /* 알람 하나가 실패해도 마을은 계속됩니다 */ }
+    try { this.holdemGraceCheck(now); } catch (e) { /* 홀덤 유예 정산이 실패해도 마을은 계속됩니다 */ }
     try { await this.armAlarm(Date.now()); } catch (e) {}
   }
 
@@ -3817,8 +3883,283 @@ export class VillageRoom {
       reveal: {},
       lastAction: {},
       result: null,
-      botSeq: 0
+      botSeq: 0,
+      graceTimer: null          // 연결이 끊긴 자리의 유예 만료 정산 타이머
     };
+  }
+
+  /* ---------- ♠️ 홀덤 연결 유예 · 서버 미정산 칩 ---------- */
+
+  // 유저 식별자 — 기기 cid(있으면) 우선, 없으면 닉네임. 새 연결의 소켓 id는 매번 바뀌므로 쓰지 않습니다.
+  holdemUid(cid, nick) {
+    const c = typeof cid === 'string' ? cid : '';
+    if (c) return 'c:' + c;
+    return 'n:' + (nick || '이웃');
+  }
+
+  // 이 연결(st)이 같은 사람으로 볼 수 있는 자리를 찾습니다 — cid 우선, 그다음 닉네임
+  holdemFindSeatFor(st) {
+    if (!st) return -1;
+    const g = this.holdem;
+    for (let i = 0; i < HOLDEM_SEATS; i++) {
+      const s = g.seats[i];
+      if (!s || s.bot) continue;
+      if (st.cid && s.cid && s.cid === st.cid) return i;
+    }
+    for (let i = 0; i < HOLDEM_SEATS; i++) {
+      const s = g.seats[i];
+      if (!s || s.bot) continue;
+      if (st.nickname && s.nick === st.nickname) return i;
+    }
+    return -1;
+  }
+
+  // 자리 주인의 소켓 id가 바뀌면(재접속) 판 상태의 모든 칸을 새 id로 옮깁니다
+  holdemRekeyId(oldId, newId) {
+    if (!oldId || !newId || oldId === newId) return;
+    const g = this.holdem;
+    const maps = ['bets', 'total', 'folded', 'allin', 'acted', 'waitNext', 'ready', 'cards', 'reveal', 'lastAction'];
+    maps.forEach(function (k) {
+      const m = g[k];
+      if (m && Object.prototype.hasOwnProperty.call(m, oldId)) {
+        m[newId] = m[oldId];
+        delete m[oldId];
+      }
+    });
+    g.inHand = g.inHand.map(function (x) { return x === oldId ? newId : x; });
+    if (g.result && typeof g.result === 'object') {
+      if (Array.isArray(g.result.winners)) g.result.winners.forEach(function (w) { if (w && w.id === oldId) w.id = newId; });
+      if (Array.isArray(g.result.showdown)) g.result.showdown.forEach(function (w) { if (w && w.id === oldId) w.id = newId; });
+    }
+  }
+
+  // 자리 스냅샷 — 잠들었다 깨어도 사람 자리의 스택(이번 판에 건 칩 포함)을 잃지 않게 storage에 저장합니다
+  holdemSeatSnapshot() {
+    const g = this.holdem;
+    const list = [];
+    g.seats.forEach(function (s, i) {
+      if (!s || s.bot) return;
+      const inPlay = g.phase === 'playing' && g.inHand.indexOf(s.id) !== -1;
+      const extra = inPlay ? (g.total[s.id] || 0) : 0;
+      list.push({
+        seat: i, id: s.id, uid: s.uid || '', cid: s.cid || '', nick: s.nick || '이웃', avatar: s.avatar | 0,
+        stack: Math.max(0, Math.floor((s.stack || 0) + extra)),
+        disconnected: !!s.disconnected, disconnectAt: s.disconnectAt || 0
+      });
+    });
+    return { at: Date.now(), seats: list };
+  }
+
+  holdemPersistSeats() {
+    const snap = this.holdemSeatSnapshot();
+    try { return this.ctx.storage.put(HOLDEM_SEATS_KEY, snap); } catch (e) { return Promise.resolve(); }
+  }
+
+  holdemNextGraceAt() {
+    let next = 0;
+    this.holdem.seats.forEach(function (s) {
+      if (!s || s.bot || !s.disconnected) return;
+      const at = (s.disconnectAt || 0) + HOLDEM_GRACE_MS;
+      if (at > 0 && (!next || at < next)) next = at;
+    });
+    return next;
+  }
+
+  holdemArmAlarmSoon() {
+    try { this.armAlarm(Date.now()).catch(function () {}); } catch (e) {}
+  }
+
+  // 유예 만료 시각에 맞춘 메모리 타이머 (서버가 깨어 있을 때 즉시 정산)
+  holdemArmGraceTimer() {
+    const g = this.holdem;
+    if (g.graceTimer) { clearTimeout(g.graceTimer); g.graceTimer = null; }
+    const at = this.holdemNextGraceAt();
+    if (!at) return;
+    const ms = Math.max(20, at - Date.now() + 40);
+    if (ms > 0x7fffffff) return;
+    const self = this;
+    g.graceTimer = setTimeout(function () {
+      g.graceTimer = null;
+      try { self.holdemGraceCheck(Date.now()); } catch (e) {}
+      self.holdemArmAlarmSoon();
+    }, ms);
+  }
+
+  // 유예 시간이 끝난(연결이 끊긴) 사람 자리를 정리하고, 남은 칩(딴 돈 포함)은 서버 미정산 보관함으로 옮깁니다
+  holdemGraceCheck(now) {
+    const t = now || Date.now();
+    let changed = false;
+    for (let i = 0; i < HOLDEM_SEATS; i++) {
+      const s = this.holdem.seats[i];
+      if (!s || s.bot || !s.disconnected) continue;
+      if (t - (s.disconnectAt || 0) < HOLDEM_GRACE_MS) continue;
+      const stack = Math.max(0, Math.floor(s.stack || 0));
+      this.holdemSys('♠️ ' + (s.nick || '이웃') + '님이 연결이 끊긴 채 ' + Math.round(HOLDEM_GRACE_MS / 1000) + '초가 지나 자리를 정리했어요 · 칩 ' + stack + '코인은 지갑으로 돌려드려요');
+      this.holdemRemoveSeat(i, true);
+      changed = true;
+    }
+    if (changed) this.holdemBroadcast();
+    this.holdemArmGraceTimer();
+    return changed;
+  }
+
+  // 유예 중인(또는 끊긴) 자리 — 같은 사람이 들어오면 그 자리와 스택을 그대로 되돌려 줍니다
+  holdemAdopt(ws, st) {
+    if (!st) return -1;
+    const g = this.holdem;
+    let idx = this.holdemSeatIndex(st.id);
+    if (idx < 0) {
+      idx = this.holdemFindSeatFor(st);
+      if (idx < 0) return -1;
+      const seat = g.seats[idx];
+      if (!seat) return -1;
+      const oldId = seat.id;
+      this.holdemRekeyId(oldId, st.id);
+      seat.id = st.id;
+      seat.cid = st.cid || seat.cid || '';
+      seat.uid = this.holdemUid(seat.cid, st.nickname || seat.nick);
+      if (st.nickname) seat.nick = st.nickname;
+      const was = !!seat.disconnected;
+      seat.disconnected = false;
+      seat.disconnectAt = 0;
+      this.holdemPersistSeats();
+      this.holdemArmGraceTimer();
+      this.holdemArmAlarmSoon();
+      this.holdemBroadcast();
+      if (was) this.holdemSys('♠️ ' + (seat.nick || '이웃') + '님이 다시 연결됐어요 · 자리와 칩을 그대로 이어서 해요');
+      return idx;
+    }
+    const seat = g.seats[idx];
+    if (seat && seat.disconnected) {
+      seat.disconnected = false;
+      seat.disconnectAt = 0;
+      seat.cid = st.cid || seat.cid || '';
+      seat.uid = this.holdemUid(seat.cid, seat.nick);
+      this.holdemPersistSeats();
+      this.holdemArmGraceTimer();
+      this.holdemArmAlarmSoon();
+      this.holdemBroadcast();
+      this.holdemSys('♠️ ' + (seat.nick || '이웃') + '님이 다시 연결됐어요 · 자리와 칩을 그대로 이어서 해요');
+    }
+    return idx;
+  }
+
+  // WebSocket이 끊겼을 때(화면 꺼짐·다른 앱 전환·네트워크 끊김) — 자리를 바로 지우지 않고 유예 시간 동안 지켜 줍니다
+  holdemDisconnect(st) {
+    if (!st) return false;
+    const g = this.holdem;
+    const idx = this.holdemSeatIndex(st.id);
+    if (idx < 0) return false;
+    const seat = g.seats[idx];
+    if (!seat || seat.bot) return false;
+    if (!seat.disconnected) {
+      seat.disconnected = true;
+      seat.disconnectAt = Date.now();
+    }
+    delete g.ready[seat.id];
+    // 판 사이에 끊겼으면 다음 판은 잠시 멈춥니다 (돌아오면 이어서, 안 돌아오면 유예 만료 뒤 정산)
+    if (g.phase !== 'playing' && g.nextTimer) { clearTimeout(g.nextTimer); g.nextTimer = null; g.startAt = 0; }
+    this.holdemPersistSeats();
+    this.holdemArmGraceTimer();
+    this.holdemArmAlarmSoon();
+    this.holdemBroadcast();
+    this.holdemSys('♠️ ' + (seat.nick || '이웃') + '님의 연결이 잠시 끊겼어요 · ' + Math.round(HOLDEM_GRACE_MS / 1000) + '초 안에 돌아오면 자리와 칩을 그대로 이어서 해요');
+    return true;
+  }
+
+  // 정리된 사람 자리의 남은 칩을 유저별 미정산 보관함에 넣습니다 (여러 번이면 항목이 따로 쌓여 이중 지급 없음)
+  holdemAddPending(seat, amount, reason) {
+    const n = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!n || !seat) return null;
+    const nick = seat.nick || '이웃';
+    const cid = seat.cid || '';
+    const uid = seat.uid || this.holdemUid(cid, nick);
+    let rec = this.pendingHoldem[uid];
+    if (!rec || typeof rec !== 'object') rec = { nick: nick, cid: cid, at: 0, items: [] };
+    if (!Array.isArray(rec.items)) rec.items = [];
+    const at = Date.now();
+    rec.nick = nick;
+    rec.cid = cid || rec.cid || '';
+    rec.at = at;
+    rec.items.push({
+      id: 'hc' + at.toString(36) + Math.random().toString(36).slice(2, 8),
+      amount: n, reason: reason || '', at: at
+    });
+    this.pendingHoldem[uid] = rec;
+    this.holdemSavePending();
+    return rec;
+  }
+
+  holdemSavePending() {
+    try { return this.ctx.storage.put(HOLDEM_CASHOUT_KEY, this.pendingHoldem); } catch (e) { return Promise.resolve(); }
+  }
+
+  // 이 접속자에게 쌓여 있는 미정산 칸의 열쇠 찾기 — 같은 기기 cid 우선, 기기가 바뀌었으면 같은 닉네임
+  holdemPendingFor(st) {
+    if (!st) return '';
+    const cid = st.cid || '';
+    if (cid && this.pendingHoldem['c:' + cid]) return 'c:' + cid;
+    const keys = Object.keys(this.pendingHoldem);
+    for (let i = 0; i < keys.length; i++) {
+      const rec = this.pendingHoldem[keys[i]];
+      if (!rec) continue;
+      if (cid && rec.cid && rec.cid === cid) return keys[i];
+    }
+    const nick = st.nickname || '';
+    if (nick) {
+      for (let i = 0; i < keys.length; i++) {
+        const rec = this.pendingHoldem[keys[i]];
+        if (rec && rec.nick === nick) return keys[i];
+      }
+    }
+    return '';
+  }
+
+  // 미정산 칩을 holdem_cashout 메시지로 보냅니다 — 클라이언트가 받아 지갑에 넣고 ack하면 서버에서 지웁니다
+  holdemFlushPending(ws, st) {
+    if (!ws || !st || !st.joined) return 0;
+    const key = this.holdemPendingFor(st);
+    if (!key) return 0;
+    const rec = this.pendingHoldem[key];
+    if (!rec || !Array.isArray(rec.items)) return 0;
+    let n = 0;
+    rec.items.forEach(function (it) {
+      if (!it || !it.id) return;
+      try {
+        if (ws.readyState === 1) {
+          ws.send(JSON.stringify({ t: 'holdem_cashout', id: it.id, amount: it.amount, reason: it.reason || '' }));
+          n++;
+        }
+      } catch (e) {}
+    });
+    return n;
+  }
+
+  onHoldemCashoutAck(st, msg) {
+    const id = String((msg && msg.id) || '');
+    if (!id) return;
+    let changed = false;
+    Object.keys(this.pendingHoldem).forEach(function (k) {
+      const rec = this.pendingHoldem[k];
+      if (!rec || !Array.isArray(rec.items)) { delete this.pendingHoldem[k]; changed = true; return; }
+      const before = rec.items.length;
+      rec.items = rec.items.filter(function (it) { return it && it.id !== id; });
+      if (rec.items.length !== before) changed = true;
+      if (!rec.items.length) { delete this.pendingHoldem[k]; changed = true; }
+    }, this);
+    if (changed) this.holdemSavePending();
+  }
+
+  // 홀덤펍 밖(마을 등 다른 씬)으로 다시 접속한 사람 — 유예 중이던 자리는 바로 정산해 지갑으로 돌려줍니다
+  holdemSettleOtherScene(st) {
+    if (!st) return false;
+    const idx = this.holdemFindSeatFor(st);
+    if (idx < 0) return false;
+    const seat = this.holdem.seats[idx];
+    const stack = Math.max(0, Math.floor((seat && seat.stack) || 0));
+    this.holdemSys('♠️ ' + ((seat && seat.nick) || st.nickname || '이웃') + '님이 홀덤펍 밖으로 접속해 테이블 칩 ' + stack + '코인을 지갑으로 정산했어요');
+    this.holdemRemoveSeat(idx, true);
+    return true;
   }
 
   holdemSockets() {
@@ -3890,6 +4231,7 @@ export class VillageRoom {
         bb: g.bbSeat === i,
         acted: !!g.acted[s.id],
         last: g.lastAction[s.id] || '',
+        disconnected: !!s.disconnected,
         cards: show ? (g.cards[s.id] || []) : null
       };
     }, this);
@@ -3958,15 +4300,21 @@ export class VillageRoom {
     const g = this.holdem;
     if (g.turnTimer) clearTimeout(g.turnTimer);
     if (g.nextTimer) clearTimeout(g.nextTimer);
+    if (g.graceTimer) clearTimeout(g.graceTimer);
     this.holdem = this.holdemEmpty();
+    this.holdemPersistSeats();
+    this.holdemArmAlarmSoon();
     this.holdemBroadcast();
   }
 
+  // 홀덤펍에 들어오거나 다시 붙으면 — 같은 사람의 유예 자리를 이어받고 최신 상태를 보냅니다
   holdemEnter(ws, st) {
+    this.holdemGraceCheck(Date.now());
+    this.holdemAdopt(ws, st);
     this.holdemSendState(ws, st);
   }
 
-  // 테이블을 떠난 사람(장면 이동·연결 끊김) — 자리를 비우고, 판 중이면 폴드로 처리
+  // 테이블을 떠난 사람(장면 이동) — 자리를 비우고 되찾지 않은 남은 칩은 서버 미정산으로 옮깁니다
   holdemLeave(st) {
     const idx = this.holdemSeatIndex(st.id);
     if (idx < 0) return;
@@ -3981,6 +4329,8 @@ export class VillageRoom {
     g.seats[idx] = null;
     delete g.waitNext[id];
     delete g.ready[id];
+    // ♠️ 사람 자리면 남은 칩(딴 돈 포함)을 서버 미정산 보관함으로 — 잃지 않고 다음 접속 때 정확히 한 번 돌려줍니다
+    if (!seat.bot && (seat.stack || 0) > 0) this.holdemAddPending(seat, seat.stack, 'seat-removed');
     const playing = g.phase === 'playing';
     if (playing && g.inHand.indexOf(id) !== -1 && !g.folded[id]) {
       g.folded[id] = true;
@@ -3989,7 +4339,10 @@ export class VillageRoom {
     }
     // 남은 사람이 아무도 없으면 봇도 함께 정리합니다
     const humans = g.seats.filter(function (s) { return s && !s.bot; }).length;
+    this.holdemArmGraceTimer();
+    this.holdemArmAlarmSoon();
     if (humans === 0) { this.holdemReset(); return; }
+    this.holdemPersistSeats();
     this.holdemAfterChange();
   }
 
@@ -4020,6 +4373,12 @@ export class VillageRoom {
     if ((st.scene || 'outside') !== HOLDEM_SCENE) return;
     const g = this.holdem;
     if (this.holdemSeatIndex(st.id) >= 0) return;
+    // 유예 중인 내 자리가 이미 있으면 새로 앉지 않고 그 자리·스택을 그대로 이어받습니다 (이중 차감 방지)
+    if (this.holdemFindSeatFor(st) >= 0) {
+      this.holdemAdopt(ws, st);
+      this.holdemBroadcast();
+      return;
+    }
     let buyin = Math.round(Number(msg && msg.buyin) || 0);
     if (!isFinite(buyin)) return;
     buyin = Math.max(HOLDEM_MIN_BUYIN, Math.min(HOLDEM_MAX_BUYIN, buyin));
@@ -4047,7 +4406,8 @@ export class VillageRoom {
       this.holdemSendState(ws, st);
       return;
     }
-    g.seats[idx] = { id: st.id, nick: st.nickname || '이웃', bot: false, avatar: st.avatar | 0, stack: buyin };
+    g.seats[idx] = { id: st.id, uid: this.holdemUid(st.cid, st.nickname), cid: st.cid || '', nick: st.nickname || '이웃', bot: false, avatar: st.avatar | 0, stack: buyin, disconnected: false, disconnectAt: 0 };
+    this.holdemPersistSeats();
     if (g.phase === 'playing') {
       // 판이 진행 중에 앉았으면 이번 판은 관전하고 다음 판부터 준비할 수 있습니다
       g.waitNext[st.id] = true;
@@ -4067,10 +4427,12 @@ export class VillageRoom {
   onHoldemStand(ws, st) {
     if (!st.joined) return;
     const idx = this.holdemSeatIndex(st.id);
-    if (idx < 0) { this.holdemSendState(ws, st); return; }
+    if (idx < 0) { this.holdemSendState(ws, st); this.holdemFlushPending(ws, st); return; }
     const seat = this.holdem.seats[idx];
     if (seat) this.holdemSys(seat.nick + '님이 자리에서 일어났어요');
     this.holdemRemoveSeat(idx, true);
+    // 남은 칩은 서버가 holdem_cashout으로 정확히 돌려줍니다
+    this.holdemFlushPending(ws, st);
   }
 
   // ✅ 준비 / ↩ 준비 취소 — 앉은 사람이 모두 준비해야 판이 시작됩니다
@@ -4189,6 +4551,7 @@ export class VillageRoom {
     if (!isFinite(buyin)) return;
     buyin = Math.max(HOLDEM_MIN_BUYIN, Math.min(HOLDEM_MAX_BUYIN, buyin));
     seat.stack = buyin;
+    this.holdemPersistSeats();
     this.sendTo(ws, { t: 'holdem_rebuy_ok', buyin: buyin, stack: buyin });
     this.holdemSys(seat.nick + '님이 ' + buyin + '코인으로 칩을 다시 샀어요');
     this.holdemBroadcast();
@@ -4201,6 +4564,8 @@ export class VillageRoom {
     if (parts.length < 2) return false;
     const humans = parts.filter(function (s) { return !s.bot; });
     if (!humans.length) return false;
+    // 연결이 끊겨 유예 중인 사람이 있으면 돌아올 때까지 다음 판은 잠시 멈춥니다 (칩이 블라인드로 빠지지 않게)
+    if (humans.some(function (s) { return !!s.disconnected; })) return false;
     return humans.every(function (s) { return !!g.ready[s.id]; });
   }
 
@@ -4243,6 +4608,8 @@ export class VillageRoom {
     if (g.nextTimer) { clearTimeout(g.nextTimer); g.nextTimer = null; }
     // 사람 유저가 한 명도 없으면 카드를 돌리지 않습니다 (AI끼리 게임 금지)
     if (!g.seats.some(function (s) { return s && !s.bot; })) { this.holdemReset(); return; }
+    // 연결이 끊긴 사람이 있으면 다음 판을 미룹니다 (유예 중 자동으로 블라인드를 잃지 않게)
+    if (g.seats.some(function (s) { return s && !s.bot && s.disconnected; })) { g.phase = 'idle'; this.holdemBroadcast(); return; }
     const participants = [];
     g.seats.forEach(function (s, i) { if (s && s.stack > 0) participants.push(i); });
     if (participants.length < 2) {
@@ -4273,6 +4640,7 @@ export class VillageRoom {
     this.holdemPostBlind(g.bbSeat, HOLDEM_BB, 'BB');
     g.turn = g.bbSeat;
     g.deadline = 0;
+    this.holdemPersistSeats();
     this.holdemBroadcast();
     this.holdemAdvanceTurn();
   }
@@ -4413,6 +4781,7 @@ export class VillageRoom {
     }
     g.acted[id] = true;
     g.lastAction[id] = auto ? (label + ' ⏱') : label;
+    this.holdemPersistSeats();
     this.holdemAdvanceTurn();
   }
 
@@ -4570,6 +4939,7 @@ export class VillageRoom {
     g.seats.forEach(function (s) {
       if (s && s.bot && s.stack < HOLDEM_BB * 4) s.stack = HOLDEM_BOT_STACK;
     });
+    this.holdemPersistSeats();
     this.holdemBroadcast();
     this.holdemMaybeStart(HOLDEM_NEXT_MS);
   }
