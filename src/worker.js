@@ -1208,6 +1208,7 @@ export class VillageRoom {
       const savedErrLog = await ctx.storage.get(JAZZ_ERR_KEY);
       if (Array.isArray(savedErrLog)) this.jazzErrLog = savedErrLog.slice(-JAZZ_ERR_MAX);
       // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
+      try {
       const savedCashout = await ctx.storage.get(HOLDEM_CASHOUT_KEY);
       if (savedCashout && typeof savedCashout === 'object') {
         const cleanCashout = {};
@@ -1251,6 +1252,7 @@ export class VillageRoom {
         this.holdemGraceCheck(nowR);
         await this.armAlarm(nowR);
       }
+      } catch (e) { /* 홀덤 복구가 실패해도 마을은 정상 기동 */ }
       if (this.tag.phase === 'countdown' || this.tag.phase === 'playing') {
         // 술래잡기 알람과 홀덤 유예 만료 알람 중 더 이른 시각으로 다시 겁니다
         try { await this.armAlarm(Date.now()); } catch (e) {}
