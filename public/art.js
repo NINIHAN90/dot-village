@@ -1284,62 +1284,20 @@ window.ART = (function () {
   const FRUIT_SPOTS = [
     [-8, -24], [5.5, -25.5], [-1.5, -19], [8, -18.5], [-11, -17.5], [1.5, -30], [10.5, -24]
   ];
-  // 🌸 꽃 핀 자리 — 열매 자리에 몇 송이 더 얹어 잎 위를 고르게 덮습니다
-  const BLOSSOM_SPOTS = [
-    [-8, -24], [5.5, -25.5], [-1.5, -19], [8, -18.5], [-11, -17.5], [1.5, -30], [10.5, -24],
-    [-4.5, -28.5], [3.5, -13.5], [-8.5, -12.5]
-  ];
-  // 꽃 색 — 꽃잎/밝은 꽃잎/그늘 꽃잎/꽃술/진한 꽃술 (수확 뒤 첫 30초)
-  const BLOSSOM_PAL = {
-    tangerine: ['#fffdf4', '#ffffff', '#ffdcc0', '#ffd23e', '#eb9c1c'],
-    apple: ['#fff7f4', '#ffffff', '#ffc7d4', '#ffd23e', '#eb9c1c'],
-    pear: ['#fffef3', '#ffffff', '#eeddb8', '#ffd84a', '#e6a324'],
-    cherry: ['#ffc2d8', '#fff0f6', '#f597ba', '#ffdb62', '#e89c20'],
-    peach: ['#ffb6cf', '#ffe6ef', '#f08cb2', '#ffdb62', '#e89c20']
-  };
   // 🌱 덜 익은 풋열매 — 초록 잎과 확실히 다른 밝은 연두(몸통/하이라이트/그늘)
   const UNRIPE_PAL = ['#b2ec80', '#f4ffd9', '#67b95a'];
 
-  // 과일꽃 한 송이 — 꽃잎 다섯 장 사이로 노란 꽃술이 보입니다
-  function drawBlossom(g, x, y, pal, small) {
-    x = Math.round(x); y = Math.round(y);
-    if (small) {
-      // 아직 덜 핀 꽃봉오리
-      ellipse(g, x, y, 1.7, 1.8, pal[2]);
-      ellipse(g, x, y - 0.2, 1.3, 1.3, pal[0]);
-      set(g, x - 1, y - 1, pal[1]);
-      return;
-    }
-    // 꽃잎 다섯 장을 둥글게 두르고 가운데에 노란 꽃술
-    ellipse(g, x, y, 2.9, 2.7, pal[2]);            // 꽃잎 테두리(그늘)
-    ellipse(g, x, y - 0.2, 2.4, 2.2, pal[0]);      // 꽃잎
-    ellipse(g, x - 0.5, y - 0.7, 1.5, 1.3, pal[1]); // 밝은 꽃잎
-    // 꽃잎 사이 홈 — 위·아래·양옆을 살짝 파입니다
-    set(g, x, y - 3, pal[2]); set(g, x, y + 2, pal[2]);
-    set(g, x - 3, y, pal[2]); set(g, x + 2, y, pal[2]);
-    // 꽃술
-    set(g, x, y, pal[4]);
-    set(g, x - 1, y, pal[3]); set(g, x + 1, y, pal[3]);
-    set(g, x, y - 1, pal[3]); set(g, x, y + 1, pal[3]);
-  }
-
-  // stage: 'flower'(딴 직후 0~30초) → 'unripe'(풋열매 30~60초) → 'ripe'(수확 가능)
+  // stage: 'unripe'(딴 직후 0~60초 풋열매) → 'ripe'(수확 가능한 익은 과일)
+  // 2026-12-19: 꽃(flower) 단계를 없애고 풋열매 → 익은 과일 2단계로 단순화했습니다.
   function fruitTree(size, fruit, stage) {
     const s = size === 'big' ? 1.28 : 1;
-    const st = (stage === 'flower' || stage === 'unripe') ? stage : 'ripe';
+    const st = stage === 'unripe' ? 'unripe' : 'ripe';
     const pal = FRUIT_PAL[fruit] || FRUIT_PAL.apple;
     return sprite('fruit-tree:' + size + ':' + fruit + ':' + st, 40 * s + 10, 46 * s + 10, function (g) {
       g.scale(s, s);
       treeShape(g);
-      if (st === 'flower') {
-        const bp = BLOSSOM_PAL[fruit] || BLOSSOM_PAL.apple;
-        BLOSSOM_SPOTS.forEach(function (p, i) {
-          drawBlossom(g, p[0], p[1], bp, i >= FRUIT_SPOTS.length);
-        });
-        return;
-      }
       if (st === 'unripe') {
-        // 꽃은 지고 작고 밝은 연두 풋열매가 잎 위에 맺힙니다
+        // 이제 꽃 없이 바로 작고 밝은 연두 풋열매가 잎 위에 맺힙니다
         FRUIT_SPOTS.forEach(function (p, i) {
           const x = p[0], y = p[1];
           if (fruit === 'cherry') {
@@ -8850,210 +8808,216 @@ window.ART = (function () {
   }
 
   // 텐트 안 침낭 — 누워 쉬는 자리 (줄무늬 롤매트·복숭아빛 베개·패치워크 이불)
+  // 2026-12-19: 텐트 안 12×9 타일 비율에 맞게 52×66 → 42×50(약 0.8배)으로 아담하게
   function sleepingBag() {
-    return sprite('sleeping_bag', 52, 66, function (g) {
-      ellipse(g, 0, -3, 21, 5.5, 'rgba(50,36,24,.18)');
+    return sprite('sleeping_bag', 42, 50, function (g) {
+      ellipse(g, 0, -2, 17, 4.5, 'rgba(50,36,24,.18)');
       // 아래 깔거리(롤매트) — 양옆으로 살짝 보이는 줄무늬 매트
-      rect(g, -21, -50, 42, 47, '#6f9d8a');
-      rect(g, -21, -50, 42, 3, '#93c0ab');
-      for (let i = 0; i < 4; i++) rect(g, -21, -44 + i * 11, 42, 2, '#5f8b79');
+      rect(g, -17, -40, 34, 38, '#6f9d8a');
+      rect(g, -17, -40, 34, 2, '#93c0ab');
+      for (let i = 0; i < 3; i++) rect(g, -17, -35 + i * 9, 34, 2, '#5f8b79');
       // 침낭 본체 — 포근한 오렌지·크림 패치워크
-      rect(g, -16, -50, 32, 47, '#d97a5a');
-      rect(g, -16, -50, 32, 4, '#f09b80');
+      rect(g, -13, -40, 26, 38, '#d97a5a');
+      rect(g, -13, -40, 26, 3, '#f09b80');
       // 베개(머리 부분) — 폭신폭신
-      rect(g, -13, -50, 26, 13, '#f6ead2');
-      rect(g, -13, -50, 26, 2, '#fff8e8');
-      ellipse(g, 0, -43, 12, 6.2, '#fff6e4');
-      ellipse(g, 0, -43, 9, 4.2, '#f1e0c1');
-      ellipse(g, -4, -45, 3, 1.6, 'rgba(255,255,255,.8)');
+      rect(g, -10, -40, 20, 10, '#f6ead2');
+      rect(g, -10, -40, 20, 2, '#fff8e8');
+      ellipse(g, 0, -35, 9, 4.6, '#fff6e4');
+      ellipse(g, 0, -35, 7, 3.2, '#f1e0c1');
+      ellipse(g, -3, -37, 2.4, 1.2, 'rgba(255,255,255,.8)');
       // 이불 — 몸통을 덮는 체크 무늬
-      rect(g, -16, -36, 32, 31, '#e88a66');
-      rect(g, -16, -36, 32, 4, '#f7b094');
-      for (let i = 0; i < 4; i++) rect(g, -14 + i * 8, -32, 4, 26, 'rgba(255,244,226,.45)');
-      for (let j = 0; j < 3; j++) rect(g, -16, -28 + j * 8, 32, 3, 'rgba(255,244,226,.28)');
+      rect(g, -13, -29, 26, 25, '#e88a66');
+      rect(g, -13, -29, 26, 3, '#f7b094');
+      for (let i = 0; i < 3; i++) rect(g, -11 + i * 8, -26, 4, 21, 'rgba(255,244,226,.45)');
+      for (let j = 0; j < 3; j++) rect(g, -13, -23 + j * 6, 26, 2, 'rgba(255,244,226,.28)');
       // 접힌 이불 윗단
-      rect(g, -16, -37, 32, 3, '#fbe9cd');
-      rect(g, -16, -37, 32, 1, 'rgba(120,60,36,.22)');
+      rect(g, -13, -30, 26, 2, '#fbe9cd');
+      rect(g, -13, -30, 26, 1, 'rgba(120,60,36,.22)');
       // 지퍼
-      rect(g, 12, -34, 3, 29, '#d8c7a8');
-      rect(g, 13, -34, 1, 29, '#fff6e4');
+      rect(g, 10, -27, 2, 23, '#d8c7a8');
+      rect(g, 11, -27, 1, 23, '#fff6e4');
       // 발치 끈
-      rect(g, -15, -7, 30, 3, '#c25e44');
-      rect(g, -15, -4, 30, 1, 'rgba(90,40,24,.30)');
+      rect(g, -12, -6, 24, 2, '#c25e44');
+      rect(g, -12, -4, 24, 1, 'rgba(90,40,24,.30)');
       // 작은 별 패치
-      rect(g, -8, -22, 2, 2, '#f7e6a8');
-      rect(g, -10, -20, 6, 2, '#f7e6a8');
-      rect(g, -9, -18, 4, 2, '#f7e6a8');
+      rect(g, -6, -18, 2, 2, '#f7e6a8');
+      rect(g, -8, -16, 6, 2, '#f7e6a8');
+      rect(g, -7, -14, 4, 2, '#f7e6a8');
     });
   }
 
-  // 텐트 안 캠핑 랜턴
+  // 텐트 안 캠핑 랜턴 — 2026-12-19: 24×36 → 20×32로 살짝 아담하게 (텐트 전용)
   function campLantern() {
-    return sprite('lantern', 24, 36, function (g) {
-      ellipse(g, 0, -1, 8, 2.4, 'rgba(40,30,20,.22)');
+    return sprite('lantern', 20, 32, function (g) {
+      ellipse(g, 0, -1, 6.5, 2, 'rgba(40,30,20,.22)');
       // 바닥 받침·몸통
-      rect(g, -7, -6, 14, 5, '#5c6a58');
-      rect(g, -7, -6, 14, 1, '#7f8f7a');
-      rect(g, -5, -8, 10, 2, '#4f5c4d');
+      rect(g, -6, -5, 12, 4, '#5c6a58');
+      rect(g, -6, -5, 12, 1, '#7f8f7a');
+      rect(g, -4, -7, 8, 2, '#4f5c4d');
       // 유리등 — 따뜻한 노란 불빛
-      rect(g, -6, -20, 12, 12, '#ffe6a8');
-      rect(g, -6, -20, 12, 3, '#fff5d2');
-      rect(g, -2, -16, 4, 6, '#fffbe6');
-      ellipse(g, 0, -14, 2.4, 3.6, '#fff3c4');
+      rect(g, -5, -16, 10, 10, '#ffe6a8');
+      rect(g, -5, -16, 10, 2, '#fff5d2');
+      rect(g, -2, -13, 3, 5, '#fffbe6');
+      ellipse(g, 0, -11, 2, 3, '#fff3c4');
       // 쇠창살
-      rect(g, -6, -20, 1, 12, '#8a7a5c');
-      rect(g, 5, -20, 1, 12, '#8a7a5c');
+      rect(g, -5, -16, 1, 10, '#8a7a5c');
+      rect(g, 4, -16, 1, 10, '#8a7a5c');
       // 윗캡·손잡이
-      rect(g, -8, -23, 16, 3, '#4f5c4d');
-      rect(g, -6, -24, 12, 1, '#76866f');
-      rect(g, -1, -29, 2, 5, '#4f5c4d');
-      rect(g, -6, -32, 1, 4, '#4f5c4d');
-      rect(g, 5, -32, 1, 4, '#4f5c4d');
-      rect(g, -6, -33, 12, 1, '#4f5c4d');
+      rect(g, -7, -19, 14, 3, '#4f5c4d');
+      rect(g, -5, -20, 10, 1, '#76866f');
+      rect(g, -1, -24, 2, 4, '#4f5c4d');
+      rect(g, -5, -26, 1, 3, '#4f5c4d');
+      rect(g, 4, -26, 1, 3, '#4f5c4d');
+      rect(g, -5, -27, 10, 1, '#4f5c4d');
       // 은은한 발광 테두리
-      rect(g, -7, -19, 1, 10, 'rgba(255,236,170,.5)');
-      rect(g, 6, -19, 1, 10, 'rgba(255,236,170,.5)');
+      rect(g, -6, -15, 1, 8, 'rgba(255,236,170,.5)');
+      rect(g, 5, -15, 1, 8, 'rgba(255,236,170,.5)');
     });
   }
 
   /* --- 🏕️ 텐트 안 아기자기 소품 — 패턴 러그·우드 캠핑 테이블·방석·캠핑 상자·배낭 --- */
   // 큰 타원 패턴 러그 — 테라코타·크림·세이지·머스터드 줄무늬와 술 (발밑 장식, flat)
+  // 2026-12-19: 112×72 → 80×52로 줄여 텐트 바닥에 여유를 두었습니다
   function tentRug() {
-    return sprite('tent_rug', 112, 72, function (g) {
-      ellipse(g, 0, 0, 52, 30, '#b9614a');
-      ellipse(g, 0, 0, 49, 27.5, '#d68163');
-      ellipse(g, 0, 0, 43, 23.5, '#f1dfc0');
-      ellipse(g, 0, 0, 38, 20.5, '#8fb39a');
-      ellipse(g, 0, 0, 31, 16.5, '#f3d38a');
-      ellipse(g, 0, 0, 24, 12.5, '#d68163');
-      ellipse(g, 0, 0, 16, 8.5, '#f6ead2');
-      ellipse(g, 0, 0, 8, 4.5, '#c96a4c');
+    return sprite('tent_rug', 80, 52, function (g) {
+      ellipse(g, 0, 0, 36, 21, '#b9614a');
+      ellipse(g, 0, 0, 34, 19, '#d68163');
+      ellipse(g, 0, 0, 30, 16.5, '#f1dfc0');
+      ellipse(g, 0, 0, 26.5, 14.5, '#8fb39a');
+      ellipse(g, 0, 0, 21.5, 11.5, '#f3d38a');
+      ellipse(g, 0, 0, 17, 9, '#d68163');
+      ellipse(g, 0, 0, 11, 6, '#f6ead2');
+      ellipse(g, 0, 0, 5.5, 3, '#c96a4c');
       // 엮은 결 — 타원 둘레를 따라 짧은 땀
       for (let i = 0; i < 40; i++) {
         const a = i / 40 * Math.PI * 2;
         const c = Math.cos(a), s = Math.sin(a);
-        rect(g, Math.round(c * 50) - 1, Math.round(s * 28), 2, 1, 'rgba(255,246,226,.42)');
-        rect(g, Math.round(c * 46), Math.round(s * 25), 2, 1, 'rgba(120,52,32,.28)');
-        rect(g, Math.round(c * 35) - 1, Math.round(s * 18), 2, 1, 'rgba(60,88,70,.35)');
+        rect(g, Math.round(c * 34.5) - 1, Math.round(s * 19.5), 2, 1, 'rgba(255,246,226,.42)');
+        rect(g, Math.round(c * 32), Math.round(s * 17.5), 2, 1, 'rgba(120,52,32,.28)');
+        rect(g, Math.round(c * 24) - 1, Math.round(s * 12.5), 2, 1, 'rgba(60,88,70,.35)');
       }
       // 양끝 술
       for (let i = -3; i <= 3; i++) {
-        rect(g, -55, i * 5 - 1, 3, 1, '#f3e3c4');
-        rect(g, 52, i * 5 - 1, 3, 1, '#f3e3c4');
+        rect(g, -39, i * 4 - 1, 3, 1, '#f3e3c4');
+        rect(g, 36, i * 4 - 1, 3, 1, '#f3e3c4');
       }
       // 패턴 반짝이 점
       for (let i = 0; i < 10; i++) {
         const a = i / 10 * Math.PI * 2 + 0.3;
-        rect(g, Math.round(Math.cos(a) * 35), Math.round(Math.sin(a) * 18), 2, 2, 'rgba(255,250,236,.55)');
+        rect(g, Math.round(Math.cos(a) * 24), Math.round(Math.sin(a) * 12), 2, 2, 'rgba(255,250,236,.55)');
       }
-    }, 36);
+    }, 26);
   }
 
   // 작은 우드 캠핑 테이블 — 접이식 나무 상판에 따뜻한 머그컵 두 개와 간식 접시
+  // 2026-12-19: 56×46 → 46×36으로 아담하게
   function tentTable() {
-    return sprite('tent_table', 56, 46, function (g) {
-      shadow(g, 22, 4, 0.18);
+    return sprite('tent_table', 46, 36, function (g) {
+      shadow(g, 18, 3.2, 0.18);
       // 접이식 나무 다리
-      rect(g, -19, -12, 3, 12, '#9a6a44'); rect(g, 16, -12, 3, 12, '#9a6a44');
-      rect(g, -17, -11, 2, 10, '#7d5435'); rect(g, 15, -11, 2, 10, '#7d5435');
-      rect(g, -17, -7, 34, 2, '#8a5f3f');
+      rect(g, -15, -10, 3, 10, '#9a6a44'); rect(g, 13, -10, 3, 10, '#9a6a44');
+      rect(g, -13, -9, 2, 8, '#7d5435'); rect(g, 12, -9, 2, 8, '#7d5435');
+      rect(g, -13, -6, 27, 2, '#8a5f3f');
       // 상판 — 나무 널 세 장
-      poly(g, [[-25, -16], [-22, -25], [22, -25], [25, -16]], '#e0b585');
-      rect(g, -25, -16, 50, 4, '#c99a6b');
-      rect(g, -25, -12, 50, 1, 'rgba(90,58,32,.35)');
-      rect(g, -22, -25, 44, 1, '#f2d2a6');
-      rect(g, -10, -24, 1, 8, 'rgba(120,80,44,.30)');
-      rect(g, 9, -24, 1, 8, 'rgba(120,80,44,.30)');
+      poly(g, [[-20, -13], [-18, -20], [18, -20], [20, -13]], '#e0b585');
+      rect(g, -20, -13, 40, 3, '#c99a6b');
+      rect(g, -20, -10, 40, 1, 'rgba(90,58,32,.35)');
+      rect(g, -18, -20, 36, 1, '#f2d2a6');
+      rect(g, -8, -19, 1, 6, 'rgba(120,80,44,.30)');
+      rect(g, 7, -19, 1, 6, 'rgba(120,80,44,.30)');
       // 머그컵 두 개 — 따뜻한 코코아와 김이 모락모락
-      [[-15, -26], [14, -25]].forEach(function (p, i) {
-        rect(g, p[0] - 4, p[1] - 8, 8, 9, i ? '#8fb39a' : '#f3e3c4');
-        rect(g, p[0] - 4, p[1] - 8, 8, 2, i ? '#b6d2bc' : '#fff6e4');
-        rect(g, p[0] - 4, p[1] - 1, 8, 1, 'rgba(90,58,32,.28)');
-        ellipse(g, p[0], p[1] - 7, 3, 1.8, '#8a5a3c');
-        rect(g, p[0] + 4, p[1] - 6, 2, 1, i ? '#8fb39a' : '#f3e3c4');
-        rect(g, p[0] + 5, p[1] - 5, 1, 2, i ? '#8fb39a' : '#f3e3c4');
-        rect(g, p[0] + 4, p[1] - 3, 2, 1, i ? '#8fb39a' : '#f3e3c4');
-        rect(g, p[0] - 1, p[1] - 11, 1, 2, 'rgba(255,250,240,.75)');
-        rect(g, p[0] + 1, p[1] - 13, 1, 2, 'rgba(255,250,240,.6)');
+      [[-12, -21], [11, -20]].forEach(function (p, i) {
+        rect(g, p[0] - 3, p[1] - 6, 7, 7, i ? '#8fb39a' : '#f3e3c4');
+        rect(g, p[0] - 3, p[1] - 6, 7, 2, i ? '#b6d2bc' : '#fff6e4');
+        rect(g, p[0] - 3, p[1] - 1, 7, 1, 'rgba(90,58,32,.28)');
+        ellipse(g, p[0], p[1] - 5, 2.4, 1.4, '#8a5a3c');
+        rect(g, p[0] + 4, p[1] - 5, 2, 1, i ? '#8fb39a' : '#f3e3c4');
+        rect(g, p[0] + 5, p[1] - 4, 1, 2, i ? '#8fb39a' : '#f3e3c4');
+        rect(g, p[0] + 4, p[1] - 2, 2, 1, i ? '#8fb39a' : '#f3e3c4');
+        rect(g, p[0] - 1, p[1] - 9, 1, 2, 'rgba(255,250,240,.75)');
+        rect(g, p[0] + 1, p[1] - 10, 1, 2, 'rgba(255,250,240,.6)');
       });
       // 간식 접시 — 쿠키와 마시멜로
-      ellipse(g, 0, -26, 9, 4, '#fffaf0');
-      ellipse(g, 0, -26, 7, 2.8, '#efe2c8');
-      ellipse(g, -3, -27, 2.6, 1.8, '#d79a5b');
-      ellipse(g, 2, -27, 2.4, 1.6, '#f6e7cf');
-      ellipse(g, 4, -26, 1.8, 1.4, '#e7a06a');
-      rect(g, -4, -28, 1, 1, '#8a5a3c');
+      ellipse(g, 0, -21, 7, 3.2, '#fffaf0');
+      ellipse(g, 0, -21, 5.5, 2.2, '#efe2c8');
+      ellipse(g, -2, -22, 2, 1.4, '#d79a5b');
+      ellipse(g, 2, -22, 2, 1.3, '#f6e7cf');
+      ellipse(g, 3, -21, 1.4, 1.1, '#e7a06a');
+      rect(g, -3, -23, 1, 1, '#8a5a3c');
     });
   }
 
   // 바닥 방석 — 봉긋한 테라코타 방석 (발밑 장식, flat)
+  // 2026-12-19: 30×26 → 26×22로 살짝 작게
   function tentCushion() {
-    return sprite('tent_cushion', 30, 26, function (g) {
-      ellipse(g, 0, 0, 13, 9, 'rgba(70,44,22,.18)');
-      ellipse(g, 0, -1, 12, 8, '#d98a5f');
-      ellipse(g, 0, -2, 11, 7, '#eaa97e');
-      ellipse(g, 0, -2, 6, 3.8, '#f2c9a4');
+    return sprite('tent_cushion', 26, 22, function (g) {
+      ellipse(g, 0, 0, 10.5, 7, 'rgba(70,44,22,.18)');
+      ellipse(g, 0, -1, 10, 6.5, '#d98a5f');
+      ellipse(g, 0, -2, 9, 5.5, '#eaa97e');
+      ellipse(g, 0, -2, 5, 3, '#f2c9a4');
       rect(g, -1, -3, 2, 2, '#c27a52');
       for (let i = 0; i < 12; i++) {
         const a = i / 12 * Math.PI * 2;
-        rect(g, Math.round(Math.cos(a) * 10), Math.round(-2 + Math.sin(a) * 6), 1, 1, 'rgba(255,244,224,.45)');
+        rect(g, Math.round(Math.cos(a) * 8), Math.round(-2 + Math.sin(a) * 5), 1, 1, 'rgba(255,244,224,.45)');
       }
-    }, 13);
+    }, 11);
   }
 
   // 캠핑 상자 — 나무 상자 위에 격자 담요와 작은 냄비
+  // 2026-12-19: 40×36 → 34×30으로 아담하게
   function campBox() {
-    return sprite('camp_box', 40, 36, function (g) {
-      shadow(g, 17, 3.6, 0.2);
-      rect(g, -17, -20, 34, 20, '#c99a6b');
-      rect(g, -17, -20, 34, 3, '#e0b585');
-      rect(g, -17, -20, 3, 20, '#a9793f');
-      rect(g, 14, -20, 3, 20, '#a9793f');
-      rect(g, -17, -6, 34, 2, '#8a5f3f');
-      rect(g, -17, -1, 34, 1, 'rgba(70,44,22,.35)');
-      for (let i = 0; i < 3; i++) rect(g, -13, -16 + i * 4, 26, 1, 'rgba(120,84,50,.25)');
+    return sprite('camp_box', 34, 30, function (g) {
+      shadow(g, 14, 2.8, 0.2);
+      rect(g, -14, -16, 28, 16, '#c99a6b');
+      rect(g, -14, -16, 28, 2, '#e0b585');
+      rect(g, -14, -16, 2, 16, '#a9793f');
+      rect(g, 12, -16, 2, 16, '#a9793f');
+      rect(g, -14, -5, 28, 2, '#8a5f3f');
+      rect(g, -14, -1, 28, 1, 'rgba(70,44,22,.35)');
+      for (let i = 0; i < 3; i++) rect(g, -10, -13 + i * 3, 20, 1, 'rgba(120,84,50,.25)');
       // 밧줄 손잡이
-      rect(g, -19, -15, 2, 6, '#e8d5a8'); rect(g, 17, -15, 2, 6, '#e8d5a8');
+      rect(g, -15, -12, 2, 5, '#e8d5a8'); rect(g, 13, -12, 2, 5, '#e8d5a8');
       // 상자 위 접어 둔 격자 담요
-      rect(g, -15, -27, 22, 7, '#d97a5c');
-      for (let i = 0; i < 4; i++) rect(g, -13 + i * 6, -27, 2, 7, '#f3e3c4');
-      rect(g, -15, -24, 22, 1, 'rgba(243,227,196,.7)');
-      rect(g, -15, -27, 22, 2, '#f09b80');
+      rect(g, -12, -22, 18, 6, '#d97a5c');
+      for (let i = 0; i < 3; i++) rect(g, -10 + i * 5, -22, 2, 6, '#f3e3c4');
+      rect(g, -12, -19, 18, 1, 'rgba(243,227,196,.7)');
+      rect(g, -12, -22, 18, 2, '#f09b80');
       // 옆에 끼워 둔 작은 냄비
-      rect(g, 9, -30, 7, 5, '#9aa7a0');
-      rect(g, 9, -30, 7, 1, '#c4d0ca');
-      rect(g, 16, -28, 2, 1, '#9aa7a0');
-      rect(g, 10, -32, 5, 2, '#7f8b85');
+      rect(g, 7, -24, 6, 4, '#9aa7a0');
+      rect(g, 7, -24, 6, 1, '#c4d0ca');
+      rect(g, 13, -22, 2, 1, '#9aa7a0');
+      rect(g, 8, -26, 4, 2, '#7f8b85');
     });
   }
 
   // 등산 배낭 — 청록 배낭에 베개·침낭을 동그랗게 묶어 올렸어요
+  // 2026-12-19: 30×34 → 24×27로 아담하게
   function campBackpack() {
-    return sprite('camp_backpack', 30, 34, function (g) {
-      shadow(g, 11, 3, 0.18);
+    return sprite('camp_backpack', 24, 27, function (g) {
+      shadow(g, 8, 2.2, 0.18);
       // 배낭 몸통
-      rect(g, -10, -25, 20, 23, '#5f8f7a');
-      rect(g, -10, -25, 20, 4, '#7fb19a');
-      rect(g, -10, -4, 20, 2, '#3f6a58');
-      rect(g, 7, -24, 3, 22, 'rgba(30,60,48,.25)');
+      rect(g, -7, -19, 15, 17, '#5f8f7a');
+      rect(g, -7, -19, 15, 3, '#7fb19a');
+      rect(g, -7, -3, 15, 2, '#3f6a58');
+      rect(g, 5, -18, 2, 16, 'rgba(30,60,48,.25)');
       // 앞 주머니
-      rect(g, -7, -14, 14, 9, '#6fa38c');
-      rect(g, -7, -14, 14, 2, '#8fc2ab');
-      rect(g, -7, -6, 14, 1, '#3f6a58');
-      rect(g, -2, -12, 4, 1, '#e8d5a8');
+      rect(g, -5, -10, 10, 7, '#6fa38c');
+      rect(g, -5, -10, 10, 2, '#8fc2ab');
+      rect(g, -5, -4, 10, 1, '#3f6a58');
+      rect(g, -1, -9, 3, 1, '#e8d5a8');
       // 윗덮개 끈
-      rect(g, -3, -22, 6, 2, '#d9b98a');
+      rect(g, -2, -17, 4, 2, '#d9b98a');
       // 옆 물통 주머니
-      rect(g, 9, -12, 4, 8, '#c99a6b');
-      rect(g, 9, -12, 4, 1, '#e0b585');
+      rect(g, 7, -9, 3, 6, '#c99a6b');
+      rect(g, 7, -9, 3, 1, '#e0b585');
       // 위에 동그랗게 묶은 매트(침낭)
-      ellipse(g, 0, -27, 12, 4, '#e8b06a');
-      ellipse(g, 0, -27, 10.5, 3, '#f3cf96');
-      rect(g, -10, -28, 20, 1, 'rgba(120,72,32,.28)');
+      ellipse(g, 0, -20, 9, 3, '#e8b06a');
+      ellipse(g, 0, -20, 7.8, 2.2, '#f3cf96');
+      rect(g, -8, -21, 15, 1, 'rgba(120,72,32,.28)');
       // 노란 끈 매듭
-      rect(g, -1, -30, 2, 3, '#d9b98a');
-      rect(g, -12, -25, 2, 4, '#d9b98a');
-      rect(g, 10, -25, 2, 4, '#d9b98a');
+      rect(g, -1, -23, 2, 3, '#d9b98a');
+      rect(g, -9, -19, 2, 3, '#d9b98a');
+      rect(g, 7, -19, 2, 3, '#d9b98a');
     });
   }
 

@@ -1176,19 +1176,22 @@
     walkableTiles: 'ws',
     solidTiles: '~W',
     map: room(12, 9, 'w'),
+    // 2026-12-19: 가구를 아담하게 줄인 만큼 서로 겹치지 않게 재배치했습니다.
+    //  왼쪽 = 랜턴·침낭·화분 / 가운데 = 위쪽 벽에 붙은 우드 테이블 + 러그 위 두 방석 / 오른쪽 = 캠핑 상자·배낭,
+    //  출입문 매트는 아래 가운데 그대로예요.
     objects: [
       // 왼쪽 — 아늑한 침낭(베개·이불)과 그 옆 랜턴
-      { kind: 'sleeping_bag', x: 3.4, y: 6.2 },
-      { kind: 'lantern', x: 1.5, y: 5.3 },
-      // 가운데 — 보들보들 패턴 러그, 작은 우드 캠핑 테이블(머그컵·간식 접시), 바닥 방석
-      { kind: 'tent_rug', flat: true, x: 6.5, y: 6.5 },
-      { kind: 'tent_table', x: 8.4, y: 5.5 },
-      { kind: 'tent_cushion', flat: true, x: 6.1, y: 6.4 },
-      { kind: 'tent_cushion', flat: true, x: 9.6, y: 6.6 },
+      { kind: 'sleeping_bag', x: 2.7, y: 6.75 },
+      { kind: 'lantern', x: 1.05, y: 5.15 },
+      // 가운데 — 위쪽 벽에 붙은 작은 우드 캠핑 테이블(머그컵·간식 접시), 그 아래 패턴 러그와 방석 두 개
+      { kind: 'tent_table', x: 6.5, y: 4.8 },
+      { kind: 'tent_rug', flat: true, x: 6.5, y: 6.3 },
+      { kind: 'tent_cushion', flat: true, x: 5.0, y: 7.0 },
+      { kind: 'tent_cushion', flat: true, x: 8.0, y: 7.0 },
       // 오른쪽 — 캠핑 상자·배낭, 왼쪽 아래 화분
-      { kind: 'camp_box', x: 10.6, y: 4.5 },
-      { kind: 'camp_backpack', x: 10.2, y: 6.2 },
-      { kind: 'pot', x: 1.1, y: 7.9 },
+      { kind: 'camp_box', x: 10.7, y: 5.2 },
+      { kind: 'camp_backpack', x: 10.7, y: 7.0 },
+      { kind: 'pot', x: 0.8, y: 8.35 },
       { kind: 'exitmat', flat: true, x: 6, y: 8.4 }
     ],
     exit: { x: 6, y: 8.3, scene: 'outside' }
