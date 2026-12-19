@@ -1399,10 +1399,13 @@
   function furnSize(f) { return furnSpan(f && f.id, f && f.rot); }
 
   // 🐾 반려동물 집 가구에 배정된 동물 — { sp, c, n }만 남깁니다(동물 종류·색은 분양소 목록과 같은 id)
+  // (저장본을 불러오는 이른 시점에도 부를 수 있게 PET_BY_ID 대신 PET_SPECIES를 바로 봅니다)
   function cleanAssignedPet(v) {
     if (!v || typeof v !== 'object') return null;
     const sp = typeof v.sp === 'string' ? v.sp : '';
-    const cd = petColorDef(sp, v.c);
+    const sdef = PET_SPECIES.filter(function (s) { return s.id === sp; })[0];
+    if (!sdef) return null;
+    const cd = (sdef.colors || []).filter(function (c) { return c.id === v.c; })[0];
     if (!cd) return null;
     const n = String(v.n || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
     return { sp: sp, c: String(v.c), n: n || cd.nick || cd.name };
