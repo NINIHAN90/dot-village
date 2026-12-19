@@ -731,13 +731,16 @@ const WORLD_CROPS = {
   ft1: 'tangerine', ft2: 'apple', ft3: 'pear', ft4: 'cherry', ft5: 'tangerine', ft6: 'pear',
   // 🍊 동쪽 공원·과수원 나무 5그루 (2026-12-18)
   ft7: 'apple', ft8: 'peach', ft9: 'cherry', ft10: 'tangerine', ft11: 'pear',
-  // 🌿 동쪽 공원 풀숲 채집 식물 (허브·버섯)
+  // 🌿 동쪽 공원과 마을 서쪽·북쪽·중앙·동쪽 풀밭에 흩어 둔 채집 식물 (허브·버섯·당근·양배추)
   g7: 'herb', g8: 'mushroom', g9: 'herb', g10: 'mushroom', g11: 'herb',
+  g12: 'carrot', g13: 'carrot', g14: 'carrot',
+  g15: 'cabbage', g16: 'cabbage', g17: 'cabbage',
+  g18: 'mushroom',
   // 🏖️ 남쪽·동쪽 해변 채집물 (조개·불가사리·산호·소라·성게·진주)
   b1: 'shell', b2: 'starfish', b3: 'coral', b4: 'conch', b5: 'urchin', b6: 'pearl',
   b7: 'shell', b8: 'starfish', b9: 'coral', b10: 'conch', b11: 'pearl',
-  // 🪨 비밀 동굴 채집물 — 야생버섯(c1~c4) · 석순(c5~c9) (2026-12-19)
-  c1: 'mushroom', c2: 'mushroom', c3: 'mushroom', c4: 'mushroom',
+  // ✨🪨 비밀 동굴 채집물 — 발광 버섯(c1~c4) · 석순(c5~c9) (2026-12-19)
+  c1: 'glow_mushroom', c2: 'glow_mushroom', c3: 'glow_mushroom', c4: 'glow_mushroom',
   c5: 'stalagmite', c6: 'stalagmite', c7: 'stalagmite', c8: 'stalagmite', c9: 'stalagmite'
 };
 const WORLD_CROP_IDS = Object.keys(WORLD_CROPS);

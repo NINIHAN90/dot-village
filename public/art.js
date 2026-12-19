@@ -3615,11 +3615,52 @@ window.ART = (function () {
   }
 
   /* --- 마을 채집물 (자라난 모습 / 캔 자리) --- */
+  // ✨ 발광 버섯 — 비밀 동굴 바닥에서 푸른·청록빛으로 은은히 빛나는 버섯 (2026-12-19)
+  // stage 0(자라기 전)은 작고 어두운 청록빛, stage 1(다 자란)은 하늘빛 갓과 반짝이는 빛가루.
+  function drawGlowMushroom(g, ripe) {
+    if (!ripe) {
+      ellipse(g, 0, -2, 6, 2.2, '#18232c');
+      rect(g, -1, -6, 2, 4, '#7fb9c2');
+      ellipse(g, 0, -7, 4.2, 2.6, '#247c8c');
+      ellipse(g, -1, -7.4, 2.4, 1.4, '#3fa9ba');
+      rect(g, -4, -3, 1, 1, 'rgba(120,230,245,.35)');
+      return;
+    }
+    // 바닥에 번지는 푸른빛 웅덩이
+    ellipse(g, 0, -1, 12.5, 4.4, 'rgba(70,200,225,.16)');
+    ellipse(g, 0, -1, 7.4, 2.6, 'rgba(120,238,250,.22)');
+    // 줄기 — 달빛처럼 옅은 청록
+    rect(g, -2, -10, 4, 9, '#d8fbf7');
+    rect(g, -2, -10, 1, 9, '#a6e9ec');
+    rect(g, 1, -8, 1, 5, '#8ad7de');
+    // 큰 갓 — 청록·하늘빛으로 빛나는 갓
+    ellipse(g, 0, -12, 8.6, 5.4, '#2aa9bd');
+    ellipse(g, 0, -13, 6.8, 3.6, '#59dcec');
+    ellipse(g, -2, -14, 4.6, 2.2, '#8cf0fb');
+    ellipse(g, 1.4, -11.6, 3.6, 1.6, '#39bfd2');
+    // 갓의 빛나는 점
+    rect(g, -5, -13, 1, 1, '#e8ffff');
+    rect(g, -1, -15, 2, 1, '#e8ffff');
+    rect(g, 3, -14, 1, 1, '#e8ffff');
+    rect(g, 5, -11, 1, 1, '#c4fbff');
+    rect(g, -6, -10, 1, 1, '#b9f8ff');
+    // 작은 버섯 하나 — 옆에서 나란히
+    rect(g, 6, -5, 2, 4, '#c2f0ef');
+    ellipse(g, 6.6, -6, 3, 2.2, '#3fc5d6');
+    ellipse(g, 6.2, -6.6, 1.8, 1.2, '#7be6f2');
+    rect(g, 6, -7, 1, 1, '#e8ffff');
+    // 떠오르는 작은 빛가루
+    rect(g, -8, -17, 1, 1, 'rgba(190,252,255,.9)');
+    rect(g, 2, -20, 1, 1, 'rgba(160,245,255,.7)');
+    rect(g, 8, -13, 1, 1, 'rgba(150,240,250,.8)');
+  }
+
   function gatherPlant(item, stage) {
     const ripe = stage ? 1 : 0;
     return sprite('gather:' + item + ':' + ripe, 26, 30, function (g) {
       shadow(g, 7, 2, 0.16);
       if (BEACH_GATHER.indexOf(item) !== -1) { drawBeachGather(g, item, ripe); return; }
+      if (item === 'glow_mushroom') { drawGlowMushroom(g, ripe); return; }
       if (!ripe) {
         ellipse(g, 0, -2, 6, 2.2, '#9a7152');
         ellipse(g, 0, -2, 4.4, 1.4, '#ab8261');
@@ -6041,6 +6082,22 @@ window.ART = (function () {
       rect(g, 4, -3, 1, 1, '#fff6ea');
       rect(g, -6, 1, 2, 3, '#f2e6d2');
       ellipse(g, -5, 0, 2.6, 1.8, '#d1904a');
+    } else if (id === 'glow_mushroom') {
+      // ✨ 발광 버섯 — 청록·하늘빛으로 빛나는 갓과 떠도는 빛가루
+      ellipse(g, 0, 3, 7.4, 2.4, 'rgba(110,230,245,.30)');
+      rect(g, -1, -5, 3, 7, '#c9f6f2');
+      rect(g, -1, -5, 1, 7, '#9be4e6');
+      ellipse(g, 0, -7, 6.4, 4.2, '#2fb8c9');
+      ellipse(g, 0, -8, 4.6, 2.6, '#6ee7f2');
+      ellipse(g, -2, -8.5, 2.4, 1.4, '#a8f6ff');
+      rect(g, -4, -8, 1, 1, '#e6ffff');
+      rect(g, 2, -9, 1, 1, '#e6ffff');
+      rect(g, 4, -6, 1, 1, '#c8fbff');
+      rect(g, 5, -3, 1, 1, '#9ff0ff');
+      rect(g, -6, -4, 1, 1, '#9ff0ff');
+      rect(g, 4, 0, 2, 4, '#c9f6f2');
+      ellipse(g, 5, -1, 3, 2, '#3fc7d4');
+      rect(g, 6, -2, 1, 1, '#d8ffff');
     } else if (id === 'hoe') {
       // 호미 — 나무 자루와 반달 모양 쇳날
       line(g, -1, 5, 5, -6, '#c9a469');

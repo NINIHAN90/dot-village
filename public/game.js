@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219l';
+  const APP_VERSION = '20261219m';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,15 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-19',
+      title: '12월 19일 업데이트 (9) — ✨ 비밀 동굴의 발광 버섯',
+      summary: '✨ 비밀 동굴 깊은 곳에 푸른빛으로 은은히 빛나는 발광 버섯이 자라요',
+      items: [
+        { icon: '✨', title: '비밀 동굴에 빛나는 발광 버섯이 자랐어요',
+          body: '동굴 바닥 곳곳에서 푸른빛으로 은은히 빛나는 발광 버섯 4곳이 자랍니다. 캐서 가방에 담고 잡화점에 55코인에 팔 수 있어요.' }
+      ]
+    },
     {
       date: '2026-12-19',
       title: '12월 19일 업데이트 (8) — 🎒 잡화점 가방 확장 주머니',
@@ -614,7 +623,7 @@
   };
   const GATHER_ICON = {
     apple: '🍎', peach: '🍑', tangerine: '🍊', pear: '🍐', cherry: '🍒',
-    carrot: '🥕', cabbage: '🥬', herb: '🌿', mushroom: '🍄', stalagmite: '🪨',
+    carrot: '🥕', cabbage: '🥬', herb: '🌿', mushroom: '🍄', glow_mushroom: '✨', stalagmite: '🪨',
     shell: '🐚', starfish: '⭐', coral: '🪸', conch: '🐌', urchin: '🟣', pearl: '🫧',
     beef: '🥩', milk: '🥛', chicken_meat: '🍗', egg: '🥚',
     steak_beef: '🍽️', steak_chicken: '🍽️', warm_milk: '☕', fried_egg: '🍳'
@@ -7152,7 +7161,7 @@
       if (g) {
         const gd = Math.hypot(g.x * TILE - self.x, g.y * TILE - (self.y - 2));
         const gl = gatherReady(g.id)
-          ? (g.item === 'mushroom' ? '🍄 버섯 캐기' : g.item === 'stalagmite' ? '🪨 석순 캐기' : '채집하기')
+          ? (g.item === 'glow_mushroom' ? '✨ 발광 버섯 캐기' : g.item === 'mushroom' ? '🍄 버섯 캐기' : g.item === 'stalagmite' ? '🪨 석순 캐기' : '채집하기')
           : '🌱 자라는 중';
         cands.push({ d: gd, make: function () { return { kind: 'gather', label: gl, plot: g }; } });
       }
@@ -15881,6 +15890,37 @@
     const x = p.x * TILE, y = p.y * TILE;
     ctx.fillStyle = 'rgba(60,50,30,.16)';
     ctx.fillRect(Math.round(x - 7), Math.round(y - 1), 14, 2);
+    // ✨ 발광 버섯 — 동굴 어둠 속에서 은은하게 숨 쉬는 청록빛 빛무리
+    if (p.item === 'glow_mushroom') {
+      const breathe = 0.72 + 0.28 * Math.sin(t * 1.7 + p.x * 0.9 + p.y * 0.4);
+      const k = ready ? 1 : 0.45;
+      const gy = y - 9;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = ctx.createRadialGradient(x, gy, 1, x, gy, 30);
+      glow.addColorStop(0, 'rgba(120,245,250,' + (0.50 * breathe * k).toFixed(3) + ')');
+      glow.addColorStop(0.42, 'rgba(60,205,225,' + (0.24 * breathe * k).toFixed(3) + ')');
+      glow.addColorStop(1, 'rgba(30,140,190,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - 32, gy - 32, 64, 64);
+      ctx.restore();
+      ctx.drawImage(spr.canvas, Math.round(x - spr.ax), Math.round(y - spr.ay));
+      if (ready) {
+        // 갓 위 반짝임과 천천히 떠오르는 빛가루
+        const tw = 0.5 + 0.5 * Math.sin(t * 2.6 + p.x * 1.7);
+        ctx.fillStyle = 'rgba(220,255,255,' + (0.55 + 0.35 * tw).toFixed(2) + ')';
+        ctx.fillRect(Math.round(x - 5), Math.round(y - 15), 1, 3);
+        ctx.fillRect(Math.round(x - 6), Math.round(y - 14), 3, 1);
+        for (let i = 0; i < 4; i++) {
+          const ph = (((t * (0.26 + i * 0.05) + i * 0.27 + p.x * 0.13) % 1) + 1) % 1;
+          const bx = x + Math.sin(t * 0.9 + i * 2.1 + p.x) * (7 + i * 2);
+          const by = y - 10 - ph * 18 - i * 2;
+          ctx.fillStyle = 'rgba(170,252,255,' + ((1 - ph) * 0.85).toFixed(3) + ')';
+          ctx.fillRect(Math.round(bx), Math.round(by), 2, 2);
+        }
+      }
+      return;
+    }
     ctx.drawImage(spr.canvas, Math.round(x - spr.ax), Math.round(y - spr.ay));
     if (ready) {
       const pulse = 0.5 + Math.sin(t * 2.4 + p.x) * 0.5;
