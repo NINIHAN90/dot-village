@@ -15133,7 +15133,7 @@
       const d = drawables[i];
       if (d.type === 'obj') {
         const b = d.b;
-        // 🍊 과일나무는 수확 뒤 다시 열리는 단계(꽃 → 풋열매 → 익은 과일)마다 그림이 달라요
+        // 🍊 과일나무는 수확 뒤 다시 열리는 단계(풋열매 → 익은 과일)마다 그림이 달라요
         const spr = (b.o.kind === 'tree' && b.o.fruit) ? fruitTreeSprite(b.o) : b.sprite;
         const ox = Math.round(b.x - spr.ax), oy = Math.round(b.y - spr.ay);
         ctx.drawImage(spr.canvas, ox, oy);
