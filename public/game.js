@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219j';
+  const APP_VERSION = '20261219k';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,15 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-19',
+      title: '12월 19일 업데이트 (8) — 🎒 잡화점 가방 확장 주머니',
+      summary: '🎒 잡화점에서 가방 확장 주머니(1,000코인)로 가방을 10칸씩 늘릴 수 있어요',
+      items: [
+        { icon: '🎒', title: '가방 확장 주머니 (1,000코인)',
+          body: '잡화점 도구 칸에서 가방 확장 주머니를 사면 가방 최대 칸 수가 10칸 늘어요(기본 30칸 → 40칸 → 50칸…). 살 때마다 계속 늘릴 수 있어요.' }
+      ]
+    },
     {
       date: '2026-12-19',
       title: '12월 19일 업데이트 (7) — ✂️ 게임 안 안내 문구 정리',
@@ -573,8 +582,10 @@
   const WORKSHOP_CATS = window.WORKSHOP_CATS || [{ id: 'furniture', name: '🪑 가구' }];
   const WORKSHOP_STOCK = window.WORKSHOP_STOCK || [];
   const HOUSE_UPGRADE = window.HOUSE_UPGRADE || {};
-  // 가방은 채집물·나무 과일·물고기·🥖 바게트를 모두 합쳐 30칸까지 담습니다. (상단 🎒 n/30)
-  const BAG_MAX = 30;
+  // 가방은 채집물·나무 과일·물고기·🥖 빵을 모두 합쳐 기본 30칸이고, 잡화점 '가방 확장 주머니'(1,000코인)를 살 때마다 10칸씩 늘어요. (상단 🎒 n/30)
+  const BAG_BASE = 30;
+  const BAG_PLUS_STEP = 10;
+  function bagMax() { return BAG_BASE + (S.bagPlus || 0) * BAG_PLUS_STEP; }
   // 📦 집 안 보관함 상자 — 한 개에 45칸, 집에 놓은 개수만큼 칸이 늘어요(2개 90칸). 앞에서 가방과 서로 넣고 뺴요.
   const BOX_ID = 'box';
   const BOX_SLOTS = 45;   // 보관함 한 개의 칸 수 — 총 칸 수는 boxCap(house) = 놓은 개수 × 45
@@ -796,6 +807,8 @@
         ownedOutfits: Array.from(S.outfits),
         outfit: S.outfit,
         coins: S.coins,
+        // 🎒 잡화점 '가방 확장 주머니'로 늘린 횟수 — 가방 최대 칸수 = 30 + bagPlus × 10
+        bagPlus: S.bagPlus || 0,
         inv: S.inv,
         fishBag: S.fishBag,
         fishDex: Array.from(S.fishDex),
@@ -1210,6 +1223,8 @@
       return { raw: raw, readyAt: Math.min(readyAt, Date.now() + ms) };
     })(),
     coins: Number.isFinite(save.coins) ? Math.max(0, Math.floor(save.coins)) : 0,
+    // 🎒 잡화점 '가방 확장 주머니'로 늘린 횟수 — 가방 최대 칸수 = 30 + bagPlus × 10
+    bagPlus: Number.isFinite(save.bagPlus) ? Math.max(0, Math.floor(save.bagPlus)) : 0,
     inv: (save.inv && typeof save.inv === 'object') ? save.inv : {},
     fishBag: (save.fishBag && typeof save.fishBag === 'object') ? save.fishBag : {},
     fishDex: new Set(Array.isArray(save.fishDex) ? save.fishDex : []),
@@ -2983,6 +2998,7 @@
       toast('츄르는 20개까지 챙길 수 있어요 · 고양이에게 먼저 먹여 주세요');
       return false;
     }
+    // 🎒 가방 확장 주머니는 살 때마다 가방 최대 칸 수가 10칸씩 늘어요 (반복 구매 가능)
     if (S.coins < row.price) {
       toast('코인이 ' + (row.price - S.coins) + '개 모자라요. 채집물이나 물고기를 팔아 보세요');
       return false;
@@ -2996,6 +3012,7 @@
     else if (row.kind === 'outfit') S.outfits.add(row.id);
     else if (row.kind === 'wall') S.wallOwned.add(row.item);
     else if (row.kind === 'floor') S.floorOwned.add(row.item);
+    else if (row.kind === 'bagplus') S.bagPlus = Math.max(0, Math.floor(S.bagPlus || 0)) + 1;
     else S.owned[id] = (S.owned[id] || 0) + 1;
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen(); renderWorkshopIfOpen();
     if (row.kind === 'rod') {
@@ -3010,6 +3027,9 @@
     } else if (row.kind === 'ticket') {
       sfx.fanfare();
       toast('🎫 ' + row.name + josa(row.name, '을', '를') + ' 샀어요 (보유 ' + ticketCount(row.item) + '장)');
+    } else if (row.kind === 'bagplus') {
+      sfx.fanfare();
+      toast('🎒 ' + row.name + josa(row.name, '을', '를') + ' 샀어요! 가방 최대 ' + bagMax() + '칸');
     } else if (row.kind === 'hat') {
       // 산 모자는 바로 써 보고, 내 캐릭터 창에서 언제든 바꿀 수 있게 합니다.
       equipHat(row.id);
@@ -3293,6 +3313,7 @@
       const ownedDecor = (s.kind === 'wall' && S.wallOwned.has(s.item)) ||
         (s.kind === 'floor' && S.floorOwned.has(s.item));
       if (s.kind === 'rod' || s.kind === 'hoe') wrap.appendChild(iconCanvas(s.id, 30));
+      else if (s.kind === 'bagplus') wrap.appendChild(iconCanvas('bag_plus', 30));
       else if (s.kind === 'churu') wrap.appendChild(iconCanvas('churu', 30));
       else if (s.kind === 'ticket') {
         wrap.classList.add('emoji');
@@ -3327,6 +3348,9 @@
       }
       if (s.kind === 'ticket') {
         meta.appendChild(el('span', 'have', ' · 보유 ' + ticketCount(s.item) + '장'));
+      }
+      if (s.kind === 'bagplus') {
+        meta.appendChild(el('span', 'have', ' · 현재 최대 ' + bagMax() + '칸'));
       }
       if (s.kind === 'hat' && ownedHat) {
         meta.appendChild(el('span', 'have', ' · 보유 중'));
@@ -3797,7 +3821,7 @@
       toast('아직 열매가 없어요 · ' + Math.max(1, Math.ceil(regenLeftMs(tree.id) / 1000)) + '초 뒤에 다시 열려요');
       return false;
     }
-    if (bagTotal() >= BAG_MAX) {
+    if (bagTotal() >= bagMax()) {
       toast('가방이 가득 찼어요. 잡화점에서 비우고 오세요');
       return false;
     }
@@ -5008,7 +5032,7 @@
       toast('🌾 밀이 모자라요 · ' + (feed.name || '동물') + '에게는 밀 ' + need + '개가 필요해요 · 밀밭에서 밀을 캐 와 주세요');
       return false;
     }
-    if (bagTotal() >= BAG_MAX) {
+    if (bagTotal() >= bagMax()) {
       toast('가방이 가득 찼어요 · 잡화점에서 팔고 다시 먹여 주세요');
       return false;
     }
@@ -6013,7 +6037,7 @@
     if (!S.cooking) return false;
     const r = cookRecipeById(S.cooking.recipeId);
     if (!r) { S.cooking = null; persist(); if (cookOpen) renderCook(); return false; }
-    if (bagTotal() >= BAG_MAX) {
+    if (bagTotal() >= bagMax()) {
       if (!cookWarnedFull) {
         cookWarnedFull = true;
         toast('가방이 가득 찼어요 · 잡화점에서 팔고 ' + r.name + josa(r.name, '을', '를') + ' 받아 주세요');
@@ -6112,7 +6136,7 @@
   }
   function grillUnit(def) { return grillIsFish(def) ? '마리' : '개'; }
   function grillBagWarnText() {
-    return '🎒 가방이 가득 차서 구울 수 없어요 (' + bagTotal() + '/' + BAG_MAX + ') · 잡화점에서 팔거나 보관함에 넣어 비워 주세요';
+    return '🎒 가방이 가득 차서 구울 수 없어요 (' + bagTotal() + '/' + bagMax() + ') · 잡화점에서 팔거나 보관함에 넣어 비워 주세요';
   }
   function grillTotalMs() {
     const g = S.grill ? grillDef(S.grill.raw) : null;
@@ -6137,13 +6161,13 @@
   }
 
   function vendingBagWarnText() {
-    return '🎒 가방이 가득 차서 살 수 없어요 (' + bagTotal() + '/' + BAG_MAX + ') · 잡화점에서 팔거나 보관함에 넣어 비워 주세요';
+    return '🎒 가방이 가득 차서 살 수 없어요 (' + bagTotal() + '/' + bagMax() + ') · 잡화점에서 팔거나 보관함에 넣어 비워 주세요';
   }
 
   function renderVending() {
     if (!dom.vendingList) return;
     if (dom.vendingCoins) dom.vendingCoins.textContent = '🪙 ' + S.coins.toLocaleString('ko-KR');
-    const bagFull = bagTotal() >= BAG_MAX;
+    const bagFull = bagTotal() >= bagMax();
     if (dom.vendingWarn) {
       dom.vendingWarn.hidden = !bagFull;
       dom.vendingWarn.textContent = bagFull ? vendingBagWarnText() : '';
@@ -6179,7 +6203,7 @@
     const r = campShopRow(id);
     if (!r) return false;
     if (S.coins < r.price) { toast('🪙 코인이 ' + (r.price - S.coins) + '개 모자라요 · ' + r.name + '은 ' + r.price + '코인이에요'); return false; }
-    if (bagTotal() >= BAG_MAX) { toast(vendingBagWarnText()); renderVending(); return false; }
+    if (bagTotal() >= bagMax()) { toast(vendingBagWarnText()); renderVending(); return false; }
     addCoins(-r.price);
     S.inv[id] = gatherCount(id) + 1;
     persist();
@@ -6209,7 +6233,7 @@
   function renderGrill() {
     if (!dom.grillList) return;
     const g = S.grill;
-    const bagFull = bagTotal() >= BAG_MAX;
+    const bagFull = bagTotal() >= bagMax();
     const grillKeys = Object.keys(CAMP_GRILL);
     const fishTotal = grillKeys.reduce(function (n, raw) {
       return n + (grillIsFish(CAMP_GRILL[raw]) ? fishBagCount(raw) : 0);
@@ -6285,7 +6309,7 @@
       return false;
     }
     // 🎒 가방이 가득 차면 굽기 전에 멈추고 재료를 꺼내지 않습니다
-    if (bagTotal() >= BAG_MAX) { toast(grillBagWarnText()); if (grillOpen) renderGrill(); return false; }
+    if (bagTotal() >= bagMax()) { toast(grillBagWarnText()); if (grillOpen) renderGrill(); return false; }
     if (fish) S.fishBag[raw] = fishBagCount(raw) - 1;
     else S.inv[raw] = gatherCount(raw) - 1;
     const ms = Math.max(1000, Number(def.ms) || 1800);
@@ -6308,7 +6332,7 @@
     if (!S.grill) return false;
     const def = grillDef(S.grill.raw);
     if (!def) { S.grill = null; persist(); if (grillOpen) renderGrill(); return false; }
-    if (bagTotal() >= BAG_MAX) {
+    if (bagTotal() >= bagMax()) {
       if (!grillWarnedFull) {
         grillWarnedFull = true;
         toast('가방이 가득 찼어요 · 잡화점에서 팔고 ' + def.name + josa(def.name, '을', '를') + ' 받아 주세요');
@@ -12547,7 +12571,7 @@
             const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : 'gather');
             const id = String(msg.item || '').slice(0, 24);
             if (!n || !id) { ok = false; reason = 'item'; }
-            else if (bagTotal() + n > BAG_MAX) { ok = false; reason = 'bagfull'; }
+            else if (bagTotal() + n > bagMax()) { ok = false; reason = 'bagfull'; }
             else {
               bagAddOf(ik, id, n);
               label = itemName(ik, id) + ' ' + n + '개';
@@ -13082,11 +13106,11 @@
     // 상단 🎒 칩은 가방에 든 물건 수예요. 눌러서 가방을 열어 볼 수 있습니다.
     const n = bagTotal();
     dom.bagCount.textContent = String(n);
-    if (dom.bagMax) dom.bagMax.textContent = '/' + BAG_MAX;
-    dom.bag.title = n >= BAG_MAX
-      ? '가방이 가득 찼어요 (' + n + '/' + BAG_MAX + ') · 잡화점에서 팔면 비워져요'
-      : '내 가방 ' + n + '/' + BAG_MAX + ' · 눌러서 가방 열기';
-    dom.bag.classList.toggle('full', n >= BAG_MAX);
+    if (dom.bagMax) dom.bagMax.textContent = '/' + bagMax();
+    dom.bag.title = n >= bagMax()
+      ? '가방이 가득 찼어요 (' + n + '/' + bagMax() + ') · 잡화점에서 팔면 비워져요'
+      : '내 가방 ' + n + '/' + bagMax() + ' · 눌러서 가방 열기';
+    dom.bag.classList.toggle('full', n >= bagMax());
     if (dom.btnBook) dom.btnBook.title = '도감 ' + S.collection.size + '/' + TOTAL_ITEMS;
     if (S.bagOpen) renderBag();
     updateWallet();
@@ -13097,9 +13121,9 @@
   // 내 가방 창 — 채집물·바게트·밀·어망(물고기)에 든 것을 한눈에 보여 줍니다.
   function renderBag() {
     dom.bagItemCount.textContent = String(bagTotal());
-    dom.bagItemMax.textContent = '/' + BAG_MAX;
+    dom.bagItemMax.textContent = '/' + bagMax();
     dom.bagCoins.textContent = '🪙 ' + S.coins;
-    dom.bagFullNote.hidden = bagTotal() < BAG_MAX;
+    dom.bagFullNote.hidden = bagTotal() < bagMax();
     dom.bagItemList.innerHTML = '';
     dom.bagFishList.innerHTML = '';
 
@@ -13264,7 +13288,7 @@
   }
 
   /* ------------------------------------------------------------------ 📦 집 안 보관함 상자 */
-  // 집 안에 놓은 [나무 보관함] 앞에서 가방(30칸)과 보관함(놓은 개수 × 45칸) 사이에 물건을 넣고 뺴요.
+  // 집 안에 놓은 [나무 보관함] 앞에서 가방(기본 30칸)과 보관함(놓은 개수 × 45칸) 사이에 물건을 넣고 뺴요.
   // 보관함 내용은 집(houseId)별로 저장(S.box)되어 새로고침해도 그대로 남는다.
   let boxHouse = '';
 
@@ -13377,7 +13401,7 @@
     const cap = boxCap(house);
     const total = boxTotal(house);
     const over = total > cap;
-    dom.boxBagTotal.textContent = bagTotal() + '/' + BAG_MAX;
+    dom.boxBagTotal.textContent = bagTotal() + '/' + bagMax();
     dom.boxStoreTotal.textContent = total + '/' + cap;
     if (dom.boxOver) {
       dom.boxOver.hidden = !over;
@@ -13438,7 +13462,7 @@
     const have = boxCountOf(store, kind, id);
     let cnt = Math.min(Math.max(1, Math.floor(Number(n) || 1)), have);
     if (!cnt) return;
-    const room = BAG_MAX - bagTotal();
+    const room = bagMax() - bagTotal();
     if (room <= 0) { toast('🎒 가방이 가득 찼어요 · 잡화점에서 팔거나 보관함에 더 넣어 두세요'); return; }
     if (cnt > room) {
       cnt = room;
@@ -15517,7 +15541,7 @@
     const b = BREAD_BY_ID[id] || BREADS[0];
     if (S.quest !== 'done' || S.wheatCount < WHEAT_GOAL) return false;
     // 빵도 가방 아이템이라 가방에 자리가 있어야 받을 수 있습니다.
-    if (bagTotal() >= BAG_MAX) {
+    if (bagTotal() >= bagMax()) {
       toast('가방이 가득 찼어요. 잡화점에서 비우고 오세요');
       return false;
     }
@@ -15529,7 +15553,7 @@
     renderShopIfOpen();
     sfx.fanfare();
     burst(self.x, self.y - 30, '#ffe0a0', 18);
-    toast(b.icon + ' ' + b.name + ' 1개를 받았어요! 가방 ' + bagTotal() + '/' + BAG_MAX +
+    toast(b.icon + ' ' + b.name + ' 1개를 받았어요! 가방 ' + bagTotal() + '/' + bagMax() +
       ' · 가방에서 [먹기]로 먹으면 10분 동안 ' + b.effect);
     // 🏷️ 빵을 한 번 구울 때마다 제빵 기록 +1 — 새 칭호가 열리면 그 소식을 마지막에 띄웁니다
     bumpTitleCount('bake', 1);
@@ -18265,7 +18289,7 @@
         },
         outfitOptions: OUTFITS.map(function (o) { return { id: o.id, name: o.name, price: o.price, cut: o.cut, collar: o.collar }; }),
         baguettes: breadCount(),
-        bag: { total: bagTotal(), max: BAG_MAX, inv: S.inv, fish: S.fishBag, wheat: S.wheatCount },
+        bag: { total: bagTotal(), max: bagMax(), inv: S.inv, fish: S.fishBag, wheat: S.wheatCount },
         bagModalOpen: !dom.bagModal.hidden,
         self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hair: self.hair, hairColor: self.hairColor, hat: self.hat, outfit: self.outfit, title: self.title || '', bubble: self.bubble ? self.bubble.text : null },
         others: Array.from(players.values()).map(function (p) {
@@ -18637,7 +18661,7 @@
       return { speedLeftMs: Math.round(speedBuffLeft()), biteLeftMs: Math.round(biteBuffLeft()) };
     },
     bagTotal: function () { return bagTotal(); },
-    bagMax: function () { return BAG_MAX; },
+    bagMax: function () { return bagMax(); },
     /* ----- 🌙 실제 시간·🎄 크리스마스·🍊 나무 과일 (검수용) ----- */
     timeOfDay: function () {
       refreshTime();
@@ -19173,7 +19197,7 @@
         statusText: dom.cookStatusText ? dom.cookStatusText.textContent : null,
         statusHidden: dom.cookStatus ? dom.cookStatus.hidden : null,
         barWidth: dom.cookBar ? dom.cookBar.style.width : null,
-        bag: bagTotal(), bagMax: BAG_MAX
+        bag: bagTotal(), bagMax: bagMax()
       };
     },
     // 검수용 — 남은 조리 시간을 바꿉니다. 0이면 다음 프레임에 완성됩니다.
@@ -19249,7 +19273,7 @@
       return {
         active: !!S.grill, raw: S.grill ? S.grill.raw : null, dish: d ? d.dish : null,
         name: d ? d.name : null, leftMs: Math.round(grillLeftMs()), pct: Math.round(grillPct() * 100),
-        bag: bagTotal(), bagMax: BAG_MAX,
+        bag: bagTotal(), bagMax: bagMax(),
         rawHave: gatherCount('marshmallow_raw'), sweetHave: gatherCount('sweetpotato_raw'),
         cookedMarsh: gatherCount('marshmallow'), cookedSweet: gatherCount('sweetpotato'),
         fishHave: { mackerel: fishBagCount('mackerel'), squid: fishBagCount('squid'), trout: fishBagCount('trout'), bream: fishBagCount('bream'), sweetfish: fishBagCount('sweetfish') },
