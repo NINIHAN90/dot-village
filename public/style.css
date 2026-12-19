@@ -1277,7 +1277,7 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .price-toggle.open { border-style: solid; border-color: #e8dcc7; background: #fff; }
 .price-table-wrap { margin-top: 8px; }
 /* hidden 속성이 display 규칙에 밀리지 않게 (가구 목록·업그레이드 칸·가격표 접기) */
-#workshopList[hidden], #workshopUpgrade[hidden], #priceTableWrap[hidden], #shopSellPane[hidden], #shopBuyPane[hidden] { display: none; }
+#workshopList[hidden], #workshopUpgrade[hidden], #workshopSubCats[hidden], #priceTableWrap[hidden], #shopSellPane[hidden], #shopBuyPane[hidden] { display: none; }
 /* 🏡 집 업그레이드 카드 */
 .upgrade-head {
   padding: 11px 13px;
@@ -1427,6 +1427,38 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   box-shadow: 0 2px 8px rgba(52, 40, 28, .10);
 }
 .shop-cat:active { transform: scale(.97); }
+/* 🪑 공방 가구점 '🪑 가구' 소분류 필터 칩 — 상단 탭 바로 아래 아담한 알약 칩 줄 (2026-12-20) */
+.workshop-subcats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: -2px 0 8px;
+  padding: 0 1px;
+}
+.workshop-subcats[hidden] { display: none; }
+.workshop-subcat {
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid #e8dcc7;
+  border-radius: 999px;
+  background: #fbf6ec;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .12s ease, color .12s ease, border-color .12s ease, transform .1s ease;
+}
+.workshop-subcat:hover { background: #fff; }
+.workshop-subcat.active {
+  background: #fffaf1;
+  border-color: #c9a36b;
+  color: #6b4a1f;
+  box-shadow: 0 2px 6px rgba(52, 40, 28, .10);
+}
+.workshop-subcat:active { transform: scale(.97); }
 .buy-cat-note {
   margin: 0 2px 8px;
   color: var(--ink-soft);

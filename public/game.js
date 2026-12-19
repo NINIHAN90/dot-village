@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220d';
+  const APP_VERSION = '20261220e';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -617,6 +617,7 @@
   // 🪑 공방 가구점 — 가구·벽지·바닥재 판매와 집 업그레이드를 맡습니다 (shop-data.js)
   const WORKSHOP_CATS = window.WORKSHOP_CATS || [{ id: 'furniture', name: '🪑 가구' }];
   const WORKSHOP_STOCK = window.WORKSHOP_STOCK || [];
+  const WORKSHOP_SUBCATS = window.WORKSHOP_SUBCATS || [{ id: 'all', name: '전체' }];
   const HOUSE_UPGRADE = window.HOUSE_UPGRADE || {};
   // 가방은 채집물·나무 과일·물고기·🥖 빵을 모두 합쳐 기본 30칸이고, 잡화점 '가방 확장 주머니'(5,000코인)를 살 때마다 10칸씩 늘어요. (상단 🎒 n/30)
   const BAG_BASE = 30;
@@ -986,6 +987,7 @@
     // 🪑 공방 가구점
     workshopModal: $('#workshopModal'), workshopClose: $('#workshopClose'),
     workshopCoins: $('#workshopCoins'), workshopCats: $('#workshopCats'),
+    workshopSubCats: $('#workshopSubCats'),
     workshopCatNote: $('#workshopCatNote'), workshopList: $('#workshopList'),
     workshopUpgrade: $('#workshopUpgrade'), upgradeCard: $('#upgradeCard'),
     catModal: $('#catModal'), catClose: $('#catClose'), catPet: $('#catPet'), catFeed: $('#catFeed'),
@@ -3501,6 +3503,8 @@
   /* ------------------------------------------------------------------ 🪑 공방 가구점 화면 */
   // 가구·벽지·바닥재 판매와 집 업그레이드를 털보 아저씨가 맡습니다.
   let workshopCat = 'furniture';
+  // 🪑 가구 탭 소분류 필터 — 전체(all)로 시작해 칩을 누르면 그 소분류만 보여 줍니다
+  let workshopSubCat = 'all';
 
   function openWorkshop(cat) {
     if (!S.joined) return false;
@@ -3527,6 +3531,12 @@
   function setWorkshopCat(cat) {
     if (!WORKSHOP_CATS.some(function (c) { return c.id === cat; })) return;
     workshopCat = cat;
+    renderWorkshop();
+  }
+
+  function setWorkshopSubCat(sub) {
+    if (!WORKSHOP_SUBCATS.some(function (c) { return c.id === sub; })) return;
+    workshopSubCat = sub;
     renderWorkshop();
   }
 
@@ -3559,6 +3569,23 @@
         dom.workshopCats.appendChild(b);
       });
     }
+    // 🪑 가구 탭에서만 탭 바로 아래에 소분류 필터 칩 6개를 보여 줍니다 (벽지·바닥재·집 업그레이드 칸에서는 숨김)
+    const isFurniture = workshopCat === 'furniture';
+    if (dom.workshopSubCats) {
+      dom.workshopSubCats.hidden = !isFurniture;
+      dom.workshopSubCats.innerHTML = '';
+      if (isFurniture) {
+        WORKSHOP_SUBCATS.forEach(function (sc) {
+          const b = el('button', 'workshop-subcat' + (workshopSubCat === sc.id ? ' active' : ''), sc.name);
+          b.type = 'button';
+          b.setAttribute('role', 'tab');
+          b.setAttribute('aria-selected', String(workshopSubCat === sc.id));
+          b.dataset.sub = sc.id;
+          b.addEventListener('click', function () { setWorkshopSubCat(sc.id); });
+          dom.workshopSubCats.appendChild(b);
+        });
+      }
+    }
     const catDef = WORKSHOP_CATS.filter(function (c) { return c.id === workshopCat; })[0] || {};
     if (dom.workshopCatNote) dom.workshopCatNote.textContent = catDef.desc || '';
     const isUpgrade = workshopCat === 'upgrade';
@@ -3567,13 +3594,18 @@
     if (isUpgrade) { renderUpgradePane(); return; }
     if (!dom.workshopList) return;
     dom.workshopList.innerHTML = '';
-    const rows = WORKSHOP_STOCK.filter(function (s) { return (s.cat || 'furniture') === workshopCat; });
+    let rows = WORKSHOP_STOCK.filter(function (s) { return (s.cat || 'furniture') === workshopCat; });
+    if (isFurniture && workshopSubCat !== 'all') {
+      rows = rows.filter(function (s) { return s.sub === workshopSubCat; });
+    }
     if (!rows.length) {
       dom.workshopList.appendChild(el('p', 'shop-empty', '지금은 이 칸에 파는 물건이 없어요.'));
       return;
     }
     rows.forEach(function (s) {
       const row = el('div', 'shop-row');
+      row.dataset.stockId = s.id;
+      if (s.sub) row.dataset.sub = s.sub;
       row.appendChild(workshopIcon(s));
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', s.name + (s.kind === 'furniture' && FURN[s.id] ? ' · ' + FURN[s.id].w + '×' + FURN[s.id].h + '칸' : '')));
@@ -19175,6 +19207,28 @@
     // 🪑 공방 가구점 검수용 — 창을 열고 카테고리를 고릅니다
     openWorkshop: function (cat) { return openWorkshop(cat || 'furniture'); },
     workshopOpen: function () { return !!(dom.workshopModal && !dom.workshopModal.hidden); },
+    // 🪑 공방 가구점 소분류 검수용 — 칩 목록·선택 상태·보이는 가구 줄
+    setWorkshopSubCat: setWorkshopSubCat,
+    workshopSubCats: function () {
+      const box = dom.workshopSubCats;
+      if (!box) return { visible: false, active: workshopSubCat, chips: [] };
+      const st = getComputedStyle(box);
+      const r = box.getBoundingClientRect();
+      return {
+        visible: !box.hidden && st.display !== 'none' && r.width > 0 && r.height > 0,
+        active: workshopSubCat,
+        chips: Array.prototype.map.call(box.querySelectorAll('.workshop-subcat'), function (b) {
+          const br = b.getBoundingClientRect();
+          return { id: b.dataset.sub || '', label: b.textContent.trim(), active: b.classList.contains('active'), w: Math.round(br.width), h: Math.round(br.height) };
+        })
+      };
+    },
+    workshopRows: function () {
+      return dom.workshopList ? Array.prototype.map.call(dom.workshopList.querySelectorAll('.shop-row'), function (r) {
+        const nm = r.querySelector('.name');
+        return { id: r.dataset.stockId || '', sub: r.dataset.sub || '', name: (nm ? nm.textContent : r.textContent).trim() };
+      }) : [];
+    },
     // 🏡 집 업그레이드 검수용 — 단계 확인·설정
     houseLevel: function (id) { return houseLevel(id); },
     // 🏡 검수용 — 서버에 알리지 않고 이 화면에서만 내 집인 것처럼 해 봅니다(업그레이드 카드 확인용)

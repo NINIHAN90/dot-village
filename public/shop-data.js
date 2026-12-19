@@ -544,11 +544,39 @@
       desc: '내 캐릭터 창에서 아바타를 한 번 바꿔요.' }
   ].concat(OUTFIT_STOCK).concat(HAT_STOCK);
 
+  /* ------------------------------------------------------------ 🪑 공방 가구점 '🪑 가구' 소분류 (2026-12-20) */
+  // 공방 가구점의 🪑 가구 탭 바로 아래에 뜨는 필터 칩 6개(전체 + 5가지)와 가구별 소분류 표입니다.
+  // WORKSHOP_STOCK에서 보관함 상자(box)를 뺀 가구 41종이 빠짐없이 5가지 중 하나에만 속합니다.
+  window.WORKSHOP_SUBCATS = [
+    { id: 'all', name: '전체' },
+    { id: 'seat', name: '🛏️ 침대·소파·의자' },
+    { id: 'table', name: '🪑 식탁·책상·수납' },
+    { id: 'living', name: '🍳 주방·욕실' },
+    { id: 'pet', name: '🐾 반려동물' },
+    { id: 'decor', name: '🎵 취미·러그·소품' }
+  ];
+  window.FURNITURE_SUB = {
+    seat: ['show_bed', 'bed', 'sofa', 'plush_sofa', 'show_chair', 'chair'],
+    table: ['show_night', 'show_table', 'show_shelf', 'table', 'shelf', 'desk', 'round_table', 'bookshelf', 'wardrobe', 'hanger', 'vanity'],
+    living: ['fridge', 'sink', 'coffee', 'stove', 'ceramic_bathtub', 'bathroom_sink', 'toilet', 'partition_wall'],
+    pet: ['cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch'],
+    decor: ['show_rug_apricot', 'show_rug_sage', 'show_rug_runner', 'rug', 'retro_audio', 'fireplace', 'upright_piano', 'giant_teddy', 'tv', 'plant', 'lamp_floor', 'pot']
+  };
+  // 가구 id → 소분류 id 조회표
+  window.FURNITURE_SUB_OF = (function () {
+    var map = {};
+    Object.keys(window.FURNITURE_SUB).forEach(function (sub) {
+      window.FURNITURE_SUB[sub].forEach(function (id) { map[id] = sub; });
+    });
+    return map;
+  })();
+
   // 🪑 공방 가구점 판매 목록 — 가구(보관함 상자 제외) + 벽지 + 바닥재
+  // 가구마다 sub(소분류)가 붙어 가구 탭의 소분류 칩 필터가 바로 걸러 냅니다.
   window.WORKSHOP_STOCK = WALL_STOCK.concat(FLOOR_STOCK).concat(
     Object.keys(window.FURNITURE).filter(function (id) { return id !== 'box'; }).map(function (id) {
       var f = window.FURNITURE[id];
-      return { id: id, kind: 'furniture', cat: 'furniture', name: f.name, price: f.price, desc: f.desc };
+      return { id: id, kind: 'furniture', cat: 'furniture', sub: window.FURNITURE_SUB_OF[id] || '', name: f.name, price: f.price, desc: f.desc };
     })
   );
 
