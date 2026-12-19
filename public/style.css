@@ -3390,6 +3390,29 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .camp-panel .icon-wrap canvas { image-rendering: pixelated; }
 .grill-panel .cook-status { margin-bottom: 8px; }
 .camp-panel .shop-row .act button[disabled] { opacity: .55; }
+/* 🐟 모닥불에서 구워 먹을 수 있는 물고기 배지 (가방 어망 · 물고기 도감) (2026-12-19) */
+.cook-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #fde4c8;
+  color: #b4531b;
+  font-size: 9px;
+  font-weight: 900;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.shop-row .meta .cook-badge { color: #b4531b; }
+.camp-group {
+  margin: 7px 2px 0;
+  font-size: 11px;
+  font-weight: 900;
+  color: #8a6416;
+  letter-spacing: -.01em;
+  line-height: 1.35;
+}
+.camp-row.no-stock { opacity: .74; }
 
 /* 🪨 비밀 동굴 — 도인 창(오늘의 운세 · 사주 · 로또번호) (2026-12-19) */
 .hermit-panel { max-width: 440px; }

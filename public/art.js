@@ -5731,6 +5731,90 @@ window.ART = (function () {
     if (spec.pattern) spec.pattern(g);
   }
 
+  /* ---------------- 🐟 캠핑장 모닥불 생선구이 — 굽는 모습 도트 (2026-12-19) ---------------- */
+  // 모닥불 위에서 날고기가 노릇하게 익어 가는 세 단계 색 — 게임 화면에 직접 그립니다.
+  const GRILL_FISH_PAL = {
+    mackerel: {
+      raw: { body: '#7fa8b8', belly: '#eef6f8', fin: '#5f8798', mark: '#2f5064' },
+      mid: { body: '#b29268', belly: '#f2dfbf', fin: '#8a6f4a', mark: '#5a3d24' },
+      hot: { body: '#c98a4a', belly: '#f0c47c', fin: '#9a5f28', mark: '#5c3218' }
+    },
+    squid: {
+      raw: { body: '#f2d8dc', belly: '#fdf2f4', fin: '#e0a8b4', mark: '#c97a92' },
+      mid: { body: '#e2b996', belly: '#f8e2c8', fin: '#c99670', mark: '#9a5f3a' },
+      hot: { body: '#cc8a4e', belly: '#f0c078', fin: '#a8652c', mark: '#6b3a1c' }
+    },
+    trout: {
+      raw: { body: '#a9c2cc', belly: '#f4f0e4', fin: '#7f9aa6', mark: '#d97a90' },
+      mid: { body: '#c9aa84', belly: '#f7e8cc', fin: '#9a7c5a', mark: '#b0604a' },
+      hot: { body: '#d09a58', belly: '#f6d69a', fin: '#a86a30', mark: '#8a4a2c' }
+    },
+    bream: {
+      raw: { body: '#e89aa2', belly: '#fde7e6', fin: '#c97a86', mark: '#b85a70' },
+      mid: { body: '#d99a78', belly: '#f9dcbe', fin: '#b87a5a', mark: '#8a4f3a' },
+      hot: { body: '#c9854c', belly: '#eab26a', fin: '#9a5a2a', mark: '#6b3a1c' }
+    },
+    sweetfish: {
+      raw: { body: '#cfe0dc', belly: '#fbfdf6', fin: '#9fb8b2', mark: '#7a9a90' },
+      mid: { body: '#b8a878', belly: '#efe2b8', fin: '#8a7a50', mark: '#5a4228' },
+      hot: { body: '#c79a4f', belly: '#f0cf8a', fin: '#8a5a28', mark: '#4a2a14' }
+    }
+  };
+
+  // 모닥불 위 꼬치에 꿴 생선 하나 — pct(0~1)가 오를수록 날색 → 노릇한 구운색으로 바뀝니다.
+  // cx, cy는 물고기 한가운데의 화면 좌표(정수). 1px 도트 블록으로 그립니다.
+  function drawGrillFish(g, id, cx, cy, pct) {
+    const P = GRILL_FISH_PAL[id] || GRILL_FISH_PAL.mackerel;
+    const p = Math.max(0, Math.min(1, Number(pct) || 0));
+    const pal = p >= 0.8 ? P.hot : (p >= 0.4 ? P.mid : P.raw);
+    g.save();
+    g.translate(Math.round(cx), Math.round(cy));
+    if (id === 'squid') {
+      // 통오징어 — 몸통과 네 갈래 다리
+      ellipse(g, -1, 0, 4.2, 4.4, pal.body);
+      ellipse(g, -1.6, -1, 3, 3, pal.belly);
+      rect(g, -4, -3, 1, 1, pal.mark);
+      rect(g, -2, 2, 2, 1, pal.mark);
+      for (let i = 0; i < 4; i++) {
+        const yy = -4 + i * 2;
+        rect(g, 3, yy, 5, 1, pal.body);
+        rect(g, 8, yy + (i % 2 ? 1 : -1), 2, 1, pal.fin);
+      }
+      rect(g, 3, -3, 2, 1, pal.mark);
+    } else if (id === 'bream' || id === 'trout') {
+      const round = id === 'bream';
+      const rw = round ? 5.4 : 5.8, rh = round ? 4.4 : 3.2;
+      poly(g, [[-6, 0], [-10, -4], [-10, 4]], pal.fin);
+      ellipse(g, 0, 0, rw, rh, pal.body);
+      ellipse(g, 0, round ? -1 : -0.6, rw - 0.8, rh - 0.9, pal.belly);
+      if (round) {
+        poly(g, [[-2, -4], [0, -6], [2, -4]], pal.fin);
+        rect(g, -3, 3, 5, 1, pal.fin);
+      } else {
+        poly(g, [[-1, -3], [2, -5], [3, -2]], pal.fin);
+      }
+      rect(g, -4, -1, 1, 1, '#241f1b');
+      if (round) { rect(g, -3, 0, 7, 1, pal.mark); rect(g, 2, 2, 1, 1, pal.mark); }
+      else { rect(g, -4, 1, 9, 1, pal.mark); }
+      if (p >= 0.5) { rect(g, 1, -2, 1, 1, pal.mark); rect(g, -2, 1, 1, 1, pal.mark); }
+    } else {
+      const slim = id === 'sweetfish';
+      const rw = slim ? 6.2 : 5.6, rh = slim ? 2.6 : 3.4;
+      poly(g, [[-6, 0], [-10, slim ? -3 : -4], [-10, slim ? 3 : 4]], pal.fin);
+      ellipse(g, 0, 0, rw, rh, pal.body);
+      ellipse(g, 0, 0.8, rw - 0.8, rh - 1.2, pal.belly);
+      poly(g, [[-2, -rh], [0, -rh - 2], [2, -rh]], pal.fin);
+      rect(g, -4, -1, 1, 1, '#241f1b');
+      const n = slim ? 5 : 4;
+      for (let i = 0; i < n; i++) {
+        const xx = -4 + i * 2;
+        line(g, xx, -Math.round(rh) + 1, xx + 1, Math.round(rh) - 1, pal.mark);
+      }
+      if (slim && p >= 0.6) { rect(g, -1, -2, 2, 1, '#3a2212'); rect(g, 3, 1, 2, 1, '#3a2212'); }
+    }
+    g.restore();
+  }
+
   function drawItem(g, id) {
     if (id === 'clover') {
       rect(g, -1, -1, 2, 6, '#4f8f56');
@@ -6209,6 +6293,63 @@ window.ART = (function () {
       rect(g, 3, -1, 2, 1, '#4f3333');
       rect(g, -1, -8, 1, 2, 'rgba(255,255,255,.8)');
       rect(g, 2, -9, 1, 3, 'rgba(255,255,255,.65)');
+    } else if (id === 'grilled_mackerel') {
+      // 🐟 구운 고등어 — 노릇하게 구운 길쭉한 몸에 숯불 줄무늬
+      poly(g, [[-5, 0], [-8, -4], [-8, 4]], '#9a5f28');
+      ellipse(g, 0.5, 0, 5.6, 3.4, '#c98a4a');
+      ellipse(g, 0.5, -0.8, 5, 2.4, '#e0a75f');
+      ellipse(g, 0.5, 1.2, 4.2, 1.6, '#f0c47c');
+      [[-3, -3], [-1, -3], [1, -2], [3, -1]].forEach(function (p) { line(g, p[0], p[1], p[0] + 2, p[1] + 5, 'rgba(92,50,24,.7)'); });
+      rect(g, -3, -1, 1, 1, '#241f1b');
+      rect(g, 3, -2, 2, 1, '#f8dc9a');
+      rect(g, -5, 2, 1, 1, '#8a5528');
+    } else if (id === 'grilled_squid') {
+      // 🦑 통오징어 구이 — 노릇한 몸통과 그을린 다리
+      poly(g, [[-7, -4], [1, -5], [4, 0], [1, 5], [-7, 4]], '#b06c3c');
+      poly(g, [[-6, -3], [0.5, -3.6], [3, 0], [0.5, 3.6], [-6, 3]], '#d69a58');
+      rect(g, -5, -2, 3, 1, '#f0c47c');
+      rect(g, 1, -3, 4, 1, '#8a4f24');
+      rect(g, 1, 0, 5, 1, '#8a4f24');
+      rect(g, 1, 3, 4, 1, '#8a4f24');
+      rect(g, -6, -3, 3, 1, '#6b3a1c');
+      rect(g, -6, 0, 4, 1, '#6b3a1c');
+      rect(g, -6, 3, 3, 1, '#6b3a1c');
+      rect(g, 0, -2, 1, 1, '#241f1b');
+      rect(g, -1, 1, 2, 1, '#f8dc9a');
+    } else if (id === 'grilled_trout') {
+      // 🐟 송어 소금구이 — 노릇하게 구운 몸에 소금 알갱이와 옆줄
+      poly(g, [[-5, 0], [-8, -4], [-8, 4]], '#9a5f28');
+      ellipse(g, 0.5, 0, 5.4, 3.2, '#d29a58');
+      ellipse(g, 0.5, -0.8, 4.8, 2.2, '#eab96c');
+      ellipse(g, 0.5, 1.1, 4, 1.5, '#f7dca2');
+      rect(g, -4, 0, 9, 1, '#b96a48');
+      [[-3, -3], [0, -4], [3, -2], [-1, 1], [2, 2], [4, 0], [-5, 1], [1, -1]].forEach(function (p) { rect(g, p[0], p[1], 1, 1, '#fffdf4'); });
+      rect(g, -3, -1, 1, 1, '#241f1b');
+      rect(g, -1, -3, 3, 1, '#f8dc9a');
+    } else if (id === 'grilled_bream') {
+      // 🐠 도미 통구이 — 둥글납작한 노릇한 몸과 위아래 지느러미
+      poly(g, [[-5, 0], [-8, -4], [-8, 4]], '#9a5f28');
+      poly(g, [[-3, -4], [0, -7], [3, -4]], '#a86a30');
+      poly(g, [[-3, 4], [0, 6], [3, 4]], '#a86a30');
+      ellipse(g, 0.5, 0, 5.4, 4.4, '#c9854c');
+      ellipse(g, 0.5, -0.8, 4.6, 3.4, '#e5ae66');
+      ellipse(g, 0.5, 1.2, 3.8, 2, '#f3cf90');
+      rect(g, -3, -2, 1, 1, '#241f1b');
+      rect(g, 2, 1, 1, 1, '#8a5528');
+      rect(g, -1, 2, 1, 1, '#8a5528');
+      rect(g, 3, -2, 1, 1, '#8a5528');
+      rect(g, -2, -3, 2, 1, '#fff2cc');
+      rect(g, -1, 3, 3, 1, '#b06a34');
+    } else if (id === 'grilled_sweetfish') {
+      // 🐟 은어 숯불구이 — 가늘고 긴 몸에 검은 숯불 자국과 꼬챙이 끝
+      line(g, -8, 0, 8, 0, '#c9a469');
+      poly(g, [[-5, 0], [-8, -3], [-8, 3]], '#7a4a24');
+      ellipse(g, 0.5, 0, 6.2, 2.6, '#c79a4f');
+      ellipse(g, 0.5, -0.6, 5.6, 1.8, '#e2b96e');
+      ellipse(g, 0.5, 0.9, 4.8, 1.2, '#f2d69a');
+      [[-4, -2], [-1, -2], [2, -1], [-2, 1], [2, 1], [4, 0]].forEach(function (p) { rect(g, p[0], p[1], 2, 1, '#4a2a14'); });
+      rect(g, -3, -1, 1, 1, '#241f1b');
+      rect(g, 6, -1, 2, 1, '#b98a52');
     } else if (id === 'stalagmite') {
       // 🪨 석순 — 뾰족한 돌기둥
       poly(g, [[-6, 6], [-2, -3], [0, -8], [2, -3], [6, 6]], '#6a6880');
@@ -9753,6 +9894,7 @@ window.ART = (function () {
     objectSprite: objectSprite,
     windowGeom: windowGeom,
     itemCanvas: itemCanvas,
+    drawGrillFish: drawGrillFish,
     furnitureSprite: furnitureSprite,
     catSprite: catSprite,
     petSprite: petSprite,

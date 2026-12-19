@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219h';
+  const APP_VERSION = '20261219i';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,19 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-19',
+      title: '12월 19일 업데이트 (6) — 🐟 캠핑장 모닥불에서 고등어·오징어·송어·도미·은어를 구워 먹을 수 있어요',
+      summary: '🐟 캠핑장 모닥불에서 고등어·오징어·송어·도미·은어를 구워 먹을 수 있어요 · 🔥 물고기 도감·가방 어망에 [🔥 구이] 배지 표시 · 🔥 모닥불 굽기 창에 5종이 모두 보여요 · 📜 사주 풀이 안내 문구 정리',
+      items: [
+        { icon: '🔥', title: '모닥불에서 고등어·오징어·송어·도미·은어를 구워 먹을 수 있어요',
+          body: '남쪽 해변 낚시터에서 낚은 물고기 5종(고등어·오징어·송어·도미·은어)을 가방 어망에서 꺼내 캠핑장 모닥불에 구울 수 있어요. 모닥불 [🔥 굽기] 창에 5종이 모두 보이고, 0마리인 어종은 몇 마리 있는지와 어디서 낚는지 알려 줘요. 구우면 구운 고등어(38코인·2분 반짝)·통오징어 구이(40코인·2분 반짝)·송어 소금구이(58코인·3분 반짝)·도미 통구이(64코인·3분 반짝)·은어 숯불구이(75코인·3분 반짝)가 돼요. 잡화점에 팔거나 가방에서 [먹기]로 먹으면 반짝반짝 기분이 좋아져요.' },
+        { icon: '🔥', title: '물고기 도감과 가방 어망에 [🔥 구이] 배지를 달았어요',
+          body: '물고기 도감과 가방 어망에서 모닥불에 구울 수 있는 5종 옆에 작은 [🔥 구이] 배지가 붙고, 물고기 설명에도 캠핑장 모닥불에서 구워 먹을 수 있다는 안내가 들어갔어요.' },
+        { icon: '📜', title: '사주 풀이 안내 문구를 정리했어요',
+          body: '도인 창의 사주 풀이 설명에서 로또번호와는 따로라는 문구를 지웠어요.' }
+      ]
+    },
     {
       date: '2026-12-19',
       title: '12월 19일 업데이트 (5) — 📦 2층·3층 집에서도 보관함을 층마다 따로 열 수 있어요',
@@ -503,6 +516,8 @@
   });
   const HATS = window.HATS || [];
   const HAT_SPRITES = window.HAT_SPRITES;
+  // 🐟 모닥불에서 구워 먹을 수 있는 물고기인지 (CAMP_GRILL에 fish:true로 등록된 5종)
+  function isGrillFish(id) { return !!(CAMP_GRILL[id] && CAMP_GRILL[id].fish); }
   // 👕 의상(코디) — avatars.js의 OUTFITS, 잡화점 STOCK의 kind 'outfit'
   const OUTFITS = window.OUTFITS || [];
   // 💇 미용실 머리 모양 15종 · 머리색 10색 (avatars.js)
@@ -3622,6 +3637,11 @@
         }
         const hab = el('span', 'hab ' + grp[0], grp[0] === 'sea' ? '🌊' : '🏞️');
         name.appendChild(hab);
+        if (isGrillFish(f.id)) {
+          const gb = el('span', 'cook-badge', '🔥 구이');
+          gb.title = '캠핑장 모닥불에서 구워 먹을 수 있어요';
+          name.appendChild(gb);
+        }
         txt.appendChild(name);
         txt.appendChild(el('div', 'where', got ? f.price + '코인' : '아직 낚지 못했어요'));
         txt.appendChild(el('div', 'desc', got ? f.desc : (grp[0] === 'sea'
@@ -6081,6 +6101,26 @@
     return CAMP_SHOP.filter(function (r) { return r.id === id; })[0] || null;
   }
   function grillDef(raw) { return CAMP_GRILL[raw] || null; }
+  function grillIsFish(def) { return !!(def && def.fish); }
+  // 모닥불에 구울 원재료의 보유 수량 — 자판기 간식은 가방(S.inv), 물고기는 어망(S.fishBag)
+  function grillRawHave(raw, def) {
+    return grillIsFish(def) ? fishBagCount(raw) : gatherCount(raw);
+  }
+  function grillRawName(raw, def) {
+    if (def && def.srcName) return def.srcName;
+    const shop = campShopRow(raw);
+    if (shop && shop.name) return shop.name;
+    const f = fishDef(raw);
+    return f ? f.name : raw;
+  }
+  function grillRawDesc(raw, def) {
+    const shop = campShopRow(raw);
+    return (def && def.desc) || (shop && shop.desc) || '';
+  }
+  function grillUnit(def) { return grillIsFish(def) ? '마리' : '개'; }
+  function grillBagWarnText() {
+    return '🎒 가방이 가득 차서 구울 수 없어요 (' + bagTotal() + '/' + BAG_MAX + ') · 잡화점에서 팔거나 보관함에 넣어 비워 주세요';
+  }
   function grillTotalMs() {
     const g = S.grill ? grillDef(S.grill.raw) : null;
     return g ? Math.max(1000, Number(g.ms) || 1800) : 0;
@@ -6175,11 +6215,18 @@
 
   function renderGrill() {
     if (!dom.grillList) return;
-    if (dom.grillNote) {
-      dom.grillNote.textContent = '가방의 생 간식을 꼬챙이에 꿰어 모닥불에 굽습니다. 생 마시멜로 ' +
-        gatherCount('marshmallow_raw') + '개 · 생 고구마 ' + gatherCount('sweetpotato_raw') + '개';
-    }
     const g = S.grill;
+    const bagFull = bagTotal() >= BAG_MAX;
+    const grillKeys = Object.keys(CAMP_GRILL);
+    const fishTotal = grillKeys.reduce(function (n, raw) {
+      return n + (grillIsFish(CAMP_GRILL[raw]) ? fishBagCount(raw) : 0);
+    }, 0);
+    if (dom.grillNote) {
+      let note = '가방의 생 간식과 낚은 물고기를 꼬챙이에 꿰어 모닥불에 굽습니다. 생 마시멜로 ' +
+        gatherCount('marshmallow_raw') + '개 · 생 고구마 ' + gatherCount('sweetpotato_raw') + '개 · 구울 수 있는 물고기 ' + fishTotal + '마리';
+      if (bagFull) note += ' · ' + grillBagWarnText();
+      dom.grillNote.textContent = note;
+    }
     if (dom.grillStatus) {
       dom.grillStatus.hidden = !g;
       if (g) {
@@ -6189,29 +6236,39 @@
       }
     }
     dom.grillList.innerHTML = '';
-    Object.keys(CAMP_GRILL).forEach(function (raw) {
+    let fishHead = false;
+    grillKeys.forEach(function (raw) {
       const r = grillDef(raw);
-      const shop = campShopRow(raw) || {};
-      const have = gatherCount(raw);
+      const fish = grillIsFish(r);
+      if (fish && !fishHead) {
+        fishHead = true;
+        dom.grillList.appendChild(el('div', 'camp-group', '🐟 낚은 물고기 구이 — 남쪽 해변 낚시터에서 낚아 온 물고기를 구워요'));
+      }
+      const have = grillRawHave(raw, r);
+      const rawName = grillRawName(raw, r);
       const mine = !!g && g.raw === raw;
-      const row = el('div', 'shop-row camp-row');
+      const row = el('div', 'shop-row camp-row' + (have <= 0 ? ' no-stock' : ''));
       row.appendChild(iconWrapFor(r.dish, 32));
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', r.icon + ' ' + r.name));
       const meta = el('div', 'meta');
-      meta.appendChild(el('span', have > 0 ? 'have' : 'desc', (shop.name || raw) + ' ' + have + '개'));
-      meta.appendChild(el('span', 'desc', ' · 가방 구운 간식 ' + gatherCount(r.dish) + '개'));
+      meta.appendChild(el('span', have > 0 ? 'have' : 'desc', rawName + ' ' + have + grillUnit(r)));
+      meta.appendChild(el('span', 'desc', ' · 가방 완성 ' + gatherCount(r.dish) + '개'));
       meta.appendChild(el('span', 'price', ' · ' + (Math.max(1000, Number(r.ms) || 1800) / 1000).toFixed(1) + '초'));
       if (mine) meta.appendChild(el('span', 'have', ' · 굽는 중'));
       info.appendChild(meta);
       const desc = el('div', 'meta');
-      desc.appendChild(el('span', 'desc', shop.desc || ''));
+      desc.appendChild(el('span', 'desc', grillRawDesc(raw, r)));
       info.appendChild(desc);
       const act = el('div', 'act');
-      const b = el('button', 'mini' + (have > 0 && !g ? ' accent' : ''), mine ? '굽는 중…' : '굽기');
-      b.disabled = !!g || have <= 0;
+      const label = mine ? '굽는 중…' : (have <= 0 ? (fish ? '물고기 없음' : '재료 없음') : (bagFull ? '가방 가득' : '굽기'));
+      const b = el('button', 'mini' + (have > 0 && !g && !bagFull ? ' accent' : ''), label);
+      b.disabled = !!g || have <= 0 || bagFull;
       b.title = g ? (mine ? '지금 모닥불 위에서 구워지고 있어요' : '다 구워질 때까지 잠깐 기다려 주세요')
-        : (have <= 0 ? '캠핑 자판기에서 ' + (shop.name || '생 간식') + '을(를) 먼저 사 오세요' : '잠깐 구우면 완성돼요');
+        : (have <= 0 ? (fish ? '남쪽 해변 낚시터에서 ' + rawName + josa(rawName, '을', '를') + ' 먼저 낚아 오세요'
+          : '캠핑 자판기에서 ' + rawName + '을(를) 먼저 사 오세요')
+          : (bagFull ? grillBagWarnText()
+            : rawName + josa(rawName, '을', '를') + ' 꼬챙이에 꿰어 ' + r.name + josa(r.name, '을', '를') + ' 구워요'));
       b.addEventListener('click', function () { grillStart(raw); });
       act.appendChild(b);
       row.appendChild(info); row.appendChild(act);
@@ -6221,8 +6278,9 @@
 
   function grillStart(raw) {
     const def = grillDef(raw);
-    const shop = campShopRow(raw) || {};
     if (!def) return false;
+    const fish = grillIsFish(def);
+    const rawName = grillRawName(raw, def);
     if (S.grill) {
       const cur = grillDef(S.grill.raw) || {};
       const left = Math.ceil(grillLeftMs() / 100) / 10;
@@ -6230,8 +6288,15 @@
       return false;
     }
     if (!nearCampfire()) { toast('모닥불 가까이에서 구울 수 있어요'); return false; }
-    if (gatherCount(raw) <= 0) { toast('가방에 ' + (shop.name || '생 간식') + '이 없어요 · 자판기에서 먼저 사 오세요'); return false; }
-    S.inv[raw] = gatherCount(raw) - 1;
+    if (grillRawHave(raw, def) <= 0) {
+      toast(fish ? '가방에 ' + rawName + josa(rawName, '이', '가') + ' 없어요 · 남쪽 해변 낚시터에서 먼저 낚아 오세요'
+        : '가방에 ' + rawName + '이 없어요 · 자판기에서 먼저 사 오세요');
+      return false;
+    }
+    // 🎒 가방이 가득 차면 굽기 전에 멈추고 재료를 꺼내지 않습니다
+    if (bagTotal() >= BAG_MAX) { toast(grillBagWarnText()); if (grillOpen) renderGrill(); return false; }
+    if (fish) S.fishBag[raw] = fishBagCount(raw) - 1;
+    else S.inv[raw] = gatherCount(raw) - 1;
     const ms = Math.max(1000, Number(def.ms) || 1800);
     S.grill = { raw: raw, readyAt: Date.now() + ms };
     grillWarnedFull = false;
@@ -6243,7 +6308,7 @@
     if (fire) burst(fire.x * TILE, fire.y * TILE - 16, '#ffb347', 10);
     net.send({ t: 'camp_grill', raw: raw });
     sfx.cook();
-    toast('🔥 ' + (shop.name || '생 간식') + josa(shop.name || '생 간식', '을', '를') + ' 꼬챙이에 꽂았어요 · 잠깐만 기다려 주세요!');
+    toast('🔥 ' + rawName + josa(rawName, '을', '를') + ' 꼬챙이에 꽂았어요 · 잠깐만 기다려 주세요!');
     return true;
   }
 
@@ -6848,6 +6913,11 @@
   function rawCampCount() {
     let n = 0;
     CAMP_SHOP.forEach(function (r) { n += gatherCount(r.id); });
+    // 🐟 낚은 물고기도 모닥불에 구울 수 있어요 (CAMP_GRILL의 fish 항목)
+    Object.keys(CAMP_GRILL).forEach(function (raw) {
+      const d = CAMP_GRILL[raw];
+      if (grillIsFish(d)) n += fishBagCount(raw);
+    });
     return n;
   }
 
@@ -13122,6 +13192,11 @@
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'have', c + '마리'));
       meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice('fish', f.id) + '코인'));
+      if (isGrillFish(f.id)) {
+        const gb = el('span', 'cook-badge', '🔥 구이');
+        gb.title = '캠핑장 모닥불에서 구워 먹을 수 있어요';
+        meta.appendChild(gb);
+      }
       if (f.id === hotItemId()) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
       info.appendChild(meta);
       row.appendChild(wrap);
@@ -15660,6 +15735,9 @@
           ctx.fillRect(cx - 2, cy - 1, 3, 2);
           ctx.fillRect(cx + 1, cy, 2, 2);
         }
+      } else if (grillIsFish(def)) {
+        // 🐟 낚은 물고기 생선구이 — 꼬챙이에 꿴 생선이 불 위에서 노릇하게 익어 가요
+        ART.drawGrillFish(ctx, S.grill.raw, cx, cy, pct);
       } else {
         ctx.fillStyle = pct < 0.5 ? '#9c5a6a' : '#6e4a4a';
         ctx.fillRect(cx - 5, cy - 4, 11, 8);
@@ -19188,7 +19266,9 @@
         name: d ? d.name : null, leftMs: Math.round(grillLeftMs()), pct: Math.round(grillPct() * 100),
         bag: bagTotal(), bagMax: BAG_MAX,
         rawHave: gatherCount('marshmallow_raw'), sweetHave: gatherCount('sweetpotato_raw'),
-        cookedMarsh: gatherCount('marshmallow'), cookedSweet: gatherCount('sweetpotato')
+        cookedMarsh: gatherCount('marshmallow'), cookedSweet: gatherCount('sweetpotato'),
+        fishHave: { mackerel: fishBagCount('mackerel'), squid: fishBagCount('squid'), trout: fishBagCount('trout'), bream: fishBagCount('bream'), sweetfish: fishBagCount('sweetfish') },
+        grilled: { grilled_mackerel: gatherCount('grilled_mackerel'), grilled_squid: gatherCount('grilled_squid'), grilled_trout: gatherCount('grilled_trout'), grilled_bream: gatherCount('grilled_bream'), grilled_sweetfish: gatherCount('grilled_sweetfish') }
       };
     },
     setGrillLeft: function (ms) {
@@ -19201,7 +19281,7 @@
       return {
         shop: CAMP_SHOP.map(function (r) { return { id: r.id, name: r.name, price: r.price }; }),
         grill: Object.keys(CAMP_GRILL).map(function (k) {
-          return { raw: k, dish: CAMP_GRILL[k].dish, name: CAMP_GRILL[k].name, ms: CAMP_GRILL[k].ms };
+          return { raw: k, dish: CAMP_GRILL[k].dish, name: CAMP_GRILL[k].name, ms: CAMP_GRILL[k].ms, fish: !!CAMP_GRILL[k].fish };
         })
       };
     },

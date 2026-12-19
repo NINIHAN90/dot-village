@@ -764,9 +764,18 @@ const CAMP_SHOP = {
 };
 const CAMP_GRILL = {
   marshmallow_raw: { dish: 'marshmallow', name: '구운 마시멜로', ms: 1600 },
-  sweetpotato_raw: { dish: 'sweetpotato', name: '군고구마', ms: 2000 }
+  sweetpotato_raw: { dish: 'sweetpotato', name: '군고구마', ms: 2000 },
+  // 🐟 모닥불 생선구이 5종 — 남쪽 해변에서 낚은 물고기를 가방 어망에서 꺼내 구웁니다 (2026-12-19)
+  mackerel: { dish: 'grilled_mackerel', name: '구운 고등어', ms: 1800 },
+  squid: { dish: 'grilled_squid', name: '통오징어 구이', ms: 1800 },
+  trout: { dish: 'grilled_trout', name: '송어 소금구이', ms: 2000 },
+  bream: { dish: 'grilled_bream', name: '도미 통구이', ms: 2000 },
+  sweetfish: { dish: 'grilled_sweetfish', name: '은어 숯불구이', ms: 2200 }
 };
-const CAMP_FOODS = Object.keys(CAMP_SHOP).concat(['marshmallow', 'sweetpotato']);
+// 날 수 있는 생 간식·생선(원재료) + 완성된 구운 간식·생선구이(먹기/팔기 목록)
+const CAMP_FOODS = Array.from(new Set(
+  Object.keys(CAMP_SHOP).concat(Object.keys(CAMP_GRILL)).concat(Object.keys(CAMP_GRILL).map(function (k) { return CAMP_GRILL[k].dish; }))
+));
 
 function json(data, status) {
   return new Response(JSON.stringify(data), {

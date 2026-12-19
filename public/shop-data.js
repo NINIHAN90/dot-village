@@ -171,6 +171,35 @@
       name: '군고구마', price: 19, cooked: true,
       desc: '숯불에 푹 익혀 껍질이 갈라진 군고구마. 김이 살살 오르는 노란 속이 달콤해요.',
       hint: '모닥불에 생 고구마를 구워요'
+    },
+
+    /* 🐟 캠핑장 모닥불 생선구이 5종 — 남쪽 해변 낚시터에서 낚은 물고기를 모닥불에 구워요 (2026-12-19)
+       물고기는 가방의 어망(S.fishBag)에 들어가고, 1마리를 꺼내 모닥불에 구우면 아래 구운 생선이 돼요.
+       가격: 고등어 26→38 · 오징어 28→40 (2분 반짝) / 송어 42→58 · 도미 46→64 · 은어 55→75 (3분 반짝) */
+    grilled_mackerel: {
+      name: '구운 고등어', price: 38, cooked: true,
+      desc: '모닥불에 노릇하게 구운 고등어. 기름이 살짝 올라 껍질이 바삭하고 속살이 고소해요.',
+      hint: '캠핑장 모닥불에서 고등어를 구워요'
+    },
+    grilled_squid: {
+      name: '통오징어 구이', price: 40, cooked: true,
+      desc: '꼬챙이에 꿰어 통째로 구운 오징어. 가장자리가 살짝 그을려 불향이 고소하고 쫄깃해요.',
+      hint: '캠핑장 모닥불에서 오징어를 구워요'
+    },
+    grilled_trout: {
+      name: '송어 소금구이', price: 58, cooked: true,
+      desc: '소금을 살짝 뿌려 노릇하게 구운 송어. 담백한 흰 살과 고소한 껍질이 어울려요.',
+      hint: '캠핑장 모닥불에서 송어를 구워요'
+    },
+    grilled_bream: {
+      name: '도미 통구이', price: 64, cooked: true,
+      desc: '모닥불에 통째로 구운 도미. 두툼한 살이 촉촉하고 껍질이 바삭해요.',
+      hint: '캠핑장 모닥불에서 도미를 구워요'
+    },
+    grilled_sweetfish: {
+      name: '은어 숯불구이', price: 75, cooked: true,
+      desc: '숯불에 꼬챙이째 구운 은어. 겉은 바삭하고 속은 향긋하고 달콤해요.',
+      hint: '캠핑장 모닥불에서 은어를 구워요'
     }
   };
 
@@ -194,11 +223,11 @@
     { id: 'loach', name: '미꾸라지', rarity: 'common', price: 32,
       desc: '미끌미끌, 손에서 빠져나가기 일쑤. 뻘 속을 좋아해요.' },
     { id: 'trout', name: '송어', rarity: 'uncommon', price: 42,
-      desc: '등에 점이 콕콕. 맑고 차가운 물에서만 자라요.' },
+      desc: '등에 점이 콕콕. 맑고 차가운 물에서만 자라요. 캠핑장 모닥불에서 구워 먹을 수 있어요.' },
     { id: 'catfish', name: '메기', rarity: 'uncommon', price: 48,
       desc: '긴 수염과 넓은 입. 밤이 되면 연못가로 올라와요.' },
     { id: 'sweetfish', name: '은어', rarity: 'uncommon', price: 55,
-      desc: '수박 향이 난다는 물고기. 은빛 몸이 물속에서 반짝여요.' },
+      desc: '수박 향이 난다는 물고기. 은빛 몸이 물속에서 반짝여요. 캠핑장 모닥불에서 구워 먹을 수 있어요.' },
     { id: 'brocade', name: '비단잉어', rarity: 'rare', price: 80,
       desc: '비단 같은 무늬를 가진 잉어. 연못의 주인처럼 유유히 헤엄쳐요.' },
     { id: 'rainbow', name: '무지개송어', rarity: 'rare', price: 95,
@@ -210,13 +239,13 @@
     { id: 'sardine', name: '정어리', rarity: 'common', price: 24, hab: 'sea',
       desc: '떼를 지어 반짝이는 은빛 물고기. 파도 밑에서 세상이 소란해져요.' },
     { id: 'mackerel', name: '고등어', rarity: 'common', price: 26, hab: 'sea',
-      desc: '등에 물결 무늬가 줄줄이. 회로 떠도, 구워도 맛있는 바다의 얼굴.' },
+      desc: '등에 물결 무늬가 줄줄이. 회로 떠도, 구워도 맛있는 바다의 얼굴. 캠핑장 모닥불에서 구워 먹을 수 있어요.' },
     { id: 'squid', name: '오징어', rarity: 'common', price: 28, hab: 'sea',
-      desc: '눈이 동그랗고 다리가 열 개. 물에서 나오면 깜빡깜빡 색이 변해요.' },
+      desc: '눈이 동그랗고 다리가 열 개. 물에서 나오면 깜빡깜빡 색이 변해요. 캠핑장 모닥불에서 구워 먹을 수 있어요.' },
     { id: 'anchovy', name: '멸치', rarity: 'common', price: 20, hab: 'sea',
       desc: '손끝만 한 자잘한 은빛. 말려 두면 국물이 깊어지는 물고기.' },
     { id: 'bream', name: '도미', rarity: 'uncommon', price: 46, hab: 'sea',
-      desc: '분홍빛 몸에 작은 점. 잔칫상에 오르던 바다의 귀한 손님.' },
+      desc: '분홍빛 몸에 작은 점. 잔칫상에 오르던 바다의 귀한 손님. 캠핑장 모닥불에서 구워 먹을 수 있어요.' },
     { id: 'rockfish', name: '우럭', rarity: 'uncommon', price: 50, hab: 'sea',
       desc: '바위 틈에 숨어 지내는 얼룩무늬 물고기. 입이 크고 힘이 세요.' },
     { id: 'seahorse', name: '해마', rarity: 'uncommon', price: 58, hab: 'sea',
@@ -318,7 +347,13 @@
     fried_egg: 3 * 60 * 1000,
     // ⛺ 캠핑장 모닥불 간식 — 구운 마시멜로 · 군고구마 둘 다 1분 반짝 (2026-12-19 조정)
     marshmallow: 1 * 60 * 1000,
-    sweetpotato: 1 * 60 * 1000
+    sweetpotato: 1 * 60 * 1000,
+    // 🐟 모닥불 생선구이 5종 — 고등어·오징어 2분, 송어·도미·은어 3분 반짝 (2026-12-19)
+    grilled_mackerel: 2 * 60 * 1000,
+    grilled_squid: 2 * 60 * 1000,
+    grilled_trout: 3 * 60 * 1000,
+    grilled_bream: 3 * 60 * 1000,
+    grilled_sweetfish: 3 * 60 * 1000
   };
 
   /* ------------------------------------------------------------ ⛺ 동쪽 캠핑장 자판기 · 모닥불 굽기 */
@@ -331,10 +366,22 @@
     { id: 'sweetpotato_raw', name: '생 고구마', price: 14, icon: '🍠',
       desc: '자줏빛 생 고구마. 모닥불에 구우면 군고구마(19코인)가 돼요.' }
   ];
-  // rawId -> { dish, name, icon, ms, say } — ms는 굽는 시간(1.6~2초)
+  // rawId -> { dish, name, icon, ms, say } — ms는 굽는 시간(1.6~2.2초)
+  // fish: true 인 항목은 자판기 간식이 아니라 가방 어망(S.fishBag)의 물고기를 꺼내 구워요.
   window.CAMP_GRILL = {
     marshmallow_raw: { dish: 'marshmallow', name: '구운 마시멜로', icon: '🍡', ms: 1600, say: '🍡 달짝지근~' },
-    sweetpotato_raw: { dish: 'sweetpotato', name: '군고구마', icon: '🍠', ms: 2000, say: '🍠 따끈따끈~' }
+    sweetpotato_raw: { dish: 'sweetpotato', name: '군고구마', icon: '🍠', ms: 2000, say: '🍠 따끈따끈~' },
+    // 🐟 낚은 물고기를 모닥불에 구우면 완성되는 생선구이 5종 (2026-12-19)
+    mackerel: { fish: true, srcName: '고등어', dish: 'grilled_mackerel', name: '구운 고등어', icon: '🐟', ms: 1800, say: '🐟 노릇노릇~',
+      desc: '낚은 고등어를 모닥불에 노릇하게 구워요. 구운 고등어(38코인)가 돼요.' },
+    squid: { fish: true, srcName: '오징어', dish: 'grilled_squid', name: '통오징어 구이', icon: '🦑', ms: 1800, say: '🦑 쫄깃쫄깃~',
+      desc: '낚은 오징어를 꼬챙이에 꿰어 통째로 구워요. 통오징어 구이(40코인)가 돼요.' },
+    trout: { fish: true, srcName: '송어', dish: 'grilled_trout', name: '송어 소금구이', icon: '🐟', ms: 2000, say: '🐟 짭조름~',
+      desc: '낚은 송어를 소금 간해 구워요. 송어 소금구이(58코인)가 돼요.' },
+    bream: { fish: true, srcName: '도미', dish: 'grilled_bream', name: '도미 통구이', icon: '🐠', ms: 2000, say: '🐠 통통 도미~',
+      desc: '낚은 도미를 통째로 구워요. 도미 통구이(64코인)가 돼요.' },
+    sweetfish: { fish: true, srcName: '은어', dish: 'grilled_sweetfish', name: '은어 숯불구이', icon: '🐟', ms: 2200, say: '🐟 향긋한 은어~',
+      desc: '낚은 은어를 숯불에 구워요. 은어 숯불구이(75코인)가 돼요.' }
   };
 
   /* ------------------------------------------------------------ 🧱 벽지 · 바닥재 */
