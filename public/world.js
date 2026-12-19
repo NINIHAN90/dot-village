@@ -43,7 +43,7 @@
       '................................##..................................................',
       '................................##..................................................',
       '................................##..................................................',
-      '................................##..................................................',
+      '................................##...........................................###....',
       '................................##...........................................###....',
       '.......###......................##...........................................###....',
       '.......##.......................##...........###################################....',
@@ -318,7 +318,9 @@
       { kind: 'gather', id: 'b11', item: 'pearl', x: 82.2, y: 48.4 },
       // 🪨 비밀 동굴 — 마을 오른쪽 위 숲. 밤 거리 앞길(10행)이 동쪽 끝(79열)에서 꺾여 올라가는 자리에
       // 여닫는 문 없는 바위 절벽과 어두운 아치형 입구(scene:'cave')가 뻥 뚫려 있습니다. 문은 남쪽 진입로를 향해요.
-      { kind: 'cave', x: 78.0, y: 9.2, scene: 'cave', doorAt: { x: 78.0, y: 8.75 } },
+      // 2026-12-19 사용자 요청("비밀동굴 조금 더 모서리로") — 절벽 오른쪽 끝이 마을 오른쪽 경계(84열)에 닿고
+      // 위쪽은 마을 맨 윗줄에 닿도록 (78.4, 6.9)로 올렸습니다. 아치(±22px)는 77~79.8열이라 7~9행 오솔길과 곧게 이어집니다.
+      { kind: 'cave', x: 78.4, y: 6.9, scene: 'cave', doorAt: { x: 78.4, y: 6.45 } },
       // 동쪽 집가·공원 나무들 (2026-12-19: 비밀 동굴 자리를 비켜 심은 나무들은 숲 가장자리·길가로 옮겼습니다)
       { kind: 'tree', x: 66.0, y: 4.0, size: 'big' },
       { kind: 'tree', x: 69.4, y: 3.2, size: 'small' },
@@ -1206,10 +1208,13 @@
 
   /* ------------------------------------------------------------------ 🪨 비밀 동굴 (2026-12-19) */
   // 마을 오른쪽 위 숲, 바위 절벽에 뻥 뚫린 어두운 아치형 입구로 들어가는 큰 동굴.
-  // 기존 집(14×10)의 약 4배인 24×18칸 — 위쪽 5줄은 바위 벽(W), 양옆·아래 한 줄도 바위 벽,
-  // 안쪽 위 중앙에 물웅덩이(~)가 있고 그 한가운데 바위(cave_rock) 위에 도인이 가부좌를 틉니다.
-  //  · 물웅덩이(~)는 solidTiles라서 걸어 들어갈 수 없고, 테두리 앞(11행)까지 걸어가 묻습니다.
-  //  · 폭포·물보라·도인 등장 연출은 game.js가 그리고, 물가의 야생버섯·석순은 c1~c9 채집물입니다.
+  // 2026-12-19 사용자 요청으로 24×18 → 40×44로 넓히고 깊게 팠습니다.
+  //  · 입구(38행)는 좁은 통로, 안쪽으로 갈수록 넓어지다가 7~15행의 물웅덩이 앞에서 가장 넓습니다.
+  //    그래서 동굴에 들어선 순간에는 폭포·웅덩이가 화면 밖(위)에 있고, 안으로 걸어 올라가면
+  //    카메라가 따라 스크롤하며 폭포가 서서히 나타납니다(game.js computeZoom — 동굴은 실내라도 캐릭터 추적).
+  //  · 위쪽 6줄은 바위 벽(W). 물웅덩이(~) 한가운데 바위(cave_rock) 위에 도인이 가부좌를 틉니다.
+  //    물(~)은 solidTiles라 걸어 들어갈 수 없습니다.
+  //  · 폭포·물보라·도인 등장 연출은 game.js가 그리고, 바닥의 야생버섯·석순은 c1~c9 채집물입니다.
   scenes.cave = {
     id: 'cave',
     name: '비밀 동굴',
@@ -1218,59 +1223,113 @@
       wall: '#262733', wall2: '#1f202b', trim: '#3b3b49',
       floor: 'stone', floorBase: '#3f3f4b', wallStyle: 'cavewall', floorStyle: 'cavefloor'
     },
-    width: 24,
-    height: 18,
-    wallRows: 5,
-    spawn: { x: 12, y: 16.2 },
+    width: 40,
+    height: 44,
+    wallRows: 6,
+    spawn: { x: 20, y: 38.2 },
     walkableTiles: 'w',
     solidTiles: '~W',
     map: [
-      'WWWWWWWWWWWWWWWWWWWWWWWW',
-      'WWWWWWWWWWWWWWWWWWWWWWWW',
-      'WWWWWWWWWWWWWWWWWWWWWWWW',
-      'WWWWWWWWWWWWWWWWWWWWWWWW',
-      'WWWWWWWWWWWWWWWWWWWWWWWW',
-      'Wwwwwwwwww~~~~wwwwwwwwwW',
-      'Wwwwwwwww~~~~~~wwwwwwwwW',
-      'Wwwwwwww~~~~~~~~wwwwwwwW',
-      'Wwwwwwww~~~~~~~~wwwwwwwW',
-      'Wwwwwwwww~~~~~~wwwwwwwwW',
-      'Wwwwwwwwww~~~~wwwwwwwwwW',
-      'WwwwwwwwwwwwwwwwwwwwwwwW',
-      'WwwwwwwwwwwwwwwwwwwwwwwW',
-      'WwwwwwwwwwwwwwwwwwwwwwwW',
-      'WwwwwwwwwwwwwwwwwwwwwwwW',
-      'WwwwwwwwwwwwwwwwwwwwwwwW',
-      'WwwwwwwwwwwwwwwwwwwwwwwW',
-      'WWWWWWWWWWWWWWWWWWWWWWWW'
+      'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',
+      'Wwwwwwwwwwwwwwww~~~~~~~~wwwwwwwwwwwwwwwW',
+      'Wwwwwwwwwwwwww~~~~~~~~~~~~wwwwwwwwwwwwwW',
+      'Wwwwwwwwwwwww~~~~~~~~~~~~~~wwwwwwwwwwwwW',
+      'Wwwwwwwwwwwww~~~~~~~~~~~~~~wwwwwwwwwwwwW',
+      'Wwwwwwwwwwwww~~~~~~~~~~~~~~wwwwwwwwwwwwW',
+      'Wwwwwwwwwwwww~~~~~~~~~~~~~~wwwwwwwwwwwwW',
+      'Wwwwwwwwwwwww~~~~~~~~~~~~~~wwwwwwwwwwwwW',
+      'Wwwwwwwwwwwwww~~~~~~~~~~~~wwwwwwwwwwwwwW',
+      'Wwwwwwwwwwwwww~~~~~~~~~~~~wwwwwwwwwwwwwW',
+      'Wwwwwwwwwwwwwwww~~~~~~~~wwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'Wwwwww~~~~wwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'Wwwwww~~~wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
+      'WWWWwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwWWWW',
+      'WWWWwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwWWWW',
+      'WWWWwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwWWWW',
+      'WWWWwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwWWWW',
+      'WWWWWWWWwwwwwwwwwwwwwwwww~~~~wwwWWWWWWWW',
+      'WWWWWWWWwwwwwwwwwwwwwwwwww~~~wwwWWWWWWWW',
+      'WWWWWWWWwwwwwwwwwwwwwwwwwwwwwwwwWWWWWWWW',
+      'WWWWWWWWWWWWWWWwwwwwwwwwwWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWwwwwwwwwwwWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWwwwwwwwwwwWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWWWwwwwwwWWWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWWWwwwwwwWWWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWWWwwwwwwWWWWWWWWWWWWWWWWW',
+      'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',
     ],
     objects: [
-      // 나가는 매트 — 입구 쪽(아래 가운데). 밟고 [나가기]를 누르면 동굴 입구 앞으로 돌아갑니다.
-      { kind: 'exitmat', flat: true, x: 12, y: 16.4 },
-      // 🔥 벽 횃불 — 폭포 양옆 바위 벽과 좌우 벽에 하나씩 (은은한 주황빛 광원, game.js가 일렁이게 그립니다)
-      { kind: 'cave_torch', x: 8.2, y: 4.9 },
-      { kind: 'cave_torch', x: 15.8, y: 4.9 },
-      { kind: 'cave_torch', x: 0.9, y: 8.2 },
-      { kind: 'cave_torch', x: 23.1, y: 8.2 },
+      // 나가는 매트 — 좁은 통로 안쪽. 밟고 [나가기]를 누르면 동굴 입구 앞으로 돌아갑니다.
+      { kind: 'exitmat', flat: true, x: 20, y: 38.7 },
+      // 🔥 벽 횃불 — 폭포 아귀 양옆 바위 벽과 좌우 벽, 통로 어귀 (은은한 주황빛 광원, game.js가 일렁이게)
+      { kind: 'cave_torch', x: 15.6, y: 6.0 },
+      { kind: 'cave_torch', x: 24.4, y: 6.0 },
+      { kind: 'cave_torch', x: 0.9, y: 11.4 },
+      { kind: 'cave_torch', x: 39.1, y: 11.4 },
+      { kind: 'cave_torch', x: 0.9, y: 22.6 },
+      { kind: 'cave_torch', x: 39.1, y: 22.6 },
+      { kind: 'cave_torch', x: 8.1, y: 34.9 },
+      { kind: 'cave_torch', x: 30.9, y: 34.9 },
+      // 통로 어귀(나가는 매트 양옆)와 통로 안쪽의 작은 횃불 — 입구에 따뜻한 불빛이 머뭅니다
+      { kind: 'cave_torch', x: 15.1, y: 38.9 },
+      { kind: 'cave_torch', x: 24.9, y: 38.9 },
+      { kind: 'cave_torch', x: 16.4, y: 35.9 },
+      { kind: 'cave_torch', x: 23.6, y: 35.9 },
+      // 🪨 통로를 따라 늘어선 돌무더기 — 길 가운데(17~23열)는 비워 둡니다
+      { kind: 'rock', x: 12.4, y: 22.6 },
+      { kind: 'rock', x: 27.6, y: 22.4 },
+      { kind: 'rock', x: 12.6, y: 30.8 },
+      { kind: 'rock', x: 27.4, y: 31.0 },
+      { kind: 'rock', x: 16.6, y: 39.6 },
+      { kind: 'rock', x: 23.4, y: 39.8 },
+      { kind: 'rock', x: 9.4, y: 36.4 },
+      { kind: 'rock', x: 30.6, y: 36.6 },
+      { kind: 'rock', x: 15.2, y: 27.8 },
+      { kind: 'rock', x: 24.8, y: 27.6 },
       // 💎 구석구석 반짝이는 수정 덩이 — 은은한 푸른·보라 빛을 냅니다
-      { kind: 'cave_crystal', x: 3.0, y: 13.4 },
-      { kind: 'cave_crystal', x: 21.0, y: 13.6 },
-      { kind: 'cave_crystal', x: 4.6, y: 6.4 },
-      { kind: 'cave_crystal', x: 19.4, y: 6.6 },
+      { kind: 'cave_crystal', x: 4.2, y: 9.4 },
+      { kind: 'cave_crystal', x: 35.8, y: 9.6 },
+      { kind: 'cave_crystal', x: 6.4, y: 17.0 },
+      { kind: 'cave_crystal', x: 33.6, y: 17.4 },
+      { kind: 'cave_crystal', x: 3.2, y: 28.4 },
+      { kind: 'cave_crystal', x: 36.4, y: 28.8 },
+      { kind: 'cave_crystal', x: 5.8, y: 27.4 },
+      { kind: 'cave_crystal', x: 16.8, y: 33.6 },
+      { kind: 'cave_crystal', x: 23.2, y: 33.4 },
+      { kind: 'cave_crystal', x: 31.8, y: 32.2 },
+      { kind: 'cave_crystal', x: 17.8, y: 41.4 },
+      { kind: 'cave_crystal', x: 22.2, y: 41.6 },
       // 물웅덩이 한가운데 바위 — 폭포 물줄기를 맞고 그 위에 도인이 가부좌를 틉니다
-      { kind: 'cave_rock', x: 12, y: 8.6 },
+      { kind: 'cave_rock', x: 20, y: 12 },
       // 🍄🌿 동굴 바닥 채집물 — 야생버섯 4곳 · 석순 5곳 (60초마다 다시 자랍니다)
-      { kind: 'gather', id: 'c1', item: 'mushroom', x: 4.4, y: 8.4 },
-      { kind: 'gather', id: 'c2', item: 'mushroom', x: 19.6, y: 8.2 },
-      { kind: 'gather', id: 'c3', item: 'mushroom', x: 5.4, y: 15.2 },
-      { kind: 'gather', id: 'c4', item: 'mushroom', x: 18.4, y: 15.2 },
-      { kind: 'gather', id: 'c5', item: 'stalagmite', x: 2.8, y: 11.4 },
-      { kind: 'gather', id: 'c6', item: 'stalagmite', x: 21.2, y: 11.0 },
-      { kind: 'gather', id: 'c7', item: 'stalagmite', x: 8.2, y: 14.4 },
-      { kind: 'gather', id: 'c8', item: 'stalagmite', x: 15.8, y: 14.4 },
-      { kind: 'gather', id: 'c9', item: 'stalagmite', x: 7.2, y: 12.0 }
+      { kind: 'gather', id: 'c1', item: 'mushroom', x: 8.4, y: 8.6 },
+      { kind: 'gather', id: 'c2', item: 'mushroom', x: 31.6, y: 8.4 },
+      { kind: 'gather', id: 'c3', item: 'mushroom', x: 9.6, y: 34.4 },
+      { kind: 'gather', id: 'c4', item: 'mushroom', x: 23.6, y: 37.4 },
+      { kind: 'gather', id: 'c5', item: 'stalagmite', x: 2.9, y: 14.6 },
+      { kind: 'gather', id: 'c6', item: 'stalagmite', x: 37.1, y: 14.2 },
+      { kind: 'gather', id: 'c7', item: 'stalagmite', x: 10.2, y: 26.4 },
+      { kind: 'gather', id: 'c8', item: 'stalagmite', x: 29.8, y: 26.6 },
+      { kind: 'gather', id: 'c9', item: 'stalagmite', x: 16.4, y: 37.4 }
     ],
-    exit: { x: 12, y: 16.3, scene: 'outside' }
+    exit: { x: 20, y: 38.4, scene: 'outside' }
   };
 
   window.WORLD = outside;

@@ -1018,51 +1018,112 @@ window.ART = (function () {
   }
 
   /* ---------------- 🪨 비밀 동굴 — 위쪽 바위 벽의 동굴 아귀·종유석·돌 밑단 ---------------- */
-  // 바닥 타일을 다 그린 뒤 마무리로 입힙니다. 가운데(cx=192px)에 폭포가 쏟아지는 새카만 아귀를 내고,
+  // 바닥 타일을 다 그린 뒤 마무리로 입힙니다. 가운데(cx)에 폭포가 쏟아지는 새카만 아귀를 내고,
   // 양옆 벽에는 종유석(뚝뚝 물방울)과 울퉁불퉁한 돌 밑단을 그립니다.
+  // 2026-12-19 — 동굴이 40×44로 커지면서 아귀도 그에 맞춰 넓히고(폭 140px) 벽 밑단까지 깊게 뚫었습니다.
   function paintCaveDetails(g, world) {
-    const W = world.width * TILE, wallH = (world.wallRows || 5) * TILE;
+    const W = world.width * TILE, wallH = (world.wallRows || 6) * TILE;
     const cx = Math.round(W / 2);
+    const mouthW = 140, mouthTop = 6, mouthH = wallH - 10;
+    const rx = mouthW / 2, ry = mouthH / 2, my = mouthTop + ry;
     // 동굴 아귀 — 폭포가 쏟아지는 어두운 틈 (위 벽 가운데)
-    ellipse(g, cx, Math.round(wallH - 26), 42, 30, '#131420');
-    rect(g, cx - 42, 0, 84, wallH - 26, '#131420');
+    ellipse(g, cx, my, rx, ry, '#131420');
+    rect(g, cx - rx, mouthTop, mouthW, ry, '#131420');
     // 안쪽 더 깊은 어둠 — 아래로 갈수록 푸른 물안개가 살짝 섞입니다
     const deep = g.createLinearGradient(0, 0, 0, wallH);
     deep.addColorStop(0, 'rgba(3,5,10,.95)');
     deep.addColorStop(0.66, 'rgba(9,15,26,.62)');
     deep.addColorStop(1, 'rgba(40,78,100,.28)');
     g.fillStyle = deep;
-    g.fillRect(cx - 38, 0, 76, wallH - 6);
-    // 아귀 테두리 바위 — 밝은 모서리의 두툼한 돌
-    for (let i = 0; i < 11; i++) {
-      const a = Math.PI * (i + 0.4) / 11;
-      const rx = Math.round(cx - Math.cos(a) * 43);
-      const ry = Math.round(wallH - 24 - Math.sin(a) * 27);
-      ellipse(g, rx, ry, 5, 4.4, i % 2 ? '#3a3c50' : '#2f3142');
-      rect(g, rx - 2, ry - 3, 3, 1, 'rgba(170,184,214,.28)');
-      rect(g, rx - 2, ry + 3, 4, 1, 'rgba(10,10,18,.40)');
+    g.fillRect(cx - rx + 5, 0, mouthW - 10, wallH - 4);
+    // 아귀 테두리 바위 — 밝은 모서리의 두툼한 돌 (반원을 따라)
+    for (let i = 0; i < 16; i++) {
+      const a = Math.PI * (i + 0.5) / 16;
+      const bx = Math.round(cx - Math.cos(a) * (rx + 3));
+      const by = Math.round(my - Math.sin(a) * (ry + 2));
+      ellipse(g, bx, by, 6, 5.2, i % 2 ? '#3a3c50' : '#2f3142');
+      rect(g, bx - 2, by - 3, 3, 1, 'rgba(170,184,214,.28)');
+      rect(g, bx - 2, by + 3, 4, 1, 'rgba(10,10,18,.40)');
     }
+    // 아귀 좌우 기둥 돌 — 벽 밑단까지 이어지는 두툼한 돌기둥
+    [-1, 1].forEach(function (sgn) {
+      const px = Math.round(cx + sgn * (rx + 4));
+      for (let k = 0; k < 5; k++) {
+        const py = Math.round(my - 4 + k * 8);
+        ellipse(g, px + (k % 2 ? 1 : -1), py, 6.4, 4.6, k % 2 ? '#333547' : '#3c3e52');
+        rect(g, px - 3, py - 2, 3, 1, 'rgba(176,190,220,.22)');
+        rect(g, px - 3, py + 2, 5, 1, 'rgba(10,10,18,.34)');
+      }
+    });
     // 종유석 — 위쪽 벽에서 뾰족하게 내려온 돌들 (아귀 양옆)
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 46; i++) {
       const hx = Math.floor(hash2(i, 1, 301) * (W - 14)) + 7;
-      if (hx > cx - 52 && hx < cx + 52) continue;
-      const len = 10 + Math.floor(hash2(i, 2, 302) * 18);
+      if (hx > cx - 86 && hx < cx + 86) continue;
+      const len = 12 + Math.floor(hash2(i, 2, 302) * 24);
       const hw = 2 + Math.floor(hash2(i, 3, 303) * 3);
       poly(g, [[hx - hw, 0], [hx + hw, 0], [hx, len]], i % 3 === 0 ? '#383a4e' : '#2b2d3d');
       rect(g, hx - hw + 1, 0, 1, Math.max(2, len - 4), 'rgba(156,170,204,.24)');
       rect(g, hx, len - 1, 1, 1, 'rgba(190,224,246,.40)');   // 맺힌 물방울
     }
     // 벽 아래쪽 — 물기 번진 어두운 띠
-    const wet = g.createLinearGradient(0, wallH - 20, 0, wallH);
+    const wet = g.createLinearGradient(0, wallH - 22, 0, wallH);
     wet.addColorStop(0, 'rgba(8,10,18,0)');
     wet.addColorStop(1, 'rgba(8,10,18,.42)');
     g.fillStyle = wet;
-    g.fillRect(0, wallH - 20, W, 20);
+    g.fillRect(0, wallH - 22, W, 22);
     // 벽 아래 자갈 밑단 — 곧은 몰딩 대신 울퉁불퉁한 돌 부스러기
     for (let x = 0; x < W; x += 5) {
-      const h = 3 + Math.floor(hash2(x, 7, 311) * 7);
+      if (x > cx - rx - 6 && x < cx + rx + 6) continue;
+      const h = 3 + Math.floor(hash2(x, 7, 311) * 8);
       rect(g, x, wallH - h, 5, h, hash2(x, 8, 312) > 0.5 ? '#2e3040' : '#383a4c');
       rect(g, x, wallH - h, 5, 1, 'rgba(146,156,188,.22)');
+    }
+    // 안쪽 바위벽(통로가 좁아지는 곳) — 벽이 바닥 위로 솟은 것처럼 가장자리에 그늘을 드리웁니다
+    const map = world.map || [];
+    const band = world.wallRows || 6;
+    for (let ty = band; ty < world.height; ty++) {
+      const row = map[ty] || '';
+      for (let tx = 0; tx < world.width; tx++) {
+        if (row.charAt(tx) !== 'W') continue;
+        const px = tx * TILE, py = ty * TILE;
+        const up = ty > 0 ? (map[ty - 1] || '').charAt(tx) : 'W';
+        const dn = ty < world.height - 1 ? (map[ty + 1] || '').charAt(tx) : 'W';
+        const lf = tx > 0 ? row.charAt(tx - 1) : 'W';
+        const rt = tx < world.width - 1 ? row.charAt(tx + 1) : 'W';
+        // 벽 가장자리 — 바닥 쪽으로 삐죽삐죽한 돌 밑단과 그늘 (넓은 바위 덩어리가 판때기처럼 보이지 않게)
+        if (up !== 'W' && up !== '~') {
+          for (let i = 0; i < TILE; i += 4) {
+            const h = 2 + Math.floor(hash2(tx * 16 + i, ty, 341) * 5);
+            rect(g, px + i, py + 4 - h, 4, h, hash2(tx, i, 342) > 0.5 ? '#2f3143' : '#393b4e');
+            rect(g, px + i, py + 4 - h, 4, 1, 'rgba(152,164,196,.20)');
+          }
+          rect(g, px, py + 4, TILE, 4, 'rgba(6,6,14,.42)');
+        }
+        if (dn !== 'W' && dn !== '~') {
+          for (let i = 0; i < TILE; i += 4) {
+            const h = 2 + Math.floor(hash2(tx * 16 + i, ty, 343) * 6);
+            rect(g, px + i, py + TILE - h, 4, h, hash2(tx, i, 344) > 0.5 ? '#2e3040' : '#383a4c');
+            rect(g, px + i, py + TILE - h, 4, 1, 'rgba(150,162,192,.22)');
+          }
+          rect(g, px, py + TILE - 7, TILE, 7, 'rgba(6,6,14,.50)');
+        }
+        if (lf !== 'W' && lf !== '~') {
+          for (let i = 0; i < TILE; i += 4) {
+            const w = 2 + Math.floor(hash2(tx, ty * 16 + i, 345) * 4);
+            rect(g, px, py + i, w, 4, hash2(tx, i, 346) > 0.5 ? '#2f3143' : '#393b4e');
+            rect(g, px + w - 1, py + i, 1, 4, 'rgba(150,162,192,.18)');
+          }
+          rect(g, px, py, 5, TILE, 'rgba(6,6,14,.44)');
+        }
+        if (rt !== 'W' && rt !== '~') {
+          for (let i = 0; i < TILE; i += 4) {
+            const w = 2 + Math.floor(hash2(tx, ty * 16 + i, 347) * 4);
+            rect(g, px + TILE - w, py + i, w, 4, hash2(tx, i, 348) > 0.5 ? '#2f3143' : '#393b4e');
+            rect(g, px + TILE - w, py + i, 1, 4, 'rgba(150,162,192,.18)');
+          }
+          rect(g, px + TILE - 5, py, 5, TILE, 'rgba(6,6,14,.44)');
+        }
+      }
     }
   }
 
@@ -6202,6 +6263,29 @@ window.ART = (function () {
   const PET_SCALE = { cat: 0.58, dog: 0.62, rabbit: 0.46, hamster: 0.34 };
 
   // 픽셀을 뭉개지 않고 이웃 픽셀을 골라 줄이는 축소 — 도트 그림을 작게 그릴 때 씁니다.
+  // 정수 비율(num/den < 1) 픽셀 축소 — 부드럽게 늘리는 대신 원본 점을 그대로 골라
+  // 또렷한 도트를 유지합니다. (도인·바위처럼 그린 그림을 작게 다시 쓸 때)
+  function shrinkPixelSprite(sp, num, den) {
+    const sw = sp.canvas.width, sh = sp.canvas.height;
+    const w = Math.max(1, Math.round(sw * num / den)), h = Math.max(1, Math.round(sh * num / den));
+    const src = sp.canvas.getContext('2d').getImageData(0, 0, sw, sh).data;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    const out = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const sy = Math.min(sh - 1, Math.floor(y * den / num));
+      for (let x = 0; x < w; x++) {
+        const sx = Math.min(sw - 1, Math.floor(x * den / num));
+        const si = (sy * sw + sx) * 4, di = (y * w + x) * 4;
+        out.data[di] = src[si]; out.data[di + 1] = src[si + 1];
+        out.data[di + 2] = src[si + 2]; out.data[di + 3] = src[si + 3];
+      }
+    }
+    g.putImageData(out, 0, 0);
+    return { canvas: c, ax: Math.round(sp.ax * num / den), ay: Math.round(sp.ay * num / den) };
+  }
+
   function shrinkSprite(sp, k) {
     const w = Math.max(1, Math.round(sp.canvas.width * k));
     const h = Math.max(1, Math.round(sp.canvas.height * k));
@@ -9309,8 +9393,12 @@ window.ART = (function () {
   }
 
   // (4) 물웅덩이 한가운데 바위 — 폭포 물줄기를 맞고 그 위에 도인이 가부좌를 틉니다
+  //     2026-12-19 도인과 함께 약 2/3 크기(51×23)로 줄였습니다 — 플레이어 키에 어울리는 아담한 비율.
   function caveRock() {
-    return sprite('cave_rock', 76, 34, function (g) {
+    return shrinkPixelSprite(caveRockFull(), 2, 3);
+  }
+  function caveRockFull() {
+    return sprite('cave_rock_full', 76, 34, function (g) {
       // 물속에 잠긴 밑동
       ellipse(g, 0, -2, 34, 6.5, '#23232e');
       // 두툼한 바위 — 좌우로 물결에 깎인 모양
@@ -9337,8 +9425,12 @@ window.ART = (function () {
 
   // (5) 🧙 폭포 아래 도인 — 상투 튼 백발, 긴 흰 수염, 연한 베이지빛 도포, 아빠다리(가부좌),
   //     무릎 위에 손을 얹고 눈을 감고 명상하며 폭포수를 맞고 있습니다. (원점: 바위 위 발밑)
+  //     2026-12-19 도인 스프라이트가 플레이어보다 너무 커 보여 2/3(32×40)로 줄였습니다.
   function caveHermit() {
-    return sprite('cave_hermit', 48, 60, function (g) {
+    return shrinkPixelSprite(caveHermitFull(), 2, 3);
+  }
+  function caveHermitFull() {
+    return sprite('cave_hermit_full', 48, 60, function (g) {
       const skin = '#edcaa6', skinSh = '#d2a67d', skinLt = '#fbe4c9';
       const robe = '#eee6d2', robeSh = '#d2c7ae', robeDp = '#b0a58b', robeLt = '#fbf7ea';
       const hair = '#f8f5ef', hairSh = '#cfcbc1', hairDp = '#a5a198';

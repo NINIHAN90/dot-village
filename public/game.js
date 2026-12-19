@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219d';
+  const APP_VERSION = '20261219e';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -35,19 +35,21 @@
   const UPDATE_POSTS = [
     {
       date: '2026-12-19',
-      title: '12월 19일 업데이트 (2) — 🪨 비밀 동굴 · 🌊 폭포 · 🧙 도인(오늘의 운세 · 사주 · 로또번호)',
-      summary: '🪨 마을 오른쪽 위 숲에 비밀 동굴이 열렸어요 · 🍄 동굴 안에서 야생버섯과 새 채집물 석순을 캐요 · 🌊 동굴 깊은 곳 폭포 아래 물웅덩이와 바위 위 도인 · 🔮 도인에게 오늘의 운세(200코인) · 🎱 사주와 랜덤 로또번호(500코인)',
+      title: '12월 19일 업데이트 (2) — 🪨 비밀 동굴 · 🌊 폭포 · 🧙 도인(오늘의 운세 · 사주 풀이 · 로또 번호)',
+      summary: '🪨 마을 오른쪽 위 숲에 비밀 동굴이 열렸어요 · 🍄 동굴 안에서 야생버섯과 새 채집물 석순을 캐요 · 🌊 동굴 깊은 곳으로 걸어 들어가면 폭포와 물웅덩이, 바위 위 도인 · 🔮 오늘의 운세(200코인) · 📜 사주 풀이(500코인) · 🎱 랜덤 로또번호(200코인)는 각각 따로',
       items: [
         { icon: '🪨', title: '마을 오른쪽 위 숲에 비밀 동굴이 열렸어요',
           body: '밤 거리 앞길 동쪽 끝에서 길이 동굴 입구로 이어집니다. 바위 절벽에 문 없이 뻥 뚫린 어두운 아치형 입구 앞에서 [🪨 동굴 들어가기]를 누르면 동굴 안으로 들어가요. 지도(🗺️)에도 🪨 비밀 동굴로 표시됩니다.' },
         { icon: '🍄', title: '동굴 안에서 야생버섯과 새 채집물 석순을 캐요',
-          body: '집의 네 배가 넘는 24×18칸 동굴 안에 바위 벽·축축한 돌바닥·반짝이는 수정·벽 횃불이 있고, 바닥 곳곳에 야생 버섯 4곳과 새 채집물 석순 5곳이 자랍니다. [🍄 버섯 캐기]·[🪨 석순 캐기]로 캐면 60초 뒤 다시 자라고, 석순은 잡화점에서 60코인에 팔 수 있어요.' },
+          body: '집의 네 배가 넘는 넓고 깊은 동굴 안에 바위 벽·축축한 돌바닥·반짝이는 수정·벽 횃불이 있고, 바닥 곳곳에 야생 버섯 4곳과 새 채집물 석순 5곳이 자랍니다. [🍄 버섯 캐기]·[🪨 석순 캐기]로 캐면 60초 뒤 다시 자라고, 석순은 잡화점에서 60코인에 팔 수 있어요.' },
         { icon: '🌊', title: '동굴 가장 안쪽 폭포 아래 바위 위에 도인이 있어요',
           body: '폭포 물줄기가 바위 벽의 동굴 아귀에서 물웅덩이로 시원하게 쏟아지고, 웅덩이 한가운데 바위 위에 상투를 튼 백발·긴 흰 수염·도포 차림의 도인이 아빠다리로 눈을 감고 폭포수를 맞고 있습니다. 멀리서는 물보라에 가려 보이지 않다가 웅덩이 테두리 앞으로 다가가면 안개가 걷히며 도인이 모습을 드러내요.' },
         { icon: '🔮', title: '도인에게 오늘의 운세를 물어보세요 (200코인)',
           body: '도인 앞에서 [🙏 도인에게 묻기]를 누르면 도인 창이 열려요. [🔮 오늘의 운세 · 200코인]을 누르면 오늘의 총운, 재물과 행운 포인트, 조심할 것 한 줄, 행운의 요소를 느긋하고 위트 있는 도사 말투로 풀어 줍니다. 코인이 부족하면 안내가 뜨고 코인은 빠지지 않아요.' },
-        { icon: '🎱', title: '사주를 풀고 로또번호도 뽑아 보세요 (500코인)',
-          body: '[📜 사주 + 🎱 로또번호 · 500코인]을 누르면 생년월일(양력)과 태어난 시간(모름 가능)을 고르는 칸이 열립니다. 도인이 사주 오행·타고난 성향·올해와 요즘 흐름·한 줄 조언을 풀어 주고, 1~45 중 중복 없는 로또번호 6개를 완전 무작위로 뽑아 컬러 로또공으로 보여 줍니다. 입력한 생년월일과 태어난 시간은 사주를 풀 때만 한 번 쓰고 어디에도 저장하지 않아요.' }
+        { icon: '📜', title: '사주를 풀어 보세요 (500코인)',
+          body: '[📜 사주 풀이 · 500코인]을 누르면 생년월일(양력)과 태어난 시간(모름 가능)을 고르는 칸이 열립니다. 도인이 사주 오행·타고난 성향·올해와 요즘 흐름·한 줄 조언을 풀어 드려요. 로또번호는 여기서 나오지 않습니다. 입력한 생년월일과 태어난 시간은 사주를 풀 때만 한 번 쓰고 어디에도 저장하지 않아요.' },
+        { icon: '🎱', title: '로또 번호만 따로 뽑아 보세요 (200코인)',
+          body: '[🎱 번호 뽑기 · 200코인]은 사주와 별개예요. 생년월일을 적지 않고 버튼만 누르면 1~45 중 중복 없는 번호 6개를 완전 무작위로 뽑아 컬러 로또공으로 보여 드리고, 도인의 덕담 한 줄을 곁들여요.' }
       ]
     },
     {
@@ -971,6 +973,7 @@
     hermitPortrait: $('#hermitPortrait'), hermitLine: $('#hermitLine'), hermitCoins: $('#hermitCoins'),
     hermitWarn: $('#hermitWarn'), hermitMenu: $('#hermitMenu'),
     hermitFortuneBtn: $('#hermitFortuneBtn'), hermitSajuBtn: $('#hermitSajuBtn'),
+    hermitLottoBtn: $('#hermitLottoBtn'),
     hermitSajuForm: $('#hermitSajuForm'), hermitYear: $('#hermitYear'), hermitMonth: $('#hermitMonth'),
     hermitDay: $('#hermitDay'), hermitHour: $('#hermitHour'), hermitSajuBack: $('#hermitSajuBack'),
     hermitSajuGo: $('#hermitSajuGo'), hermitLoad: $('#hermitLoad'), hermitLoadText: $('#hermitLoadText'),
@@ -7399,14 +7402,18 @@
   //  · 멀리 있으면 폭포 물보라·안개만 보이고 도인은 숨어 있다가, 웅덩이 테두리 앞(HERMIT_REVEAL_DIST)까지
   //    가까이 가면 안개가 걷히며 도인이 모습을 드러냅니다. 멀어지면 다시 물보라 속으로 사라집니다.
   //  · 도인 앞에서 [🙏 도인에게 묻기] → 도인 창(오늘의 운세 200코인 · 사주+로또번호 500코인)
-  const CAVE_ROCK_X = 12 * TILE;           // 물웅덩이 한가운데 바위 (192px)
-  const CAVE_ROCK_Y = 8.6 * TILE;          // 바위 발밑 (137.6px)
-  const CAVE_HERMIT_X = 12 * TILE;         // 도인·웅덩이 중심 (거리 재는 기준점)
-  const CAVE_HERMIT_Y = 8.4 * TILE;        // 134.4px
-  const HERMIT_REVEAL_DIST = 70;           // 이 안(약 4.4칸)까지 오면 물보라가 걷히고 도인이 나타납니다
-  const HERMIT_ASK_DIST = 82;              // [🙏 도인에게 묻기]가 뜨는 거리 (웅덩이 테두리 앞까지 여유 있게)
+  // 2026-12-19 동굴을 40×44로 넓히며 좌표를 다시 잡았습니다 — 웅덩이는 6~15행(96~256px),
+  // 바위는 그 한가운데(20칸째, 발밑 192px), 도인은 바위 위(180px)에 앉습니다.
+  const CAVE_WATER_Y = 6 * TILE;           // 물웅덩이 맨 윗줄 (96px) — 바위 벽 밑단과 맞닿습니다
+  const CAVE_ROCK_X = 20 * TILE;           // 물웅덩이 한가운데 바위 (320px)
+  const CAVE_ROCK_Y = 12 * TILE;           // 바위 발밑 (192px)
+  const CAVE_HERMIT_X = 20 * TILE;         // 도인·웅덩이 중심 (거리 재는 기준점)
+  const CAVE_HERMIT_Y = 11.25 * TILE;      // 180px (바위 위에 앉은 도인의 몸통 높이)
+  const HERMIT_REVEAL_DIST = 100;          // 이 안(약 6칸)까지 오면 물보라가 걷히고 도인이 나타납니다
+  const HERMIT_ASK_DIST = 118;             // [🙏 도인에게 묻기]가 뜨는 거리 (웅덩이 테두리 앞까지 여유 있게)
   const HERMIT_FORTUNE_COST = 200;
   const HERMIT_SAJU_COST = 500;
+  const HERMIT_LOTTO_COST = 200;           // 🎱 로또 번호만 뽑기 — 사주와 별개(2026-12-19)
   let caveHermitDist = 1e9;                // 지금 도인까지의 거리(px)
   let hermitRevealK = 0;                   // 0=물보라 속(숨김) ~ 1=모습을 드러냄
   let hermitWasRevealed = false;
@@ -7456,7 +7463,7 @@
   // 오브젝트 뒤 — 물웅덩이 잔물결, 폭포 물줄기, 횃불·수정·폭포의 은은한 빛무리
   function drawCaveBack(t) {
     const cx = CAVE_HERMIT_X;
-    const poolY = 8 * TILE;
+    const poolY = CAVE_WATER_Y;
     // 물웅덩이 잔물결 — 바위 둘레로 퍼지는 고리
     ctx.save();
     for (let k = 0; k < 3; k++) {
@@ -7464,16 +7471,16 @@
       ctx.strokeStyle = 'rgba(190,232,250,' + (0.30 * (1 - ph)).toFixed(3) + ')';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.ellipse(cx, poolY + 4, 16 + ph * 46, 5 + ph * 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, CAVE_ROCK_Y + 4, 22 + ph * 62, 7 + ph * 22, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     // 가산 합성 빛무리 — 폭포·횃불·수정
     ctx.globalCompositeOperation = 'lighter';
-    const wf = ctx.createRadialGradient(cx, 92, 4, cx, 92, 86);
+    const wf = ctx.createRadialGradient(cx, 118, 6, cx, 118, 132);
     wf.addColorStop(0, 'rgba(150,215,240,.24)');
     wf.addColorStop(1, 'rgba(90,160,210,0)');
     ctx.fillStyle = wf;
-    ctx.fillRect(cx - 88, 6, 176, 176);
+    ctx.fillRect(cx - 134, 0, 268, 250);
     scene.objects.forEach(function (o) {
       if (o.kind === 'cave_torch') {
         const fx = o.x * TILE, fy = o.y * TILE - 22;
@@ -7498,7 +7505,7 @@
     ctx.restore();
 
     // 🌊 폭포 — 위 벽의 동굴 아귀에서 물웅덩이로 쏟아지는 물줄기 (도트 사각형)
-    const top = 2, bottom = 124, halfTop = 20, halfBot = 28;
+    const top = 20, bottom = CAVE_ROCK_Y - 14, halfTop = 26, halfBot = 34;
     for (let y = top; y < bottom; y += 3) {
       const k = (y - top) / (bottom - top);
       const hw = halfTop + (halfBot - halfTop) * k;
@@ -7523,8 +7530,8 @@
     for (let i = 0; i < 16; i++) {
       const h1 = ART.hash2(i, 7, 511), h2 = ART.hash2(i, 8, 512);
       const ph = ((t * (0.9 + h1 * 0.8) + h2) % 1 + 1) % 1;
-      const sx = cx + (h1 * 2 - 1) * 30;
-      const sy = bottom - 2 - ph * 10 + Math.sin(ph * 6.28) * 2;
+      const sx = cx + (h1 * 2 - 1) * 36;
+      const sy = bottom - 2 - ph * 12 + Math.sin(ph * 6.28) * 2;
       ctx.fillStyle = 'rgba(236,250,255,' + (0.55 * (1 - ph)).toFixed(3) + ')';
       ctx.fillRect(Math.round(sx), Math.round(sy), h2 > 0.6 ? 2 : 1, h2 > 0.6 ? 2 : 1);
     }
@@ -7537,15 +7544,16 @@
     if (!spr) return;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(CAVE_HERMIT_X, CAVE_HERMIT_Y - 18, 4, CAVE_HERMIT_X, CAVE_HERMIT_Y - 18, 46);
+    const g = ctx.createRadialGradient(CAVE_HERMIT_X, CAVE_HERMIT_Y - 12, 3, CAVE_HERMIT_X, CAVE_HERMIT_Y - 12, 40);
     g.addColorStop(0, 'rgba(170,225,245,' + (0.34 * hermitRevealK).toFixed(3) + ')');
     g.addColorStop(1, 'rgba(120,190,230,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(CAVE_HERMIT_X - 48, CAVE_HERMIT_Y - 64, 96, 96);
+    ctx.fillRect(CAVE_HERMIT_X - 42, CAVE_HERMIT_Y - 54, 84, 84);
     ctx.restore();
     ctx.save();
     ctx.globalAlpha = hermitRevealK;
-    ctx.drawImage(spr.canvas, Math.round(CAVE_HERMIT_X - spr.ax), Math.round(CAVE_ROCK_Y - 15 - spr.ay));
+    // 줄어든 도인(32×40) — 바위 윗면에 앉도록 발밑을 바위 발밑에서 9px 위에 둡니다
+    ctx.drawImage(spr.canvas, Math.round(CAVE_HERMIT_X - spr.ax), Math.round(CAVE_ROCK_Y - 9 - spr.ay));
     ctx.restore();
   }
 
@@ -7556,10 +7564,10 @@
       const h1 = ART.hash2(i, 11, 521), h2 = ART.hash2(i, 12, 522), h3 = ART.hash2(i, 13, 523);
       const spd = 110 + h1 * 120;
       const len = 5 + Math.floor(h2 * 9);
-      const yTop = 56, yBot = 134;
+      const yTop = 70, yBot = CAVE_ROCK_Y - 10;
       const span = yBot - yTop + len;
       const yy = yTop + (((t * spd + h3 * span) % span) + span) % span - len;
-      const xx = cx + (h1 * 2 - 1) * 23;
+      const xx = cx + (h1 * 2 - 1) * 26;
       ctx.fillStyle = 'rgba(240,251,255,' + (0.20 + 0.30 * h2).toFixed(3) + ')';
       ctx.fillRect(Math.round(xx), Math.round(yy), 1, len);
     }
@@ -7568,9 +7576,9 @@
     if (mistA > 0.02) {
       for (let i = 0; i < 14; i++) {
         const h1 = ART.hash2(i, 21, 531), h2 = ART.hash2(i, 22, 532), h3 = ART.hash2(i, 23, 533);
-        const bx = cx + (h1 * 2 - 1) * 30 + Math.sin(t * (0.5 + h2 * 0.5) + i * 1.7) * 6;
-        const by = CAVE_HERMIT_Y - 18 + (h2 * 2 - 1) * 24 + Math.cos(t * (0.4 + h3 * 0.4) + i) * 4;
-        const r = 12 + h3 * 12;
+        const bx = cx + (h1 * 2 - 1) * 32 + Math.sin(t * (0.5 + h2 * 0.5) + i * 1.7) * 6;
+        const by = CAVE_HERMIT_Y - 14 + (h2 * 2 - 1) * 22 + Math.cos(t * (0.4 + h3 * 0.4) + i) * 4;
+        const r = 11 + h3 * 11;
         const g = ctx.createRadialGradient(bx, by, 1, bx, by, r);
         g.addColorStop(0, 'rgba(232,246,255,' + (0.34 * mistA).toFixed(3) + ')');
         g.addColorStop(0.6, 'rgba(200,228,246,' + (0.16 * mistA).toFixed(3) + ')');
@@ -7582,8 +7590,8 @@
     // 가까이 왔을 때도 물가·바위 둘레에 옅은 물안개 (도인 몸은 가리지 않게)
     for (let i = 0; i < 6; i++) {
       const h1 = ART.hash2(i, 31, 541), h2 = ART.hash2(i, 32, 542);
-      const bx = cx + (h1 * 2 - 1) * 36 + Math.sin(t * 0.7 + i) * 4;
-      const by = CAVE_HERMIT_Y + 6 + h2 * 12;
+      const bx = cx + (h1 * 2 - 1) * 38 + Math.sin(t * 0.7 + i) * 4;
+      const by = CAVE_HERMIT_Y + 8 + h2 * 12;
       const r = 10 + h2 * 8;
       const g = ctx.createRadialGradient(bx, by, 1, bx, by, r);
       g.addColorStop(0, 'rgba(226,244,255,' + (0.16 * hermitRevealK + 0.05).toFixed(3) + ')');
@@ -7598,13 +7606,13 @@
       ctx.strokeStyle = 'rgba(206,242,255,' + (0.8 * (1 - k)).toFixed(3) + ')';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.ellipse(cx, CAVE_HERMIT_Y - 8, 12 + k * 34, (12 + k * 34) * 0.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, CAVE_HERMIT_Y - 6, 10 + k * 30, (10 + k * 30) * 0.8, 0, 0, Math.PI * 2);
       ctx.stroke();
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2 + k * 1.2;
-        const r = 10 + k * 32;
+        const r = 9 + k * 28;
         ctx.fillStyle = 'rgba(240,252,255,' + (0.9 * (1 - k)).toFixed(3) + ')';
-        ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(CAVE_HERMIT_Y - 22 + Math.sin(a) * r * 0.8), 2, 2);
+        ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(CAVE_HERMIT_Y - 18 + Math.sin(a) * r * 0.8), 2, 2);
       }
     }
   }
@@ -7662,7 +7670,7 @@
     }
     const spr = ART.objectSprite({ kind: 'cave_hermit' });
     if (spr) {
-      const sc = 2.5;
+      const sc = 3;
       const w = Math.round(spr.canvas.width * sc), h = Math.round(spr.canvas.height * sc);
       g.drawImage(spr.canvas, Math.round((cv.width - w) / 2), cv.height - h - 4, w, h);
     }
@@ -7723,7 +7731,7 @@
       });
       if (d.lucky) card.appendChild(el('p', 'hermit-lucky', '🍀 ' + d.lucky));
       box.appendChild(card);
-    } else {
+    } else if (last.mode === 'saju') {
       box.appendChild(el('p', 'hermit-card-kicker', '📜 사주 풀이'));
       const card = el('div', 'hermit-card');
       [
@@ -7738,20 +7746,21 @@
         card.appendChild(row);
       });
       box.appendChild(card);
-      // 🎱 로또번호 — 서버의 암호학적 난수로만 뽑은 6개 (오름차순)
-      if (last.lotto && last.lotto.length === 6) {
-        const lt = el('div', 'hermit-lotto');
-        const tt = el('p', 'hermit-lotto-title', '🎱 오늘의 행운 로또번호 ');
-        tt.appendChild(el('small', '', '완전 무작위 · AI 미개입'));
-        lt.appendChild(tt);
-        const balls = el('div', 'hermit-balls');
-        last.lotto.forEach(function (n) {
-          balls.appendChild(el('span', hermitBallClass(n), String(n)));
-        });
-        lt.appendChild(balls);
-        lt.appendChild(el('p', 'hermit-lotto-note', '1~45 중 중복 없이 6개 · 오름차순 · 서버 암호학적 난수'));
-        box.appendChild(lt);
-      }
+    } else {
+      // 🎱 로또 번호만 — 서버의 암호학적 난수로 뽑은 6개 (사주와 별개)
+      box.appendChild(el('p', 'hermit-card-kicker', '🎱 로또 번호'));
+      const lt = el('div', 'hermit-lotto');
+      const tt = el('p', 'hermit-lotto-title', '오늘의 행운 번호 ');
+      tt.appendChild(el('small', '', '완전 무작위 · AI 미개입'));
+      lt.appendChild(tt);
+      const balls = el('div', 'hermit-balls');
+      (last.lotto || []).forEach(function (n) {
+        balls.appendChild(el('span', hermitBallClass(n), String(n)));
+      });
+      lt.appendChild(balls);
+      lt.appendChild(el('p', 'hermit-lotto-note', '1~45 중 중복 없이 6개 · 오름차순 · 서버 암호학적 난수'));
+      box.appendChild(lt);
+      if (d.line) box.appendChild(el('p', 'hermit-lucky', '🙏 ' + d.line));
     }
     if (last.fallback) {
       box.appendChild(el('p', 'hermit-fallback', '도인이 잠시 말을 고르느라 옛 점괘로 대신했어요.'));
@@ -7769,9 +7778,11 @@
     if (dom.hermitLine) dom.hermitLine.textContent = hermitGreetingLine();
     if (dom.hermitFortuneBtn) dom.hermitFortuneBtn.textContent = '운세 보기 · 🪙 ' + HERMIT_FORTUNE_COST;
     if (dom.hermitSajuBtn) dom.hermitSajuBtn.textContent = '사주 풀기 · 🪙 ' + HERMIT_SAJU_COST;
+    if (dom.hermitLottoBtn) dom.hermitLottoBtn.textContent = '번호 뽑기 · 🪙 ' + HERMIT_LOTTO_COST;
     if (dom.hermitSajuGo) dom.hermitSajuGo.textContent = '사주 풀기 · 🪙 ' + HERMIT_SAJU_COST;
     if (dom.hermitFortuneBtn) dom.hermitFortuneBtn.disabled = busy;
     if (dom.hermitSajuBtn) dom.hermitSajuBtn.disabled = busy;
+    if (dom.hermitLottoBtn) dom.hermitLottoBtn.disabled = busy;
     if (dom.hermitSajuGo) dom.hermitSajuGo.disabled = busy;
     if (dom.hermitSajuBack) dom.hermitSajuBack.disabled = busy;
     if (dom.hermitClose2) dom.hermitClose2.hidden = busy;
@@ -7848,7 +7859,7 @@
   function hermitSubmitSaju() {
     if (hermitBusy) return;
     if (S.coins < HERMIT_SAJU_COST) {
-      hermitSetWarn('🪙 코인이 ' + (HERMIT_SAJU_COST - S.coins) + '개 모자라요 · 사주와 로또번호는 ' + HERMIT_SAJU_COST + '코인이에요');
+      hermitSetWarn('🪙 코인이 ' + (HERMIT_SAJU_COST - S.coins) + '개 모자라요 · 사주 풀이는 ' + HERMIT_SAJU_COST + '코인이에요');
       return;
     }
     const y = Math.floor(Number(dom.hermitYear ? dom.hermitYear.value : ''));
@@ -7880,7 +7891,36 @@
       }
       addCoins(-HERMIT_SAJU_COST);
       updateWallet(); persist();
-      hermitLast = { mode: 'saju', data: res.data, lotto: Array.isArray(res.lotto) ? res.lotto : null, fallback: !!res.fallback, at: Date.now() };
+      hermitLast = { mode: 'saju', data: res.data, fallback: !!res.fallback, at: Date.now() };
+      sfx.hermitChime();
+      renderHermit();
+    });
+  }
+
+  // 🎱 로또 번호만 뽑기 — 생년월일 없이, AI 없이 서버 난수 6개만 (사주와 별개 · 200코인)
+  function hermitAskLotto() {
+    if (hermitBusy) return;
+    if (S.coins < HERMIT_LOTTO_COST) {
+      hermitSetWarn('🪙 코인이 ' + (HERMIT_LOTTO_COST - S.coins) + '개 모자라요 · 로또 번호는 ' + HERMIT_LOTTO_COST + '코인이에요');
+      return;
+    }
+    hermitBusy = true;
+    hermitBusyText = '도인이 주머니에서 번호 공 여섯 개를 꺼내는 중…';
+    hermitLast = null;
+    hermitFormOpen = false;
+    hermitSetWarn('');
+    renderHermit();
+    hermitRequest({ mode: 'lotto' }).then(function (res) {
+      hermitBusy = false;
+      const nums = res && res.ok && Array.isArray(res.lotto) && res.lotto.length === 6 ? res.lotto : null;
+      if (!nums) {
+        hermitSetWarn((res && res.message) || '도인이 지금 깊은 명상 중이에요 · 코인은 빠지지 않았어요 · 잠시 뒤 다시 시도해 주세요');
+        renderHermit();
+        return;
+      }
+      addCoins(-HERMIT_LOTTO_COST);
+      updateWallet(); persist();
+      hermitLast = { mode: 'lotto', data: res.data || {}, lotto: nums, fallback: !!res.fallback, at: Date.now() };
       sfx.hermitChime();
       renderHermit();
     });
@@ -7892,6 +7932,7 @@
     if (dom.hermitModal) dom.hermitModal.addEventListener('click', function (e) { if (e.target === dom.hermitModal) closeHermit(); });
     if (dom.hermitFortuneBtn) dom.hermitFortuneBtn.addEventListener('click', hermitAskFortune);
     if (dom.hermitSajuBtn) dom.hermitSajuBtn.addEventListener('click', hermitShowSajuForm);
+    if (dom.hermitLottoBtn) dom.hermitLottoBtn.addEventListener('click', hermitAskLotto);
     if (dom.hermitSajuBack) dom.hermitSajuBack.addEventListener('click', function () { hermitFormOpen = false; hermitSetWarn(''); renderHermit(); });
     if (dom.hermitSajuGo) dom.hermitSajuGo.addEventListener('click', hermitSubmitSaju);
     hermitPopulateForm();
@@ -13815,7 +13856,7 @@
       g.fillStyle = 'rgba(210,186,130,.9)';
       for (let k = 0; k < 3; k++) g.fillRect(cx - sc * 0.3, cy + sc * (1.5 + k * 1.1), Math.max(1, sc * 0.6), Math.max(1, sc * 0.6));
     });
-    labels.push({ x: 78.0, y: 11.6, text: '🪨 비밀 동굴', kind: 'cave' });
+    labels.push({ x: 77.4, y: 9.2, text: '🪨 비밀 동굴', kind: 'cave' });
 
     const fs = Math.max(8, Math.min(10.5, Math.round(sc * 1.6)));
     g.font = '800 ' + fs + 'px ' + FONT_STACK;
@@ -15021,6 +15062,9 @@
     const z = Math.min(viewW / 430, viewH / 290);
     const base = Math.max(2, Math.min(3.2, Math.round(z * 4) / 4));
     if (!scene.interior) return base;
+    // 🪨 비밀 동굴은 집보다 훨씬 넓은(40×44) 동굴이라, 방 전체를 한 화면에 맞추면 글씨만큼 작아집니다.
+    //    야외처럼 캐릭터를 따라 스크롤하도록 기본 줌을 그대로 씁니다(입구에서 걸어 올라가면 폭포가 나타남).
+    if (sceneId === 'cave') return base;
     const w = scene.width * TILE, h = scene.height * TILE;
     const fit = Math.min(viewW / w, viewH / (h * 0.96));
     const zz = Math.floor(Math.min(base, fit) * 4) / 4;
@@ -18859,6 +18903,7 @@
     openHermit: function () { return openHermit(); },
     closeHermit: function () { closeHermit(); return !!(dom.hermitModal && dom.hermitModal.hidden); },
     hermitAskFortune: function () { hermitAskFortune(); return true; },
+    hermitAskLotto: function () { hermitAskLotto(); return true; },
     hermitOpenSaju: function () { hermitShowSajuForm(); return hermitFormOpen; },
     // 검수용 — 다른 버전을 본 것으로 맞춰 두고 새로고침하면 알림창이 다시 뜨는지 확인
     setSeenVersion: function (v) {

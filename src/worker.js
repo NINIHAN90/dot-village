@@ -196,6 +196,7 @@ const JAZZ_SYSTEM = [
 //    저장(로그·storage·파일)하지 않습니다. 로또 번호는 AI가 아니라 서버의 암호학적 난수로만 뽑습니다.
 const HERMIT_FORTUNE_COST = 200;
 const HERMIT_SAJU_COST = 500;
+const HERMIT_LOTTO_COST = 200;      // 🎱 로또 번호만 뽑기 — 사주(500)와 별개 메뉴 (2026-12-19 사용자 요청)
 
 const HERMIT_PERSONA = [
   '너는 깊은 산속 비밀 동굴, 폭포 물줄기 바로 아래 물웅덩이 한가운데 바위에 가부좌를 틀고 앉아 명상하는 도인이다.',
@@ -325,6 +326,21 @@ function hermitFromOut(out, mode) {
     if (data.intro && data.oheang && data.nature && data.flow && data.advice) return { data: data, fallback: false };
   }
   return { data: HERMIT_SAJU_FALLBACK[Math.floor(Math.random() * HERMIT_SAJU_FALLBACK.length)], fallback: true };
+}
+
+// 🎱 로또만 뽑았을 때 도인이 곁들이는 덕담 한 줄 (AI 호출 없이 바로)
+const HERMIT_LOTTO_LINES = [
+  '허허, 번호는 하늘에 맡기고 마음은 가볍게 가지시구려.',
+  '이 사람아, 여섯 개가 서로 다른 길을 걸어도 결국 한 바퀴를 도는 법이지.',
+  '폭포 물이 바위를 돌아 흐르듯, 오늘은 물 흐르는 대로 두어 보시구려.',
+  '욕심을 반쯤 내려놓으면 행운은 그 빈자리에 앉는 법입니다.',
+  '허허, 즐기려고 뽑은 번호에 목숨 걸지 마시고 저녁이나 맛있게 드시구려.',
+  '동굴 깊은 곳까지 찾아온 정성, 산신령도 보고 계시니 지켜보시구려.',
+  '오늘 뽑은 여섯 숫자, 웃으면서 잊어야 복이 따라붙는 법이지요.',
+  '번호보다 좋은 건 폭포 소리 듣고 마음 비우는 일이니, 한숨 크게 쉬어 보시구려.'
+];
+function hermitLottoLine() {
+  return HERMIT_LOTTO_LINES[Math.floor(Math.random() * HERMIT_LOTTO_LINES.length)];
 }
 
 // 🎱 로또번호 — AI 편향과 규칙성을 전혀 섞지 않고 서버의 암호학적 난수(crypto.getRandomValues)로만
@@ -1018,7 +1034,7 @@ export default {
       }
     }
 
-    // 🪨 비밀 동굴의 도인 — 오늘의 운세 · 사주 (로또번호는 서버의 암호학적 난수)
+    // 🪨 비밀 동굴의 도인 — 오늘의 운세(200) · 사주 풀이(500) · 로또 번호(200, AI 없이 서버 난수)
     //    · AI 대행은 재즈바 마스터와 같은 jazzGenerate(미국 서부 DO 우선)를 씁니다.
     //    · ⚠️ 사주에 넣은 생년월일·태어난 시간은 이 요청의 프롬프트에만쓰고 저장하지 않습니다.
     //    · 코인 차감은 화면(브라우저 지갑)이 응답을 확인한 뒤 한 번만 합니다.
@@ -1027,7 +1043,11 @@ export default {
         let body = null;
         try { body = await request.json(); } catch (e) { body = null; }
         if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad-request', message: '요청을 다시 보내 주세요' }, 400);
-        const mode = body.mode === 'saju' ? 'saju' : 'fortune';
+        const mode = body.mode === 'saju' ? 'saju' : (body.mode === 'lotto' ? 'lotto' : 'fortune');
+        if (mode === 'lotto') {
+          // 🎱 로또 번호만 — AI 호출도, 생년월일도 필요 없습니다. 서버 난수 6개 + 덕담 한 줄.
+          return json({ ok: true, mode: 'lotto', fallback: false, data: { line: hermitLottoLine() }, lotto: hermitLotto(), cost: HERMIT_LOTTO_COST, model: null }, 200);
+        }
         if (mode === 'fortune') {
           const today = hermitKSTToday();
           const out = await jazzGenerate(env, hermitFortunePrompt(today), 'hermit_fortune');
@@ -1050,10 +1070,9 @@ export default {
           const h = Math.floor(Number(body.hour));
           if (isFinite(h) && h >= 0 && h <= 23) hour = h;
         }
-        const lotto = hermitLotto();
         const out = await jazzGenerate(env, hermitSajuPrompt(y, m, dd, hour), 'hermit_saju');
         const pick = hermitFromOut(out, 'saju');
-        return json({ ok: true, mode: 'saju', fallback: !!pick.fallback, data: pick.data, lotto: lotto, cost: HERMIT_SAJU_COST, model: (out && out.model) || null }, 200);
+        return json({ ok: true, mode: 'saju', fallback: !!pick.fallback, data: pick.data, cost: HERMIT_SAJU_COST, model: (out && out.model) || null }, 200);
       } catch (e) {
         return json({ ok: false, error: 'server', message: '도인이 잠시 깊은 명상에 빠졌어요 · 잠시 뒤 다시 시도해 주세요' }, 200);
       }
@@ -1093,7 +1112,7 @@ export default {
         outfits: OUTFIT_IDS,
         pets: PET_COLORS,
         respawnSeconds: RESPAWN_MS / 1000,
-        hermit: { scene: 'cave', fortuneCost: HERMIT_FORTUNE_COST, sajuCost: HERMIT_SAJU_COST, caveCrops: ['c1','c2','c3','c4','c5','c6','c7','c8','c9'] }
+        hermit: { scene: 'cave', fortuneCost: HERMIT_FORTUNE_COST, sajuCost: HERMIT_SAJU_COST, lottoCost: HERMIT_LOTTO_COST, caveCrops: ['c1','c2','c3','c4','c5','c6','c7','c8','c9'] }
       });
     }
 
