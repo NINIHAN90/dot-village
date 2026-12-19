@@ -197,6 +197,7 @@ const JAZZ_SYSTEM = [
 const HERMIT_FORTUNE_COST = 200;
 const HERMIT_SAJU_COST = 500;
 const HERMIT_LOTTO_COST = 200;      // 🎱 로또 번호만 뽑기 — 사주(500)와 별개 메뉴 (2026-12-19 사용자 요청)
+const HERMIT_SAJU_FOLLOWUPS = 3;    // 📜 사주 500코인 1회에 포함되는 꼬리질문 횟수 (추가 코인 0, 2026-12-19)
 
 const HERMIT_PERSONA = [
   '너는 깊은 산속 비밀 동굴, 폭포 물줄기 바로 아래 물웅덩이 한가운데 바위에 가부좌를 틀고 앉아 명상하는 도인이다.',
@@ -232,26 +233,44 @@ const HERMIT_SPECS = {
     }
   },
   hermit_saju: {
-    maxTok: 1300,
-    required: ['intro', 'oheang', 'nature', 'flow', 'advice'],
+    maxTok: 2000,   // 2026-12-19: 다섯 갈래(약 1,000자) 풀이 + 생각 토큰까지 넉넉히
+    required: ['intro', 'oheang', 'flow', 'work', 'love', 'advice', 'lucky'],
     system: HERMIT_PERSONA + '\n' + [
-      '지금은 손님의 사주를 봐 주는 차례다.',
-      '입력된 생년월일과 태어난 시간을 바탕으로 사주 오행(목·화·토·금·수)과 상생상극 이야기를 그럴듯하고 재미있게 엮어 풀어 준다. 사실처럼 단정하거나 미신을 강요하지 않고, 따뜻하고 유쾌한 기운으로 말한다.',
+      '지금은 손님의 사주를 깊이 봐 주는 차례다. 500코인을 내고 온 손님에게 알차고 읽기 좋은 사주 풀이를 건넨다.',
+      '입력된 양력 생년월일과 태어난 시간을 바탕으로 사주 오행(목·화·토·금·수)과 상생상극, 계절과 달의 기운을 그럴듯하고 재미있게 엮어 구체적으로 풀어 준다. 사실처럼 단정하거나 미신을 강요하지 않고, 따뜻하고 유쾌한 노 도사 말투로 말한다.',
       'JSON 필드는 다음과 같다:',
-      '- intro: 도인이 손님에게 건네는 인사 한 줄.',
-      '- oheang: 사주 오행의 기운 한두 문장(예: 물과 나무의 기운이 곱게 어울리는 사주라는 식).',
-      '- nature: 타고난 성향 두 문장.',
-      '- flow: 올해와 요즘의 흐름 두 문장.',
-      '- advice: 도인의 한 줄 조언(작고 실천 가능하고 유쾌하게).',
-      '총 320자 안팎으로 쓴다. 로또 번호는 네가 뽑지 않는다 — 적지도 언급하지도 않는다.'
+      '- intro: 손님에게 건네는 인사 한 줄(폭포·물·기운을 가볍게 곁들여).',
+      '- oheang: 타고난 기질과 오행 분위기 — 4문장, 240~300자. 어떤 오행의 기운이 계절·자리와 어떻게 어울리는지, 그래서 타고난 성격·재능·아쉬운 점이 어떤지 구체적으로.',
+      '- flow: 요즘과 다가오는 시기 흐름 — 3문장, 180~240자. 지금 연말에서 내년 상반기까지의 흐름을 달·계절·기운과 엮어 구체적으로.',
+      '- work: 직업·일·재물운 — 3문장, 180~240자. 일하는 방식, 잘 맞는 일과 활동, 돈이 들어오고 나가는 결을 구체적으로.',
+      '- love: 연애·가족·인간관계운 — 3문장, 180~240자. 연애·배우자·가족·친구·동료 중 기운이 흐르는 곳과 조심할 관계를 구체적으로.',
+      '- advice: 도인의 조언 — 2~3문장, 150~210자. 요즘 조심할 점 한 가지와 지금 바로 해 볼 수 있는 작고 실천 가능한 조언.',
+      '- lucky: 행운 포인트 한 줄(예: 행운의 색: 쪽빛 · 행운의 숫자: 4 · 행운의 것: 따뜻한 차 한 잔).',
+      '다섯 갈래가 서로 겹치지 않게 알차게 채우고 총 1,000자 안팎으로 쓴다. 병·사고·이별·죽음을 단정하거나 겁주지 않는다. 로또 번호는 적지도 언급하지도 않는다.'
     ].join('\n'),
     schema: {
       type: 'OBJECT',
       properties: {
-        intro: { type: 'STRING' }, oheang: { type: 'STRING' }, nature: { type: 'STRING' },
-        flow: { type: 'STRING' }, advice: { type: 'STRING' }
+        intro: { type: 'STRING' }, oheang: { type: 'STRING' }, flow: { type: 'STRING' },
+        work: { type: 'STRING' }, love: { type: 'STRING' }, advice: { type: 'STRING' }, lucky: { type: 'STRING' }
       },
-      required: ['intro', 'oheang', 'nature', 'flow', 'advice']
+      required: ['intro', 'oheang', 'flow', 'work', 'love', 'advice', 'lucky']
+    }
+  },
+  hermit_saju_followup: {
+    maxTok: 1400,
+    required: ['answer'],
+    system: HERMIT_PERSONA + '\n' + [
+      '지금은 방금 본 사주 풀이에 이어 손님의 꼬리질문에 답하는 차례다.',
+      '손님이 방금 받은 사주 풀이와 그 뒤에 나눈 질문·답변이 함께 주어진다. 그 맥락을 그대로 이어받아 새 질문 하나에 도인 말투로 답한다.',
+      '질문 주제(직업·진로, 재물, 연애·가정, 건강·대인관계, 시기·주의할 점 등)에 맞게 오행·기질·시기 흐름과 연결 지어 3~5문장, 280~420자 안팎으로 구체적으로 쓴다. 질문에 직접 답하고, 이미 한 말을 반복하거나 막연한 위로만 늘어놓지 않는다.',
+      '무서운 예언·단정은 하지 않고 따뜻하고 유쾌하게. 로또 번호는 적지도 언급하지도 않는다. 인사는 첫 문장에 한 번만 짧게.',
+      'JSON 필드는 answer 하나다: 도인의 답변 평문(따옴표·이모지·지문 없이).'
+    ].join('\n'),
+    schema: {
+      type: 'OBJECT',
+      properties: { answer: { type: 'STRING' } },
+      required: ['answer']
     }
   }
 };
@@ -266,9 +285,16 @@ const HERMIT_FORTUNE_FALLBACK = [
 ];
 
 const HERMIT_SAJU_FALLBACK = [
-  { intro: '허허, 생년월일 속에 깃든 기운을 한 번 살펴보지요.', oheang: '물(水)의 기운과 나무(木)의 기운이 곱게 어울리는 사주입니다. 물이 나무를 키우듯 새로운 걸 흡수하면 늘어나는 것이 많습니다.', nature: '곁에 사람을 편안하게 하는 너른 도량을 타고났습니다. 속은 깊어도 겉은 차분해 믿음이 쌓이는 사람입니다.', flow: '올해는 멈춰 있던 물길이 트이듯 새로운 배움과 인연이 들어오는 흐름입니다. 요즘의 조급함은 조금만 늦춰도 갈 길이 보입니다.', advice: '오늘은 새로 배운 것을 하나 기록해 보세요. 나무에게 물을 주듯 쌓인 지식이 곧 밑천이 됩니다.' },
-  { intro: '이 사람아, 폭포 물보라가 밝은 걸 보니 사주도 도사가 반길 기운이군요.', oheang: '불(火)의 기운이 가운데 자리하고 흙(土)이 이를 든든히 받칩니다. 추진하는 힘과 가라앉히는 힘이 함께 있어 구상과 실행이 골고루 듭니다.', nature: '눈치가 빠르고 사람의 마음을 잘 살핍니다. 단, 속으로 너무 많이 삭여서 혼자 지치는 아쉬움이 있습니다.', flow: '요즘은 반짝이는 아이디어가 많이 떠오르는 흐름입니다. 올해는 그중 하나를 골라 오래 불려 누르면 결실이 큽니다.', advice: '오늘 누군가에게 고마운 마음을 한 번 표현해 보세요. 불이 옮겨 붙듯 좋은 기운이 돌아옵니다.' },
-  { intro: '허허, 시간까지 알려 주니 사주가 제법 또렷하군요.', oheang: '쇠(金)의 기운이 반듯하게 서고 물(水)이 흘러줘 맑고 단단한 사주입니다. 매사에 기준이 뚜렷하고 마무리가 깔끔합니다.', nature: '한 번 마음먹으면 끝까지 해내는 강단이 있습니다. 다만 스스로에게 너무 엄격해 쉬는 날까지 일손을 놓지 못합니다.', flow: '올해는 기다리던 일이 서서히 모습을 드러내는 흐름입니다. 요즘의 부침은 잠시이다가, 곧 반듯하게 정리됩니다.', advice: '오늘은 점심 산책을 한 번 즐겨 보세요. 물이 흐르듯 몸이 가벼워지면 배움도 잘 들어옵니다.' }
+  { intro: '허허, 생년월일 속에 깃든 기운을 한 번 살펴보지요.', oheang: '찬 겨울의 물(水)과 봄을 여는 나무(木)의 기운이 곱게 어울리는 사주입니다. 물이 나무를 키우듯 새로운 것을 흡수할수록 기운이 차오르고, 겉은 차분해도 속에는 호기심과 추진력이 함께 도는 사람입니다. 다만 물이 넘치면 생각이 앞서 몸이 따라오지 못하니, 머릿속을 세 가지로 줄여 보는 것이 좋습니다. 사람의 말을 오래 기억하고 마음의 결을 잘 읽는 것도 이 물과 나무가 주는 복입니다.', flow: '지금 연말은 멈춰 있던 물길이 겨울 바람에 한숨 돌리는 시기입니다. 다가오는 내년 상반기에는 얼었던 물이 풀리듯 미뤄 둔 일 하나가 사람을 통해 다시 열립니다. 초봄에 들어오는 연락과 제안을 가볍게 넘기지 말고, 서두르지 않으면 길이 보입니다.', work: '일할 때는 혼자 밀어붙이기보다 흐름을 만들고 사람을 곁에 두는 방식이 잘 맞습니다. 가르치고 정리하고 살뜰히 챙기는 일, 남에게 오래 기억되는 일에 재능이 있습니다. 재물은 한 번에 크게 들어오기보다 꾸준히 모이는 결이고, 씀씀이는 사람이 많은 자리에서 새기 쉬우니 큰 지출 전에는 하루만 묵혀 두시지요.', love: '연애에서는 말보다 행동으로 마음을 보여 주는 쪽이라 가까운 사람은 다정함을 알아보지만, 낯선 사람은 차갑게 느낄 수 있습니다. 가족에게는 바라는 마음을 줄이고 고마움을 한 번 더 말로 건네면 집안 기운이 풀립니다. 마음이 상한 사람과는 시간을 두고 천천히 거리를 맞추는 것이 좋습니다.', advice: '요즘은 남의 부탁을 다 받아 주다가 정작 내 일을 저녁에 몰아 하는 버릇을 조심하시지요. 오늘은 미뤄 둔 일 하나만 골라 십 분을 들여 마무리해 보세요. 작은 마침표가 쌓여 다음 달이 가벼워집니다.', lucky: '행운의 색: 쪽빛 · 행운의 숫자: 4 · 행운의 것: 따뜻한 차 한 잔' },
+  { intro: '이 사람아, 폭포 물보라가 밝은 걸 보니 사주도 도사가 반길 기운이군요.', oheang: '한낮의 불(火)의 기운이 가운데 자리하고 흙(土)이 이를 든든히 받쳐 주는 사주입니다. 구상하는 힘과 가라앉히는 힘이 함께 있어 생각을 현실로 옮기는 데 재주가 있습니다. 눈치가 빠르고 사람의 마음을 잘 살피지만, 속으로 너무 많이 삭여 혼자 지치는 아쉬움이 있으니 마음의 소리를 늘 곁사람에게 한 마디씩 꺼내 놓으세요.', flow: '요즘은 반짝이는 아이디어가 부쩍 많이 떠오르는 흐름입니다. 다가오는 상반기에는 그중 하나를 골라 오래 불려 누르면 결실이 크니, 새 일을 늘리기보다 하나를 깊게 가는 편이 낫습니다. 늦봄과 초여름에 중요한 결정을 하면 마음이 한결 안정됩니다.', work: '일에서는 앞에 나서기보다 사람들 사이를 조율하고 판을 정리할 때 빛이 납니다. 기획하고 가르치고 돌보는 일에 재능이 있고, 재물은 꾸준한 씀씀이에서 늡니다. 기분에 따라 쓰는 지출이 새는 구멍이니 한 달에 한 번 꼭 들여다보시지요.', love: '연애는 불처럼 뜨겁게 시작해 흙처럼 오래 가는 편입니다. 다만 서운한 마음을 참기만 하면 어느 날 한꺼번에 터지니, 작을 때 말로 꺼내는 연습을 하세요. 가족 중에는 말이 편한 사람과 조금 멀어진 사이가 있는데, 먼저 밥 한 끼를 청하면 기운이 풀립니다.', advice: '오늘 누군가에게 고마운 마음을 한 번 표현해 보세요. 불이 옮겨 붙듯 좋은 기운이 돌아옵니다. 잠들기 전에 내일 할 일 세 가지만 적어 두면 아침이 훨씬 가벼워집니다.', lucky: '행운의 색: 주황색 · 행운의 숫자: 3 · 행운의 것: 손편지 한 장' },
+  { intro: '허허, 시간까지 알려 주니 사주가 제법 또렷하군요.', oheang: '쇠(金)의 기운이 반듯하게 서고 물(水)이 흘러 주는 맑고 단단한 사주입니다. 매사에 기준이 뚜렷하고 마무리가 깔끔해 맡은 일은 끝까지 해내는 강단이 있습니다. 다만 스스로에게 너무 엄격해 쉬는 날까지 일손을 놓지 못하니, 잘해내지 못해도 괜찮다는 말을 스스로에게 해 주시지요. 말이 곧고 계산이 밝아 사람들이 중요한 부탁을 들고 찾아옵니다.', flow: '지금은 기다리던 일이 서서히 모습을 드러내는 흐름입니다. 요즘의 부침은 잠시이다가 연초부터 반듯하게 정리되고, 봄에는 그동안 정리한 것이 소문이나 기회로 돌아옵니다. 성급하게 판을 뒤집기보다 하나씩 매듭짓는 편이 유리합니다.', work: '일에서는 정확함과 책임감으로 믿음을 얻으니, 숫자를 다루거나 규칙을 세우거나 가르치는 일이 잘 맞습니다. 재물은 한 번에 크게 들어오기보다 꾸준한 수입이 쌓이는 결이고, 재테크는 단순하게 오래 가는 쪽이 이롭습니다. 사람에게 보증을 서는 일만은 피하시지요.', love: '연애에서는 표현이 담백해 마음을 잘 모르겠다는 말을 들을 수 있습니다. 좋아하는 마음은 말로, 고마운 마음은 행동으로 함께 보여 주세요. 가족에게는 기준을 조금 낮추고 기대어 주면 사이가 한결 부드러워집니다.', advice: '오늘은 점심 산책을 한 번 즐겨 보세요. 물이 흐르듯 몸이 가벼워지면 배움도 잘 들어옵니다. 밤 늦게까지 미뤄 둔 걱정은 종이에 적어 내려놓고 잠자리에 드세요.', lucky: '행운의 색: 흰색 · 행운의 숫자: 8 · 행운의 것: 늘씬한 검은 펜 한 자루' }
+];
+
+// 꼬리질문 AI가 잠시 말을 못 걸어도 도인이 입을 다물지 않도록 — 횟수에 세지 않는 옛 덕담
+const HERMIT_FOLLOWUP_FALLBACK = [
+  '허허, 폭포 물보라가 잠시 시야를 가려 기운을 다 읽지 못했군요. 지금은 흐린 날의 물결 같으니 잠시 뒤에 다시 물어보시구려. 다만 이 사주는 서두르지 않고 하나씩 챙길수록 길이 트이는 기운이니, 오늘은 미뤄 둔 일 하나만 작게 마무리해 보시지요.',
+  '이 사람아, 안개가 낀 날에는 먼 산보다 발밑부터 보는 법이지요. 방금 물으신 것도 그렇습니다. 잠시 깊이 숨을 고르고 다시 한 번 물어보시면 도인이 더 또렷한 길을 짚어 드리겠습니다.',
+  '허허, 산신령께서 지금은 입을 다물고 계시는군요. 물음에 대한 답은 폭포 물이 맑아진 뒤에 다시 들려드리지요. 그새 마음 급한 일 하나는 한 박자 늦춰 두시면 좋겠습니다.'
 ];
 
 // 사주 입력값에서 도인에게 건네는 프롬프트 만들기 (값은 여기서만 쓰고 저장하지 않음)
@@ -289,14 +315,89 @@ function hermitFortunePrompt(today) {
   ].join('\n');
 }
 
+function hermitBirthHourText(hour) {
+  return hour === 'unknown' ? '모름 (태어난 시각은 알지 못함)' : (hour + '시경');
+}
+
+function hermitBirthText(y, m, d, hour) {
+  return '양력 생년월일: ' + y + '년 ' + m + '월 ' + d + '일, 태어난 시간: ' + hermitBirthHourText(hour) + '.';
+}
+
 function hermitSajuPrompt(y, m, d, hour) {
-  const hText = hour === 'unknown' ? '모름 (태어난 시각은 알지 못함)' : (hour + '시경');
+  const today = hermitKSTToday();
   return [
-    '손님이 사주를 보러 왔다. 양력 생년월일: ' + y + '년 ' + m + '월 ' + d + '일, 태어난 시간: ' + hText + '.',
-    '이 생년월일과 태어난 시간으로 사주를 도인 말투로 재미있게 풀어 주세요. JSON 필드는 intro·oheang·nature·flow·advice 이다.',
-    '오행(목·화·토·금·수)과 상생상극 이야기를 그럴듯하게 섞되, 무섭게 예언하지 않고 따뜻하고 유쾌하게 쓴다. 로또 번호는 적지도 언급하지도 않는다.',
-    'intro는 인사 한 줄, oheang은 오행의 기운 한두 문장, nature는 성향 두 문장, flow는 올해와 요즘 흐름 두 문장, advice는 한 줄 조언. 총 320자 안팎으로 쓴다.'
+    '오늘은 ' + today.text + ' (한국 시간)이다.',
+    '손님이 사주를 보러 왔다. ' + hermitBirthText(y, m, d, hour),
+    '이 생년월일과 태어난 시간으로 손님의 사주를 도인 말투로 깊이 있고 알차게 풀어 주세요. 500코인을 내고 들으러 온 만큼 구체적이고 읽기 좋게 쓴다. JSON 필드는 intro·oheang·flow·work·love·advice·lucky 이다.',
+    'oheang: 타고난 기질과 오행 분위기(4문장, 240~300자). 어떤 오행(목·화·토·금·수)의 기운이 어느 계절·자리에서 어떻게 어울리는지, 그래서 타고난 성격·재능·아쉬운 점이 어떤지 재미있게 엮는다.',
+    'flow: 요즘과 다가오는 시기 흐름(3문장, 180~240자). 지금 ' + today.y + '년 말에서 ' + (today.y + 1) + '년 상반기까지의 흐름을 달·계절·기운과 연결해 구체적으로 말한다.',
+    'work: 직업·일·재물운(3문장, 180~240자). 일하는 방식, 잘 맞는 일·활동, 돈이 들어오고 나가는 결을 구체적으로 짚는다.',
+    'love: 연애·가족·인간관계운(3문장, 180~240자). 연애·배우자·가족·친구·동료 중 기운이 흐르는 곳과 조심할 관계를 이야기한다.',
+    'advice: 도인의 조언(2~3문장, 150~210자). 요즘 조심할 점 한 가지와 지금 바로 해 볼 수 있는 작고 실천 가능한 조언을 담는다.',
+    'lucky: 행운 포인트 한 줄(예: 행운의 색: 쪽빛 · 행운의 숫자: 4 · 행운의 것: 따뜻한 차 한 잔).',
+    '다섯 갈래가 서로 겹치지 않게 알차게 채우고 총 1,000자 안팎으로 쓴다. 무섭게 예언하거나 겁주지 않고 따뜻하고 유쾌하게 쓴다. 로또 번호는 적지도 언급하지도 않는다.'
   ].join('\n');
+}
+
+// 🔮 사주 꼬리질문 — 클라이언트가 모달 세션 동안만 들고 있는 직전 대화(history)를 프롬프트에 이어 붙입니다.
+//    (서버에는 어디에도 저장하지 않음 · 길이를 잘라 프롬프트가 지나치게 커지지 않게 함)
+function hermitHistoryText(history) {
+  const rows = [];
+  (Array.isArray(history) ? history : []).slice(-12).forEach(function (h) {
+    if (!h || typeof h !== 'object') return;
+    const isUser = h.role === 'user';
+    const text = String(h.text == null ? '' : h.text).replace(/\s+/g, ' ').trim().slice(0, isUser ? 200 : 1500);
+    if (text) rows.push('- ' + (isUser ? '손님' : '도인') + ': ' + text);
+  });
+  return rows.join('\n').slice(0, 9000);
+}
+
+function hermitFollowupPrompt(y, m, d, hour, question, history) {
+  const today = hermitKSTToday();
+  const hist = hermitHistoryText(history);
+  return [
+    '오늘은 ' + today.text + ' (한국 시간)이다.',
+    '손님이 방금 도인에게 사주를 보았다. ' + hermitBirthText(y, m, d, hour),
+    '아래 [방금 본 사주 풀이와 나눈 대화]를 그대로 이어받아, [손님의 새 질문] 하나에 도인 말투로 답하세요. JSON 필드는 answer 하나다.',
+    '',
+    '[방금 본 사주 풀이와 나눈 대화]',
+    hist || '(없음)',
+    '',
+    '[손님의 새 질문]',
+    question,
+    '',
+    '[지시]',
+    '새 질문 주제에 맞는 오행·기질·시기 흐름을 사주 맥락과 연결해 3~5문장, 280~420자 안팎으로 구체적으로 답한다.',
+    '질문에 직접 답하고 이미 한 말을 되풀이하지 않는다. 막연한 위로나 뜬구름만 늘어놓지 않는다. 무서운 예언·단정은 하지 않고 따뜻하고 유쾌하게 쓴다. 로또 번호는 적지도 언급하지도 않는다.'
+  ].join('\n');
+}
+
+// 생년월일·시간 입력 검증 — y/m/d/hour 또는 birthDate(YYYY-MM-DD)·birthTime 둘 다 받습니다 (값은 이 요청에만 쓰고 저장하지 않음)
+function hermitParseBirth(body) {
+  const nowK = new Date(Date.now() + 9 * 3600 * 1000);
+  const maxY = nowK.getUTCFullYear();
+  let y = NaN, m = NaN, d = NaN;
+  const bd = body ? body.birthDate : null;
+  if (typeof bd === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(bd.trim())) {
+    const p = bd.trim().split('-');
+    y = Math.floor(Number(p[0])); m = Math.floor(Number(p[1])); d = Math.floor(Number(p[2]));
+  } else if (bd && typeof bd === 'object') {
+    y = Math.floor(Number(bd.y != null ? bd.y : bd.year));
+    m = Math.floor(Number(bd.m != null ? bd.m : bd.month));
+    d = Math.floor(Number(bd.d != null ? bd.d : bd.day));
+  } else {
+    y = Math.floor(Number(body && body.y)); m = Math.floor(Number(body && body.m)); d = Math.floor(Number(body && body.d));
+  }
+  if (!isFinite(y) || y < 1910 || y > maxY || !isFinite(m) || m < 1 || m > 12 || !isFinite(d) || d < 1 || d > 31) return null;
+  const chk = new Date(Date.UTC(y, m - 1, d));
+  if (chk.getUTCFullYear() !== y || chk.getUTCMonth() !== m - 1 || chk.getUTCDate() !== d) return null;
+  let hour = 'unknown';
+  const rawHour = body ? (body.hour !== undefined && body.hour !== null ? body.hour : (body.birthTime !== undefined && body.birthTime !== null ? body.birthTime : body.birthHour)) : null;
+  if (rawHour !== undefined && rawHour !== null && rawHour !== '' && rawHour !== 'unknown') {
+    const h = Math.floor(Number(rawHour));
+    if (isFinite(h) && h >= 0 && h <= 23) hour = h;
+  }
+  return { y: y, m: m, d: d, hour: hour };
 }
 
 // 사주·중용의 응답 다듬기 — 비어 있는 항목이 많으면 폴백 점괘를 씁니다
@@ -318,12 +419,24 @@ function hermitFromOut(out, mode) {
     }
     return { data: HERMIT_FORTUNE_FALLBACK[Math.floor(Math.random() * HERMIT_FORTUNE_FALLBACK.length)], fallback: true };
   }
+  if (mode === 'followup') {
+    if (o) {
+      const answer = hermitField(o.answer, 800);
+      if (answer) return { data: { answer: answer }, fallback: false };
+    }
+    return { data: { answer: HERMIT_FOLLOWUP_FALLBACK[Math.floor(Math.random() * HERMIT_FOLLOWUP_FALLBACK.length)] }, fallback: true };
+  }
   if (o) {
     const data = {
-      intro: hermitField(o.intro, 90), oheang: hermitField(o.oheang, 220),
-      nature: hermitField(o.nature, 220), flow: hermitField(o.flow, 240), advice: hermitField(o.advice, 140)
+      intro: hermitField(o.intro, 90), oheang: hermitField(o.oheang, 520),
+      flow: hermitField(o.flow, 420), work: hermitField(o.work, 420),
+      love: hermitField(o.love, 420), advice: hermitField(o.advice, 420),
+      lucky: hermitField(o.lucky, 110)
     };
-    if (data.intro && data.oheang && data.nature && data.flow && data.advice) return { data: data, fallback: false };
+    if (data.intro && data.oheang && data.flow && data.work && data.love && data.advice) {
+      if (!data.lucky) data.lucky = '행운의 색: 쪽빛 · 행운의 숫자: 4 · 행운의 것: 따뜻한 차 한 잔';
+      return { data: data, fallback: false };
+    }
   }
   return { data: HERMIT_SAJU_FALLBACK[Math.floor(Math.random() * HERMIT_SAJU_FALLBACK.length)], fallback: true };
 }
@@ -1047,7 +1160,7 @@ export default {
         let body = null;
         try { body = await request.json(); } catch (e) { body = null; }
         if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad-request', message: '요청을 다시 보내 주세요' }, 400);
-        const mode = body.mode === 'saju' ? 'saju' : (body.mode === 'lotto' ? 'lotto' : 'fortune');
+        const mode = body.mode === 'saju' ? 'saju' : (body.mode === 'saju_followup' ? 'saju_followup' : (body.mode === 'lotto' ? 'lotto' : 'fortune'));
         if (mode === 'lotto') {
           // 🎱 로또 번호만 — AI 호출도, 생년월일도 필요 없습니다. 서버 난수 6개 + 덕담 한 줄.
           return json({ ok: true, mode: 'lotto', fallback: false, data: { line: hermitLottoLine() }, lotto: hermitLotto(), cost: HERMIT_LOTTO_COST, model: null }, 200);
@@ -1058,23 +1171,20 @@ export default {
           const pick = hermitFromOut(out, 'fortune');
           return json({ ok: true, mode: 'fortune', fallback: !!pick.fallback, data: pick.data, cost: HERMIT_FORTUNE_COST, model: (out && out.model) || null }, 200);
         }
-        // 사주 — 입력값 검증 후 이 요청 계산에만 쓰고 어디에도 저장하지 않습니다
-        const y = Math.floor(Number(body.y)), m = Math.floor(Number(body.m)), dd = Math.floor(Number(body.d));
-        const nowK = new Date(Date.now() + 9 * 3600 * 1000);
-        const maxY = nowK.getUTCFullYear();
-        if (!isFinite(y) || y < 1910 || y > maxY || !isFinite(m) || m < 1 || m > 12 || !isFinite(dd) || dd < 1 || dd > 31) {
-          return json({ ok: false, error: 'bad-date', message: '생년월일을 다시 확인해 주세요' }, 400);
+        // 사주 · 사주 꼬리질문 — 입력값 검증 후 이 요청 계산에만 쓰고 어디에도 저장하지 않습니다
+        const birth = hermitParseBirth(body);
+        if (!birth) return json({ ok: false, error: 'bad-date', message: '생년월일을 다시 확인해 주세요' }, 400);
+        if (mode === 'saju_followup') {
+          // 🔮 꼬리질문 — 사주 1회에 3회까지 포함(추가 코인 0). 서버는 세션을 저장하지 않고,
+          //    클라이언트가 모달 세션 동안만 들고 있는 직전 대화(history)와 새 질문(question)을 그대로 이어받습니다.
+          const question = String(body.question == null ? '' : body.question).replace(/\s+/g, ' ').trim().slice(0, 200);
+          if (!question) return json({ ok: false, error: 'bad-question', message: '궁금한 것을 한 줄 적어 주세요' }, 400);
+          const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+          const outF = await jazzGenerate(env, hermitFollowupPrompt(birth.y, birth.m, birth.d, birth.hour, question, history), 'hermit_saju_followup');
+          const pickF = hermitFromOut(outF, 'followup');
+          return json({ ok: true, mode: 'saju_followup', fallback: !!pickF.fallback, data: pickF.data, cost: 0, model: (outF && outF.model) || null }, 200);
         }
-        const chk = new Date(Date.UTC(y, m - 1, dd));
-        if (chk.getUTCFullYear() !== y || chk.getUTCMonth() !== m - 1 || chk.getUTCDate() !== dd) {
-          return json({ ok: false, error: 'bad-date', message: '생년월일을 다시 확인해 주세요' }, 400);
-        }
-        let hour = 'unknown';
-        if (body.hour !== undefined && body.hour !== null && body.hour !== '' && body.hour !== 'unknown') {
-          const h = Math.floor(Number(body.hour));
-          if (isFinite(h) && h >= 0 && h <= 23) hour = h;
-        }
-        const out = await jazzGenerate(env, hermitSajuPrompt(y, m, dd, hour), 'hermit_saju');
+        const out = await jazzGenerate(env, hermitSajuPrompt(birth.y, birth.m, birth.d, birth.hour), 'hermit_saju');
         const pick = hermitFromOut(out, 'saju');
         return json({ ok: true, mode: 'saju', fallback: !!pick.fallback, data: pick.data, cost: HERMIT_SAJU_COST, model: (out && out.model) || null }, 200);
       } catch (e) {
@@ -1116,7 +1226,7 @@ export default {
         outfits: OUTFIT_IDS,
         pets: PET_COLORS,
         respawnSeconds: RESPAWN_MS / 1000,
-        hermit: { scene: 'cave', fortuneCost: HERMIT_FORTUNE_COST, sajuCost: HERMIT_SAJU_COST, lottoCost: HERMIT_LOTTO_COST, caveCrops: ['c1','c2','c3','c4','c5','c6','c7','c8','c9'] }
+        hermit: { scene: 'cave', fortuneCost: HERMIT_FORTUNE_COST, sajuCost: HERMIT_SAJU_COST, sajuFollowups: HERMIT_SAJU_FOLLOWUPS, lottoCost: HERMIT_LOTTO_COST, caveCrops: ['c1','c2','c3','c4','c5','c6','c7','c8','c9'] }
       });
     }
 

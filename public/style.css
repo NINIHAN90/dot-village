@@ -3470,6 +3470,66 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
 .hermit-lotto-note { margin: 6px 0 0; font-size: 9.8px; font-weight: 700; color: #9a7a45; }
 .hermit-fallback { margin: 0; font-size: 10.5px; font-weight: 700; color: var(--ink-soft); }
 .hermit-foot { margin-top: 10px; }
+/* 🔮 사주 꼬리질문 — 빠른 질문 칩 · 직접 질문 입력 · 말풍선으로 쌓이는 문답 (2026-12-19) */
+.hermit-follow {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 11px 11px 12px; border-radius: 14px;
+  background: #f2f8fc; border: 1px solid #c7deec;
+}
+.hermit-follow-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hermit-follow-title { font-size: 12.5px; font-weight: 900; color: #22405c; letter-spacing: -.01em; }
+.hermit-follow-count {
+  flex: none; font-size: 10.5px; font-weight: 900; color: #2c6288;
+  background: #e1f1fa; border: 1px solid #b9d9ec; border-radius: 999px; padding: 3px 8px; white-space: nowrap;
+}
+.hermit-follow-count.is-zero { color: #8a6a3a; background: #fbf1de; border-color: #ecd7b2; }
+.hermit-follow-note { margin: 0; font-size: 10.5px; font-weight: 700; line-height: 1.45; color: #5a7086; word-break: keep-all; }
+.hermit-qa-list { display: flex; flex-direction: column; gap: 10px; }
+.hermit-qa { display: flex; flex-direction: column; gap: 5px; }
+.hermit-q {
+  align-self: flex-end; max-width: 88%; margin: 0;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 7px 10px; border-radius: 13px 13px 4px 13px;
+  background: #ffffff; border: 1px solid #c9dfee; color: #23405a;
+  font-size: 12px; font-weight: 800; line-height: 1.45; word-break: keep-all;
+}
+.hermit-q-tag { font-size: 9.5px; font-weight: 900; color: #6a879e; letter-spacing: .02em; }
+.hermit-a {
+  align-self: flex-start; max-width: 96%;
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 8px 10px; border-radius: 13px 13px 13px 4px;
+  background: #eaf6ff; border: 1px solid #b9d9ec;
+}
+.hermit-a-tag { font-size: 9.5px; font-weight: 900; color: #2f6790; letter-spacing: .02em; }
+.hermit-a-text { margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.6; color: var(--ink); word-break: keep-all; }
+.hermit-follow-load {
+  display: flex; align-items: center; gap: 8px; padding: 9px 10px;
+  border-radius: 12px; background: #e4f2fb; border: 1px dashed #a9cde2;
+  font-size: 11.5px; font-weight: 800; color: #35607e;
+}
+.hermit-follow-warn {
+  margin: 0; padding: 7px 9px; border-radius: 10px;
+  background: #fff1ec; border: 1px solid #f3c9b9; color: #9a4426;
+  font-size: 11px; font-weight: 800; line-height: 1.45; word-break: keep-all;
+}
+.hermit-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hermit-chip {
+  flex: 1 1 calc(50% - 3px); min-width: 0;
+  padding: 8px 6px; border-radius: 11px;
+  background: #ffffff; border: 1px solid #bcd8ea; color: #244969;
+  font: inherit; font-size: 11.5px; font-weight: 900; letter-spacing: -.01em;
+  cursor: pointer; white-space: nowrap;
+}
+.hermit-chip:active { transform: translateY(1px); background: #eaf6ff; }
+.hermit-q-row { display: flex; gap: 6px; align-items: stretch; }
+.hermit-q-input {
+  flex: 1; min-width: 0; padding: 9px 10px; border-radius: 11px;
+  border: 1px solid var(--panel-line); background: #fff; color: var(--ink);
+  font: inherit; font-size: 12.5px; font-weight: 700;
+}
+.hermit-q-input:focus { outline: 2px solid #9fcfe6; outline-offset: 1px; }
+.hermit-q-go { flex: none; padding: 8px 12px; font-size: 12px; white-space: nowrap; }
+.hermit-follow-done { margin: 0; font-size: 11px; font-weight: 800; color: #5a7086; text-align: center; word-break: keep-all; }
 @media (max-width: 400px) {
   .hermit-opt { flex-direction: column; align-items: stretch; }
   .hermit-buy { width: 100%; }

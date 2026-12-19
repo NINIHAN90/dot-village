@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219f';
+  const APP_VERSION = '20261219g';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,19 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-19',
+      title: '12월 19일 업데이트 (4) — 📜 도인의 사주 풀이가 풍성해지고, 꼬리질문 3회가 추가 코인 없이 따라와요',
+      summary: '📜 사주 풀이(500코인)가 타고난 기질·오행, 요즘·다가오는 시기 흐름, 직업·재물운, 연애·가정·인간관계운, 도인의 조언과 행운 포인트로 알차게 길어졌어요 · 🔮 결과 아래에서 직업·진로, 재물, 연애·가정, 건강·대인운을 빠른 버튼이나 직접 쓴 질문으로 3회까지 이어서 물어보세요(추가 코인 0) · 질문과 생년월일은 창을 닫으면 바로 지워져요',
+      items: [
+        { icon: '📜', title: '사주 풀이가 다섯 갈래로 길고 알차게 풀려요 (500코인)',
+          body: '사주 풀이가 타고난 기질과 오행 분위기, 요즘과 다가오는 시기 흐름, 직업·일·재물운, 연애·가족·인간관계운, 도인의 조언(주의할 점과 행운 포인트)으로 나뉘어 더 길고 구체적으로 나옵니다. 500코인을 내고 들으러 온 만큼 알차게, 도인 특유의 느긋하고 위트 있는 말투로 풀어 드려요.' },
+        { icon: '🔮', title: '꼬리질문 3회가 추가 코인 없이 포함돼요',
+          body: '사주 풀이 결과 아래에 [💼 직업·진로운] [💰 재물운] [💕 연애·가정운] [🍀 건강·대인운] 빠른 질문 버튼과 직접 질문을 적는 칸이 생겼어요. 방금 본 사주를 이어받아 도인이 3회까지 더 답해 드리고, 추가 코인은 들지 않아요. 남은 횟수는 꼬리질문 칸에 표시됩니다.' },
+        { icon: '🧹', title: '질문과 생년월일은 창을 닫으면 바로 지워져요',
+          body: '꼬리질문을 주고받는 동안에만 이번 사주 내용을 기억하고, 도인 창을 닫거나 다른 메뉴로 나가면 생년월일 입력값과 임시 대화가 모두 초기화됩니다. 생년월일과 태어난 시간은 서버 어디에도 저장하지 않아요.' }
+      ]
+    },
     {
       date: '2026-12-19',
       title: '12월 19일 업데이트 (3) — ♠️ 홀덤펍이 화면 끔·앱 전환에도 자리와 칩을 지켜요',
@@ -7653,12 +7666,56 @@
     ctx.fillRect(0, 0, viewW, viewH * 0.22);
   }
 
-  /* ----- 🧙 도인 창 — 오늘의 운세(200코인) · 사주+로또번호(500코인) ----- */
+  /* ----- 🧙 도인 창 — 오늘의 운세(200코인) · 사주 풀이(500코인 · 꼬리질문 3회 포함) · 로또번호(200코인) ----- */
+  const HERMIT_SAJU_FOLLOWUPS = 3;   // 📜 사주 500코인 1회에 포함되는 꼬리질문 횟수 (추가 코인 0, 2026-12-19)
+  const HERMIT_FOLLOW_CHIPS = [
+    { label: '💼 직업·진로운', q: '직업운과 앞으로의 진로가 궁금해요' },
+    { label: '💰 재물운', q: '재물운이 궁금해요 — 돈이 들어오는 길과 새는 곳이 궁금해요' },
+    { label: '💕 연애·가정운', q: '연애·가정운이 궁금해요' },
+    { label: '🍀 건강·대인운', q: '건강과 대인관계운이 궁금해요' }
+  ];
   let hermitFormOpen = false;
   let hermitBusy = false;
   let hermitBusyText = '';
   let hermitWarnText = '';
   let hermitLast = null;      // { mode, data, lotto, fallback, at }
+  // 📜 사주 세션 — 모달을 닫거나 다른 메뉴로 나가면 통째로 버립니다(브라우저·서버에 저장 안 함).
+  //   { y, m, d, hour, remaining, history:[{role:'hermit'|'user', text}], qa:[{q, a, fallback}], busy, busyText, error, draft }
+  let hermitSaju = null;
+
+  function hermitClearBirthInputs() {
+    if (dom.hermitYear) dom.hermitYear.value = '';
+    if (dom.hermitMonth) dom.hermitMonth.value = '1';
+    if (dom.hermitDay) dom.hermitDay.value = '1';
+    if (dom.hermitHour) dom.hermitHour.value = 'unknown';
+  }
+  // 개인정보 입력값과 임시 사주 대화를 바로 초기화합니다(모달 닫기·다른 메뉴로 나가기)
+  function hermitEndSajuSession() {
+    hermitSaju = null;
+    hermitClearBirthInputs();
+  }
+  // 도인에게 건네는 방금 본 사주 풀이 요약 — 꼬리질문마다 history 첫 줄로만 쓰이고 저장하지 않습니다
+  function hermitSajuSummary(d) {
+    d = d || {};
+    return [
+      '타고난 기질과 오행: ' + (d.oheang || ''),
+      '요즘·다가오는 시기 흐름: ' + (d.flow || ''),
+      '직업·일·재물운: ' + (d.work || ''),
+      '연애·가족·인간관계운: ' + (d.love || ''),
+      '도인의 조언: ' + (d.advice || ''),
+      d.lucky ? ('행운 포인트: ' + d.lucky) : ''
+    ].filter(Boolean).join('\n');
+  }
+  function hermitScrollPanel(toBottom) {
+    const panel = dom.hermitModal ? dom.hermitModal.querySelector('.hermit-panel') : null;
+    if (!panel) return;
+    const go = function () {
+      try { panel.scrollTop = toBottom ? panel.scrollHeight : 0; } catch (e) { /* 무시 */ }
+    };
+    go();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go);
+    try { setTimeout(go, 60); } catch (e) { /* 무시 */ }
+  }
 
   function hermitSetWarn(text) {
     hermitWarnText = String(text || '');
@@ -7728,6 +7785,81 @@
     return 'lb lb5';
   }
 
+  // 🔮 사주 꼬리질문 — 빠른 질문 칩 4개 · 직접 입력칸 · 남은 횟수 · 말풍선으로 쌓이는 문답
+  function renderHermitFollow(box) {
+    const sess = hermitSaju;
+    if (!sess) return;
+    const wrap = el('div', 'hermit-follow');
+    wrap.id = 'hermitFollow';
+
+    const head = el('div', 'hermit-follow-head');
+    head.appendChild(el('b', 'hermit-follow-title', '🔮 꼬리질문'));
+    const cnt = el('span', 'hermit-follow-count', '꼬리질문 ' + sess.remaining + '회 남음');
+    cnt.id = 'hermitFollowCount';
+    if (sess.remaining <= 0) cnt.classList.add('is-zero');
+    head.appendChild(cnt);
+    wrap.appendChild(head);
+    wrap.appendChild(el('p', 'hermit-follow-note', '이 사주를 이어받아 더 물어보세요 · 사주 1회에 추가 코인 없이 ' + HERMIT_SAJU_FOLLOWUPS + '회 포함'));
+
+    if (sess.qa.length) {
+      const list = el('div', 'hermit-qa-list');
+      sess.qa.forEach(function (x) {
+        const item = el('div', 'hermit-qa');
+        const q = el('p', 'hermit-q');
+        q.appendChild(el('span', 'hermit-q-tag', '🙋 내 질문'));
+        q.appendChild(el('span', 'hermit-q-text', x.q));
+        item.appendChild(q);
+        const a = el('div', 'hermit-a');
+        a.appendChild(el('span', 'hermit-a-tag', '🧙 도인'));
+        a.appendChild(el('p', 'hermit-a-text', x.a));
+        item.appendChild(a);
+        if (x.fallback) item.appendChild(el('p', 'hermit-follow-warn', '도인이 잠시 말을 고르느라 답을 다 짓지 못했어요 · 이번 질문은 횟수에 세지 않았어요'));
+        list.appendChild(item);
+      });
+      wrap.appendChild(list);
+    }
+
+    if (sess.busy) {
+      const ld = el('div', 'hermit-follow-load');
+      const dot = el('span', 'hermit-load-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      ld.appendChild(dot);
+      ld.appendChild(el('span', '', sess.busyText || '도인이 사주를 되짚어 답을 짓는 중…'));
+      wrap.appendChild(ld);
+    }
+    if (sess.error) wrap.appendChild(el('p', 'hermit-follow-warn', sess.error));
+
+    if (sess.remaining > 0 && !sess.busy) {
+      const chips = el('div', 'hermit-chips');
+      HERMIT_FOLLOW_CHIPS.forEach(function (c) {
+        const b = el('button', 'hermit-chip', c.label);
+        b.type = 'button';
+        b.setAttribute('data-q', c.q);
+        chips.appendChild(b);
+      });
+      wrap.appendChild(chips);
+      const row = el('div', 'hermit-q-row');
+      const inp = el('input', 'hermit-q-input');
+      inp.id = 'hermitQInput';
+      inp.type = 'text';
+      inp.maxLength = 80;
+      inp.placeholder = '직접 궁금한 걸 적어 보세요 (예: 내년 상반기 조심할 점은?)';
+      inp.setAttribute('autocomplete', 'off');
+      inp.setAttribute('enterkeyhint', 'send');
+      inp.setAttribute('aria-label', '도인에게 꼬리질문 입력');
+      if (sess.draft) inp.value = sess.draft;
+      row.appendChild(inp);
+      const go = el('button', 'primary hermit-q-go', '묻기');
+      go.id = 'hermitQGo';
+      go.type = 'button';
+      row.appendChild(go);
+      wrap.appendChild(row);
+    } else if (sess.remaining <= 0) {
+      wrap.appendChild(el('p', 'hermit-follow-done', '꼬리질문 ' + HERMIT_SAJU_FOLLOWUPS + '회를 모두 썼어요 · 새 사주를 보려면 창을 닫고 다시 사주를 풀어 주세요'));
+    }
+    box.appendChild(wrap);
+  }
+
   // 결과 카드 — AI 문장은 textContent로만 넣습니다
   function renderHermitResult(last) {
     const box = dom.hermitResult;
@@ -7754,17 +7886,22 @@
       box.appendChild(el('p', 'hermit-card-kicker', '📜 사주 풀이'));
       const card = el('div', 'hermit-card');
       [
-        ['타고난 기운', '🌊', d.oheang],
-        ['성향', '🌱', d.nature],
-        ['올해 · 요즘 흐름', '🌤️', d.flow],
-        ['도인의 한마디', '🙏', d.advice]
+        ['타고난 기질 · 오행', '🌊', d.oheang],
+        ['요즘 · 다가오는 시기 흐름', '🌤️', d.flow],
+        ['직업 · 일 · 재물운', '💼', d.work],
+        ['연애 · 가족 · 인간관계운', '💕', d.love],
+        ['도인의 조언', '🙏', d.advice]
       ].forEach(function (r) {
+        if (!r[2]) return;
         const row = el('div', 'hermit-row');
         row.appendChild(el('span', 'hermit-k', r[1] + ' ' + r[0]));
         row.appendChild(el('p', 'hermit-v', r[2] || ''));
         card.appendChild(row);
       });
+      if (d.lucky) card.appendChild(el('p', 'hermit-lucky', '🍀 ' + d.lucky));
       box.appendChild(card);
+      // 🔮 꼬리질문(사주 1회에 3회 포함 · 추가 코인 0)
+      renderHermitFollow(box);
     } else {
       // 🎱 로또 번호만 — 서버의 암호학적 난수로 뽑은 6개 (사주와 별개)
       box.appendChild(el('p', 'hermit-card-kicker', '🎱 로또 번호'));
@@ -7790,6 +7927,7 @@
     if (!dom.hermitModal) return;
     if (dom.hermitCoins) dom.hermitCoins.textContent = '🪙 ' + S.coins.toLocaleString('ko-KR');
     const busy = hermitBusy;
+    const followBusy = !!(hermitSaju && hermitSaju.busy);
     if (dom.hermitMenu) dom.hermitMenu.hidden = busy || hermitFormOpen || !!hermitLast;
     if (dom.hermitSajuForm) dom.hermitSajuForm.hidden = busy || !hermitFormOpen || !!hermitLast;
     if (dom.hermitLoad) dom.hermitLoad.hidden = !busy;
@@ -7804,7 +7942,7 @@
     if (dom.hermitLottoBtn) dom.hermitLottoBtn.disabled = busy;
     if (dom.hermitSajuGo) dom.hermitSajuGo.disabled = busy;
     if (dom.hermitSajuBack) dom.hermitSajuBack.disabled = busy;
-    if (dom.hermitClose2) dom.hermitClose2.hidden = busy;
+    if (dom.hermitClose2) dom.hermitClose2.hidden = busy || followBusy;
     if (dom.hermitLoadText) dom.hermitLoadText.textContent = hermitBusyText || '도인이 눈을 감고 점을 보는 중…';
     if (hermitLast && dom.hermitResult) renderHermitResult(hermitLast);
   }
@@ -7814,6 +7952,7 @@
     hermitFormOpen = false;
     hermitBusy = false;
     hermitLast = null;
+    hermitEndSajuSession();
     hermitSetWarn('');
     hermitPopulateForm();
     dom.hermitModal.hidden = false;
@@ -7827,7 +7966,17 @@
   function closeHermit() {
     if (!dom.hermitModal || dom.hermitModal.hidden) return;
     if (hermitBusy) { toast('도인이 점을 보는 중이에요 · 잠시만 기다려 주세요'); return; }
+    if (hermitSaju && hermitSaju.busy) { toast('도인이 답을 짓는 중이에요 · 잠시만 기다려 주세요'); return; }
     dom.hermitModal.hidden = true;
+    // 개인정보 입력값과 임시 사주 대화는 모달을 닫으면 바로 초기화합니다(어디에도 남기지 않음)
+    hermitLast = null;
+    hermitFormOpen = false;
+    hermitSetWarn('');
+    hermitEndSajuSession();
+    if (dom.hermitResult) {
+      while (dom.hermitResult.firstChild) dom.hermitResult.removeChild(dom.hermitResult.firstChild);
+      dom.hermitResult.hidden = true;
+    }
   }
 
   // 도인 서버 호출 — 응답을 확인한 뒤에만 코인을 한 번 차감합니다(연타 잠금).
@@ -7911,8 +8060,63 @@
       addCoins(-HERMIT_SAJU_COST);
       updateWallet(); persist();
       hermitLast = { mode: 'saju', data: res.data, fallback: !!res.fallback, at: Date.now() };
+      // 📜 사주 1회에 꼬리질문 3회 포함 — 입력한 생년월일·시간은 이 모달 세션 메모리에만 두고
+      //    화면 입력값(DOM)에서는 바로 지웁니다. 모달을 닫으면 세션도 통째로 버립니다.
+      hermitSaju = {
+        y: y, m: m, d: d, hour: hour,
+        remaining: HERMIT_SAJU_FOLLOWUPS,
+        history: [{ role: 'hermit', text: hermitSajuSummary(res.data) }],
+        qa: [], busy: false, busyText: '', error: '', draft: ''
+      };
+      hermitClearBirthInputs();
       sfx.hermitChime();
       renderHermit();
+      hermitScrollPanel(false);
+    });
+  }
+
+  // 🔮 사주 꼬리질문 — 추가 코인 없이 남은 횟수만큼(최대 3회) 방금 본 사주 맥락을 이어서 묻습니다.
+  function hermitAskFollowup(qRaw) {
+    const sess = hermitSaju;
+    if (!sess || !hermitLast || hermitLast.mode !== 'saju') return;
+    if (sess.busy || sess.remaining <= 0) return;
+    const q = String(qRaw == null ? '' : qRaw).replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!q) {
+      sess.error = '궁금한 것을 한 줄 적어 주세요 (예: 내년 상반기 조심할 점은?)';
+      sess.draft = '';
+      renderHermit();
+      hermitScrollPanel(true);
+      return;
+    }
+    sess.busy = true;
+    sess.error = '';
+    sess.draft = '';
+    sess.busyText = '도인이 사주를 되짚어 답을 짓는 중…';
+    renderHermit();
+    hermitScrollPanel(true);
+    const history = sess.history.slice(-10).map(function (h) { return { role: h.role, text: h.text }; });
+    hermitRequest({
+      mode: 'saju_followup',
+      birthDate: sess.y + '-' + String(sess.m).padStart(2, '0') + '-' + String(sess.d).padStart(2, '0'),
+      birthTime: sess.hour,
+      question: q, history: history
+    }).then(function (res) {
+      if (hermitSaju !== sess) return;   // 창을 닫았거나 세션이 끝났으면 응답을 버립니다
+      sess.busy = false;
+      if (!res || !res.ok || !res.data || !res.data.answer) {
+        sess.error = (res && res.message) || '도인이 지금 깊은 명상 중이에요 · 추가 코인은 없어요 · 잠시 뒤 다시 시도해 주세요';
+        renderHermit();
+        hermitScrollPanel(true);
+        return;
+      }
+      const answer = String(res.data.answer);
+      sess.history.push({ role: 'user', text: q });
+      sess.history.push({ role: 'hermit', text: answer });
+      sess.qa.push({ q: q, a: answer, fallback: !!res.fallback });
+      if (!res.fallback) sess.remaining = Math.max(0, sess.remaining - 1);
+      sfx.hermitChime();
+      renderHermit();
+      hermitScrollPanel(true);
     });
   }
 
@@ -7949,11 +8153,33 @@
     if (dom.hermitClose) dom.hermitClose.addEventListener('click', closeHermit);
     if (dom.hermitClose2) dom.hermitClose2.addEventListener('click', closeHermit);
     if (dom.hermitModal) dom.hermitModal.addEventListener('click', function (e) { if (e.target === dom.hermitModal) closeHermit(); });
-    if (dom.hermitFortuneBtn) dom.hermitFortuneBtn.addEventListener('click', hermitAskFortune);
+    if (dom.hermitFortuneBtn) dom.hermitFortuneBtn.addEventListener('click', function () { hermitEndSajuSession(); hermitAskFortune(); });
     if (dom.hermitSajuBtn) dom.hermitSajuBtn.addEventListener('click', hermitShowSajuForm);
-    if (dom.hermitLottoBtn) dom.hermitLottoBtn.addEventListener('click', hermitAskLotto);
-    if (dom.hermitSajuBack) dom.hermitSajuBack.addEventListener('click', function () { hermitFormOpen = false; hermitSetWarn(''); renderHermit(); });
+    if (dom.hermitLottoBtn) dom.hermitLottoBtn.addEventListener('click', function () { hermitEndSajuSession(); hermitAskLotto(); });
+    if (dom.hermitSajuBack) dom.hermitSajuBack.addEventListener('click', function () { hermitFormOpen = false; hermitSetWarn(''); hermitEndSajuSession(); renderHermit(); });
     if (dom.hermitSajuGo) dom.hermitSajuGo.addEventListener('click', hermitSubmitSaju);
+    // 꼬리질문 UI는 결과를 그릴 때마다 새로 만들어지므로 결과 상자에 위임 리스너를 답니다
+    if (dom.hermitResult) {
+      dom.hermitResult.addEventListener('click', function (e) {
+        const t = e.target;
+        if (!t || !t.closest) return;
+        const chip = t.closest('.hermit-chip');
+        if (chip) { hermitAskFollowup(chip.getAttribute('data-q') || chip.textContent); return; }
+        if (t.closest('#hermitQGo')) {
+          const inp = dom.hermitResult.querySelector('#hermitQInput');
+          hermitAskFollowup(inp ? inp.value : '');
+        }
+      });
+      dom.hermitResult.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        const t = e.target;
+        if (t && t.id === 'hermitQInput') { e.preventDefault(); hermitAskFollowup(t.value); }
+      });
+      dom.hermitResult.addEventListener('input', function (e) {
+        const t = e.target;
+        if (t && t.id === 'hermitQInput' && hermitSaju) hermitSaju.draft = t.value;
+      });
+    }
     hermitPopulateForm();
   }
 
@@ -8966,7 +9192,7 @@
        · 동굴(cave)에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 이어받으며,
          동굴 밖으로 나오면 이 곡이 잠기고 마을 BGM(12월 24~26일엔 캐롤)이 다시 올라옵니다.
        · 음소거(소리 버튼)·탭 가림·볼륨은 재즈바·마피아 테마와 똑같이 따릅니다. */
-    const CAVE_BGM_URL = './bgm/cave.mp3?v=20261219f';
+    const CAVE_BGM_URL = './bgm/cave.mp3?v=20261219g';
     const CAVE_BGM_LEVEL = 0.45;
     const caveBgm = {
       buf: null,
@@ -17953,7 +18179,12 @@
         hermit: {
           open: !!(dom.hermitModal && !dom.hermitModal.hidden),
           busy: hermitBusy, formOpen: hermitFormOpen, warn: hermitWarnText,
-          last: hermitLast ? { mode: hermitLast.mode, fallback: !!hermitLast.fallback, data: hermitLast.data, lotto: hermitLast.lotto || null } : null
+          last: hermitLast ? { mode: hermitLast.mode, fallback: !!hermitLast.fallback, data: hermitLast.data, lotto: hermitLast.lotto || null } : null,
+          follow: hermitSaju ? {
+            remaining: hermitSaju.remaining, busy: !!hermitSaju.busy, error: hermitSaju.error || '',
+            qa: hermitSaju.qa.map(function (x) { return { q: x.q, a: x.a, fallback: !!x.fallback }; }),
+            historyLen: hermitSaju.history.length
+          } : null
         },
         outfitOptions: OUTFITS.map(function (o) { return { id: o.id, name: o.name, price: o.price, cut: o.cut, collar: o.collar }; }),
         baguettes: breadCount(),
@@ -19124,6 +19355,7 @@
     hermitAskFortune: function () { hermitAskFortune(); return true; },
     hermitAskLotto: function () { hermitAskLotto(); return true; },
     hermitOpenSaju: function () { hermitShowSajuForm(); return hermitFormOpen; },
+    hermitAskFollowup: function (q) { hermitAskFollowup(q); return true; },
     // 검수용 — 다른 버전을 본 것으로 맞춰 두고 새로고침하면 알림창이 다시 뜨는지 확인
     setSeenVersion: function (v) {
       try {
