@@ -470,7 +470,7 @@ const ITEM_IDS = Object.keys(ITEMS);
 // (가방·코인은 브라우저에 있고, 서버는 굽기 시작을 같은 장면 사람들에게 알려 주고 /health에 목록을 보여 줍니다)
 const CAMP_SHOP = {
   marshmallow_raw: { name: '생 마시멜로', price: 12 },
-  sweetpotato_raw: { name: '생 고구마', price: 18 }
+  sweetpotato_raw: { name: '생 고구마', price: 14 }
 };
 const CAMP_GRILL = {
   marshmallow_raw: { dish: 'marshmallow', name: '구운 마시멜로', ms: 1600 },
@@ -1432,7 +1432,7 @@ export class VillageRoom {
   /* ------------------------------ ✨ 요리를 먹은 반짝이 ------------------------------ */
 
   // 요리를 먹은 사람이 보낸 [반짝이 남은 시간]을 기억했다가 같은 장면의 모두에게 알립니다.
-  // 5분(300초)을 넘는 값은 받지 않습니다.
+  // 최대 10분(SPARKLE_MS)을 넘는 값은 받지 않습니다.
   onSparkle(ws, st, msg) {
     if (!st.joined) return;
     const left = Math.max(0, Math.min(SPARKLE_MS, Math.round(Number(msg.leftMs) || 0)));
