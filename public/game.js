@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219n';
+  const APP_VERSION = '20261219o';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -8084,10 +8084,12 @@
   //  · 실패하면 코인은 빠지지 않습니다.
   //  · 사주 입력(생년월일·시간)은 이 요청 본문에만 쓰이고 브라우저에도 남기지 않습니다.
   function hermitRequest(body) {
+    // 도인이 손님 닉네임을 알고 부를 수 있게 함께 보냅니다(서버는 저장·로그하지 않고 프롬프트에만 씁니다)
+    const payload = Object.assign({}, body, { nick: S.nickname || '' });
     return fetch('./api/hermit', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body)
+      body: JSON.stringify(payload)
     }).then(function (r) { return r.json(); }).catch(function () { return null; });
   }
 

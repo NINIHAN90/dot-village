@@ -184,6 +184,7 @@ const JAZZ_SYSTEM = [
   '손님에게 술을 권하지 않는다. 말이 없어질 때는 "따뜻한 차 한 잔 말아드릴까요?" 하고 여유롭게 권한다.',
   '너는 AI라는 말도, 자기소개도 하지 않는다. 대사에는 따옴표나 지문(행동 묘사)을 넣지 않는다.',
   '지난 기억이 있으면 한 번만 자연스럽게 꺼내 안부를 묻는다. 없으면 꺼내지 않는다.',
+  '손님 닉네임: 너는 지금 말을 건넨 손님과 바 안에 함께 있는 손님들의 닉네임을 알고 있다. 자연스러울 때 "○○님"처럼 닉네임으로 부를 수 있고, 매 대답마다 억지로 반복하지는 않는다. 손님이 자기 닉네임을 물으면 알고 있는 그대로 답한다.',
   '바에 손님이 둘 이상일 때는 손님끼리 나누는 대화를 조용히 듣기만 한다. 마스터를 부르거나 조언·대답을 구할 때만 입을 연다.',
   '지금은 말하지 않아야 할 때라고 판단되면 say에 정확히 [SILENT]만 넣는다(다른 말은 쓰지 않는다). memo는 그때도 적어도 된다.',
   '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말 또는 [SILENT]", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)"}',
@@ -305,14 +306,21 @@ function hermitKSTToday() {
   return { y: y, m: m, d: d, text: y + '년 ' + m + '월 ' + d + '일 (' + wd + '요일)' };
 }
 
-function hermitFortunePrompt(today) {
+// 도인 프롬프트에 넣는 손님 닉네임 줄 — 없으면 빈 문자열(프롬프트에서 빠짐)
+function hermitNickLine(nick) {
+  const n = cleanNickname(nick || '');
+  return n ? '손님 닉네임: ' + n + ' — 도인 말투로 자연스러울 때 "○○님"처럼 닉네임을 불러도 좋지만, 매 대답마다 억지로 부르지는 않는다.' : '';
+}
+
+function hermitFortunePrompt(today, nick) {
   return [
     '오늘은 ' + today.text + ' (한국 시간)이다.',
     '폭포 아래 동굴에서 명상하던 도인에게 한 사람이 오늘의 운세를 물으러 왔다.',
+    hermitNickLine(nick),
     '이 손님의 오늘 하루 운세를 도인 말투로 지어 주세요. JSON 필드는 intro·total·luck·careful·lucky 이다.',
     'intro는 인사 한 줄, total은 총운 두 문장, luck은 재물·행운 포인트 한 줄, careful은 조심할 것 한 줄, lucky는 행운의 요소 한 줄로 쓴다.',
     '경쾌하고 위트 있게, 총 250자 안팎으로 쓴다.'
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 function hermitBirthHourText(hour) {
@@ -323,11 +331,12 @@ function hermitBirthText(y, m, d, hour) {
   return '양력 생년월일: ' + y + '년 ' + m + '월 ' + d + '일, 태어난 시간: ' + hermitBirthHourText(hour) + '.';
 }
 
-function hermitSajuPrompt(y, m, d, hour) {
+function hermitSajuPrompt(y, m, d, hour, nick) {
   const today = hermitKSTToday();
   return [
     '오늘은 ' + today.text + ' (한국 시간)이다.',
     '손님이 사주를 보러 왔다. ' + hermitBirthText(y, m, d, hour),
+    hermitNickLine(nick),
     '이 생년월일과 태어난 시간으로 손님의 사주를 도인 말투로 깊이 있고 알차게 풀어 주세요. 500코인을 내고 들으러 온 만큼 구체적이고 읽기 좋게 쓴다. JSON 필드는 intro·oheang·flow·work·love·advice·lucky 이다.',
     'oheang: 타고난 기질과 오행 분위기(4문장, 240~300자). 어떤 오행(목·화·토·금·수)의 기운이 어느 계절·자리에서 어떻게 어울리는지, 그래서 타고난 성격·재능·아쉬운 점이 어떤지 재미있게 엮는다.',
     'flow: 요즘과 다가오는 시기 흐름(3문장, 180~240자). 지금 ' + today.y + '년 말에서 ' + (today.y + 1) + '년 상반기까지의 흐름을 달·계절·기운과 연결해 구체적으로 말한다.',
@@ -352,12 +361,13 @@ function hermitHistoryText(history) {
   return rows.join('\n').slice(0, 9000);
 }
 
-function hermitFollowupPrompt(y, m, d, hour, question, history) {
+function hermitFollowupPrompt(y, m, d, hour, question, history, nick) {
   const today = hermitKSTToday();
   const hist = hermitHistoryText(history);
   return [
     '오늘은 ' + today.text + ' (한국 시간)이다.',
     '손님이 방금 도인에게 사주를 보았다. ' + hermitBirthText(y, m, d, hour),
+    hermitNickLine(nick),
     '아래 [방금 본 사주 풀이와 나눈 대화]를 그대로 이어받아, [손님의 새 질문] 하나에 도인 말투로 답하세요. JSON 필드는 answer 하나다.',
     '',
     '[방금 본 사주 풀이와 나눈 대화]',
@@ -1173,13 +1183,15 @@ export default {
         try { body = await request.json(); } catch (e) { body = null; }
         if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad-request', message: '요청을 다시 보내 주세요' }, 400);
         const mode = body.mode === 'saju' ? 'saju' : (body.mode === 'saju_followup' ? 'saju_followup' : (body.mode === 'lotto' ? 'lotto' : 'fortune'));
+        // 손님 닉네임 — 이 요청의 프롬프트에만 쓰고 저장·로그하지 않습니다(제어문자·줄바꿈 정리)
+        const hermitNick = cleanNickname(typeof body.nick === 'string' ? body.nick : '');
         if (mode === 'lotto') {
           // 🎱 로또 번호만 — AI 호출도, 생년월일도 필요 없습니다. 서버 난수 6개 + 덕담 한 줄.
           return json({ ok: true, mode: 'lotto', fallback: false, data: { line: hermitLottoLine() }, lotto: hermitLotto(), cost: HERMIT_LOTTO_COST, model: null }, 200);
         }
         if (mode === 'fortune') {
           const today = hermitKSTToday();
-          const out = await jazzGenerate(env, hermitFortunePrompt(today), 'hermit_fortune');
+          const out = await jazzGenerate(env, hermitFortunePrompt(today, hermitNick), 'hermit_fortune');
           const pick = hermitFromOut(out, 'fortune');
           return json({ ok: true, mode: 'fortune', fallback: !!pick.fallback, data: pick.data, cost: HERMIT_FORTUNE_COST, model: (out && out.model) || null }, 200);
         }
@@ -1192,11 +1204,11 @@ export default {
           const question = String(body.question == null ? '' : body.question).replace(/\s+/g, ' ').trim().slice(0, 200);
           if (!question) return json({ ok: false, error: 'bad-question', message: '궁금한 것을 한 줄 적어 주세요' }, 400);
           const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
-          const outF = await jazzGenerate(env, hermitFollowupPrompt(birth.y, birth.m, birth.d, birth.hour, question, history), 'hermit_saju_followup');
+          const outF = await jazzGenerate(env, hermitFollowupPrompt(birth.y, birth.m, birth.d, birth.hour, question, history, hermitNick), 'hermit_saju_followup');
           const pickF = hermitFromOut(outF, 'followup');
           return json({ ok: true, mode: 'saju_followup', fallback: !!pickF.fallback, data: pickF.data, cost: 0, model: (outF && outF.model) || null }, 200);
         }
-        const out = await jazzGenerate(env, hermitSajuPrompt(birth.y, birth.m, birth.d, birth.hour), 'hermit_saju');
+        const out = await jazzGenerate(env, hermitSajuPrompt(birth.y, birth.m, birth.d, birth.hour, hermitNick), 'hermit_saju');
         const pick = hermitFromOut(out, 'saju');
         return json({ ok: true, mode: 'saju', fallback: !!pick.fallback, data: pick.data, cost: HERMIT_SAJU_COST, model: (out && out.model) || null }, 200);
       } catch (e) {
@@ -2328,6 +2340,18 @@ export class VillageRoom {
     return n;
   }
 
+  // 지금 재즈바 안에 함께 있는 손님 닉네임 목록 — 마스터가 바 안 사람들을 알고 부를 수 있게
+  jazzGuestNames() {
+    const names = [];
+    this.ctx.getWebSockets().forEach(function (w) {
+      const s = safeState(w);
+      if (!s || !s.joined || (s.scene || 'outside') !== JAZZ_SCENE) return;
+      const nick = cleanNickname(s.nickname || '');
+      if (nick && names.indexOf(nick) < 0) names.push(nick);
+    });
+    return names.slice(0, 12);
+  }
+
   // 손님에게 이번 방문용 열쇠를 나눠 줍니다 (이 열쇠가 있어야 /jazz-ai 를 부를 수 있습니다)
   // 서버(DO)는 잠들면 메모리가 비워지므로 열쇠를 ctx.storage에도 함께 적어 둡니다.
   async jazzIssueKey(ws, st) {
@@ -2437,7 +2461,7 @@ export class VillageRoom {
     const reqId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     reqs[reqId] = { nick: ent.nick, at: now, hello: hello };
     await this.jazzSaveReqs();
-    const prompt = this.jazzPrompt(mem, hello ? '' : text, hello ? 'greet' : 'talk', this.jazzGuestCount());
+    const prompt = this.jazzPrompt(mem, hello ? '' : text, hello ? 'greet' : 'talk', this.jazzGuestCount(), ent.nick, this.jazzGuestNames());
     return { ok: true, reqId: reqId, prompt: prompt };
   }
 
@@ -2479,7 +2503,7 @@ export class VillageRoom {
       const reqId2 = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       reqs2[reqId2] = { nick: req.nick, at: now, hello: false };
       await this.jazzSaveReqs();
-      next = { reqId: reqId2, prompt: this.jazzPrompt(mem, nextText, 'talk', this.jazzGuestCount()) };
+      next = { reqId: reqId2, prompt: this.jazzPrompt(mem, nextText, 'talk', this.jazzGuestCount(), req.nick, this.jazzGuestNames()) };
     }
     await this.jazzSave();
     if (silent) return { ok: true, sent: false, next: next };
@@ -2498,8 +2522,14 @@ export class VillageRoom {
   }
 
   // 마스터에게 보낼 프롬프트 — 지난 기억과 최근 대화를 그대로 넣습니다
-  jazzPrompt(mem, userText, mode, guests) {
+  jazzPrompt(mem, userText, mode, guests, nick, guestNames) {
     const n = typeof guests === 'number' ? guests : 1;
+    const cleanMe = cleanNickname(nick || '');
+    const names = Array.isArray(guestNames) ? guestNames.map(function (g) { return cleanNickname(g || ''); }).filter(Boolean) : [];
+    if (cleanMe && names.indexOf(cleanMe) < 0) names.unshift(cleanMe);
+    const roomLine = names.length
+      ? '손님 ' + n + '명: ' + names.join(', ') + ' (마스터는 세지 않음)'
+      : '손님 ' + n + '명 (마스터는 세지 않음)';
     const memories = mem.memos.length
       ? mem.memos.map(function (m, i) { return (i + 1) + '. ' + m; }).join('\n')
       : '(아직 없음)';
@@ -2513,7 +2543,8 @@ export class VillageRoom {
         : '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고, 그 말에 직접 맞장구치거나 답하라. 손님이 사실을 말하거나 반박·정정을 하면 맞는 말은 바로 인정하고("아, 그건 그렇죠") 그 상황에 맞는 현실적인 한마디를 하라. 감성 위로로 얼버무리거나 말을 비틀지 말라. 위로("힘드셨겠어요" 등)는 손님이 힘들다·지쳤다·속상하다고 할 때만 짧게 한 번 붙이고, 사실 전달·잡담·질문·반박에는 억지로 붙이지 말라. 뜬구름 잡는 말·시적 비유·지어낸 감정 추측·과도한 말줄임표를 쓰지 말라. 분석·팩트 체크·훈계도 하지 말고, 느긋하고 여유로운 어른 남자 바텐더(동네 단골 바 사장님)처럼 한 템포 쉬어 담백하고 구체적으로 1~2문장으로 답하라. 너무 싹싹하거나 들뜬 알바생·상담원 말투와 감탄 부호(!)는 쓰지 말라. 짧은 감탄사·혼잣말처럼 대꾸가 필요 없는 말이면 [SILENT]만 출력해도 된다.');
     return [
       '[지금 바 안]',
-      '손님 ' + n + '명 (마스터는 세지 않음)',
+      roomLine,
+      cleanMe ? '[지금 말 건넨 손님] ' + cleanMe : '',
       '',
       '[이 손님에 대해 기억하는 것]',
       memories,
