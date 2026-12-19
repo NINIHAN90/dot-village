@@ -490,7 +490,7 @@
     { id: 'hoe', kind: 'hoe', cat: 'tool', name: '호미', price: 120, once: true,
       desc: '텃밭에 작물을 심고 수확해요.' },
     // 🎒 도구 — 살 때마다 가방 최대 칸 수가 10칸씩 늘어요(반복 구매 가능, once 아님)
-    { id: 'bag_plus', kind: 'bagplus', cat: 'tool', name: '가방 확장 주머니', price: 1000,
+    { id: 'bag_plus', kind: 'bagplus', cat: 'tool', name: '가방 확장 주머니', price: 5000,
       desc: '살 때마다 가방 최대 칸 수를 10칸 늘려요' },
     // 📦 생활용품 — 보관함 상자는 잡화점에 남습니다 (공방은 가구·벽지·바닥재만)
     { id: 'box', kind: 'furniture', cat: 'home', name: '나무 보관함', price: 200,

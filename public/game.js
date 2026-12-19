@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261219k';
+  const APP_VERSION = '20261219l';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -36,9 +36,9 @@
     {
       date: '2026-12-19',
       title: '12월 19일 업데이트 (8) — 🎒 잡화점 가방 확장 주머니',
-      summary: '🎒 잡화점에서 가방 확장 주머니(1,000코인)로 가방을 10칸씩 늘릴 수 있어요',
+      summary: '🎒 잡화점에서 가방 확장 주머니(5,000코인)로 가방을 10칸씩 늘릴 수 있어요',
       items: [
-        { icon: '🎒', title: '가방 확장 주머니 (1,000코인)',
+        { icon: '🎒', title: '가방 확장 주머니 (5,000코인)',
           body: '잡화점 도구 칸에서 가방 확장 주머니를 사면 가방 최대 칸 수가 10칸 늘어요(기본 30칸 → 40칸 → 50칸…). 살 때마다 계속 늘릴 수 있어요.' }
       ]
     },
@@ -582,7 +582,7 @@
   const WORKSHOP_CATS = window.WORKSHOP_CATS || [{ id: 'furniture', name: '🪑 가구' }];
   const WORKSHOP_STOCK = window.WORKSHOP_STOCK || [];
   const HOUSE_UPGRADE = window.HOUSE_UPGRADE || {};
-  // 가방은 채집물·나무 과일·물고기·🥖 빵을 모두 합쳐 기본 30칸이고, 잡화점 '가방 확장 주머니'(1,000코인)를 살 때마다 10칸씩 늘어요. (상단 🎒 n/30)
+  // 가방은 채집물·나무 과일·물고기·🥖 빵을 모두 합쳐 기본 30칸이고, 잡화점 '가방 확장 주머니'(5,000코인)를 살 때마다 10칸씩 늘어요. (상단 🎒 n/30)
   const BAG_BASE = 30;
   const BAG_PLUS_STEP = 10;
   function bagMax() { return BAG_BASE + (S.bagPlus || 0) * BAG_PLUS_STEP; }
