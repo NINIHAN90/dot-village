@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261220z">
+<link rel="stylesheet" href="./style.css?v=20261221a">
 </head>
 <body>
 <div id="app">
@@ -34,6 +34,9 @@
       <span id="buffChip" class="chip buff" hidden title="먹은 빵의 효과">
         <span id="buffSpeed" hidden>🥖 <b id="buffSpeedTime">10:00</b></span>
         <span id="buffBite" hidden>🥐 <b id="buffBiteTime">10:00</b></span>
+      </span>
+      <span id="cookChip" class="chip cook" hidden title="조리 중인 요리">
+        <span>🍳 <b id="cookChipName">요리</b> <b id="cookChipTime">0:00</b></span>
       </span>
     </div>
     <div class="hud-group">
@@ -318,6 +321,8 @@
 
   <!-- 🍖 배고픈 반려동물에게 밥 주기 — 행동 버튼 위에 뜹니다 -->
   <button id="petFeedNear" class="chip btn pet-feed-near" type="button" hidden>🍖 <span id="petFeedNearName">밥 주기</span></button>
+  <!-- 🍽️ 반려동물 가까이에서 직접 만든 요리·작물·과일 간식 주기 (2026-12-21) -->
+  <button id="petSnackNear" class="chip btn pet-feed-near pet-snack-near" type="button" hidden>🍽️ <span id="petSnackNearName">간식 주기</span></button>
 
   <div id="placeBanner" hidden role="group" aria-label="가구 놓기">
     <span class="place-banner-label">🪑 <b id="placeBannerName">가구</b></span>
@@ -418,6 +423,21 @@
     </div>
   </div>
 
+  <!-- 🍽️ 반려동물에게 내 가방의 작물·과일·구운 음식·부엌 요리를 골라 직접 먹이기 (2026-12-21) -->
+  <div id="petSnackModal" class="overlay" hidden>
+    <div class="panel petsnack-panel" role="dialog" aria-modal="true" aria-labelledby="petSnackTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">반려동물 간식</p>
+          <h2 id="petSnackTitle">🍽️ 무엇을 줄까요?</h2>
+        </div>
+        <button class="close" id="petSnackClose" aria-label="간식 주기 닫기" type="button">✕</button>
+      </div>
+      <p id="petSnackNote" class="shop-tip">가방에 있는 작물·과일·요리를 골라 먹여요.</p>
+      <div id="petSnackList" class="shop-list"></div>
+    </div>
+  </div>
+
   <!-- 🐾 상단 🐾 반려동물 전용 관리 창 — 어디서든 내 반려동물 전체를 보고 동물별 밥 주기·데리고 다니기 -->
   <div id="petManageModal" class="overlay" hidden>
     <div class="panel petmanage-panel" role="dialog" aria-modal="true" aria-labelledby="petManageTitle">
@@ -430,6 +450,7 @@
       </div>
       <div class="petmanage-top">
         <p id="petManageSummary" class="petmanage-summary">🚶 지금은 혼자 다녀요</p>
+        <p id="petManageCook" class="petmanage-cook">🍽️ 직접 만든 요리 0 / 100번 · 동행 1마리까지</p>
         <div class="petmanage-btns">
           <button id="petManageWalkNone" class="pm-btn" type="button">🚶 혼자 다니기</button>
           <button id="petManageFeedAll" class="pm-btn accent" type="button">🍖 모두 밥 주기</button>
@@ -815,7 +836,7 @@
     <div class="panel seed-panel cook-panel" role="dialog" aria-modal="true" aria-labelledby="cookTitle">
       <div class="panel-head">
         <div>
-          <p class="eyebrow">부엌 가스레인지</p>
+          <p class="eyebrow" id="cookEyebrow">부엌 가스레인지</p>
           <h2 id="cookTitle">무엇을 요리할까요?</h2>
         </div>
         <button class="close" id="cookClose" aria-label="닫기">✕</button>
@@ -1079,6 +1100,10 @@
           <span class="title-stat-ico" aria-hidden="true">♠️</span>
           <div class="title-stat-body"><b id="titleHoldemCount">0</b><small>판 마침</small></div>
         </div>
+        <div class="title-stat petcook">
+          <span class="title-stat-ico" aria-hidden="true">🍽️</span>
+          <div class="title-stat-body"><b id="titlePetCookCount">0</b><small>번 먹임</small></div>
+        </div>
       </div>
       <div id="titleList" class="title-list"></div>
       <p id="titleNote" class="shop-tip"></p>
@@ -1227,12 +1252,12 @@
   </div>
 </div>
 
-<script src="./art.js?v=20261220z"></script>
-<script src="./avatars.js?v=20261220z"></script>
-<script src="./hats.js?v=20261220z"></script>
-<script src="./world.js?v=20261220z"></script>
-<script src="./items.js?v=20261220z"></script>
-<script src="./shop-data.js?v=20261220z"></script>
-<script src="./game.js?v=20261220z"></script>
+<script src="./art.js?v=20261221a"></script>
+<script src="./avatars.js?v=20261221a"></script>
+<script src="./hats.js?v=20261221a"></script>
+<script src="./world.js?v=20261221a"></script>
+<script src="./items.js?v=20261221a"></script>
+<script src="./shop-data.js?v=20261221a"></script>
+<script src="./game.js?v=20261221a"></script>
 </body>
 </html>

@@ -167,6 +167,40 @@
       hint: '가스레인지에서 계란으로'
     },
 
+    /* 🍳 부엌 작물·과일·버섯 요리 6종 (2026-12-21) — 가스레인지에서 작물·과일로 만들고,
+       향긋한 허브티와 햇살 과일 에이드 2종은 커피머신(coffee)에서도 만들 수 있어요.
+       가격: 허브티 90 · 샐러드 160 · 버섯 볶음 190 · 에이드 250 · 체리 배 파이 320 · 버섯 전골 420코인 */
+    herb_tea: {
+      name: '향긋한 허브티', price: 90, cooked: true,
+      desc: '허브 잎을 우려낸 노란빛 차. 김이 살살 오르고 향이 코끝에 맴돌아요.',
+      hint: '가스레인지 · 커피머신에서 허브 2개로'
+    },
+    veggie_salad: {
+      name: '당근 양배추 샐러드', price: 160, cooked: true,
+      desc: '아삭한 당근과 양배추에 향긋한 허브를 얹은 샐러드. 산뜻하고 아삭해요.',
+      hint: '가스레인지에서 당근·양배추·허브로'
+    },
+    mushroom_stirfry: {
+      name: '버섯 허브 볶음', price: 190, cooked: true,
+      desc: '야생 버섯을 노릇하게 볶아 허브 향을 입힌 반찬. 씹는 맛이 고소해요.',
+      hint: '가스레인지에서 야생 버섯·허브로'
+    },
+    sunshine_ade: {
+      name: '햇살 과일 에이드', price: 250, cooked: true,
+      desc: '귤·사과·복숭아를 섞어 톡 쏘는 노란빛 에이드. 햇살처럼 상큼해요.',
+      hint: '가스레인지 · 커피머신에서 귤·사과·복숭아로'
+    },
+    cherry_pear_pie: {
+      name: '체리 배 파이', price: 320, cooked: true,
+      desc: '겉은 바삭한 밀 반죽에 달큰한 배와 새콤한 체리를 채운 파이. 갓 구우면 향이 가득해요.',
+      hint: '가스레인지에서 배·체리·밀 2개로'
+    },
+    glow_mushroom_hotpot: {
+      name: '빛나는 버섯 전골', price: 420, cooked: true,
+      desc: '발광 버섯과 야생 버섯·양배추·허브를 가득 넣은 전골. 은은한 푸른 빛이 감도는 듯해요.',
+      hint: '가스레인지에서 발광 버섯·야생 버섯·양배추·허브로'
+    },
+
     /* ⛺ 캠핑장 간식 4종 — 동쪽 캠핑장 자판기에서 사서 모닥불에 직접 구워요 (2026-12-18)
        생 간식(camp:true)은 모닥불에 굽고, 구운 간식(cooked:true)은 가방에서 [먹기]로 먹거나 잡화점에 팔아요.
        가격: 생 마시멜로 4 · 생 고구마 5 (자판기 판매 12/14코인) / 구운 마시멜로 17 · 군고구마 19코인
@@ -381,23 +415,38 @@
       say: ['꼬끼오! 🐓', '삐약삐약 🐤', '꼬꼬댁! 🐓'] }
   };
 
-  // 요리 4종 — 재료 하나로 요리 하나. 만든 요리는 가방에서 [먹기] 또는 잡화점에서 판매.
-  // ms : [요리하기]를 누른 뒤 완성까지 걸리는 시간 — 계란프라이·따뜻한 우유 30초, 스테이크 1분.
-  // sparkleMs : 먹었을 때 반짝이 이펙트 유지 시간 (음식 등급별 차등, 최대 10분)
+  // 요리 10종 (2026-12-21 재조정) — 만든 요리는 가방에서 [먹기] 또는 잡화점에서 판매.
+  //   needs : [{ id, n }] — 재료 여러 가지를 한꺼번에 써요(밀이 필요하면 id: 'wheat' — 밭에서 캔 밀 S.wheatCount).
+  //   need·n : 예전 코드 호환용(첫 번째 재료).
+  //   ms : [요리하기]를 누른 뒤 완성까지 걸리는 시간 · sparkleMs : 먹었을 때 반짝이 유지 시간(최대 10분).
+  //   stations : 만들 수 있는 곳 — 'stove'(가스레인지) · 'coffee'(커피머신 홈카페).
+  //   2026-12-21 조정 — 계란프라이 5초/2분 · 따뜻한 우유 5초/2분 · 닭고기 스테이크 20초/3분 · 소고기 스테이크 30초/4분
   window.COOK_RECIPES = [
-    { dish: 'steak_beef', need: 'beef', n: 1, name: '소고기 스테이크', icon: '🥩', ms: 60 * 1000, sparkleMs: 10 * 60 * 1000 },
-    { dish: 'steak_chicken', need: 'chicken_meat', n: 1, name: '닭고기 스테이크', icon: '🍗', ms: 60 * 1000, sparkleMs: 7 * 60 * 1000 },
-    { dish: 'warm_milk', need: 'milk', n: 1, name: '따뜻한 우유', icon: '🥛', ms: 30 * 1000, sparkleMs: 5 * 60 * 1000 },
-    { dish: 'fried_egg', need: 'egg', n: 1, name: '계란프라이', icon: '🍳', ms: 30 * 1000, sparkleMs: 3 * 60 * 1000 }
+    { dish: 'steak_beef', needs: [{ id: 'beef', n: 1 }], need: 'beef', n: 1, name: '소고기 스테이크', icon: '🥩', ms: 30 * 1000, sparkleMs: 4 * 60 * 1000, stations: ['stove'] },
+    { dish: 'steak_chicken', needs: [{ id: 'chicken_meat', n: 1 }], need: 'chicken_meat', n: 1, name: '닭고기 스테이크', icon: '🍗', ms: 20 * 1000, sparkleMs: 3 * 60 * 1000, stations: ['stove'] },
+    { dish: 'warm_milk', needs: [{ id: 'milk', n: 1 }], need: 'milk', n: 1, name: '따뜻한 우유', icon: '🥛', ms: 5 * 1000, sparkleMs: 2 * 60 * 1000, stations: ['stove'] },
+    { dish: 'fried_egg', needs: [{ id: 'egg', n: 1 }], need: 'egg', n: 1, name: '계란프라이', icon: '🍳', ms: 5 * 1000, sparkleMs: 2 * 60 * 1000, stations: ['stove'] },
+    { dish: 'herb_tea', needs: [{ id: 'herb', n: 2 }], need: 'herb', n: 2, name: '향긋한 허브티', icon: '🍵', ms: 10 * 1000, sparkleMs: 2 * 60 * 1000, stations: ['stove', 'coffee'] },
+    { dish: 'veggie_salad', needs: [{ id: 'carrot', n: 1 }, { id: 'cabbage', n: 1 }, { id: 'herb', n: 1 }], need: 'carrot', n: 1, name: '당근 양배추 샐러드', icon: '🥗', ms: 25 * 1000, sparkleMs: 4 * 60 * 1000, stations: ['stove'] },
+    { dish: 'mushroom_stirfry', needs: [{ id: 'mushroom', n: 2 }, { id: 'herb', n: 1 }], need: 'mushroom', n: 2, name: '버섯 허브 볶음', icon: '🍄', ms: 35 * 1000, sparkleMs: 5 * 60 * 1000, stations: ['stove'] },
+    { dish: 'sunshine_ade', needs: [{ id: 'tangerine', n: 1 }, { id: 'apple', n: 1 }, { id: 'peach', n: 1 }], need: 'tangerine', n: 1, name: '햇살 과일 에이드', icon: '🍹', ms: 40 * 1000, sparkleMs: 6 * 60 * 1000, stations: ['stove', 'coffee'] },
+    { dish: 'cherry_pear_pie', needs: [{ id: 'pear', n: 1 }, { id: 'cherry', n: 1 }, { id: 'wheat', n: 2 }], need: 'pear', n: 1, name: '체리 배 파이', icon: '🥧', ms: 80 * 1000, sparkleMs: 8 * 60 * 1000, stations: ['stove'] },
+    { dish: 'glow_mushroom_hotpot', needs: [{ id: 'glow_mushroom', n: 2 }, { id: 'mushroom', n: 1 }, { id: 'cabbage', n: 1 }, { id: 'herb', n: 1 }], need: 'glow_mushroom', n: 2, name: '빛나는 버섯 전골', icon: '✨', ms: 120 * 1000, sparkleMs: 10 * 60 * 1000, stations: ['stove'] }
   ];
   // 조리 시간·반짝이 시간을 적지 않은 요리에 쓰는 기본값 및 최대치
   window.COOK_DEFAULT_MS = 30 * 1000;
   window.COOK_SPARKLE_MS = 10 * 60 * 1000;
   window.COOK_SPARKLE_BY_DISH = {
-    steak_beef: 10 * 60 * 1000,
-    steak_chicken: 7 * 60 * 1000,
-    warm_milk: 5 * 60 * 1000,
-    fried_egg: 3 * 60 * 1000,
+    steak_beef: 4 * 60 * 1000,
+    steak_chicken: 3 * 60 * 1000,
+    warm_milk: 2 * 60 * 1000,
+    fried_egg: 2 * 60 * 1000,
+    herb_tea: 2 * 60 * 1000,
+    veggie_salad: 4 * 60 * 1000,
+    mushroom_stirfry: 5 * 60 * 1000,
+    sunshine_ade: 6 * 60 * 1000,
+    cherry_pear_pie: 8 * 60 * 1000,
+    glow_mushroom_hotpot: 10 * 60 * 1000,
     // ⛺ 캠핑장 모닥불 간식 — 구운 마시멜로 · 군고구마 둘 다 1분 반짝 (2026-12-19 조정)
     marshmallow: 1 * 60 * 1000,
     sweetpotato: 1 * 60 * 1000,

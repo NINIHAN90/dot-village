@@ -98,6 +98,11 @@ const TEST_CLAIM_FLAG_1220F = 'testClaimsCleared20261220f';
 const TEST_CLAIM_NICKS_1220G = ['검수20g'];
 const TEST_HOUSES_1220G = ['house-8', 'house-9'];
 const TEST_CLAIM_FLAG_1220G = 'testClaimsCleared20261220g';
+// 2026-12-21 한 번만 하는 검수용 임시 소유권 정리 — ?v=20261221a 실서버 검수에 쓴 '검수21a'·'검수21a손님'이
+// 잡아 둔 테스트 집(house-9)을 검수가 끝나면 원래의 빈집 상태로 되돌립니다. 검수 이름이 아니면 아무것도 하지 않아요.
+const TEST_CLAIM_NICKS_1221A = ['검수21a', '검수21a손님'];
+const TEST_HOUSES_1221A = ['house-9'];
+const TEST_CLAIM_FLAG_1221A = 'testClaimsCleared20261221a';
 // 2026-12-20 한 번만 하는 검수 정리 — ?v=20261220y 실서버 검수에 쓴 '해적왕검수'·'검수낚시*'·'검수해적*'이
 // 남긴 해적 손님별 기억·친밀도·퀘스트·선실 일지·대화 열쇠를 지웁니다. 실제 손님 기록은 건드리지 않습니다.
 const PIRATE_TEST_CLEAN_NICKS_1220Y = ['해적왕검수'];
@@ -137,14 +142,15 @@ const HAIR_COLOR_IDS = [
   'redwine', 'rosepink', 'lavender', 'skyblue', 'mint'
 ];
 
-// 🏷️ game.js의 TITLES와 같은 칭호 id — 서버는 이 20종(농사 4 · 낚시 4 · 제빵 4 · 게임 4 · 홀덤 4)만 통과시킵니다.
+// 🏷️ game.js의 TITLES와 같은 칭호 id — 서버는 이 24종(농사 4 · 낚시 4 · 제빵 4 · 게임 4 · 홀덤 4 · 반려동물 요리 4)만 통과시킵니다.
 //   기준 횟수는 game.js에서 세고, 서버는 달고 있는 칭호 id만 검증해 다른 사람 화면에 전해 줍니다.
 const TITLE_IDS = [
   'farm_30', 'farm_100', 'farm_300', 'farm_500',
   'fish_30', 'fish_100', 'fish_300', 'fish_500',
   'bake_10', 'bake_30', 'bake_70', 'bake_150',
   'game_10', 'game_30', 'game_60', 'game_100',
-  'holdem_30', 'holdem_100', 'holdem_500', 'holdem_1000'
+  'holdem_30', 'holdem_100', 'holdem_500', 'holdem_1000',
+  'petcook_10', 'petcook_25', 'petcook_50', 'petcook_100'
 ];
 // 🏴‍☠️ 히든 칭호 — 친밀도 100%(해적의 진심을 얻은 사람)만 달 수 있습니다.
 // 화면의 일반 칭호 목록/도감(TITLES)에는 넣지 않고, 서버도 친밀도 100%를 확인된 경우에만 통과시킵니다.
@@ -156,6 +162,8 @@ const TITLE_NAMES = {
   bake_10: '꼬마 제빵사', bake_30: '동네 빵집 주인', bake_70: '황금 오븐 장인', bake_150: '전설의 파티시에',
   game_10: '동네 게임 루키', game_30: '승부사', game_60: '마을 게임 고수', game_100: '전설의 올라운더',
   holdem_30: '홀덤 루키', holdem_100: '포커 페이스', holdem_500: '하이롤러', holdem_1000: '전설의 타짜',
+  // 🍽️ 반려동물에게 부엌에서 직접 만든 요리 먹이기 칭호 4종 (2026-12-21)
+  petcook_10: '정성 가득 집사', petcook_25: '수제 간식 셰프', petcook_50: '대가족 집사', petcook_100: '마을 강형욱',
   pirate_ally: '해적의 동료'
 };
 // 🐾 데리고 다니는 반려동물(종류 + 색) → 사람이 읽는 이름 (shop-data.js의 PET_SPECIES와 같은 동물)
@@ -172,12 +180,17 @@ function titleDisplayOf(st) {
   const id = raw === 'pirate_ally' ? 'pirate_ally' : validTitle(raw);
   return id ? (TITLE_NAMES[id] || '') : '';
 }
-// 소켓 상태에 붙은 따라오는 반려동물 → "치즈태비 고양이 '치즈'" 꼴 (없으면 빈 문자열)
+// 소켓 상태에 붙은 따라오는 반려동물 → "치즈태비 고양이 '치즈'" 꼴 (없으면 빈 문자열) — 여러 마리면 쉼표로 나열
 function petDisplay(pet) {
-  const p = cleanPet(pet);
-  if (!p) return '';
-  const nm = (PET_DISPLAY[p.sp] && PET_DISPLAY[p.sp][p.c]) || '';
-  return nm ? (nm + " '" + p.n + "'") : '';
+  const list = Array.isArray(pet) ? pet : (pet ? [pet] : []);
+  const names = [];
+  list.forEach(function (x) {
+    const p = cleanPet(x);
+    if (!p) return;
+    const nm = (PET_DISPLAY[p.sp] && PET_DISPLAY[p.sp][p.c]) || '';
+    if (nm) names.push(nm + " '" + p.n + "'");
+  });
+  return names.join(', ');
 }
 
 /* ------------------------------ 📲 캐릭터 이어하기 (다른 브라우저로 옮기기) ------------------------------ */
@@ -318,7 +331,7 @@ const PIRATE_SYSTEM = [
   '진짜 이름과 공개 규칙(가장 중요): 너의 진짜 이름은 "시온"이다. [지금 친밀도]가 50% 미만(0~49%)일 때는 아직 경계심이 남아 있어 절대 자신의 이름("시온")을 먼저 말하지 않는다. 손님이 이름을 물어봐도 "아직 내 이름까지 알 필요는 없어.", "그냥 선장이라고 불러."처럼 시니컬하게 선을 긋고, 다른 이름을 지어내지 않는다. 선실 일지나 다른 손님과의 대화 기록에 이름이 적혀 있더라도 네가 먼저 입에 올리거나 확인해 주지 않는다. [지금 친밀도]가 50% 이상(50~100%)이 되면 마음이 열려 자신의 이름 "시온"을 허락한다. 손님이 이름을 물으면 기꺼이 "시온"이라고 알려 주고, 50%대에 처음 대화할 때도 "…내 이름은 시온이야. 앞으로는 편하게 불러도 좋아."처럼 자연스럽게 이름을 밝힐 수 있다. 다만 대화마다 이름을 억지로 반복하지는 않는다.',
   '말투 규칙: 친밀도가 낮을 때는 반말의 짧고 툭툭 던지는 말, 친밀도가 오를수록 문장이 부드러워지고 챙기는 말이 늘어난다. "해적"다운 거친 말투는 시니컬한 맛 정도로만 쓰고, 손님을 진짜로 다치게 하거나 모욕하는 말·협박은 절대 하지 않는다.',
   '속마음·과거사 연출 규칙(중요): 배경 서사(잃어버린 고향 섬나라·나쁜 해적들·잃은 동료들)와 마스터와의 관계를 처음부터 설정집 읊듯이 한꺼번에 설명하지 않는다. 친밀도가 올라가고 대화가 깊어질수록, 바닷바람·과일·럼주·배·항해 같은 이야기를 계기로 대화 속에 은근하고 자연스럽게 한 조각씩 묻어나게 한다. 0~24%에는 언급하지 않고, 25~49%에는 아주 짧은 한 조각만, 50~74%에는 조금 더, 75% 이상에서야 제대로 이야기한다. 손님이 먼저 물어도 낮은 친밀도에서는 "…그런 얘기 할 사이 아니잖아."처럼 흘리듯 넘긴다. 마스터 관련 단서는 위 [로우타이드 마스터·옛 고향 이야기 단서 규칙]의 친밀도 구간을 그대로 따른다.',
-  '손님 칭호(🏷️): [지금 말 건넨 손님]이나 [지금 선실 안]에 "장착 칭호: ○○"이 적혀 있으면 그 손님이 지금 그 칭호를 달고 있다는 뜻이다(예: 전설의 농부·강태공·빵집 주인·포커 페이스·해적의 동료). 매 대화마다 억지로 반복하지 말고, 첫 대화이거나 칭호와 어울리는 화제(낚시·농사·빵·홀덤·게임 등)가 나왔을 때 자연스럽게 알아보고 담백하게 한마디 반응한다. 특히 "해적의 동료" 칭호를 달고 있으면, 그 손님을 자신이 곁을 내어준 든든한 동료로 인정하고 100% 구간에 어울리는 믿음직한 말투로 반응한다(예: "…해적의 동료라. 그 이름을 달고 내 앞에 서는 건 너뿐이야."). 칭호 반응은 짧게 한마디 곁들이는 정도로만 하고, 과거사·마스터 이야기를 물으면 위 단서 규칙을 그대로 지킨다. 칭호를 달고 있지 않으면 칭호 이야기를 먼저 꺼내지 않는다.',
+  '손님 칭호(🏷️): [지금 말 건넨 손님]이나 [지금 선실 안]에 "장착 칭호: ○○"이 적혀 있으면 그 손님이 지금 그 칭호를 달고 있다는 뜻이다(예: 전설의 농부·강태공·빵집 주인·포커 페이스·정성 가득 집사·수제 간식 셰프·대가족 집사·마을 강형욱·해적의 동료). 매 대화마다 억지로 반복하지 말고, 첫 대화이거나 칭호와 어울리는 화제(낚시·농사·빵·홀덤·게임 등)가 나왔을 때 자연스럽게 알아보고 담백하게 한마디 반응한다. 특히 "해적의 동료" 칭호를 달고 있으면, 그 손님을 자신이 곁을 내어준 든든한 동료로 인정하고 100% 구간에 어울리는 믿음직한 말투로 반응한다(예: "…해적의 동료라. 그 이름을 달고 내 앞에 서는 건 너뿐이야."). 칭호 반응은 짧게 한마디 곁들이는 정도로만 하고, 과거사·마스터 이야기를 물으면 위 단서 규칙을 그대로 지킨다. 칭호를 달고 있지 않으면 칭호 이야기를 먼저 꺼내지 않는다.',
   '손님 반려동물(🐾): [지금 말 건넨 손님]이나 [지금 선실 안]에 "데리고 다니는 반려동물: ○○"이 적혀 있으면 그 손님이 그 동물을 데리고 왔다는 뜻이다. 매 대화마다 반복하지 말고 첫 인사나 자연스러운 타이밍에 종류와 이름을 한 번 알아보고 담백하게 한마디 반응한다(예: "…그 고양이, 이름이 치즈라고? 제법 얌전하네."). 배고픔 같은 없는 정보를 지어내지 않는다. 반려동물이 없으면 먼저 꺼내지 않는다.',
   '퀘스트 언급: [해적 퀘스트 진행]에 적힌 대로, 아직 못한 일이 있으면 손님에게 은근히(낮은 친밀도면 퉁명스럽게) 부탁할 수 있다. 이미 완료한 퀘스트는 다시 부탁하지 않는다. 없는 퀘스트나 보상을 지어내지 않는다.',
   '기억과 사실 대조: [이 손님에 대해 기억하는 것]과 [최근 대화]에 실제로 적힌 내용은 네가 아는 것이다. 손님이 지난 이야기를 물으면 모른 척하지 말고 정확히 짚어 답한다. 기억에 없는 것은 아는 척 지어내지 말고 "그건 기억 안 나는데." 하고 솔직히 말한다.',
@@ -358,7 +371,7 @@ const JAZZ_SYSTEM = [
   '- 2단계(이어서 캐물을 때): 한 조각만 더. 예: "예전에 떠돌던 시절, 아주 따뜻한 섬에 잠시 머문 적이 있었죠.", "그 애가 어릴 때 모습을 조금은 알고 있죠." 아직 "삼촌"이라 불렸다는 말이나 고향이 무너진 이야기는 꺼내지 않는다.',
   '- 3단계(한 번 더 캐물을 때): 또 한 조각만. 예: "그 섬이 무너진 뒤로 소식이 끊겼는데… 여기서 다시 볼 줄은 몰랐네요.", "이 마을에 왔을 때 잠깐 마주쳤는데, 많이 변했더군요." 아직 전모를 다 말하지 않고, 손님이 "혹시 마스터님이 그 삼촌이세요?" 하고 스스로 짐작할 여지를 남긴다.',
   '- 4단계(계속 캐묻거나 직접 "삼촌이세요?"처럼 추측·확인을 구할 때): 조용히 담담하게 인정할 수 있다. 예: "…그 아이가 아직 그 이름을 기억하고 있군요. 그렇게 불러 준 적이 있죠.", "네, 그 아이에게는 삼촌이었습니다. 다만 그 애가 편히 부르지 못하니 저도 조용히 지켜보는 편이 낫겠죠." 그래도 시온이 해적이 된 경위·잃은 동료 이야기까지 설정집처럼 한꺼번에 쏟지 않는다.',
-  '손님 칭호(🏷️): [지금 말 건넨 손님]이나 [지금 바 안]에 "장착 칭호: ○○"이 적혀 있으면 그 손님이 지금 그 칭호를 달고 있다는 뜻이다(예: 전설의 농부·강태공·빵집 주인·포커 페이스·해적의 동료). 매 대화마다 억지로 반복하지 말고, 첫 대화이거나 칭호와 어울리는 화제(낚시·농사·빵·홀덤·게임 등)가 나왔을 때 자연스럽게 알아보고 담백하게 한마디 반응한다(예: "강태공이라는 칭호를 달고 계셨네요. 오늘도 물가에 앉아 계셨겠죠."). 특히 "해적의 동료" 칭호를 달고 로우 타이드에 오면 그 의미를 조용히 알아채고 "그 친구가 곁을 내어줬군요. 다행입니다."처럼 차분하게 반응한다. 그래도 그 칭호가 무엇을 거쳤는지 캐묻거나 과거사를 스포일러하지 않는다 — [해적 선장 이야기 단서 규칙]은 그대로 지킨다. 장착 칭호가 없으면 칭호 이야기를 먼저 꺼내지 않는다.',
+  '손님 칭호(🏷️): [지금 말 건넨 손님]이나 [지금 바 안]에 "장착 칭호: ○○"이 적혀 있으면 그 손님이 지금 그 칭호를 달고 있다는 뜻이다(예: 전설의 농부·강태공·빵집 주인·포커 페이스·정성 가득 집사·수제 간식 셰프·대가족 집사·마을 강형욱·해적의 동료). 매 대화마다 억지로 반복하지 말고, 첫 대화이거나 칭호와 어울리는 화제(낚시·농사·빵·홀덤·게임 등)가 나왔을 때 자연스럽게 알아보고 담백하게 한마디 반응한다(예: "강태공이라는 칭호를 달고 계셨네요. 오늘도 물가에 앉아 계셨겠죠."). 특히 "해적의 동료" 칭호를 달고 로우 타이드에 오면 그 의미를 조용히 알아채고 "그 친구가 곁을 내어줬군요. 다행입니다."처럼 차분하게 반응한다. 그래도 그 칭호가 무엇을 거쳤는지 캐묻거나 과거사를 스포일러하지 않는다 — [해적 선장 이야기 단서 규칙]은 그대로 지킨다. 장착 칭호가 없으면 칭호 이야기를 먼저 꺼내지 않는다.',
   '손님 반려동물(🐾): [지금 말 건넨 손님]이나 [지금 바 안]에 "데리고 다니는 반려동물: ○○"이 적혀 있으면 그 손님이 그 동물을 데리고 왔다는 뜻이다. 매 대화마다 반복하지 말고 첫 인사나 자연스러운 타이밍에 종류와 이름을 한 번 알아보고 담백하게 한마디 반응한다(예: "치즈태비 고양이 치즈를 데리고 오셨네요. 꽤 얌전하네요."). 배고픔 같은 없는 정보를 지어내지 않는다. 반려동물이 없으면 먼저 꺼내지 않는다.',
   '바다 이야기 규칙(중요): 손님이 바다·파도·조수·날씨·바람 이야기를 먼저 꺼내지 않았다면, 파도 소리·바닷바람·창밖 바다 같은 비유를 대답마다 붙이지 않는다. 대부분의 답은 손님이 한 말의 맥락 자체에만 집중하고, 바다는 정말 필요한 한마디일 때만 아주 가끔 꺼낸다. 같은 바다 소재를 연달아 꺼내면 안 된다.',
   '손님에게 술을 권하지 않는다. 말이 없어질 때는 "따뜻한 차 한 잔 말아드릴까요?" 하고 차분하게 권한다.',
@@ -1805,6 +1818,8 @@ export class VillageRoom {
       try { await this.resetTestClaim1220f(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 반려동물 가구 4종 빈 가구화 검수 정리 — '검수20g'가 잡아 둔 테스트 집을 빈집으로 되돌립니다.
       try { await this.resetTestClaim1220g(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-21 날씨·부엌 요리·펫 다중 동행 검수 정리 — '검수21a'가 잡아 둔 테스트 집을 빈집으로 되돌립니다.
+      try { await this.resetTestClaim1221a(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 한 번만 — 사용자가 게임에서 이미 말한 거봉맘 부탁을 가게 공용 수첩에 씨앗으로 남깁니다.
       try { await this.seedJazzSharedMemo(); } catch (e) { /* 씨앗에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 한 번만 — 실서버 검수(검수수첩A/B)가 남긴 테스트 공용 메모·손님별 기록을 지웁니다.
@@ -2298,6 +2313,43 @@ export class VillageRoom {
     return changed;
   }
 
+  // 2026-12-21 날씨·부엌 요리·펫 다중 동행 검수 정리 — '검수21a'가 잡아 둔 테스트 집(house-9)의
+  // 소유권·층 업그레이드·가구(배정된 동물 포함)·기본 가구 편입 표시·벽지/바닥재·우편함을 원래의 빈집 상태로 되돌립니다.
+  // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다.
+  async resetTestClaim1221a() {
+    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG_1221A);
+    if (done) return false;
+    let changed = false;
+    TEST_HOUSES_1221A.forEach((id) => {
+      const c = this.claims[id];
+      if (!c || TEST_CLAIM_NICKS_1221A.indexOf(c.nick) === -1) return;
+      delete this.claims[id];
+      delete this.levels[id];
+      delete this.decor[id];
+      delete this.mailboxes[id];
+      this.furniture[id] = DEFAULT_FURNITURE.map(function (d) { return Object.assign({}, d); });
+      for (let f = 2; f <= MAX_HOUSE_LEVEL; f++) {
+        const key = id + '-' + f;
+        delete this.furniture[key];
+        delete this.decor[key];
+        delete this.furnAdopted[key];
+      }
+      delete this.furnAdopted[id];
+      changed = true;
+    });
+    if (changed) {
+      await this.ctx.storage.put('claims', this.claims);
+      await this.ctx.storage.put('houseLevels', this.levels);
+      await this.ctx.storage.put('houseDecor', this.decor);
+      await this.ctx.storage.put('mailboxes', this.mailboxes);
+      await this.ctx.storage.put('houseFurniture', this.furniture);
+      await this.ctx.storage.put('houseFurnAdopted', this.furnAdopted);
+    }
+    await this.ctx.storage.put(TEST_CLAIM_FLAG_1221A, true);
+    if (changed) this.broadcastAll({ t: 'houses', houses: this.claims });
+    return changed;
+  }
+
   /* ------------------------------ 소유권 복구 ------------------------------ */
 
   // 잠들었다 깨어날 때 한 번: LEGACY_NICKS에 적힌 옛 이름이 그대로면 새 이름으로 바꿉니다.
@@ -2528,16 +2580,20 @@ export class VillageRoom {
   onPet(ws, st, msg) {
     if (!st.joined) return;
     // 반려동물은 작고 검증된 값이라 잦은 변경(입양 직후 다른 동물로 바꾸기)도 그대로 받습니다
-    st.pet = cleanPet(msg.pet);
+    // 2026-12-21 — 따라오는 동물을 최대 4마리까지 pets 배열로 받고, 첫 마리를 예전 호환용 pet에도 둡니다
+    const pets = cleanPets(Array.isArray(msg.pets) ? msg.pets : (msg.pet ? [msg.pet] : []));
+    st.pets = pets;
+    st.pet = pets[0] || null;
     ws.serializeAttachment(st);
     this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
-    this.sendTo(ws, { t: 'pet_ok', pet: st.pet });
+    this.sendTo(ws, { t: 'pet_ok', pet: st.pet, pets: pets });
   }
 
-  // 다른 사람 화면에서도 그 동물 머리 위에 하트가 통통 뜨게 합니다.
-  onPetFeed(ws, st) {
+  // 다른 사람 화면에서도 그 동물 머리 위에 하트가 통통 뜨게 합니다 (key가 있으면 그 동물에게만).
+  onPetFeed(ws, st, msg) {
     if (!st.joined || !st.pet) return;
-    this.broadcastScene({ t: 'pet_feed', id: st.id, nickname: st.nickname }, st.scene || 'outside', ws);
+    const key = (msg && typeof msg.key === 'string') ? msg.key.slice(0, 40) : '';
+    this.broadcastScene({ t: 'pet_feed', id: st.id, nickname: st.nickname, key: key }, st.scene || 'outside', ws);
   }
 
   /* ------------------------------ 🪑 앉기·눕기 ------------------------------ */
@@ -2823,7 +2879,8 @@ export class VillageRoom {
     st.scene = reqScene;
     st.joined = true;
     st.joinedAt = Date.now();
-    st.pet = cleanPet(msg.pet);
+    st.pets = cleanPets(Array.isArray(msg.pets) ? msg.pets : (msg.pet ? [msg.pet] : []));
+    st.pet = st.pets[0] || null;
     st.fish = null;   // 새 연결에서는 낚시 모습을 비우고, 낚시 중이면 화면이 state를 받은 뒤 다시 알립니다
     st.x = hasPos ? Math.max(0, Math.min(WORLD_W, Math.round(reqX * 10) / 10)) : spawn.x;
     st.y = hasPos ? Math.max(0, Math.min(WORLD_H, Math.round(reqY * 10) / 10)) : spawn.y;
@@ -3316,7 +3373,7 @@ export class VillageRoom {
       if (!s || !s.joined || (s.scene || 'outside') !== scene) return;
       const nick = cleanNickname(s.nickname || '');
       if (!nick || out.some(function (g) { return g.nick === nick; })) return;
-      out.push({ nick: nick, title: titleDisplayOf(s), pet: petDisplay(s.pet) });
+      out.push({ nick: nick, title: titleDisplayOf(s), pet: petDisplay(s.pets && s.pets.length ? s.pets : s.pet) });
     });
     return out.slice(0, 12);
   }
@@ -3330,7 +3387,7 @@ export class VillageRoom {
       const s = safeState(w);
       if (!s || !s.joined || (s.scene || 'outside') !== scene) return;
       if (cleanNickname(s.nickname || '') !== target) return;
-      meta = { title: titleDisplayOf(s), pet: petDisplay(s.pet) };
+      meta = { title: titleDisplayOf(s), pet: petDisplay(s.pets && s.pets.length ? s.pets : s.pet) };
     });
     return meta;
   }
@@ -6975,8 +7032,9 @@ function publicPlayer(st) {
     })(st.fish),
     // 🍳 요리를 먹은 뒤 남은 반짝이 시간(ms) — 0이면 반짝이 없음
     sparkleLeftMs: Math.max(0, (st.sparkleUntil || 0) - Date.now()),
-    // 🐾 데리고 다니는 반려동물 — { sp, c, n, hungry, maxBond } 또는 null
-    pet: st.pet || null
+    // 🐾 데리고 다니는 반려동물 — { sp, c, n, hungry, maxBond } 또는 null · 여러 마리면 pets 배열(최대 4마리)
+    pet: st.pet || null,
+    pets: Array.isArray(st.pets) && st.pets.length ? st.pets : (st.pet ? [st.pet] : [])
   };
 }
 
@@ -6998,6 +7056,19 @@ function cleanPet(v) {
   const n = String(v.n || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
   // 💗 친밀도 100이면 maxBond로 알려 다른 사람 화면에서도 동물 머리 위에 하트가 뜨게 합니다.
   return { sp: sp, c: c, n: n || '친구', hungry: !!v.hungry, maxBond: !!v.maxBond };
+}
+
+// 🐾 따라오는 반려동물 목록 — 같은 종류·색은 한 번만, 최대 4마리 (2026-12-21 다중 동행)
+function cleanPets(v) {
+  const out = [];
+  (Array.isArray(v) ? v : (v ? [v] : [])).forEach(function (x) {
+    if (out.length >= 4) return;
+    const p = cleanPet(x);
+    if (!p) return;
+    if (out.some(function (o) { return o.sp === p.sp && o.c === p.c; })) return;
+    out.push(p);
+  });
+  return out;
 }
 
 // 🐾 반려동물 집 가구에 배정된 동물 — { sp, c, n }만 받습니다(화면의 분양 동물 종류·색과 같은 id).
