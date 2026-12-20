@@ -3710,7 +3710,7 @@ button.hermit-q-go {
 .jazz-rum-pane .quest-bar i { background: linear-gradient(90deg, #f0b450, #d98e2a); }
 .jazz-rum-make { width: 100%; }
 .jazz-rum-make:disabled { opacity: .55; }
-.jazz-rum-pane .jazz-note { margin: 0; }
+.jazz-rum-pane .jazz-note { margin: 0; color: #d8d0be; }
 
 /* 🏴‍☠️ 고잉 울프호 — 해적 선장 · 해적 퀘스트 3종 (2026-12-20) */
 .pirate-panel { max-width: 440px; }

@@ -171,8 +171,7 @@ const JAZZ_SHARED_SEED_TEXT = '거봉맘 부탁: 거봉아빠님 오시면 약�
 const JAZZ_SHARED_TEST_CLEAN_FLAG = 'sharedMemoTestCleaned20261220a';   // 1회성: 검수수첩 테스트 메모 정리
 const JAZZ_TEST_CLEAN_FLAG_1220C = 'jazzTestClean20261220c';   // 1회성: 12-20 ISFJ 톤 검수 손님별 기록 정리
 const JAZZ_TEST_CLEAN_FLAG_1220H = 'jazzTestClean20261220hDone';   // 1회성: 12-20 바 전체 최근 일지 검수 정리
-const PIRATE_TEST_NICK_PREFIX = '검수해적';                        // 1회성: 고잉 울프호 해적 검수 캐릭터 닉네임 앞글자
-const PIRATE_TEST_CLEAN_FLAG_1220L = 'pirateTestClean20261220mDone';  // 1회성: 해적 기억·일지·친밀도·퀘스트 검수 정리(최종)
+const PIRATE_TEST_NICK_PREFIX = '검수해적';                        // 검수 캐릭터 닉네임 앞글자 — 방이 깨어날 때마다 남았는지 확인해 지웁니다
 // 2026-12-20 📒 바 전체 최근 일지 — 다른 손님이 다녀간 입장·대화도 마스터가 기억하도록 바 안의 최근 흐름을 남깁니다(최대 30건)
 const JAZZ_ROOM_LOG_KEY = 'jazzRoomLog';
 const JAZZ_ROOM_LOG_MAX = 30;
@@ -2974,12 +2973,10 @@ export class VillageRoom {
     return true;
   }
 
-  // 2026-12-20 한 번만 — 고잉 울프호 해적 검수(검수해적A·검수해적B)가 남긴
+  // 고잉 울프호 해적 검수(검수해적A·검수해적B 등 '검수해적'으로 시작하는 닉네임)가 남긴
   // 손님별 기억·선실 일지·친밀도·퀘스트(배 상태 포함)·대화 열쇠를 지웁니다.
-  // '검수해적'으로 시작하는 검수 캐릭터만 거르고, 실제 손님 기록은 건드리지 않습니다.
+  // 방이 깨어날 때마다 확인하되, 지운 게 있을 때만 저장합니다 — 실제 손님 기록은 건드리지 않습니다.
   async cleanPirateTest1220l() {
-    const done = await this.ctx.storage.get(PIRATE_TEST_CLEAN_FLAG_1220L);
-    if (done) return false;
     const isTest = function (v) { return String(v || '').indexOf(PIRATE_TEST_NICK_PREFIX) === 0; };
     let memChanged = false, affChanged = false, questChanged = false, logChanged = false;
     Object.keys(this.pirate || {}).forEach(function (k) {
@@ -3013,8 +3010,7 @@ export class VillageRoom {
       });
       if (reqChanged) await this.pirateSaveReqs();
     } catch (e) { /* 열쇠·요청 정리가 실패해도 나머지 정리는 그대로 */ }
-    try { await this.ctx.storage.put(PIRATE_TEST_CLEAN_FLAG_1220L, Date.now()); } catch (e) {}
-    return true;
+    return memChanged || affChanged || questChanged || logChanged;
   }
 
   // 🩺 폴백(모델이 답하지 못함) 사유를 최근 20건까지 남깁니다 — /health의 jazzLastErr로 바로 확인
