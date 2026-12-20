@@ -232,7 +232,7 @@ const PIRATE_GREET_GAP_MS = 5000;     // 잠깐 나갔다 들어와도 다시 �
 const PIRATE_BUSY_MS = 28000;
 const PIRATE_QUEUE_TTL_MS = 90000;
 const PIRATE_QUEUE_MAX = 2;
-const PIRATE_TALK_AFFINITY = 1;       // 유효한 대화 한 번에 +1%
+const PIRATE_TALK_AFFINITY = 1;       // AI가 '좋은 대화'로 판단한 말(affinity_up:true) 한 번에 +1%
 const PIRATE_QUEST_AFFINITY = 5;      // 퀘스트 하나 완료에 +5%
 const PIRATE_AFFINITY_MAX = 100;
 const PIRATE_QUESTS = ['repair', 'light', 'rum'];
@@ -278,7 +278,8 @@ const PIRATE_SYSTEM = [
   '선실 최근 일지: [선실에서 최근 오간 일]은 다른 손님까지 포함해 선실에서 실제로 있었던 대화의 기록이다. 누가 다녀갔는지, 무슨 이야기를 나눴는지 물으면 기록대로 답하고, 기록에 없는 일은 지어내지 않는다. 다른 손님이 개인적으로 털어놓은 민감한 비밀은 먼저 떠벌리지 않는다.',
   '너는 AI라는 말도, 자기소개도 하지 않는다. 대사에는 따옴표나 지문(행동 묘사)을 넣지 않는다.',
   '길이: 보통 한두 문장, 길어도 세 문장. 손님이 한 말을 그대로 되풀이하지 않는다.',
-  '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)"}',
+  '호감 판정(affinity_up): 답할 때마다 손님의 방금 말이 진심이 느껴지거나 마음을 조금이라도 열 만한 좋은 대화인지 네가 직접 판단해 JSON의 affinity_up에 적는다. 손님이 진심으로 안부를 묻거나, 선장·배·바다 이야기에 관심을 보이거나, 도움이 되려 하거나, 솔직한 마음을 털어놓거나, 예의 있고 다정한 말을 건넬 때처럼 좋은 대화일 때만 affinity_up: true로 한다. 무례하거나 시비 거는 말·비아냥·조롱, 의미 없는 단답("ㅇ", "ㅋ", "아"), 장난·도배·도발, 같은 말 반복처럼 성의 없는 말에는 affinity_up: false로 한다. 이 판정은 대사(say)에 드러내지 않는다.',
+  '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)", "affinity_up": true 또는 false}',
   'memo는 짧은 평서문 한 줄(예: "남쪽 해변 유목을 20개 모아 왔다", "배 이름의 유래를 물었다"). 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 빈 문자열로 둔다.'
 ].join('\n');
 
@@ -404,14 +405,15 @@ const HERMIT_SPECS = {
       required: ['answer']
     }
   },
-  // 🏴‍☠️ 고잉 울프호 해적 선장 — 자기 전용 인격(PIRATE_SYSTEM)과 {say, memo} 응답 형식을 씁니다
+  // 🏴‍☠️ 고잉 울프호 해적 선장 — 자기 전용 인격(PIRATE_SYSTEM)과 {say, memo, affinity_up} 응답 형식을 씁니다
+  //    affinity_up(boolean): 손님의 말이 진심이 느껴지거나 마음을 열 만한 좋은 대화일 때만 true (친밀도 +1% 판정)
   pirate: {
     maxTok: 900,
     required: ['say'],
     system: PIRATE_SYSTEM,
     schema: {
       type: 'OBJECT',
-      properties: { say: { type: 'STRING' }, memo: { type: 'STRING' } },
+      properties: { say: { type: 'STRING' }, memo: { type: 'STRING' }, affinity_up: { type: 'BOOLEAN' } },
       required: ['say']
     }
   }
@@ -1399,11 +1401,13 @@ export default {
         while (cur) {
           const say = out.ok ? out.say : PIRATE_FALLBACK[Math.floor(Math.random() * PIRATE_FALLBACK.length)];
           const memo = out.ok ? (out.memo || '') : '';
+          // 🏴‍☠️ AI가 '좋은 대화'로 판단했을 때만(affinity_up:true) 친밀도가 오릅니다
+          const affinityUp = !!(out.ok && out.obj && out.obj.affinity_up === true);
           const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300), via: out.via || null, proxyErr: out.proxyErr || null, tries: out.tries || null };
           if (errInfo) { fallback++; lastErr = errInfo; }
           const finRes = await stub.fetch(new Request('https://do/pirate-finish', {
             method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
-            body: JSON.stringify({ reqId: cur.reqId, ok: !!out.ok, say: say, memo: memo, error: errInfo })
+            body: JSON.stringify({ reqId: cur.reqId, ok: !!out.ok, say: say, memo: memo, affinity_up: affinityUp, error: errInfo })
           }));
           const fin = await finRes.json();
           if (fin && fin.sent) sent++;
@@ -3669,7 +3673,7 @@ export class VillageRoom {
     return { ok: true, reqId: reqId, prompt: prompt };
   }
 
-  // Gemini 답이 돌아오면 — 기억에 남기고, 유효 응답이면 친밀도 +1%, 선실에 알립니다
+  // Gemini 답이 돌아오면 — 기억에 남기고, '좋은 대화'(affinity_up:true)일 때만 친밀도 +1%, 선실에 알립니다
   async pirateFinish(body) {
     const now = Date.now();
     const reqs = await this.pirateLoadReqs();
@@ -3692,11 +3696,14 @@ export class VillageRoom {
       mem.history.push({ r: 'm', t: raw, at: now });
       this.pirateTrim(mem);
       if (this.pirateRoomLogAdd(req.nick, 'm', raw, now)) roomChanged = true;
-      // 🏴‍☠️ 유효한 대화 한 번에 친밀도 +1% (최대 100%)
-      aff = Math.min(PIRATE_AFFINITY_MAX, aff + PIRATE_TALK_AFFINITY);
-      if (!this.pirateAffinity || typeof this.pirateAffinity !== 'object') this.pirateAffinity = {};
-      this.pirateAffinity[req.nick] = aff;
-      await this.pirateSaveAffinity();
+      // 🏴‍☠️ AI가 '좋은 대화'로 판단한 말(affinity_up:true)일 때만 친밀도 +1% (최대 100%)
+      //    무례·시비·의미 없는 단답·장난·도배(affinity_up:false)에는 친밀도를 올리지 않습니다
+      if (body.affinity_up === true) {
+        aff = Math.min(PIRATE_AFFINITY_MAX, aff + PIRATE_TALK_AFFINITY);
+        if (!this.pirateAffinity || typeof this.pirateAffinity !== 'object') this.pirateAffinity = {};
+        this.pirateAffinity[req.nick] = aff;
+        await this.pirateSaveAffinity();
+      }
     }
     if (body.error) await this.jazzLogError(Object.assign({ src: 'pirate' }, body.error));
     this.pirateTrim(mem);
@@ -3784,7 +3791,7 @@ export class VillageRoom {
       '[손님이 방금 한 말]\n' + userText,
       '',
       '[지시]',
-      '위 [지금 친밀도] 구간의 말투로 해적 선장으로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 지금 친밀도보다 높은 단계의 말투(지나친 다정함·속마음 고백)를 앞서 쓰지 않는다. 낮은 친밀도에서는 과거 이야기를 먼저 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 해적 선장은 손님 닉네임을 목록에서 정확히 안다. JSON 하나로만 답하라: {"say": "...", "memo": "..."}'
+      '위 [지금 친밀도] 구간의 말투로 해적 선장으로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 지금 친밀도보다 높은 단계의 말투(지나친 다정함·속마음 고백)를 앞서 쓰지 않는다. 낮은 친밀도에서는 과거 이야기를 먼저 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 해적 선장은 손님 닉네임을 목록에서 정확히 안다. 손님의 방금 말이 진심이 느껴지거나 마음을 열 만한 좋은 대화면 affinity_up을 true로, 무례·시비·의미 없는 단답·장난·도배 같은 성의 없는 말이면 false로 적는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_up": true 또는 false}'
     ];
     return parts.join('\n');
   }
