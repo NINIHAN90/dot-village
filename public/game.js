@@ -6307,8 +6307,8 @@
     else i = Math.floor(Number(idx));
     if (!isFinite(i)) i = 0;
     petSnackIdx = Math.max(0, Math.min(S.pets.length - 1, i));
-    renderPetSnack();
     dom.petSnackModal.hidden = false;
+    renderPetSnack();
     walkPath = null;
     setChatOpen(false);
     return true;
