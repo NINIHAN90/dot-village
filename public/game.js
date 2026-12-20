@@ -22729,6 +22729,7 @@
       return {
         open: petManageOpen(),
         summary: dom.petManageSummary ? dom.petManageSummary.textContent : '',
+        cook: dom.petManageCook ? dom.petManageCook.textContent : '',
         walkNone: r(dom.petManageWalkNone),
         feedAll: r(dom.petManageFeedAll),
         empty: r(dom.petManageEmpty),
