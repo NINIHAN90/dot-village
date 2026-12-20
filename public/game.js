@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220y';
+  const APP_VERSION = '20261220z';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -8346,7 +8346,7 @@
     sfx.fanfare();
     burst(self.x, self.y - 14, '#e6a84a', 14);
     toast('🥃 특제 과일 럼주를 받았어요 · 가방에 담았어요');
-    jazzMasterSpeak('과일 향이 좋네요. 이 배의 럼주는… 잘 빚었어요. 조심히 가져가요.');
+    jazzMasterSpeak('과일 향이 좋네요. 이 배의 럼주는… 잘 빚었어요. 누가 마시게 되든 조금은 위로가 되었으면 좋겠군요. 조심히 가져가요.');
     renderJazzRum();
     return true;
   }
@@ -10747,7 +10747,7 @@
        · 선실에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 루프로 이어받으며,
          밖으로 나오면 이 곡이 잠기고 마을 BGM(12월 24~26일엔 캐롤)이 다시 올라옵니다.
        · 음소거(🔊 소리 버튼)·탭 가림·볼륨은 재즈바·동굴 테마와 똑같이 따릅니다. */
-    const WOLF_BGM_URL = './bgm/wolf-ship.mp3?v=20261220y';
+    const WOLF_BGM_URL = './bgm/wolf-ship.mp3?v=20261220z';
     const WOLF_BGM_LEVEL = 0.45;
     const wolfBgm = {
       buf: null,
