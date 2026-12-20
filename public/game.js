@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261221a';
+  const APP_VERSION = '20261221b';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -43,7 +43,7 @@
         { icon: '🍳', title: '부엌 요리 10종 — 작물·과일·버섯 요리 6종 추가와 조리 시간 조정',
           body: '가스레인지에서 향긋한 허브티(90)·당근 양배추 샐러드(160)·버섯 허브 볶음(190)·햇살 과일 에이드(250)·체리 배 파이(320)·빛나는 버섯 전골(420)을 새로 만들 수 있어요. 허브티와 과일 에이드는 집에 놓은 커피머신 앞에서도 만들 수 있어요. 기존 요리 4종은 판매가는 그대로이고 조리 시간과 반짝이가 가벼워졌어요 — 계란프라이·따뜻한 우유 5초/2분, 닭고기 스테이크 20초/3분, 소고기 스테이크 30초/4분. 조리를 걸어 두고 집 안을 돌아다녀도 완성되면 알려 줘요.' },
         { icon: '🐾', title: '반려동물에게 직접 먹이기 — 칭호 4종과 다중 동행(최대 4마리)',
-          body: '[🐾 반려동물 관리] 창이나 반려동물 가까이에서 [🍽️ 간식 주기]를 누르면 사료 말고도 가방에 있는 작물·과일·구운 음식·부엌 요리를 골라 먹일 수 있어요. 집 부엌에서 직접 만든 요리를 먹인 횟수가 10번이면 🥣 정성 가득 집사, 25번이면 🍲 수제 간식 셰프(동행 2마리), 50번이면 🐾 대가족 집사(동행 3마리), 100번이면 👑 마을 강형욱(동행 4마리) 칭호와 함께 데리고 다닐 수 있는 반려동물이 늘어나요. 여러 마리가 줄지어 따라다니는 모습은 같은 마을 사람 화면에도 보여요.' }
+          body: '[🐾 반려동물 관리] 창에서 [🍽️ 간식 주기]를 누르면 사료 말고도 가방에 있는 작물·과일·구운 음식·부엌 요리를 골라 먹일 수 있어요. 집 부엌에서 직접 만든 요리를 먹인 횟수가 10번이면 🥣 정성 가득 집사, 25번이면 🍲 수제 간식 셰프(동행 2마리), 50번이면 🐾 대가족 집사(동행 3마리), 100번이면 👑 마을 강형욱(동행 4마리) 칭호와 함께 데리고 다닐 수 있는 반려동물이 늘어나요. 여러 마리가 줄지어 따라다니는 모습은 같은 마을 사람 화면에도 보여요.' }
       ]
     },
     {
@@ -1296,8 +1296,7 @@
     giftNote: $('#giftNote'), giftNear: $('#giftNear'), giftNearName: $('#giftNearName'),
     // 🐾 분양소 · 배고픈 반려동물 밥 주기
     petFeedNear: $('#petFeedNear'), petFeedNearName: $('#petFeedNearName'),
-    // 🍽️ 반려동물 가까이·관리 창에서 작물·과일·요리 간식 주기 (2026-12-21)
-    petSnackNear: $('#petSnackNear'), petSnackNearName: $('#petSnackNearName'),
+    // 🍽️ 반려동물 관리 창에서 작물·과일·요리 간식 주기 (2026-12-21)
     petSnackModal: $('#petSnackModal'), petSnackClose: $('#petSnackClose'), petSnackTitle: $('#petSnackTitle'),
     petSnackNote: $('#petSnackNote'), petSnackList: $('#petSnackList'),
     petManageCook: $('#petManageCook'),
@@ -6269,7 +6268,7 @@
     return { ok: true, item: itemId, kitchen: kitchen, count: S.petCookFedCount, cookInfo: cookInfo, bond: afterBond.pct };
   }
 
-  /* ----- 🍽️ 간식 고르기 창 — petManage 카드·가까이 [🍽️ 간식 주기] 버튼에서 열립니다 ----- */
+  /* ----- 🍽️ 간식 고르기 창 — petManage 카드의 [🍽️ 간식 주기] 버튼에서 열립니다 ----- */
   let petSnackIdx = -1;
   function renderPetSnack() {
     if (!dom.petSnackModal || dom.petSnackModal.hidden) return;
@@ -6671,23 +6670,7 @@
     const near = stayPetNearHungry(56);
     return near ? near.pet : null;
   }
-  // 🍽️ 가까이에서 간식 주기 — 따라오는 동물(곁에 있음) 또는 64px 안의 집 동물
-  function petSnackNearTarget() {
-    if (!S.pets.length) return null;
-    const ap = activePet();
-    if (ap) return ap;
-    let best = null;
-    stayPets.forEach(function (s) {
-      if (!s.owner) return;
-      const d = Math.hypot(s.x - self.x, s.y - (self.y - 2));
-      if (d > 64) return;
-      if (!best || d < best.d) best = { pet: s.owner, d: d };
-    });
-    return best ? best.pet : null;
-  }
-
   let petFeedBtnState = '';
-  let petSnackBtnState = '';
   // 🐾 상단 🐾 버튼 위 작은 빨간 점 — 배고픈 동물이 한 마리라도 있으면 보여 줍니다
   let petBtnBadgeState = -1;
   function updatePetBtnBadge() {
@@ -6711,19 +6694,6 @@
       petFeedBtnState = state;
       if (dom.petFeedNear) dom.petFeedNear.hidden = !hungry;
       if (dom.petFeedNearName) dom.petFeedNearName.textContent = label;
-    }
-    // 🍽️ 간식 주기 버튼 — 내 반려동물이 곁에 있고 가방에 먹일 것이 있으면 보여요 (밥 주기 버튼이 뜼면 그 위로)
-    if (dom.petSnackNear) {
-      const sp = petSnackNearTarget();
-      const hasSnack = !!(sp && petSnackRows().length > 0);
-      const snState = (sp ? petKeyOf(sp.sp, sp.c) : '') + '|' + (hasSnack ? '1' : '2') + '|' + (hungry ? 'h' : 'n');
-      if (snState !== petSnackBtnState) {
-        petSnackBtnState = snState;
-        dom.petSnackNear.hidden = !sp;
-        dom.petSnackNear.classList.toggle('stacked', hungry);
-        if (dom.petSnackNearName) dom.petSnackNearName.textContent = hasSnack ? '간식 주기' : '간식 필요';
-        dom.petSnackNear.title = sp ? (sp.n + '에게 가방의 작물·과일·요리를 먹여요') : '';
-      }
     }
   }
 
@@ -7281,11 +7251,7 @@
   if (dom.petManageModal) dom.petManageModal.addEventListener('click', function (e) { if (e.target === dom.petManageModal) closePetManage(); });
   if (dom.petManageWalkNone) dom.petManageWalkNone.addEventListener('click', function () { setActivePet(-1); });
   if (dom.petManageFeedAll) dom.petManageFeedAll.addEventListener('click', function () { feedAllHungryPets(); });
-  // 🍽️ 가까이에서 간식 주기 버튼 · 간식 고르기 창 (2026-12-21)
-  if (dom.petSnackNear) dom.petSnackNear.addEventListener('click', function () {
-    const pet = petSnackNearTarget();
-    if (pet) openPetSnack(S.pets.indexOf(pet));
-  });
+  // 🍽️ 간식 고르기 창 (2026-12-21) — 🐾 반려동물 관리 창의 [🍽️ 간식 주기] 버튼으로 엽니다
   if (dom.petSnackClose) dom.petSnackClose.addEventListener('click', closePetSnack);
   if (dom.petSnackModal) dom.petSnackModal.addEventListener('click', function (e) { if (e.target === dom.petSnackModal) closePetSnack(); });
 
@@ -22616,7 +22582,6 @@
         selfPet: self.pet ? { sp: self.pet.sp, c: self.pet.c, n: self.pet.n, hungry: self.pet.hungry, maxBond: !!self.pet.maxBond } : null,
         selfPets: (self.pets || []).map(function (x) { return { sp: x.sp, c: x.c, n: x.n, hungry: x.hungry, maxBond: x.maxBond }; }),
         feedBtn: dom.petFeedNear ? { hidden: dom.petFeedNear.hidden, text: dom.petFeedNear.textContent.replace(/\s+/g, ' ').trim() } : null,
-        snackBtn: dom.petSnackNear ? { hidden: dom.petSnackNear.hidden, text: dom.petSnackNear.textContent.replace(/\s+/g, ' ').trim(), stacked: dom.petSnackNear.classList.contains('stacked') } : null,
         // 🐾 이 층에서 쉬거나 돌아다니는 집 동물(내 집이면 owner 정보로 배고픔 포함)
         stayPets: stayPetsHere().map(function (s) {
           return { key: s.key, sp: s.sp, c: s.c, n: s.n, mode: s.mode, x: Math.round(s.x), y: Math.round(s.y),
