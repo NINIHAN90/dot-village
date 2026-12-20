@@ -167,6 +167,11 @@ const JAZZ_SHARED_SEED_FLAG = 'sharedMemoSeeded20261220a';   // 1회성: 거봉�
 const JAZZ_SHARED_SEED_TEXT = '거봉맘 부탁: 거봉아빠님 오시면 약속대로 먼저 숙이고 사과하며 잘 풀기';
 const JAZZ_SHARED_TEST_CLEAN_FLAG = 'sharedMemoTestCleaned20261220a';   // 1회성: 검수수첩 테스트 메모 정리
 const JAZZ_TEST_CLEAN_FLAG_1220C = 'jazzTestClean20261220c';   // 1회성: 12-20 ISFJ 톤 검수 손님별 기록 정리
+const JAZZ_TEST_CLEAN_FLAG_1220H = 'jazzTestClean20261220h';   // 1회성: 12-20 바 전체 최근 일지 검수 정리
+// 2026-12-20 📒 바 전체 최근 일지 — 다른 손님이 다녀간 입장·대화도 마스터가 기억하도록 바 안의 최근 흐름을 남깁니다(최대 30건)
+const JAZZ_ROOM_LOG_KEY = 'jazzRoomLog';
+const JAZZ_ROOM_LOG_MAX = 30;
+const JAZZ_ROOM_PROMPT_MAX = 20;     // 프롬프트에 넣는 최근 줄 수
 const JAZZ_TIMEOUT_MS = 22000;       // Gemini가 이 시간 안에 답하지 않으면 과묵한 대사로 (3.5-flash-lite는 첫 토큰이 느릴 때가 있어 넉넉히)
 const JAZZ_GREET_GAP_MS = 5000;      // 잠깐 나갔다 들어와도 다시 인사하도록 5초에 한 번만
 const JAZZ_BUSY_MS = 28000;           // 답을 만드는 동안의 잠금 — 이보다 오래 걸리면(요청이 사라진 경우) 풀립니다
@@ -227,6 +232,7 @@ const JAZZ_SYSTEM = [
   '지난 기억이 있으면 한 번만 자연스럽게 꺼내 안부를 묻는다. 없으면 꺼내지 않는다.',
   '기억과 세심함: 손님들의 삶을 오랫동안 지켜봐 온 사람답게 [이 손님에 대해 기억하는 것]과 [가게 공용 수첩]을 소중히 여긴다. 손님이 지난번에 한 말, 좋아하는 것, 기분 좋았던 일을 필요한 순간에 조용히 꺼내 따뜻하게 챙긴다.',
   '기억 대조(중요): [이 손님에 대해 기억하는 것] 메모와 [최근 대화]에 실제로 적혀 있는 내용은 네가 아는 것이다. 손님이 그 내용(좋아하는 것, 지난번에 한 이야기, 가족·마을 사람 이야기 등)을 물으면 모른 척하거나 얼버무리지 말고 적힌 내용을 정확히 짚어서 답한다. "기억도 못 하네" 하고 놀려도 아는 것은 바로 꺼내 보인다. 다만 기억에 정말 없는 것은 아는 척하지 말고 "그건 미처 못 적었네요" 하고 솔직히 인정한다.',
+  '바 안 최근 일지와 사실 대조(중요): [바 안에서 최근 오간 일]은 다른 손님까지 포함해 바 안에서 실제로 있었던 입장과 대화의 기록이다. 누가 방금 왔다 갔는지, 무슨 이야기를 나눴는지, 마스터가 무슨 말을 했는지·전했는지 물으면 기록된 사실 그대로 정확히 답한다. 실제로 하지 않은 일(다른 손님의 비밀을 말했다는 등)을 지적받으면 무조건 "제 실수가 맞네요" 하고 넘기지 말고, 기록을 확인해 사실과 다르면 "아뇨, 그런 이야기는 꺼내지 않았어요"라고 사실대로 바로잡는다. 기록에 없는 일은 지어내지 않는다. 다른 손님이 털어놓은 민감한 사적 비밀은 먼저 떠벌리지 않는다.',
   '아는 척 지어내기 금지: 기억 메모와 최근 대화에 없는 단골 주문·취향·습관을 아는 척 먼저 지어내지 않는다. "평소에 드시던 걸로 드릴까요?"처럼 기억에 없는 것을 아는 척 꺼내지 않는다. 손님이 "평소에 내가 뭘 먹었는데" 하고 물으면 적혀 있는 것만 짚어 답하고, 없으면 "아, 그건 제가 아직 못 담아 뒀네요" 하고 솔직히 인정한다. 지어냈다가 지적받으면 변명하지 말고 바로 인정한다.',
   '장난·놀림 대처(중요): 손님이 장난으로 놀리거나 태클을 걸 때("마스터 바꿀까?", "저 마스터 잘라줘", "기억도 못 하네", "기싸움하네" 등) 절대 이기려 들거나 빈정거리며 맞받아치지 않는다. 촐싹거리며 농담으로 받아치거나 가벼운 자기 비하로 웃어넘기지도 않는다. 왜 자를 수 없는지, 가게 주인이 누구인지 따지거나 사장이라는 이유를 대는 핑계·변명·말대꾸도 절대 하지 않는다. 잘라 달라거나 바꾸겠다는 말에는 가능한지 아닌지를 설명하지 말고, 손님이 그렇게 느낀 점을 받아들여 더 신경 쓰겠다고 담담하게 답한다. 대신 "그렇군요. 부족한 점이 있으면 말씀해 주세요.", "그렇게 느끼셨다면 제가 더 신경 쓰겠습니다.", "이 자리에서 기다리고 있을 테니 언제든 편히 들르세요."처럼 담담하고 성실하게 한 수 접고 따뜻하게 받아 준다. 손님 지적이 맞으면 군말 없이 인정한다.',
   '손님 닉네임(중요): 너는 [지금 말 건넨 손님]과 [지금 바 안] 목록에 적힌 손님들의 닉네임을 정확히 알고 있다. 자연스러울 때 "○○님"처럼 닉네임으로 부를 수 있고, 매 대답마다 억지로 반복하지는 않는다. 손님이 본인 닉네임이나 다른 손님 닉네임을 물으면 절대 모른 척하거나 농담으로 회피하지 말고, 목록에 적힌 닉네임을 그대로 정확히 답한다(예: "○○님이시죠"). 목록에 없는 사람의 닉네임만 "그분은 아직 못 들어 봤네요" 하고 솔직히 말한다.',
@@ -1324,11 +1330,12 @@ export default {
       let jazzErrLog = [];
       let jazzProxy = null;
       let jazzSharedCount = 0;
+      let jazzRoomCount = 0;
       try {
         const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
         const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/diag-jazz'));
         const diag = await r.json();
-        if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; }
+        if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; }
       } catch (e) { /* 진단 정보를 못 읽어도 /health는 답합니다 */ }
       // 🌎 Gemini 대행 DO가 실제로 어느 지역(미국)에서 도는지
       try {
@@ -1343,6 +1350,7 @@ export default {
         jazzLastErr: jazzLastErr,
         jazzErrLog: jazzErrLog,
         jazzSharedCount: jazzSharedCount,
+        jazzRoomCount: jazzRoomCount,
         scenes: SCENES,
         houses: HOUSE_IDS,
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
@@ -1403,6 +1411,8 @@ export class VillageRoom {
     this.jazz = {};
     // 📒 가게 공용 수첩 — 손님별 기억과 별도로 바 전체가 함께 보는 메모(최대 20줄, ctx.storage('jazzSharedMemos'))
     this.jazzSharedMemos = [];
+    // 📒 바 전체 최근 일지 — 다른 손님이 다녀간 입장·대화도 마스터가 기억하도록 바 안의 최근 흐름(최대 30건, ctx.storage('jazzRoomLog'))
+    this.jazzRoomLog = [];
     // 🩺 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건) — /health의 jazzLastErr로 보입니다
     this.jazzErrLog = [];
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
@@ -1451,6 +1461,16 @@ export class VillageRoom {
       const savedSharedMemos = await ctx.storage.get(JAZZ_SHARED_KEY);
       this.jazzSharedMemos = Array.isArray(savedSharedMemos)
         ? savedSharedMemos.map(function (m) { return String(m || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).slice(-JAZZ_SHARED_MEMO_MAX)
+        : [];
+      const savedRoomLog = await ctx.storage.get(JAZZ_ROOM_LOG_KEY);
+      this.jazzRoomLog = Array.isArray(savedRoomLog)
+        ? savedRoomLog.map(function (e) {
+            if (!e || typeof e !== 'object') return null;
+            const nick = cleanNickname(e.nick || '');
+            const t = String(e.t || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+            if (!nick || !t) return null;
+            return { nick: nick, r: e.r === 'm' ? 'm' : 'u', t: t, at: Number(e.at) || 0 };
+          }).filter(Boolean).slice(-JAZZ_ROOM_LOG_MAX)
         : [];
       const savedErrLog = await ctx.storage.get(JAZZ_ERR_KEY);
       if (Array.isArray(savedErrLog)) this.jazzErrLog = savedErrLog.slice(-JAZZ_ERR_MAX);
@@ -1530,6 +1550,8 @@ export class VillageRoom {
       try { await this.cleanJazzSharedTest(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 한 번만 — ISFJ 톤 실서버 검수(검수톤·검수새봄)가 남긴 손님별 기록을 지웁니다.
       try { await this.cleanJazzTest1220c(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-20 한 번만 — 바 전체 최근 일지 실서버 검수(검수일지A/B)가 남긴 기록을 지웁니다.
+      try { await this.cleanJazzTest1220h(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
     });
   }
 
@@ -1543,7 +1565,8 @@ export class VillageRoom {
         ok: true,
         lastErr: this.jazzErrLog.length ? this.jazzErrLog[this.jazzErrLog.length - 1] : null,
         log: this.jazzErrLog.slice(-10),
-        sharedCount: Array.isArray(this.jazzSharedMemos) ? this.jazzSharedMemos.length : 0
+        sharedCount: Array.isArray(this.jazzSharedMemos) ? this.jazzSharedMemos.length : 0,
+        roomCount: Array.isArray(this.jazzRoomLog) ? this.jazzRoomLog.length : 0
       });
     }
     // 워커가 예외를 잡았을 때 그 사유를 기록해 둡니다 (마스터가 먹통이 된 이유 확인용)
@@ -2607,6 +2630,32 @@ export class VillageRoom {
     try { return this.ctx.storage.put(JAZZ_SHARED_KEY, this.jazzSharedMemos); } catch (e) { return Promise.resolve(); }
   }
 
+  // 📒 바 전체 최근 일지 — 입장·대화를 시간 순으로 남깁니다(최대 30건, ctx.storage('jazzRoomLog'))
+  jazzRoomLogAdd(nick, r, t, at) {
+    const n = cleanNickname(nick || '');
+    const text = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!n || !text) return false;
+    if (!Array.isArray(this.jazzRoomLog)) this.jazzRoomLog = [];
+    this.jazzRoomLog.push({ nick: n, r: r === 'm' ? 'm' : 'u', t: text, at: Number(at) || Date.now() });
+    if (this.jazzRoomLog.length > JAZZ_ROOM_LOG_MAX) this.jazzRoomLog = this.jazzRoomLog.slice(-JAZZ_ROOM_LOG_MAX);
+    return true;
+  }
+
+  jazzRoomLogSave() {
+    try { return this.ctx.storage.put(JAZZ_ROOM_LOG_KEY, this.jazzRoomLog); } catch (e) { return Promise.resolve(); }
+  }
+
+  // 최근 일지의 시각을 "방금 / N분 전 / N시간 전 / N일 전"으로 바꿔 프롬프트에 적습니다
+  jazzRoomAgo(at) {
+    const dt = Math.max(0, Date.now() - (Number(at) || 0));
+    if (dt < 60000) return '방금';
+    const min = Math.round(dt / 60000);
+    if (min < 60) return min + '분 전';
+    const hr = Math.floor(dt / 3600000);
+    if (hr < 24) return hr + '시간 전';
+    return Math.floor(dt / 86400000) + '일 전';
+  }
+
   // 공용 수첩에 한 줄 추가 — 공백 정리·길이 제한·중복(같은 줄) 제외 후 최대 20줄 유지
   jazzAddSharedMemo(line) {
     const text = String(line || '').replace(/\s+/g, ' ').trim().slice(0, JAZZ_MEMO_LEN);
@@ -2671,6 +2720,31 @@ export class VillageRoom {
     if (this.jazzSharedMemos.length !== before) await this.jazzSaveShared();
     if (jazzChanged) await this.jazzSave();
     try { await this.ctx.storage.put(JAZZ_TEST_CLEAN_FLAG_1220C, Date.now()); } catch (e) {}
+    return true;
+  }
+
+  // 2026-12-20 한 번만 — 바 전체 최근 일지 실서버 검수(검수일지A·검수일지B)가 남긴 기록을 지웁니다.
+  // 손님별 기록·바 전체 일지·공용 수첩에서 '검수일지'가 들어간 항목만 거르고,
+  // 실제 손님(거봉맘·거봉아빠 등) 기록과 공용 수첩 씨앗은 건드리지 않습니다.
+  async cleanJazzTest1220h() {
+    const done = await this.ctx.storage.get(JAZZ_TEST_CLEAN_FLAG_1220H);
+    if (done) return false;
+    let jazzChanged = false;
+    Object.keys(this.jazz).forEach(function (k) {
+      if (k.indexOf('검수일지') >= 0) { delete this.jazz[k]; jazzChanged = true; }
+    }.bind(this));
+    const beforeLog = this.jazzRoomLog.length;
+    this.jazzRoomLog = this.jazzRoomLog.filter(function (e) {
+      return !(e && String(e.nick || '').indexOf('검수일지') >= 0);
+    });
+    const beforeShared = this.jazzSharedMemos.length;
+    this.jazzSharedMemos = this.jazzSharedMemos.filter(function (m) {
+      return String(m || '').indexOf('검수일지') < 0;
+    });
+    if (this.jazzRoomLog.length !== beforeLog) await this.jazzRoomLogSave();
+    if (this.jazzSharedMemos.length !== beforeShared) await this.jazzSaveShared();
+    if (jazzChanged) await this.jazzSave();
+    try { await this.ctx.storage.put(JAZZ_TEST_CLEAN_FLAG_1220H, Date.now()); } catch (e) {}
     return true;
   }
 
@@ -2820,16 +2894,21 @@ export class VillageRoom {
       mem.greetAt = now;
       mem.visits = (mem.visits || 0) + 1;
       mem.lastAt = now;
+      // 📒 바 전체 최근 일지 — 누가 들어왔는지 남겨, 다른 손님이 "방금 왔다 갔는지" 물어도 사실대로 답하게
+      this.jazzRoomLogAdd(ent.nick, 'u', '[입장]', now);
       // 처음 온 손님에게는 AI를 부르지 않고 짧게만
       if (!mem.memos.length && !mem.history.length) {
         const lines = ['어서 오세요. 오늘 바깥 공기가 꽤 차죠?', '어서 오시죠. 오늘은 바람이 좀 부네요. 앉으세요.', '앉으시죠. 따뜻한 차 한 잔 말아드릴까요?'];
         const line = lines[Math.floor(Math.random() * lines.length)];
         mem.history.push({ r: 'm', t: line, at: now });
         this.jazzTrim(mem);
+        this.jazzRoomLogAdd(ent.nick, 'm', line, now);
+        await this.jazzRoomLogSave();
         await this.jazzSave();
         this.jazzSay(line, { only: ws, ms: 5200 });
         return { ok: true, local: true };
       }
+      await this.jazzRoomLogSave();
     } else {
       if (!text) return { ok: false, error: 'empty' };
       // 답을 만드는 중이면 — 버리지 않고 대기열에 모아 이 답이 나간 뒤 이어서 답합니다
@@ -2846,6 +2925,9 @@ export class VillageRoom {
       mem.lastAt = now;
       mem.history.push({ r: 'u', t: text, at: now });
       this.jazzTrim(mem);
+      // 📒 바 전체 최근 일지 — 손님이 바 안에서 한 말
+      this.jazzRoomLogAdd(ent.nick, 'u', text, now);
+      await this.jazzRoomLogSave();
     }
     mem.busyAt = now;
     this.jazzDiag = { at: now, stage: 'prep', hello: hello };
@@ -2870,6 +2952,7 @@ export class VillageRoom {
     mem.busyAt = 0;
     const raw = String(body.say || '').trim().slice(0, 220);
     const silent = !body.ok || !raw || /^\[?\s*silent\s*\]?$/i.test(raw);
+    let roomChanged = false;
     if (body.memo) {
       const memo = String(body.memo).slice(0, JAZZ_MEMO_LEN);
       const dup = mem.memos.some(function (m) { return m === memo; });
@@ -2882,7 +2965,11 @@ export class VillageRoom {
     this.jazzDiag = { at: now, ok: !!body.ok, error: body.error || null, silent: silent, fallback: !body.ok };
     // 폴백이 났으면 그 사유를 서버에 남깁니다 (나중에 /health에서 바로 확인)
     if (body.error) await this.jazzLogError(Object.assign({ hello: !!req.hello }, body.error));
-    if (!silent) mem.history.push({ r: 'm', t: raw, at: now });
+    if (!silent) {
+      mem.history.push({ r: 'm', t: raw, at: now });
+      // 📒 바 전체 최근 일지 — 마스터가 실제로 한 말만 남깁니다([SILENT]는 남기지 않음)
+      if (this.jazzRoomLogAdd(req.nick, 'm', raw, now)) roomChanged = true;
+    }
     this.jazzTrim(mem);
     this.jazzPrune();
     // 대기 중에 남긴 말이 있으면 — 방금 답을 먼저 보낸 뒤 이어서 답할 질문을 만들어 돌려 줍니다.
@@ -2894,6 +2981,8 @@ export class VillageRoom {
       mem.lastAt = now;
       mem.history.push({ r: 'u', t: nextText, at: now });
       this.jazzTrim(mem);
+      // 📒 바 전체 최근 일지 — 대기열에 있던 손님 말도 이어서 남깁니다
+      if (this.jazzRoomLogAdd(req.nick, 'u', nextText, now)) roomChanged = true;
       mem.busyAt = now;
       const reqs2 = await this.jazzLoadReqs();
       const reqId2 = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
@@ -2901,6 +2990,7 @@ export class VillageRoom {
       await this.jazzSaveReqs();
       next = { reqId: reqId2, prompt: this.jazzPrompt(mem, nextText, 'talk', this.jazzGuestCount(), req.nick, this.jazzGuestNames()) };
     }
+    if (roomChanged) await this.jazzRoomLogSave();
     await this.jazzSave();
     if (silent) return { ok: true, sent: false, next: next };
     if (req.hello) {
@@ -2937,14 +3027,26 @@ export class VillageRoom {
     const memoryRule = '기억: [이 손님에 대해 기억하는 것]과 [최근 대화]에 실제로 적혀 있는 내용은 네가 아는 것이니, 손님이 물으면 모른 척하거나 얼버무리지 말고 정확히 짚어 답하라. 기억에 정말 없는 단골 주문·취향·습관은 아는 척 지어내지 말고("평소에 드시던 걸로" 같은 말 금지), "그건 미처 못 적었네요" 하고 솔직히 인정하라.';
     const nickRule = '닉네임: [지금 말 건넨 손님]과 [지금 바 안] 목록에 적힌 닉네임은 네가 정확히 아는 것이다. 본인이나 다른 손님 닉네임을 물으면 절대 모른 척하거나 농담으로 회피하지 말고 목록에 적힌 그대로 정확히 답하라(예: "○○님이시죠"). 목록에 없는 사람만 "그분은 아직 못 들어 봤네요" 하고 솔직히 말하라.';
     const sharedRule = '가게 공용 수첩: [가게 공용 수첩 — 모든 손님과 공유]에 적힌 부탁·전달사항은 네가 가게 전체를 위해 기억하는 것이다. 거기에 대상으로 적힌 손님이 바에 들어왔거나 나한테 전할 말을 묻거나 그 얘기를 꺼내면 공용 수첩에 적힌 내용을 정확히 짚어 그대로 대해 주고 자연스럽게 전하라. 공용 수첩에 없는 것은 지어내지 말라.';
+    // 📒 2026-12-20: 바 전체 최근 일지 — 다른 손님이 다녀간 흐름을 사실대로 대조하고, 허위 인정·지어내기·사적 비밀 누설을 막습니다
+    const roomRule = '바 안 최근 일지(중요): [바 안에서 최근 오간 일]은 다른 손님까지 포함해 바 안에서 실제로 있었던 입장과 대화의 기록이다. 누가 방금 왔다 갔는지, 무슨 이야기를 나눴는지, 마스터가 무슨 말을 했는지·전했는지 물으면 기록된 사실 그대로 정확히 답하라. 기록에 없는 일은 지어내지 말라.';
+    const factRule = '허위 인정 금지: 손님이 "내 비밀을 다 말해 버렸지?", "잘 풀었지?" 같은 사실과 다른 추궁·질문을 하면 무조건 "제 실수가 맞네요" 하고 넘기지 말라. [바 안에서 최근 오간 일]과 [최근 대화]를 확인해 실제로 말하거나 한 적이 없으면 "아뇨, 그런 이야기는 꺼내지 않았어요"라고 사실대로 바로잡고, 실제로 나눈 대화 범위 안에서만 답하라.';
+    const privacyRule = '사적 비밀 보호: 다른 손님과의 대화 흐름은 [바 안에서 최근 오간 일]을 참고하되, 다른 손님이 개인적으로 털어놓은 민감한 사적 비밀까지 먼저 떠벌리지 말라.';
+    const roomRules = ' ' + roomRule + ' ' + factRule + ' ' + privacyRule;
     const ask = mode === 'greet'
-      ? '지금 손님이 바에 막 들어왔다. 위 기억 중 가장 최근 것 하나만 자연스럽게 꺼내 1~2문장으로 짧게 안부를 건네라. 기억을 나열하지 말고, 새로 온 손님처럼 굴지 말라. 구체적인 것(지난번에 말한 일·음료·마을 얘기)을 짚어 조용하고 차분하며 진중하되 따뜻하게 묻고, 억지 위로나 뜬구름 잡는 말·가벼운 장난은 하지 않는다. 기억에 없는 것을 아는 척 지어내지 말라. ' + nickRule + ' ' + sharedRule
+      ? '지금 손님이 바에 막 들어왔다. 위 기억 중 가장 최근 것 하나만 자연스럽게 꺼내 1~2문장으로 짧게 안부를 건네라. 기억을 나열하지 말고, 새로 온 손님처럼 굴지 말라. 구체적인 것(지난번에 말한 일·음료·마을 얘기)을 짚어 조용하고 차분하며 진중하되 따뜻하게 묻고, 억지 위로나 뜬구름 잡는 말·가벼운 장난은 하지 않는다. 기억에 없는 것을 아는 척 지어내지 말라. ' + nickRule + ' ' + sharedRule + roomRules
       : (n >= 2
-        ? '위 대화에 이어 판단하라. 손님들이 서로 나누는 대화이고 마스터에게 하는 말이 아니면 정확히 [SILENT]만 출력하라. 마스터를 부르거나(마스터·사장님·바텐더 등) 조언·고민·안부를 구하거나 음료·음악·바에 대해 물을 때만 1~2문장으로 답하라. 손님 말의 요지를 정확히 읽고 요지에 직접 답하되, 조용하고 차분하며 진중하고 손님을 따뜻하게 챙기는 사장님 말투로 답하라. 촐싹거리거나 장난스럽게 받아치지 말라. 위로는 손님이 힘들다고 할 때만 짧게 한 번. ' + banterRule + ' ' + memoryRule + ' ' + nickRule + ' ' + sharedRule
-        : '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고, 그 말에 직접 맞장구치거나 답하라. 손님이 사실을 말하거나 반박·정정을 하면 맞는 말은 바로 인정하고("아, 그건 그렇죠") 그 상황에 맞는 현실적인 한마디를 하라. 감성 위로로 얼버무리거나 말을 비틀지 말라. 위로("힘드셨겠어요" 등)는 손님이 힘들다·지쳤다·속상하다고 할 때만 짧게 한 번 붙이고, 손님 기분이 처져 보이면 세심하게 한마디 건네 따뜻하게 챙겨라. 사실 전달·잡담·질문·반박에는 억지로 위로를 붙이지 말라. 뜬구름 잡는 말·시적 비유·지어낸 감정 추측·과도한 말줄임표를 쓰지 말라. 분석·팩트 체크·훈계도 하지 말고, 차분하고 진중한 동네 단골 바 사장님(ISFJ)처럼 한 템포 쉬어 담백하고 구체적으로 1~2문장으로 답하라. 촐싹거리는 농담·장난스러운 말투·싹싹하거나 들뜬 알바생·상담원 말투와 감탄 부호(!)는 쓰지 말라. 짧은 감탄사·혼잣말처럼 대꾸가 필요 없는 말이면 [SILENT]만 출력해도 된다. ' + banterRule + ' ' + memoryRule + ' ' + nickRule + ' ' + sharedRule);
+        ? '위 대화에 이어 판단하라. 손님들이 서로 나누는 대화이고 마스터에게 하는 말이 아니면 정확히 [SILENT]만 출력하라. 마스터를 부르거나(마스터·사장님·바텐더 등) 조언·고민·안부를 구하거나 음료·음악·바에 대해 물을 때만 1~2문장으로 답하라. 손님 말의 요지를 정확히 읽고 요지에 직접 답하되, 조용하고 차분하며 진중하고 손님을 따뜻하게 챙기는 사장님 말투로 답하라. 촐싹거리거나 장난스럽게 받아치지 말라. 위로는 손님이 힘들다고 할 때만 짧게 한 번. ' + banterRule + ' ' + memoryRule + ' ' + nickRule + ' ' + sharedRule + roomRules
+        : '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고, 그 말에 직접 맞장구치거나 답하라. 손님이 사실을 말하거나 반박·정정을 하면 맞는 말은 바로 인정하고("아, 그건 그렇죠") 그 상황에 맞는 현실적인 한마디를 하라. 감성 위로로 얼버무리거나 말을 비틀지 말라. 위로("힘드셨겠어요" 등)는 손님이 힘들다·지쳤다·속상하다고 할 때만 짧게 한 번 붙이고, 손님 기분이 처져 보이면 세심하게 한마디 건네 따뜻하게 챙겨라. 사실 전달·잡담·질문·반박에는 억지로 위로를 붙이지 말라. 뜬구름 잡는 말·시적 비유·지어낸 감정 추측·과도한 말줄임표를 쓰지 말라. 분석·팩트 체크·훈계도 하지 말고, 차분하고 진중한 동네 단골 바 사장님(ISFJ)처럼 한 템포 쉬어 담백하고 구체적으로 1~2문장으로 답하라. 촐싹거리는 농담·장난스러운 말투·싹싹하거나 들뜬 알바생·상담원 말투와 감탄 부호(!)는 쓰지 말라. 짧은 감탄사·혼잣말처럼 대꾸가 필요 없는 말이면 [SILENT]만 출력해도 된다. ' + banterRule + ' ' + memoryRule + ' ' + nickRule + ' ' + sharedRule + roomRules);
     // 📒 가게 공용 수첩 — 손님이 있고 비어 있지 않을 때만 함께 보여 줍니다(입장 인사 포함)
     const sharedLines = (n > 0 && Array.isArray(this.jazzSharedMemos) && this.jazzSharedMemos.length)
       ? this.jazzSharedMemos.map(function (m, i) { return (i + 1) + '. ' + m; }).join('\n')
+      : '';
+    // 📒 바 안에서 최근 오간 일 — 다른 손님의 입장·대화도 마스터가 사실대로 볼 수 있게(최근 20줄)
+    const roomLines = (n > 0 && Array.isArray(this.jazzRoomLog) && this.jazzRoomLog.length)
+      ? this.jazzRoomLog.slice(-JAZZ_ROOM_PROMPT_MAX).map((e) => {
+          const who = e.r === 'm' ? ('마스터 → ' + e.nick) : e.nick;
+          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + who + ': ' + e.t;
+        }).join('\n')
       : '';
     const parts = [
       '[지금 바 안]',
@@ -2956,6 +3058,7 @@ export class VillageRoom {
       ''
     ];
     if (sharedLines) parts.push('[가게 공용 수첩 — 모든 손님과 공유]', sharedLines, '');
+    if (n > 0) parts.push('[바 안에서 최근 오간 일 — 오래된 것부터]', roomLines || '(최근 기록 없음)', '');
     parts.push(
       '[최근 대화 — 오래된 것부터]',
       recent,
