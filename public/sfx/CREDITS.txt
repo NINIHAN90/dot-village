@@ -1,0 +1,21 @@
+도트 마을 현장음 효과음 출처 (public/sfx/)
+====================================================
+
+모두 Wikimedia Commons에 공개된 실제 녹음 파일을 내려받아,
+16초짜리 이음매 없는 루프(2초 크로스페이드) · 모노 · 44.1kHz · 80kbps MP3로 다듬어 올렸습니다.
+
+1) ocean.mp3 — 파도 소리
+   원본: "On a pebble beach" by earthcalling (PDSounds)
+   출처: https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg
+   라이선스: Public domain (퍼블릭 도메인)
+
+2) campfire.mp3 — 모닥불 장작 타닥타닥
+   원본: "Campfire sound ambience" by Glaneur de sons (Freesound)
+   출처: https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg
+   라이선스: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0)
+   ※ 원본을 편집(크로스페이드 루프·음량 조정·MP3 변환)했습니다.
+
+3) rain.mp3 — 빗소리
+   원본: "Rain (1)" by ezwa (PDSounds)
+   출처: https://commons.wikimedia.org/wiki/File:Rain_(1).ogg
+   라이선스: Public domain (퍼블릭 도메인)

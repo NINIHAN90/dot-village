@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261221b';
+  const APP_VERSION = '20261221c';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -10527,6 +10527,7 @@
     }
 
     function unlock() {
+      ambUnblock();   // 첫 터치 전에 자동재생 정책으로 막혀 있던 현장음도 다시 시도
       const a = ctx();
       if (!a) return null;
       if (a.state === 'suspended' && a.resume) {
@@ -12316,118 +12317,128 @@
     function bgmTag() { return applyTheme(desiredTheme()); }
 
     /* ---------------------------------------------------------------- 🌊 현장음 (파도·모닥불·빗소리)
-       2026-12-21 — Web Audio의 노이즈 버퍼로 가볍게 합성하는 은은한 배경 소리.
-         · ocean: 낮은 통과 잡음 + 느린 LFO로 밀려오는 파도 (남쪽 해변·부두)
-         · fire : 중역 통과 잡음 + 짧은 타닥타닥 튀는 소리 (캠핑장 모닥불)
-         · rain : 높은역 통과 잡음 (소나기 올 때)
-       소리 버튼(S.sound)이 꺼져 있거나 탭이 숨겨지면 모두 0으로 사그라듭니다. */
-    const AMB_MAX = { ocean: 0.14, fire: 0.14, rain: 0.10 };
+       2026-12-21 — Web Audio 노이즈 합성 대신, 무료 공개 실제 녹음 효과음(public/sfx/*.mp3)을
+       <audio> 루프로 재생합니다. (출처·라이선스는 public/sfx/CREDITS.txt)
+         · ocean   : 남쪽 해변·부두의 파도 소리
+         · fire    : 캠핑장 모닥불 장작 타닥타닥 소리
+         · rain    : 소나기 빗소리
+       각 트랙의 음량(volume) = 세기(eff 0~1) × AMB_MAX — 거리·날씨에 따라 120ms마다 부드럽게 오르내립니다.
+       소리 버튼(S.sound)이 꺼져 있거나 탭이 숨겨지거나 실내에 들어가면 0으로 내려가 멈춥니다. */
+    const AMB_URL = {
+      ocean: './sfx/ocean.mp3?v=20261221c',
+      fire: './sfx/campfire.mp3?v=20261221c',
+      rain: './sfx/rain.mp3?v=20261221c'
+    };
+    // 16초 루프 파일의 음량(-19~-23 LUFS)에 맞춘 최대 배율 — 다가왔을 때 은은하게 들리는 정도
+    const AMB_MAX = { ocean: 0.62, fire: 0.72, rain: 0.55 };
+    const AMB_SMOOTH = 0.28;   // 한 틱(120ms)에 목표 음량으로 다가가는 비율 — 약 1초에 걸쳐 부드럽게
     const amb = {
-      built: false, nodes: null, buf: null, popBuf: null,
+      el: { ocean: null, fire: null, rain: null },
       targets: { ocean: 0, fire: 0, rain: 0 },
       eff: { ocean: 0, fire: 0, rain: 0 },
-      pops: 0, popTimer: null
+      vol: { ocean: 0, fire: 0, rain: 0 },
+      pending: { ocean: false, fire: false, rain: false },
+      blocked: { ocean: false, fire: false, rain: false },
+      errors: { ocean: null, fire: null, rain: null }
     };
-    function ambNoiseBuffer(a) {
-      if (amb.buf) return amb.buf;
-      const len = Math.floor(a.sampleRate * 2);
-      const buf = a.createBuffer(1, len, a.sampleRate);
-      const d = buf.getChannelData(0);
-      let last = 0;
-      for (let i = 0; i < len; i++) {
-        const white = Math.random() * 2 - 1;
-        last = (last + 0.02 * white) / 1.02;   // 아주 낮은 주파수를 살짝 더해 거친 잡음을 누그러뜨림
-        d[i] = white * 0.72 + last * 2.4;
-      }
-      amb.buf = buf;
-      return buf;
-    }
-    function ambPopBuffer(a) {
-      if (amb.popBuf) return amb.popBuf;
-      const sr = a.sampleRate;
-      const len = Math.floor(sr * 0.05);
-      const b = a.createBuffer(1, len, sr);
-      const d = b.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        const k = i / len;
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 2.6);
-      }
-      amb.popBuf = b;
-      return b;
-    }
-    function ambBuild(a) {
-      if (amb.built) return;
-      amb.built = true;
-      const buf = ambNoiseBuffer(a);
-      // ① 바다 파도 — 낮은 통과 + 7~8초 주기의 느린 스웰
-      const oSrc = a.createBufferSource(); oSrc.buffer = buf; oSrc.loop = true;
-      const oLp = a.createBiquadFilter(); oLp.type = 'lowpass'; oLp.frequency.value = 520; oLp.Q.value = 0.6;
-      const oSwell = a.createGain(); oSwell.gain.value = 0.62;
-      const oLfo = a.createOscillator(); oLfo.frequency.value = 0.13;
-      const oDepth = a.createGain(); oDepth.gain.value = 0.38;
-      oLfo.connect(oDepth).connect(oSwell.gain);
-      const oGain = a.createGain(); oGain.gain.value = 0.0001;
-      oSrc.connect(oLp).connect(oSwell).connect(oGain).connect(a.destination);
-      oSrc.start(); oLfo.start();
-      // ② 모닥불 장작 — 중역 통과 잡음 (타닥타닥 튀는 소리는 ambPops가 따로)
-      const fSrc = a.createBufferSource(); fSrc.buffer = buf; fSrc.loop = true;
-      const fBp = a.createBiquadFilter(); fBp.type = 'bandpass'; fBp.frequency.value = 1400; fBp.Q.value = 0.8;
-      const fGain = a.createGain(); fGain.gain.value = 0.0001;
-      fSrc.connect(fBp).connect(fGain).connect(a.destination);
-      fSrc.start();
-      // ③ 빗소리 — 높은역 통과 잡음
-      const rSrc = a.createBufferSource(); rSrc.buffer = buf; rSrc.loop = true;
-      const rHp = a.createBiquadFilter(); rHp.type = 'highpass'; rHp.frequency.value = 850;
-      const rLp = a.createBiquadFilter(); rLp.type = 'lowpass'; rLp.frequency.value = 5200;
-      const rGain = a.createGain(); rGain.gain.value = 0.0001;
-      rSrc.connect(rHp).connect(rLp).connect(rGain).connect(a.destination);
-      rSrc.start();
-      amb.nodes = { ocean: oGain, fire: fGain, rain: rGain };
-      if (!amb.popTimer) amb.popTimer = setInterval(ambPops, 140);
-    }
-    function ambPops() {
-      if (!S.sound || !ac || ac.state !== 'running') return;
-      const lvl = amb.eff.fire || 0;
-      if (lvl < 0.08) return;
-      if (Math.random() > 0.3 + lvl * 0.55) return;
+    // 처음 필요할 때만 오디오 요소를 만들어 그때부터 내려받습니다(모바일 데이터 절약)
+    function ambElement(kind) {
+      if (amb.el[kind]) return amb.el[kind];
+      if (typeof Audio === 'undefined') return null;
+      let el = null;
       try {
-        const src = ac.createBufferSource(); src.buffer = ambPopBuffer(ac);
-        src.playbackRate.value = 0.7 + Math.random() * 1.3;
-        const bp = ac.createBiquadFilter(); bp.type = 'bandpass';
-        bp.frequency.value = 1300 + Math.random() * 1900; bp.Q.value = 1.5;
-        const g = ac.createGain(); g.gain.value = (0.05 + Math.random() * 0.06) * lvl;
-        src.connect(bp).connect(g).connect(ac.destination);
-        src.start(); src.stop(ac.currentTime + 0.09);
-        amb.pops += 1;
-      } catch (e) { /* 튀는 소리 하나가 실패해도 계속 */ }
+        el = new Audio();
+        el.preload = 'auto';
+        el.loop = true;
+        el.muted = false;
+        el.volume = 0;
+        el.setAttribute('playsinline', '');
+        el.addEventListener('error', function () { amb.errors[kind] = (el.error && el.error.code) || -1; });
+        el.src = AMB_URL[kind];
+        try { el.load(); } catch (e) {}
+      } catch (e) { return null; }
+      amb.el[kind] = el;
+      return el;
     }
-    // 현장음 세기(0~1) — 소리 꺼짐·탭 숨김일 때는 실제로 0으로 내려갑니다
+    // 재생 시작 — 자동재생 정책으로 막히면 blocked에 기억해 두고 첫 터치(unlock) 때 다시 시도합니다
+    function ambPlay(kind) {
+      const el = amb.el[kind];
+      if (!el || !el.paused || amb.pending[kind] || amb.blocked[kind]) return;
+      amb.pending[kind] = true;
+      const done = function () { amb.pending[kind] = false; };
+      try {
+        const p = el.play();
+        if (p && p.then) p.then(done, function () { amb.pending[kind] = false; amb.blocked[kind] = true; });
+        else done();
+      } catch (e) { amb.pending[kind] = false; amb.blocked[kind] = true; }
+    }
+    function ambPause(kind) {
+      const el = amb.el[kind];
+      amb.vol[kind] = 0;
+      if (!el) return;
+      try {
+        if (el.volume !== 0) el.volume = 0;
+        if (!el.paused) el.pause();
+      } catch (e) {}
+    }
+    // 현장음 세기(0~1) — 소리 꺼짐·탭 숨김일 때는 실제로 0으로 내려가 멈춥니다
     function ambSet(kind, level) {
-      if (!amb.targets || !(kind in AMB_MAX)) return;
+      if (!(kind in AMB_MAX)) return;
       const v = Math.max(0, Math.min(1, Number(level) || 0));
       amb.targets[kind] = Math.round(v * 1000) / 1000;
       const eff = (S.sound && !document.hidden) ? v : 0;
       amb.eff[kind] = Math.round(eff * 1000) / 1000;
-      const total = amb.eff.ocean + amb.eff.fire + amb.eff.rain;
-      const a = ac;   // 첫 터치(unlock) 전에는 AudioContext를 새로 만들지 않습니다
-      if (!a) return;
-      if (total <= 0.001 && !amb.built) return;
-      if (!amb.built) ambBuild(a);
-      if (!amb.nodes) return;
-      const want = eff > 0 ? Math.max(0.0002, eff * AMB_MAX[kind]) : 0.0001;
-      try { amb.nodes[kind].gain.setTargetAtTime(want, a.currentTime, 0.12); } catch (e) {}
+      const want = eff * AMB_MAX[kind];
+      if (want <= 0.0005) { ambPause(kind); return; }
+      const el = ambElement(kind);
+      if (!el) return;
+      // 목표 음량으로 부드럽게 이동 (틱마다 28%씩 다가감)
+      let cur = amb.vol[kind];
+      if (cur <= 0) cur = Math.min(want, 0.0005);
+      const next = cur + (want - cur) * AMB_SMOOTH;
+      amb.vol[kind] = next;
+      try { el.volume = Math.max(0, Math.min(1, next)); } catch (e) {}
+      ambPlay(kind);
     }
+    // 첫 터치·클릭 등 사용자 제스처에서 막혀 있던 재생을 다시 시도합니다
+    function ambUnblock() {
+      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.blocked[k] = false; });
+      ['ocean', 'fire', 'rain'].forEach(function (k) { if (amb.eff[k] > 0.001) ambPlay(k); });
+    }
+    // 소리 버튼을 끄거나 실내로 들어갔을 때 — 즉시 0으로 내리고 정지
     function ambStop() {
-      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.eff[k] = 0; ambSet(k, 0); });
+      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.eff[k] = 0; ambPause(k); });
+      return true;
+    }
+    // 탭이 숨겨지거나(pagehide) 페이지가 내려갈 때 — 소리를 멈춥니다
+    function ambHide() {
+      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.eff[k] = 0; ambPause(k); });
       return true;
     }
     function ambStatus() {
-      const gainOf = function (k) { return amb.nodes && amb.nodes[k] ? Math.round(amb.nodes[k].gain.value * 10000) / 10000 : 0; };
+      const one = function (k) {
+        const el = amb.el[k];
+        return {
+          src: AMB_URL[k], created: !!el, paused: el ? el.paused : true,
+          volume: el ? Math.round(el.volume * 10000) / 10000 : 0,
+          smooth: Math.round(amb.vol[k] * 10000) / 10000,
+          currentTime: el ? Math.round(el.currentTime * 100) / 100 : 0,
+          duration: el && isFinite(el.duration) ? Math.round(el.duration * 100) / 100 : 0,
+          readyState: el ? el.readyState : 0, loop: el ? !!el.loop : false,
+          blocked: !!amb.blocked[k], error: amb.errors[k]
+        };
+      };
+      const tracks = { ocean: one('ocean'), fire: one('fire'), rain: one('rain') };
       return {
-        built: !!amb.built, ctxState: ac ? ac.state : 'none',
+        engine: 'audio-element',
         targets: Object.assign({}, amb.targets), eff: Object.assign({}, amb.eff),
-        gains: { ocean: gainOf('ocean'), fire: gainOf('fire'), rain: gainOf('rain') },
-        max: Object.assign({}, AMB_MAX), pops: amb.pops
+        gains: { ocean: tracks.ocean.volume, fire: tracks.fire.volume, rain: tracks.rain.volume },
+        volumes: { ocean: tracks.ocean.volume, fire: tracks.fire.volume, rain: tracks.rain.volume },
+        playing: { ocean: tracks.ocean.created && !tracks.ocean.paused,
+                   fire: tracks.fire.created && !tracks.fire.paused,
+                   rain: tracks.rain.created && !tracks.rain.paused },
+        tracks: tracks,
+        max: Object.assign({}, AMB_MAX)
       };
     }
 
@@ -12507,6 +12518,7 @@
       // 🌊 현장음 (파도·모닥불·빗소리) — 검수용 상태 포함
       ambSet: ambSet,
       ambStop: ambStop,
+      ambHide: ambHide,
       ambStatus: ambStatus,
       bgmStatus: function () {
         return {
@@ -12787,12 +12799,12 @@
 
   // 탭이 백그라운드로 가면 BGM을 잠시 멈추고(배터리·모바일 배려), 돌아오면 이어서 재생
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { sfx.bgmPause(); return; }
+    if (document.hidden) { sfx.bgmPause(); sfx.ambHide(); return; }
     sfx.bgmResume();
     // 📱 화면이 다시 켜졌는데 WebSocket이 끊겨 있으면 즉시 재연결하고 홀덤 상태/정산을 받아 복구합니다
     try { net.wake(); } catch (e) {}
   });
-  window.addEventListener('pagehide', function () { sfx.bgmPause(); });
+  window.addEventListener('pagehide', function () { sfx.bgmPause(); sfx.ambHide(); });
   window.addEventListener('pageshow', function () { if (!document.hidden) { sfx.bgmResume(); try { net.wake(); } catch (e) {} } });
   window.addEventListener('online', function () { try { net.wake(); } catch (e) {} });
 
