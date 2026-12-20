@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261221c';
+  const APP_VERSION = '20261221d';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -839,16 +839,19 @@
 
   /* ------------------------------------------------------------------ 🌦️ 날씨 연출 (소나기·무지개) */
   // 낮·노을·밤 위에 더해지는 짧은 야외 날씨 연출입니다 (2026-12-21).
-  //  · 가끔(2~4분 간격) 20~28초짜리 소나기가 지나가고, 그친 뒤 15초 동안 무지개가 떠요.
+  //  · 접속 후 5~10분 뒤 첫 소나기가 오고, 이후 15~20분 간격으로 30~40초 소나기가 지나가며,
+  //    그친 뒤 20초 동안 무지개가 떠요.
   //  · 12월 23~25일 눈 내리는 날(TIME.snowy)에는 소나기·무지개 없이 눈만 내립니다.
-  const RAIN_DUR_MIN = 20000, RAIN_DUR_MAX = 28000;
-  const RAINBOW_MS = 15000;
-  const RAIN_GAP_MIN = 120000, RAIN_GAP_MAX = 230000;
+  const RAIN_DUR_MIN = 30000, RAIN_DUR_MAX = 40000;
+  const RAINBOW_MS = 20000;
+  const RAIN_FIRST_MIN = 5 * 60 * 1000, RAIN_FIRST_MAX = 10 * 60 * 1000;
+  const RAIN_GAP_MIN = 15 * 60 * 1000, RAIN_GAP_MAX = 20 * 60 * 1000;
   const WEATHER = {
     state: 'clear',    // 'clear' | 'rain' | 'rainbow'
     mode: 'auto',      // 'auto' — 자연 주기 · 'clear' 맑음 고정 · 'rain'/'rainbow' 검수용 고정
     startedAt: 0, until: 0, nextRainAt: 0
   };
+  function weatherFirstDelay() { return RAIN_FIRST_MIN + Math.random() * (RAIN_FIRST_MAX - RAIN_FIRST_MIN); }
   function weatherNextDelay() { return RAIN_GAP_MIN + Math.random() * (RAIN_GAP_MAX - RAIN_GAP_MIN); }
   function weatherRainLevel(now) {
     if (WEATHER.state !== 'rain') return 0;
@@ -887,7 +890,7 @@
       return;
     }
     if (WEATHER.mode === 'rain') {
-      if (now >= WEATHER.until) { WEATHER.state = 'clear'; WEATHER.mode = 'clear'; WEATHER.until = 0; }
+      if (now >= WEATHER.until) { WEATHER.mode = 'rainbow'; weatherStartRainbow(now); }
       return;
     }
     if (WEATHER.mode === 'rainbow') {
@@ -895,7 +898,7 @@
       return;
     }
     // 자연 주기
-    if (!WEATHER.nextRainAt) WEATHER.nextRainAt = now + 30000 + Math.random() * 45000;
+    if (!WEATHER.nextRainAt) WEATHER.nextRainAt = now + weatherFirstDelay();
     if (WEATHER.state === 'clear') {
       if (now >= WEATHER.nextRainAt) weatherStartRain(now);
     } else if (WEATHER.state === 'rain') {
@@ -907,15 +910,15 @@
       }
     }
   }
-  // 소나기 빗줄기 64개 — 화면 좌표(0~1 비율)에 떨어지며, 바닥에 튀는 물보라 한 두 점
+  // 소나기 빗줄기 84개 — 화면 좌표(0~1 비율)에 떨어지며, 바닥에 튀는 물보라 한 두 점
   const rainDrops = [];
-  for (let i = 0; i < 64; i++) {
+  for (let i = 0; i < 84; i++) {
     rainDrops.push({
       x0: Math.random(), y0: Math.random() * 1.1,
-      spd: 0.9 + Math.random() * 0.55,
-      len: 4 + (Math.random() < 0.5 ? 2 : 4),
-      drift: -0.06 - Math.random() * 0.08,
-      ripple: Math.random() < 0.45
+      spd: 1.05 + Math.random() * 0.6,
+      len: 5 + (Math.random() < 0.5 ? 2 : 4),
+      drift: -0.07 - Math.random() * 0.09,
+      ripple: Math.random() < 0.5
     });
   }
   // ✨ 밤 반딧불이 — 풀숲·나무 주변을 천천히 떠다니며 깜빡입니다
@@ -971,7 +974,7 @@
       const y = k * viewH;
       const x = ((d.x0 + k * d.drift) % 1 + 1) % 1 * (viewW + 40) - 20;
       const len = d.len;
-      ctx.fillStyle = 'rgba(196,224,255,' + (0.48 * lvl).toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(196,224,255,' + (0.52 * lvl).toFixed(3) + ')';
       for (let j = 0; j < len; j++) ctx.fillRect(Math.round(x - j * 0.35), Math.round(y - j * 2.4), 1, 2);
       if (d.ripple && k > 0.04) {
         ctx.fillStyle = 'rgba(220,238,255,' + (0.42 * lvl).toFixed(3) + ')';
@@ -21437,10 +21440,10 @@
     setWeather: function (mode) {
       const now = performance.now();
       const m = String(mode || 'auto');
-      if (m === 'rain') { WEATHER.mode = 'rain'; weatherStartRain(now, 30000); }
+      if (m === 'rain') { WEATHER.mode = 'rain'; weatherStartRain(now); }
       else if (m === 'rainbow') { WEATHER.mode = 'rainbow'; WEATHER.state = 'rainbow'; WEATHER.startedAt = now; WEATHER.until = now + RAINBOW_MS; }
       else if (m === 'clear') { WEATHER.mode = 'clear'; WEATHER.state = 'clear'; WEATHER.startedAt = now; WEATHER.until = 0; }
-      else { WEATHER.mode = 'auto'; WEATHER.state = 'clear'; WEATHER.startedAt = now; WEATHER.until = 0; WEATHER.nextRainAt = now + 4000; }
+      else { WEATHER.mode = 'auto'; WEATHER.state = 'clear'; WEATHER.startedAt = now; WEATHER.until = 0; WEATHER.nextRainAt = now + weatherFirstDelay(); }
       return this.weather();
     },
     ambience: function () {
