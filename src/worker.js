@@ -103,12 +103,10 @@ const TEST_CLAIM_FLAG_1220G = 'testClaimsCleared20261220g';
 const PIRATE_TEST_CLEAN_NICKS_1220Y = ['해적왕검수'];
 const PIRATE_TEST_CLEAN_PREFIXES_1220Y = ['검수낚시', '검수해적'];
 const PIRATE_TEST_CLEAN_FLAG_1220Y = 'pirateTestCleaned20261220y';
-// 2026-12-20 한 번만 — ?v=20261220z 실서버 검수용 '검수세계관*'의 해적 친밀도를 단계별 검수에 맞춰 미리 맞춰 둡니다(검수 전용·한 번만).
-// 검수 마무리 배포에서 이 씨앗은 지우고, cleanWorldTest1220z로 검수 기록을 모두 정리합니다.
+// 2026-12-20 한 번만 — ?v=20261220z 실서버 검수에 쓴 '검수세계관*'이 남긴 재즈바·해적 기록을 지웁니다.
+// '검수세계관'으로 시작하는 이름만 걸러 실제 손님(거봉맘·거봉아빠·해적왕 등) 기록은 건드리지 않습니다.
 const WORLD_TEST_PREFIX_1220Z = '검수세계관';
-const WORLD_TEST_SEED_FLAG_1220Z = 'worldTestSeeded20261220z';
 const WORLD_TEST_CLEAN_FLAG_1220Z = 'worldTestCleaned20261220z';
-const PIRATE_WORLD_TEST_SEEDS_1220Z = { '검수세계관C': 75, '검수세계관D': 100 };
 
 const NICK_HISTORY_MAX = 10;
 
@@ -1818,22 +1816,9 @@ export class VillageRoom {
       try { await this.cleanPirateTest1220l(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 한 번만 — ?v=20261220y 실서버 검수(해적왕검수·검수낚시A/B)가 남긴 해적 기록을 지웁니다.
       try { await this.cleanPirateTest1220y(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
-      // 2026-12-20 한 번만 — ?v=20261220z 검수('검수세계관C'=75%·'검수세계관D'=100%)가 단계별 반응을 볼 수 있게 친밀도를 맞춰 둡니다.
-      try { await this.seedPirateWorldTest1220z(); } catch (e) { /* 씨앗에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-20 한 번만 — ?v=20261220z 실서버 검수('검수세계관A/B/C/D')가 남긴 재즈바·해적 기록을 지웁니다.
+      try { await this.cleanWorldTest1220z(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
     });
-  }
-
-  // 2026-12-20 한 번만 — ?v=20261220z 검수 전용 친밀도 씨앗(검수 마무리 배포에서 삭제).
-  async seedPirateWorldTest1220z() {
-    const done = await this.ctx.storage.get(WORLD_TEST_SEED_FLAG_1220Z);
-    if (done) return false;
-    if (!this.pirateAffinity || typeof this.pirateAffinity !== 'object') this.pirateAffinity = {};
-    Object.keys(PIRATE_WORLD_TEST_SEEDS_1220Z).forEach(function (nick) {
-      this.pirateAffinity[nick] = PIRATE_WORLD_TEST_SEEDS_1220Z[nick];
-    }.bind(this));
-    await this.pirateSaveAffinity();
-    await this.ctx.storage.put(WORLD_TEST_SEED_FLAG_1220Z, Date.now());
-    return true;
   }
 
   async fetch(request) {
