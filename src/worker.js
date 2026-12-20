@@ -167,7 +167,7 @@ const JAZZ_SHARED_SEED_FLAG = 'sharedMemoSeeded20261220a';   // 1회성: 거봉�
 const JAZZ_SHARED_SEED_TEXT = '거봉맘 부탁: 거봉아빠님 오시면 약속대로 먼저 숙이고 사과하며 잘 풀기';
 const JAZZ_SHARED_TEST_CLEAN_FLAG = 'sharedMemoTestCleaned20261220a';   // 1회성: 검수수첩 테스트 메모 정리
 const JAZZ_TEST_CLEAN_FLAG_1220C = 'jazzTestClean20261220c';   // 1회성: 12-20 ISFJ 톤 검수 손님별 기록 정리
-const JAZZ_TEST_CLEAN_FLAG_1220H = 'jazzTestClean20261220h';   // 1회성: 12-20 바 전체 최근 일지 검수 정리
+const JAZZ_TEST_CLEAN_FLAG_1220H = 'jazzTestClean20261220hDone';   // 1회성: 12-20 바 전체 최근 일지 검수 정리
 // 2026-12-20 📒 바 전체 최근 일지 — 다른 손님이 다녀간 입장·대화도 마스터가 기억하도록 바 안의 최근 흐름을 남깁니다(최대 30건)
 const JAZZ_ROOM_LOG_KEY = 'jazzRoomLog';
 const JAZZ_ROOM_LOG_MAX = 30;
@@ -2744,6 +2744,21 @@ export class VillageRoom {
     if (this.jazzRoomLog.length !== beforeLog) await this.jazzRoomLogSave();
     if (this.jazzSharedMemos.length !== beforeShared) await this.jazzSaveShared();
     if (jazzChanged) await this.jazzSave();
+    // 검수 캐릭터가 받아 둔 방문 열쇠·대기 중 요청도 남아 있지 않게 정리
+    try {
+      const keys = await this.jazzLoadKeys();
+      let keyChanged = false;
+      Object.keys(keys).forEach(function (t) {
+        if (String(keys[t] && keys[t].nick || '').indexOf('검수일지') >= 0) { delete keys[t]; keyChanged = true; }
+      });
+      if (keyChanged) await this.ctx.storage.put(JAZZ_KEYS_KEY, keys);
+      const reqs = await this.jazzLoadReqs();
+      let reqChanged = false;
+      Object.keys(reqs).forEach(function (id) {
+        if (String(reqs[id] && reqs[id].nick || '').indexOf('검수일지') >= 0) { delete reqs[id]; reqChanged = true; }
+      });
+      if (reqChanged) await this.jazzSaveReqs();
+    } catch (e) { /* 열쇠·요청 정리가 실패해도 나머지 정리는 그대로 */ }
     try { await this.ctx.storage.put(JAZZ_TEST_CLEAN_FLAG_1220H, Date.now()); } catch (e) {}
     return true;
   }
