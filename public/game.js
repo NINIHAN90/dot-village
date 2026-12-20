@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220x';
+  const APP_VERSION = '20261220y';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -2311,7 +2311,7 @@
     if (self.pet) self.petPos = { x: self.x, y: self.y + 8 };
     nearItem = null;
     interaction = null;
-    fishing = null;
+    if (fishing) { sendFishOff(); fishing = null; }
     if (placing) cancelPlace(true);
     if (bgmSceneHook) bgmSceneHook(id);
 
@@ -4090,6 +4090,36 @@
   /* ------------------------------------------------------------------ 낚시 */
   let fishing = null;
 
+  // 🎣 낚시 중 모습(낚싯대·낚싯줄·찌)을 서버로 알립니다 — 같은 장면의 다른 사람 화면에도 보이게
+  function sendFishState() {
+    if (!fishing) return;
+    net.send({
+      t: 'fish',
+      x: Math.round(fishing.bob.x * 10) / 10,
+      y: Math.round(fishing.bob.y * 10) / 10,
+      bit: !!fishing.bit,
+      wait: Math.round(fishing.wait || (fishing.end - fishing.t0))
+    });
+  }
+  function sendFishOff() {
+    net.send({ t: 'fish', off: true });
+  }
+
+  // 다른 사람의 낚시 상태(서버가 보낸 { x, y, bit, at, wait })를 화면용으로 다듬습니다
+  function normalizeRemoteFish(f, prev) {
+    if (!f || typeof f !== 'object') return null;
+    const x = Number(f.x), y = Number(f.y);
+    if (!isFinite(x) || !isFinite(y)) return null;
+    const bit = !!f.bit;
+    const at = Number(f.at) || 0;
+    const wait = Math.max(1, Number(f.wait) || 0);
+    const same = !!(prev && prev.bit === bit && prev.at === at && prev.wait === wait && prev.x === x && prev.y === y);
+    return {
+      x: x, y: y, bit: bit, at: at, wait: wait,
+      bitAt: bit ? (same && prev.bitAt ? prev.bitAt : performance.now()) : 0
+    };
+  }
+
   function nearFishSpot() {
     if (sceneId !== 'outside') return null;
     let best = null, bestD = FISH_RADIUS;
@@ -4181,6 +4211,7 @@
     else toast(spot.sea ? '🌊 바다로 찌를 던졌어요… 물고기가 올 때까지 천천히 기다려 보세요'
       : '찌를 던졌어요… 물고기가 올 때까지 천천히 기다려 보세요');
     sfx.cast();
+    sendFishState();
   }
 
   function updateFishing(now) {
@@ -4201,9 +4232,11 @@
       toast('입질이 왔다!');
       sfx.bite();
       burst(fishing.bob.x, fishing.bob.y, '#bfe8f4', 8);
+      sendFishState();
     }
     if (now >= fishing.end) {
       const f = fishing.fish || pickFish(fishing.sea ? 'sea' : 'pond');
+      sendFishOff();
       fishing = null;
       if (f) awardFish(f);
     }
@@ -10713,7 +10746,7 @@
        · 선실에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 루프로 이어받으며,
          밖으로 나오면 이 곡이 잠기고 마을 BGM(12월 24~26일엔 캐롤)이 다시 올라옵니다.
        · 음소거(🔊 소리 버튼)·탭 가림·볼륨은 재즈바·동굴 테마와 똑같이 따릅니다. */
-    const WOLF_BGM_URL = './bgm/wolf-ship.mp3?v=20261220x';
+    const WOLF_BGM_URL = './bgm/wolf-ship.mp3?v=20261220y';
     const WOLF_BGM_LEVEL = 0.45;
     const wolfBgm = {
       buf: null,
@@ -13821,6 +13854,8 @@
           (msg.items || []).forEach(function (id) { hiddenItems.add(id); });
           S.playerCount = players.size + 1;
           setConn('ok', connLabel(S.playerCount));
+          // 🎣 다시 연결됐을 때 낚시 중이었다면 내 낚시 모습을 다시 알립니다
+          if (fishing) sendFishState();
           break;
         }
         case 'player_join': {
@@ -13849,6 +13884,8 @@
             p.tx = msg.x; p.ty = msg.y;
             if (Math.hypot(p.tx - p.x, p.ty - p.y) > 90) { p.x = msg.x; p.y = msg.y; }
             if (typeof msg.dir === 'string') p.dir = msg.dir;
+            // 🎣 다른 사람이 움직이면 낚시 모습은 풀립니다
+            if ('fish' in msg) p.fish = normalizeRemoteFish(msg.fish, p.fish);
           }
           break;
         }
@@ -13877,6 +13914,10 @@
               // 다른 사람이 요리를 먹었으면 내 화면에서도 그 사람 주변에 반짝이가 떠다닙니다
               if (typeof msg.player.sparkleLeftMs === 'number') {
                 p.sparkleUntil = msg.player.sparkleLeftMs > 0 ? Date.now() + msg.player.sparkleLeftMs : 0;
+              }
+              // 🎣 다른 사람이 낚시를 시작·입질·종료하면 낚싯대·낚싯줄·찌 모습도 바로 따라갑니다
+              if (msg.player.fish !== undefined) {
+                p.fish = normalizeRemoteFish(msg.player.fish, p.fish);
               }
             }
           }
@@ -14412,6 +14453,8 @@
         // 🪑 앉기('sit')·눕기('lie') 자세
         pose: (p.pose === 'sit' || p.pose === 'lie') ? p.pose : '',
         poseFlip: false,
+        // 🎣 다른 사람의 낚시 모습(서버에서 받은 { x, y, bit, at, wait })
+        fish: normalizeRemoteFish(p.fish, null),
         sparkleUntil: (typeof p.sparkleLeftMs === 'number' && p.sparkleLeftMs > 0) ? Date.now() + p.sparkleLeftMs : 0
       };
       players.set(p.id, np);
@@ -15654,7 +15697,7 @@
     self.moving = false;
     self.animT = 0;
     walkPath = null;
-    fishing = null;
+    if (fishing) { sendFishOff(); fishing = null; }
     net.send({ t: 'pose', k: self.pose, x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10 });
     sfx.chat();
     if (self.pose === 'lie') toast('🛏️ 누웠어요 · 움직이면 바로 일어나요');
@@ -17511,19 +17554,25 @@
     }
   }
 
-  // 낚싯대를 쥔 손 — 캐릭터 스프라이트(20×26 도트, 발이 self.y)의 실제 손 자리에서
+  // 낚싯대를 쥔 손 — 캐릭터 스프라이트(20×26 도트, 발이 p.y)의 실제 손 자리에서
   //   대각선 바깥쪽으로 낚싯대가 뻗고, 그 끝(rod tip)에서 낚싯줄이 찌까지 이어집니다.
-  function fishingPose() {
-    if (!fishing) return null;
-    const dir = self.dir;
-    const side = fishing.bob.x === self.x ? 1 : (fishing.bob.x > self.x ? 1 : -1);
+  //   (p: 그리는 사람 — self 또는 다른 유저, f: { x, y } 찌 좌표)
+  function fishingPose(p, f) {
+    p = p || self;
+    if (!f) {
+      if (p === self) { if (!fishing) return null; f = fishing.bob; }
+      else if (p.fish) f = p.fish;
+      else return null;
+    }
+    const dir = p.dir;
+    const side = f.x === p.x ? 1 : (f.x > p.x ? 1 : -1);
     // 손 높이 — 발에서 6px 위, 몸통 옆(스프라이트 손 픽셀 자리)
-    let hx = self.x + side * 5;
-    let hy = self.y - 6;
+    let hx = p.x + side * 5;
+    let hy = p.y - 6;
     // 낚싯대 방향 — 몸을 가로지르지 않게 바깥쪽으로 비스듬히
     let rx = side * 0.8, ry = 1;
-    if (dir === 'left') { hx = self.x - 5; rx = -1; ry = -0.34; }
-    else if (dir === 'right') { hx = self.x + 5; rx = 1; ry = -0.34; }
+    if (dir === 'left') { hx = p.x - 5; rx = -1; ry = -0.34; }
+    else if (dir === 'right') { hx = p.x + 5; rx = 1; ry = -0.34; }
     else if (dir === 'up') { rx = side * 0.62; ry = -1; }
     else { rx = side * 0.8; ry = 1; }
     const len = Math.hypot(rx, ry) || 1;
@@ -17533,22 +17582,46 @@
       dir: dir, side: side,
       hand: { x: hx, y: hy },
       tip: tip,
-      bob: { x: fishing.bob.x, y: fishing.bob.y },
-      foot: { x: self.x, y: self.y }
+      bob: { x: f.x, y: f.y },
+      foot: { x: p.x, y: p.y }
     };
   }
 
-  // 낚시 중 — 손에 쥔 낚싯대와, 그 끝에서 물속 찌까지 이어지는 낚싯줄
-  function drawFishingLine(t) {
-    if (!fishing) return;
-    const pose = fishingPose();
-    const bx = fishing.bob.x, by = fishing.bob.y;
-    const bob = Math.sin(t * 2.6) * (fishing.bit ? 2.4 : 0.9);
+  // 내 낚시의 화면 상태 — 기존과 같이 실제 경과 시간(performance.now)으로 진행 고리·물결을 그립니다
+  function selfFishingView() {
+    if (!fishing) return null;
     const now = performance.now();
     const span = Math.max(1, (fishing.wait || (fishing.end - fishing.t0)));
-    const k = Math.max(0, Math.min(1, (now - fishing.t0) / span));
+    return {
+      x: fishing.bob.x, y: fishing.bob.y, bit: !!fishing.bit,
+      k: Math.max(0, Math.min(1, (now - fishing.t0) / span)),
+      ripple: ((now - fishing.t0) % 2600) / 2600,
+      bitK: fishing.bit ? Math.max(0, Math.min(1, (now - (fishing.end - 450)) / 450)) : 0
+    };
+  }
+
+  // 다른 사람의 낚시 화면 상태 — 서버에서 받은 시작 시각(at)·대기 시간(wait)으로 같은 퀄리티로 그립니다
+  function remoteFishingView(f) {
+    const now = performance.now();
+    const elapsed = f.at ? Math.max(0, Date.now() - f.at) : 0;
+    const span = Math.max(1, f.wait || 1);
+    return {
+      x: f.x, y: f.y, bit: !!f.bit,
+      k: Math.max(0, Math.min(1, elapsed / span)),
+      ripple: ((elapsed % 2600) / 2600),
+      bitK: f.bit ? Math.max(0, Math.min(1, (now - (f.bitAt || now)) / 450)) : 0
+    };
+  }
+
+  // 낚시 중 — 손에 쥔 낚싯대와, 그 끝에서 물속 찌까지 이어지는 낚싯줄·찌·물결
+  function drawFishingLineFor(t, p, v) {
+    if (!p || !v) return;
+    const pose = fishingPose(p, v);
+    if (!pose) return;
+    const bx = v.x, by = v.y;
+    const bob = Math.sin(t * 2.6) * (v.bit ? 2.4 : 0.9);
     // 물 위에 잔잔한 물결 — 기다리는 동안 천천히 퍼집니다
-    const ripple = ((now - fishing.t0) % 2600) / 2600;
+    const ripple = v.ripple;
     ctx.strokeStyle = 'rgba(235,250,255,' + (0.30 * (1 - ripple)).toFixed(2) + ')';
     ctx.lineWidth = 0.7;
     ctx.beginPath();
@@ -17585,7 +17658,7 @@
     ctx.fillRect(Math.round(bx - 1), Math.round(by + bob), 3, 2);
     ctx.fillStyle = '#fff6ea';
     ctx.fillRect(Math.round(bx - 1), Math.round(by + bob) - 1, 1, 1);
-    if (!fishing.bit) {
+    if (!v.bit) {
       // 기다린 만큼 채워지는 작은 진행 고리 (찌를 둘러쌈)
       ctx.strokeStyle = 'rgba(255,255,255,.42)';
       ctx.lineWidth = 1.3;
@@ -17595,17 +17668,26 @@
       ctx.strokeStyle = 'rgba(255,226,120,.98)';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.arc(bx, by + bob, 5.2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
+      ctx.arc(bx, by + bob, 5.2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * v.k);
       ctx.stroke();
     }
-    if (fishing.bit) {
-      const k = Math.max(0, Math.min(1, (performance.now() - (fishing.end - 450)) / 450));
-      ctx.strokeStyle = 'rgba(230,250,255,' + (0.6 * (1 - k)).toFixed(2) + ')';
+    if (v.bit) {
+      const bk = v.bitK;
+      ctx.strokeStyle = 'rgba(230,250,255,' + (0.6 * (1 - bk)).toFixed(2) + ')';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(bx, by + bob, 3 + k * 8, 0, Math.PI * 2);
+      ctx.arc(bx, by + bob, 3 + bk * 8, 0, Math.PI * 2);
       ctx.stroke();
     }
+  }
+
+  // 낚시 중인 나와 같은 장면의 다른 사람들 모두 — 낚싯대·낚싯줄·찌·물결을 같은 퀄리티로 그립니다
+  function drawFishingLine(t) {
+    if (fishing) drawFishingLineFor(t, self, selfFishingView());
+    players.forEach(function (p) {
+      if (p.scene !== sceneId || !p.fish) return;
+      drawFishingLineFor(t, p, remoteFishingView(p.fish));
+    });
   }
 
   // 🏕️ 텐트 안 랜턴의 은은한 불빛 — 랜턴 둘레를 따뜻한 주황빛이 살짝 숨 쉬며 번집니다
@@ -20056,7 +20138,7 @@
         bagModalOpen: !dom.bagModal.hidden,
         self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hair: self.hair, hairColor: self.hairColor, hat: self.hat, outfit: self.outfit, title: self.title || '', bubble: self.bubble ? self.bubble.text : null },
         others: Array.from(players.values()).map(function (p) {
-          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hair: p.hair || '', hairColor: p.hairColor || '', hat: p.hat || '', outfit: p.outfit || '', title: p.title || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null };
+          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hair: p.hair || '', hairColor: p.hairColor || '', hat: p.hat || '', outfit: p.outfit || '', title: p.title || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null, fish: p.fish ? { x: Math.round(p.fish.x), y: Math.round(p.fish.y), bit: !!p.fish.bit, at: p.fish.at || 0, wait: p.fish.wait || 0 } : null };
         }),
         // 🏷️ 농사·낚시 누적 기록과 칭호
         title: {
@@ -20833,6 +20915,16 @@
       const pose = fishingPose();
       if (!pose) return null;
       return pose;
+    },
+    // 🎣 지금 이 화면에 그려야 하는 낚시 모습 전부(나 + 같은 장면 다른 사람) — 검수용
+    fishingViews: function () {
+      const out = [];
+      if (fishing) out.push({ who: self.nickname || 'me', self: true, pose: fishingPose(self, fishing.bob), bit: !!fishing.bit });
+      players.forEach(function (p) {
+        if (p.scene !== sceneId || !p.fish) return;
+        out.push({ who: p.nickname, self: false, id: p.id, pose: fishingPose(p, p.fish), bit: !!p.fish.bit, view: remoteFishingView(p.fish) });
+      });
+      return out;
     },
     // 희귀도별 빈도·대기시간 (검수용)
     fishTiming: function () {

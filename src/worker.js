@@ -275,7 +275,7 @@ const PIRATE_SYSTEM = [
   '속마음·과거사 연출 규칙(중요): 배경 서사(잃어버린 고향 섬나라·나쁜 해적들·잃은 동료들)를 처음부터 설정집 읊듯이 한꺼번에 설명하지 않는다. 친밀도가 올라가고 대화가 깊어질수록, 바닷바람·과일·럼주·배·항해 같은 이야기를 계기로 대화 속에 은근하고 자연스럽게 한 조각씩 묻어나게 한다. 0~24%에는 언급하지 않고, 25~49%에는 아주 짧은 한 조각만, 50~74%에는 조금 더, 75% 이상에서야 제대로 이야기한다. 손님이 먼저 물어도 낮은 친밀도에서는 "…그런 얘기 할 사이 아니잖아."처럼 흘리듯 넘긴다.',
   '퀘스트 언급: [해적 퀘스트 진행]에 적힌 대로, 아직 못한 일이 있으면 손님에게 은근히(낮은 친밀도면 퉁명스럽게) 부탁할 수 있다. 이미 완료한 퀘스트는 다시 부탁하지 않는다. 없는 퀘스트나 보상을 지어내지 않는다.',
   '기억과 사실 대조: [이 손님에 대해 기억하는 것]과 [최근 대화]에 실제로 적힌 내용은 네가 아는 것이다. 손님이 지난 이야기를 물으면 모른 척하지 말고 정확히 짚어 답한다. 기억에 없는 것은 아는 척 지어내지 말고 "그건 기억 안 나는데." 하고 솔직히 말한다.',
-  '닉네임(중요): [지금 말 건넨 손님]과 [지금 선실 안] 목록의 닉네임을 정확히 안다. 자연스러울 때 "○○"처럼 부를 수 있고(낮은 친밀도에는 잘 부르지 않는다), 닉네임을 물으면 목록 그대로 정확히 답한다.',
+  '닉네임(가장 중요): [지금 말 건넨 손님]과 [지금 선실 안] 목록의 닉네임은 그 손님들의 실제 닉네임이다. "해적왕"·"선장"·"대장"·"왕"·"님"처럼 해적·칭호·별명·드립처럼 보이는 닉네임도 장난이나 칭호가 아니라 그 손님의 이름 그대로 인식한다. 자연스러울 때 "○○"처럼 부를 수 있고(낮은 친밀도에는 먼저 다정하게 잘 부르지 않는다), 손님이 "내 이름 알아?", "내가 누구게?", "내 닉네임이 뭐야?"처럼 자기 이름·닉네임을 물으면 친밀도가 낮아도(0~24% 포함) 모른 척하거나 장난·칭호로 오해하거나 튕기지 말고 [지금 말 건넨 손님]에 적힌 닉네임을 그대로 정확히 대답한다. 다른 손님이 [지금 선실 안]이나 [선실에서 최근 오간 일]에 있는 닉네임(예: "해적왕")을 언급해 물으면 일반 명사나 칭호로 오해하지 말고 그 닉네임의 손님을 가리키는 것으로 구분해 사실대로 답한다.',
   '선실 최근 일지: [선실에서 최근 오간 일]은 다른 손님까지 포함해 선실에서 실제로 있었던 대화의 기록이다. 누가 다녀갔는지, 무슨 이야기를 나눴는지 물으면 기록대로 답하고, 기록에 없는 일은 지어내지 않는다. 다른 손님이 개인적으로 털어놓은 민감한 비밀은 먼저 떠벌리지 않는다.',
   '너는 AI라는 말도, 자기소개도 하지 않는다. 대사에는 따옴표나 지문(행동 묘사)을 넣지 않는다.',
   '길이: 보통 한두 문장, 길어도 세 문장. 손님이 한 말을 그대로 되풀이하지 않는다.',
@@ -1851,6 +1851,9 @@ export class VillageRoom {
       sparkleUntil: 0,
       // 🪑 앉기·눕기 자세 — '' | 'sit' | 'lie' (같은 장면의 다른 사람 화면에도 보입니다)
       pose: '',
+      // 🎣 낚시 중 모습 — { x, y, bit, at, wait } | null (같은 장면의 다른 사람 화면에도 낚싯대·줄·찌가 보입니다)
+      fish: null,
+      lastFish: 0,
       // 🐾 반려동물 — { sp, c, n, hungry } (같은 장면의 다른 사람 화면에도 따라옵니다)
       pet: null
     });
@@ -1901,6 +1904,8 @@ export class VillageRoom {
       case 'camp_grill': return this.onCampGrill(ws, st, msg);
       // 🪑 앉기·눕기 자세를 같은 장면 사람들에게 알립니다
       case 'pose': return this.onPose(ws, st, msg);
+      // 🎣 낚시 중인 모습(낚싯대·낚싯줄·찌)을 같은 장면 사람들에게 알립니다
+      case 'fish': return this.onFish(ws, st, msg);
       // 🐾 반려동물 — 같은 장면 사람들에게도 내 동물을 보여 줍니다
       case 'pet': return this.onPet(ws, st, msg);
       case 'pet_feed': return this.onPetFeed(ws, st, msg);
@@ -2484,6 +2489,7 @@ export class VillageRoom {
     if (!st.joined) return;
     const k = msg.k === 'sit' || msg.k === 'lie' ? msg.k : '';
     st.pose = k;
+    if (k) st.fish = null;   // 앉거나 누우면 낚시는 풀립니다
     if (k) {
       const x = Number(msg.x), y = Number(msg.y);
       if (isFinite(x) && isFinite(y)) {
@@ -2491,6 +2497,40 @@ export class VillageRoom {
         st.y = Math.max(0, Math.min(WORLD_H, Math.round(y * 10) / 10));
       }
     }
+    ws.serializeAttachment(st);
+    this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
+  }
+
+  /* ------------------------------ 🎣 낚시 모습 동기화 ------------------------------ */
+
+  // 낚시를 시작(bit:false)·입질(bit:true)·종료(off:true)할 때 같은 장면의 다른 사람 화면에도
+  // 손에 쥔 낚싯대·낚싯줄·찌·물결이 보이도록 상태를 기억해 두고 알립니다.
+  onFish(ws, st, msg) {
+    if (!st.joined) return;
+    const now = Date.now();
+    if (now - (st.lastFish || 0) < 60) return;
+    st.lastFish = now;
+    if (msg.off) {
+      if (!st.fish) return;
+      st.fish = null;
+      ws.serializeAttachment(st);
+      this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
+      return;
+    }
+    const x = Number(msg.x), y = Number(msg.y);
+    if (!isFinite(x) || !isFinite(y)) return;
+    const bit = !!msg.bit;
+    const prev = (st.fish && typeof st.fish === 'object') ? st.fish : null;
+    const wait = Math.max(1000, Math.min(180000, Number(msg.wait) || (prev && prev.wait) || 15000));
+    // 입질(bit:true)은 시작할 때 기록한 시각(at)·대기(wait)를 그대로 이어받습니다
+    const keep = !!(prev && bit);
+    st.fish = {
+      x: Math.round(Math.max(0, Math.min(WORLD_W, x)) * 10) / 10,
+      y: Math.round(Math.max(0, Math.min(WORLD_H, y)) * 10) / 10,
+      bit: bit,
+      at: keep ? (Number(prev.at) || now) : now,
+      wait: keep ? (Number(prev.wait) || wait) : wait
+    };
     ws.serializeAttachment(st);
     this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
   }
@@ -2723,6 +2763,7 @@ export class VillageRoom {
     st.joined = true;
     st.joinedAt = Date.now();
     st.pet = cleanPet(msg.pet);
+    st.fish = null;   // 새 연결에서는 낚시 모습을 비우고, 낚시 중이면 화면이 state를 받은 뒤 다시 알립니다
     st.x = hasPos ? Math.max(0, Math.min(WORLD_W, Math.round(reqX * 10) / 10)) : spawn.x;
     st.y = hasPos ? Math.max(0, Math.min(WORLD_H, Math.round(reqY * 10) / 10)) : spawn.y;
     st.dir = (msg.rejoin && (msg.dir === 'up' || msg.dir === 'down' || msg.dir === 'left' || msg.dir === 'right')) ? msg.dir : 'down';
@@ -2819,8 +2860,9 @@ export class VillageRoom {
     st.x = Math.max(0, Math.min(WORLD_W, Math.round(x * 10) / 10));
     st.y = Math.max(0, Math.min(WORLD_H, Math.round(y * 10) / 10));
     if (msg.dir === 'up' || msg.dir === 'down' || msg.dir === 'left' || msg.dir === 'right') st.dir = msg.dir;
+    st.fish = null;   // 움직이면 낚시는 풀립니다
     ws.serializeAttachment(st);
-    this.broadcastScene({ t: 'player_move', id: st.id, x: st.x, y: st.y, dir: st.dir }, st.scene, ws);
+    this.broadcastScene({ t: 'player_move', id: st.id, x: st.x, y: st.y, dir: st.dir, fish: null }, st.scene, ws);
     // 🏃 술래잡기 — 참가자끼리 26px 안에 닿으면 자동으로 바통터치
     if ((st.scene || 'outside') === TAG_SCENE && this.tag.phase === 'playing') {
       this.tagTryAutoTouch(now);
@@ -3801,7 +3843,7 @@ export class VillageRoom {
       '[손님이 방금 한 말]\n' + userText,
       '',
       '[지시]',
-      '위 [지금 친밀도] 구간의 말투와 [이름 공개] 규칙(50% 미만이면 이름을 절대 말하지 않고, 50% 이상이면 이름 "시온"을 허락한다)을 지켜 해적 선장으로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 지금 친밀도보다 높은 단계의 말투(지나친 다정함·속마음 고백)를 앞서 쓰지 않는다. 낮은 친밀도에서는 과거 이야기를 먼저 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 해적 선장은 손님 닉네임을 목록에서 정확히 안다. 손님의 방금 말이 진심이 느껴지거나 마음을 열 만한 좋은 대화면 affinity_up을 true로, 무례·시비·의미 없는 단답·장난·도배 같은 성의 없는 말이면 false로 적는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_up": true 또는 false}'
+      '위 [지금 친밀도] 구간의 말투와 [이름 공개] 규칙(50% 미만이면 이름을 절대 말하지 않고, 50% 이상이면 이름 "시온"을 허락한다)을 지켜 해적 선장으로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 지금 친밀도보다 높은 단계의 말투(지나친 다정함·속마음 고백)를 앞서 쓰지 않는다. 낮은 친밀도에서는 과거 이야기를 먼저 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 해적 선장은 손님 닉네임을 목록에서 정확히 안다. 손님이 "내 이름 알아?", "내가 누구게?", "내 닉네임이 뭐야?"처럼 자기 이름·닉네임을 물으면 친밀도가 낮아도(0~24% 포함) 모른 척하거나 장난·칭호로 오해하거나 튕기지 말고 [지금 말 건넨 손님]에 적힌 닉네임을 그대로 정확히 답하라(시니컬한 말투는 유지해도 닉네임 자체는 정확히 말한다). "해적왕" 같은 닉네임도 일반 명사나 칭호로 오해하지 말고 그 손님의 이름으로 인식한다. 다른 손님이 [지금 선실 안]이나 [선실에서 최근 오간 일]에 있는 손님의 닉네임을 언급해 물으면 일반 명사나 칭호로 오해하지 말고 그 닉네임의 손님으로 구분해 사실대로 답하라. 낮은 친밀도에서 "잘 부르지 않는다"는 것은 먼저 다정하게 부르지 않는다는 뜻일 뿐, 이름을 물었을 때 대답하지 않는다는 뜻이 아니다. 손님의 방금 말이 진심이 느껴지거나 마음을 열 만한 좋은 대화면 affinity_up을 true로, 무례·시비·의미 없는 단답·장난·도배 같은 성의 없는 말이면 false로 적는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_up": true 또는 false}'
     ];
     return parts.join('\n');
   }
@@ -3887,8 +3929,9 @@ export class VillageRoom {
     }
     const prev = st.scene || 'outside';
     st.scene = next;
-    // 다른 공간으로 옮기면 앉기·눕기 자세는 풀립니다(가구는 그 공간에만 있으니까요)
+    // 다른 공간으로 옮기면 앉기·눕기 자세와 낚시 모습은 풀립니다(가구는 그 공간에만 있으니까요)
     st.pose = '';
+    st.fish = null;
     ws.serializeAttachment(st);
     // 🛋️ 집 주인이 그 방에 처음 들어오면 world.js의 기본 바닥 가구를 가구 목록으로 1회 편입합니다
     // (빈집에 구경 온 손님은 그냥 지나가고, 집 주인만 — 옮기거나 치울 수 있게)
@@ -6654,6 +6697,19 @@ function publicPlayer(st) {
     count: st.collected ? st.collected.length : 0,
     // 🪑 지금 자세 — '' (서 있음) · 'sit' · 'lie'
     pose: st.pose === 'sit' || st.pose === 'lie' ? st.pose : '',
+    // 🎣 낚시 중이면 손에 쥔 낚싯대·줄·찌를 그릴 좌표 — { x, y, bit, at, wait } 또는 null
+    fish: (function (f) {
+      if (!f || typeof f !== 'object') return null;
+      const fx = Number(f.x), fy = Number(f.y);
+      if (!isFinite(fx) || !isFinite(fy)) return null;
+      return {
+        x: Math.round(fx * 10) / 10,
+        y: Math.round(fy * 10) / 10,
+        bit: !!f.bit,
+        at: Number(f.at) || 0,
+        wait: Math.max(1, Number(f.wait) || 0)
+      };
+    })(st.fish),
     // 🍳 요리를 먹은 뒤 남은 반짝이 시간(ms) — 0이면 반짝이 없음
     sparkleLeftMs: Math.max(0, (st.sparkleUntil || 0) - Date.now()),
     // 🐾 데리고 다니는 반려동물 — { sp, c, n, hungry, maxBond } 또는 null
