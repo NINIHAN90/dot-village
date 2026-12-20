@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220v';
+  const APP_VERSION = '20261220w';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -7786,7 +7786,8 @@
         if (farmReady(pc)) return { kind: 'plot', label: '수확하기', plot: plotClose };
         return { kind: 'plot', label: '🌱 자라는 중', plot: plotClose };
       }
-      // 🏴‍☠️ 고잉 울프호 — 부두 끝 탑승 발판이 낚시터(sf3)와 겹쳐 있어, 그 앞에서는 해적선 타기가 낚시보다 먼저예요
+      // 🏴‍☠️ 고잉 울프호 — 부두 끝 탑승 발판 앞에서는 해적선 타기가 낚시보다 먼저예요
+      //    (낚시터 sf3은 부두 왼쪽 옆 물가로 옮겨져 왼쪽 가장자리에서 낚시할 때는 서로 겹치지 않아요)
       const merryDr = nearDoor();
       if (merryDr && merryDr.kind === 'going_merry') return { kind: 'door', label: '🏴‍☠️ 고잉 울프호 타기', door: merryDr };
       const g = findNearGather();
@@ -10712,7 +10713,7 @@
        · 선실에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 루프로 이어받으며,
          밖으로 나오면 이 곡이 잠기고 마을 BGM(12월 24~26일엔 캐롤)이 다시 올라옵니다.
        · 음소거(🔊 소리 버튼)·탭 가림·볼륨은 재즈바·동굴 테마와 똑같이 따릅니다. */
-    const WOLF_BGM_URL = './bgm/wolf-ship.mp3?v=20261220v';
+    const WOLF_BGM_URL = './bgm/wolf-ship.mp3?v=20261220w';
     const WOLF_BGM_LEVEL = 0.45;
     const wolfBgm = {
       buf: null,

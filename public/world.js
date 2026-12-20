@@ -261,10 +261,11 @@
       // 연못 낚시터 (낚시대가 있으면 여기서 물고기를 낚습니다)
       { kind: 'fishspot', id: 'f1', x: 8.4, y: 30.4 },
       { kind: 'fishspot', id: 'f2', x: 15.4, y: 40.5 },
-      // 🌊 바다 낚시터 — 모래 물가 네 곳(양 끝 포함)과 바다로 뻗은 나무 데크 끝 한 곳
+      // 🌊 바다 낚시터 — 모래 물가 네 곳(양 끝 포함)과 나무 데크 부두 왼쪽 옆 물가 한 곳
+      //    (2026-12-20 사용자 요청: 부두 끝 고잉 울프호 타는 발판과 겹치지 않게 sf3을 부두 왼쪽 옆 물가로 옮김)
       { kind: 'fishspot', id: 'sf1', x: 26.5, y: 49.6, sea: true },
       { kind: 'fishspot', id: 'sf2', x: 38.5, y: 49.6, sea: true },
-      { kind: 'fishspot', id: 'sf3', x: 32.0, y: 54.4, sea: true },
+      { kind: 'fishspot', id: 'sf3', x: 30.5, y: 52.5, sea: true },
       { kind: 'fishspot', id: 'sf4', x: 4.5, y: 50.2, sea: true },
       { kind: 'fishspot', id: 'sf5', x: 59.5, y: 50.2, sea: true },
 
