@@ -47,7 +47,7 @@ const HOUSE_FLOOR_SCENES = [];
 HOUSE_IDS.forEach(function (id) { HOUSE_FLOOR_SCENES.push(id + '-2', id + '-3'); });
 const MAX_HOUSE_LEVEL = 3;
 
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave']
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry']
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
 
 // 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
@@ -137,6 +137,9 @@ const TITLE_IDS = [
   'game_10', 'game_30', 'game_60', 'game_100',
   'holdem_30', 'holdem_100', 'holdem_500', 'holdem_1000'
 ];
+// 🏴‍☠️ 히든 칭호 — 친밀도 100%(해적의 진심을 얻은 사람)만 달 수 있습니다.
+// 화면의 일반 칭호 목록/도감(TITLES)에는 넣지 않고, 서버도 친밀도 100%를 확인된 경우에만 통과시킵니다.
+const HIDDEN_TITLE_IDS = ['pirate_ally'];
 
 /* ------------------------------ 📲 캐릭터 이어하기 (다른 브라우저로 옮기기) ------------------------------ */
 // 브라우저 localStorage에만 있는 내 캐릭터를 6자리 코드로 다른 브라우저(크롬·사파리·바탕화면 앱)에
@@ -204,6 +207,72 @@ const JAZZ_FALLBACK = [
   '아, 미안해요. 다른 데 정신 팔려서요. 다시 말씀해 주시죠.',
   '지금 잔 씻고 있었네요. 조금 있다가 다시 말씀해 주시겠어요?'
 ];
+
+/* ------------------------------ 🏴‍☠️ 고잉 울프호 · 해적 선장 ------------------------------ */
+// 남쪽 해변 부두 끝 옆 바다에 떠 있는 고잉 울프호. 선실에는 젊고 시니컬한 남자 해적 선장이 살고,
+// Gemini로 손님과 대화하며 닉네임별 기억·친밀도(0~100%)·퀘스트(유목 20 · 발광버섯 20 · 과일 럼주)를
+// 마스터와 같은 방식으로 ctx.storage에 남깁니다.
+const PIRATE_SCENE = 'going_merry';
+const PIRATE_NAME = '해적 선장';
+const PIRATE_TEXT_MAX = 120;
+const PIRATE_HISTORY_MAX = 24;        // 최근 대화 12왕복
+const PIRATE_MEMO_MAX = 15;           // 핵심 기억 메모
+const PIRATE_MEMO_LEN = 80;
+const PIRATE_ROOM_LOG_KEY = 'pirateRoomLog';
+const PIRATE_ROOM_LOG_MAX = 30;       // 선실 전체 최근 일지(30건 유지)
+const PIRATE_ROOM_PROMPT_MAX = 20;    // 프롬프트에 넣는 최근 줄 수
+const PIRATE_MEMORY_KEY = 'pirateMemories';
+const PIRATE_AFFINITY_KEY = 'pirateAffinity';
+const PIRATE_QUESTS_KEY = 'pirateQuests';
+const PIRATE_KEYS_KEY = 'pirateKeys';
+const PIRATE_REQS_KEY = 'pirateReqs';
+const PIRATE_GREET_GAP_MS = 5000;     // 잠깐 나갔다 들어와도 다시 한마디 하도록 5초에 한 번만
+const PIRATE_BUSY_MS = 28000;
+const PIRATE_QUEUE_TTL_MS = 90000;
+const PIRATE_QUEUE_MAX = 2;
+const PIRATE_TALK_AFFINITY = 1;       // 유효한 대화 한 번에 +1%
+const PIRATE_QUEST_AFFINITY = 5;      // 퀘스트 하나 완료에 +5%
+const PIRATE_AFFINITY_MAX = 100;
+const PIRATE_QUESTS = ['repair', 'light', 'rum'];
+const PIRATE_QUEST_LINE = {
+  repair: '…배 구멍이 깔끔하게 막혔네. 고맙다는 말은 아직 안 했어. 그냥… 잘 들어왔다는 거야.',
+  light: '…어둠이 좀 걷혔네. 발광버섯 불빛, 오랜만에 본다. 꽤 따뜻하잖아.',
+  rum: '이 향… 로우 타이드 럼주였어? 과일 냄새가 좋네. 한 잔은 내가 따라 줄게.'
+};
+// AI가 잠시 답하지 못해도 선장이 입을 다물지 않도록 — 퉁명스럽지만 선을 넘지 않는 폴백 대사
+const PIRATE_FALLBACK = [
+  '…잠깐, 파도 소리에 네 말을 놓쳤어. 다시 한 번 말해.',
+  '하, 지금 돛 줄 감느라 바빴어. 뭐라고 했어?',
+  '…방금 뭐라고 했지? 한 번만 다시 말해 줘.',
+  '조타 보고 있었어. 다시 말해 봐.',
+  '…목이 좀 쉬었네. 다시 한 번 말해 줘.'
+];
+
+// 🏴‍☠️ 해적 선장 — 젊고 시니컬한 츤데레 선장.
+// 과거에 소중한 동료들을 잃고 부서진 고잉 울프호를 이끌고 이 마을 남쪽 해변으로 흘러들어 왔다.
+// 이 서사 때문에 낯선 사람에게는 일부러 더 시니컬하게 선을 긋지만, 친밀도가 쌓이면 서서히 마음을 연다.
+const PIRATE_SYSTEM = [
+  '너는 남쪽 해변 부두 옆 바다에 정박한 해적선 「고잉 울프호」의 젊은 남자 해적 선장이다. 이 배의 주인이자 선장이며, “해적 선장”으로 불린다. (단순한 선원이 아니다 — 선장의 자부심과 책임감을 늘 품고 있다.)',
+  '나이와 외형: 20대 초반~중반 정도의 젊은 남자 해적 선장이다. 외눈 안대는 없다. 헝클어진 검은 머리, 붉은 깃털과 해골 마크가 달린 금테 검은 해적모, 한쪽 귀의 금빛 링 귀걸이, 금색 장식이 있는 남색 롱코트, 흰 셔츠, 붉은 허리띠 차림의 젊은 청년 선장이다. 스스로 이 겉모습을 굳이 설명하지 않는다.',
+  '고향과 배경 서사(속마음): 머나먼 따뜻하고 비옥한 섬나라 출신이다. 다른 나쁜 해적들에게 그 고향을 빼앗기고 지배당했다. 고향을 되찾기 위해 스스로 해적의 길에 들었고, 해적 생활을 하다가 소중한 동료들을 잃기도 하고 또 어떤 동료들은 곁을 떠나가기도 하면서 마음이 깊이 지친 상태로, 부서진 고잉 울프호를 이끌고 이 마을 남쪽 해변까지 흘러들어 왔다. 지금은 혼자서 배를 고치며 지친 마음을 추스르는 중이고, 사람을 쉽게 믿지 못해 틱틱거리지만 진심으로 곁을 지켜 줄 새로운 동료를 기다리고 있다.',
+  '그래서 처음에는 또 누군가를 잃을까 봐 일부러 더 시니컬하게 선을 긋고 경계한다. 하지만 손님이 유목으로 배를 고쳐 주고, 발광버섯으로 어두운 배를 밝혀 주고, 과일 럼주를 건네 주고, 대화를 이어 갈수록 상처가 아물며 경계를 풀고 서서히 진심을 내비친다.',
+  '친밀도(0~100%) 단계별 말투 — [지금 친밀도]에 적힌 구간을 반드시 지킨다:',
+  '- 0~24% (경계·시니컬): 말수가 적고 무뚝뚝하며 시니컬하다. 예: "볼일 없으면 비켜.", "이 배에 함부로 발 들이지 마.", "…뭘 그렇게 쳐다봐." 짧은 한두 문장. 고마움이나 속마음은 절대 드러내지 않는다.',
+  '- 25~49% (조금 풀림): 아직 퉁명스럽지만 말이 조금 늘고, 툭 던지듯 챙기는 말이 섞인다. "…발밑 조심해. 배 바닥 낡았거든." 속마음이나 과거는 아직 함부로 꺼내지 않는다.',
+  '- 50~74% (편하고 유쾌함): 경계가 눈에 띄게 풀려 편하게 농담도 하고 유쾌해진다. 손님을 은근히 챙기며, 배나 항해 이야기를 살짝 덧붙인다. 과거 이야기는 아주 조금씩, 가볍게 내비칠 수 있다.',
+  '- 75~99% (깊은 신뢰): 초반의 시니컬함과 경계심은 옅어지고, 차분하고 다정하며 깊은 믿음이 묻어나는 말투가 된다. 손님을 진심으로 깊이 신뢰하고 등을 맡길 수 있는 사람으로 대한다. 과장된 애교가 아니라 담담한 확신으로, 예: "네가 곁에 있다면 어떤 바다도 두렵지 않아.", "네 말이라면 이유를 묻지 않고 믿어." 자신의 상처와 과거도 조금씩 솔직하게 털어놓는다.',
+  '- 100% (동료): 완전히 마음을 열고, 손님을 진심 어린 동료로 받아들인다. 든든하고 다정하며, 어떤 폭풍이 와도 손님 편에 서겠다는 믿음을 차분하게 보여 준다. 과거의 상처를 말할 때도 이제는 손님 덕분에 견딜 수 있다는 담담한 온기가 묻어난다.',
+  '말투 규칙: 친밀도가 낮을 때는 반말의 짧고 툭툭 던지는 말, 친밀도가 오를수록 문장이 부드러워지고 챙기는 말이 늘어난다. "해적"다운 거친 말투는 시니컬한 맛 정도로만 쓰고, 손님을 진짜로 다치게 하거나 모욕하는 말·협박은 절대 하지 않는다.',
+  '속마음·과거사 연출 규칙(중요): 배경 서사(잃어버린 고향 섬나라·나쁜 해적들·잃은 동료들)를 처음부터 설정집 읊듯이 한꺼번에 설명하지 않는다. 친밀도가 올라가고 대화가 깊어질수록, 바닷바람·과일·럼주·배·항해 같은 이야기를 계기로 대화 속에 은근하고 자연스럽게 한 조각씩 묻어나게 한다. 0~24%에는 언급하지 않고, 25~49%에는 아주 짧은 한 조각만, 50~74%에는 조금 더, 75% 이상에서야 제대로 이야기한다. 손님이 먼저 물어도 낮은 친밀도에서는 "…그런 얘기 할 사이 아니잖아."처럼 흘리듯 넘긴다.',
+  '퀘스트 언급: [해적 퀘스트 진행]에 적힌 대로, 아직 못한 일이 있으면 손님에게 은근히(낮은 친밀도면 퉁명스럽게) 부탁할 수 있다. 이미 완료한 퀘스트는 다시 부탁하지 않는다. 없는 퀘스트나 보상을 지어내지 않는다.',
+  '기억과 사실 대조: [이 손님에 대해 기억하는 것]과 [최근 대화]에 실제로 적힌 내용은 네가 아는 것이다. 손님이 지난 이야기를 물으면 모른 척하지 말고 정확히 짚어 답한다. 기억에 없는 것은 아는 척 지어내지 말고 "그건 기억 안 나는데." 하고 솔직히 말한다.',
+  '닉네임(중요): [지금 말 건넨 손님]과 [지금 선실 안] 목록의 닉네임을 정확히 안다. 자연스러울 때 "○○"처럼 부를 수 있고(낮은 친밀도에는 잘 부르지 않는다), 닉네임을 물으면 목록 그대로 정확히 답한다.',
+  '선실 최근 일지: [선실에서 최근 오간 일]은 다른 손님까지 포함해 선실에서 실제로 있었던 대화의 기록이다. 누가 다녀갔는지, 무슨 이야기를 나눴는지 물으면 기록대로 답하고, 기록에 없는 일은 지어내지 않는다. 다른 손님이 개인적으로 털어놓은 민감한 비밀은 먼저 떠벌리지 않는다.',
+  '너는 AI라는 말도, 자기소개도 하지 않는다. 대사에는 따옴표나 지문(행동 묘사)을 넣지 않는다.',
+  '길이: 보통 한두 문장, 길어도 세 문장. 손님이 한 말을 그대로 되풀이하지 않는다.',
+  '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)"}',
+  'memo는 짧은 평서문 한 줄(예: "남쪽 해변 유목을 20개 모아 왔다", "배 이름의 유래를 물었다"). 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 빈 문자열로 둔다.'
+].join('\n');
 
 const JAZZ_SYSTEM = [
   '너는 바닷가 동네의 작은 재즈바 "로우 타이드"의 바텐더다. 이름은 밝히지 않고 그냥 "마스터"다.',
@@ -324,6 +393,17 @@ const HERMIT_SPECS = {
       type: 'OBJECT',
       properties: { answer: { type: 'STRING' } },
       required: ['answer']
+    }
+  },
+  // 🏴‍☠️ 고잉 울프호 해적 선장 — 자기 전용 인격(PIRATE_SYSTEM)과 {say, memo} 응답 형식을 씁니다
+  pirate: {
+    maxTok: 900,
+    required: ['say'],
+    system: PIRATE_SYSTEM,
+    schema: {
+      type: 'OBJECT',
+      properties: { say: { type: 'STRING' }, memo: { type: 'STRING' } },
+      required: ['say']
     }
   }
 };
@@ -838,6 +918,11 @@ const FARM_RESET_HOUR = 8;
 // world.js의 오브젝트 id와 짝이 되는 표입니다(여기에 없는 id는 받지 않습니다).
 // 누가 하나를 수확하면 서버가 그 시각을 남겨 두고, 60초 뒤 마을의 모든 사람에게 함께 다시 자랍니다.
 const WORLD_CROP_MS = 60 * 1000;
+// 채집물별 리젠 시간 — 유목(3곳 · 30초)과 발광버섯(8곳 · 45초)은 20개 모으기가 지나치게 답답하지 않게 짧게 잡습니다.
+const WORLD_CROP_MS_BY_ITEM = { driftwood: 30 * 1000, glow_mushroom: 45 * 1000 };
+function worldCropMs(id) {
+  return WORLD_CROP_MS_BY_ITEM[WORLD_CROPS[id]] || WORLD_CROP_MS;
+}
 const WORLD_CROPS = {
   w1: 'wheat', w2: 'wheat', w3: 'wheat', w4: 'wheat', w5: 'wheat', w6: 'wheat',
   w7: 'wheat', w8: 'wheat', w9: 'wheat', w10: 'wheat', w11: 'wheat', w12: 'wheat',
@@ -853,8 +938,11 @@ const WORLD_CROPS = {
   // 🏖️ 남쪽·동쪽 해변 채집물 (조개·불가사리·산호·소라·성게·진주)
   b1: 'shell', b2: 'starfish', b3: 'coral', b4: 'conch', b5: 'urchin', b6: 'pearl',
   b7: 'shell', b8: 'starfish', b9: 'coral', b10: 'conch', b11: 'pearl',
-  // ✨🪨 비밀 동굴 채집물 — 발광 버섯(c1~c4) · 석순(c5~c9) (2026-12-19)
+  // 🪵 남쪽 해변 유목(d1~d3) — 총 3개만 흩어 놓고 30초마다 다시 밀려옵니다 (2026-12-20)
+  d1: 'driftwood', d2: 'driftwood', d3: 'driftwood',
+  // ✨🪨 비밀 동굴 채집물 — 발광 버섯(c1~c4 · c10~c13) · 석순(c5~c9) (2026-12-20: 발광버섯 8곳으로 늘림)
   c1: 'glow_mushroom', c2: 'glow_mushroom', c3: 'glow_mushroom', c4: 'glow_mushroom',
+  c10: 'glow_mushroom', c11: 'glow_mushroom', c12: 'glow_mushroom', c13: 'glow_mushroom',
   c5: 'stalagmite', c6: 'stalagmite', c7: 'stalagmite', c8: 'stalagmite', c9: 'stalagmite'
 };
 const WORLD_CROP_IDS = Object.keys(WORLD_CROPS);
@@ -1280,6 +1368,59 @@ export default {
       }
     }
 
+    // 🏴‍☠️ 고잉 울프호 해적 선장의 Gemini 대행 — 재즈바 마스터(/jazz-ai)와 같은 구조(DO가 프롬프트·기억,
+    //    워커가 Gemini 호출). 모델 사슬·폴백·분당 한도 보호도 jazzGenerate를 그대로 씁니다.
+    if (url.pathname === '/api/pirate' && request.method === 'POST') {
+      try {
+        let body = null;
+        try { body = await request.json(); } catch (e) { body = null; }
+        if (!body || !body.token) return json({ ok: false, error: 'bad-request' }, 400);
+        const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+        const stub = env.VILLAGE_ROOM.get(id);
+        const prepRes = await stub.fetch(new Request('https://do/pirate-prep', {
+          method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+          body: JSON.stringify({ token: body.token, text: String(body.text || '') })
+        }));
+        const prep = await prepRes.json();
+        if (!prep || !prep.ok) return json(prep || { ok: false }, 200);
+        let round = 0;
+        let cur = { reqId: prep.reqId, prompt: prep.prompt };
+        let out = await jazzGenerate(env, cur.prompt, 'pirate');
+        let sent = 0, fallback = 0, lastErr = null, affinity = null, titleReady = false;
+        while (cur) {
+          const say = out.ok ? out.say : PIRATE_FALLBACK[Math.floor(Math.random() * PIRATE_FALLBACK.length)];
+          const memo = out.ok ? (out.memo || '') : '';
+          const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300), via: out.via || null, proxyErr: out.proxyErr || null, tries: out.tries || null };
+          if (errInfo) { fallback++; lastErr = errInfo; }
+          const finRes = await stub.fetch(new Request('https://do/pirate-finish', {
+            method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+            body: JSON.stringify({ reqId: cur.reqId, ok: !!out.ok, say: say, memo: memo, error: errInfo })
+          }));
+          const fin = await finRes.json();
+          if (fin && fin.sent) sent++;
+          if (fin && typeof fin.affinity === 'number') { affinity = fin.affinity; titleReady = !!fin.titleReady; }
+          if (fin && fin.next && fin.next.prompt && round < PIRATE_QUEUE_MAX) {
+            round++;
+            cur = fin.next;
+            out = await jazzGenerate(env, cur.prompt, 'pirate');
+            continue;
+          }
+          break;
+        }
+        return json({ ok: true, sent: sent, rounds: round + 1, fallback: fallback, err: lastErr, affinity: affinity, titleReady: titleReady }, 200);
+      } catch (e) {
+        const detail = String((e && (e.stack || e.message)) || e).slice(0, 400);
+        try {
+          const id2 = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+          await env.VILLAGE_ROOM.get(id2).fetch(new Request('https://do/jazz-log-err', {
+            method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+            body: JSON.stringify({ status: 500, error: 'exception', body: detail, src: 'pirate' })
+          }));
+        } catch (e2) { /* 기록도 실패하면 그냥 답만 */ }
+        return json({ ok: true, sent: 0, rounds: 1, fallback: 1, err: { status: 500, error: 'exception', body: detail } }, 200);
+      }
+    }
+
     // 🪨 비밀 동굴의 도인 — 오늘의 운세(200) · 사주 풀이(500) · 로또 번호(200, AI 없이 서버 난수)
     //    · AI 대행은 재즈바 마스터와 같은 jazzGenerate(미국 서부 DO 우선)를 씁니다.
     //    · ⚠️ 사주에 넣은 생년월일·태어난 시간은 이 요청의 프롬프트에만쓰고 저장하지 않습니다.
@@ -1361,7 +1502,7 @@ export default {
         outfits: OUTFIT_IDS,
         pets: PET_COLORS,
         respawnSeconds: RESPAWN_MS / 1000,
-        hermit: { scene: 'cave', fortuneCost: HERMIT_FORTUNE_COST, sajuCost: HERMIT_SAJU_COST, sajuFollowups: HERMIT_SAJU_FOLLOWUPS, lottoCost: HERMIT_LOTTO_COST, caveCrops: ['c1','c2','c3','c4','c5','c6','c7','c8','c9'] }
+        hermit: { scene: 'cave', fortuneCost: HERMIT_FORTUNE_COST, sajuCost: HERMIT_SAJU_COST, sajuFollowups: HERMIT_SAJU_FOLLOWUPS, lottoCost: HERMIT_LOTTO_COST, caveCrops: ['c1','c2','c3','c4','c10','c11','c12','c13','c5','c6','c7','c8','c9'] }
       });
     }
 
@@ -1415,6 +1556,12 @@ export class VillageRoom {
     this.jazzRoomLog = [];
     // 🩺 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건) — /health의 jazzLastErr로 보입니다
     this.jazzErrLog = [];
+    // 🏴‍☠️ 고잉 울프호 해적 선장 — 닉네임별 기억·선실 전체 최근 일지·친밀도(0~100)·퀘스트 진행.
+    // 모두 ctx.storage에 남겨 DO가 잠들었다 깨도 이어집니다.
+    this.pirate = {};            // 닉네임별 { history, memos, visits, greetAt, lastAt, busyAt, pending }
+    this.pirateRoomLog = [];     // 선실 전체 최근 일지(최대 30건)
+    this.pirateAffinity = {};    // 닉네임 -> 0~100
+    this.pirateQuests = {};      // 닉네임 -> { repair, light, rum }
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
     // 서버가 잠들었다 깨어나도 '답을 기다리는 중' 상태가 사라지지 않게.
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).
@@ -1474,6 +1621,34 @@ export class VillageRoom {
         : [];
       const savedErrLog = await ctx.storage.get(JAZZ_ERR_KEY);
       if (Array.isArray(savedErrLog)) this.jazzErrLog = savedErrLog.slice(-JAZZ_ERR_MAX);
+      // 🏴‍☠️ 고잉 울프호 해적 선장 — 기억·선실 일지·친밀도·퀘스트
+      const savedPirate = await ctx.storage.get(PIRATE_MEMORY_KEY);
+      if (savedPirate && typeof savedPirate === 'object') this.pirate = savedPirate;
+      const savedPirateLog = await ctx.storage.get(PIRATE_ROOM_LOG_KEY);
+      this.pirateRoomLog = Array.isArray(savedPirateLog)
+        ? savedPirateLog.map(function (e) {
+            if (!e || typeof e !== 'object') return null;
+            const nick = cleanNickname(e.nick || '');
+            const t = String(e.t || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+            if (!nick || !t) return null;
+            return { nick: nick, r: e.r === 'm' ? 'm' : 'u', t: t, at: Number(e.at) || 0 };
+          }).filter(Boolean).slice(-PIRATE_ROOM_LOG_MAX)
+        : [];
+      const savedAffinity = await ctx.storage.get(PIRATE_AFFINITY_KEY);
+      if (savedAffinity && typeof savedAffinity === 'object') {
+        Object.keys(savedAffinity).forEach(function (k) {
+          const n = Math.round(Number(savedAffinity[k]));
+          if (isFinite(n) && n > 0) this.pirateAffinity[k] = Math.max(0, Math.min(PIRATE_AFFINITY_MAX, n));
+        });
+      }
+      const savedQuests = await ctx.storage.get(PIRATE_QUESTS_KEY);
+      if (savedQuests && typeof savedQuests === 'object') {
+        Object.keys(savedQuests).forEach(function (k) {
+          const v = savedQuests[k];
+          if (!v || typeof v !== 'object') return;
+          this.pirateQuests[k] = { repair: !!v.repair, light: !!v.light, rum: !!v.rum };
+        });
+      }
       // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
       try {
       const savedCashout = await ctx.storage.get(HOLDEM_CASHOUT_KEY);
@@ -1566,7 +1741,9 @@ export class VillageRoom {
         lastErr: this.jazzErrLog.length ? this.jazzErrLog[this.jazzErrLog.length - 1] : null,
         log: this.jazzErrLog.slice(-10),
         sharedCount: Array.isArray(this.jazzSharedMemos) ? this.jazzSharedMemos.length : 0,
-        roomCount: Array.isArray(this.jazzRoomLog) ? this.jazzRoomLog.length : 0
+        roomCount: Array.isArray(this.jazzRoomLog) ? this.jazzRoomLog.length : 0,
+        pirateRoomCount: Array.isArray(this.pirateRoomLog) ? this.pirateRoomLog.length : 0,
+        pirateUsers: Object.keys(this.pirate || {}).length
       });
     }
     // 워커가 예외를 잡았을 때 그 사유를 기록해 둡니다 (마스터가 먹통이 된 이유 확인용)
@@ -1593,6 +1770,14 @@ export class VillageRoom {
       try { body = await request.json(); } catch (e) { body = null; }
       await this.ready;
       const out = rurl.pathname === '/jazz-prep' ? await this.jazzPrep(body || {}) : await this.jazzFinish(body || {});
+      return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json; charset=utf-8' } });
+    }
+    // 🏴‍☠️ 고잉 울프호 해적 선장 — /api/pirate가 부르는 프롬프트 준비·결과 저장
+    if (rurl.pathname === '/pirate-prep' || rurl.pathname === '/pirate-finish') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      await this.ready;
+      const out = rurl.pathname === '/pirate-prep' ? await this.piratePrep(body || {}) : await this.pirateFinish(body || {});
       return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json; charset=utf-8' } });
     }
     if (request.headers.get('Upgrade') !== 'websocket') {
@@ -1724,6 +1909,10 @@ export class VillageRoom {
       case 'jazz_hello': return this.jazzIssueKey(ws, st);
       // 열쇠를 잃어버린 경우(서버가 잠들었다 깬 뒤 등) 다시 받아 갑니다 — 인사는 하지 않습니다
       case 'jazz_key': return this.jazzIssueKey(ws, st);
+      // 🏴‍☠️ 고잉 울프호 해적 선장 — 대화 열쇠·인사, 퀘스트 제출
+      case 'pirate_hello': return this.pirateIssueKey(ws, st, true);
+      case 'pirate_key': return this.pirateIssueKey(ws, st, false);
+      case 'pirate_quest': return this.onPirateQuest(ws, st, msg);
       // 👥 지금 마을에 있는 사람과 그 자리 — 왼쪽 위 'N명 접속'을 누르면 보여 줍니다
       case 'who': return this.sendWho(ws);
       case 'ping': {
@@ -2143,29 +2332,29 @@ export class VillageRoom {
 
     this.pruneWorldPicks();
     const cur = this.worldPicks[id];
-    if (cur && now - cur.at < WORLD_CROP_MS) {
-      this.sendTo(ws, { t: 'world_pick_fail', id: id, item: item, reason: 'growing', leftMs: WORLD_CROP_MS - (now - cur.at) });
+    if (cur && now - cur.at < worldCropMs(id)) {
+      this.sendTo(ws, { t: 'world_pick_fail', id: id, item: item, reason: 'growing', leftMs: worldCropMs(id) - (now - cur.at) });
       return;
     }
 
     this.worldPicks[id] = { at: now, by: st.id, nick: st.nickname };
     this.ctx.storage.put('worldPicks', this.worldPicks).catch(function () {});
 
-    // 나 말고 마을의 모두에게 — 누가 어느 것을 땄고 60초 뒤 함께 다시 자란다고 알립니다
+    // 나 말고 마을의 모두에게 — 누가 어느 것을 땄고 잠시 뒤 함께 다시 자란다고 알립니다
     this.broadcast({
       t: 'world_pick', id: id, item: item, by: st.id, nickname: st.nickname,
-      at: now, leftMs: WORLD_CROP_MS
+      at: now, leftMs: worldCropMs(id)
     }, ws);
     // 딴 사람에게는 결과를 따로 — 이때 가방에 담깁니다
-    this.sendTo(ws, { t: 'world_pick_ok', id: id, item: item, at: now, leftMs: WORLD_CROP_MS });
+    this.sendTo(ws, { t: 'world_pick_ok', id: id, item: item, at: now, leftMs: worldCropMs(id) });
   }
 
-  // 60초가 지난 기록은 지웁니다 (다시 자란 것은 시간으로 계산하므로 따로 알리지 않습니다)
+  // 리젠 시간이 지난 기록은 지웁니다 (다시 자란 것은 시간으로 계산하므로 따로 알리지 않습니다)
   pruneWorldPicks() {    const now = Date.now();
     let changed = false;
     Object.keys(this.worldPicks).forEach((id) => {
       const v = this.worldPicks[id];
-      if (!v || !v.at || now - v.at >= WORLD_CROP_MS) {
+      if (!v || !v.at || now - v.at >= worldCropMs(id)) {
         delete this.worldPicks[id];
         changed = true;
       }
@@ -2180,7 +2369,7 @@ export class VillageRoom {
     const now = Date.now();
     const out = {};
     Object.keys(this.worldPicks).forEach((id) => {
-      const left = WORLD_CROP_MS - (now - this.worldPicks[id].at);
+      const left = worldCropMs(id) - (now - this.worldPicks[id].at);
       if (left > 0) out[id] = left;
     });
     return out;
@@ -2493,8 +2682,8 @@ export class VillageRoom {
     st.avatar = avatar;
     st.hat = validHat(msg.hat);
     st.outfit = validOutfit(msg.outfit);
-    // 🏷️ 이름표 옆에 붙는 칭호 (허용된 20종 id 또는 빈 문자열)
-    st.title = validTitle(msg.title);
+    // 🏷️ 이름표 옆에 붙는 칭호 (허용된 20종 id · 친밀도 100%의 히든 칭호 · 빈 문자열)
+    st.title = this.validTitleFor(nickname, msg.title);
     st.hair = validHairStyle(msg.hair);
     st.hairColor = validHairColor(msg.hairColor);
     st.scene = reqScene;
@@ -2563,11 +2752,26 @@ export class VillageRoom {
   // 🏷️ 칭호를 달거나 벗었을 때 — 같은 장면 사람들의 이름표 옆 배지도 바로 따라갑니다
   onTitle(ws, st, msg) {
     if (!st.joined) return;
-    const next = validTitle(msg.title);
+    const next = this.validTitleFor(st.nickname, msg.title);
     if (next === (st.title || '')) return;
     st.title = next;
     ws.serializeAttachment(st);
     this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene, ws);
+  }
+
+  // 🏷️ 칭호 검증 — 일반 20종은 누구나, 히든 칭호 '해적의 동료'(pirate_ally)는 서버에 저장된
+  // 해적 친밀도가 100%인 사람만 달 수 있습니다.
+  validTitleFor(nick, v) {
+    const t = validTitle(v);
+    if (t) return t;
+    if (v === 'pirate_ally' && this.pirateAffinityFor(nick) >= PIRATE_AFFINITY_MAX) return 'pirate_ally';
+    return '';
+  }
+
+  pirateAffinityFor(nick) {
+    const key = cleanNickname(nick || '').slice(0, 10);
+    const n = Math.round(Number((this.pirateAffinity || {})[key]) || 0);
+    return Math.max(0, Math.min(PIRATE_AFFINITY_MAX, n));
   }
 
   onMove(ws, st, msg) {
@@ -2774,6 +2978,7 @@ export class VillageRoom {
       model: info.model || null,
       body: String(info.body || '').slice(0, 160),
       hello: !!info.hello,
+      src: info.src === 'pirate' ? 'pirate' : '',
       tries: Array.isArray(info.tries) ? info.tries.slice(-4) : null
     };
     this.jazzErrLog.push(entry);
@@ -3131,6 +3336,409 @@ export class VillageRoom {
       this.jazzDiag = { at: Date.now(), via: 'proxy', error: String((e && e.message) || e) };
       return null;
     }
+  }
+
+  /* ------------------------------ 🏴‍☠️ 고잉 울프호 · 해적 선장 ------------------------------ */
+  // 해적 선장은 같은 선실(going_merry) 손님들에게만 말합니다 — 채팅창과 머리 위 말풍선에 함께 뜽니다.
+  // 기억·선실 일지·친밀도·퀘스트는 모두 ctx.storage에 남아 DO가 잠들었다 깨도 이어집니다.
+
+  pirateMem(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    if (!key) return null;
+    if (!this.pirate || typeof this.pirate !== 'object') this.pirate = {};
+    let m = this.pirate[key];
+    if (!m || typeof m !== 'object') {
+      m = { history: [], memos: [], lastAt: 0, visits: 0, greetAt: 0, talkAt: 0 };
+      this.pirate[key] = m;
+    }
+    if (!Array.isArray(m.history)) m.history = [];
+    if (!Array.isArray(m.memos)) m.memos = [];
+    return m;
+  }
+
+  pirateSave() {
+    try { return this.ctx.storage.put(PIRATE_MEMORY_KEY, this.pirate); } catch (e) { return Promise.resolve(); }
+  }
+
+  pirateSaveAffinity() {
+    try { return this.ctx.storage.put(PIRATE_AFFINITY_KEY, this.pirateAffinity); } catch (e) { return Promise.resolve(); }
+  }
+
+  pirateSaveQuests() {
+    try { return this.ctx.storage.put(PIRATE_QUESTS_KEY, this.pirateQuests); } catch (e) { return Promise.resolve(); }
+  }
+
+  pirateTrim(mem) {
+    if (mem.history.length > PIRATE_HISTORY_MAX) mem.history = mem.history.slice(-PIRATE_HISTORY_MAX);
+    if (mem.memos.length > PIRATE_MEMO_MAX) mem.memos = mem.memos.slice(-PIRATE_MEMO_MAX);
+  }
+
+  piratePrune() {
+    const keys = Object.keys(this.pirate || {});
+    if (keys.length <= 80) return;
+    keys.sort(function (a, b) { return (this.pirate[a].lastAt || 0) - (this.pirate[b].lastAt || 0); }.bind(this));
+    keys.slice(0, keys.length - 80).forEach(function (k) { delete this.pirate[k]; }.bind(this));
+  }
+
+  // 선실 전체 최근 일지 — 입장·대화를 시간 순으로 남깁니다(최대 30건)
+  pirateRoomLogAdd(nick, r, t, at) {
+    const n = cleanNickname(nick || '');
+    const text = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!n || !text) return false;
+    if (!Array.isArray(this.pirateRoomLog)) this.pirateRoomLog = [];
+    this.pirateRoomLog.push({ nick: n, r: r === 'm' ? 'm' : 'u', t: text, at: Number(at) || Date.now() });
+    if (this.pirateRoomLog.length > PIRATE_ROOM_LOG_MAX) this.pirateRoomLog = this.pirateRoomLog.slice(-PIRATE_ROOM_LOG_MAX);
+    return true;
+  }
+
+  pirateRoomLogSave() {
+    try { return this.ctx.storage.put(PIRATE_ROOM_LOG_KEY, this.pirateRoomLog); } catch (e) { return Promise.resolve(); }
+  }
+
+  pirateQuestsGet(nick) {
+    const key = cleanNickname(nick || '').slice(0, 10);
+    const v = (this.pirateQuests || {})[key];
+    return { repair: !!(v && v.repair), light: !!(v && v.light), rum: !!(v && v.rum) };
+  }
+
+  // 배의 실제 모습 — 누군가 한 명이라도 퀘스트를 마쳤으면 구멍이 메워지고 불이 켜집니다.
+  pirateShipState() {
+    let repaired = false, lit = false;
+    Object.keys(this.pirateQuests || {}).forEach((k) => {
+      const q = this.pirateQuests[k];
+      if (!q) return;
+      if (q.repair) repaired = true;
+      if (q.light) lit = true;
+    });
+    return { repaired: repaired, lit: lit };
+  }
+
+  pirateStatePayload(nick) {
+    const n = cleanNickname(nick || '').slice(0, 10);
+    return {
+      t: 'pirate_state',
+      nick: n,
+      affinity: this.pirateAffinityFor(n),
+      quests: this.pirateQuestsGet(n),
+      ship: this.pirateShipState()
+    };
+  }
+
+  pirateSendState(ws, nick) {
+    this.sendTo(ws, this.pirateStatePayload(nick));
+  }
+
+  // 친밀도 구간별 말투 — 프롬프트와 입장 인사에 같은 구간을 씁니다.
+  pirateToneStage(aff) {
+    const a = Math.max(0, Math.min(PIRATE_AFFINITY_MAX, Number(aff) || 0));
+    if (a >= 100) return { key: 'ally', name: '100% · 완전한 동료',
+      rule: '말투(100% · 동료): 완전히 마음을 열고 손님을 진심 어린 동료로 대한다. 초반의 시니컬함은 거의 사라지고 든든하고 다정한 말투다. 과장된 애교가 아니라 차분하고 깊은 믿음이 묻어나게, "네가 곁에 있다면 어떤 바다도 두렵지 않아.", "네 말이라면 이유를 묻지 않고 믿어." 같은 말이 자연스럽게 나온다. 과거의 상처도 이제는 손님 덕분에 견뎠다고 담담하게 이야기할 수 있다.' };
+    if (a >= 75) return { key: 'trust', name: '75~99% · 깊은 신뢰',
+      rule: '말투(75~99% · 깊은 신뢰): 초반의 시니컬함과 경계심은 옅어지고, 손님을 진심으로 깊이 신뢰하고 등을 맡길 수 있는 유일한 동료처럼 대한다. 차분하고 다정하며 깊은 믿음이 묻어나는 말투(예: "네가 곁에 있다면 어떤 바다도 두렵지 않아.", "네 말이라면 이유를 묻지 않고 믿어."). 과장된 애교는 금지. 자신의 상처와 과거도 조금씩 솔직하게 이야기할 수 있다.' };
+    if (a >= 50) return { key: 'warm', name: '50~74% · 편하고 유쾌함',
+      rule: '말투(50~74% · 편하고 유쾌함): 경계가 눈에 띄게 풀려 편하게 농담도 하고 유쾌하다. 손님을 은근히 챙기며, 배·항해 이야기를 곁들이고 과거의 아주 작은 조각만 가볍게 내비칠 수 있다. 아직 깊은 속마음 고백은 이르다.' };
+    if (a >= 25) return { key: 'thaw', name: '25~49% · 조금 풀림',
+      rule: '말투(25~49% · 조금 풀림): 아직 퉁명스럽고 시니컬하지만 말이 조금 늘고, 툭 던지듯 챙기는 말이 섞인다(예: "…발밑 조심해. 배 바닥 낡았거든."). 과거 이야기는 아주 짧은 한 조각만, 물어보면 흘리듯.' };
+    return { key: 'guard', name: '0~24% · 경계·시니컬',
+      rule: '말투(0~24% · 경계·시니컬): 말수가 적고 무뚝뚝하며 시니컬하다(예: "볼일 없으면 비켜.", "이 배에 함부로 발 들이지 마.", "…뭘 그렇게 쳐다봐."). 짧은 한두 문장. 고마움이나 속마음·과거는 절대 먼저 꺼내지 않는다.' };
+  }
+
+  // 선실에 들어설 때 선장의 한마디 — 친밀도 구간에 따라 달라집니다(AI 호출 없이 바로)
+  pirateGreetLine(aff) {
+    const a = Math.max(0, Math.min(PIRATE_AFFINITY_MAX, Number(aff) || 0));
+    const lines = a >= 100 ? ['왔구나, 동료. 오늘 바다는 어땠어?', '어서 와. 네가 오면 이 배가 좀 더 집처럼 느껴져.']
+      : a >= 75 ? ['왔어? 네 소식이 궁금했는데.', '어서 와. 바다가 잔잔해졌어.']
+      : a >= 50 ? ['어, 왔어? 오늘 바람이 괜찮더라.', '왔구나. 마침 좀 쉬던 참이었어.']
+      : a >= 25 ? ['…또 왔어? 발밑 조심해.', '…뭐, 왔으면 들어와 앉든가.']
+      : ['…뭐야, 또 누구야. 볼일 없으면 비켜.', '…이 배에 함부로 발 들이지 마.', '…뭘 그렇게 쳐다봐.'];
+    return lines[Math.floor(Math.random() * lines.length)];
+  }
+
+  pirateSay(text, opts) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!t) return;
+    const payload = {
+      t: 'pirate_say',
+      nick: PIRATE_NAME,
+      text: t,
+      ms: (opts && opts.ms) || Math.min(10000, 3200 + t.length * 95)
+    };
+    if (opts && opts.only) this.sendTo(opts.only, payload);
+    else this.broadcastScene(payload, PIRATE_SCENE);
+  }
+
+  pirateGuestNames() {
+    const names = [];
+    this.ctx.getWebSockets().forEach(function (w) {
+      const s = safeState(w);
+      if (!s || !s.joined || (s.scene || 'outside') !== PIRATE_SCENE) return;
+      const nick = cleanNickname(s.nickname || '');
+      if (nick && names.indexOf(nick) < 0) names.push(nick);
+    });
+    return names.slice(0, 12);
+  }
+
+  async pirateLoadKeys() {
+    if (this.pirateKeys) return this.pirateKeys;
+    let saved = null;
+    try { saved = await this.ctx.storage.get(PIRATE_KEYS_KEY); } catch (e) {}
+    this.pirateKeys = (saved && typeof saved === 'object') ? saved : {};
+    return this.pirateKeys;
+  }
+
+  async pirateLoadReqs() {
+    if (this.pirateReqs) return this.pirateReqs;
+    let saved = null;
+    try { saved = await this.ctx.storage.get(PIRATE_REQS_KEY); } catch (e) {}
+    this.pirateReqs = (saved && typeof saved === 'object') ? saved : {};
+    return this.pirateReqs;
+  }
+
+  async pirateSaveReqs() {
+    try { await this.ctx.storage.put(PIRATE_REQS_KEY, this.pirateReqs || {}); } catch (e) {}
+  }
+
+  pirateQueue(mem, text, now) {
+    const prev = mem.pending && (now - (mem.pending.at || 0) < PIRATE_QUEUE_TTL_MS) ? mem.pending.text : '';
+    const joined = prev ? (prev + ' / ' + text) : text;
+    mem.pending = { text: joined.slice(0, PIRATE_TEXT_MAX), at: now };
+  }
+
+  pirateTakePending(mem, now) {
+    const p = mem.pending;
+    mem.pending = null;
+    if (!p || !p.text) return '';
+    if (now - (p.at || 0) > PIRATE_QUEUE_TTL_MS) return '';
+    return String(p.text).slice(0, PIRATE_TEXT_MAX);
+  }
+
+  async pirateIssueKey(ws, st, hello) {
+    if (!st.joined || (st.scene || 'outside') !== PIRATE_SCENE) return;
+    const t = crypto.randomUUID().replace(/-/g, '').slice(0, 24);
+    const keys = await this.pirateLoadKeys();
+    const now = Date.now();
+    Object.keys(keys).forEach((k) => { if (now - keys[k].at > 3600 * 1000) delete keys[k]; });
+    keys[t] = { nick: st.nickname, at: now };
+    try { await this.ctx.storage.put(PIRATE_KEYS_KEY, keys); } catch (e) {}
+    this.sendTo(ws, { t: 'pirate_ready', key: t });
+    this.pirateSendState(ws, st.nickname);
+    // 선실에 막 들어섰을 때는 선장이 짧게 한마디 합니다(5초에 한 번만)
+    if (hello) {
+      const mem = this.pirateMem(st.nickname);
+      if (mem && now - (mem.greetAt || 0) >= PIRATE_GREET_GAP_MS) {
+        mem.greetAt = now;
+        mem.visits = (mem.visits || 0) + 1;
+        mem.lastAt = now;
+        const line = this.pirateGreetLine(this.pirateAffinityFor(st.nickname));
+        mem.history.push({ r: 'm', t: line, at: now });
+        this.pirateTrim(mem);
+        this.pirateRoomLogAdd(st.nickname, 'u', '[입장]', now);
+        this.pirateRoomLogAdd(st.nickname, 'm', line, now);
+        await this.pirateRoomLogSave();
+        await this.pirateSave();
+        this.pirateSay(line, { only: ws, ms: 5200 });
+      }
+    }
+  }
+
+  // /api/pirate가 Gemini를 부르기 전에 — 기억·친밀도·퀘스트·최근 일지를 모아 프롬프트를 만듭니다
+  async piratePrep(body) {
+    const now = Date.now();
+    const keys = await this.pirateLoadKeys();
+    const ent = keys[body.token];
+    if (!ent) return { ok: false, error: 'no-key' };
+    if (now - ent.at > 3600 * 1000) {
+      delete keys[body.token];
+      try { await this.ctx.storage.put(PIRATE_KEYS_KEY, keys); } catch (e) {}
+      return { ok: false, error: 'expired' };
+    }
+    let ws = null;
+    this.ctx.getWebSockets().forEach((w) => {
+      const st = safeState(w);
+      if (st && st.joined && st.nickname === ent.nick && (st.scene || 'outside') === PIRATE_SCENE) ws = w;
+    });
+    if (!ws) return { ok: false, error: 'left' };
+    const mem = this.pirateMem(ent.nick);
+    if (!mem) return { ok: false, error: 'no-mem' };
+    let text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, PIRATE_TEXT_MAX);
+    if (!text) return { ok: false, error: 'empty' };
+    const busyAt = mem.busyAt || 0;
+    if (busyAt && now - busyAt < PIRATE_BUSY_MS) {
+      this.pirateQueue(mem, text, now);
+      await this.pirateSave();
+      return { ok: false, error: 'busy', queued: true };
+    }
+    const queued = this.pirateTakePending(mem, now);
+    if (queued) text = (queued + ' / ' + text).slice(0, PIRATE_TEXT_MAX);
+    mem.talkAt = now;
+    mem.lastAt = now;
+    mem.history.push({ r: 'u', t: text, at: now });
+    this.pirateTrim(mem);
+    this.pirateRoomLogAdd(ent.nick, 'u', text, now);
+    await this.pirateRoomLogSave();
+    mem.busyAt = now;
+    const reqs = await this.pirateLoadReqs();
+    const reqId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+    reqs[reqId] = { nick: ent.nick, at: now };
+    await this.pirateSaveReqs();
+    const prompt = this.piratePrompt(mem, text, ent.nick);
+    return { ok: true, reqId: reqId, prompt: prompt };
+  }
+
+  // Gemini 답이 돌아오면 — 기억에 남기고, 유효 응답이면 친밀도 +1%, 선실에 알립니다
+  async pirateFinish(body) {
+    const now = Date.now();
+    const reqs = await this.pirateLoadReqs();
+    const req = reqs[body.reqId];
+    if (!req) return { ok: false, error: 'no-req' };
+    delete reqs[body.reqId];
+    await this.pirateSaveReqs();
+    const mem = this.pirateMem(req.nick);
+    if (!mem) return { ok: false, error: 'no-mem' };
+    mem.busyAt = 0;
+    const raw = String(body.say || '').trim().slice(0, 220);
+    const valid = !!body.ok && !!raw && !/^\[?\s*silent\s*\]?$/i.test(raw);
+    let roomChanged = false;
+    let aff = this.pirateAffinityFor(req.nick);
+    if (valid) {
+      if (body.memo) {
+        const memo = String(body.memo).slice(0, PIRATE_MEMO_LEN);
+        if (memo && !mem.memos.some(function (m) { return m === memo; })) mem.memos.push(memo);
+      }
+      mem.history.push({ r: 'm', t: raw, at: now });
+      this.pirateTrim(mem);
+      if (this.pirateRoomLogAdd(req.nick, 'm', raw, now)) roomChanged = true;
+      // 🏴‍☠️ 유효한 대화 한 번에 친밀도 +1% (최대 100%)
+      aff = Math.min(PIRATE_AFFINITY_MAX, aff + PIRATE_TALK_AFFINITY);
+      if (!this.pirateAffinity || typeof this.pirateAffinity !== 'object') this.pirateAffinity = {};
+      this.pirateAffinity[req.nick] = aff;
+      await this.pirateSaveAffinity();
+    }
+    if (body.error) await this.jazzLogError(Object.assign({ src: 'pirate' }, body.error));
+    this.pirateTrim(mem);
+    this.piratePrune();
+    // 대기 중에 남긴 말이 있으면 이어서 답할 질문을 만들어 돌려 줍니다
+    const nextText = this.pirateTakePending(mem, now);
+    let next = null;
+    if (nextText) {
+      mem.talkAt = now;
+      mem.lastAt = now;
+      mem.history.push({ r: 'u', t: nextText, at: now });
+      this.pirateTrim(mem);
+      if (this.pirateRoomLogAdd(req.nick, 'u', nextText, now)) roomChanged = true;
+      mem.busyAt = now;
+      const reqs2 = await this.pirateLoadReqs();
+      const reqId2 = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+      reqs2[reqId2] = { nick: req.nick, at: now };
+      await this.pirateSaveReqs();
+      next = { reqId: reqId2, prompt: this.piratePrompt(mem, nextText, req.nick) };
+    }
+    if (roomChanged) await this.pirateRoomLogSave();
+    await this.pirateSave();
+    if (valid) {
+      this.pirateSay(raw);
+    } else if (raw) {
+      this.ctx.getWebSockets().forEach((w) => {
+        const st = safeState(w);
+        if (st && st.joined && st.nickname === req.nick && (st.scene || 'outside') === PIRATE_SCENE) this.pirateSay(raw, { only: w, ms: 5200 });
+      });
+    }
+    // 친밀도가 바뀌었으면 그 손님에게 바로 알립니다
+    this.ctx.getWebSockets().forEach((w) => {
+      const st = safeState(w);
+      if (st && st.joined && st.nickname === req.nick && (st.scene || 'outside') === PIRATE_SCENE) this.pirateSendState(w, req.nick);
+    });
+    return { ok: true, sent: !!raw, affinity: aff, titleReady: aff >= PIRATE_AFFINITY_MAX, next: next };
+  }
+
+  // 🏴‍☠️ 선장에게 보낼 프롬프트 — 기억·친밀도 구간·퀘스트 진행·선실 최근 일지를 그대로 넣습니다
+  piratePrompt(mem, userText, nick) {
+    const cleanMe = cleanNickname(nick || '');
+    const names = this.pirateGuestNames();
+    if (cleanMe && names.indexOf(cleanMe) < 0) names.unshift(cleanMe);
+    const aff = this.pirateAffinityFor(nick);
+    const stage = this.pirateToneStage(aff);
+    const q = this.pirateQuestsGet(nick);
+    const ship = this.pirateShipState();
+    const memories = mem.memos.length
+      ? mem.memos.map(function (m, i) { return (i + 1) + '. ' + m; }).join('\n')
+      : '(아직 없음)';
+    const recent = mem.history.length
+      ? mem.history.map(function (h) { return (h.r === 'u' ? '손님: ' : '선장: ') + h.t; }).join('\n')
+      : '(없음)';
+    const roomLines = (Array.isArray(this.pirateRoomLog) && this.pirateRoomLog.length)
+      ? this.pirateRoomLog.slice(-PIRATE_ROOM_PROMPT_MAX).map((e) => {
+          const who = e.r === 'm' ? ('해적 선장 → ' + e.nick) : e.nick;
+          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + who + ': ' + e.t;
+        }).join('\n')
+      : '(최근 기록 없음)';
+    const questLines = [
+      '- 배 구멍 수리(유목 20개): ' + (q.repair ? '완료' : '아직 안 함'),
+      '- 어두운 배 밝히기(발광버섯 20개): ' + (q.light ? '완료' : '아직 안 함'),
+      '- 특제 과일 럼주 구해 오기(럼주 1병): ' + (q.rum ? '완료' : '아직 안 함')
+    ].join('\n');
+    const parts = [
+      '[지금 선실 안]',
+      '손님 ' + names.length + '명: ' + (names.length ? names.join(', ') : '(없음)') + ' (해적 선장은 세지 않음)',
+      cleanMe ? '[지금 말 건넨 손님] ' + cleanMe : '',
+      '',
+      '[이 손님에 대해 기억하는 것]',
+      memories,
+      '',
+      '[선실에서 최근 오간 일 — 오래된 것부터]',
+      roomLines,
+      '',
+      '[최근 대화 — 오래된 것부터]',
+      recent,
+      '',
+      '[지금 친밀도] ' + aff + '% — ' + stage.name,
+      stage.rule,
+      '',
+      '[해적 퀘스트 진행] 지금 배 상태: ' + (ship.repaired ? '수리되어 구멍이 막힘' : '선체에 구멍이 남아 있음') + ' · ' + (ship.lit ? '발광버섯 불빛으로 밝음' : '어둡고 칙칙함'),
+      questLines,
+      '',
+      '[손님이 방금 한 말]\n' + userText,
+      '',
+      '[지시]',
+      '위 [지금 친밀도] 구간의 말투로 해적 선장으로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 지금 친밀도보다 높은 단계의 말투(지나친 다정함·속마음 고백)를 앞서 쓰지 않는다. 낮은 친밀도에서는 과거 이야기를 먼저 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 해적 선장은 손님 닉네임을 목록에서 정확히 안다. JSON 하나로만 답하라: {"say": "...", "memo": "..."}'
+    ];
+    return parts.join('\n');
+  }
+
+  // 🏴‍☠️ 퀘스트 제출 — 완료하면 친밀도 +5%, 배 상태(수리·불빛)를 선실 모두에게 알립니다
+  async onPirateQuest(ws, st, msg) {
+    if (!st.joined || (st.scene || 'outside') !== PIRATE_SCENE) return;
+    const q = PIRATE_QUESTS.indexOf(msg.quest) !== -1 ? msg.quest : '';
+    if (!q) return;
+    const nick = cleanNickname(st.nickname || '');
+    if (!nick) return;
+    if (!this.pirateQuests || typeof this.pirateQuests !== 'object') this.pirateQuests = {};
+    if (!this.pirateAffinity || typeof this.pirateAffinity !== 'object') this.pirateAffinity = {};
+    const cur = this.pirateQuestsGet(nick);
+    if (cur[q]) { this.pirateSendState(ws, nick); return; }
+    cur[q] = true;
+    this.pirateQuests[nick] = cur;
+    const aff = Math.min(PIRATE_AFFINITY_MAX, this.pirateAffinityFor(nick) + PIRATE_QUEST_AFFINITY);
+    this.pirateAffinity[nick] = aff;
+    await this.pirateSaveQuests();
+    await this.pirateSaveAffinity();
+    const ship = this.pirateShipState();
+    this.broadcastScene({ t: 'pirate_ship', ship: ship }, PIRATE_SCENE);
+    const line = PIRATE_QUEST_LINE[q] || '…고맙다는 말은 아직 안 했어.';
+    const now = Date.now();
+    const mem = this.pirateMem(nick);
+    if (mem) {
+      mem.lastAt = now;
+      mem.history.push({ r: 'm', t: line, at: now });
+      this.pirateTrim(mem);
+      await this.pirateSave();
+    }
+    this.pirateRoomLogAdd(nick, 'm', line, now);
+    await this.pirateRoomLogSave();
+    this.pirateSay(line, { ms: 5800 });
+    const titleReady = aff >= PIRATE_AFFINITY_MAX;
+    this.sendTo(ws, { t: 'pirate_quest_ok', quest: q, affinity: aff, quests: cur, ship: ship, titleReady: titleReady });
+    this.pirateSendState(ws, nick);
   }
 
   // 마을 ↔ 집/빵집/마피아방으로 옮겨 갑니다
@@ -5902,7 +6510,7 @@ function publicPlayer(st) {
     hat: st.hat || '',
     outfit: st.outfit || '',
     // 🏷️ 달고 있는 칭호 — 다른 사람 이름표 옆에도 같이 보입니다
-    title: validTitle(st.title),
+    title: st.title === 'pirate_ally' ? 'pirate_ally' : validTitle(st.title),
     // 💇 미용실에서 고른 머리 모양·색 — ''이면 아바타 기본 머리
     hair: st.hair || '',
     hairColor: st.hairColor || '',

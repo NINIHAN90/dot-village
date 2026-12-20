@@ -159,6 +159,11 @@
       // 앞쪽 안내 푯말 — 문에서 동쪽으로 두 칸, 잔디에 세웠습니다(기둥만 막힘)
       { kind: 'jazzsign', x: 7.6, y: 47.6 },
 
+      // 🏴‍☠️ 고잉 울프호 (2026-12-20) — 남쪽 해변 부두 끝 바로 오른쪽 바다에 정박한 해적선.
+      // 배라는 것은 물(~) 위에 떠 있어 걸어 들어갈 수 없으므로 충돌 상자는 없습니다.
+      // 부두 끝 발판(doorAt)에서 [🏴‍☠️ 고잉 울프호 타기]로 선실(going_merry)에 오르고, 내리면 부두 끝으로 돌아옵니다.
+      { kind: 'going_merry', x: 39.0, y: 57.3, scene: 'going_merry', doorAt: { x: 32.5, y: 54.55 } },
+
       // 집마다 같은 규격으로 정렬한 표지판 (소유자 이름이 여기에 붙습니다) — 2026-12-19 통일
       // 규칙: 푯말은 집 오른쪽 앞(x + 2.8), 우편함은 집 왼쪽 앞(x - 2.4), 앞쪽 간격은 둘 다 집 발밑에서 y + 0.6
       //   · house-3은 flip(문이 왼쪽)이라 앞 오솔길(52~56열)을 피해 문 오른쪽(x + 0.8)에 우편함
@@ -247,6 +252,11 @@
       { kind: 'gather', id: 'b4', item: 'conch', x: 43.5, y: 48.3 },
       { kind: 'gather', id: 'b5', item: 'urchin', x: 8.5, y: 49.1 },
       { kind: 'gather', id: 'b6', item: 'pearl', x: 49.5, y: 48.6 },
+
+      // 🪵 남쪽 해변 유목 — 퀘스트(유목 20개)용으로 딱 3곳만 흩어 놓았습니다(30초마다 다시 밀려옵니다)
+      { kind: 'gather', id: 'd1', item: 'driftwood', x: 14.5, y: 48.2 },
+      { kind: 'gather', id: 'd2', item: 'driftwood', x: 28.5, y: 49.3 },
+      { kind: 'gather', id: 'd3', item: 'driftwood', x: 47.5, y: 48.2 },
 
       // 연못 낚시터 (낚시대가 있으면 여기서 물고기를 낚습니다)
       { kind: 'fishspot', id: 'f1', x: 8.4, y: 30.4 },
@@ -1214,6 +1224,52 @@
     exit: { x: 6, y: 8.3, scene: 'outside' }
   };
 
+  /* ------------------------------------------------------------------ 🏴‍☠️ 고잉 울프호 선실 (2026-12-20) */
+  // 남쪽 해변 부두 끝에서 오르는 해적선 선실 — 어두운 원목 선실에 조타 수레바퀴·해도 펼친 테이블·의자·
+  // 해적 선장이 있고, 오른쪽 아래 바닥엔 뚫린 구멍(merry_hole: 퀘스트 1을 마치면 수리된 모습),
+  // 구석엔 발광버섯 램프 자리(merry_lamp: 퀘스트 2를 마치면 켜지며 선실이 환해집니다).
+  // 배의 큰 창(outside view)은 game.js drawInteriorWindows가 밤낮 바다를 그려 줍니다.
+  scenes.going_merry = {
+    id: 'going_merry',
+    name: '고잉 울프호 선실',
+    interior: true,
+    theme: {
+      wall: '#3b2a20', wall2: '#312219', trim: '#7a5230',
+      floor: 'wood', floorBase: '#6d4a2f', wallStyle: 'ship', floorStyle: 'darkPlank'
+    },
+    width: 16,
+    height: 11,
+    wallRows: 3,
+    spawn: { x: 8, y: 9.4 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(16, 11, 'w'),
+    objects: [
+      // 벽 — 창 세 개(밖은 바다), 조타 수레바퀴
+      { kind: 'window', x: 3.0, y: 2.0 },
+      { kind: 'window', x: 8.0, y: 2.0 },
+      { kind: 'window', x: 13.2, y: 2.0 },
+      { kind: 'merry_wheel', x: 2.8, y: 4.9 },
+      // 해도 펼친 나무 테이블과 의자 두 개, 그 뒤에 선 해적 선장
+      { kind: 'merry_table', x: 8.0, y: 5.6 },
+      { kind: 'merry_chair', x: 6.2, y: 6.9 },
+      { kind: 'merry_chair', x: 9.8, y: 6.9 },
+      { kind: 'pirate_captain', x: 8.0, y: 4.0, name: '해적 선장' },
+      // 선실 구석 소품 — 나무 상자·술통 두 개
+      { kind: 'crate', x: 1.6, y: 5.4 },
+      { kind: 'pub_barrel', x: 14.6, y: 5.4 },
+      { kind: 'pub_barrel', x: 1.6, y: 8.4 },
+      // 🕳️ 배 구멍 (퀘스트 1: 유목 20개로 수리) — 오른쪽 아래 바닥
+      { kind: 'merry_hole', flat: true, x: 12.8, y: 8.4 },
+      // ✨ 발광버섯 램프 자리 (퀘스트 2: 발광버섯 20개로 점등) — 퀘스트 2 전에는 어둡고, 마치면 켜집니다
+      { kind: 'merry_lamp', x: 2.4, y: 9.0 },
+      { kind: 'merry_lamp', x: 14.2, y: 8.6 },
+      { kind: 'merry_lamp', x: 5.6, y: 4.2 },
+      { kind: 'exitmat', flat: true, x: 8, y: 10.4 }
+    ],
+    exit: { x: 8, y: 10.3, scene: 'outside' }
+  };
+
   /* ------------------------------------------------------------------ 🪨 비밀 동굴 (2026-12-19) */
   // 마을 오른쪽 위 숲, 바위 절벽에 뻥 뚫린 어두운 아치형 입구로 들어가는 큰 동굴.
   // 2026-12-19 사용자 요청으로 24×18 → 40×44로 넓히고 깊게 팠습니다.
@@ -1331,6 +1387,11 @@
       { kind: 'gather', id: 'c2', item: 'glow_mushroom', x: 31.6, y: 8.4 },
       { kind: 'gather', id: 'c3', item: 'glow_mushroom', x: 9.6, y: 34.4 },
       { kind: 'gather', id: 'c4', item: 'glow_mushroom', x: 23.6, y: 37.4 },
+      // ✨ 2026-12-20: 발광버섯을 4곳 → 8곳으로 늘려 20개 모으기가 지나치게 답답하지 않게 (45초마다 다시 자랍니다)
+      { kind: 'gather', id: 'c10', item: 'glow_mushroom', x: 5.4, y: 12.4 },
+      { kind: 'gather', id: 'c11', item: 'glow_mushroom', x: 34.6, y: 12.6 },
+      { kind: 'gather', id: 'c12', item: 'glow_mushroom', x: 12.8, y: 20.4 },
+      { kind: 'gather', id: 'c13', item: 'glow_mushroom', x: 27.6, y: 20.6 },
       { kind: 'gather', id: 'c5', item: 'stalagmite', x: 2.9, y: 14.6 },
       { kind: 'gather', id: 'c6', item: 'stalagmite', x: 37.1, y: 14.2 },
       { kind: 'gather', id: 'c7', item: 'stalagmite', x: 10.2, y: 26.4 },

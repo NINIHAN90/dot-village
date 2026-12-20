@@ -434,6 +434,19 @@ Cloudflare Workers 무료 플랜(정적 자산 + Durable Object)만으로 돌아
   내용은 `public/game.js` 맨 위의 `UPDATE_POSTS`에 `{date, title, summary, items:[{icon, title, body}]}`로
   적고, 배포할 때는 `APP_VERSION`과 `public/index.html`의 `?v=`를 같은 값으로 올립니다.
   (예전 `dotvillage.seenVersion` 자동 팝업은 쓰지 않습니다.)
+- **🏴‍☠️ 고잉 울프호 · 해적 선장 · 퀘스트 3종 (2026-12-20)**: 남쪽 해변 부두 끝 옆 바다(`going_merry` 오브젝트, 39.0, 57.3)에
+  은빛 늑대 머리 선수상·늑대 해적 돛이 달린 해적선이 정박해 있습니다. 부두 끝 발판(`doorAt` 32.5, 54.55)에서 [🏴‍☠️ 고잉 울프호 타기]
+  → **선실**(`SCENES.going_merry`, 16×11, `wallStyle:'ship'`, `floorStyle:'darkPlank'`). 창밖은 `drawInteriorWindows`가 밤낮 바다로 그리고,
+  퀘스트 2 전에는 `drawMerryDarkness`로 어둡고 칙칙합니다. 선실 안에는 짙은 원목 바닥·조타 수레바퀴(`merry_wheel`)·해도 테이블(`merry_table`)·
+  의자(`merry_chair`, 앉기)`·바닥 구멍(`merry_hole` — 퀘스트 1 완료 시 새 판자로 수리)·발광버섯 램프(`merry_lamp` — 퀘스트 2 완료 시 점등)가 있습니다.
+  **해적 선장**(`pirate_captain`, 20×36 — 20×26 몸 비율에 해적모·깃털만 높음)은 채팅창 대화에 Gemini(`/api/pirate`, `PIRATE_SYSTEM`,
+  `HERMIT_SPECS.pirate`)로 답하고, `VillageRoom`의 `ctx.storage`에 닉네임별 기억(`pirateMemories`: history 24 · memos 15),
+  선실 전체 최근 일지(`pirateRoomLog` 30건 유지 · 프롬프트 20줄), 친밀도(`pirateAffinity` 0~100), 퀘스트(`pirateQuests`)를 저장합니다.
+  · 유효 대화 1회마다 친밀도 +1%, 퀘스트 완료마다 +5%, 0~24/25~49/50~74/75~99/100% 구간별로 말투가 풀립니다.
+  · 퀘스트 3종: 🪵 남쪽 해변 유목 3곳(`d1~d3`, 30초 리젠) 20개 수리 · ✨ 비밀 동굴 발광버섯 8곳(`c1~c4·c10~c13`, 45초 리젠) 20개 점등 ·
+    🥃 로우 타이드 `[🥃 럼주를 구하러 왔어요]`에서 과일 20개(종류 무관)로 빚은 특제 과일 럼주(`rum`) 1병.
+  · 친밀도 100%에서 히든 칭호 **🏴‍☠️ 해적의 동료**(`pirate_ally`)가 해금됩니다 — 그 전에는 `TITLES`·칭호 창·업데이트 공지 어디에도 보이지 않으며,
+    서버도 `pirateAffinity >= 100`인 사람만 `title:'pirate_ally'`를 통과시킵니다. `GATHER_ITEMS`의 `quest:true` 물건(유목·럼주)은 잡화점에서 팔지 않습니다.
 
 ## 구성
 

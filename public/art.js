@@ -592,6 +592,15 @@ window.ART = (function () {
           rect(g, x, by, TILE, 1, 'rgba(255,236,220,.12)');
           if (hash2(tx, ty, 48 + r) > 0.7) rect(g, bx + 3, by + 3, 4, 1, 'rgba(120,60,44,.14)');
         }
+      } else if (wallStyle === 'ship') {
+        // 🏴‍☠️ 고잉 울프호 선실 — 짙은 원목 판벽에 가로 보강재와 놋쇠 못머리 (2026-12-20)
+        rect(g, x, y, TILE, TILE, shade(base, (hash2(tx, ty, 61) - 0.5) * 0.06));
+        rect(g, x, y, 1, TILE, 'rgba(16,10,8,.40)');
+        rect(g, x + 8, y, 1, TILE, 'rgba(16,10,8,.26)');
+        rect(g, x, y + 8, TILE, 1, 'rgba(16,10,8,.28)');
+        rect(g, x + 1, y, 1, TILE, 'rgba(255,214,160,.06)');
+        if (hash2(tx, ty, 62) > 0.55) rect(g, x + 3 + Math.floor(hash2(tx, ty, 63) * 9), y + 12, 3, 1, 'rgba(120,78,48,.22)');
+        if (hash2(tx, ty, 64) > 0.72) rect(g, x + 2, y + 4, 1, 1, 'rgba(216,172,78,.38)');
       } else if (wallStyle === 'jazz') {
         // 🥃 재즈바 — 짙은 밤바다 벽에 얇은 놋쇠 선과 원목 판넬
         rect(g, x, y, 1, TILE, 'rgba(12,16,20,.34)');
@@ -3655,12 +3664,40 @@ window.ART = (function () {
     rect(g, 8, -13, 1, 1, 'rgba(150,240,250,.8)');
   }
 
+  // 🪵 남쪽 해변 유목 — 모래 위에 굴러온 나무 토막 (2026-12-20). stage 0(떠내려오는 중): 작은 조각만
+  function drawDriftwoodGather(g, ripe) {
+    if (!ripe) {
+      ellipse(g, 0, -2, 8, 2.6, '#cdb88f');
+      rect(g, -4, -4, 6, 2, '#b7976c');
+      rect(g, -4, -4, 6, 1, '#d8bc94');
+      return;
+    }
+    ellipse(g, 0, -2, 11, 3, 'rgba(90,70,40,.16)');
+    // 굵은 몸통
+    ellipse(g, -1, -6, 10, 4.2, '#b08d62');
+    ellipse(g, -1, -7, 9, 3.2, '#d2b58a');
+    ellipse(g, -1, -8, 7.6, 1.6, '#e6cfa8');
+    // 껍질 결
+    rect(g, -8, -7, 4, 1, 'rgba(130,96,62,.42)');
+    rect(g, -1, -5, 5, 1, 'rgba(130,96,62,.36)');
+    rect(g, 3, -8, 3, 1, 'rgba(130,96,62,.30)');
+    // 잘린 가지·옹이
+    rect(g, 4, -11, 5, 2, '#c0a074');
+    rect(g, 7, -12, 3, 2, '#d8bc94');
+    rect(g, -11, -6, 3, 3, '#9d7c54');
+    ellipse(g, -11, -6, 1.6, 1.6, '#cdb088');
+    // 살아 있는 이파리 한 장
+    ellipse(g, 9, -11, 2.4, 1.6, '#7fa85c');
+    rect(g, 4, -9, 1, 2, 'rgba(255,255,255,.34)');
+  }
+
   function gatherPlant(item, stage) {
     const ripe = stage ? 1 : 0;
     return sprite('gather:' + item + ':' + ripe, 26, 30, function (g) {
       shadow(g, 7, 2, 0.16);
       if (BEACH_GATHER.indexOf(item) !== -1) { drawBeachGather(g, item, ripe); return; }
       if (item === 'glow_mushroom') { drawGlowMushroom(g, ripe); return; }
+      if (item === 'driftwood') { drawDriftwoodGather(g, ripe); return; }
       if (!ripe) {
         ellipse(g, 0, -2, 6, 2.2, '#9a7152');
         ellipse(g, 0, -2, 4.4, 1.4, '#ab8261');
@@ -7321,6 +7358,29 @@ window.ART = (function () {
       rect(g, 4, 0, 2, 4, '#c9f6f2');
       ellipse(g, 5, -1, 3, 2, '#3fc7d4');
       rect(g, 6, -2, 1, 1, '#d8ffff');
+    } else if (id === 'driftwood') {
+      // 🪵 유목 — 모래 묻은 나무 토막 한 조각
+      ellipse(g, -1, 2, 6.4, 2.2, 'rgba(120,96,60,.28)');
+      ellipse(g, -1, -1, 6.8, 3.6, '#b08d62');
+      ellipse(g, -1, -2, 6, 2.4, '#d2b58a');
+      rect(g, -3, -4, 4, 1, '#e6cfa8');
+      rect(g, 3, -5, 4, 2, '#c0a074');
+      rect(g, 5, -6, 2, 2, '#d8bc94');
+      ellipse(g, -6, -1, 1.6, 1.6, '#a07f56');
+      ellipse(g, 5, -4, 2, 1.2, '#7fa85c');
+    } else if (id === 'rum') {
+      // 🥃 특제 과일 럼주 — 호박빛 술이 든 둥근 유리병과 코르크 마개
+      rect(g, -2, -6, 4, 2, '#c9a469');
+      rect(g, -1, -7, 2, 1, '#a8825a');
+      rect(g, -3, -4, 6, 2, '#d9e6e2');
+      rect(g, -5, -2, 10, 8, '#b9d6d0');
+      rect(g, -6, 0, 12, 6, '#a9cbc5');
+      rect(g, -5, 2, 10, 4, '#d98e2a');
+      rect(g, -5, 2, 10, 1, '#f0b450');
+      rect(g, -3, 0, 6, 3, 'rgba(230,170,70,.55)');
+      rect(g, 0, -3, 1, 9, 'rgba(255,255,255,.5)');
+      rect(g, -4, 3, 3, 2, '#fff2d8');
+      rect(g, -3, 4, 1, 1, '#c9464c');
     } else if (id === 'hoe') {
       // 호미 — 나무 자루와 반달 모양 쇳날
       line(g, -1, 5, 5, -6, '#c9a469');
@@ -11108,6 +11168,306 @@ window.ART = (function () {
     }, 4);
   }
 
+  /* ---------------- 🏴‍☠️ 고잉 울프호 · 해적 선장 (2026-12-20) ---------------- */
+  // 남쪽 해변 부두 옆 바다에 정박한 해적선. 양 머리 선수상(조각상)·갈색 원목 선체·밀짚모자 해골 돛·
+  // 뒤쪽 귤나무 등 아기자기한 도트 감성을 압축해서 그립니다(176×118, 물높이 기준으로 앵커).
+  function goingMerryShip() {
+    return sprite('going_merry', 176, 118, function (g) {
+      // 🌊 바닥 물결·거품
+      ellipse(g, -4, 1, 74, 9, 'rgba(120,200,235,.55)');
+      ellipse(g, -8, 0, 66, 7, 'rgba(165,225,248,.68)');
+      for (let i = 0; i < 14; i++) {
+        const hx = -66 + Math.floor(hash2(i, 3, 91) * 130);
+        const hy = -2 + Math.floor(hash2(i, 5, 92) * 6);
+        rect(g, hx, hy, 4 + (i % 3) * 2, 1, 'rgba(245,252,255,.82)');
+      }
+      // 🪵 선체 — 넉넉한 목선
+      poly(g, [[-70, -36], [-60, -8], [-30, 2], [34, 2], [62, -8], [70, -36], [52, -31], [-56, -31]], '#93603a');
+      poly(g, [[-66, -34], [-58, -12], [-30, -3], [34, -3], [58, -12], [66, -34], [52, -30], [-54, -30]], '#a9733f');
+      poly(g, [[-60, -9], [-30, 1], [34, 1], [62, -9], [54, -8], [32, -3], [-30, -3]], '#6f4627');
+      // 판자 가로 결
+      rect(g, -58, -14, 114, 1, 'rgba(80,48,24,.40)');
+      rect(g, -62, -20, 122, 1, 'rgba(80,48,24,.36)');
+      rect(g, -64, -26, 126, 1, 'rgba(80,48,24,.32)');
+      for (let i = 0; i < 10; i++) rect(g, -50 + i * 11, -18 + (i % 2) * 5, 1, 5, 'rgba(80,48,24,.24)');
+      // 앞갑판 난간
+      rect(g, -60, -38, 58, 3, '#c08a4e'); rect(g, -60, -38, 58, 1, '#e0ad6a');
+      for (let i = 0; i < 6; i++) rect(g, -58 + i * 10, -47, 2, 9, '#b37f48');
+      rect(g, -62, -49, 64, 3, '#c9965a'); rect(g, -62, -49, 64, 1, '#e3b274');
+      // 조타 수레바퀴(작은 실루엣)
+      ellipse(g, -36, -41, 4, 4, '#7a4e2c');
+      rect(g, -37, -41, 3, 3, '#b37f48');
+      rect(g, -36, -47, 1, 7, '#8a5a34'); rect(g, -43, -42, 13, 1, '#8a5a34');
+      // 술통 하나
+      rect(g, 4, -42, 7, 8, '#a9733f'); rect(g, 4, -42, 7, 1, '#c9965a'); rect(g, 4, -39, 7, 1, '#7a4e2c');
+      // 🏠 뒷갑판 선실 (오른쪽 높은 갑판)
+      rect(g, 22, -54, 44, 24, '#9a663d');
+      rect(g, 22, -54, 44, 3, '#c08a4e');
+      rect(g, 22, -54, 2, 24, '#7c4f2c'); rect(g, 64, -54, 2, 24, '#7c4f2c');
+      rect(g, 30, -47, 6, 6, '#3b2b20'); rect(g, 31, -46, 4, 4, '#ffe2a0');
+      rect(g, 44, -47, 6, 6, '#3b2b20'); rect(g, 45, -46, 4, 4, '#ffd27a');
+      rect(g, 52, -66, 12, 12, '#9a663d'); rect(g, 54, -63, 5, 5, '#3b2b20'); rect(g, 55, -62, 3, 3, '#ffe2a0');
+      // 뒷갑판 난간
+      rect(g, 20, -58, 48, 3, '#c9965a'); rect(g, 20, -58, 48, 1, '#e3b274');
+      for (let i = 0; i < 7; i++) rect(g, 23 + i * 7, -65, 2, 7, '#b37f48');
+      rect(g, 20, -67, 48, 2, '#c9965a');
+      // 🍊 뒷갑판 귤나무 두 그루
+      ellipse(g, 32, -74, 9, 8, '#3f8a4a'); ellipse(g, 30, -77, 6, 5, '#5fae5c'); ellipse(g, 35, -72, 5, 4, '#2f7440');
+      rect(g, 31, -71, 2, 5, '#7d5539');
+      rect(g, 28, -77, 2, 2, '#f08a2a'); rect(g, 33, -75, 2, 2, '#ffbc63'); rect(g, 35, -79, 2, 2, '#f08a2a');
+      ellipse(g, 55, -72, 8, 7, '#3f8a4a'); ellipse(g, 53, -75, 5, 4, '#5fae5c'); ellipse(g, 58, -70, 4, 3, '#2f7440');
+      rect(g, 54, -69, 2, 4, '#7d5539');
+      rect(g, 51, -75, 2, 2, '#f08a2a'); rect(g, 56, -73, 2, 2, '#ffbc63'); rect(g, 58, -76, 2, 2, '#f08a2a');
+      // ⛵ 뒷돛대와 작은 돛
+      rect(g, 44, -98, 2, 40, '#8a5a34'); rect(g, 44, -98, 1, 40, '#b37f48');
+      poly(g, [[46, -95], [70, -88], [46, -70]], '#f5eedc');
+      poly(g, [[46, -95], [58, -91], [46, -81]], '#e6dcc4');
+      // ⛵ 가운데 돛대 · 망대 · 가로 활대
+      rect(g, -5, -102, 3, 66, '#8a5a34'); rect(g, -5, -102, 1, 66, '#b37f48');
+      rect(g, -14, -96, 18, 6, '#8a5a34'); rect(g, -14, -96, 18, 2, '#b37f48'); rect(g, -11, -95, 12, 1, '#5e3a20');
+      rect(g, -48, -84, 82, 3, '#a9733f'); rect(g, -48, -84, 82, 1, '#c9965a');
+      // ☠️🐺 늑대 해적 돛 마크 — 크림빛 돛 위에 교차한 뼈와 은빛 늑대 머리, 붉은 두건
+      poly(g, [[-45, -82], [12, -82], [8, -44], [-8, -32], [-30, -36], [-45, -46]], '#f3ead4');
+      poly(g, [[-45, -82], [-33, -82], [-33, -39], [-45, -46]], '#e4d8bd');
+      poly(g, [[4, -82], [12, -82], [8, -44], [2, -38]], '#e4d8bd');
+      rect(g, -44, -66, 52, 1, 'rgba(170,150,110,.35)');
+      // 교차한 뼈
+      for (let i = 0; i < 11; i++) {
+        rect(g, -31 + i * 2, -69 + i, 2, 2, '#fbf6ea');
+        rect(g, -31 + i * 2, -58 - i, 2, 2, '#fbf6ea');
+      }
+      rect(g, -32, -70, 2, 3, '#fbf6ea'); rect(g, -10, -58, 2, 3, '#fbf6ea');
+      rect(g, -32, -59, 2, 3, '#fbf6ea'); rect(g, -10, -69, 2, 3, '#fbf6ea');
+      // 늑대 머리 (은빛/밝은 회색) — 뾰족한 귀 두 개
+      poly(g, [[-27, -68], [-25, -77], [-19, -70]], '#e8ecf2');
+      poly(g, [[-18, -70], [-13, -77], [-11, -68]], '#dfe5ee');
+      rect(g, -24, -73, 1, 3, '#8fa0b5'); rect(g, -15, -73, 1, 3, '#8fa0b5');
+      ellipse(g, -19, -63, 8, 7, '#e8ecf2');
+      ellipse(g, -19, -60, 6, 4.6, '#f4f7fb');
+      ellipse(g, -17, -67, 4, 2.4, '#d2dae6');
+      // 매서운 늑대 눈 (호박빛) · 코 · 송곳니
+      rect(g, -25, -64, 4, 1, '#2a2f3a'); rect(g, -17, -64, 4, 1, '#2a2f3a');
+      rect(g, -24, -64, 1, 2, '#f0b64a'); rect(g, -16, -64, 1, 2, '#f0b64a');
+      rect(g, -21, -60, 4, 2, '#2a2f3a');
+      rect(g, -20, -56, 1, 2, '#ffffff'); rect(g, -18, -56, 1, 2, '#ffffff');
+      rect(g, -21, -57, 4, 1, '#8fa0b5');
+      // 붉은 두건 한 줄
+      rect(g, -25, -55, 13, 2, '#c94b3e'); rect(g, -25, -55, 13, 1, '#e0655a');
+      rect(g, -11, -54, 3, 3, '#a8323a');
+      // 깃발(돛대 꼭대기) — 검은 바탕에 은빛 늑대 머리 점
+      rect(g, -3, -108, 12, 6, '#23222b'); rect(g, -3, -108, 12, 1, '#3a3946');
+      rect(g, 1, -106, 3, 2, '#e8ecf2'); rect(g, 0, -107, 1, 1, '#e8ecf2'); rect(g, 4, -107, 1, 1, '#e8ecf2');
+      // 🐺 은빛 늑대 머리 선수상 (왼쪽 앞)
+      rect(g, -68, -30, 12, 3, '#8f5d36');
+      // 목·어깨 털
+      ellipse(g, -64, -40, 9, 8, '#c3ccd8');
+      // 귀 두 개 — 뾰족하게 서 있음
+      poly(g, [[-72, -50], [-70, -60], [-63, -51]], '#dfe5ee');
+      poly(g, [[-63, -51], [-59, -59], [-55, -49]], '#cfd8e4');
+      rect(g, -69, -56, 1, 4, '#8fa0b5'); rect(g, -59, -56, 1, 4, '#8fa0b5');
+      // 머리와 주둥이 (왼쪽 바다를 향해)
+      ellipse(g, -66, -42, 10, 9, '#dfe5ee');
+      poly(g, [[-75, -45], [-86, -40], [-86, -34], [-76, -33], [-70, -36]], '#eef2f8');
+      poly(g, [[-84, -38], [-86, -34], [-76, -33], [-78, -36]], '#cfd8e4');
+      rect(g, -79, -43, 5, 2, '#c3ccd8');
+      // 매서운 눈 · 코 · 송곳니 · 볼 털
+      rect(g, -79, -45, 4, 1, '#2a2f3a'); rect(g, -71, -45, 3, 1, '#2a2f3a');
+      rect(g, -78, -45, 1, 2, '#f0b64a'); rect(g, -70, -45, 1, 2, '#f0b64a');
+      rect(g, -88, -39, 3, 2, '#232732');
+      rect(g, -83, -33, 1, 2, '#ffffff'); rect(g, -80, -33, 1, 2, '#ffffff');
+      rect(g, -74, -38, 2, 2, '#dfe5ee'); rect(g, -72, -36, 2, 2, '#cfd8e4');
+      // 붉은 목끈
+      rect(g, -68, -34, 12, 2, '#c94b3e'); rect(g, -68, -34, 12, 1, '#e0655a');
+      // 배 앞쪽 연결 나무
+      rect(g, -66, -30, 14, 3, '#c08a4e'); rect(g, -66, -30, 14, 1, '#e0ad6a');
+    }, 10);
+  }
+
+  // 🏴‍☠️ 젊은 해적 선장 (20×36, 다른 NPC와 같은 20×26 비율의 몸에 해적모·깃털이 조금 더 높습니다)
+  // 착장: 외눈 안대 없음 · 헝클어진 검은 머리 · 붉은 깃털과 해골 마크가 달린 금테 검은 해적모 ·
+  //       오른쪽(화면 왼쪽) 금빛 링 귀걸이 · 금색 장식 남색 롱코트 · 흰 셔츠 · 붉은 허리띠
+  function pirateCaptain() {
+    return sprite('pirate-captain', 20, 36, function (g) {
+      const skin = '#f2d7bd', skinShade = '#dcb898', skinLight = '#fbe9d6';
+      const hair = '#1b1a22', hairLt = '#3a3746';
+      const coat = '#1f2947', coatDark = '#161d35', gold = '#d8ac4e', goldLt = '#f0cc72';
+      const shirt = '#f4f0e6', sash = '#a9323a';
+      // 발밑 그림자
+      ellipse(g, 0, 0.7, 6.2, 2.0, 'rgba(8,10,16,.34)');
+      // 부츠 · 짙은 남색 바지
+      rect(g, -4, -6, 3, 6, '#2a211c'); rect(g, 1, -6, 3, 6, '#2a211c');
+      rect(g, -4, -6, 1, 6, '#191310'); rect(g, 3, -6, 1, 6, '#191310');
+      rect(g, -5, -1, 4, 1, '#140f0d'); rect(g, 1, -1, 4, 1, '#140f0d');
+      rect(g, -4, -10, 3, 4, coatDark); rect(g, 1, -10, 3, 4, coatDark);
+      // 롱코트 자락 — 금빛 테두리
+      rect(g, -6, -13, 2, 8, coat); rect(g, 4, -13, 2, 8, coat);
+      rect(g, -6, -13, 1, 8, gold); rect(g, 5, -13, 1, 8, gold);
+      // 코트 몸통
+      rect(g, -5, -19, 10, 7, coat);
+      rect(g, -5, -19, 1, 7, gold); rect(g, 4, -19, 1, 7, gold);
+      rect(g, -5, -18, 2, 2, goldLt); rect(g, 3, -18, 2, 2, goldLt);
+      // 흰 셔츠 (깊게 파인 V)
+      rect(g, -3, -19, 6, 6, shirt);
+      rect(g, -1, -19, 2, 5, '#e6e0d2');
+      rect(g, -3, -15, 6, 1, '#e0d9c8');
+      // 붉은 허리띠와 늘어진 매듭
+      rect(g, -5, -11, 10, 2, sash); rect(g, -5, -11, 10, 1, '#c9464c');
+      rect(g, 2, -10, 2, 4, '#8f2730'); rect(g, 2, -8, 1, 3, sash);
+      // 벨트와 금 버클
+      rect(g, -5, -13, 10, 1, '#3a2a22'); rect(g, -1, -13, 2, 2, gold);
+      // 팔(코트 소매)과 소맷부리 금장
+      rect(g, -7, -18, 2, 6, coat); rect(g, 5, -18, 2, 6, coat);
+      rect(g, -7, -13, 2, 1, goldLt); rect(g, 5, -13, 2, 1, goldLt);
+      // 목
+      rect(g, -2, -20, 4, 1, skinShade);
+      // 얼굴 — 또렷한 청년 선장
+      rect(g, -4, -25, 8, 5, skin);
+      rect(g, -4, -21, 8, 1, skinShade);
+      rect(g, -5, -24, 1, 3, skinShade); rect(g, 4, -24, 1, 3, skinShade);
+      rect(g, -4, -25, 3, 1, skinLight);
+      // 시니컬하게 반쯤 내리뜬 눈 · 살짝 치켜올린 눈썹
+      rect(g, -4, -24, 3, 1, hair); rect(g, 1, -24, 3, 1, hair);
+      rect(g, -3, -23, 2, 1, '#2c2a33'); rect(g, 1, -23, 2, 1, '#2c2a33');
+      rect(g, -3, -23, 1, 1, '#7a6a86'); rect(g, 2, -23, 1, 1, '#7a6a86');
+      rect(g, -3, -22, 2, 1, 'rgba(220,184,152,.55)'); rect(g, 1, -22, 2, 1, 'rgba(220,184,152,.55)');
+      // 코 · 살짝 비뚠 입꼬리
+      rect(g, 0, -22, 1, 1, skinShade);
+      rect(g, -1, -20, 3, 1, '#9c6b62');
+      rect(g, 2, -21, 1, 1, '#9c6b62');
+      // 금빛 링 귀걸이 — 오른쪽 귀(화면 왼쪽)
+      rect(g, -6, -22, 1, 1, goldLt); rect(g, -6, -21, 1, 1, gold); rect(g, -5, -21, 1, 1, goldLt);
+      // 헝클어진 검은 머리 — 삐죽삐죽
+      rect(g, -5, -27, 10, 2, hair);
+      rect(g, -6, -26, 2, 5, hair); rect(g, 4, -26, 2, 5, hair);
+      rect(g, -6, -22, 2, 2, hair); rect(g, 4, -22, 2, 2, hair);
+      rect(g, -4, -25, 2, 1, hair); rect(g, 0, -25, 2, 2, hair); rect(g, 3, -25, 1, 1, hair);
+      rect(g, -1, -26, 1, 1, hairLt); rect(g, 2, -27, 2, 1, hairLt);
+      // 금테 검은 해적모(삼각모) — 챙 · 금테 · 해골 마크 · 붉은 깃털
+      rect(g, -9, -28, 18, 2, '#16151b');
+      rect(g, -9, -27, 18, 1, gold);
+      poly(g, [[-7, -28], [0, -31], [7, -28]], '#1b1a22');
+      rect(g, -4, -30, 8, 2, '#24222d');
+      rect(g, -1, -30, 2, 2, '#f2efe4'); rect(g, -1, -29, 1, 1, '#1b1a22'); rect(g, 1, -29, 1, 1, '#1b1a22');
+      poly(g, [[-5, -28], [-10, -30], [-8, -32], [-4, -29]], '#b8323a');
+      rect(g, -8, -31, 2, 1, '#d9535a');
+    }, 4);
+  }
+
+  // 🎡 조타 수레바퀴
+  function merryWheel() {
+    return sprite('merry_wheel', 32, 42, function (g) {
+      shadow(g, 8, 2.4, 0.18);
+      rect(g, -5, -2, 10, 3, '#6e4526');
+      rect(g, -2, -14, 4, 13, '#8a5a34'); rect(g, -2, -14, 1, 13, '#b37f48');
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const x = Math.round(Math.cos(a) * 12), y = Math.round(-24 + Math.sin(a) * 12);
+        rect(g, x, y, 3, 3, '#a9733f');
+      }
+      ellipse(g, 0, -24, 13, 13, '#8a5a34');
+      ellipse(g, 0, -24, 10, 10, '#c08a4e');
+      ellipse(g, 0, -24, 7, 7, '#6d4a2c');
+      rect(g, 0, -36, 1, 24, '#c9965a'); rect(g, -12, -24, 24, 1, '#c9965a');
+      ellipse(g, 0, -24, 2.6, 2.6, '#d8ac4e');
+    }, 4);
+  }
+
+  // 🗺️ 해도를 펼친 나무 테이블
+  function merryTable() {
+    return sprite('merry_table', 66, 44, function (g) {
+      shadow(g, 26, 3.4, 0.2);
+      rect(g, -26, -26, 4, 25, '#7c4f2c'); rect(g, 22, -26, 4, 25, '#7c4f2c');
+      rect(g, -26, -26, 1, 25, '#a9733f'); rect(g, 22, -26, 1, 25, '#a9733f');
+      rect(g, -30, -30, 60, 10, '#b0763f');
+      rect(g, -30, -30, 60, 2, '#d09a5c');
+      rect(g, -30, -22, 60, 2, '#7c4f2c');
+      // 해도 (크림색 양피지)
+      poly(g, [[-19, -29], [4, -31], [10, -22], [-14, -20]], '#efdfb4');
+      rect(g, -12, -27, 8, 1, '#c0a878'); rect(g, 0, -25, 6, 1, '#c0a878');
+      rect(g, -8, -23, 10, 1, '#c0a878'); rect(g, 2, -22, 1, 1, '#c9464c');
+      // 스탠드 촛불
+      rect(g, 17, -35, 3, 6, '#f0e6cc'); rect(g, 17, -33, 3, 2, '#d9c9a0');
+      rect(g, 18, -38, 1, 3, '#ffd76b'); rect(g, 18, -39, 1, 1, '#ff9a3a');
+      rect(g, 15, -30, 7, 2, '#8a5a34');
+      // 나무 컵
+      rect(g, -25, -36, 6, 7, '#a9733f'); rect(g, -25, -36, 6, 1, '#d09a5c'); rect(g, -24, -33, 4, 1, '#6d4a2c');
+    }, 4);
+  }
+
+  // 🪑 선실 나무 의자
+  function merryChair() {
+    return sprite('merry_chair', 22, 30, function (g) {
+      shadow(g, 8, 2.2, 0.18);
+      rect(g, -7, -15, 14, 4, '#c08a4e'); rect(g, -7, -15, 14, 1, '#e0ad6a'); rect(g, -7, -12, 14, 1, '#8a5a34');
+      rect(g, -7, -27, 14, 9, '#9a6636'); rect(g, -7, -27, 14, 1, '#c9965a');
+      rect(g, -4, -24, 1, 6, '#7c4f2c'); rect(g, 0, -24, 1, 6, '#7c4f2c'); rect(g, 3, -24, 1, 6, '#7c4f2c');
+      rect(g, -6, -11, 2, 11, '#8a5a34'); rect(g, 4, -11, 2, 11, '#8a5a34');
+      rect(g, -6, -11, 1, 11, '#b37f48'); rect(g, 4, -11, 1, 11, '#b37f48');
+    }, 4);
+  }
+
+  // 🕳️ 뚫린 배 구멍 → 수리된 판자 (repaired)
+  function merryHole(repaired) {
+    return sprite('merry_hole:' + (repaired ? 1 : 0), 68, 42, function (g) {
+      if (repaired) {
+        // 새 판자 네 장을 못질해 덮은 모습
+        rect(g, -30, -26, 60, 22, '#c08a4e');
+        rect(g, -30, -26, 60, 2, '#e0ad6a');
+        rect(g, -30, -6, 60, 2, '#8a5a34');
+        for (let i = 0; i < 4; i++) {
+          const bx = -30 + i * 15;
+          rect(g, bx, -26, 15, 20, i % 2 ? '#b88247' : '#c69256');
+          rect(g, bx, -26, 1, 20, '#7c4f2c');
+          rect(g, bx + 1, -25, 1, 19, 'rgba(255,222,170,.32)');
+          rect(g, bx + 3, -23, 1, 1, '#5a3f28'); rect(g, bx + 11, -23, 1, 1, '#5a3f28');
+          rect(g, bx + 3, -9, 1, 1, '#5a3f28'); rect(g, bx + 11, -9, 1, 1, '#5a3f28');
+        }
+        // 두드러진 못머리와 묶은 밧줄
+        rect(g, -24, -16, 2, 2, '#d8ac4e'); rect(g, 21, -16, 2, 2, '#d8ac4e');
+        rect(g, -18, -20, 30, 2, 'rgba(222,196,150,.85)');
+        rect(g, -18, -20, 30, 1, 'rgba(255,236,196,.85)');
+        return;
+      }
+      // 뚫린 구멍 — 부서진 판자 사이로 어두운 아래층과 물결이 보입니다
+      rect(g, -32, -26, 64, 22, '#7c4f2c');
+      for (let i = 0; i < 5; i++) {
+        const bx = -32 + i * 13;
+        if (i === 1 || i === 3) continue;
+        rect(g, bx, -26, 13, 22, '#a9733f');
+        rect(g, bx, -26, 1, 22, '#6d4a2c');
+        rect(g, bx + 1, -25, 1, 20, 'rgba(255,222,170,.22)');
+      }
+      ellipse(g, 0, -15, 24, 9, '#150f0c');
+      ellipse(g, -2, -14, 18, 6.4, '#0b0807');
+      ellipse(g, -4, -12, 10, 3, 'rgba(70,140,180,.55)');
+      rect(g, -10, -12, 8, 1, 'rgba(180,230,250,.65)');
+      // 삐죽 내민 나무 조각
+      poly(g, [[-28, -20], [-18, -18], [-22, -23]], '#c08a4e');
+      poly(g, [[26, -12], [18, -14], [22, -9]], '#c08a4e');
+      poly(g, [[-6, -24], [2, -22], [-2, -20]], '#b37f48');
+      rect(g, -30, -4, 60, 2, '#5a3a22');
+    }, 4);
+  }
+
+  // ✨ 발광버섯 램프 — 퀘스트 2를 마치면 선실 구석에서 청록빛을 냅니다
+  function merryLamp() {
+    return sprite('merry_lamp', 24, 32, function (g) {
+      shadow(g, 8, 2.2, 0.18);
+      rect(g, -7, -3, 14, 3, '#7c4f2c');
+      rect(g, -8, -22, 16, 19, '#2c4a55');
+      rect(g, -7, -21, 14, 17, '#3d6b74');
+      rect(g, -6, -20, 12, 15, 'rgba(120,220,230,.30)');
+      // 병 속 발광버섯 두 송이
+      rect(g, -3, -10, 2, 5, '#c9f6f2'); rect(g, 1, -8, 2, 4, '#c9f6f2');
+      ellipse(g, -2, -12, 4.4, 3, '#2fb8c9'); ellipse(g, -2, -13, 3, 1.6, '#6ee7f2');
+      ellipse(g, 2, -10, 3.4, 2.4, '#3fc7d4'); ellipse(g, 2, -11, 2.2, 1.2, '#8cf0fb');
+      rect(g, -3, -13, 1, 1, '#e8ffff'); rect(g, 3, -11, 1, 1, '#e8ffff');
+      rect(g, -4, -20, 2, 14, 'rgba(255,255,255,.28)');
+      // 코르크 마개
+      rect(g, -4, -25, 8, 3, '#b98a5c'); rect(g, -4, -25, 8, 1, '#d9ab7a');
+    }, 4);
+  }
+
   function objectSprite(o) {
     switch (o.kind) {
       case 'tree': return o.fruit ? fruitTree(o.size, o.fruit, o.stage) : tree(o.size);
@@ -11269,6 +11629,14 @@ window.ART = (function () {
       case 'cave_crystal': return caveCrystal();
       case 'cave_rock': return caveRock();
       case 'cave_hermit': return caveHermit();
+      // 🏴‍☠️ 고잉 울프호 · 해적 선장 · 선실 소품 (2026-12-20)
+      case 'going_merry': return goingMerryShip();
+      case 'pirate_captain': return pirateCaptain();
+      case 'merry_wheel': return merryWheel();
+      case 'merry_table': return merryTable();
+      case 'merry_chair': return merryChair();
+      case 'merry_hole': return merryHole(!!o.repaired);
+      case 'merry_lamp': return merryLamp();
       default: return null;
     }
   }
@@ -11276,8 +11644,9 @@ window.ART = (function () {
   function buildObjects(world) {
     return world.objects.map(function (o, i) {
       // 밀·채집물·텃밭 밭칸·고양이·목장 동물은 자라는 단계나 움직임마다 그림이 달라서 game.js가 그때그때 그립니다
+      // (배 구멍·발광버섯 램프도 퀘스트 진행에 따라 그림/빛이 달라져 game.js가 그립니다)
       if (o.kind === 'wheat' || o.kind === 'gather' || o.kind === 'plot' || o.kind === 'cat' ||
-          o.kind === 'cow' || o.kind === 'chicken') return null;
+          o.kind === 'cow' || o.kind === 'chicken' || o.kind === 'merry_hole' || o.kind === 'merry_lamp') return null;
       const s = objectSprite(o);
       return {
         o: o,

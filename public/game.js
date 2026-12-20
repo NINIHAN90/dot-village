@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220h';
+  const APP_VERSION = '20261220i';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,23 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-20',
+      title: '🏴‍☠️ 고잉 울프호 · 해적 선장 · 퀘스트 3종 · 로우 타이드 과일 럼주',
+      summary: '🏴‍☠️ 남쪽 해변 부두 옆 바다에 고잉 울프호가 정박했어요 · 📜 선실의 젊은 해적 선장과 대화로 친밀도를 쌓고 퀘스트 3종(유목 20개·발광버섯 20개·과일 럼주)을 도와주세요 · 🥃 로우 타이드에서 과일 20개로 특제 과일 럼주를 빚고 · 🪵 해변 유목·✨ 발광버섯 8곳·친밀도 말투 변화',
+      items: [
+        { icon: '🏴‍☠️', title: '남쪽 해변 부두 옆에 고잉 울프호가 정박했어요',
+          body: '남쪽 해변으로 뻗은 나무 부두 끝에 서면 [🏴‍☠️ 고잉 울프호 타기]가 떠요. 양 머리 선수상·밀짚모자 해골 돛·뒤쪽 귤나무가 달린 해적선에 올라 선실로 들어가요. 나올 때는 출입문 매트에서 [나가기]를 누르면 부두 끝으로 돌아와요.' },
+        { icon: '📜', title: '선실의 젊은 해적 선장과 대화로 친밀도를 쌓아요',
+          body: '선실에는 젊은 남자 해적 선장이 살아요. 채팅창에 말을 걸면 성격 있는 시니컬한 츤데레 말투로 답하고(대화 한 번마다 친밀도 +1%), 손님이 누구인지·무슨 이야기를 나눴는지 기억해요. 친밀도가 0→100%로 오를수록 경계를 풀고 말투가 차분하고 따뜻해지며, [📜 해적 퀘스트] 버튼으로 지금 친밀도와 배고침을 볼 수 있어요.' },
+        { icon: '🪵', title: '퀘스트 1 — 남쪽 해변 유목 20개로 배 구멍 막기',
+          body: '남쪽 해변 모래사장에 떠내려온 유목 3곳을 [채집하기]로 주워 모아요(30초마다 다시 밀려와요). 유목 20개를 선장에게 건네면 친밀도 +5%와 함께 선실 바닥에 뚫린 구멍이 새 판자로 깔끔하게 메워져요.' },
+        { icon: '✨', title: '퀘스트 2 — 비밀 동굴 발광버섯 20개로 어두운 배 밝히기',
+          body: '비밀 동굴 안쪽 발광버섯 8곳에서 20개를 모아(45초마다 다시 자라요) 선장에게 건네면 친밀도 +5%와 함께 캄캄하던 선실이 환해지고 구석구석 발광버섯 램프가 켜져요.' },
+        { icon: '🥃', title: '퀘스트 3 — 로우 타이드에서 특제 과일 럼주 구해 오기',
+          body: '로우 타이드 바 카운터 창에 새로 생긴 [🥃 럼주를 구하러 왔어요]를 누르면 마을 과일나무에서 딴 과일 20개(종류 무관)로 특제 과일 럼주 1병을 빚어 줘요. 이 럼주를 고잉 울프호 선장에게 갖다 주면 친밀도 +5%에요.' }
+      ]
+    },
     {
       date: '2026-12-20',
       title: '🐾 반려동물 집 배정·집에서 쉬기 & 상단 🐾 반려동물 관리 탭',
@@ -642,6 +659,9 @@
   OUTFITS.forEach(function (o) { OUTFIT_BY_ID[o.id] = o; });
   const GATHER_ITEMS_IDS = Object.keys(GATHER_ITEMS);
   const GATHER_REGEN_MS = 60 * 1000;  // 채집물도 60초 뒤 다시 자랍니다
+  // 🪵 유목(3곳 · 30초) · ✨ 발광버섯(8곳 · 45초)은 퀘스트용이라 조금 더 빨리 다시 자랍니다 (서버와 같은 값)
+  const GATHER_REGEN_MS_BY_ITEM = { driftwood: 30 * 1000, glow_mushroom: 45 * 1000 };
+  function gatherRegenMs(item) { return GATHER_REGEN_MS_BY_ITEM[item] || GATHER_REGEN_MS; }
   const GATHER_RADIUS = 32;
   const FISH_RADIUS = 36;
   const MERCHANT_RADIUS = 44;
@@ -655,6 +675,7 @@
     apple: '🍎', peach: '🍑', tangerine: '🍊', pear: '🍐', cherry: '🍒',
     carrot: '🥕', cabbage: '🥬', herb: '🌿', mushroom: '🍄', glow_mushroom: '✨', stalagmite: '🪨',
     shell: '🐚', starfish: '⭐', coral: '🪸', conch: '🐌', urchin: '🟣', pearl: '🫧',
+    driftwood: '🪵', rum: '🥃',
     beef: '🥩', milk: '🥛', chicken_meat: '🍗', egg: '🥚',
     steak_beef: '🍽️', steak_chicken: '🍽️', warm_milk: '☕', fried_egg: '🍳'
   };
@@ -913,7 +934,11 @@
         gameCount: S.gameCount || 0,
         holdemCount: S.holdemCount || 0,
         holdemHand: S.holdemHand || '',
-        title: S.title || ''
+        title: S.title || '',
+        // 🏴‍☠️ 고잉 울프호 해적 선장 — 친밀도·퀘스트 진행·히든 칭호 알림 여부 (서버가 진짜)
+        pirateAffinity: S.pirateAffinity || 0,
+        pirateQuests: S.pirateQuests || { repair: false, light: false, rum: false },
+        pirateTitleGiven: !!S.pirateTitleGiven
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
   }
@@ -1093,6 +1118,14 @@
     jazzModal: $('#jazzModal'), jazzClose: $('#jazzClose'), jazzDrinks: $('#jazzDrinks'),
     jazzCoins: $('#jazzCoins'), jazzNote: $('#jazzNote'),
     jazzClose2: $('#jazzClose2'),
+    jazzRumOpen: $('#jazzRumOpen'), jazzRumPane: $('#jazzRumPane'), jazzRumClose: $('#jazzRumClose'),
+    jazzRumFruit: $('#jazzRumFruit'), jazzRumBar: $('#jazzRumBar'), jazzRumMake: $('#jazzRumMake'),
+    jazzRumNote: $('#jazzRumNote'), jazzRumTitle: $('#jazzRumTitle'),
+    // 🏴‍☠️ 고잉 울프호 선실 — 해적 선장 · 해적 퀘스트 3종
+    btnPirateQuest: $('#btnPirateQuest'),
+    pirateModal: $('#pirateModal'), pirateClose: $('#pirateClose'), pirateClose2: $('#pirateClose2'),
+    pirateLine: $('#pirateLine'), pirateAffText: $('#pirateAffText'), pirateAffStage: $('#pirateAffStage'),
+    pirateAffBar: $('#pirateAffBar'), pirateQuests: $('#pirateQuests'), pirateNote: $('#pirateNote'),
     // 🪨 비밀 동굴 — 폭포 아래 도인: 오늘의 운세 · 사주 · 로또번호
     hermitModal: $('#hermitModal'), hermitClose: $('#hermitClose'), hermitClose2: $('#hermitClose2'),
     hermitPortrait: $('#hermitPortrait'), hermitLine: $('#hermitLine'), hermitCoins: $('#hermitCoins'),
@@ -1143,7 +1176,9 @@
     fish: { key: 'fishCount', icon: '🎣', name: '낚시', unit: '마리 낚음', short: '마리', badge: '#2f6b8e', bar: 'linear-gradient(90deg, #9cd0e4, #5aa4c6)' },
     bake: { key: 'bakeCount', icon: '🥖', name: '제빵', unit: '번 구움', short: '번', badge: '#a4652a', bar: 'linear-gradient(90deg, #f0c58b, #cf8f45)' },
     game: { key: 'gameCount', icon: '🎮', name: '게임', unit: '판 마침', short: '판', badge: '#5c4a9c', bar: 'linear-gradient(90deg, #c0b6ea, #8b7ad6)' },
-    holdem: { key: 'holdemCount', icon: '♠️', name: '홀덤', unit: '판 마침', short: '판', badge: '#8a5a1e', bar: 'linear-gradient(90deg, #e3c489, #b8862f)' }
+    holdem: { key: 'holdemCount', icon: '♠️', name: '홀덤', unit: '판 마침', short: '판', badge: '#8a5a1e', bar: 'linear-gradient(90deg, #e3c489, #b8862f)' },
+    // 🏴‍☠️ 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
+    pirate: { key: 'pirateAffinity', icon: '🏴‍☠️', name: '해적', unit: '% 친밀도', short: '%', badge: '#7a3b2e', bar: 'linear-gradient(90deg, #e0a94a, #c9464c)' }
   };
   const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem'];
   const TITLES = [
@@ -1171,6 +1206,12 @@
   const TITLE_BY_ID = {};
   TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
   const TITLE_IDS = TITLES.map(function (t) { return t.id; });
+  // 🏴‍☠️ 히든 칭호 — 해적 선장의 친밀도가 100%가 되기 전에는 목록·도감 어디에도 보이지 않고,
+  // 100%를 달성한 사람에게만 해금되어 착용 목록에 나타납니다. (TITLES 목록에는 넣지 않습니다)
+  const HIDDEN_TITLES = [
+    { id: 'pirate_ally', kind: 'pirate', emoji: '🏴‍☠️', name: '해적의 동료' }
+  ];
+  HIDDEN_TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
 
   const S = {
     joined: false,
@@ -1297,6 +1338,13 @@
     holdemHand: typeof save.holdemHand === 'string' ? save.holdemHand : '',
     title: (typeof save.title === 'string' && TITLE_BY_ID[save.title]) ? save.title : '',
     titleOpen: false,
+    // 🏴‍☠️ 고잉 울프호 해적 선장 — 서버(VillageRoom)가 진짜이고 여기는 화면용 사본입니다.
+    //  · pirateAffinity: 친밀도 0~100% · pirateQuests: { repair, light, rum } · pirateTitleGiven: 히든 칭호 해금 알림 여부
+    pirateAffinity: Number.isFinite(save.pirateAffinity) ? Math.max(0, Math.min(100, Math.round(save.pirateAffinity))) : 0,
+    pirateQuests: (save.pirateQuests && typeof save.pirateQuests === 'object')
+      ? { repair: !!save.pirateQuests.repair, light: !!save.pirateQuests.light, rum: !!save.pirateQuests.rum }
+      : { repair: false, light: false, rum: false },
+    pirateTitleGiven: !!save.pirateTitleGiven,
     shopCat: typeof save.shopCat === 'string' ? save.shopCat : 'tool',
     gather: (save.gather && typeof save.gather === 'object') ? save.gather : {},
     // 🍊 나무 과일 — 나무 id별로 마지막으로 딴 시각(60초 뒤 다시 열림)
@@ -1673,6 +1721,14 @@
       case 'jazz_table': return { x0: x - 20, x1: x + 20, y0: y - 26, y1: y - 2 };
       case 'jazz_chair': return null;   // 의자는 장식 — 앉았다 일어설 때 끼이지 않게 막지 않습니다
       case 'jazz_master': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
+      // 🏴‍☠️ 고잉 울프호 — 바다 위 배(물이 이미 막음)와 선실 소품·해적 선장
+      case 'going_merry': return null;
+      case 'pirate_captain': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
+      case 'merry_wheel': return { x0: x - 9, x1: x + 9, y0: y - 14, y1: y - 2 };
+      case 'merry_table': return { x0: x - 28, x1: x + 28, y0: y - 20, y1: y - 2 };
+      case 'merry_chair': return null;   // 의자는 장식 — 앉았다 일어설 때 끼지 않게 막지 않습니다
+      case 'merry_hole': return null;    // 바닥에 뚫린 구멍 — 밟고 지나갈 수 있습니다
+      case 'merry_lamp': return { x0: x - 8, x1: x + 8, y0: y - 5, y1: y };
       // ♠️ 홀덤펍 — 건물·테이블·바 카운터는 지나갈 수 없고, 스툴은 장식입니다
       case 'holdem_pub': return { x0: x - 58, x1: x + 58, y0: y - 56, y1: y - 1 };
       case 'quest_npc': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
@@ -2301,6 +2357,13 @@
         jazzNeedHello = true;
         net.send({ t: 'jazz_hello' });
       }
+      // 🏴‍☠️ 고잉 울프호 선실에 오르면 해적 선장에게 인사하고 상태(친밀도·퀘스트·배 상태)를 받습니다
+      if (id === 'going_merry') {
+        pirateTalk = null;
+        pirateKey = '';
+        piratePending = null;
+        net.send({ t: 'pirate_hello' });
+      }
     }
     // 🏪 상가에 들어서면 점원·주인이 짧게 인사합니다 (마피아 회관은 인사 없이 조용히)
     if (SHOP_GREET[id]) greetShop(id);
@@ -2310,6 +2373,7 @@
     if (opts && opts.notice) appendChat({ system: true, text: opts.notice });
     updateActionButton();
     updateFurnishButton();
+    updatePirateQuestBtn();
   }
 
   let fadeTimer = null;
@@ -2363,6 +2427,7 @@
       if (S.questOpen) { closeQuest(); return; }
       if (dom.salonModal && !dom.salonModal.hidden) { closeSalon(); return; }
       if (dom.jazzModal && !dom.jazzModal.hidden) { closeJazzDrinks(); return; }
+      if (dom.pirateModal && !dom.pirateModal.hidden) { closePirateQuest(); return; }
       if (dom.hermitModal && !dom.hermitModal.hidden) { closeHermit(); return; }
     }
     if (anyOverlayOpen()) return;
@@ -2947,6 +3012,9 @@
     return isFinite(n) && n > 0 ? Math.floor(n) : 0;
   }
 
+  // 🪵 유목 · 🥃 럼주처럼 해적 퀘스트에 쓰는 물건은 잡화점에서 팔지 않습니다(가방 칸은 씁니다)
+  function isQuestItem(id) { return !!(GATHER_ITEMS[id] && GATHER_ITEMS[id].quest); }
+
   function fishBagCount(id) {
     const n = Number(S.fishBag[id] || 0);
     return isFinite(n) && n > 0 ? Math.floor(n) : 0;
@@ -3010,7 +3078,7 @@
   }
 
   function hotItemId() {
-    const ids = GATHER_ITEMS_IDS.concat(FISH.map(function (f) { return f.id; }));
+    const ids = GATHER_ITEMS_IDS.filter(function (id) { return !isQuestItem(id); }).concat(FISH.map(function (f) { return f.id; }));
     if (!ids.length) return null;
     const n = ART.hash2(dayNumber(), 29, 71);
     return ids[Math.min(ids.length - 1, Math.floor(n * ids.length))];
@@ -3034,6 +3102,7 @@
   }
 
   function sellOne(kind, id) {
+    if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
     const have = kind === 'fish' ? fishBagCount(id)
       : kind === 'bread' ? breadCount(id) : gatherCount(id);
     if (have <= 0) { toast('가방에 없는 물건이에요'); return 0; }
@@ -3048,6 +3117,7 @@
   }
 
   function sellStack(kind, id) {
+    if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
     const c = kind === 'fish' ? fishBagCount(id)
       : kind === 'bread' ? breadCount(id) : gatherCount(id);
     if (!c) return 0;
@@ -3064,6 +3134,7 @@
   function sellEverything() {
     let total = 0, n = 0;
     GATHER_ITEMS_IDS.forEach(function (id) {
+      if (isQuestItem(id)) return;
       const c = gatherCount(id);
       if (!c) return;
       total += sellPrice('gather', id) * c;
@@ -3306,6 +3377,7 @@
     }
     const rows = [];
     GATHER_ITEMS_IDS.forEach(function (id) {
+      if (isQuestItem(id)) return;
       const c = gatherCount(id);
       if (c > 0) rows.push({ kind: 'gather', id: id, count: c });
     });
@@ -3364,6 +3436,7 @@
     root.innerHTML = '';
     const hot = hotItemId();
     GATHER_ITEMS_IDS.forEach(function (id) {
+      if (isQuestItem(id)) return;
       root.appendChild(priceCell(GATHER_ITEMS[id].name, GATHER_ITEMS[id].price, id === hot));
     });
     FISH.forEach(function (f) {
@@ -3871,8 +3944,8 @@
       return false;
     }
     // 서버에 알려 마을 모두에게 함께 적용합니다 (혼자 모드면 이 기기에서만)
-    if (!net.send({ t: 'world_pick', id: plot.id })) { finishGatherPick(plot.id, plot.item, GATHER_REGEN_MS); return true; }
-    setRegenLeft(plot.id, GATHER_REGEN_MS);
+    if (!net.send({ t: 'world_pick', id: plot.id })) { finishGatherPick(plot.id, plot.item, gatherRegenMs(plot.item)); return true; }
+    setRegenLeft(plot.id, gatherRegenMs(plot.item));
     persist();
     return true;
   }
@@ -4161,6 +4234,8 @@
     return Number.isFinite(n) ? n : 0;
   }
   function titleUnlocked(id) {
+    // 🏴‍☠️ 히든 칭호는 해적 선장 친밀도 100%일 때만 열립니다
+    if (id === 'pirate_ally') return (S.pirateAffinity || 0) >= 100;
     const t = TITLE_BY_ID[id];
     return !!t && titleCountOf(t.kind) >= t.need;
   }
@@ -4283,6 +4358,28 @@
         row.appendChild(act);
         dom.titleList.appendChild(row);
       });
+    });
+    // 🏴‍☠️ 히든 칭호 — 친밀도 100%로 해금된 뒤에만 목록에 나타납니다 (달성 전에는 존재 자체를 보여 주지 않음)
+    HIDDEN_TITLES.forEach(function (t) {
+      if (!titleUnlocked(t.id)) return;
+      dom.titleList.appendChild(el('p', 'title-group', '🏴‍☠️ 해적 칭호'));
+      const wearing = S.title === t.id;
+      const row = el('div', 'title-row' + (wearing ? ' wearing' : ''));
+      row.dataset.title = t.id;
+      row.appendChild(el('div', 'title-mark', t.emoji));
+      const info = el('div', 'info');
+      const nameLine = el('div', 'name', t.name);
+      if (wearing) nameLine.appendChild(el('span', 'wearing-tag', '착용 중'));
+      info.appendChild(nameLine);
+      info.appendChild(el('div', 'meta', '해적 선장의 깊은 신뢰 · 해금'));
+      row.appendChild(info);
+      const act = el('div', 'act');
+      const b = el('button', 'mini accent', wearing ? '착용 중' : '달기');
+      b.disabled = wearing;
+      b.addEventListener('click', function () { equipTitle(t.id); });
+      act.appendChild(b);
+      row.appendChild(act);
+      dom.titleList.appendChild(row);
     });
     if (dom.titleNote) {
       const bits = [];
@@ -7682,6 +7779,9 @@
         if (farmReady(pc)) return { kind: 'plot', label: '수확하기', plot: plotClose };
         return { kind: 'plot', label: '🌱 자라는 중', plot: plotClose };
       }
+      // 🏴‍☠️ 고잉 울프호 — 부두 끝 탑승 발판이 낚시터(sf3)와 겹쳐 있어, 그 앞에서는 해적선 타기가 낚시보다 먼저예요
+      const merryDr = nearDoor();
+      if (merryDr && merryDr.kind === 'going_merry') return { kind: 'door', label: '🏴‍☠️ 고잉 울프호 타기', door: merryDr };
       const g = findNearGather();
       if (g) return { kind: 'gather', label: gatherReady(g.id) ? '채집하기' : '🌱 자라는 중', plot: g };
       const ft = findNearFruitTree();
@@ -7715,7 +7815,7 @@
       if (seat) return { kind: 'seat', label: seat.kind === 'lie' ? '🛏️ 눕기' : '🪑 앉기', seat: seat };
       // 우편함과 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다.
       const dr = nearDoor();
-      const drLabel = dr && dr.kind === 'cave' ? '🪨 동굴 들어가기' : '들어가기';
+      const drLabel = dr && dr.kind === 'cave' ? '🪨 동굴 들어가기' : dr && dr.kind === 'going_merry' ? '🏴‍☠️ 고잉 울프호 타기' : '들어가기';
       if (box && dr) {
         if (box.dist <= distToDoor(dr)) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
         return { kind: 'door', label: drLabel, door: dr };
@@ -7844,6 +7944,27 @@
       if (jseat) {
         cands.push({ d: jseat.d,
           make: function () { return { kind: 'seat', label: '🪑 앉기', seat: jseat }; } });
+      }
+      if (!cands.length) return null;
+      cands.sort(function (a, b) { return a.d - b.d; });
+      return cands[0].make();
+    }
+    if (sceneId === 'going_merry') {
+      // 🏴‍☠️ 고잉 울프호 선실 — 나가기 · 해적 퀘스트 · 의자 중 가장 가까운 것
+      const cands = [];
+      const exP = nearExit();
+      if (exP) {
+        cands.push({ d: Math.hypot(exP.x * TILE - self.x, exP.y * TILE - (self.y - 2)),
+          make: function () { return { kind: 'exit', label: '나가기', exit: exP }; } });
+      }
+      const pd = pirateDist();
+      if (pd <= PIRATE_RADIUS) {
+        // 테이블 정면에 서면 양결 의자보다 선장 우선 (선장 거리에 0.6 가중치)
+        cands.push({ d: pd * 0.6, make: function () { return { kind: 'pirateQuest', label: '📜 해적 퀘스트' }; } });
+      }
+      const pseat = nearSeat();
+      if (pseat) {
+        cands.push({ d: pseat.d, make: function () { return { kind: 'seat', label: '🪑 앉기', seat: pseat }; } });
       }
       if (!cands.length) return null;
       cands.sort(function (a, b) { return a.d - b.d; });
@@ -7983,6 +8104,7 @@
       case 'campfire': openGrill(); break;
       case 'shelter': openShelter(); break;
       case 'jazzdrink': openJazzDrinks(); break;
+      case 'pirateQuest': openPirateQuest(); break;
       case 'hermit': openHermit(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
@@ -8026,6 +8148,7 @@
         : o.scene === 'jazzbar' ? '🥃 로우 타이드에 들어왔어요'
         : o.scene === 'tent' ? '⛺ 텐트 안으로 들어왔어요'
         : o.scene === 'cave' ? '🪨 비밀 동굴에 들어왔어요'
+        : o.scene === 'going_merry' ? '🏴‍☠️ 고잉 울프호에 올랐어요'
         : '집 안으로 들어왔어요'
     });
     sfx.door();
@@ -8046,6 +8169,7 @@
         : leaving === 'jazzbar' ? '🥃 로우 타이드에서 나왔어요'
         : leaving === 'tent' ? '⛺ 텐트 밖으로 나왔어요'
         : leaving === 'cave' ? '🪨 동굴 밖으로 나왔어요'
+        : leaving === 'going_merry' ? '🏴‍☠️ 고잉 울프호에서 내렸어요'
         : '집 밖으로 나왔어요'
     });
     sfx.door();
@@ -8121,12 +8245,65 @@
     dom.jazzModal.hidden = false;
     walkPath = null;
     setChatOpen(false);
+    jazzShowRumPane(false);
     renderJazzDrinks();
     return true;
   }
 
   function closeJazzDrinks() {
     if (dom.jazzModal) dom.jazzModal.hidden = true;
+    jazzShowRumPane(false);
+  }
+
+  /* ----- 🥃 럼주를 구하러 왔어요 (과일 20개 → 특제 과일 럼주 1병) ----- */
+  const JAZZ_FRUIT_IDS = ['tangerine', 'apple', 'peach', 'pear', 'cherry'];
+  const RUM_FRUIT_NEED = 20;
+  function jazzFruitTotal() {
+    let n = 0;
+    JAZZ_FRUIT_IDS.forEach(function (id) { n += gatherCount(id); });
+    return n;
+  }
+  function jazzShowRumPane(show) {
+    if (!dom.jazzRumPane) return;
+    dom.jazzRumPane.hidden = !show;
+    if (dom.jazzDrinks) dom.jazzDrinks.hidden = show;
+    if (dom.jazzRumOpen) dom.jazzRumOpen.hidden = show;
+    if (dom.jazzNote) dom.jazzNote.hidden = show;
+    if (show) renderJazzRum();
+  }
+  function renderJazzRum() {
+    if (!dom.jazzRumPane) return;
+    const have = jazzFruitTotal();
+    const need = RUM_FRUIT_NEED;
+    if (dom.jazzRumFruit) dom.jazzRumFruit.textContent = Math.min(have, need) + ' / ' + need;
+    if (dom.jazzRumBar) dom.jazzRumBar.style.width = Math.max(0, Math.min(100, Math.round(have / need * 100))) + '%';
+    if (dom.jazzRumMake) {
+      dom.jazzRumMake.disabled = have < need;
+      dom.jazzRumMake.textContent = have >= need ? '🥃 특제 과일 럼주 받기' : '🍎 과일이 ' + (need - have) + '개 더 필요해요';
+    }
+    if (dom.jazzRumNote) {
+      const rum = gatherCount('rum');
+      dom.jazzRumNote.textContent = '과일: 🍊 귤 · 🍎 사과 · 🍑 복숭아 · 🍐 배 · 🍒 체리 (종류 무관)' + (rum > 0 ? ' · 가방에 럼주 ' + rum + '병' : '');
+    }
+  }
+  function makeJazzRum() {
+    const have = jazzFruitTotal();
+    if (have < RUM_FRUIT_NEED) { toast('🍎 과일이 ' + (RUM_FRUIT_NEED - have) + '개 더 필요해요'); return false; }
+    let left = RUM_FRUIT_NEED;
+    JAZZ_FRUIT_IDS.forEach(function (id) {
+      if (left <= 0) return;
+      const c = gatherCount(id);
+      const take = Math.min(c, left);
+      if (take > 0) { S.inv[id] = c - take; left -= take; }
+    });
+    S.inv.rum = gatherCount('rum') + 1;
+    persist(); updateBag(); updateWallet();
+    sfx.fanfare();
+    burst(self.x, self.y - 14, '#e6a84a', 14);
+    toast('🥃 특제 과일 럼주를 받았어요 · 가방에 담았어요');
+    jazzMasterSpeak('과일 향이 좋네요. 이 배의 럼주는… 잘 빚었어요. 조심히 가져가요.');
+    renderJazzRum();
+    return true;
   }
 
   function renderJazzDrinks() {
@@ -8239,7 +8416,225 @@
     if (dom.jazzClose) dom.jazzClose.addEventListener('click', closeJazzDrinks);
     if (dom.jazzClose2) dom.jazzClose2.addEventListener('click', closeJazzDrinks);
     if (dom.jazzModal) dom.jazzModal.addEventListener('click', function (e) { if (e.target === dom.jazzModal) closeJazzDrinks(); });
+    if (dom.jazzRumOpen) dom.jazzRumOpen.addEventListener('click', function () { jazzShowRumPane(true); });
+    if (dom.jazzRumClose) dom.jazzRumClose.addEventListener('click', function () { jazzShowRumPane(false); });
+    if (dom.jazzRumMake) dom.jazzRumMake.addEventListener('click', function () { makeJazzRum(); });
   }
+
+  /* ------------------------------------------------------------------ 🏴‍☠️ 고잉 울프호 · 해적 선장 (2026-12-20) */
+  // 남쪽 해변 부두 끝 옆 바다에 정박한 고잉 울프호. 선실에서 젊은 해적 선장과 대화하고 퀘스트 3종을 도와줍니다.
+  //  · 대화 한 번(유효 응답)마다 친밀도 +1% · 퀘스트 하나마다 +5% (서버 VillageRoom이 저장)
+  //  · 친밀도 100%가 되면 히든 칭호 '해적의 동료'가 열립니다 (그 전에는 칭호 목록에 보이지 않음)
+  const PIRATE_RADIUS = 78;
+  const PIRATE_BUBBLE_MS = 7200;
+  const PIRATE_QUEST_DEFS = [
+    { id: 'repair', icon: '🪵', title: '유목 20개 주워 배 구멍 난 곳 수리하기', item: 'driftwood', need: 20,
+      desc: '남쪽 해변에 밀려온 유목을 모아 오면 선실 바닥에 뚫린 구멍을 새 판자로 막아 줍니다.',
+      hint: '🏖️ 남쪽 해변 모래사장 · 30초마다 다시 밀려와요',
+      done: '배 구멍이 깔끔하게 수리됐어요' },
+    { id: 'light', icon: '✨', title: '발광버섯 20개로 어두운 배 밝히기', item: 'glow_mushroom', need: 20,
+      desc: '비밀 동굴의 발광버섯을 모아 오면 캄캄한 선실에 푸른빛 램프가 켜집니다.',
+      hint: '🪨 비밀 동굴 안쪽 · 45초마다 다시 자라요',
+      done: '선실이 발광버섯 불빛으로 환해졌어요' },
+    { id: 'rum', icon: '🥃', title: '로우 타이드의 과일 럼주 구해 오기', item: 'rum', need: 1,
+      desc: '로우 타이드 마스터에게 과일 20개로 빚어 받은 특제 과일 럼주를 가져다주세요.',
+      hint: '🥃 로우 타이드 바 카운터 — [🥃 럼주를 구하러 왔어요]',
+      done: '럼주를 건넸어요' }
+  ];
+  let pirateKey = '';
+  let piratePending = null;
+  let pirateWatch = null;
+  let pirateTalk = null;            // { text, until } — 해적 선장 말풍선
+  let pirateLastErr = null;         // 검수용 — 마지막 폴백 사유
+  let pirateShip = { repaired: false, lit: false };
+  let pirateSubmitting = '';
+  let pirateSubmitAt = 0;
+
+  function pirateObj(kind) {
+    if (sceneId !== 'going_merry') return null;
+    const list = scene.objects.filter(function (o) { return o.kind === kind; });
+    return list.length ? list[0] : null;
+  }
+
+  // 해적 선장과의 거리 — 그의 얼굴께(m.y*TILE-12)에서 잽니다
+  function pirateDist() {
+    const m = pirateObj('pirate_captain');
+    if (!m) return 1e9;
+    return Math.hypot(m.x * TILE - self.x, m.y * TILE - 12 - (self.y - 2));
+  }
+
+  function updatePirateQuestBtn() {
+    if (!dom.btnPirateQuest) return;
+    dom.btnPirateQuest.hidden = sceneId !== 'going_merry';
+  }
+
+  function pirateStageInfo(aff) {
+    if (aff >= 100) return { name: '동료', line: '넌 이제 내 동료야. 네가 곁에 있다면 어떤 바다도 두렵지 않아.' };
+    if (aff >= 75) return { name: '깊은 신뢰', line: '…네 말이라면 이유를 묻지 않고 믿어.' };
+    if (aff >= 50) return { name: '편한 사이', line: '뭐, 여기 앉아도 돼. 이 배도 제법 그럴듯해졌지.' };
+    if (aff >= 25) return { name: '조금 풀림', line: '…또 왔어? 발밑 조심해.' };
+    return { name: '경계', line: '볼일 없으면 비켜.' };
+  }
+
+  function renderPirateQuest() {
+    if (!dom.pirateModal || dom.pirateModal.hidden) return;
+    const aff = Math.max(0, Math.min(100, Math.round(Number(S.pirateAffinity) || 0)));
+    const st = pirateStageInfo(aff);
+    if (dom.pirateAffText) dom.pirateAffText.textContent = aff + '%';
+    if (dom.pirateAffStage) dom.pirateAffStage.textContent = st.name;
+    if (dom.pirateAffBar) dom.pirateAffBar.style.width = aff + '%';
+    if (dom.pirateLine) dom.pirateLine.textContent = '“' + st.line + '”';
+    if (!dom.pirateQuests) return;
+    dom.pirateQuests.innerHTML = '';
+    PIRATE_QUEST_DEFS.forEach(function (def, i) {
+      const done = !!(S.pirateQuests && S.pirateQuests[def.id]);
+      const have = gatherCount(def.item);
+      const need = def.need;
+      const enough = have >= need;
+      const row = el('div', 'pirate-quest' + (done ? ' done' : ''));
+      row.dataset.quest = def.id;
+      const top = el('div', 'pirate-quest-head');
+      top.appendChild(el('span', 'pirate-quest-icon', def.icon));
+      top.appendChild(el('b', 'pirate-quest-title', (i + 1) + '. ' + def.title));
+      row.appendChild(top);
+      row.appendChild(el('p', 'pirate-quest-desc', def.desc));
+      const prog = el('div', 'pirate-quest-prog');
+      const head = el('div', 'quest-progress-head');
+      head.appendChild(el('span', null, def.icon + ' ' + ((GATHER_ITEMS[def.item] || {}).name || def.item)));
+      head.appendChild(el('b', null, done ? '완료' : Math.min(have, need) + ' / ' + need));
+      prog.appendChild(head);
+      const bar = el('div', 'quest-bar');
+      const fill = el('i');
+      fill.style.width = (done ? 100 : Math.max(0, Math.min(100, Math.round(have / need * 100)))) + '%';
+      bar.appendChild(fill);
+      prog.appendChild(bar);
+      row.appendChild(prog);
+      row.appendChild(el('p', 'pirate-quest-hint', done ? '✅ ' + def.done : def.hint));
+      const act = el('div', 'pirate-quest-act');
+      const b = el('button', 'mini' + (!done && enough ? ' accent' : ''),
+        done ? '✅ 완료' : (enough ? '제출하기' : '🔒 ' + (need - have) + '개 부족'));
+      b.disabled = done || !enough || pirateSubmitting === def.id;
+      b.addEventListener('click', function () { submitPirateQuest(def.id); });
+      act.appendChild(b);
+      row.appendChild(act);
+      dom.pirateQuests.appendChild(row);
+    });
+  }
+
+  function submitPirateQuest(id) {
+    if (!S.joined) { toast('마을에 들어가면 퀘스트를 진행할 수 있어요'); return; }
+    const def = PIRATE_QUEST_DEFS.filter(function (d) { return d.id === id; })[0];
+    if (!def) return;
+    if (S.pirateQuests && S.pirateQuests[id]) return;
+    const have = gatherCount(def.item);
+    if (have < def.need) {
+      toast(def.icon + ' ' + ((GATHER_ITEMS[def.item] || {}).name || '') + '이(가) ' + (def.need - have) + '개 부족해요');
+      return;
+    }
+    const now = performance.now();
+    if (pirateSubmitting && now - pirateSubmitAt < 2500) return;
+    pirateSubmitting = id;
+    pirateSubmitAt = now;
+    const sent = net.send({ t: 'pirate_quest', quest: id });
+    if (!sent) { pirateSubmitting = ''; toast('서버에 연결되어 있지 않아요 · 잠시 뒤 다시 시도해 주세요'); }
+    renderPirateQuest();
+    setTimeout(function () {
+      if (pirateSubmitting === id) { pirateSubmitting = ''; renderPirateQuest(); }
+    }, 2600);
+  }
+
+  function openPirateQuest() {
+    if (!S.joined || !dom.pirateModal) return false;
+    dom.pirateModal.hidden = false;
+    renderPirateQuest();
+    walkPath = null;
+    setChatOpen(false);
+    return true;
+  }
+  function closePirateQuest() {
+    if (dom.pirateModal) dom.pirateModal.hidden = true;
+  }
+
+  // 친밀도 100% 달성 — 히든 칭호 '해적의 동료' 해금 (그 전에는 어디에도 노출되지 않습니다)
+  function checkPirateTitle() {
+    if ((S.pirateAffinity || 0) < 100) return;
+    if (S.pirateTitleGiven) return;
+    S.pirateTitleGiven = true;
+    persist();
+    sfx.fanfare();
+    toast('🏴‍☠️ 히든 칭호 해금! 해적의 동료');
+    if (!S.title) { S.title = 'pirate_ally'; syncTitle(); }
+    if (S.titleOpen) renderTitlePanel();
+  }
+
+  function applyPirateState(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (typeof msg.affinity === 'number') S.pirateAffinity = Math.max(0, Math.min(100, Math.round(msg.affinity)));
+    if (msg.quests && typeof msg.quests === 'object') {
+      S.pirateQuests = { repair: !!msg.quests.repair, light: !!msg.quests.light, rum: !!msg.quests.rum };
+    }
+    if (msg.ship && typeof msg.ship === 'object') pirateShip = { repaired: !!msg.ship.repaired, lit: !!msg.ship.lit };
+    persist();
+    checkPirateTitle();
+    if (dom.pirateModal && !dom.pirateModal.hidden) renderPirateQuest();
+  }
+
+  function pirateSayBubble(text, ms) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+    if (!t) return;
+    pirateTalk = { text: t, until: performance.now() + (ms || PIRATE_BUBBLE_MS) };
+    appendChat({ who: '[해적 선장]', text: t });
+    if (sceneId === 'going_merry') sfx.chat();
+  }
+
+  function piratePost(text) {
+    const body = JSON.stringify({ token: pirateKey, text: text || '' });
+    return fetch('./api/pirate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return null; });
+  }
+
+  function armPirateWatch() {
+    if (pirateWatch) clearTimeout(pirateWatch);
+    pirateWatch = setTimeout(function () {
+      pirateWatch = null;
+      if (sceneId !== 'going_merry') return;
+      pirateSayBubble('…잠깐, 파도 소리에 네 말을 놓쳤어. 다시 한 번 말해.');
+      pirateKey = '';
+      net.send({ t: 'pirate_key' });
+    }, 38000);
+  }
+
+  function pirateAsk(text) {
+    if (sceneId !== 'going_merry' || !text) return;
+    armPirateWatch();
+    if (!pirateKey) {
+      piratePending = { text: text };
+      net.send({ t: 'pirate_key' });
+      return;
+    }
+    piratePost(text).then(function (res) {
+      if (res && res.err) pirateLastErr = { at: Date.now(), fallback: res.fallback || 0, err: res.err };
+      if (!res || res.ok) return;
+      if (res.error === 'no-key' || res.error === 'expired') {
+        pirateKey = '';
+        piratePending = { text: text };
+        net.send({ t: 'pirate_key' });
+      }
+    });
+  }
+
+  function pirateOnReady() {
+    if (sceneId !== 'going_merry') return;
+    const pending = piratePending;
+    piratePending = null;
+    if (pending && pending.text) pirateAsk(pending.text);
+  }
+
+  if (dom.btnPirateQuest) dom.btnPirateQuest.addEventListener('click', function () { openPirateQuest(); });
+  if (dom.pirateClose) dom.pirateClose.addEventListener('click', closePirateQuest);
+  if (dom.pirateClose2) dom.pirateClose2.addEventListener('click', closePirateQuest);
+  if (dom.pirateModal) dom.pirateModal.addEventListener('click', function (e) { if (e.target === dom.pirateModal) closePirateQuest(); });
 
 
   /* ------------------------------------------------------------------ 🪨 비밀 동굴 · 🌊 폭포 · 🧙 도인 (2026-12-19) */
@@ -9172,6 +9567,129 @@
     ctx.fillStyle = 'rgba(20,28,34,.94)';
     ctx.fill();
     ctx.fillStyle = '#eef4f2';
+    ctx.font = '600 11.5px ' + FONT_STACK;
+    lines.forEach(function (l, i) {
+      ctx.fillText(l, head.x, by + 6 + i * lineH + lineH / 2 - 1);
+    });
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ----- 🏴‍☠️ 고잉 울프호 선실 — 빛무리·발광버섯 램프·어둠·해적 선장 말풍선 (2026-12-20) ----- */
+  function drawMerryLights(t) {
+    if (sceneId !== 'going_merry') return;
+    // 선장 주변의 약한 등불 빛 — 퀘스트 2 전에도 실루엣이 보이게
+    const m = pirateObj('pirate_captain');
+    if (m) {
+      const cx = m.x * TILE, cy = m.y * TILE - 22;
+      const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, 60);
+      g.addColorStop(0, 'rgba(255,196,120,.14)');
+      g.addColorStop(1, 'rgba(255,196,120,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - 62, cy - 62, 124, 124);
+    }
+    if (!pirateShip.lit) return;
+    // 발광버섯 램프가 켜지면 선실 전체에 은은한 청록빛이 퍼집니다
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'merry_lamp') return;
+      const lx = o.x * TILE, ly = o.y * TILE - 16;
+      const pulse = 0.86 + 0.14 * Math.sin(t * 2.1 + o.x * 1.3 + o.y);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 66);
+      g.addColorStop(0, 'rgba(120,235,245,' + (0.34 * pulse).toFixed(3) + ')');
+      g.addColorStop(0.5, 'rgba(60,190,220,' + (0.14 * pulse).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(40,140,190,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(lx - 68, ly - 68, 136, 136);
+      ctx.restore();
+    });
+    ctx.fillStyle = 'rgba(130,220,235,.05)';
+    ctx.fillRect(0, 0, scene.width * TILE, scene.height * TILE);
+  }
+
+  function drawMerryLamp(o, t) {
+    const sp = ART.objectSprite({ kind: 'merry_lamp' });
+    if (!sp) return;
+    const x = o.x * TILE, y = o.y * TILE;
+    const pulse = 0.8 + 0.2 * Math.sin(t * 2.3 + o.x);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, y - 16, 1, x, y - 16, 26);
+    g.addColorStop(0, 'rgba(170,250,255,' + (0.55 * pulse).toFixed(3) + ')');
+    g.addColorStop(0.5, 'rgba(70,205,230,' + (0.22 * pulse).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(30,140,190,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 28, y - 44, 56, 56);
+    ctx.restore();
+    ctx.drawImage(sp.canvas, Math.round(x - sp.ax), Math.round(y - sp.ay));
+    for (let i = 0; i < 3; i++) {
+      const ph = (((t * (0.22 + i * 0.04) + i * 0.31 + o.x * 0.11) % 1) + 1) % 1;
+      const bx = x + Math.sin(t * 0.9 + i * 2.1 + o.x) * (5 + i * 2);
+      const by = y - 18 - ph * 16;
+      ctx.fillStyle = 'rgba(180,252,255,' + ((1 - ph) * 0.8).toFixed(3) + ')';
+      ctx.fillRect(Math.round(bx), Math.round(by), 1, 1);
+    }
+  }
+
+  function drawMerryDarkness(t) {
+    const px = (self.x - cam.x) * zoom, py = (self.y - 6 - cam.y) * zoom;
+    const r0 = Math.min(viewW, viewH) * 0.18, r1 = Math.max(viewW, viewH) * 0.82;
+    const g = ctx.createRadialGradient(px, py, r0, px, py, r1);
+    g.addColorStop(0, 'rgba(6,8,18,0)');
+    g.addColorStop(0.45, 'rgba(6,8,18,.30)');
+    g.addColorStop(1, 'rgba(4,6,14,.72)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, viewW, viewH);
+    const top = ctx.createLinearGradient(0, 0, 0, viewH * 0.26);
+    top.addColorStop(0, 'rgba(4,6,14,.46)');
+    top.addColorStop(1, 'rgba(4,6,14,0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, viewW, viewH * 0.26);
+  }
+
+  function drawPirateCaptain() {
+    if (sceneId !== 'going_merry') return;
+    const m = pirateObj('pirate_captain');
+    if (!m) return;
+    const now = performance.now();
+    const head = project(m.x * TILE, m.y * TILE - 33);
+    if (head.x < -140 || head.x > viewW + 140 || head.y < -80 || head.y > viewH + 80) return;
+    const talking = pirateTalk && pirateTalk.until > now;
+    const tagY = head.y - 13;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 10px ' + FONT_STACK;
+    const label = '해적 선장';
+    const lw = ctx.measureText(label).width + 12;
+    ctx.fillStyle = 'rgba(18,20,30,.78)';
+    roundRect(head.x - lw / 2, tagY, lw, 14, 7);
+    ctx.fill();
+    ctx.fillStyle = '#f4e6c8';
+    ctx.fillText(label, head.x, tagY + 7.5);
+    if (!talking) return;
+    const text = pirateTalk.text;
+    const lines = wrapText(text, Math.min(196, viewW - 40), '600 11.5px ' + FONT_STACK);
+    let maxW = 0;
+    ctx.font = '600 11.5px ' + FONT_STACK;
+    lines.forEach(function (l) { maxW = Math.max(maxW, ctx.measureText(l).width); });
+    const padX = 10, lineH = 15;
+    const bw = maxW + padX * 2, bh = lines.length * lineH + 10;
+    const bx = head.x - bw / 2, by = tagY - 6 - bh;
+    ctx.fillStyle = 'rgba(20,24,38,.95)';
+    ctx.strokeStyle = 'rgba(216,172,78,.48)';
+    ctx.lineWidth = 1;
+    roundRect(bx, by, bw, bh, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(head.x - 5, by + bh);
+    ctx.lineTo(head.x, by + bh + 6);
+    ctx.lineTo(head.x + 5, by + bh);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(20,24,38,.95)';
+    ctx.fill();
+    ctx.fillStyle = '#f1f3f6';
     ctx.font = '600 11.5px ' + FONT_STACK;
     lines.forEach(function (l, i) {
       ctx.fillText(l, head.x, by + 6 + i * lineH + lineH / 2 - 1);
@@ -13177,6 +13695,54 @@
           if (sceneId === 'jazzbar') sfx.chat();
           break;
         }
+        // 🏴‍☠️ 고잉 울프호 해적 선장 — 대화 열쇠·답변·상태·퀘스트 완료
+        case 'pirate_ready': {
+          pirateKey = String(msg.key || '');
+          pirateOnReady();
+          break;
+        }
+        case 'pirate_say': {
+          const ptext = String(msg.text || '').slice(0, 220);
+          if (!ptext) break;
+          if (pirateWatch) { clearTimeout(pirateWatch); pirateWatch = null; }
+          pirateTalk = { text: ptext, until: performance.now() + (Number(msg.ms) || PIRATE_BUBBLE_MS) };
+          appendChat({ who: '[해적 선장]', text: ptext });
+          if (sceneId === 'going_merry') sfx.chat();
+          break;
+        }
+        case 'pirate_state': {
+          applyPirateState(msg);
+          break;
+        }
+        case 'pirate_ship': {
+          if (msg.ship && typeof msg.ship === 'object') {
+            pirateShip = { repaired: !!msg.ship.repaired, lit: !!msg.ship.lit };
+          }
+          break;
+        }
+        case 'pirate_quest_ok': {
+          const q = String(msg.quest || '');
+          const def = PIRATE_QUEST_DEFS.filter(function (d) { return d.id === q; })[0];
+          pirateSubmitting = '';
+          const wasDone = !!(S.pirateQuests && S.pirateQuests[q]);
+          if (def && !wasDone) {
+            S.inv[def.item] = Math.max(0, gatherCount(def.item) - def.need);
+          }
+          if (msg.quests && typeof msg.quests === 'object') {
+            S.pirateQuests = { repair: !!msg.quests.repair, light: !!msg.quests.light, rum: !!msg.quests.rum };
+          }
+          if (typeof msg.affinity === 'number') S.pirateAffinity = Math.max(0, Math.min(100, Math.round(msg.affinity)));
+          if (msg.ship && typeof msg.ship === 'object') pirateShip = { repaired: !!msg.ship.repaired, lit: !!msg.ship.lit };
+          persist(); updateBag(); updateWallet();
+          if (def && !wasDone) {
+            sfx.fanfare();
+            burst(self.x, self.y - 14, '#ffd76b', 18);
+            toast('✅ ' + def.title + ' 완료! 친밀도 +5% · 지금 ' + S.pirateAffinity + '%');
+          }
+          checkPirateTitle();
+          if (dom.pirateModal && !dom.pirateModal.hidden) renderPirateQuest();
+          break;
+        }
         // 🏡 동네 주민의 혼잣말 — 말풍선만 띄우고 채팅 기록에는 남기지 않습니다
         case 'bubble': {
           const p = players.get(msg.id);
@@ -13627,7 +14193,7 @@
   /* ------------------------------------------------------------------ 👥 접속자 목록 */
   // 왼쪽 위 'N명 접속'을 누르면 지금 마을에 있는 사람과 그 자리를 보여 줍니다.
   // (서버가 닉네임과 장면만 보내 주고, 이름은 이 화면에서 붙입니다)
-  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨' };
+  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', going_merry: '🏴‍☠️' };
   let whoTimer = null;
 
   function whoWhere(sc) {
@@ -13646,7 +14212,7 @@
   const WHO_LABEL = {
     bakery: '동네 빵집', shop: '동네 잡화점', workshop: '공방 가구점', shelter: '분양소',
     salon: '동네 미용실', holdem: '홀덤펍', mafia: '마피아 회관', jazzbar: '로우 타이드',
-    tent: '캠핑장 텐트', cave: '비밀 동굴'
+    tent: '캠핑장 텐트', cave: '비밀 동굴', going_merry: '고잉 울프호'
   };
 
   function whoIcon(sc) {
@@ -13748,6 +14314,7 @@
     if (sceneId === 'salon') return '미용실';
     if (sceneId === 'tent') return '캠핑장 텐트';
     if (sceneId === 'cave') return '비밀 동굴';
+    if (sceneId === 'going_merry') return '고잉 울프호';
     if (isHouseScene(sceneId)) return houseName(sceneId);
     return '집';
   }
@@ -13825,6 +14392,8 @@
     setChatOpen(true);
     // 🥃 재즈바 안이면 마스터가 조용히 듣고 있다가 자기에게 하는 말이면 답합니다
     if (sceneId === 'jazzbar' && !whisper) jazzAsk(text, false);
+    // 🏴‍☠️ 고잉 울프호 선실이면 해적 선장이 손님의 말에 답합니다
+    if (sceneId === 'going_merry' && !whisper) pirateAsk(text);
     // 보내고 나면 바로 다시 걸어다닐 수 있게 입력에서 손을 뗍니다
     dom.chatInput.blur();
   }
@@ -13901,6 +14470,8 @@
       const def = GATHER_ITEMS[r.id] || {};
       if (r.kind === 'churu') {
         meta.appendChild(el('span', 'desc', ' · 우물가 고양이 간식 (가방 칸을 쓰지 않아요)'));
+      } else if (isQuestItem(r.id)) {
+        meta.appendChild(el('span', 'desc', r.id === 'rum' ? ' · 고잉 울프호 해적 선장에게' : ' · 고잉 울프호 해적 퀘스트'));
       } else {
         meta.appendChild(el('span', 'desc', ' · 개당 ' + sellPrice(r.kind, r.id) + '코인'));
         if (def.cooked) meta.appendChild(el('span', 'hot', ' · 먹으면 ' + Math.max(1, Math.round(sparkleDurationFor(r.id) / 60000)) + '분 반짝'));
@@ -14531,6 +15102,13 @@
             dir: t ? towardDir(o.x, o.y, t.x, t.y + (t.kind === 'jazz_piano' ? 0.6 : 0)) : 'down',
             key: 'jchair:' + o.x + ',' + o.y });
         }
+      });
+    } else if (sceneId === 'going_merry') {
+      // 🏴‍☠️ 고잉 울프호 선실 — 해도 테이블 의자 두 개. 앉으면 테이블을 바라봅니다
+      scene.objects.forEach(function (o) {
+        if (o.kind !== 'merry_chair') return;
+        push({ kind: 'sit', x: o.x, y: o.y, lift: 11, dir: towardDir(o.x, o.y, 8.0, 5.6),
+          key: 'pchair:' + o.x + ',' + o.y });
       });
     } else if (sceneId !== 'shop') {
       // 집 안 — 내가 놓은 가구 중 앉거나 누울 수 있는 것
@@ -16858,6 +17436,37 @@
     scene.objects.forEach(function (o) {
       if (o.kind !== 'window') return;
       const r = ART.windowGeom(o);
+      if (sceneId === 'going_merry') {
+        // 🏴‍☠️ 고잉 울프호 선실 창밖은 하늘이 아니라 넘실대는 바다 — 시간대에 따라 낮바다·노을바다·밤바다
+        const sea = phase === 'dusk' ? ['#f0a274', '#6d6a9a', '#3d4a7a']
+          : phase === 'night' ? ['#1b2648', '#243561', '#182346']
+            : ['#7fd0e8', '#3f9cd0', '#2b7bb6'];
+        const seaG = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+        seaG.addColorStop(0, sea[0]);
+        seaG.addColorStop(0.45, sea[1]);
+        seaG.addColorStop(1, sea[2]);
+        ctx.fillStyle = seaG;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        // 넘실거리는 잔물결과 달빛/햇살 반짝임
+        for (let i = 0; i < 7; i++) {
+          const wy = r.y + 5 + Math.floor(ART.hash2(i, o.x, 31) * (r.h - 7));
+          const wx = r.x + ((Math.floor(t * (8 + (i % 3) * 4) + i * 13) + Math.floor(ART.hash2(i, o.y, 33) * (r.w - 8))) % (r.w - 8));
+          ctx.fillStyle = phase === 'night' ? 'rgba(170,196,250,.42)' : 'rgba(255,255,255,.55)';
+          ctx.fillRect(wx, wy, 4 + (i % 3) * 2, 1);
+        }
+        if (phase === 'night') {
+          ctx.fillStyle = 'rgba(250,246,214,.85)';
+          ctx.fillRect(r.x + r.w - 9, r.y + 3, 4, 1); ctx.fillRect(r.x + r.w - 7, r.y + 2, 2, 3);
+        }
+        // 창틀 살대와 놋쇠 테
+        ctx.fillStyle = '#a0784f';
+        ctx.fillRect(r.x + r.w / 2 - 1, r.y, 2, r.h);
+        ctx.fillRect(r.x, r.y + r.h / 2 - 1, r.w, 2);
+        ctx.strokeStyle = 'rgba(120,88,58,.55)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+        return;
+      }
       // 창밖 하늘
       const skyG = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
       skyG.addColorStop(0, sky[0]);
@@ -17108,6 +17717,14 @@
         drawables.push({ sortY: p.y * TILE, type: 'gather', plot: p });
       }
     }
+    // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 진행에 따라 모습이 바뀌는 배 구멍과 발광버섯 램프
+    if (sceneId === 'going_merry') {
+      for (let i = 0; i < scene.objects.length; i++) {
+        const o = scene.objects[i];
+        if (o.kind === 'merry_hole') drawables.push({ sortY: o.y * TILE, type: 'merryhole', o: o });
+        if (o.kind === 'merry_lamp' && pirateShip.lit) drawables.push({ sortY: o.y * TILE, type: 'merrylamp', o: o });
+      }
+    }
     placedFor(sceneId).forEach(function (f) {
       const def = FURN[f.id];
       if (!def || def.flat) return;
@@ -17133,6 +17750,8 @@
     });
     // 🥃 재즈바 — 카운터 위 스탠드 조명이 마스터와 술병을 비추는 따뜻한 빛무리
     if (sceneId === 'jazzbar') drawJazzBarGlow();
+    // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 2를 마치면 선실을 밝히는 발광버섯 빛무리
+    if (sceneId === 'going_merry') drawMerryLights(t);
     drawables.sort(function (a, b) { return a.sortY - b.sortY; });
 
     drawParticles();
@@ -17162,6 +17781,11 @@
         drawWheatPlot(d.plot, t);
       } else if (d.type === 'gather') {
         drawGatherPlot(d.plot, t);
+      } else if (d.type === 'merryhole') {
+        const sp = ART.objectSprite({ kind: 'merry_hole', repaired: !!pirateShip.repaired });
+        if (sp) ctx.drawImage(sp.canvas, Math.round(d.o.x * TILE - sp.ax), Math.round(d.o.y * TILE - sp.ay));
+      } else if (d.type === 'merrylamp') {
+        drawMerryLamp(d.o, t);
       } else if (d.type === 'plot') {
         const st = farmOf(d.plot.id);
         const stage = !st ? 0 : (farmReady(st) ? 2 : 1);
@@ -17227,6 +17851,8 @@
 
     // 🪨 비밀 동굴 — 어둑한 동굴 안 (플레이어 둘레만 밝고 가장자리로 갈수록 짙어짐)
     if (sceneId === 'cave') drawCaveDarkness(t);
+    // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 2(발광버섯)를 마치기 전에는 어둡고 칙칙합니다
+    if (sceneId === 'going_merry' && !pirateShip.lit) drawMerryDarkness(t);
 
     // 화면 공간: 밤 어둡게 + 촛불 빛
     if (sceneId === 'mafia' && M.on) {
@@ -17261,6 +17887,7 @@
     drawStayPetLabels(t);
     if (sceneId === 'outside') drawCatBubble(t);
     if (sceneId === 'jazzbar') drawJazzMaster();
+    if (sceneId === 'going_merry') drawPirateCaptain();
     drawNpcTalk();
     if (sceneId === 'holdem') holdemDealerIdle();
     if (sceneId === 'outside') drawAnimalBubble(t);
@@ -19144,6 +19771,20 @@
           // 폴백으로 떨어졌을 때의 실제 실패 사유(검수용)
           lastErr: jazzLastErr
         },
+        // 🏴‍☠️ 고잉 울프호 해적 선장 — 친밀도·퀘스트·배 상태·말풍선 (검수용)
+        pirate: {
+          affinity: S.pirateAffinity || 0,
+          quests: Object.assign({}, S.pirateQuests || {}),
+          ship: { repaired: !!pirateShip.repaired, lit: !!pirateShip.lit },
+          bubble: pirateTalk && pirateTalk.until > performance.now() ? pirateTalk.text : null,
+          modalOpen: !!(dom.pirateModal && !dom.pirateModal.hidden),
+          dist: Math.round(pirateDist()),
+          lastErr: pirateLastErr,
+          titleGiven: !!S.pirateTitleGiven,
+          titleUnlocked: titleUnlocked('pirate_ally'),
+          btnVisible: !!(dom.btnPirateQuest && !dom.btnPirateQuest.hidden),
+          rumPaneOpen: !!(dom.jazzRumPane && !dom.jazzRumPane.hidden)
+        },
         // 🪨 비밀 동굴 — 폭포 아래 도인 등장 상태 · 도인 창(검수용)
         view: { zoom: Math.round(zoom * 100) / 100, camX: Math.round(cam.x), camY: Math.round(cam.y), w: viewW, h: viewH },
         cave: {
@@ -20844,6 +21485,40 @@
       persist();
       renderDailyQuest();
       return d.st;
-    }
+    },
+    /* ----- 🏴‍☠️ 고잉 울프호 해적 선장 · 로우 타이드 럼주 (검수용) ----- */
+    pirate: function () {
+      return {
+        affinity: S.pirateAffinity || 0,
+        quests: Object.assign({}, S.pirateQuests || {}),
+        ship: { repaired: !!pirateShip.repaired, lit: !!pirateShip.lit },
+        modalOpen: !!(dom.pirateModal && !dom.pirateModal.hidden),
+        bubble: pirateTalk && pirateTalk.until > performance.now() ? pirateTalk.text : null,
+        lastErr: pirateLastErr,
+        questDefs: PIRATE_QUEST_DEFS.map(function (d) { return { id: d.id, item: d.item, need: d.need, have: gatherCount(d.item) }; }),
+        modalRows: Array.prototype.map.call(dom.pirateQuests ? dom.pirateQuests.querySelectorAll('.pirate-quest') : [], function (r) {
+          const b = r.querySelector('button.mini');
+          return { id: r.dataset.quest, text: (r.textContent || '').replace(/\s+/g, ' ').trim(), button: b ? b.textContent : '', disabled: b ? !!b.disabled : null };
+        })
+      };
+    },
+    openPirateQuest: function () { return openPirateQuest(); },
+    closePirateQuest: closePirateQuest,
+    submitPirateQuest: function (id) { submitPirateQuest(id); return true; },
+    // 검수용 — 서버 pirate_state 메시지와 같은 모양으로 친밀도·퀘스트·배 상태를 적용해 봅니다
+    pirateApplyState: function (msg) { applyPirateState(msg); return { affinity: S.pirateAffinity, quests: S.pirateQuests, ship: pirateShip }; },
+    giveItem: function (id, n) { S.inv[id] = gatherCount(id) + (Number(n) || 1); persist(); updateBag(); renderShopIfOpen(); return S.inv[id]; },
+    setRegen: function (id, leftMs) { setRegenLeft(id, leftMs); persist(); return { id: id, ready: regenReady(id) }; },
+    jazzRum: function () {
+      return {
+        open: !!(dom.jazzRumPane && !dom.jazzRumPane.hidden),
+        fruit: jazzFruitTotal(), need: RUM_FRUIT_NEED,
+        rum: gatherCount('rum'),
+        makeDisabled: dom.jazzRumMake ? !!dom.jazzRumMake.disabled : null,
+        makeText: dom.jazzRumMake ? dom.jazzRumMake.textContent : ''
+      };
+    },
+    showJazzRum: function (v) { jazzShowRumPane(v !== false); return !!(dom.jazzRumPane && !dom.jazzRumPane.hidden); },
+    makeJazzRum: function () { return makeJazzRum(); }
   };
 })();
