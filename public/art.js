@@ -5923,11 +5923,10 @@ window.ART = (function () {
     });
   }
 
-  // 2) 원목 캣타워 (1×2) — 기둥·해먹·숨숨집·작은 고양이
+  // 2) 원목 캣타워 (1×2) — 기둥·해먹·숨숨집 (빈 가구)
   function furnCatTower(rot) {
     const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
     const back = r === 2;
-    const side = r === 1 || r === 3;
     return sprite('furn:cat_tower:' + r, 44, 70, function (g) {
       shadow(g, 13, 3, 0.22);
       if (r === 3) g.scale(-1, 1);
@@ -5979,29 +5978,14 @@ window.ART = (function () {
       rect(g, -14, -53, 19, 4, '#c99a6b');
       rect(g, -14, -53, 19, 1, '#e6bd8e');
       rect(g, -14, -50, 19, 1, '#a3744d');
-      // 고양이
-      const cx = -6;
-      rect(g, cx + 4, -54, 4, 1, '#c97f3d');
-      rect(g, cx + 7, -56, 1, 2, '#c97f3d');
-      ellipse(g, cx, -56, 3.4, 3.6, '#e8a25c');
-      ellipse(g, cx, -54.5, 1.8, 1.8, '#f8d9ae');
-      ellipse(g, cx, -60, 3.2, 2.8, '#e8a25c');
-      poly(g, [[cx - 3, -61], [cx - 3, -64], [cx - 1, -62]], '#e8a25c');
-      poly(g, [[cx + 3, -61], [cx + 3, -64], [cx + 1, -62]], '#e8a25c');
-      set(g, cx - 2, -62, '#f2a8bd'); set(g, cx + 2, -62, '#f2a8bd');
-      if (back) {
-        rect(g, cx - 1, -62, 3, 1, '#c97f3d');
-      } else if (side) {
-        set(g, cx + 1, -60, '#3a2f28');
-        set(g, cx + 3, -59, '#f2a8bd');
-      } else {
-        set(g, cx - 1, -60, '#3a2f28'); set(g, cx + 1, -60, '#3a2f28');
-        set(g, cx, -59, '#f2a8bd');
-      }
+      // 빈 선반 위 방석
+      rect(g, -10, -56, 11, 3, '#a9c5de');
+      rect(g, -10, -56, 11, 1, '#c2d6ea');
+      rect(g, -10, -54, 11, 1, '#8fa9c6');
     });
   }
 
-  // 3) 아늑한 강아지집 (1×1) — 빨간 지붕 나무집 + 입구의 작은 강아지
+  // 3) 아늑한 강아지집 (1×1) — 빨간 지붕 나무집 + 아치 입구 (빈 집)
   function furnDogHouse(rot) {
     const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
     if (r === 1 || r === 3) {
@@ -6020,12 +6004,6 @@ window.ART = (function () {
         // 동그란 옆 창
         ellipse(g, 0, -10, 2.6, 2.6, '#f6efe0');
         ellipse(g, 0, -10, 1.6, 1.6, '#7fa8b8');
-        // 문가에 살짝 보이는 강아지 얼굴
-        ellipse(g, 5, -6, 2.6, 2.8, '#f0d9b5');
-        ellipse(g, 3, -8, 1.1, 1.9, '#b98052');
-        set(g, 5, -7, '#3a2f28');
-        set(g, 7, -6, '#3a2f28');
-        set(g, 6, -4, '#f2a8bd');
         rect(g, -8, -1, 3, 1, '#8a5f3f');
         rect(g, 5, -1, 3, 1, '#8a5f3f');
       });
@@ -6069,15 +6047,6 @@ window.ART = (function () {
       rect(g, -4, -10, 9, 6, '#4a3426');
       // 입구 안 쿠션
       rect(g, -3, -5, 6, 2, '#d98c66');
-      // 작은 강아지 (입구 앞에 앉음)
-      ellipse(g, 2, -5, 3.2, 3, '#f0d9b5');
-      ellipse(g, 2, -9, 3, 2.7, '#f0d9b5');
-      ellipse(g, -1, -10, 1.6, 2.8, '#b98052');
-      ellipse(g, 5, -10, 1.6, 2.8, '#b98052');
-      set(g, 1, -9, '#3a2f28'); set(g, 3, -9, '#3a2f28');
-      set(g, 2, -8, '#3a2f28');
-      set(g, 2, -7, '#f2a8bd');
-      rect(g, -1, -3, 2, 2, '#f0d9b5'); rect(g, 3, -3, 2, 2, '#f0d9b5');
       // 밥그릇
       rect(g, -8, -3, 4, 2, '#7fa8b8');
       rect(g, -8, -3, 4, 1, '#a9c9d4');
@@ -6087,7 +6056,7 @@ window.ART = (function () {
     });
   }
 
-  // 4) 햄스터 하우스 (1×1) — 투명 케이지 안 챗바퀴와 작은 햄스터
+  // 4) 햄스터 하우스 (1×1) — 투명 케이지 안 챗바퀴·물병·톱밥 (빈 케이지)
   function furnHamsterCage(rot) {
     const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
     if (r === 1 || r === 3) {
@@ -6113,12 +6082,6 @@ window.ART = (function () {
         // 물병
         rect(g, 3, -25, 3, 6, 'rgba(207,235,246,.9)');
         rect(g, 3, -22, 3, 3, '#8cc7e2');
-        // 햄스터 옆모습
-        ellipse(g, -4, -11, 3.2, 2.6, '#f0b76a');
-        ellipse(g, -5, -10, 1.6, 1.4, '#fdf3dc');
-        set(g, -2, -12, '#3a2f28');
-        set(g, -1, -11, '#f2a8bd');
-        ellipse(g, -5, -13.4, 1, 1, '#f0b76a');
       });
     }
     const back = r === 2;
@@ -6160,25 +6123,10 @@ window.ART = (function () {
       rect(g, 7, -22, 3, 4, '#8cc7e2');
       rect(g, 6, -26, 5, 2, '#f2a8bd');
       rect(g, 8, -18, 1, 3, '#c9d6de');
-      // 햄스터
-      const hx = back ? -5 : 4;
-      ellipse(g, hx, -12, 3.4, 2.8, '#f0b76a');
-      ellipse(g, hx, -11, 2.2, 1.6, '#fdf3dc');
-      ellipse(g, hx - 2, -13.6, 1, 1, '#f0b76a');
-      ellipse(g, hx + 2, -13.6, 1, 1, '#f0b76a');
-      if (back) {
-        ellipse(g, hx, -12, 1.8, 1.4, '#e09a54');
-        rect(g, hx - 3, -11, 1, 2, '#e09a54');
-      } else {
-        set(g, hx - 1, -13, '#3a2f28'); set(g, hx + 1, -13, '#3a2f28');
-        set(g, hx, -12, '#f2a8bd');
-        set(g, hx - 3, -11, 'rgba(242,168,189,.55)');
-        set(g, hx + 3, -11, 'rgba(242,168,189,.55)');
-      }
     });
   }
 
-  // 5) 토끼 하우스 (2×1) — 세이지 지붕, 철망, 건초와 작은 흰 토끼
+  // 5) 토끼 하우스 (2×1) — 세이지 지붕, 철망, 건초 (빈 집)
   function furnRabbitHutch(rot) {
     const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
     if (r === 1 || r === 3) {
@@ -6195,15 +6143,6 @@ window.ART = (function () {
         rect(g, -7, -9, 14, 3, '#f2d98a');
         rect(g, -7, -9, 14, 1, '#fbe9b4');
         for (let i = 0; i < 4; i++) rect(g, -5 + i * 3, -11, 1, 2, '#e3c96e');
-        // 흰 토끼
-        ellipse(g, 0, -17, 4.2, 4, '#fdfaf2');
-        ellipse(g, 0, -22, 3.2, 3, '#fdfaf2');
-        rect(g, -3, -30, 2, 6, '#fdfaf2');
-        rect(g, 1, -30, 2, 6, '#fdfaf2');
-        rect(g, -3, -28, 1, 4, '#f2a8bd');
-        rect(g, 2, -28, 1, 4, '#f2a8bd');
-        set(g, -1, -23, '#3a2f28'); set(g, 1, -23, '#3a2f28');
-        set(g, 0, -21, '#f2a8bd');
         // 바닥·다리
         rect(g, -10, -6, 20, 4, '#c99a6b');
         rect(g, -10, -6, 20, 1, '#e6bd8e');
@@ -6249,24 +6188,12 @@ window.ART = (function () {
       // 가운데 기둥
       rect(g, -4, -28, 2, 19, '#c99a6b');
       rect(g, -4, -28, 1, 19, '#e6bd8e');
-      // 오른쪽 철망 칸 — 건초와 흰 토끼
+      // 오른쪽 철망 칸 — 건초
       rect(g, -1, -28, 19, 19, '#d9b98c');
       rect(g, -1, -27, 19, 1, 'rgba(120,80,50,.25)');
       rect(g, 0, -12, 17, 3, '#f2d98a');
       rect(g, 0, -12, 17, 1, '#fbe9b4');
       for (let i = 0; i < 5; i++) rect(g, 1 + i * 3, -14, 1, 3, '#e3c96e');
-      // 흰 토끼
-      ellipse(g, 9, -17, 4.4, 4.2, '#fdfaf2');
-      ellipse(g, 8, -14, 2.4, 2, '#f0ebe0');
-      ellipse(g, 8, -23, 3.4, 3.2, '#fdfaf2');
-      rect(g, 5, -30, 2, 6, '#fdfaf2');
-      rect(g, 9, -31, 2, 7, '#fdfaf2');
-      rect(g, 5, -28, 1, 4, '#f2a8bd');
-      rect(g, 10, -29, 1, 4, '#f2a8bd');
-      set(g, 7, -24, '#3a2f28'); set(g, 10, -24, '#3a2f28');
-      set(g, 8, -22, '#f2a8bd');
-      set(g, 5, -21, 'rgba(242,168,189,.55)');
-      ellipse(g, 13, -16, 1.6, 1.6, '#ffffff');
       // 철망 기둥
       for (let x = 1; x < 19; x += 4) rect(g, x, -28, 1, 18, 'rgba(111,74,50,.40)');
       // 바닥 선반과 다리
