@@ -172,7 +172,7 @@ const JAZZ_SHARED_TEST_CLEAN_FLAG = 'sharedMemoTestCleaned20261220a';   // 1회�
 const JAZZ_TEST_CLEAN_FLAG_1220C = 'jazzTestClean20261220c';   // 1회성: 12-20 ISFJ 톤 검수 손님별 기록 정리
 const JAZZ_TEST_CLEAN_FLAG_1220H = 'jazzTestClean20261220hDone';   // 1회성: 12-20 바 전체 최근 일지 검수 정리
 const PIRATE_TEST_NICK_PREFIX = '검수해적';                        // 1회성: 고잉 울프호 해적 검수 캐릭터 닉네임 앞글자
-const PIRATE_TEST_CLEAN_FLAG_1220L = 'pirateTestClean20261220lDone';  // 1회성: 해적 기억·일지·친밀도·퀘스트 검수 정리
+const PIRATE_TEST_CLEAN_FLAG_1220L = 'pirateTestClean20261220mDone';  // 1회성: 해적 기억·일지·친밀도·퀘스트 검수 정리(최종)
 // 2026-12-20 📒 바 전체 최근 일지 — 다른 손님이 다녀간 입장·대화도 마스터가 기억하도록 바 안의 최근 흐름을 남깁니다(최대 30건)
 const JAZZ_ROOM_LOG_KEY = 'jazzRoomLog';
 const JAZZ_ROOM_LOG_MAX = 30;
@@ -1474,11 +1474,13 @@ export default {
       let jazzProxy = null;
       let jazzSharedCount = 0;
       let jazzRoomCount = 0;
+      let pirateRoomCount = 0;
+      let pirateUsers = 0;
       try {
         const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
         const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/diag-jazz'));
         const diag = await r.json();
-        if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; }
+        if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; }
       } catch (e) { /* 진단 정보를 못 읽어도 /health는 답합니다 */ }
       // 🌎 Gemini 대행 DO가 실제로 어느 지역(미국)에서 도는지
       try {
@@ -1494,6 +1496,8 @@ export default {
         jazzErrLog: jazzErrLog,
         jazzSharedCount: jazzSharedCount,
         jazzRoomCount: jazzRoomCount,
+        pirateRoomCount: pirateRoomCount,
+        pirateUsers: pirateUsers,
         scenes: SCENES,
         houses: HOUSE_IDS,
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
@@ -1638,14 +1642,14 @@ export class VillageRoom {
         : [];
       const savedAffinity = await ctx.storage.get(PIRATE_AFFINITY_KEY);
       if (savedAffinity && typeof savedAffinity === 'object') {
-        Object.keys(savedAffinity).forEach(function (k) {
+        Object.keys(savedAffinity).forEach((k) => {
           const n = Math.round(Number(savedAffinity[k]));
           if (isFinite(n) && n > 0) this.pirateAffinity[k] = Math.max(0, Math.min(PIRATE_AFFINITY_MAX, n));
         });
       }
       const savedQuests = await ctx.storage.get(PIRATE_QUESTS_KEY);
       if (savedQuests && typeof savedQuests === 'object') {
-        Object.keys(savedQuests).forEach(function (k) {
+        Object.keys(savedQuests).forEach((k) => {
           const v = savedQuests[k];
           if (!v || typeof v !== 'object') return;
           this.pirateQuests[k] = { repair: !!v.repair, light: !!v.light, rum: !!v.rum };

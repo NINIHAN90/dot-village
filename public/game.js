@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220l';
+  const APP_VERSION = '20261220m';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -47,7 +47,7 @@
         { icon: '✨', title: '퀘스트 2 — 비밀 동굴 발광버섯 20개로 어두운 배 밝히기',
           body: '비밀 동굴 안쪽 발광버섯 8곳에서 20개를 모아(45초마다 다시 자라요) 선장에게 건네면 캄캄하던 선실이 환해지고 구석구석 발광버섯 램프가 켜져요.' },
         { icon: '🥃', title: '퀘스트 3 — 로우 타이드에서 특제 과일 럼주 구해 오기',
-          body: '로우 타이드 바 카운터 창에 새로 생긴 [🥃 럼주를 구하러 왔어요]를 누르면 마을 과일나무에서 딴 과일 20개(종류 무관)로 특제 과일 럼주 1병을 빚어 줘요. 이 럼주를 고잉 울프호 선장에게 갖다 주면 퀘스트가 완료돼요.' }
+          body: '로우 타이드 바 카운터 창에 새로 생긴 [🥃 럼주를 구하러 왔어요]를 누르면 마을 과일나무에서 딴 과일 20개(종류 무관)로 특제 과일 럼주 1병을 빚어 줘요. 이 럼주를 고잉 울프호 선장에게 갖다 주면 퀘스트가 완료되고, 퀘스트를 마친 뒤에도 계속 빚어 잡화점에 1병당 1,500코인에 팔 수 있어요.' }
       ]
     },
     {
@@ -3078,7 +3078,7 @@
   }
 
   function hotItemId() {
-    const ids = GATHER_ITEMS_IDS.filter(function (id) { return !isQuestItem(id); }).concat(FISH.map(function (f) { return f.id; }));
+    const ids = GATHER_ITEMS_IDS.filter(function (id) { return !isQuestItem(id) && !(GATHER_ITEMS[id] && GATHER_ITEMS[id].fixed); }).concat(FISH.map(function (f) { return f.id; }));
     if (!ids.length) return null;
     const n = ART.hash2(dayNumber(), 29, 71);
     return ids[Math.min(ids.length - 1, Math.floor(n * ids.length))];
@@ -3092,6 +3092,8 @@
 
   function sellPrice(kind, id) {
     const base = basePrice(kind, id);
+    // 🥃 특제 과일 럼주는 고정가(1,500코인) — 오늘의 1.5배 품목에 들지 않아 가격이 변하지 않아요
+    if (kind === 'gather' && GATHER_ITEMS[id] && GATHER_ITEMS[id].fixed) return base;
     return id === hotItemId() ? Math.round(base * 1.5) : base;
   }
 
@@ -8286,7 +8288,7 @@
     }
     if (dom.jazzRumNote) {
       const rum = gatherCount('rum');
-      dom.jazzRumNote.textContent = '과일: 🍊 귤 · 🍎 사과 · 🍑 복숭아 · 🍐 배 · 🍒 체리 (종류 무관)' + (rum > 0 ? ' · 가방에 럼주 ' + rum + '병' : '');
+      dom.jazzRumNote.textContent = '과일: 🍊 귤 · 🍎 사과 · 🍑 복숭아 · 🍐 배 · 🍒 체리 (종류 무관) · 여분 럼주는 잡화점에 1,500코인' + (rum > 0 ? ' · 가방에 럼주 ' + rum + '병' : '');
     }
   }
   function makeJazzRum() {
@@ -8441,7 +8443,7 @@
       done: '선실이 발광버섯 불빛으로 환해졌어요' },
     { id: 'rum', icon: '🥃', title: '로우 타이드의 과일 럼주 구해 오기', item: 'rum', need: 1,
       desc: '로우 타이드 마스터에게 과일 20개로 빚어 받은 특제 과일 럼주를 가져다주세요.',
-      hint: '🥃 로우 타이드 바 카운터 — [🥃 럼주를 구하러 왔어요]',
+      hint: '🥃 로우 타이드 바 카운터 — [🥃 럼주를 구하러 왔어요] · 여분은 잡화점에 1,500코인',
       done: '럼주를 건넸어요' }
   ];
   let pirateKey = '';
