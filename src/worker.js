@@ -225,6 +225,7 @@ const PIRATE_ROOM_PROMPT_MAX = 20;    // 프롬프트에 넣는 최근 줄 수
 const PIRATE_MEMORY_KEY = 'pirateMemories';
 const PIRATE_AFFINITY_KEY = 'pirateAffinity';
 const PIRATE_QUESTS_KEY = 'pirateQuests';
+const PIRATE_ACCEPTED_KEY = 'pirateAccepted';
 const PIRATE_KEYS_KEY = 'pirateKeys';
 const PIRATE_REQS_KEY = 'pirateReqs';
 const PIRATE_GREET_GAP_MS = 5000;     // 잠깐 나갔다 들어와도 다시 한마디 하도록 5초에 한 번만
@@ -235,6 +236,12 @@ const PIRATE_TALK_AFFINITY = 1;       // 유효한 대화 한 번에 +1%
 const PIRATE_QUEST_AFFINITY = 5;      // 퀘스트 하나 완료에 +5%
 const PIRATE_AFFINITY_MAX = 100;
 const PIRATE_QUESTS = ['repair', 'light', 'rum'];
+// 수탁([의뢰 수락하기]) 후 선장이 건네는 짧은 한마디
+const PIRATE_ACCEPT_LINE = {
+  repair: '…그래. 유목 20개, 부탁할게.',
+  light: '…발광버섯 20개. 기대할게.',
+  rum: '…럼주 한 병. 무리하지는 마.'
+};
 const PIRATE_QUEST_LINE = {
   repair: '…배 구멍이 깔끔하게 막혔네. 고맙다는 말은 아직 안 했어. 그냥… 잘 들어왔다는 거야.',
   light: '…어둠이 좀 걷혔네. 발광버섯 불빛, 오랜만에 본다. 꽤 따뜻하잖아.',
@@ -1566,7 +1573,8 @@ export class VillageRoom {
     this.pirate = {};            // 닉네임별 { history, memos, visits, greetAt, lastAt, busyAt, pending }
     this.pirateRoomLog = [];     // 선실 전체 최근 일지(최대 30건)
     this.pirateAffinity = {};    // 닉네임 -> 0~100
-    this.pirateQuests = {};      // 닉네임 -> { repair, light, rum }
+    this.pirateQuests = {};      // 닉네임 -> { repair, light, rum } 완료한 퀘스트
+    this.pirateAccepted = {};    // 닉네임 -> { repair, light, rum } [의뢰 수락하기]로 받은 퀘스트
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
     // 서버가 잠들었다 깨어나도 '답을 기다리는 중' 상태가 사라지지 않게.
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).
@@ -1652,6 +1660,14 @@ export class VillageRoom {
           const v = savedQuests[k];
           if (!v || typeof v !== 'object') return;
           this.pirateQuests[k] = { repair: !!v.repair, light: !!v.light, rum: !!v.rum };
+        });
+      }
+      const savedAccepted = await ctx.storage.get(PIRATE_ACCEPTED_KEY);
+      if (savedAccepted && typeof savedAccepted === 'object') {
+        Object.keys(savedAccepted).forEach((k) => {
+          const v = savedAccepted[k];
+          if (!v || typeof v !== 'object') return;
+          this.pirateAccepted[k] = { repair: !!v.repair, light: !!v.light, rum: !!v.rum };
         });
       }
       // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
@@ -1919,6 +1935,7 @@ export class VillageRoom {
       case 'pirate_hello': return this.pirateIssueKey(ws, st, true);
       case 'pirate_key': return this.pirateIssueKey(ws, st, false);
       case 'pirate_quest': return this.onPirateQuest(ws, st, msg);
+      case 'pirate_accept': return this.onPirateAccept(ws, st, msg);
       // 👥 지금 마을에 있는 사람과 그 자리 — 왼쪽 위 'N명 접속'을 누르면 보여 줍니다
       case 'who': return this.sendWho(ws);
       case 'ping': {
@@ -2988,12 +3005,15 @@ export class VillageRoom {
     Object.keys(this.pirateQuests || {}).forEach(function (k) {
       if (isTest(k)) { delete this.pirateQuests[k]; questChanged = true; }
     }.bind(this));
+    Object.keys(this.pirateAccepted || {}).forEach(function (k) {
+      if (isTest(k)) { delete this.pirateAccepted[k]; questChanged = true; }
+    }.bind(this));
     const beforeLog = (this.pirateRoomLog || []).length;
     this.pirateRoomLog = (this.pirateRoomLog || []).filter(function (e) { return !(e && isTest(e.nick)); });
     if (this.pirateRoomLog.length !== beforeLog) logChanged = true;
     if (memChanged) await this.pirateSave();
     if (affChanged) await this.pirateSaveAffinity();
-    if (questChanged) await this.pirateSaveQuests();
+    if (questChanged) { await this.pirateSaveQuests(); await this.pirateSaveAccepted(); }
     if (logChanged) await this.pirateRoomLogSave();
     // 검수 캐릭터가 받아 둔 대화 열쇠·진행 중 요청도 정리
     try {
@@ -3447,6 +3467,22 @@ export class VillageRoom {
     return { repair: !!(v && v.repair), light: !!(v && v.light), rum: !!(v && v.rum) };
   }
 
+  // [의뢰 수락하기]로 받은 퀘스트 — 이미 완료한 퀘스트는 수락한 것으로 봅니다(예전 저장값과도 호환)
+  pirateAcceptedGet(nick) {
+    const key = cleanNickname(nick || '').slice(0, 10);
+    const done = this.pirateQuestsGet(key);
+    const v = (this.pirateAccepted || {})[key];
+    return {
+      repair: !!(v && v.repair) || done.repair,
+      light: !!(v && v.light) || done.light,
+      rum: !!(v && v.rum) || done.rum
+    };
+  }
+
+  pirateSaveAccepted() {
+    try { return this.ctx.storage.put(PIRATE_ACCEPTED_KEY, this.pirateAccepted); } catch (e) { return Promise.resolve(); }
+  }
+
   // 배의 실제 모습 — 누군가 한 명이라도 퀘스트를 마쳤으면 구멍이 메워지고 불이 켜집니다.
   pirateShipState() {
     let repaired = false, lit = false;
@@ -3465,6 +3501,7 @@ export class VillageRoom {
       t: 'pirate_state',
       nick: n,
       affinity: this.pirateAffinityFor(n),
+      accepted: this.pirateAcceptedGet(n),
       quests: this.pirateQuestsGet(n),
       ship: this.pirateShipState()
     };
@@ -3751,7 +3788,37 @@ export class VillageRoom {
     return parts.join('\n');
   }
 
-  // 🏴‍☠️ 퀘스트 제출 — 완료하면 친밀도 +5%, 배 상태(수리·불빛)를 선실 모두에게 알립니다
+  // 📜 [의뢰 수락하기] — 선장의 부탁을 받으면 그때부터 진행률 확인과 [제출하기]가 열립니다
+  async onPirateAccept(ws, st, msg) {
+    if (!st.joined || (st.scene || 'outside') !== PIRATE_SCENE) return;
+    const q = PIRATE_QUESTS.indexOf(msg.quest) !== -1 ? msg.quest : '';
+    if (!q) return;
+    const nick = cleanNickname(st.nickname || '');
+    if (!nick) return;
+    if (!this.pirateAccepted || typeof this.pirateAccepted !== 'object') this.pirateAccepted = {};
+    const cur = this.pirateAcceptedGet(nick);
+    const now = Date.now();
+    if (!cur[q]) {
+      cur[q] = true;
+      this.pirateAccepted[nick] = cur;
+      await this.pirateSaveAccepted();
+      const line = PIRATE_ACCEPT_LINE[q] || '…그래. 부탁할게.';
+      const mem = this.pirateMem(nick);
+      if (mem) {
+        mem.lastAt = now;
+        mem.history.push({ r: 'm', t: line, at: now });
+        this.pirateTrim(mem);
+        await this.pirateSave();
+      }
+      this.pirateRoomLogAdd(nick, 'm', line, now);
+      await this.pirateRoomLogSave();
+      this.pirateSay(line, { ms: 4800 });
+    }
+    this.sendTo(ws, { t: 'pirate_accept_ok', quest: q, accepted: cur, quests: this.pirateQuestsGet(nick), ship: this.pirateShipState() });
+    this.pirateSendState(ws, nick);
+  }
+
+  // 🏴‍☠️ 퀘스트 제출 — [수락한] 퀘스트를 완료하면 친밀도 +5%, 배 상태(수리·불빛)를 선실 모두에게 알립니다
   async onPirateQuest(ws, st, msg) {
     if (!st.joined || (st.scene || 'outside') !== PIRATE_SCENE) return;
     const q = PIRATE_QUESTS.indexOf(msg.quest) !== -1 ? msg.quest : '';
@@ -3762,6 +3829,8 @@ export class VillageRoom {
     if (!this.pirateAffinity || typeof this.pirateAffinity !== 'object') this.pirateAffinity = {};
     const cur = this.pirateQuestsGet(nick);
     if (cur[q]) { this.pirateSendState(ws, nick); return; }
+    // 수락하지 않은 퀘스트는 건네받지 않습니다
+    if (!this.pirateAcceptedGet(nick)[q]) { this.pirateSendState(ws, nick); return; }
     cur[q] = true;
     this.pirateQuests[nick] = cur;
     const aff = Math.min(PIRATE_AFFINITY_MAX, this.pirateAffinityFor(nick) + PIRATE_QUEST_AFFINITY);

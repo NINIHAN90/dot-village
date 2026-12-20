@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220n';
+  const APP_VERSION = '20261220o';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -41,7 +41,7 @@
         { icon: '🏴‍☠️', title: '남쪽 해변 부두 옆에 고잉 울프호가 정박했어요',
           body: '남쪽 해변으로 뻗은 나무 부두 끝에 서면 [🏴‍☠️ 고잉 울프호 타기]가 떠요. 은빛 늑대 머리 선수상·늑대 해적 돛·뒤쪽 귤나무가 달린 해적선에 올라 선실로 들어가요. 나올 때는 출입문 매트에서 [나가기]를 누르면 부두 끝으로 돌아와요.' },
         { icon: '📜', title: '선실의 젊은 해적 선장과 대화로 친밀도를 쌓아요',
-          body: '선실에는 젊은 남자 해적 선장이 살아요. 채팅창에 말을 걸면 성격 있는 시니컬한 츤데레 말투로 답하고, 손님이 누구인지·무슨 이야기를 나눴는지 기억해요. 친밀도가 오를수록 경계를 풀고 말투가 차분하고 따뜻해지며, [📜 해적 퀘스트] 버튼으로 지금 친밀도와 퀘스트 진행을 볼 수 있어요.' },
+          body: '선실에는 젊은 남자 해적 선장이 살아요. 채팅창에 말을 걸면 툭툭 던지는 시니컬한 말투로 답해요. [📜 해적 퀘스트] 버튼을 누르면 선장이 부탁하는 세 가지 의뢰(유목으로 배 구멍 막기·발광버섯으로 어두운 배 밝히기·로우 타이드 과일 럼주 구해 오기)를 받을 수 있고, 수락한 의뢰는 유목·발광버섯·럼주를 건네면 완료돼요.' },
         { icon: '🪵', title: '퀘스트 1 — 남쪽 해변 유목 20개로 배 구멍 막기',
           body: '남쪽 해변 모래사장에 떠내려온 유목 3곳을 [채집하기]로 주워 모아요(30초마다 다시 밀려와요). 유목 20개를 선장에게 건네면 선실 바닥에 뚫린 구멍이 새 판자로 깔끔하게 메워져요.' },
         { icon: '✨', title: '퀘스트 2 — 비밀 동굴 발광버섯 20개로 어두운 배 밝히기',
@@ -938,6 +938,7 @@
         // 🏴‍☠️ 고잉 울프호 해적 선장 — 친밀도·퀘스트 진행·히든 칭호 알림 여부 (서버가 진짜)
         pirateAffinity: S.pirateAffinity || 0,
         pirateQuests: S.pirateQuests || { repair: false, light: false, rum: false },
+        pirateAccepted: S.pirateAccepted || { repair: false, light: false, rum: false },
         pirateTitleGiven: !!S.pirateTitleGiven
       }));
     } catch (e) { /* 저장 공간이 없어도 게임은 계속됩니다 */ }
@@ -1125,7 +1126,7 @@
     btnPirateQuest: $('#btnPirateQuest'),
     pirateModal: $('#pirateModal'), pirateClose: $('#pirateClose'), pirateClose2: $('#pirateClose2'),
     pirateLine: $('#pirateLine'), pirateAffText: $('#pirateAffText'), pirateAffStage: $('#pirateAffStage'),
-    pirateAffBar: $('#pirateAffBar'), pirateQuests: $('#pirateQuests'), pirateNote: $('#pirateNote'),
+    pirateAffBar: $('#pirateAffBar'), pirateQuests: $('#pirateQuests'),
     // 🪨 비밀 동굴 — 폭포 아래 도인: 오늘의 운세 · 사주 · 로또번호
     hermitModal: $('#hermitModal'), hermitClose: $('#hermitClose'), hermitClose2: $('#hermitClose2'),
     hermitPortrait: $('#hermitPortrait'), hermitLine: $('#hermitLine'), hermitCoins: $('#hermitCoins'),
@@ -1343,6 +1344,9 @@
     pirateAffinity: Number.isFinite(save.pirateAffinity) ? Math.max(0, Math.min(100, Math.round(save.pirateAffinity))) : 0,
     pirateQuests: (save.pirateQuests && typeof save.pirateQuests === 'object')
       ? { repair: !!save.pirateQuests.repair, light: !!save.pirateQuests.light, rum: !!save.pirateQuests.rum }
+      : { repair: false, light: false, rum: false },
+    pirateAccepted: (save.pirateAccepted && typeof save.pirateAccepted === 'object')
+      ? { repair: !!save.pirateAccepted.repair, light: !!save.pirateAccepted.light, rum: !!save.pirateAccepted.rum }
       : { repair: false, light: false, rum: false },
     pirateTitleGiven: !!save.pirateTitleGiven,
     shopCat: typeof save.shopCat === 'string' ? save.shopCat : 'tool',
@@ -4373,7 +4377,7 @@
       const nameLine = el('div', 'name', t.name);
       if (wearing) nameLine.appendChild(el('span', 'wearing-tag', '착용 중'));
       info.appendChild(nameLine);
-      info.appendChild(el('div', 'meta', '해적 선장의 깊은 신뢰 · 해금'));
+      info.appendChild(el('div', 'meta', '히든 칭호 · 해금'));
       row.appendChild(info);
       const act = el('div', 'act');
       const b = el('button', 'mini accent', wearing ? '착용 중' : '달기');
@@ -8434,14 +8438,17 @@
   const PIRATE_BUBBLE_MS = 7200;
   const PIRATE_QUEST_DEFS = [
     { id: 'repair', icon: '🪵', title: '유목 20개 주워 배 구멍 난 곳 수리하기', item: 'driftwood', need: 20,
+      ask: '배를 수리해야 해. 유목 좀 구해다 줘.',
       desc: '남쪽 해변에 밀려온 유목을 모아 오면 선실 바닥에 뚫린 구멍을 새 판자로 막아 줍니다.',
       hint: '🏖️ 남쪽 해변 모래사장 · 30초마다 다시 밀려와요',
       done: '배 구멍이 깔끔하게 수리됐어요' },
     { id: 'light', icon: '✨', title: '발광버섯 20개로 어두운 배 밝히기', item: 'glow_mushroom', need: 20,
+      ask: '배 안이 너무 어두워. 이런 나라도 어둠은 싫어.',
       desc: '비밀 동굴의 발광버섯을 모아 오면 캄캄한 선실에 푸른빛 램프가 켜집니다.',
       hint: '🪨 비밀 동굴 안쪽 · 45초마다 다시 자라요',
       done: '선실이 발광버섯 불빛으로 환해졌어요' },
     { id: 'rum', icon: '🥃', title: '로우 타이드의 과일 럼주 구해 오기', item: 'rum', need: 1,
+      ask: '요즘 통 잠을 못 자. 럼주라도 마셔야 할 것 같아.',
       desc: '로우 타이드 마스터에게 과일 20개로 빚어 받은 특제 과일 럼주를 가져다주세요.',
       hint: '🥃 로우 타이드 바 카운터 — [🥃 럼주를 구하러 왔어요] · 여분은 잡화점에 1,500코인',
       done: '럼주를 건넸어요' }
@@ -8454,6 +8461,15 @@
   let pirateShip = { repaired: false, lit: false };
   let pirateSubmitting = '';
   let pirateSubmitAt = 0;
+  function pirateAcceptedState() {
+    const a = (S.pirateAccepted && typeof S.pirateAccepted === 'object') ? S.pirateAccepted : {};
+    const q = (S.pirateQuests && typeof S.pirateQuests === 'object') ? S.pirateQuests : {};
+    return {
+      repair: !!a.repair || !!q.repair,
+      light: !!a.light || !!q.light,
+      rum: !!a.rum || !!q.rum
+    };
+  }
 
   function pirateObj(kind) {
     if (sceneId !== 'going_merry') return null;
@@ -8490,18 +8506,32 @@
     if (dom.pirateAffBar) dom.pirateAffBar.style.width = aff + '%';
     if (dom.pirateLine) dom.pirateLine.textContent = '“' + st.line + '”';
     if (!dom.pirateQuests) return;
+    const accepted = pirateAcceptedState();
     dom.pirateQuests.innerHTML = '';
     PIRATE_QUEST_DEFS.forEach(function (def, i) {
       const done = !!(S.pirateQuests && S.pirateQuests[def.id]);
+      const isAcc = done || !!accepted[def.id];
       const have = gatherCount(def.item);
       const need = def.need;
       const enough = have >= need;
-      const row = el('div', 'pirate-quest' + (done ? ' done' : ''));
+      const row = el('div', 'pirate-quest' + (done ? ' done' : (isAcc ? '' : ' ask')));
       row.dataset.quest = def.id;
       const top = el('div', 'pirate-quest-head');
       top.appendChild(el('span', 'pirate-quest-icon', def.icon));
-      top.appendChild(el('b', 'pirate-quest-title', (i + 1) + '. ' + def.title));
+      top.appendChild(el('b', 'pirate-quest-title', isAcc ? (i + 1) + '. ' + def.title : '선장의 부탁'));
       row.appendChild(top);
+      if (!isAcc) {
+        // 선장의 부탁 한마디 — [의뢰 수락하기]를 누르기 전에는 진행률·제출이 열리지 않습니다
+        row.appendChild(el('p', 'pirate-quest-ask', '“' + def.ask + '”'));
+        const act = el('div', 'pirate-quest-act');
+        const b = el('button', 'mini accent', pirateSubmitting === def.id ? '수락 중…' : '의뢰 수락하기');
+        b.disabled = pirateSubmitting === def.id;
+        b.addEventListener('click', function () { submitPirateAccept(def.id); });
+        act.appendChild(b);
+        row.appendChild(act);
+        dom.pirateQuests.appendChild(row);
+        return;
+      }
       row.appendChild(el('p', 'pirate-quest-desc', def.desc));
       const prog = el('div', 'pirate-quest-prog');
       const head = el('div', 'quest-progress-head');
@@ -8517,7 +8547,7 @@
       row.appendChild(el('p', 'pirate-quest-hint', done ? '✅ ' + def.done : def.hint));
       const act = el('div', 'pirate-quest-act');
       const b = el('button', 'mini' + (!done && enough ? ' accent' : ''),
-        done ? '✅ 완료' : (enough ? '제출하기' : '🔒 ' + (need - have) + '개 부족'));
+        done ? '✅ 완료' : (enough ? '건네주기' : '🔒 ' + (need - have) + '개 부족'));
       b.disabled = done || !enough || pirateSubmitting === def.id;
       b.addEventListener('click', function () { submitPirateQuest(def.id); });
       act.appendChild(b);
@@ -8526,11 +8556,29 @@
     });
   }
 
+  function submitPirateAccept(id) {
+    if (!S.joined) { toast('마을에 들어가면 의뢰를 받을 수 있어요'); return; }
+    const def = PIRATE_QUEST_DEFS.filter(function (d) { return d.id === id; })[0];
+    if (!def) return;
+    if (pirateAcceptedState()[id]) return;
+    const now = performance.now();
+    if (pirateSubmitting && now - pirateSubmitAt < 2500) return;
+    pirateSubmitting = id;
+    pirateSubmitAt = now;
+    const sent = net.send({ t: 'pirate_accept', quest: id });
+    if (!sent) { pirateSubmitting = ''; toast('서버에 연결되어 있지 않아요 · 잠시 뒤 다시 시도해 주세요'); }
+    renderPirateQuest();
+    setTimeout(function () {
+      if (pirateSubmitting === id) { pirateSubmitting = ''; renderPirateQuest(); }
+    }, 2600);
+  }
+
   function submitPirateQuest(id) {
     if (!S.joined) { toast('마을에 들어가면 퀘스트를 진행할 수 있어요'); return; }
     const def = PIRATE_QUEST_DEFS.filter(function (d) { return d.id === id; })[0];
     if (!def) return;
     if (S.pirateQuests && S.pirateQuests[id]) return;
+    if (!pirateAcceptedState()[id]) { toast('📜 먼저 선장의 의뢰를 수락해 주세요'); return; }
     const have = gatherCount(def.item);
     if (have < def.need) {
       toast(def.icon + ' ' + ((GATHER_ITEMS[def.item] || {}).name || '') + '이(가) ' + (def.need - have) + '개 부족해요');
@@ -8577,6 +8625,11 @@
     if (typeof msg.affinity === 'number') S.pirateAffinity = Math.max(0, Math.min(100, Math.round(msg.affinity)));
     if (msg.quests && typeof msg.quests === 'object') {
       S.pirateQuests = { repair: !!msg.quests.repair, light: !!msg.quests.light, rum: !!msg.quests.rum };
+    }
+    if (msg.accepted && typeof msg.accepted === 'object') {
+      S.pirateAccepted = { repair: !!msg.accepted.repair, light: !!msg.accepted.light, rum: !!msg.accepted.rum };
+    } else if (msg.quests && typeof msg.quests === 'object') {
+      S.pirateAccepted = { repair: !!msg.quests.repair, light: !!msg.quests.light, rum: !!msg.quests.rum };
     }
     if (msg.ship && typeof msg.ship === 'object') pirateShip = { repaired: !!msg.ship.repaired, lit: !!msg.ship.lit };
     // 🏴‍☠️ 히든 칭호는 친밀도 100%일 때만 — 서버 친밀도가 100% 아래로 확인되면 뺍니다
@@ -13734,6 +13787,23 @@
           }
           break;
         }
+        case 'pirate_accept_ok': {
+          const aq = String(msg.quest || '');
+          const adef = PIRATE_QUEST_DEFS.filter(function (d) { return d.id === aq; })[0];
+          pirateSubmitting = '';
+          if (msg.accepted && typeof msg.accepted === 'object') {
+            S.pirateAccepted = { repair: !!msg.accepted.repair, light: !!msg.accepted.light, rum: !!msg.accepted.rum };
+          } else if (aq) {
+            S.pirateAccepted = Object.assign(pirateAcceptedState(), { [aq]: true });
+          }
+          persist();
+          if (adef) {
+            sfx.chat();
+            toast('📜 의뢰를 받았어요 · ' + adef.title);
+          }
+          if (dom.pirateModal && !dom.pirateModal.hidden) renderPirateQuest();
+          break;
+        }
         case 'pirate_quest_ok': {
           const q = String(msg.quest || '');
           const def = PIRATE_QUEST_DEFS.filter(function (d) { return d.id === q; })[0];
@@ -13744,6 +13814,7 @@
           }
           if (msg.quests && typeof msg.quests === 'object') {
             S.pirateQuests = { repair: !!msg.quests.repair, light: !!msg.quests.light, rum: !!msg.quests.rum };
+            S.pirateAccepted = Object.assign(pirateAcceptedState(), S.pirateQuests);
           }
           if (typeof msg.affinity === 'number') S.pirateAffinity = Math.max(0, Math.min(100, Math.round(msg.affinity)));
           if (msg.ship && typeof msg.ship === 'object') pirateShip = { repaired: !!msg.ship.repaired, lit: !!msg.ship.lit };
@@ -19788,6 +19859,7 @@
         // 🏴‍☠️ 고잉 울프호 해적 선장 — 친밀도·퀘스트·배 상태·말풍선 (검수용)
         pirate: {
           affinity: S.pirateAffinity || 0,
+          accepted: Object.assign({}, S.pirateAccepted || {}),
           quests: Object.assign({}, S.pirateQuests || {}),
           ship: { repaired: !!pirateShip.repaired, lit: !!pirateShip.lit },
           bubble: pirateTalk && pirateTalk.until > performance.now() ? pirateTalk.text : null,
@@ -21504,6 +21576,7 @@
     pirate: function () {
       return {
         affinity: S.pirateAffinity || 0,
+        accepted: Object.assign({}, S.pirateAccepted || {}),
         quests: Object.assign({}, S.pirateQuests || {}),
         ship: { repaired: !!pirateShip.repaired, lit: !!pirateShip.lit },
         modalOpen: !!(dom.pirateModal && !dom.pirateModal.hidden),
@@ -21519,6 +21592,7 @@
     openPirateQuest: function () { return openPirateQuest(); },
     closePirateQuest: closePirateQuest,
     submitPirateQuest: function (id) { submitPirateQuest(id); return true; },
+    acceptPirateQuest: function (id) { submitPirateAccept(id); return true; },
     // 검수용 — 서버 pirate_state 메시지와 같은 모양으로 친밀도·퀘스트·배 상태를 적용해 봅니다
     pirateApplyState: function (msg) { applyPirateState(msg); return { affinity: S.pirateAffinity, quests: S.pirateQuests, ship: pirateShip }; },
     giveItem: function (id, n) { S.inv[id] = gatherCount(id) + (Number(n) || 1); persist(); updateBag(); renderShopIfOpen(); return S.inv[id]; },

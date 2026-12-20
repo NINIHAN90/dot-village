@@ -3748,3 +3748,7 @@ button.hermit-q-go {
 .pirate-quest .quest-bar { background: #e6dac2; }
 .pirate-quest .quest-bar i { background: linear-gradient(90deg, #f0c58b, #cf8f45); }
 .pirate-quest.done .quest-bar i { background: linear-gradient(90deg, #9dcb7e, #6fae5b); }
+
+/* 🏴‍☠️ 해적 퀘스트 — 수락 전 선장의 부탁 한마디 */
+.pirate-quest.ask { background: linear-gradient(180deg, #f7f1e6, #efe5d2); border-style: dashed; }
+.pirate-quest-ask { margin: 0; font-size: 12px; font-weight: 800; line-height: 1.5; color: #3a2b1c; word-break: keep-all; }
