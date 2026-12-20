@@ -2641,6 +2641,8 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   color: #9a521e;
   word-break: keep-all;
 }
+/* 🐾 반려동물 관리 창의 [🍽️ 간식 주기]로 열리므로 관리 창 위에 겹쳐 보입니다 */
+#petSnackModal { z-index: 21; }
 .petsnack-panel { max-width: 470px; }
 .petmanage-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .petmanage-btns button,
