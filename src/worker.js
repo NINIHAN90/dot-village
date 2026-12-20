@@ -92,6 +92,12 @@ const TEST_CLAIM_FLAG_1220D = 'testClaimsCleared20261220d';
 const TEST_CLAIM_NICKS_1220F = ['검수20f'];
 const TEST_HOUSES_1220F = ['house-8', 'house-9'];
 const TEST_CLAIM_FLAG_1220F = 'testClaimsCleared20261220f';
+// 2026-12-20 한 번만 하는 검수용 임시 소유권 정리 — 반려동물 가구 4종 빈 가구화 검수('검수20g')가 잡아 둔
+// 테스트 집(house-8·house-9)을 검수가 끝나면 원래의 빈집 상태(1층 기본 책장·화분)로 되돌립니다.
+// 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다.
+const TEST_CLAIM_NICKS_1220G = ['검수20g'];
+const TEST_HOUSES_1220G = ['house-8', 'house-9'];
+const TEST_CLAIM_FLAG_1220G = 'testClaimsCleared20261220g';
 
 const NICK_HISTORY_MAX = 10;
 
@@ -1516,6 +1522,8 @@ export class VillageRoom {
       try { await this.resetTestClaim1220d(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 상단 🐾 반려동물 관리 탭 검수 정리 — '검수20f'가 잡아 둔 테스트 집을 빈집으로 되돌립니다.
       try { await this.resetTestClaim1220f(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-20 반려동물 가구 4종 빈 가구화 검수 정리 — '검수20g'가 잡아 둔 테스트 집을 빈집으로 되돌립니다.
+      try { await this.resetTestClaim1220g(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 한 번만 — 사용자가 게임에서 이미 말한 거봉맘 부탁을 가게 공용 수첩에 씨앗으로 남깁니다.
       try { await this.seedJazzSharedMemo(); } catch (e) { /* 씨앗에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 한 번만 — 실서버 검수(검수수첩A/B)가 남긴 테스트 공용 메모·손님별 기록을 지웁니다.
@@ -1940,6 +1948,43 @@ export class VillageRoom {
       await this.ctx.storage.put('houseFurnAdopted', this.furnAdopted);
     }
     await this.ctx.storage.put(TEST_CLAIM_FLAG_1220F, true);
+    if (changed) this.broadcastAll({ t: 'houses', houses: this.claims });
+    return changed;
+  }
+
+  // 2026-12-20 반려동물 가구 4종 빈 가구화 검수 정리 — '검수20g'가 잡아 둔 테스트 집(house-8·house-9)의
+  // 소유권·층 업그레이드·가구(배정된 동물 포함)·기본 가구 편입 표시·벽지/바닥재·우편함을 원래의 빈집 상태로 되돌립니다.
+  // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다(검수 마무리 2026-12-20).
+  async resetTestClaim1220g() {
+    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG_1220G);
+    if (done) return false;
+    let changed = false;
+    TEST_HOUSES_1220G.forEach((id) => {
+      const c = this.claims[id];
+      if (!c || TEST_CLAIM_NICKS_1220G.indexOf(c.nick) === -1) return;
+      delete this.claims[id];
+      delete this.levels[id];
+      delete this.decor[id];
+      delete this.mailboxes[id];
+      this.furniture[id] = DEFAULT_FURNITURE.map(function (d) { return Object.assign({}, d); });
+      for (let f = 2; f <= MAX_HOUSE_LEVEL; f++) {
+        const key = id + '-' + f;
+        delete this.furniture[key];
+        delete this.decor[key];
+        delete this.furnAdopted[key];
+      }
+      delete this.furnAdopted[id];
+      changed = true;
+    });
+    if (changed) {
+      await this.ctx.storage.put('claims', this.claims);
+      await this.ctx.storage.put('houseLevels', this.levels);
+      await this.ctx.storage.put('houseDecor', this.decor);
+      await this.ctx.storage.put('mailboxes', this.mailboxes);
+      await this.ctx.storage.put('houseFurniture', this.furniture);
+      await this.ctx.storage.put('houseFurnAdopted', this.furnAdopted);
+    }
+    await this.ctx.storage.put(TEST_CLAIM_FLAG_1220G, true);
     if (changed) this.broadcastAll({ t: 'houses', houses: this.claims });
     return changed;
   }
