@@ -253,7 +253,7 @@
       { kind: 'gather', id: 'b5', item: 'urchin', x: 8.5, y: 49.1 },
       { kind: 'gather', id: 'b6', item: 'pearl', x: 49.5, y: 48.6 },
 
-      // 🪵 남쪽 해변 유목 — 퀘스트(유목 20개)용으로 딱 3곳만 흩어 놓았습니다(30초마다 다시 밀려옵니다)
+      // 🪵 남쪽 해변 유목 — 퀘스트(유목 20개)용으로 딱 3곳만 흩어 놓았습니다(1분마다 다시 밀려옵니다)
       { kind: 'gather', id: 'd1', item: 'driftwood', x: 14.5, y: 48.2 },
       { kind: 'gather', id: 'd2', item: 'driftwood', x: 28.5, y: 49.3 },
       { kind: 'gather', id: 'd3', item: 'driftwood', x: 47.5, y: 48.2 },
@@ -1382,21 +1382,15 @@
       { kind: 'cave_crystal', x: 22.2, y: 41.6 },
       // 물웅덩이 한가운데 바위 — 폭포 물줄기를 맞고 그 위에 도인이 가부좌를 틉니다
       { kind: 'cave_rock', x: 20, y: 12 },
-      // ✨🍄 동굴 바닥 채집물 — 발광 버섯 4곳 · 석순 5곳 (60초마다 다시 자랍니다)
+      // ✨🍄 동굴 바닥 채집물 — 발광 버섯 4곳 · 석순 4곳 (1분마다 다시 자랍니다)
       { kind: 'gather', id: 'c1', item: 'glow_mushroom', x: 8.4, y: 8.6 },
       { kind: 'gather', id: 'c2', item: 'glow_mushroom', x: 31.6, y: 8.4 },
       { kind: 'gather', id: 'c3', item: 'glow_mushroom', x: 9.6, y: 34.4 },
       { kind: 'gather', id: 'c4', item: 'glow_mushroom', x: 23.6, y: 37.4 },
-      // ✨ 2026-12-20: 발광버섯을 4곳 → 8곳으로 늘려 20개 모으기가 지나치게 답답하지 않게 (45초마다 다시 자랍니다)
-      { kind: 'gather', id: 'c10', item: 'glow_mushroom', x: 5.4, y: 12.4 },
-      { kind: 'gather', id: 'c11', item: 'glow_mushroom', x: 34.6, y: 12.6 },
-      { kind: 'gather', id: 'c12', item: 'glow_mushroom', x: 12.8, y: 20.4 },
-      { kind: 'gather', id: 'c13', item: 'glow_mushroom', x: 27.6, y: 20.6 },
       { kind: 'gather', id: 'c5', item: 'stalagmite', x: 2.9, y: 14.6 },
       { kind: 'gather', id: 'c6', item: 'stalagmite', x: 37.1, y: 14.2 },
       { kind: 'gather', id: 'c7', item: 'stalagmite', x: 10.2, y: 26.4 },
-      { kind: 'gather', id: 'c8', item: 'stalagmite', x: 29.8, y: 26.6 },
-      { kind: 'gather', id: 'c9', item: 'stalagmite', x: 16.4, y: 37.4 }
+      { kind: 'gather', id: 'c8', item: 'stalagmite', x: 29.8, y: 26.6 }
     ],
     exit: { x: 20, y: 38.4, scene: 'outside' }
   };

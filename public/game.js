@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220u';
+  const APP_VERSION = '20261220v';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -659,8 +659,8 @@
   OUTFITS.forEach(function (o) { OUTFIT_BY_ID[o.id] = o; });
   const GATHER_ITEMS_IDS = Object.keys(GATHER_ITEMS);
   const GATHER_REGEN_MS = 60 * 1000;  // 채집물도 60초 뒤 다시 자랍니다
-  // 🪵 유목(3곳 · 30초) · ✨ 발광버섯(8곳 · 45초)은 퀘스트용이라 조금 더 빨리 다시 자랍니다 (서버와 같은 값)
-  const GATHER_REGEN_MS_BY_ITEM = { driftwood: 30 * 1000, glow_mushroom: 45 * 1000 };
+  // 🪵 유목(3곳) · ✨ 발광버섯(4곳)도 다른 채집물과 같이 1분(60초)마다 다시 자랍니다 (서버와 같은 값)
+  const GATHER_REGEN_MS_BY_ITEM = { driftwood: 60 * 1000, glow_mushroom: 60 * 1000 };
   function gatherRegenMs(item) { return GATHER_REGEN_MS_BY_ITEM[item] || GATHER_REGEN_MS; }
   const GATHER_RADIUS = 32;
   const FISH_RADIUS = 36;
@@ -1127,6 +1127,7 @@
     pirateModal: $('#pirateModal'), pirateClose: $('#pirateClose'), pirateClose2: $('#pirateClose2'),
     pirateLine: $('#pirateLine'), pirateAffText: $('#pirateAffText'), pirateAffStage: $('#pirateAffStage'),
     pirateAffBar: $('#pirateAffBar'), pirateQuests: $('#pirateQuests'),
+    pirateEyebrow: $('#pirateEyebrow'), pirateWho: $('#pirateWho'), piratePortrait: $('#piratePortrait'),
     // 🪨 비밀 동굴 — 폭포 아래 도인: 오늘의 운세 · 사주 · 로또번호
     hermitModal: $('#hermitModal'), hermitClose: $('#hermitClose'), hermitClose2: $('#hermitClose2'),
     hermitPortrait: $('#hermitPortrait'), hermitLine: $('#hermitLine'), hermitCoins: $('#hermitCoins'),
@@ -8440,12 +8441,12 @@
     { id: 'repair', icon: '🪵', title: '유목 20개 주워 배 구멍 난 곳 수리하기', item: 'driftwood', need: 20,
       ask: '배를 수리해야 해. 유목 좀 구해다 줘.',
       desc: '남쪽 해변에 밀려온 유목을 모아 오면 선실 바닥에 뚫린 구멍을 새 판자로 막아 줍니다.',
-      hint: '🏖️ 남쪽 해변 모래사장 · 30초마다 다시 밀려와요',
+      hint: '🏖️ 남쪽 해변 모래사장 · 1분마다 다시 밀려와요',
       done: '배 구멍이 깔끔하게 수리됐어요' },
     { id: 'light', icon: '✨', title: '발광버섯 20개로 어두운 배 밝히기', item: 'glow_mushroom', need: 20,
       ask: '배 안이 너무 어두워. 이런 나라도 어둠은 싫어.',
       desc: '비밀 동굴의 발광버섯을 모아 오면 캄캄한 선실에 푸른빛 램프가 켜집니다.',
-      hint: '🪨 비밀 동굴 안쪽 · 45초마다 다시 자라요',
+      hint: '🪨 비밀 동굴 안쪽 · 1분마다 다시 자라요',
       done: '선실이 발광버섯 불빛으로 환해졌어요' },
     { id: 'rum', icon: '🥃', title: '로우 타이드의 과일 럼주 구해 오기', item: 'rum', need: 1,
       ask: '요즘 통 잠을 못 자. 럼주라도 마셔야 할 것 같아.',
@@ -8497,10 +8498,19 @@
     return { name: '경계', line: '볼일 없으면 비켜.' };
   }
 
+  // 🏴‍☠️ 해적 선장 호칭 — 친밀도 50% 미만은 '해적 선장', 50% 이상은 진짜 이름 '시온'을 공개해 '해적 선장 시온'
+  function pirateCaptainName() {
+    return Math.round(Number(S.pirateAffinity) || 0) >= 50 ? '해적 선장 시온' : '해적 선장';
+  }
+
   function renderPirateQuest() {
     if (!dom.pirateModal || dom.pirateModal.hidden) return;
     const aff = Math.max(0, Math.min(100, Math.round(Number(S.pirateAffinity) || 0)));
     const st = pirateStageInfo(aff);
+    const named = aff >= 50;
+    if (dom.pirateEyebrow) dom.pirateEyebrow.textContent = named ? '고잉 울프호 · 해적 선장 시온' : '고잉 울프호 · 해적 선장';
+    if (dom.pirateWho) dom.pirateWho.textContent = named ? '고잉 울프호의 젊은 해적 선장 · 시온' : '고잉 울프호의 젊은 해적 선장';
+    if (dom.piratePortrait) dom.piratePortrait.alt = named ? '고잉 울프호의 젊은 해적 선장 시온' : '고잉 울프호의 젊은 해적 선장';
     if (dom.pirateAffText) dom.pirateAffText.textContent = aff + '%';
     if (dom.pirateAffStage) dom.pirateAffStage.textContent = st.name;
     if (dom.pirateAffBar) dom.pirateAffBar.style.width = aff + '%';
@@ -8646,7 +8656,7 @@
     const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 220);
     if (!t) return;
     pirateTalk = { text: t, until: performance.now() + (ms || PIRATE_BUBBLE_MS) };
-    appendChat({ who: '[해적 선장]', text: t });
+    appendChat({ who: '[' + pirateCaptainName() + ']', text: t });
     if (sceneId === 'going_merry') sfx.chat();
   }
 
@@ -9723,7 +9733,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '800 10px ' + FONT_STACK;
-    const label = '해적 선장';
+    const label = pirateCaptainName();
     const lw = ctx.measureText(label).width + 12;
     ctx.fillStyle = 'rgba(18,20,30,.78)';
     roundRect(head.x - lw / 2, tagY, lw, 14, 7);
@@ -10697,12 +10707,12 @@
     }
 
     /* ----- 🏴‍☠️ 고잉 울프호 선실 BGM (public/bgm/wolf-ship.mp3) -----
-       · 2026-12-20 사용자 승인: 만든 고잉 울프호 선실 전용 곡(72초)을 선실(going_merry) BGM으로 연결.
+       · 2026-12-20 사용자 승인: 만든 고잉 울프호 선실 전용 곡(75초, v4로 교체)을 선실(going_merry) BGM으로 연결.
          (평균 -16.0 dB·피크 -0.2 dB — 동굴 곡처럼 부드러운 리미터와 은은한 음량으로)
        · 선실에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 루프로 이어받으며,
          밖으로 나오면 이 곡이 잠기고 마을 BGM(12월 24~26일엔 캐롤)이 다시 올라옵니다.
        · 음소거(🔊 소리 버튼)·탭 가림·볼륨은 재즈바·동굴 테마와 똑같이 따릅니다. */
-    const WOLF_BGM_URL = './bgm/wolf-ship.mp3?v=20261220q';
+    const WOLF_BGM_URL = './bgm/wolf-ship.mp3?v=20261220v';
     const WOLF_BGM_LEVEL = 0.45;
     const wolfBgm = {
       buf: null,
@@ -13923,7 +13933,7 @@
           if (!ptext) break;
           if (pirateWatch) { clearTimeout(pirateWatch); pirateWatch = null; }
           pirateTalk = { text: ptext, until: performance.now() + (Number(msg.ms) || PIRATE_BUBBLE_MS) };
-          appendChat({ who: '[해적 선장]', text: ptext });
+          appendChat({ who: '[' + pirateCaptainName() + ']', text: ptext });
           if (sceneId === 'going_merry') sfx.chat();
           break;
         }
@@ -20019,6 +20029,7 @@
           titleGiven: !!S.pirateTitleGiven,
           titleUnlocked: titleUnlocked('pirate_ally'),
           btnVisible: !!(dom.btnPirateQuest && !dom.btnPirateQuest.hidden),
+          nameLabel: pirateCaptainName(),
           rumPaneOpen: !!(dom.jazzRumPane && !dom.jazzRumPane.hidden)
         },
         // 🪨 비밀 동굴 — 폭포 아래 도인 등장 상태 · 도인 창(검수용)
@@ -21732,6 +21743,7 @@
         modalOpen: !!(dom.pirateModal && !dom.pirateModal.hidden),
         bubble: pirateTalk && pirateTalk.until > performance.now() ? pirateTalk.text : null,
         lastErr: pirateLastErr,
+        nameLabel: pirateCaptainName(),
         questDefs: PIRATE_QUEST_DEFS.map(function (d) { return { id: d.id, item: d.item, need: d.need, have: gatherCount(d.item) }; }),
         modalRows: Array.prototype.map.call(dom.pirateQuests ? dom.pirateQuests.querySelectorAll('.pirate-quest') : [], function (r) {
           const b = r.querySelector('button.mini');
