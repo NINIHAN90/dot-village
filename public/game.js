@@ -6204,7 +6204,20 @@
     return '🍽️ 직접 만든 요리 ' + (S.petCookFedCount || 0) + ' / 100번 · 동행 ' + activePets().length + ' / ' + maxFollowPets() + '마리';
   }
   // 직접 만든 요리(부엌 10종)를 먹인 횟수를 올리고, 10·25·50·100번에서 칭호·동행 해금을 알려 줍니다
-  function addPetCookFed() {
+  // 칭호·동행 해금 알림 — 먹인 토스트 다음에 뜨도록 따로 떼어 둡니다 (2026-12-21)
+  function petCookUnlockToast(info) {
+    if (!info) return;
+    if (info.opened && info.opened.length) {
+      const names = info.opened.map(function (id) { const t = TITLE_BY_ID[id]; return t ? (t.emoji + ' ' + t.name) : id; }).join(' · ');
+      toast('🏷️ 새 칭호 해금! ' + names + (info.equipped ? ' · 바로 달았어요' : ' · [🏷️ 칭호]에서 바꿀 수 있어요') +
+        (info.afterMax > info.beforeMax ? ' · 🐾 이제 동행 최대 ' + info.afterMax + '마리!' : ''));
+      sfx.fanfare();
+    } else if (info.afterMax > info.beforeMax) {
+      toast('🐾 직접 만든 요리 ' + info.count + '번째! 이제 반려동물을 최대 ' + info.afterMax + '마리까지 데리고 다닐 수 있어요');
+      sfx.fanfare();
+    }
+  }
+  function addPetCookFed(silent) {
     const before = S.petCookFedCount || 0;
     const after = Math.min(999999, before + 1);
     S.petCookFedCount = after;
@@ -6215,16 +6228,9 @@
     persist();
     if (equipped) syncTitle(); else updateTitleChip();
     if (S.titleOpen) renderTitlePanel();
-    if (opened.length) {
-      const names = opened.map(function (t) { return t.emoji + ' ' + t.name; }).join(' · ');
-      toast('🏷️ 새 칭호 해금! ' + names + (equipped ? ' · 바로 달았어요' : ' · [🏷️ 칭호]에서 바꿀 수 있어요') +
-        (afterMax > beforeMax ? ' · 🐾 이제 동행 최대 ' + afterMax + '마리!' : ''));
-      sfx.fanfare();
-    } else if (afterMax > beforeMax) {
-      toast('🐾 직접 만든 요리 ' + after + '번째! 이제 반려동물을 최대 ' + afterMax + '마리까지 데리고 다닐 수 있어요');
-      sfx.fanfare();
-    }
-    return { count: after, opened: opened.map(function (t) { return t.id; }), beforeMax: beforeMax, afterMax: afterMax, equipped: equipped };
+    const info = { count: after, opened: opened.map(function (t) { return t.id; }), beforeMax: beforeMax, afterMax: afterMax, equipped: equipped };
+    if (!silent) petCookUnlockToast(info);
+    return info;
   }
   // 작물·과일·구운 음식·부엌 요리를 반려동물에게 직접 먹이기 — 배고픔 회복 + 친밀도 + 하트 반응
   function feedPetWithItem(pet, itemId, opts) {
@@ -6250,12 +6256,13 @@
     petReact(pet, react);
     sfx.feed();
     let cookInfo = null;
-    if (kitchen) cookInfo = addPetCookFed();
+    if (kitchen) cookInfo = addPetCookFed(true);
     if (!quiet) {
       toast(icon + ' ' + pet.n + josa(pet.n, '이', '가') + ' ' + snackItemName(itemId) + josa(snackItemName(itemId), '을', '를') + ' 맛있게 먹었어요' +
         (wasHungry ? ' · 포만감 가득' : '') + ' · 💗 친밀도 +' + PET_BOND_UP +
         (kitchen ? ' · 🍽️ 직접 만든 요리 ' + S.petCookFedCount + '번' : ''));
     }
+    if (cookInfo) petCookUnlockToast(cookInfo);   // 10·25·50·100번째에는 먹인 안내 뒤에 새 칭호·동행 해금 알림
     net.send({ t: 'pet_feed', key: petKeyOf(pet.sp, pet.c) });
     if (isPetFollowing(pet)) { syncSelfPet(); sendPet(); }
     renderShelterIfOpen(); renderPetListIfOpen(); renderPetHouseIfOpen(); renderPetManageIfOpen(); renderPetSnackIfOpen(); updatePetFeedBtn();
