@@ -102,7 +102,7 @@ const TEST_CLAIM_FLAG_1220G = 'testClaimsCleared20261220g';
 // 잡아 둔 테스트 집(house-9)을 검수가 끝나면 원래의 빈집 상태로 되돌립니다. 검수 이름이 아니면 아무것도 하지 않아요.
 const TEST_CLAIM_NICKS_1221A = ['검수21a', '검수21a손님'];
 const TEST_HOUSES_1221A = ['house-9'];
-const TEST_CLAIM_FLAG_1221A = 'testClaimsCleared20261221a';
+const TEST_CLAIM_FLAG_1221A = 'testClaimsCleared20261221aDone';
 // 2026-12-20 한 번만 하는 검수 정리 — ?v=20261220y 실서버 검수에 쓴 '해적왕검수'·'검수낚시*'·'검수해적*'이
 // 남긴 해적 손님별 기억·친밀도·퀘스트·선실 일지·대화 열쇠를 지웁니다. 실제 손님 기록은 건드리지 않습니다.
 const PIRATE_TEST_CLEAN_NICKS_1220Y = ['해적왕검수'];
