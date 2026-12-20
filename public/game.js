@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220i';
+  const APP_VERSION = '20261220j';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -39,9 +39,9 @@
       summary: '🏴‍☠️ 남쪽 해변 부두 옆 바다에 고잉 울프호가 정박했어요 · 📜 선실의 젊은 해적 선장과 대화로 친밀도를 쌓고 퀘스트 3종(유목 20개·발광버섯 20개·과일 럼주)을 도와주세요 · 🥃 로우 타이드에서 과일 20개로 특제 과일 럼주를 빚고 · 🪵 해변 유목·✨ 발광버섯 8곳·친밀도 말투 변화',
       items: [
         { icon: '🏴‍☠️', title: '남쪽 해변 부두 옆에 고잉 울프호가 정박했어요',
-          body: '남쪽 해변으로 뻗은 나무 부두 끝에 서면 [🏴‍☠️ 고잉 울프호 타기]가 떠요. 양 머리 선수상·밀짚모자 해골 돛·뒤쪽 귤나무가 달린 해적선에 올라 선실로 들어가요. 나올 때는 출입문 매트에서 [나가기]를 누르면 부두 끝으로 돌아와요.' },
+          body: '남쪽 해변으로 뻗은 나무 부두 끝에 서면 [🏴‍☠️ 고잉 울프호 타기]가 떠요. 은빛 늑대 머리 선수상·늑대 해적 돛·뒤쪽 귤나무가 달린 해적선에 올라 선실로 들어가요. 나올 때는 출입문 매트에서 [나가기]를 누르면 부두 끝으로 돌아와요.' },
         { icon: '📜', title: '선실의 젊은 해적 선장과 대화로 친밀도를 쌓아요',
-          body: '선실에는 젊은 남자 해적 선장이 살아요. 채팅창에 말을 걸면 성격 있는 시니컬한 츤데레 말투로 답하고(대화 한 번마다 친밀도 +1%), 손님이 누구인지·무슨 이야기를 나눴는지 기억해요. 친밀도가 0→100%로 오를수록 경계를 풀고 말투가 차분하고 따뜻해지며, [📜 해적 퀘스트] 버튼으로 지금 친밀도와 배고침을 볼 수 있어요.' },
+          body: '선실에는 젊은 남자 해적 선장이 살아요. 채팅창에 말을 걸면 성격 있는 시니컬한 츤데레 말투로 답하고(대화 한 번마다 친밀도 +1%), 손님이 누구인지·무슨 이야기를 나눴는지 기억해요. 친밀도가 0→100%로 오를수록 경계를 풀고 말투가 차분하고 따뜻해지며, [📜 해적 퀘스트] 버튼으로 지금 친밀도와 퀘스트 진행을 볼 수 있어요.' },
         { icon: '🪵', title: '퀘스트 1 — 남쪽 해변 유목 20개로 배 구멍 막기',
           body: '남쪽 해변 모래사장에 떠내려온 유목 3곳을 [채집하기]로 주워 모아요(30초마다 다시 밀려와요). 유목 20개를 선장에게 건네면 친밀도 +5%와 함께 선실 바닥에 뚫린 구멍이 새 판자로 깔끔하게 메워져요.' },
         { icon: '✨', title: '퀘스트 2 — 비밀 동굴 발광버섯 20개로 어두운 배 밝히기',
@@ -8574,6 +8574,11 @@
       S.pirateQuests = { repair: !!msg.quests.repair, light: !!msg.quests.light, rum: !!msg.quests.rum };
     }
     if (msg.ship && typeof msg.ship === 'object') pirateShip = { repaired: !!msg.ship.repaired, lit: !!msg.ship.lit };
+    // 🏴‍☠️ 히든 칭호는 친밀도 100%일 때만 — 서버 친밀도가 100% 아래로 확인되면 뺍니다
+    if (S.title === 'pirate_ally' && S.pirateAffinity < 100) {
+      S.title = '';
+      syncTitle();
+    }
     persist();
     checkPirateTitle();
     if (dom.pirateModal && !dom.pirateModal.hidden) renderPirateQuest();
@@ -13528,7 +13533,11 @@
             }
             // 🏷️ 서버가 확인해 준 내 칭호
             if (typeof msg.you.title === 'string') {
-              self.title = TITLE_BY_ID[msg.you.title] ? msg.you.title : S.title;
+              if (TITLE_BY_ID[msg.you.title]) self.title = msg.you.title;
+              else if (msg.you.title === '' && S.title === 'pirate_ally') {
+                // 서버가 히든 칭호를 인정하지 않으면(친밀도 100% 아님) 비웁니다
+                self.title = ''; S.title = ''; persist(); updateTitleChip();
+              } else self.title = S.title;
             }
             // 서버가 더 오래 남은 반짝이를 알고 있으면 그쪽을 따릅니다 (다른 기기에서 먹은 경우)
             if (typeof msg.you.sparkleLeftMs === 'number' && msg.you.sparkleLeftMs > sparkleLeftMs()) {
