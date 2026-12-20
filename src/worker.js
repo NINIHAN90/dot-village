@@ -2531,6 +2531,8 @@ export class VillageRoom {
       at: keep ? (Number(prev.at) || now) : now,
       wait: keep ? (Number(prev.wait) || wait) : wait
     };
+    // 낚시를 시작하며 물 쪽으로 돌아선 방향도 함께 기록합니다(다른 사람 화면의 낚싯대 방향)
+    if (msg.dir === 'up' || msg.dir === 'down' || msg.dir === 'left' || msg.dir === 'right') st.dir = msg.dir;
     ws.serializeAttachment(st);
     this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
   }

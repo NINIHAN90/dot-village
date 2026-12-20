@@ -4098,6 +4098,7 @@
       x: Math.round(fishing.bob.x * 10) / 10,
       y: Math.round(fishing.bob.y * 10) / 10,
       bit: !!fishing.bit,
+      dir: self.dir,
       wait: Math.round(fishing.wait || (fishing.end - fishing.t0))
     });
   }
@@ -13902,6 +13903,8 @@
               // 🏷️ 다른 사람이 칭호를 달거나 벗으면 이름표 옆 배지도 바로 따라갑니다
               if (typeof msg.player.title === 'string') p.title = TITLE_BY_ID[msg.player.title] ? msg.player.title : '';
               if (typeof msg.player.scene === 'string') p.scene = msg.player.scene;
+              // 🎣 다른 사람이 낚시를 시작하며 물 쪽으로 돌아선 방향도 따라갑니다
+              if (typeof msg.player.dir === 'string') p.dir = msg.player.dir;
               // 🪑 다른 사람이 앉거나 누우면 그 자세도 바로 따라갑니다
               if (typeof msg.player.pose === 'string') p.pose = (msg.player.pose === 'sit' || msg.player.pose === 'lie') ? msg.player.pose : '';
               // 🐾 다른 사람이 반려동물을 바꾸거나 배고파지면 그 동물도 따라옵니다
