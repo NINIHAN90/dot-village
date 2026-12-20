@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261220p';
+  const APP_VERSION = '20261220q';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -10696,6 +10696,119 @@
       return had;
     }
 
+    /* ----- 🏴‍☠️ 고잉 울프호 선실 BGM (public/bgm/wolf-ship.mp3) -----
+       · 2026-12-20 사용자 승인: 만든 고잉 울프호 선실 전용 곡(72초)을 선실(going_merry) BGM으로 연결.
+         (평균 -16.0 dB·피크 -0.2 dB — 동굴 곡처럼 부드러운 리미터와 은은한 음량으로)
+       · 선실에 들어가면 마을 BGM이 서서히 잠기고 이 곡이 루프로 이어받으며,
+         밖으로 나오면 이 곡이 잠기고 마을 BGM(12월 24~26일엔 캐롤)이 다시 올라옵니다.
+       · 음소거(🔊 소리 버튼)·탭 가림·볼륨은 재즈바·동굴 테마와 똑같이 따릅니다. */
+    const WOLF_BGM_URL = './bgm/wolf-ship.mp3?v=20261220q';
+    const WOLF_BGM_LEVEL = 0.45;
+    const wolfBgm = {
+      buf: null,
+      loading: false,
+      failed: false,
+      src: null,
+      gain: null,
+      comp: null,
+      offset: 0,
+      startedAt: 0
+    };
+    function wolfBusNode(a) {
+      if (!wolfBgm.gain) {
+        const g = a.createGain();
+        g.gain.value = 0.0001;
+        if (typeof a.createDynamicsCompressor === 'function') {
+          const comp = a.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 20;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.2;
+          g.connect(comp);
+          comp.connect(a.destination);
+          wolfBgm.comp = comp;
+        } else {
+          g.connect(a.destination);
+        }
+        wolfBgm.gain = g;
+      }
+      return wolfBgm.gain;
+    }
+    function wolfLevel() { return wolfBgm.gain ? Math.round(wolfBgm.gain.gain.value * 1000) / 1000 : 0; }
+    function rampWolf(a, target, secs) {
+      if (!a || !wolfBgm.gain) return;
+      const g = wolfBgm.gain.gain;
+      const now = a.currentTime;
+      try {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
+      } catch (e) { g.value = target; }
+    }
+    function wolfLoad() {
+      if (wolfBgm.buf || wolfBgm.loading || wolfBgm.failed) return wolfBgm.buf;
+      const a = ac;
+      if (!a || typeof fetch !== 'function') return null;
+      wolfBgm.loading = true;
+      fetch(WOLF_BGM_URL).then(function (r) {
+        if (!r.ok) throw new Error('wolf bgm ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (res, rej) { a.decodeAudioData(buf, res, rej); });
+      }).then(function (decoded) {
+        wolfBgm.buf = decoded;
+        wolfBgm.loading = false;
+        if (bgm.theme === 'wolfship' && bgm.on && !bgm.paused) wolfStart(a);
+      }).catch(function () {
+        wolfBgm.failed = true;
+        wolfBgm.loading = false;
+        // 곡을 못 받아도 선실이 무음이 되지 않게 마을 BGM을 다시 올립니다
+        if (bgm.theme === 'wolfship' && bgm.on && !bgm.paused && ac && bgm.bus) {
+          bgm.theme = 'village';
+          bgm.nextBar = ac.currentTime + 0.2;
+          rampBus(ac, BGM_LEVEL, 1.2);
+          bgmTick();
+        }
+      });
+      return null;
+    }
+    function wolfStart(a) {
+      const A = a || ac;
+      if (!A) return false;
+      wolfLoad();
+      wolfBusNode(A);
+      if (!wolfBgm.buf) return false;
+      if (!wolfBgm.src) {
+        const src = A.createBufferSource();
+        src.buffer = wolfBgm.buf;
+        src.loop = true;
+        src.connect(wolfBgm.gain);
+        const dur = wolfBgm.buf.duration || 0;
+        const off = dur > 0.5 ? (wolfBgm.offset % dur) : 0;
+        try { src.start(A.currentTime, off); } catch (e) { try { src.start(); } catch (e2) {} }
+        wolfBgm.src = src;
+        wolfBgm.startedAt = A.currentTime - off;
+      }
+      rampWolf(A, WOLF_BGM_LEVEL, 1.4);
+      return true;
+    }
+    function wolfStop(a, secs) {
+      const A = a || ac;
+      if (!A) return false;
+      const had = !!wolfBgm.src;
+      if (wolfBgm.src) {
+        const dur = (wolfBgm.buf && wolfBgm.buf.duration) || 0;
+        const played = A.currentTime - wolfBgm.startedAt;
+        wolfBgm.offset = dur > 0.5 ? (played % dur) : 0;
+        const src = wolfBgm.src;
+        wolfBgm.src = null;
+        try { src.stop(A.currentTime + Math.max(0.05, secs || 0.9)); } catch (e) { try { src.stop(); } catch (e2) {} }
+      }
+      rampWolf(A, 0.0001, secs || 0.9);
+      return had;
+    }
+
     /* ----- 🎄 크리스마스 캐롤 BGM (public/bgm/xmas-carol.mp3) -----
        · 2026-12-18 사용자 예약: 한국 시간 12월 24·25·26일 사흘 동안 마을 BGM을 캐롤로.
        · 12월 27일 0시(서울)가 지나면 원래 마을 BGM으로 자동으로 돌아옵니다.
@@ -11318,6 +11431,8 @@
         lowtideStart(a);                       // 🥃 재즈바면 느린 피아노 재즈
       } else if (bgm.theme === 'cave') {
         caveStart(a);                          // 🪨 비밀 동굴이면 동굴 전용 곡
+      } else if (bgm.theme === 'wolfship') {
+        wolfStart(a);                          // 🏴‍☠️ 고잉 울프호 선실이면 선실 전용 곡
       } else if (bgm.theme === 'xmas') {
         xmasStart(a);                          // 🎄 크리스마스 기간이면 캐롤
       } else {
@@ -11340,6 +11455,7 @@
       if (a && holdemBgm.src) holdemStop(a, 0.35);
       if (a && lowtideBgm.src) lowtideStop(a, 0.35);
       if (a && caveBgm.src) caveStop(a, 0.35);
+      if (a && wolfBgm.src) wolfStop(a, 0.35);
       if (a && xmasBgm.src) xmasStop(a, 0.35);
       return true;
     }
@@ -11355,6 +11471,7 @@
       if (a && holdemBgm.src) holdemStop(a, 0.25);
       if (a && lowtideBgm.src) lowtideStop(a, 0.25);
       if (a && caveBgm.src) caveStop(a, 0.25);
+      if (a && wolfBgm.src) wolfStop(a, 0.25);
       if (a && xmasBgm.src) xmasStop(a, 0.25);
       return true;
     }
@@ -11377,6 +11494,8 @@
         lowtideStart(a);
       } else if (bgm.theme === 'cave') {
         caveStart(a);
+      } else if (bgm.theme === 'wolfship') {
+        wolfStart(a);
       } else if (bgm.theme === 'xmas') {
         xmasStart(a);
       } else {
@@ -11397,6 +11516,7 @@
       if (sceneId === 'holdem') return 'holdem';
       if (sceneId === 'jazzbar') return 'lowtide';
       if (sceneId === 'cave') return 'cave';
+      if (sceneId === 'going_merry') return 'wolfship';
       if (tagThemeWanted()) return 'tag';
       // 🎄 한국 시간 12월 24·25·26일에는 마을 BGM 자리에 크리스마스 캐롤 (못 받으면 원래 마을 BGM)
       if (xmasBgmWanted() && !xmasBgm.failed) return 'xmas';
@@ -11417,6 +11537,7 @@
         if (holdemBgm.src) holdemStop(a, 0.4);
         if (lowtideBgm.src) lowtideStop(a, 0.4);
         if (caveBgm.src) caveStop(a, 0.4);
+        if (wolfBgm.src) wolfStop(a, 0.4);
         if (xmasBgm.src) xmasStop(a, 0.4);
         if (bgm.bus) rampBus(a, 0.0001, 1.2);
         if (bgm.on && !bgm.paused) mafiaStart(a);
@@ -11427,6 +11548,7 @@
         if (holdemBgm.src) holdemStop(a, 0.5);
         if (lowtideBgm.src) lowtideStop(a, 0.5);
         if (caveBgm.src) caveStop(a, 0.5);
+        if (wolfBgm.src) wolfStop(a, 0.5);
         if (xmasBgm.src) xmasStop(a, 0.5);
         tagBusNode(a);
         bgm.nextBar = a.currentTime + 0.12;
@@ -11437,6 +11559,7 @@
         if (mafiaBgm.src) mafiaStop(a, 0.5);
         if (lowtideBgm.src) lowtideStop(a, 0.5);
         if (caveBgm.src) caveStop(a, 0.5);
+        if (wolfBgm.src) wolfStop(a, 0.5);
         if (xmasBgm.src) xmasStop(a, 0.5);
         if (tagBus) rampTag(a, 0.0001, 0.5);
         if (bgm.bus) rampBus(a, 0.0001, 0.8);
@@ -11447,6 +11570,7 @@
         if (mafiaBgm.src) mafiaStop(a, 1.0);
         if (holdemBgm.src) holdemStop(a, 0.8);
         if (caveBgm.src) caveStop(a, 1.0);
+        if (wolfBgm.src) wolfStop(a, 1.0);
         if (xmasBgm.src) xmasStop(a, 1.0);
         if (tagBus) rampTag(a, 0.0001, 0.8);
         if (bgm.bus) rampBus(a, 0.0001, 1.0);
@@ -11457,11 +11581,23 @@
         if (mafiaBgm.src) mafiaStop(a, 0.8);
         if (holdemBgm.src) holdemStop(a, 0.8);
         if (lowtideBgm.src) lowtideStop(a, 0.9);
+        if (wolfBgm.src) wolfStop(a, 0.9);
         if (xmasBgm.src) xmasStop(a, 0.9);
         if (tagBus) rampTag(a, 0.0001, 0.8);
         if (bgm.bus) rampBus(a, 0.0001, 1.0);
         if (bgm.on && !bgm.paused) caveStart(a);
         else caveLoad();
+      } else if (next === 'wolfship') {
+        // 🏴‍☠️ 고잉 울프호 선실 — 마을 곡과 다른 실내 곡을 잠기게 하고 선실 전용 곡을 올립니다
+        if (mafiaBgm.src) mafiaStop(a, 0.8);
+        if (holdemBgm.src) holdemStop(a, 0.8);
+        if (lowtideBgm.src) lowtideStop(a, 0.9);
+        if (caveBgm.src) caveStop(a, 0.9);
+        if (xmasBgm.src) xmasStop(a, 0.9);
+        if (tagBus) rampTag(a, 0.0001, 0.8);
+        if (bgm.bus) rampBus(a, 0.0001, 1.0);
+        if (bgm.on && !bgm.paused) wolfStart(a);
+        else wolfLoad();
       } else if (next === 'xmas') {
         // 🎄 크리스마스 캐롤 — 실내 전용 곡·추격전 곡과 마을 곡을 잠기게 하고 캐롤을 올립니다 (12월 24~26일)
         if (mafiaBgm.src) mafiaStop(a, 0.8);
@@ -11469,6 +11605,7 @@
         if (holdemBgm.src) holdemStop(a, 0.7);
         if (lowtideBgm.src) lowtideStop(a, 0.9);
         if (caveBgm.src) caveStop(a, 0.9);
+        if (wolfBgm.src) wolfStop(a, 0.9);
         if (bgm.bus) rampBus(a, 0.0001, 0.6);
         if (bgm.on && !bgm.paused) xmasStart(a);
         else xmasLoad();
@@ -11479,9 +11616,10 @@
         if (holdemBgm.src) holdemStop(a, 0.9);
         if (lowtideBgm.src) lowtideStop(a, 1.1);
         if (caveBgm.src) caveStop(a, 1.1);
+        if (wolfBgm.src) wolfStop(a, 1.1);
         if (xmasBgm.src) xmasStop(a, 1.0);
         if (bgm.on && !bgm.paused && bgm.bus) {
-          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : (prev === 'lowtide' || prev === 'cave') ? 1.0 : prev === 'xmas' ? 1.0 : 0.25);
+          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : (prev === 'lowtide' || prev === 'cave' || prev === 'wolfship') ? 1.0 : prev === 'xmas' ? 1.0 : 0.25);
           rampBus(a, BGM_LEVEL, 1.2);
         }
       }
@@ -11619,6 +11757,18 @@
             level: caveLevel(),
             duration: caveBgm.buf ? Math.round(caveBgm.buf.duration * 10) / 10 : 0,
             offset: Math.round(caveBgm.offset * 100) / 100,
+            scene: sceneId
+          },
+          // 🏴‍☠️ 고잉 울프호 선실 테마 — 선실에 들어가면 실제로 이 곡이 흐르는지 검수용
+          wolfship: {
+            url: WOLF_BGM_URL,
+            loaded: !!wolfBgm.buf,
+            loading: wolfBgm.loading,
+            failed: !!wolfBgm.failed,
+            playing: !!wolfBgm.src,
+            level: wolfLevel(),
+            duration: wolfBgm.buf ? Math.round(wolfBgm.buf.duration * 10) / 10 : 0,
+            offset: Math.round(wolfBgm.offset * 100) / 100,
             scene: sceneId
           },
           // 🎄 크리스마스 캐롤 테마 — 12월 24~26일(서울) 마을 BGM으로 실제 흐르는지 검수용
