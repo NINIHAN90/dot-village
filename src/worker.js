@@ -98,6 +98,11 @@ const TEST_CLAIM_FLAG_1220F = 'testClaimsCleared20261220f';
 const TEST_CLAIM_NICKS_1220G = ['검수20g'];
 const TEST_HOUSES_1220G = ['house-8', 'house-9'];
 const TEST_CLAIM_FLAG_1220G = 'testClaimsCleared20261220g';
+// 2026-12-20 한 번만 하는 검수 정리 — ?v=20261220y 실서버 검수에 쓴 '해적왕검수'·'검수낚시*'·'검수해적*'이
+// 남긴 해적 손님별 기억·친밀도·퀘스트·선실 일지·대화 열쇠를 지웁니다. 실제 손님 기록은 건드리지 않습니다.
+const PIRATE_TEST_CLEAN_NICKS_1220Y = ['해적왕검수'];
+const PIRATE_TEST_CLEAN_PREFIXES_1220Y = ['검수낚시', '검수해적'];
+const PIRATE_TEST_CLEAN_FLAG_1220Y = 'pirateTestCleaned20261220y';
 
 const NICK_HISTORY_MAX = 10;
 
@@ -1759,6 +1764,8 @@ export class VillageRoom {
       // 2026-12-20 한 번만 — 바 전체 최근 일지 실서버 검수(검수일지A/B)가 남긴 기록을 지웁니다.
       try { await this.cleanJazzTest1220h(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       try { await this.cleanPirateTest1220l(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-20 한 번만 — ?v=20261220y 실서버 검수(해적왕검수·검수낚시A/B)가 남긴 해적 기록을 지웁니다.
+      try { await this.cleanPirateTest1220y(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
     });
   }
 
@@ -3002,6 +3009,56 @@ export class VillageRoom {
     if (jazzChanged) await this.jazzSave();
     try { await this.ctx.storage.put(JAZZ_TEST_CLEAN_FLAG_1220C, Date.now()); } catch (e) {}
     return true;
+  }
+
+  // 2026-12-20 한 번만 — ?v=20261220y 실서버 검수('해적왕검수'·'검수낚시A/B'·'검수해적Y')가 남긴
+  // 해적 손님별 기억·친밀도·퀘스트·선실 일지·대화 열쇠·진행 중 요청을 지웁니다.
+  // 검수용 이름이 아니면 아무것도 하지 않으므로 실제 손님(해적왕·거봉맘·거봉아빠 등) 기록은 건드리지 않습니다.
+  async cleanPirateTest1220y() {
+    const done = await this.ctx.storage.get(PIRATE_TEST_CLEAN_FLAG_1220Y);
+    if (done) return false;
+    const isTest = function (v) {
+      const s = String(v || '');
+      if (PIRATE_TEST_CLEAN_NICKS_1220Y.indexOf(s) !== -1) return true;
+      return PIRATE_TEST_CLEAN_PREFIXES_1220Y.some(function (p) { return s.indexOf(p) === 0; });
+    };
+    let memChanged = false, affChanged = false, questChanged = false, logChanged = false;
+    Object.keys(this.pirate || {}).forEach(function (k) {
+      if (isTest(k)) { delete this.pirate[k]; memChanged = true; }
+    }.bind(this));
+    Object.keys(this.pirateAffinity || {}).forEach(function (k) {
+      if (isTest(k)) { delete this.pirateAffinity[k]; affChanged = true; }
+    }.bind(this));
+    Object.keys(this.pirateQuests || {}).forEach(function (k) {
+      if (isTest(k)) { delete this.pirateQuests[k]; questChanged = true; }
+    }.bind(this));
+    Object.keys(this.pirateAccepted || {}).forEach(function (k) {
+      if (isTest(k)) { delete this.pirateAccepted[k]; questChanged = true; }
+    }.bind(this));
+    const beforeLog = (this.pirateRoomLog || []).length;
+    this.pirateRoomLog = (this.pirateRoomLog || []).filter(function (e) { return !(e && isTest(e.nick)); });
+    if (this.pirateRoomLog.length !== beforeLog) logChanged = true;
+    if (memChanged) await this.pirateSave();
+    if (affChanged) await this.pirateSaveAffinity();
+    if (questChanged) { await this.pirateSaveQuests(); await this.pirateSaveAccepted(); }
+    if (logChanged) await this.pirateRoomLogSave();
+    // 검수 캐릭터가 받아 둔 대화 열쇠·진행 중 요청도 정리
+    try {
+      const keys = await this.pirateLoadKeys();
+      let keyChanged = false;
+      Object.keys(keys).forEach(function (t) {
+        if (isTest(keys[t] && keys[t].nick)) { delete keys[t]; keyChanged = true; }
+      });
+      if (keyChanged) await this.ctx.storage.put(PIRATE_KEYS_KEY, keys);
+      const reqs = await this.pirateLoadReqs();
+      let reqChanged = false;
+      Object.keys(reqs).forEach(function (id) {
+        if (isTest(reqs[id] && reqs[id].nick)) { delete reqs[id]; reqChanged = true; }
+      });
+      if (reqChanged) await this.pirateSaveReqs();
+    } catch (e) { /* 열쇠·요청 정리가 실패해도 나머지 정리는 그대로 */ }
+    await this.ctx.storage.put(PIRATE_TEST_CLEAN_FLAG_1220Y, Date.now());
+    return memChanged || affChanged || questChanged || logChanged;
   }
 
   // 2026-12-20 한 번만 — 바 전체 최근 일지 실서버 검수(검수일지A·검수일지B)가 남긴 기록을 지웁니다.
