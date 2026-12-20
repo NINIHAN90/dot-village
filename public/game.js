@@ -6782,12 +6782,12 @@
         let tx, ty;
         if (j === 0) { tx = p.x + ox; ty = p.y + oy; }
         else {
-          // 앞 동물의 살짝 뒤 옆자리 — 줄지어 따라오는 느낌
+          // 앞 동물의 살짝 뒤 옆자리 — 지그재그로 줄지어 따라오는 느낌 (이름표가 덜 겹치게 넓게)
           const prev = slots[j - 1];
-          tx = prev.x + (j % 2 === 1 ? -7 : 7); ty = prev.y + 3.5;
+          tx = prev.x + (j % 2 === 1 ? -18 : 18); ty = prev.y + 10;
         }
         const baseK = p === self ? 9 : 12;
-        const k = 1 - Math.exp(-dt * Math.max(3.5, baseK - j * 2.0));
+        const k = 1 - Math.exp(-dt * Math.max(3.2, baseK - j * 1.5));
         s.x += (tx - s.x) * k;
         s.y += (ty - s.y) * k;
         const dx = tx - s.x, dy = ty - s.y;
