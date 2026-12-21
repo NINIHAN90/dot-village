@@ -232,6 +232,48 @@ window.OUTFITS = [
     pal: { top: '#2f3f6b', topDark: '#222d4f', topLight: '#4a5d8e',
            pants: '#2a2f45', pantsDark: '#1f2336', shoe: '#1d1b1c',
            inner: '#f4ecd8', accent: '#e8c14e', sash: '#b83a34' }
+  },
+  // 🦑 2026-12-21 동물·스포츠 코스튬 5종 (오징어·꽃게·판다·코끼리·아스날 유니폼)
+  {
+    id: 'squid_suit', name: '오징어 코스튬', price: 260,
+    desc: '연분홍과 하양이 몽글몽글한 오징어 코스튬. 동글동글한 몸통 아래로 말랑한 오징어 다리가 뻗어 있어요.',
+    cut: 'pants', collar: 'onesie',
+    pal: { top: '#f6bdd0', topDark: '#dc93ad', topLight: '#ffe2eb',
+           pants: '#f9d3e0', pantsDark: '#e7aec2', shoe: '#ef83a8',
+           inner: '#fff7fb', accent: '#ef83a8', bellyDark: '#f3c4d5' }
+  },
+  {
+    id: 'crab_suit', name: '꽃게 코스튬', price: 260,
+    desc: '주황빛 꽃게 등딱지 무늬가 선명한 통통한 코스튬. 양옆 집게발과 콕콕 박힌 무늬가 귀여워요.',
+    cut: 'pants', collar: 'onesie',
+    pal: { top: '#f2692b', topDark: '#c8451b', topLight: '#ff9c5f',
+           pants: '#e85a27', pantsDark: '#bf401a', shoe: '#f59a52',
+           inner: '#ffe7c0', accent: '#fff3d9', shellDark: '#a83213' }
+  },
+  {
+    id: 'panda_suit', name: '판다 잠옷', price: 240,
+    desc: '흑백 대비가 귀여운 포근한 판다 잠옷. 검정 팔·다리와 하얀 배가 통통해 보여요.',
+    cut: 'pants', collar: 'onesie',
+    pal: { top: '#fbf8f1', topDark: '#d9d4c9', topLight: '#ffffff',
+           pants: '#2f2f36', pantsDark: '#1d1d23', shoe: '#25252b',
+           inner: '#ffffff', accent: '#2b2b31' }
+  },
+  {
+    id: 'elephant_suit', name: '코끼리 코스튬', price: 250,
+    desc: '포근한 하늘회색 코끼리 코스튬. 밝은 배와 발끝, 꼬리까지 살랑살랑 움직여요.',
+    cut: 'pants', collar: 'onesie',
+    pal: { top: '#a9bccf', topDark: '#869bb0', topLight: '#cbdbe9',
+           pants: '#a3b7cb', pantsDark: '#8096ab', shoe: '#748ba1',
+           inner: '#e3ebf2', accent: '#f2b8bd', tail: '#6f8599' }
+  },
+  {
+    id: 'arsenal_uniform', name: '아스날 유니폼', price: 280,
+    desc: '빨간 몸통에 하얀 소매를 잇댄 클래식 홈 유니폼. 하얀 반바지와 빨강·하양 축구 양말, 축구화까지 갖췄어요.',
+    cut: 'pants', collar: 'round',
+    pal: { top: '#dc1e28', topDark: '#ad131b', topLight: '#ff5a60',
+           pants: '#f8f6f0', pantsDark: '#d5d0c3', shoe: '#26262c',
+           inner: '#ffffff', accent: '#e8c14e',
+           sleeve: '#ffffff', sleeveDark: '#d6d1c6', sock: '#dc1e28', sockDark: '#a8131a' }
   }
 ];
 
@@ -699,6 +741,33 @@ window.HAIR_COLORS = [
     const IN = p.inner || L;
     const down = view === 'down', up = view === 'up';
     const f1 = frame === 1, f2 = frame === 2;
+
+    // 소매(팔)만 다른 색으로 통째로 덧칠하는 도우미 — 래글런 유니폼·판다 잠옷처럼 소매 색이 다를 때
+    const paintSleeves = function (cl, cd) {
+      if (view === 'side') {
+        if (f1) {
+          g.set(13, 16, cl); g.set(13, 17, cl);
+          g.set(14, 16, cd); g.set(14, 17, cd);
+        } else if (f2) {
+          g.set(10, 16, cl); g.set(10, 17, cl);
+          g.set(11, 16, cd); g.set(11, 17, cd);
+          g.set(12, 18, cd);
+        } else {
+          g.set(12, 16, cl); g.set(12, 17, cl);
+          g.set(13, 16, cd); g.set(13, 17, cd);
+          g.set(11, 18, cd);
+        }
+        return;
+      }
+      const offL = f2 ? -1 : (f1 ? 1 : 0);
+      const offR = f1 ? -1 : (f2 ? 1 : 0);
+      if (offL < 0) { g.set(6, 15, cl); g.set(6, 16, cl); }
+      else if (offL > 0) { g.set(6, 17, cl); g.set(6, 18, cl); }
+      else { g.set(6, 16, cl); g.set(6, 17, cl); }
+      if (offR < 0) { g.set(13, 15, cd); g.set(13, 16, cd); }
+      else if (offR > 0) { g.set(13, 17, cd); g.set(13, 18, cd); }
+      else { g.set(13, 16, cd); g.set(13, 17, cd); }
+    };
 
     switch (id) {
       /* ---------------- 멜빵바지 — 어깨 끈과 가슴 받침 */
@@ -1237,6 +1306,239 @@ window.HAIR_COLORS = [
           g.set(9, 20, GOLDD); g.set(13, 20, GOLDD);
           if (f1) { g.row(21, 8, 9, SH); g.row(21, 11, 12, SH); }
           else { g.row(21, 9, 10, SH); g.row(21, 11, 12, SH); }
+        }
+        break;
+      }
+
+      /* ================= 🦑 2026-12-21 동물·스포츠 코스튬 5종 ================= */
+
+      /* ---------------- 🦑 오징어 코스튬 — 하얀 배와 말랑한 오징어 다리 네 가닥 */
+      case 'squid_suit': {
+        const W = IN, TIP = A, BL = p.bellyDark || '#f3c4d5';
+        // 다리(촉수) 끝 — 양옆에 말린 가는 촉수 두 가닥씩
+        if (down || up) {
+          // 바깥쪽 말린 촉수
+          g.set(5, 20, B); g.set(4, 21, B); g.set(4, 22, L); g.set(5, 23, TIP);
+          g.set(14, 20, B); g.set(15, 21, B); g.set(15, 22, L); g.set(14, 23, TIP);
+          // 다리 촉수 두 가닥의 말린 끝
+          g.set(f1 ? 6 : 7, 23, TIP);
+          g.set(f2 ? 13 : 12, 23, TIP);
+          // 빨판 점
+          g.set(7, 20, W); g.set(12, 20, W);
+        } else {
+          // 옆모습 — 뒤·앞으로 말린 촉수
+          g.set(7, 20, B); g.set(6, 21, B); g.set(6, 22, L); g.set(7, 23, TIP);
+          g.set(14, 20, B); g.set(15, 21, B); g.set(15, 22, L); g.set(14, 23, TIP);
+          g.set(9, 20, W); g.set(12, 20, W);
+        }
+        if (down) {
+          // 하얀 오징어 배 — 몽글한 타원
+          g.set(9, 15, W); g.set(10, 15, W);
+          g.row(16, 8, 11, W);
+          g.row(17, 8, 11, W);
+          g.row(18, 8, 11, W);
+          g.row(19, 9, 10, W);
+          // 연분홍 무늬 점 두 개
+          g.set(8, 17, TIP); g.set(11, 17, TIP);
+          // 배 가장자리 옅은 그늘
+          g.set(8, 18, BL); g.set(11, 18, BL);
+        } else if (up) {
+          // 등판 — 연분홍 몸통에 하얗게 반짝이는 점무늬
+          g.set(8, 16, L); g.set(11, 16, L);
+          g.set(8, 18, L); g.set(11, 18, L);
+          g.set(9, 17, BL); g.set(10, 17, BL);
+        } else {
+          // 옆모습 — 앞쪽의 하얀 배와 몸통의 점무늬
+          g.row(16, 9, 10, W);
+          g.row(17, 9, 10, W);
+          g.row(18, 9, 10, W);
+          g.set(11, 17, TIP);
+          g.set(8, 16, L);
+        }
+        break;
+      }
+
+      /* ---------------- 🦀 꽃게 코스튬 — 꽃게 등딱지 무늬와 작은 집게발 */
+      case 'crab_suit': {
+        const SP = A;                      // 크림색 등딱지 점
+        const drawClaw = function (hx, hy, dx) {
+          g.set(hx, hy, B);                 // 집게 손바닥 (손 자리)
+          g.set(hx + dx, hy - 1, L);        // 윗집게
+          g.set(hx + dx, hy + 1, L);        // 아랫집게
+          g.set(hx + dx * 2, hy - 1, SP);   // 집게 끝
+          g.set(hx + dx * 2, hy + 1, SP);
+        };
+        // 양옆 집게발 — 손 위치에 맞춰 걷기 프레임마다 따라 움직인다
+        if (view === 'side') {
+          drawClaw(f1 ? 13 : (f2 ? 10 : 12), 18, 1);
+        } else {
+          drawClaw(f2 ? 5 : 6, f2 ? 17 : (f1 ? 19 : 18), -1);
+          drawClaw(f1 ? 14 : 13, f1 ? 17 : (f2 ? 19 : 18), 1);
+        }
+        // 등딱지 양옆 뾰족한 가시 + 작은 헤엄다리
+        if (down || up) {
+          g.set(5, 16, B); g.set(4, 16, L);
+          g.set(14, 16, B); g.set(15, 16, L);
+          g.set(4, 18, D); g.set(15, 18, D);
+        } else {
+          g.set(7, 16, B); g.set(6, 16, L);
+          g.set(6, 18, D);
+        }
+        if (down) {
+          // 가슴 가운데 밝은 주황 등딱지
+          g.row(15, 8, 11, L);
+          g.row(16, 7, 12, L);
+          g.row(17, 7, 12, L);
+          g.row(18, 8, 11, L);
+          // 꽃게 특유의 콕콕 크림 점무늬와 가운데 홈
+          g.set(8, 16, SP); g.set(11, 16, SP);
+          g.set(9, 17, D); g.set(10, 17, D);
+          g.set(8, 18, SP); g.set(11, 18, SP);
+        } else if (up) {
+          // 등딱지 뒷면 — 둥근 밝은 주황과 크림 점무늬
+          g.row(15, 8, 11, L);
+          g.row(16, 7, 12, L);
+          g.row(17, 7, 12, L);
+          g.row(18, 8, 11, L);
+          g.set(8, 16, SP); g.set(11, 16, SP);
+          g.set(9, 17, D); g.set(10, 17, D);
+          g.set(8, 18, SP); g.set(11, 18, SP);
+        } else {
+          // 옆모습 — 등 쪽(왼쪽)의 밝은 등딱지와 크림 점
+          g.row(15, 9, 12, L);
+          g.row(16, 8, 12, L);
+          g.row(17, 8, 11, L);
+          g.row(18, 9, 11, L);
+          g.set(9, 16, SP); g.set(8, 17, SP);
+          g.set(10, 17, D);
+        }
+        break;
+      }
+
+      /* ---------------- 🐼 판다 잠옷 — 검정 소매·다리와 하얀 배, 동그란 꼬리 */
+      case 'panda_suit': {
+        const ARM = '#2e2e36', ARML = '#44444f', ARMD = '#1c1c22';
+        // 팔·소매 전체를 검정으로
+        paintSleeves(ARML, ARMD);
+        if (down) {
+          // 어깨선을 가로지르는 판다의 검은 띠
+          g.row(15, 7, 12, ARM);
+          // 하얀 배 가장자리 옅은 그늘
+          g.set(8, 18, D); g.set(11, 18, D);
+          // 소매 끝 흰 시보리
+          g.set(6, f1 ? 18 : (f2 ? 16 : 17), '#fbf8f1');
+          g.set(13, f1 ? 16 : (f2 ? 18 : 17), '#fbf8f1');
+        } else if (up) {
+          g.row(15, 7, 12, ARM);
+          // 동그란 판다 꼬리
+          g.set(9, 18, ARM); g.set(10, 18, ARM);
+          g.set(9, 19, ARM); g.set(10, 19, ARM);
+          g.set(6, f1 ? 18 : (f2 ? 16 : 17), '#fbf8f1');
+          g.set(13, f1 ? 16 : (f2 ? 18 : 17), '#fbf8f1');
+        } else {
+          // 옆모습 — 검은 어깨·팔, 뒤쪽의 동그란 꼬리
+          g.row(15, 9, 13, ARM);
+          g.set(7, 18, ARM); g.set(6, 18, ARM);
+          g.set(f1 ? 14 : (f2 ? 11 : 13), 17, '#fbf8f1');
+        }
+        break;
+      }
+
+      /* ---------------- 🐘 코끼리 코스튬 — 하늘회색 몸통, 밝은 배, 살랑이는 꼬리 */
+      case 'elephant_suit': {
+        const NAIL = '#e9f0f5';
+        const TL = '#7c92a8', TUFT = p.tail || '#5f7589';
+        if (down) {
+          // 밝은 회색 배 — 둥근 타원
+          g.set(9, 15, IN); g.set(10, 15, IN);
+          g.row(16, 8, 11, IN);
+          g.row(17, 8, 11, IN);
+          g.row(18, 8, 11, IN);
+          g.row(19, 9, 10, IN);
+          // 발끝 동그란 발톱
+          if (f1) { g.set(5, 22, NAIL); g.set(7, 22, NAIL); } else { g.set(6, 22, NAIL); g.set(8, 22, NAIL); }
+          if (f2) { g.set(12, 22, NAIL); g.set(14, 22, NAIL); } else { g.set(11, 22, NAIL); g.set(13, 22, NAIL); }
+        } else if (up) {
+          // 다리 사이로 내려오는 꼬리와 짙은 꼬리 술
+          g.set(10, 16, D); g.set(10, 17, D); g.set(10, 18, D); g.set(10, 19, D);
+          g.set(10, 20, TL); g.set(9, 20, TL);
+          g.set(9, 21, TUFT); g.set(10, 21, TUFT);
+          if (f1) { g.set(5, 22, NAIL); g.set(7, 22, NAIL); } else { g.set(6, 22, NAIL); g.set(8, 22, NAIL); }
+          if (f2) { g.set(12, 22, NAIL); g.set(14, 22, NAIL); } else { g.set(11, 22, NAIL); g.set(13, 22, NAIL); }
+        } else {
+          // 옆모습 — 앞쪽 밝은 배, 뒤쪽으로 살랑거리는 꼬리
+          g.row(16, 11, 13, IN);
+          g.row(17, 11, 13, IN);
+          g.row(18, 11, 12, IN);
+          g.set(9, 19, IN);
+          g.set(7, 17, TL); g.set(6, 18, TL); g.set(5, 18, TL); g.set(4, 19, TL);
+          g.set(4, 20, TUFT); g.set(5, 19, TUFT);
+          if (f1) { g.set(9, 22, NAIL); g.set(15, 22, NAIL); }
+          else if (f2) { g.set(10, 22, NAIL); g.set(13, 22, NAIL); }
+          else { g.set(10, 22, NAIL); g.set(14, 22, NAIL); }
+        }
+        // 등·팔의 옅은 주름
+        if (down || up) { g.set(7, 16, D); g.set(12, 17, D); }
+        break;
+      }
+
+      /* ---------------- ⚽ 아스날 유니폼 — 빨간 몸통, 하얀 래글런 소매, 흰 반바지, 빨간 양말 */
+      case 'arsenal_uniform': {
+        const SL = p.sleeve || '#ffffff', SLD = p.sleeveDark || '#d6d1c6';
+        const GOLD = A, SOCK = p.sock || '#dc1e28';
+        // 하얀 소매 (래글런)
+        paintSleeves(SL, SLD);
+        if (down) {
+          // 하얀 래글런 어깨선
+          g.set(7, 15, SL); g.set(8, 15, SL);
+          g.set(11, 15, SL); g.set(12, 15, SL);
+          // 금색 가슴 휘장
+          g.set(11, 16, GOLD); g.set(12, 16, GOLD);
+          g.set(11, 17, GOLD);
+          // 하얀 스폰서 레터링
+          g.row(17, 8, 10, SL);
+          g.set(8, 18, SL); g.set(10, 18, SL);
+          // 흰 반바지 — 허리선
+          g.row(19, 7, 12, SL);
+          if (!f1) g.set(6, 19, SLD);
+          if (!f2) g.set(13, 19, SLD);
+          g.set(9, 19, GOLD); g.set(10, 19, GOLD);
+          // 빨간 양말
+          if (f1) g.row(21, 5, 7, SOCK); else g.row(21, 6, 8, SOCK);
+          if (f2) g.row(21, 12, 14, SOCK); else g.row(21, 11, 13, SOCK);
+          // 축구화 — 하얀 스터드 포인트
+          g.set(f1 ? 6 : 7, 22, SL);
+          g.set(f2 ? 13 : 12, 22, SL);
+        } else if (up) {
+          // 하얀 래글런 어깨선과 흰 넥라인
+          g.set(7, 15, SL); g.set(8, 15, SL);
+          g.set(9, 15, SL); g.set(10, 15, SL);
+          g.set(11, 15, SL); g.set(12, 15, SL);
+          // 등번호 7
+          g.row(16, 9, 11, SL);
+          g.set(11, 17, SL);
+          g.set(10, 18, SL);
+          // 흰 반바지
+          g.row(19, 7, 12, SL);
+          if (!f1) g.set(6, 19, SLD);
+          if (!f2) g.set(13, 19, SLD);
+          // 빨간 양말
+          if (f1) g.row(21, 5, 7, SOCK); else g.row(21, 6, 8, SOCK);
+          if (f2) g.row(21, 12, 14, SOCK); else g.row(21, 11, 13, SOCK);
+          g.set(f1 ? 6 : 7, 22, SL);
+          g.set(f2 ? 13 : 12, 22, SL);
+        } else {
+          // 옆모습 — 하얀 어깨·소매, 흰 반바지, 빨간 양말
+          g.set(10, 15, SL); g.set(11, 15, SL); g.set(12, 15, SL);
+          g.set(10, 16, GOLD);
+          g.row(19, 7, 14, SL);
+          g.set(8, 19, SLD);
+          // 빨간 양말
+          if (f1) { g.row(21, 8, 9, SOCK); g.row(21, 11, 12, SOCK); }
+          else { g.row(21, 9, 10, SOCK); g.row(21, 11, 12, SOCK); }
+          // 축구화 스터드 포인트
+          g.set(f1 ? 9 : 10, 22, SL);
+          g.set(12, 22, SL);
         }
         break;
       }

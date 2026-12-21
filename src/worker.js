@@ -128,7 +128,8 @@ const NICK_HISTORY_MAX = 10;
 const HAT_IDS = [
   'cap_red', 'cap_blue', 'flower_crown', 'sunglasses', 'straw_hat',
   'beanie', 'beret', 'bunny_ears', 'star_pin', 'crown', 'santa_hat', 'chef_hat', 'mafia_hat', 'cat_hat', 'backcap',
-  'rudolph_antler', 'frog_hat', 'detective_cap', 'earmuffs', 'pirate_hat'
+  'rudolph_antler', 'frog_hat', 'detective_cap', 'earmuffs', 'pirate_hat',
+  'squid_hat', 'crab_headband', 'panda_hood', 'elephant_hat'
 ];
 
 // avatars.js의 OUTFITS와 같은 의상 id — 서버도 알아야 다른 사람 화면에 그 옷이 보입니다.
@@ -136,7 +137,8 @@ const OUTFIT_IDS = [
   'knit_denim', 'overall_denim', 'red_overalls', 'cardi_skirt', 'mint_hoodie', 'sailor_look',
   'rain_coat', 'bear_pajama', 'santa_coat', 'trench_coat', 'black_suit',
   'hanbok', 'blouse_skirt', 'track_suit',
-  'rudolph_cape', 'dino_onesie', 'detective_coat', 'snowman_knit', 'pirate_coat'
+  'rudolph_cape', 'dino_onesie', 'detective_coat', 'snowman_knit', 'pirate_coat',
+  'squid_suit', 'crab_suit', 'panda_suit', 'elephant_suit', 'arsenal_uniform'
 ];
 
 // 💇 avatars.js의 HAIR_STYLES·HAIR_COLORS와 같은 id — 미용실에서 고른 머리 모양·색도
