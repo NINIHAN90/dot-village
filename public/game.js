@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261221j';
+  const APP_VERSION = '20261221k';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -38,8 +38,8 @@
       title: '12월 21일 업데이트 — 🌦️ 날씨 연출·🌊 현장음 · 🍳 부엌 요리 10종 · 🐾 반려동물 간식·다중 동행',
       summary: '🌦️ 마을에 노을·짧은 소나기·무지개·반딧불이가 흐르고, 남쪽 해변·모닥불·비 오는 날엔 은은한 현장음이 들려요 · 🍳 부엌에서 작물·과일·버섯 요리 6종이 새로 열리고 기존 요리 4종의 조리 시간이 짧아졌어요 · 🐾 반려동물에게 내 가방의 작물·과일·요리를 직접 먹일 수 있고, 직접 만든 요리를 먹인 횟수에 따라 칭호 4종과 동행 2·3·4마리가 열려요',
       items: [
-        { icon: '🌦️', title: '노을·소나기·무지개·반딧불이, 그리고 현장음',
-          body: '해 질 녘에는 은은한 노을빛이 돌고, 가끔 짧은 소나기가 내린 뒤 잠시 무지개가 떠요(12월 23~25일 눈 내리는 날에는 소나기 대신 눈만 내려요). 밤에는 풀숲과 나무 주변에 반딧불이가 깜빡여요. 남쪽 해변·부두에 가까이 가면 파도 소리, 캠핑장 모닥불 옆에서는 장작 타닥타닥 소리, 소나기가 올 때는 은은한 빗소리가 들리고 소리 버튼(🔊)을 끄면 모두 조용해져요.' },
+        { icon: '🌦️', title: '제주 실제 날씨 연동 — 노을·구름·비·눈·무지개, 그리고 현장음',
+          body: '마을 날씨가 제주시의 실제 날씨를 따르고, 접속한 사람 모두에게 똑같이 보여요. 맑음·흐림·비·눈에 맞춰 마을 색감과 빗줄기·눈송이가 바뀌고, 비가 그친 뒤에는 화면 맨 위쪽 가장자리에 무지개가 잠시 떠요(12월 23~25일 크리스마스 눈은 실제 날씨와 상관없이 눈 내리는 마을로 유지돼요). 해 질 녘 노을빛과 밤 반딧불이, 남쪽 해변·부두의 파도 소리, 캠핑장 모닥불 옆 장작 소리, 비 오는 날의 은은한 빗소리도 그대로예요(소리 버튼 🔊을 끄면 모두 조용해져요).' },
         { icon: '🍳', title: '부엌 요리 10종 — 작물·과일·버섯 요리 6종 추가와 조리 시간 조정',
           body: '가스레인지에서 향긋한 허브티(90)·당근 양배추 샐러드(160)·버섯 허브 볶음(190)·햇살 과일 에이드(250)·체리 배 파이(320)·빛나는 버섯 전골(420)을 새로 만들 수 있어요. 허브티와 과일 에이드는 집에 놓은 커피머신 앞에서도 만들 수 있어요. 기존 요리 4종은 판매가는 그대로이고 조리 시간과 반짝이가 가벼워졌어요 — 계란프라이·따뜻한 우유 5초/2분, 닭고기 스테이크 20초/3분, 소고기 스테이크 30초/4분. 조리를 걸어 두고 집 안을 돌아다녀도 완성되면 알려 줘요.' },
         { icon: '🐾', title: '반려동물에게 직접 먹이기 — 칭호 4종과 다중 동행(최대 4마리)',
@@ -842,78 +842,92 @@
   // 크리스마스 소품인지 — 장식 기간(12월 25일까지)이 아니면 화면·충돌에서 빠집니다
   function seasonHidden(o) { return !!o && o.season === 'xmas' && !TIME.xmas; }
 
-  /* ------------------------------------------------------------------ 🌦️ 날씨 연출 (소나기·무지개) */
-  // 낮·노을·밤 위에 더해지는 짧은 야외 날씨 연출입니다 (2026-12-21).
-  //  · 접속 후 5~10분 뒤 첫 소나기가 오고, 이후 15~20분 간격으로 30~40초 소나기가 지나가며,
-  //    그친 뒤 20초 동안 무지개가 떠요.
-  //  · 12월 23~25일 눈 내리는 날(TIME.snowy)에는 소나기·무지개 없이 눈만 내립니다.
-  const RAIN_DUR_MIN = 30000, RAIN_DUR_MAX = 40000;
-  const RAINBOW_MS = 20000;
-  const RAIN_FIRST_MIN = 5 * 60 * 1000, RAIN_FIRST_MAX = 10 * 60 * 1000;
-  const RAIN_GAP_MIN = 15 * 60 * 1000, RAIN_GAP_MAX = 20 * 60 * 1000;
+  /* ------------------------------------------------------------------ 🌦️ 제주시 실제 날씨 (서버 공용 동기화) */
+  // 2026-12-21 — 각자 랜덤 소나기 대신, 서버(Durable Object)가 제주시(33.4996, 126.5312)의 실제 날씨를
+  // Open-Meteo로 10분마다 조회해 접속 중인 모든 유저에게 같은 날씨를 내려 줍니다.
+  //  · 서버 메시지 { t: 'weather', weather: 'clear'|'cloudy'|'rain'|'snow', rainbowUntil: epoch ms }
+  //  · 직전이 비였다가 맑음·흐림으로 바뀌면 rainbowUntil 동안 모두 함께 무지개가 떠요.
+  //  · 12월 23~25일 크리스마스 눈(TIME.snowy)은 실제 날씨와 별개로 우선 적용됩니다.
+  const WEATHER_RAINBOW_FALLBACK_MS = 60000;
+  const WEATHER_TONE_CLOUDY = 0.15, WEATHER_TONE_RAIN = 0.19;   // 구름 그늘 톤 기본 알파 rgba(72,92,118,α)
   const WEATHER = {
-    state: 'clear',    // 'clear' | 'rain' | 'rainbow'
-    mode: 'auto',      // 'auto' — 자연 주기 · 'clear' 맑음 고정 · 'rain'/'rainbow' 검수용 고정
-    startedAt: 0, until: 0, nextRainAt: 0
+    kind: 'clear',        // 서버가 내려준 제주시 실제 날씨
+    rainbowUntil: 0,      // epoch ms — 이 시각까지 무지개
+    rainbowStartedAt: 0,  // performance.now() 기준 (무지개 페이드 인)
+    kindChangedAt: 0,     // performance.now() 기준 (비 페이드 인)
+    prevKind: 'clear',
+    synced: false,        // 서버 날씨를 한 번이라도 받았는지
+    testKind: '',         // 연결 전 미리보기에서만 쓰는 로컬 강제 값
+    mode: 'live',         // 'live' | 'test' (검수용 표시)
+    rain: 0,              // 빗줄기 세기 0~1 (부드럽게 페이드)
+    cloud: 0,             // 흐림 톤 세기 0~1 (부드럽게 페이드)
+    lastTick: 0
   };
-  function weatherFirstDelay() { return RAIN_FIRST_MIN + Math.random() * (RAIN_FIRST_MAX - RAIN_FIRST_MIN); }
-  function weatherNextDelay() { return RAIN_GAP_MIN + Math.random() * (RAIN_GAP_MAX - RAIN_GAP_MIN); }
-  function weatherRainLevel(now) {
-    if (WEATHER.state !== 'rain') return 0;
-    const t = (now == null) ? performance.now() : now;
+  function weatherKind() {
+    if (!WEATHER.synced && WEATHER.testKind) return WEATHER.testKind;
+    return WEATHER.kind;
+  }
+  function weatherIsSnowy() { return TIME.snowy || weatherKind() === 'snow'; }
+  function weatherIsCloudy() { const k = weatherKind(); return k === 'cloudy' || k === 'rain'; }
+  function cloudPhaseScale() {
+    return TIME.phase === 'night' ? 0.55 : TIME.phase === 'dusk' ? 0.7 : 1;
+  }
+  function weatherRainLevel() {
     if (TIME.snowy) return 0;
-    const fadeIn = Math.min(1, Math.max(0, (t - WEATHER.startedAt) / 1800));
-    const fadeOut = Math.min(1, Math.max(0, (WEATHER.until - t) / 2200));
-    return Math.max(0, Math.min(1, Math.min(fadeIn, fadeOut)));
+    return WEATHER.rain || 0;
   }
   function weatherRainbowAlpha(now) {
-    if (WEATHER.state !== 'rainbow') return 0;
-    const t = (now == null) ? performance.now() : now;
     if (TIME.snowy) return 0;
-    const fadeIn = Math.min(1, Math.max(0, (t - WEATHER.startedAt) / 1500));
-    const fadeOut = Math.min(1, Math.max(0, (WEATHER.until - t) / 3200));
+    const t = (now == null) ? performance.now() : now;
+    const remain = WEATHER.rainbowUntil - Date.now();
+    if (remain <= 0) return 0;
+    const k = weatherKind();
+    if (k !== 'clear' && k !== 'cloudy') return 0;
+    if (!WEATHER.rainbowStartedAt) WEATHER.rainbowStartedAt = t;
+    const fadeIn = Math.min(1, Math.max(0, (t - WEATHER.rainbowStartedAt) / 1500));
+    const fadeOut = Math.min(1, Math.max(0, remain / 3200));
     return Math.max(0, Math.min(1, Math.min(fadeIn, fadeOut)));
   }
-  function weatherStartRain(now, durMs) {
-    const dur = durMs || (RAIN_DUR_MIN + Math.random() * (RAIN_DUR_MAX - RAIN_DUR_MIN));
-    WEATHER.state = 'rain'; WEATHER.startedAt = now; WEATHER.until = now + dur;
-    if (sceneId === 'outside' && S.joined) toast('🌦️ 소나기가 내려요!');
-  }
-  function weatherStartRainbow(now) {
-    WEATHER.state = 'rainbow'; WEATHER.startedAt = now; WEATHER.until = now + RAINBOW_MS;
-    if (sceneId === 'outside' && S.joined) toast('🌈 소나기가 그치고 무지개가 떴어요!');
+  // 서버 날씨 적용 — state(접속 첫 동기화)는 initial=true로 조용히 맞춥니다
+  function applyServerWeather(msg, initial) {
+    if (!msg) return;
+    const kind = (msg.weather === 'cloudy' || msg.weather === 'rain' || msg.weather === 'snow') ? msg.weather : 'clear';
+    const until = Math.max(0, Number(msg.rainbowUntil) || 0);
+    const nowP = performance.now();
+    const wasSynced = WEATHER.synced;
+    const prev = WEATHER.kind;
+    const prevUntil = WEATHER.rainbowUntil;
+    WEATHER.kind = kind;
+    WEATHER.synced = true;
+    WEATHER.testKind = '';
+    WEATHER.mode = 'live';
+    if (kind !== prev) { WEATHER.prevKind = prev; WEATHER.kindChangedAt = nowP; }
+    if (until > prevUntil) WEATHER.rainbowStartedAt = nowP;
+    WEATHER.rainbowUntil = until;
+    if (initial || !wasSynced) return;   // 첫 동기화 때는 알림을 띄우지 않습니다
+    if (TIME.snowy) return;              // 크리스마스 눈 시즌에는 실제 날씨 알림을 띄우지 않아요
+    if (!S.joined || sceneId !== 'outside') return;
+    if (until > prevUntil && (kind === 'clear' || kind === 'cloudy')) {
+      toast('🌈 비가 그치고 무지개가 떴어요!');
+    } else if (kind !== prev) {
+      toast(kind === 'rain' ? '🌧️ 제주에 비가 내려요!'
+        : kind === 'snow' ? '❄️ 제주에 눈이 내려요!'
+        : kind === 'cloudy' ? '☁️ 제주에 구름이 꼈어요'
+        : '☀️ 제주가 맑게 갰어요');
+    }
   }
   function weatherTick(now) {
-    // 1) 12월 23~25일 눈 내리는 날에는 소나기·무지개를 띄우지 않습니다
-    if (TIME.snowy) {
-      if (WEATHER.state !== 'clear') { WEATHER.state = 'clear'; WEATHER.startedAt = now; WEATHER.until = 0; }
-      WEATHER.nextRainAt = now + 10000;
-      return;
-    }
-    if (WEATHER.mode === 'clear') {
-      if (WEATHER.state !== 'clear') { WEATHER.state = 'clear'; WEATHER.startedAt = now; WEATHER.until = 0; }
-      return;
-    }
-    if (WEATHER.mode === 'rain') {
-      if (now >= WEATHER.until) { WEATHER.mode = 'rainbow'; weatherStartRainbow(now); }
-      return;
-    }
-    if (WEATHER.mode === 'rainbow') {
-      if (now >= WEATHER.until) { WEATHER.state = 'clear'; WEATHER.mode = 'clear'; WEATHER.until = 0; }
-      return;
-    }
-    // 자연 주기
-    if (!WEATHER.nextRainAt) WEATHER.nextRainAt = now + weatherFirstDelay();
-    if (WEATHER.state === 'clear') {
-      if (now >= WEATHER.nextRainAt) weatherStartRain(now);
-    } else if (WEATHER.state === 'rain') {
-      if (now >= WEATHER.until) weatherStartRainbow(now);
-    } else if (WEATHER.state === 'rainbow') {
-      if (now >= WEATHER.until) {
-        WEATHER.state = 'clear'; WEATHER.startedAt = now; WEATHER.until = 0;
-        WEATHER.nextRainAt = now + weatherNextDelay();
-      }
-    }
+    const dt = WEATHER.lastTick ? Math.min(0.1, Math.max(0, (now - WEATHER.lastTick) / 1000)) : 0.016;
+    WEATHER.lastTick = now;
+    const wantRain = (weatherKind() === 'rain' && !TIME.snowy) ? 1 : 0;
+    const wantCloud = (weatherIsCloudy() && !TIME.snowy) ? 1 : 0;
+    const rRate = 1 - Math.exp(-dt / (wantRain ? 0.5 : 1.0));
+    const cRate = 1 - Math.exp(-dt / (wantCloud ? 1.1 : 1.2));
+    WEATHER.rain += (wantRain - WEATHER.rain) * rRate;
+    WEATHER.cloud += (wantCloud - WEATHER.cloud) * cRate;
+    if (WEATHER.rain < 0.002) WEATHER.rain = 0;
+    if (WEATHER.cloud < 0.002) WEATHER.cloud = 0;
+    if (WEATHER.rainbowUntil && WEATHER.rainbowUntil <= Date.now()) WEATHER.rainbowUntil = 0;
   }
   // 소나기 빗줄기 84개 — 화면 좌표(0~1 비율)에 떨어지며, 바닥에 튀는 물보라 한 두 점
   const rainDrops = [];
@@ -941,7 +955,7 @@
   }
   function resetFireflies() { fireflies.length = 0; }
   function drawFireflies(t) {
-    if (scene.interior || sceneId !== 'outside' || TIME.phase !== 'night' || TIME.snowy) return;
+    if (scene.interior || sceneId !== 'outside' || TIME.phase !== 'night' || weatherIsSnowy()) return;
     if (!fireflies.length) {
       for (let i = 0; i < FIREFLY_COUNT; i++) { const f = {}; seedFirefly(f); fireflies.push(f); }
     }
@@ -989,14 +1003,32 @@
     }
     ctx.restore();
   }
+  // 흐림·비 날씨의 구름 그늘 톤 — 노을빛처럼 화면 전체에 차분한 회청빛을 은은하게 깝니다 (야외만)
+  function drawCloudTone() {
+    const lvl = WEATHER.cloud;
+    if (lvl <= 0.004) return;
+    const k = weatherKind();
+    if (k !== 'cloudy' && k !== 'rain') return;
+    const a = (k === 'rain' ? WEATHER_TONE_RAIN : WEATHER_TONE_CLOUDY) * cloudPhaseScale() * lvl;
+    const g = ctx.createLinearGradient(0, 0, 0, viewH);
+    g.addColorStop(0, 'rgba(84,104,132,' + (a * 1.12).toFixed(3) + ')');
+    g.addColorStop(0.5, 'rgba(72,92,118,' + a.toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(56,76,102,' + (a * 1.08).toFixed(3) + ')');
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.restore();
+  }
   const RAINBOW_COLORS = ['#ff7b7b', '#ffb86b', '#ffe680', '#86e08c', '#6bc6ff', '#a48cff'];
   function drawRainbow(t) {
     if (scene.interior) return;
     const a = weatherRainbowAlpha();
     if (a <= 0.01) return;
     ctx.save();
-    const cx = viewW * 0.5, cy = Math.min(viewH * 0.72, viewH - 120);
-    const R = Math.min(viewW * 0.46, viewH * 0.36);
+    // 화면 맨 위쪽 가장자리(상단 HUD 아래~상단 25% 안)에 작게 걸쳐 아바타를 가리지 않습니다 (2026-12-21)
+    const cx = viewW * 0.5;
+    const R = Math.min(viewW * 0.42, viewH * 0.2);
+    const cy = Math.min(viewH * 0.25, R + viewH * 0.055);
     const bw = Math.max(3, R * 0.042);
     ctx.lineCap = 'butt';
     for (let i = 0; i < RAINBOW_COLORS.length; i++) {
@@ -1004,7 +1036,7 @@
       ctx.beginPath();
       ctx.arc(cx, cy, r, Math.PI * 1.06, Math.PI * 1.94);
       ctx.strokeStyle = RAINBOW_COLORS[i];
-      ctx.globalAlpha = 0.5 * a;
+      ctx.globalAlpha = 0.4 * a;
       ctx.lineWidth = bw + 0.5;
       ctx.stroke();
     }
@@ -1012,7 +1044,7 @@
     ctx.globalAlpha = 1;
     [[cx - R * 0.97, cy - R * 0.24], [cx + R * 0.97, cy - R * 0.24]].forEach(function (pt) {
       const g = ctx.createRadialGradient(pt[0], pt[1], 0, pt[0], pt[1], 22);
-      g.addColorStop(0, 'rgba(255,246,214,' + (0.26 * a).toFixed(3) + ')');
+      g.addColorStop(0, 'rgba(255,246,214,' + (0.22 * a).toFixed(3) + ')');
       g.addColorStop(1, 'rgba(255,246,214,0)');
       ctx.fillStyle = g;
       ctx.fillRect(pt[0] - 22, pt[1] - 22, 44, 44);
@@ -14716,8 +14748,15 @@
           (msg.items || []).forEach(function (id) { hiddenItems.add(id); });
           S.playerCount = players.size + 1;
           setConn('ok', connLabel(S.playerCount));
+          // 🌦️ 서버가 내려준 제주시 실제 날씨(접속 공용) — 첫 동기화라 조용히 맞춥니다
+          if (msg.weather) applyServerWeather({ weather: msg.weather, rainbowUntil: msg.rainbowUntil }, true);
           // 🎣 다시 연결됐을 때 낚시 중이었다면 내 낚시 모습을 다시 알립니다
           if (fishing) sendFishState();
+          break;
+        }
+        // 🌦️ 제주시 실제 날씨가 바뀌면 서버가 접속 중인 모두에게 같은 날씨를 보내 줍니다
+        case 'weather': {
+          applyServerWeather(msg, false);
           break;
         }
         case 'player_join': {
@@ -20148,14 +20187,18 @@
   }
 
   function drawSnow(t) {
-    if (scene.interior || !TIME.snowy) return;   // 실내·마피아방·눈 없는 날에는 내리지 않습니다
+    if (scene.interior) return;   // 실내·마피아방에는 내리지 않습니다
+    const xmasSnow = !!TIME.snowy;              // 🎄 12월 23~25일 크리스마스 눈 — 실제 날씨와 별개로 우선
+    const realSnow = weatherKind() === 'snow';  // ❄️ 제주시에 실제 눈이 오는 날 — 가볍게 눈송이
+    if (!xmasSnow && !realSnow) return;
     ctx.save();
     for (let i = 0; i < snowFlakes.length; i++) {
+      if (!xmasSnow && (i % 3) === 1) continue;   // 실제 눈 오는 날에는 1/3은 가볍게 빼고
       const f = snowFlakes[i];
       const y = ((f.y0 + t * f.spd) % 1.08) * viewH;
       const x = f.x * viewW + Math.sin(t * f.drift + f.phase) * 11;
       const tw = 0.5 + 0.5 * Math.sin(t * 1.6 + f.phase);
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.42 * tw).toFixed(2) + ')';
+      ctx.fillStyle = 'rgba(255,255,255,' + ((0.5 + 0.42 * tw) * (xmasSnow ? 1 : 0.8)).toFixed(2) + ')';
       ctx.fillRect(Math.round(x), Math.round(y), f.r, f.r);
       if (f.r > 2) {
         ctx.fillStyle = 'rgba(236,246,255,.6)';
@@ -20455,6 +20498,8 @@
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, viewW, viewH);
     }
+    // ☁️ 흐림·비 날씨 — 차분한 구름 그늘 톤 (불빛들보다 먼저 깔아 창문·가로등은 톤 위로 빛납니다)
+    drawCloudTone();
     if (sceneId !== 'outside') return;
     const strength = TIME.phase === 'night' ? 1 : TIME.phase === 'dusk' ? 0.42 : 0;
     if (strength > 0) drawNightLights(t, strength);
@@ -21739,31 +21784,46 @@
       refreshTime();
       return TIME.phase;
     },
-    /* ----- 🌦️ 날씨 연출(소나기·무지개·반딧불이) · 🌊 현장음 (검수용) ----- */
+    /* ----- 🌦️ 제주시 실제 날씨(공용 동기화) · 🌊 현장음 (검수용) ----- */
     weather: function () {
       const now = performance.now();
+      const k = weatherKind();
       const rainLevel = Math.round(weatherRainLevel(now) * 100) / 100;
       const rainbow = Math.round(weatherRainbowAlpha(now) * 100) / 100;
+      const cloudAlpha = Math.round(WEATHER.cloud * (k === 'rain' ? WEATHER_TONE_RAIN : WEATHER_TONE_CLOUDY) * cloudPhaseScale() * 1000) / 1000;
       return {
-        state: WEATHER.state, mode: WEATHER.mode,
+        kind: k, state: k, mode: WEATHER.mode, synced: WEATHER.synced,
+        serverKind: WEATHER.kind, prevKind: WEATHER.prevKind,
         rain: rainLevel, rainbow: rainbow,
-        snowy: !!TIME.snowy, phase: TIME.phase, scene: sceneId, interior: !!scene.interior,
+        cloudTone: Math.round(WEATHER.cloud * 100) / 100, cloudAlpha: cloudAlpha,
+        rainbowUntil: WEATHER.rainbowUntil || 0,
+        rainbowLeftMs: Math.max(0, Math.round((WEATHER.rainbowUntil || 0) - Date.now())),
+        snowy: !!TIME.snowy, realSnow: k === 'snow',
+        snowVisible: !scene.interior && (TIME.snowy || k === 'snow'),
+        phase: TIME.phase, scene: sceneId, interior: !!scene.interior,
         drops: rainDrops.length, dropsVisible: (!scene.interior && rainLevel > 0.01),
         rainbowVisible: (!scene.interior && rainbow > 0.01),
         fireflies: FIREFLY_COUNT,
-        firefliesOn: (!scene.interior && sceneId === 'outside' && TIME.phase === 'night' && !TIME.snowy),
-        leftMs: Math.max(0, Math.round((WEATHER.until - now))),
-        nextRainInMs: Math.max(0, Math.round((WEATHER.nextRainAt - now)))
+        firefliesOn: (!scene.interior && sceneId === 'outside' && TIME.phase === 'night' && !weatherIsSnowy())
       };
     },
-    // 검수용 — 'auto'(자연 주기) | 'clear'(맑음 고정) | 'rain'(소나기) | 'rainbow'(무지개)
+    // 검수용 — 'auto'(제주 실제 날씨) | 'clear' | 'cloudy' | 'rain' | 'snow' | 'rainbow'
+    //  · 접속 중이면 서버에 weather_test를 보내 '검수' 닉네임 검수자가 모두에게 같은 날씨를 강제합니다.
+    //  · 연결 전(미리보기)에는 이 화면에서만 임시로 적용합니다.
     setWeather: function (mode) {
-      const now = performance.now();
       const m = String(mode || 'auto');
-      if (m === 'rain') { WEATHER.mode = 'rain'; weatherStartRain(now); }
-      else if (m === 'rainbow') { WEATHER.mode = 'rainbow'; WEATHER.state = 'rainbow'; WEATHER.startedAt = now; WEATHER.until = now + RAINBOW_MS; }
-      else if (m === 'clear') { WEATHER.mode = 'clear'; WEATHER.state = 'clear'; WEATHER.startedAt = now; WEATHER.until = 0; }
-      else { WEATHER.mode = 'auto'; WEATHER.state = 'clear'; WEATHER.startedAt = now; WEATHER.until = 0; WEATHER.nextRainAt = now + weatherFirstDelay(); }
+      if (S.connected && net.send({ t: 'weather_test', mode: m })) {
+        return this.weather();
+      }
+      const nowP = performance.now();
+      if (m === 'auto') { WEATHER.testKind = ''; WEATHER.mode = 'live'; }
+      else if (m === 'rainbow') {
+        WEATHER.testKind = 'clear'; WEATHER.mode = 'test';
+        WEATHER.rainbowUntil = Date.now() + WEATHER_RAINBOW_FALLBACK_MS;
+        WEATHER.rainbowStartedAt = nowP;
+      } else if (m === 'clear' || m === 'cloudy' || m === 'rain' || m === 'snow') {
+        WEATHER.testKind = m; WEATHER.mode = 'test'; WEATHER.kindChangedAt = nowP;
+      }
       return this.weather();
     },
     ambience: function () {

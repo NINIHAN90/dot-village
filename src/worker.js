@@ -30,6 +30,32 @@ const GIFT_GAP_MS = 500;
 const GIFT_MAX_COINS = 5000;
 const GIFT_MAX_ITEMS = 99;
 
+// 🌦️ 제주시 실제 날씨 (2026-12-21) — API 키가 필요 없는 무료 Open-Meteo를 10분에 한 번 조회해
+// 마을(제주시 33.4996, 126.5312)의 실제 날씨를 접속 중인 모든 유저에게 똑같이 내려 줍니다.
+//  · 실패·타임아웃이면 직전 캐시(없으면 'clear')를 그대로 유지합니다.
+//  · 직전이 비('rain')였다가 맑음('clear')·흐림('cloudy')으로 바뀌면 rainbowUntil 동안 모두 함께 무지개가 떠요.
+const WEATHER_LAT = 33.4996;
+const WEATHER_LON = 126.5312;
+const WEATHER_API = 'https://api.open-meteo.com/v1/forecast?latitude=' + WEATHER_LAT + '&longitude=' + WEATHER_LON + '&current=weather_code,precipitation&timezone=Asia%2FSeoul';
+const WEATHER_TTL_MS = 10 * 60 * 1000;        // 10분 캐시
+const WEATHER_FETCH_TIMEOUT_MS = 4000;        // 조회 타임아웃
+const WEATHER_RAINBOW_MS = 90 * 1000;         // 비 그친 뒤 무지개 지속(1~2분)
+const WEATHER_OVERRIDE_MS = 15 * 60 * 1000;   // 검수용 강제 날씨 자동 만료
+const WEATHER_KEY = 'jejuWeather';
+const WEATHER_KINDS = ['clear', 'cloudy', 'rain', 'snow'];
+// WMO weather_code → 마을 날씨: snow(71·73·75·77·85·86) · rain(51~67·80~82·95~99 또는 강수 > 0) · cloudy(2·3·45·48) · clear(0·1)
+function weatherKindFromCode(code, precip) {
+  const c = Math.round(Number(code));
+  const p = Number(precip) || 0;
+  if (code == null || !isFinite(c)) return p > 0 ? 'rain' : 'clear';
+  if (c === 71 || c === 73 || c === 75 || c === 77 || c === 85 || c === 86) return 'snow';
+  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || (c >= 95 && c <= 99)) return 'rain';
+  if (p > 0) return 'rain';
+  if (c === 2 || c === 3 || c === 45 || c === 48) return 'cloudy';
+  if (c === 0 || c === 1) return 'clear';
+  return 'clear';
+}
+
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9'];
 // 🏡 집 업그레이드 — 위층 방은 'house-3-2'처럼 뒤에 층 수를 붙입니다 (1층은 house-3 그대로)
 const HOUSE_FLOOR_RE = /^(house-\d)-([23])$/;
@@ -1561,6 +1587,19 @@ export default {
       }
     }
 
+    // 🌦️ 제주시 실제 날씨 상태 — 검수용으로 서버 캐시·Open-Meteo 응답 코드를 그대로 보여 줍니다
+    //    (?refresh=1을 붙이면 5초에 한 번까지 바로 다시 조회합니다)
+    if (url.pathname === '/api/weather') {
+      try {
+        const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+        const target = 'https://do/weather-status' + (url.searchParams.get('refresh') === '1' ? '?refresh=1' : '');
+        const r = await env.VILLAGE_ROOM.get(id).fetch(new Request(target));
+        return json(await r.json(), 200);
+      } catch (e) {
+        return json({ ok: false, error: String((e && e.message) || e) }, 200);
+      }
+    }
+
     if (url.pathname === '/health') {
       // 🥃 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건)를 함께 보여 줍니다.
       // (상태·모델·오류 문구만 — API 열쇠 같은 비밀값은 담기지 않습니다)
@@ -1571,11 +1610,12 @@ export default {
       let jazzRoomCount = 0;
       let pirateRoomCount = 0;
       let pirateUsers = 0;
+      let weather = null;
       try {
         const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
         const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/diag-jazz'));
         const diag = await r.json();
-        if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; }
+        if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; weather = diag.weather || null; }
       } catch (e) { /* 진단 정보를 못 읽어도 /health는 답합니다 */ }
       // 🌎 Gemini 대행 DO가 실제로 어느 지역(미국)에서 도는지
       try {
@@ -1593,6 +1633,7 @@ export default {
         jazzRoomCount: jazzRoomCount,
         pirateRoomCount: pirateRoomCount,
         pirateUsers: pirateUsers,
+        weather: weather,
         scenes: SCENES,
         houses: HOUSE_IDS,
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
@@ -1657,6 +1698,17 @@ export class VillageRoom {
     this.jazzRoomLog = [];
     // 🩺 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건) — /health의 jazzLastErr로 보입니다
     this.jazzErrLog = [];
+    // 🌦️ 제주시 실제 날씨 — Open-Meteo 조회 결과를 10분 캐시합니다(ctx.storage('jejuWeather')).
+    //  kind: 실제 날씨 · override: 검수용 강제값(''|clear|cloudy|rain|snow, overrideUntil까지) · rainbowUntil: epoch ms
+    this.weather = {
+      kind: 'clear', code: null, precip: 0,
+      at: 0,             // 마지막 조회 시도 시각(실패 포함) — 10분 캐시 기준
+      fetchedAt: 0,      // 마지막 성공 시각
+      rainbowUntil: 0,
+      source: 'init', error: null,
+      override: '', overrideUntil: 0
+    };
+    this.weatherBusy = null;
     // 🏴‍☠️ 고잉 울프호 해적 선장 — 닉네임별 기억·선실 전체 최근 일지·친밀도(0~100)·퀘스트 진행.
     // 모두 ctx.storage에 남겨 DO가 잠들었다 깨도 이어집니다.
     this.pirate = {};            // 닉네임별 { history, memos, visits, greetAt, lastAt, busyAt, pending }
@@ -1723,6 +1775,19 @@ export class VillageRoom {
         : [];
       const savedErrLog = await ctx.storage.get(JAZZ_ERR_KEY);
       if (Array.isArray(savedErrLog)) this.jazzErrLog = savedErrLog.slice(-JAZZ_ERR_MAX);
+      // 🌦️ 제주시 실제 날씨 — 잠들었다 깨어도 직전 캐시(마지막 날씨·무지개 시각)를 이어받습니다
+      try {
+        const savedWeather = await ctx.storage.get(WEATHER_KEY);
+        if (savedWeather && typeof savedWeather === 'object') {
+          this.weather.kind = WEATHER_KINDS.indexOf(savedWeather.kind) !== -1 ? savedWeather.kind : 'clear';
+          this.weather.code = (savedWeather.code == null) ? null : Number(savedWeather.code);
+          this.weather.precip = Number(savedWeather.precip) || 0;
+          this.weather.at = Number(savedWeather.at) || 0;
+          this.weather.fetchedAt = Number(savedWeather.fetchedAt) || 0;
+          this.weather.rainbowUntil = Number(savedWeather.rainbowUntil) || 0;
+          this.weather.source = String(savedWeather.source || 'cache');
+        }
+      } catch (e) { /* 날씨 캐시를 못 읽어도 마을 기동은 계속 */ }
       // 🏴‍☠️ 고잉 울프호 해적 선장 — 기억·선실 일지·친밀도·퀘스트
       const savedPirate = await ctx.storage.get(PIRATE_MEMORY_KEY);
       if (savedPirate && typeof savedPirate === 'object') this.pirate = savedPirate;
@@ -1864,8 +1929,16 @@ export class VillageRoom {
         sharedCount: Array.isArray(this.jazzSharedMemos) ? this.jazzSharedMemos.length : 0,
         roomCount: Array.isArray(this.jazzRoomLog) ? this.jazzRoomLog.length : 0,
         pirateRoomCount: Array.isArray(this.pirateRoomLog) ? this.pirateRoomLog.length : 0,
-        pirateUsers: Object.keys(this.pirate || {}).length
+        pirateUsers: Object.keys(this.pirate || {}).length,
+        weather: this.weatherPublic()
       });
+    }
+    // 🌦️ 제주시 실제 날씨 상태·API 응답 검증 (워커의 /api/weather가 부릅니다)
+    if (rurl.pathname === '/weather-status') {
+      await this.ready;
+      const force = rurl.searchParams.get('refresh') === '1';
+      try { await this.weatherEnsure({ force: force }); } catch (e) { /* 조회 실패는 캐시로 */ }
+      return json({ ok: true, api: WEATHER_API, weather: this.weatherPublic() });
     }
     // 워커가 예외를 잡았을 때 그 사유를 기록해 둡니다 (마스터가 먹통이 된 이유 확인용)
     if (rurl.pathname === '/jazz-log-err') {
@@ -1952,6 +2025,10 @@ export class VillageRoom {
     await this.ready;
     // 🌅 매일 08:00(KST)이 지나면 밭을 새로 시작합니다 — 첫 메시지에서 바로 반영
     try { this.maybeDailyFarmReset(); } catch (e) {}
+    // 🌦️ 제주시 실제 날씨 — 캐시가 10분 넘었으면 조용히 새로 조회해 바뀌면 모두에게 알립니다
+    if (!this.weatherBusy && (!this.weather.at || Date.now() - this.weather.at >= WEATHER_TTL_MS)) {
+      try { this.weatherEnsure().catch(function () {}); } catch (e) {}
+    }
     // 가구 저장은 방에 놓은 가구가 많아지면 메시지가 길어집니다 — 넉넉히 받습니다.
     if (typeof message !== 'string' || message.length > 8000) return;
 
@@ -2040,6 +2117,12 @@ export class VillageRoom {
       case 'pirate_key': return this.pirateIssueKey(ws, st, false);
       case 'pirate_quest': return this.onPirateQuest(ws, st, msg);
       case 'pirate_accept': return this.onPirateAccept(ws, st, msg);
+      // 🌦️ 제주시 실제 날씨 — 검수용 강제 확인('검수' 닉네임만) · 현재 공용 날씨 다시 받기
+      case 'weather_test': return this.onWeatherTest(ws, st, msg);
+      case 'weather_sync': {
+        try { ws.send(JSON.stringify(this.weatherMessage())); } catch (e) {}
+        return;
+      }
       // 👥 지금 마을에 있는 사람과 그 자리 — 왼쪽 위 'N명 접속'을 누르면 보여 줍니다
       case 'who': return this.sendWho(ws);
       case 'ping': {
@@ -2960,6 +3043,9 @@ export class VillageRoom {
       .filter(Boolean);
     const taken = Object.keys(this.items).filter(function (id) { return ITEM_IDS.indexOf(id) !== -1; });
 
+    // 🌦️ 입장 전에 제주시 실제 날씨를 10분 캐시로 맞춰 둡니다(오래됐으면 여기서 한 번 조회·실패하면 직전 캐시)
+    try { await this.weatherEnsure(); } catch (e) { /* 조회 실패해도 입장은 계속 */ }
+    const wnow = Date.now();
     try {
       ws.send(JSON.stringify({
         t: 'state',
@@ -2974,7 +3060,10 @@ export class VillageRoom {
         levels: this.levels,
         farm: this.farmPlots,
         world: this.worldCropState(),
-        mailboxes: this.mailboxes
+        mailboxes: this.mailboxes,
+        // 🌦️ 제주시 실제 날씨 — 접속한 모두에게 같은 날씨·무지개 시각을 내려 줍니다
+        weather: this.weatherEffectiveKind(wnow),
+        rainbowUntil: this.weather.rainbowUntil > wnow ? this.weather.rainbowUntil : 0
       }));
     } catch (e) { return; }
 
@@ -2991,6 +3080,156 @@ export class VillageRoom {
     this.holdemFlushPending(ws, st);
     // 🏃 술래잡기 — 야외로 들어온 사람에게 모집·진행 상태를 알려 줍니다(끊겼다 돌아온 참가자 자리도 승계)
     if (st.scene === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
+    // 🌦️ 접속자가 생겼으니 10분 뒤 날씨 갱신 알람을 걸어 둡니다
+    try { await this.armAlarm(Date.now()); } catch (e) {}
+  }
+
+  /* ------------------------------ 🌦️ 제주시 실제 날씨 (공용 동기화) ------------------------------ */
+
+  // 유효 날씨 — 검수용 강제값이 살아 있으면 그 값, 아니면 제주시 실제 날씨
+  weatherEffectiveKind(now) {
+    const t = now || Date.now();
+    if (this.weather.override && this.weather.overrideUntil > t) return this.weather.override;
+    return WEATHER_KINDS.indexOf(this.weather.kind) !== -1 ? this.weather.kind : 'clear';
+  }
+
+  weatherPublic(now) {
+    const t = now || Date.now();
+    const kind = this.weatherEffectiveKind(t);
+    // 무지개는 맑음·흐림일 때만 유효합니다 (비·눈이 오면 무지개 없음)
+    const rb = (this.weather.rainbowUntil > t && (kind === 'clear' || kind === 'cloudy')) ? this.weather.rainbowUntil : 0;
+    const ov = (this.weather.override && this.weather.overrideUntil > t) ? this.weather.override : '';
+    return {
+      kind: kind, weather: kind,
+      rainbowUntil: rb, rainbowLeftMs: Math.max(0, rb - t),
+      code: this.weather.code, precipitation: this.weather.precip,
+      at: this.weather.at, fetchedAt: this.weather.fetchedAt,
+      nextFetchAt: this.weather.at ? this.weather.at + WEATHER_TTL_MS : 0,
+      source: this.weather.source, error: this.weather.error || null,
+      override: ov, overrideUntil: (ov ? this.weather.overrideUntil : 0)
+    };
+  }
+
+  weatherMessage(now) {
+    const pub = this.weatherPublic(now);
+    return { t: 'weather', weather: pub.kind, rainbowUntil: pub.rainbowUntil, ts: now || Date.now(), test: !!pub.override };
+  }
+
+  weatherBroadcast(now) {
+    try { this.broadcastAll(this.weatherMessage(now)); } catch (e) { /* 끊긴 소켓은 무시 */ }
+  }
+
+  async weatherSave() {
+    try {
+      await this.ctx.storage.put(WEATHER_KEY, {
+        kind: this.weather.kind, code: this.weather.code, precip: this.weather.precip,
+        at: this.weather.at, fetchedAt: this.weather.fetchedAt,
+        rainbowUntil: this.weather.rainbowUntil, source: this.weather.source
+      });
+    } catch (e) { /* 저장 실패는 다음 조회에 다시 */ }
+  }
+
+  // 10분 캐시가 지났거나 force일 때만 제주시 실제 날씨를 조회합니다. 실패·타임아웃이면 직전 캐시 유지.
+  async weatherEnsure(opts) {
+    const now = Date.now();
+    // 검수용 강제값이 만료됐으면 풀고 모두에게 알립니다
+    if (this.weather.override && this.weather.overrideUntil <= now) {
+      this.weather.override = ''; this.weather.overrideUntil = 0;
+      this.weatherBroadcast(now);
+    }
+    if (this.weather.override && this.weather.overrideUntil > now) return;   // 검수 중에는 실제 날씨로 덮어쓰지 않습니다
+    const force = !!(opts && opts.force);
+    const stale = !this.weather.at || (now - this.weather.at) >= WEATHER_TTL_MS;
+    if (!force && !stale) return;
+    if (force && this.weather.at && (now - this.weather.at) < 5000 && this.weather.source === 'open-meteo') return;   // 5초에 한 번까지
+    try { await this.weatherFetch(now); } catch (e) {}
+  }
+
+  async weatherFetch(now) {
+    if (this.weatherBusy) return this.weatherBusy;
+    const t = now || Date.now();
+    const self = this;
+    const run = (async function () {
+      let ctrl = null, timer = null;
+      try {
+        if (typeof AbortController !== 'undefined') {
+          ctrl = new AbortController();
+          timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, WEATHER_FETCH_TIMEOUT_MS);
+        }
+        const res = await fetch(WEATHER_API, {
+          headers: { 'accept': 'application/json' },
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (!res || !res.ok) throw new Error('http ' + (res ? res.status : 0));
+        const data = await res.json();
+        const cur = (data && data.current) ? data.current : null;
+        const code = (cur && cur.weather_code != null) ? Number(cur.weather_code) : NaN;
+        if (!isFinite(code)) throw new Error('no-code');
+        const precip = (cur && cur.precipitation != null) ? Number(cur.precipitation) : 0;
+        const kind = weatherKindFromCode(code, precip);
+        const prev = WEATHER_KINDS.indexOf(self.weather.kind) !== -1 ? self.weather.kind : 'clear';
+        self.weather.kind = kind;
+        self.weather.code = code;
+        self.weather.precip = isFinite(precip) ? precip : 0;
+        self.weather.at = t;
+        self.weather.fetchedAt = t;
+        self.weather.source = 'open-meteo';
+        self.weather.error = null;
+        // 눈·비가 오면 떠 있던 무지개는 걷히고, 직전이 비였다가 맑음·흐림으로 바뀌면 모두 함께 볼 무지개 시간을 엽니다
+        if (kind === 'rain' || kind === 'snow') self.weather.rainbowUntil = 0;
+        else if (prev === 'rain' && (kind === 'clear' || kind === 'cloudy')) {
+          self.weather.rainbowUntil = t + WEATHER_RAINBOW_MS;
+        }
+        await self.weatherSave();
+        self.weatherBroadcast(t);
+      } catch (e) {
+        // 실패·타임아웃 — 직전 캐시(없으면 clear)를 유지하고 다음 10분 뒤 다시 시도합니다
+        self.weather.error = String((e && (e.name === 'AbortError' ? 'timeout' : e.message)) || e).slice(0, 120);
+        self.weather.at = t;
+        self.weather.source = self.weather.fetchedAt ? 'stale' : 'fallback';
+        await self.weatherSave();
+        self.weatherBroadcast(t);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    })();
+    this.weatherBusy = run;
+    try { await run; } finally { this.weatherBusy = null; }
+  }
+
+  // 접속자가 있을 때만 10분 뒤(또는 검수 강제값 만료 시각) 알람을 걸도록 다음 시각을 돌려줍니다
+  weatherNextAlarmAt(now) {
+    const t = now || Date.now();
+    let hasClients = false;
+    try { hasClients = this.joinedSockets().length > 0; } catch (e) { hasClients = false; }
+    if (!hasClients) return 0;
+    const nextFetch = this.weather.at ? Math.max(t + 1000, this.weather.at + WEATHER_TTL_MS) : t + 1000;
+    let next = nextFetch;
+    if (this.weather.override && this.weather.overrideUntil) {
+      next = Math.min(next, Math.max(t + 1000, this.weather.overrideUntil));
+    }
+    return next;
+  }
+
+  // 검수용 날씨 강제 — 실서버 기본은 제주 실제 날씨입니다('검수'로 시작하는 닉네임만 쓸 수 있어요)
+  async onWeatherTest(ws, st, msg) {
+    if (!st.joined || String(st.nickname || '').indexOf('검수') !== 0) return;
+    const mode = String((msg && msg.mode) || 'auto');
+    const now = Date.now();
+    if (mode === 'auto') {
+      this.weather.override = ''; this.weather.overrideUntil = 0;
+      this.weather.rainbowUntil = 0;   // 검수 중 띄운 무지개도 함께 걷습니다
+      try { await this.weatherFetch(now); } catch (e) {}
+    } else if (mode === 'rainbow') {
+      this.weather.override = 'clear'; this.weather.overrideUntil = now + WEATHER_OVERRIDE_MS;
+      this.weather.rainbowUntil = now + WEATHER_RAINBOW_MS;
+      this.weatherBroadcast(now);
+    } else if (WEATHER_KINDS.indexOf(mode) !== -1) {
+      this.weather.override = mode; this.weather.overrideUntil = now + WEATHER_OVERRIDE_MS;
+      if (mode !== 'rain') this.weather.rainbowUntil = 0;
+      this.weatherBroadcast(now);
+    }
+    try { await this.armAlarm(now); } catch (e) {}
   }
 
   // 🏷️ 칭호를 달거나 벗었을 때 — 같은 장면 사람들의 이름표 옆 배지도 바로 따라갑니다
@@ -5510,6 +5749,9 @@ export class VillageRoom {
     // ♠️ 홀덤 — 연결이 끊긴 자리의 유예 만료 시각도 알람으로 깨워 정산합니다 (잠들어도 setTimeout이 사라지지 않게)
     const hg = this.holdemNextGraceAt();
     if (hg && (!next || hg < next)) next = hg;
+    // 🌦️ 날씨 — 접속자가 있는 동안 10분 뒤 갱신(또는 검수 강제값 만료)에 깨어나게 합니다
+    const wx = this.weatherNextAlarmAt(t);
+    if (wx && (!next || wx < next)) next = wx;
     try {
       if (next) await this.ctx.storage.setAlarm(Math.max(t + 10, next));
       else { await this.ctx.storage.deleteAlarm(); }
@@ -5763,6 +6005,8 @@ export class VillageRoom {
     try { this.maybeDailyFarmReset(); } catch (e) {}
     try { await this.tagAdvance(now); } catch (e) { /* 알람 하나가 실패해도 마을은 계속됩니다 */ }
     try { this.holdemGraceCheck(now); } catch (e) { /* 홀덤 유예 정산이 실패해도 마을은 계속됩니다 */ }
+    // 🌦️ 제주시 실제 날씨 — 10분 캐시가 지났으면 새로 조회하고 바뀌면 접속 중인 모두에게 알립니다
+    try { await this.weatherEnsure(); } catch (e) { /* 실패해도 직전 캐시 유지 */ }
     try { await this.armAlarm(Date.now()); } catch (e) {}
   }
 
