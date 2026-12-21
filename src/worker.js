@@ -112,6 +112,10 @@ const PIRATE_TEST_CLEAN_FLAG_1220Y = 'pirateTestCleaned20261220y';
 // '검수세계관'으로 시작하는 이름만 걸러 실제 손님(거봉맘·거봉아빠·해적왕 등) 기록은 건드리지 않습니다.
 const WORLD_TEST_PREFIX_1220Z = '검수세계관';
 const WORLD_TEST_CLEAN_FLAG_1220Z = 'worldTestCleaned20261220z';
+// 2026-12-21 한 번만 — ?v=20261221g 실서버 검수('검수모자21g'·'검수친구21g')가 재즈바 입장으로 남긴
+// 손님별 기억·바 전체 최근 일지·방문 열쇠를 지웁니다. 실제 손님 기록은 건드리지 않습니다.
+const JAZZ_TEST_CLEAN_NICKS_1221G = ['검수모자21g', '검수친구21g', '검수확인21g'];
+const JAZZ_TEST_CLEAN_FLAG_1221G = 'jazzTestCleaned20261221g';
 
 const NICK_HISTORY_MAX = 10;
 
@@ -1833,6 +1837,8 @@ export class VillageRoom {
       try { await this.cleanPirateTest1220y(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 한 번만 — ?v=20261220z 실서버 검수('검수세계관A/B/C/D')가 남긴 재즈바·해적 기록을 지웁니다.
       try { await this.cleanWorldTest1220z(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-21 한 번만 — ?v=20261221g 실서버 검수('검수모자21g'·'검수친구21g')가 재즈바 입장으로 남긴 기록을 지웁니다.
+      try { await this.cleanJazzTest1221g(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
     });
   }
 
@@ -3168,6 +3174,36 @@ export class VillageRoom {
     } catch (e) { /* 열쇠·요청 정리가 실패해도 나머지 정리는 그대로 */ }
     await this.ctx.storage.put(PIRATE_TEST_CLEAN_FLAG_1220Y, Date.now());
     return memChanged || affChanged || questChanged || logChanged;
+  }
+
+  // 2026-12-21 한 번만 — ?v=20261221g 실서버 검수('검수모자21g'·'검수친구21g')가 재즈바 입장으로 남긴
+  // 손님별 기억·바 전체 최근 일지·방문 열쇠·대기 요청을 지웁니다. 실제 손님 기록은 건드리지 않습니다.
+  async cleanJazzTest1221g() {
+    const done = await this.ctx.storage.get(JAZZ_TEST_CLEAN_FLAG_1221G);
+    if (done) return false;
+    const testSet = {};
+    JAZZ_TEST_CLEAN_NICKS_1221G.forEach(function (n) { testSet[n] = true; });
+    const isTest = function (v) { return !!testSet[String(v || '')]; };
+    let jazzChanged = false;
+    Object.keys(this.jazz || {}).forEach(function (k) {
+      if (isTest(k)) { delete this.jazz[k]; jazzChanged = true; }
+    }.bind(this));
+    const beforeLog = (this.jazzRoomLog || []).length;
+    this.jazzRoomLog = (this.jazzRoomLog || []).filter(function (e) { return !(e && isTest(e.nick)); });
+    if (this.jazzRoomLog.length !== beforeLog) await this.jazzRoomLogSave();
+    if (jazzChanged) await this.jazzSave();
+    try {
+      const keys = await this.jazzLoadKeys();
+      let keyChanged = false;
+      Object.keys(keys).forEach(function (t) { if (isTest(keys[t] && keys[t].nick)) { delete keys[t]; keyChanged = true; } });
+      if (keyChanged) await this.ctx.storage.put(JAZZ_KEYS_KEY, keys);
+      const reqs = await this.jazzLoadReqs();
+      let reqChanged = false;
+      Object.keys(reqs).forEach(function (id) { if (isTest(reqs[id] && reqs[id].nick)) { delete reqs[id]; reqChanged = true; } });
+      if (reqChanged) await this.jazzSaveReqs();
+    } catch (e) { /* 열쇠·요청 정리가 실패해도 나머지 정리는 그대로 */ }
+    try { await this.ctx.storage.put(JAZZ_TEST_CLEAN_FLAG_1221G, Date.now()); } catch (e) {}
+    return true;
   }
 
   // 2026-12-20 한 번만 — ?v=20261220z 실서버 검수('검수세계관A/B/C/D')가 남긴 재즈바·해적 기록을 모두 지웁니다.
