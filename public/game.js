@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261221e';
+  const APP_VERSION = '20261221f';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -18508,126 +18508,152 @@
   }
 
   /* ------------------------------------------------------------------ 🏠 건물 뒤 실루엣 (2026-12-21) */
-  // 집(2·3층)·상가·나무처럼 큰 오브젝트 뒤로 지나가 가려졌을 때만, 가려진 캐릭터(나·다른 유저·동행 반려동물)의
-  // 형체를 밝은 실선 윤곽 + 옅은 반투명 실루엣으로 위에 덧그립니다. 가려지지 않았을 때는 아무것도 그리지 않습니다.
+  // 집(2·3층)·상가·나무처럼 큰 오브젝트 뒤로 지나가 **실제로 가려진 픽셀에만** 캐릭터(나·다른 유저·동행 반려동물)의
+  // 형체를 밝은 실선 윤곽 + 옅은 반투명 실루엣으로 덧그립니다. 가리지 않은 부분은 원래 색 그대로 선명하게 보입니다.
   const SIL_KINDS = {
     house: 1, bakery: 1, shop: 1, workshop: 1, mafia_hall: 1, shelter: 1, salon: 1,
     jazzbar: 1, holdem_pub: 1, tent: 1, tree: 1, cherry: 1, xmas_tree: 1
   };
-  const SIL_PAD = 2;                     // 실루엣 윤곽이 스프라이트 밖으로 나가는 두께(px) — 어두운 림 1 + 흰 실선 1
-  const silAlphaCache = new WeakMap();   // 가리는 오브젝트 스프라이트 캔버스 → 불투명 픽셀 맵
-  const silPlainCache = new WeakMap();   // 캐릭터 스프라이트 캔버스 → 실루엣 캔버스
-  const silHatCache = new WeakMap();     // 본체 캔버스 → (모자 캔버스 → 합친 실루엣)
-  let seenThisFrame = null;              // 이번 프레임에 그린 캐릭터·반려동물의 자리(가림 판정용)
+  const SIL_PAD = 2;                       // 실루엣 윤곽이 캐릭터 픽셀 밖으로 나가는 두께(px) — 어두운 림 1 + 흰 실선 1
+  const silCoverCache = new WeakMap();     // 가리는 오브젝트 스프라이트 캔버스 → 불투명 픽셀 맵
+  const silBodyCache = new WeakMap();      // 캐릭터 본체 캔버스 → 불투명 픽셀 맵
+  const silHatCache = new WeakMap();       // 본체 캔버스 → (모자 캔버스 → 합친 불투명 픽셀 맵)
+  const silScratch = { canvas: null, w: 0, h: 0 };
+  let seenThisFrame = null;                // 이번 프레임에 그린 캐릭터·반려동물의 자리(가림 판정용)
 
-  // 가리는 스프라이트의 불투명 픽셀을 한 번만 읽어 두고, 캐릭터 사각형과 픽셀 단위로 정확히 겹쳐 봅니다
-  function silCoverAlpha(canvas) {
-    let g = silAlphaCache.get(canvas);
-    if (g) return g;
-    const w = canvas.width, h = canvas.height;
+  // 스프라이트 캔버스의 불투명 픽셀 맵(alpha > 48) — 한 번만 읽어 둡니다
+  function silAlphaOf(sources) {
+    const w = sources[0].width, h = sources[0].height;
     const alpha = new Uint8Array(w * h);
     try {
-      const d = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      sources.forEach(function (s) { g.drawImage(s, 0, 0); });
+      const d = g.getImageData(0, 0, w, h).data;
       for (let i = 0, n = w * h; i < n; i++) if (d[i * 4 + 3] > 48) alpha[i] = 1;
     } catch (e) { alpha.fill(1); }
-    g = { w: w, h: h, alpha: alpha };
-    silAlphaCache.set(canvas, g);
+    return { w: w, h: h, alpha: alpha };
+  }
+
+  function silCoverAlpha(canvas) {
+    let g = silCoverCache.get(canvas);
+    if (g) return g;
+    g = silAlphaOf([canvas]);
+    silCoverCache.set(canvas, g);
     return g;
   }
 
-  // 캐릭터 사각형(rx, ry, rw, rh — 월드 px)이 이 오브젝트 그림의 불투명 부분과 실제로 겹치는지 봅니다
-  function silOverlapAlpha(g, gx, gy, rx, ry, rw, rh) {
-    const lx0 = rx - gx, ly0 = ry - gy;
-    const x0 = Math.max(0, lx0), y0 = Math.max(0, ly0);
-    const x1 = Math.min(g.w, lx0 + rw), y1 = Math.min(g.h, ly0 + rh);
-    if (x1 <= x0 || y1 <= y0) return false;
-    for (let y = y0; y < y1; y++) {
-      const row = y * g.w;
-      for (let x = x0; x < x1; x++) {
-        if (g.alpha[row + x]) return true;
-      }
+  // 캐릭터 그림(본체 + 모자)의 불투명 픽셀 맵 — 캔버스는 게임이 캐시해 재사용하므로 한 번만 만듭니다
+  function silCharAlpha(body, hat) {
+    if (!hat) {
+      let a = silBodyCache.get(body);
+      if (!a) { a = silAlphaOf([body]); silBodyCache.set(body, a); }
+      return a;
     }
-    return false;
+    let m = silHatCache.get(body);
+    if (!m) { m = new WeakMap(); silHatCache.set(body, m); }
+    let a = m.get(hat);
+    if (!a) { a = silAlphaOf([body, hat]); m.set(hat, a); }
+    return a;
   }
 
-  // 이번 프레임에 그 캐릭터를 덮은(나중에 그려진) 큰 오브젝트가 있는지 — 있으면 실루엣을 그립니다
-  function hiddenByCover(ox, oy, w, h, sortY) {
-    if (scene.interior || !GFX || !GFX.objects) return false;
+  // 이번 프레임에 그 캐릭터 위에 나중에 그려진(뒤에 있는) 큰 오브젝트들이 실제로 덮고 있는 픽셀만 골라 냅니다.
+  // 반환: { inside, clip, count, extW, extH } — 크기는 (w + 2·SIL_PAD) × (h + 2·SIL_PAD) 패딩좌표.
+  //   inside = 캐릭터의 불투명 픽셀이면서 오브젝트에 가려진 픽셀(실루엣으로 덧그릴 자리)
+  //   clip   = 오브젝트 그림이 실제로 덮고 있는 픽셀(윤곽선도 이 안에만 그립니다)
+  function silCoverMask(ox, oy, w, h, sortY, charAlpha) {
+    if (scene.interior || !GFX || !GFX.objects) return null;
+    const extW = w + SIL_PAD * 2, extH = h + SIL_PAD * 2;
+    const px = ox - SIL_PAD, py = oy - SIL_PAD;   // 패딩 영역의 월드 좌표(좌상단)
+    let clip = null;
     for (let i = 0; i < GFX.objects.length; i++) {
       const b = GFX.objects[i];
-      if (b.sortY <= sortY) continue;          // 캐릭터보다 먼저 그려진 오브젝트는 캐릭터 위에 오지 않습니다
+      if (b.sortY <= sortY) continue;            // 캐릭터보다 먼저 그려진 오브젝트는 캐릭터 위에 오지 않습니다
       const o = b.o;
       if (!SIL_KINDS[o.kind] || o.flat || seasonHidden(o)) continue;
       const spr = (o.kind === 'tree' && o.fruit) ? fruitTreeSprite(o) : b.sprite;
       if (!spr) continue;
       const gx = Math.round(b.x - spr.ax), gy = Math.round(b.y - spr.ay);
-      if (silOverlapAlpha(silCoverAlpha(spr.canvas), gx, gy, ox, oy, w, h)) return true;
+      const cov = silCoverAlpha(spr.canvas);
+      // 오브젝트 그림과 패딩 영역이 겹치는 사각형만 픽셀을 봅니다
+      const x0 = Math.max(0, gx - px), y0 = Math.max(0, gy - py);
+      const x1 = Math.min(extW, gx + cov.w - px), y1 = Math.min(extH, gy + cov.h - py);
+      if (x1 <= x0 || y1 <= y0) continue;
+      if (!clip) clip = new Uint8Array(extW * extH);
+      for (let y = y0; y < y1; y++) {
+        const crow = (y + py - gy) * cov.w + (px - gx);
+        const hrow = y * extW;
+        for (let x = x0; x < x1; x++) {
+          if (cov.alpha[crow + x]) clip[hrow + x] = 1;
+        }
+      }
     }
-    return false;
+    if (!clip) return null;
+    // 캐릭터의 불투명 픽셀 중 오브젝트에 실제로 덮인 픽셀만 inside로
+    const inside = new Uint8Array(extW * extH);
+    let count = 0;
+    for (let y = 0; y < h; y++) {
+      const hrow = y * w, erow = (y + SIL_PAD) * extW + SIL_PAD;
+      for (let x = 0; x < w; x++) {
+        if (charAlpha.alpha[hrow + x] && clip[erow + x]) { inside[erow + x] = 1; count++; }
+      }
+    }
+    if (!count) return null;
+    return { inside: inside, clip: clip, count: count, extW: extW, extH: extH };
   }
 
-  // 캐릭터·반려동물 그림(본체 + 모자)에서 픽셀 단위 실루엣을 만듭니다 — 도트 격자 그대로라 계단 진 윤곽이 살아납니다
-  function buildSilhouette(sources) {
-    const w = sources[0].width, h = sources[0].height;
-    const W = w + SIL_PAD * 2, H = h + SIL_PAD * 2;
-    const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
-    const mg = mc.getContext('2d');
-    mg.imageSmoothingEnabled = false;
-    sources.forEach(function (c) { mg.drawImage(c, 0, 0); });
-    let src;
-    try { src = mg.getImageData(0, 0, w, h).data; } catch (e) { return null; }
-    const on = new Uint8Array(w * h);
-    for (let i = 0; i < w * h; i++) if (src[i * 4 + 3] > 48) on[i] = 1;
-    const has = function (x, y) { return x >= 0 && y >= 0 && x < w && y < h && on[y * w + x] === 1; };
-    const out = document.createElement('canvas'); out.width = W; out.height = H;
-    const og = out.getContext('2d');
+  function silTotalPixels(alpha) {
+    let n = 0;
+    for (let i = 0; i < alpha.alpha.length; i++) n += alpha.alpha[i];
+    return n;
+  }
+
+  // 가려진 픽셀만 픽셀 단위 실루엣으로 만듭니다 — 도트 격자 그대로라 계단 진 윤곽이 살아나고,
+  // 오브젝트에 덮이지 않은 픽셀(clip 밖)에는 아무것도 그리지 않아 원래 캐릭터가 선명하게 남습니다.
+  function paintCoveredSilhouette(ox, oy, cover) {
+    const W = cover.extW, H = cover.extH;
+    if (!silScratch.canvas) silScratch.canvas = document.createElement('canvas');
+    if (silScratch.w !== W || silScratch.h !== H) {
+      silScratch.canvas.width = W; silScratch.canvas.height = H;
+      silScratch.w = W; silScratch.h = H;
+    }
+    const og = silScratch.canvas.getContext('2d');
     const img = og.createImageData(W, H);
     const d = img.data;
+    const inside = cover.inside, clip = cover.clip;
+    const at = function (x, y) { return x >= 0 && y >= 0 && x < W && y < H && inside[y * W + x] === 1; };
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
-        const mx = x - SIL_PAD, my = y - SIL_PAD;
+        const i = y * W + x;
+        if (!clip[i]) continue;                  // 오브젝트가 덮지 않은 곳은 원래 그림 그대로
         let st = 0;   // 1 속 · 2 흰 실선 윤곽 · 3 어두운 바깥 림
-        if (has(mx, my)) st = 1;
+        if (inside[i]) st = 1;
         else {
           let near = false, rim = false;
           for (let dy = -1; dy <= 1 && !near; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
-              if ((dx || dy) && has(mx + dx, my + dy)) { near = true; break; }
+              if ((dx || dy) && at(x + dx, y + dy)) { near = true; break; }
             }
           }
           if (near) st = 2;
           else {
             for (let dy = -2; dy <= 2 && !rim; dy++) {
               for (let dx = -2; dx <= 2; dx++) {
-                if (Math.max(Math.abs(dx), Math.abs(dy)) === 2 && !(Math.abs(dx) === 2 && Math.abs(dy) === 2) && has(mx + dx, my + dy)) { rim = true; break; }
+                if (Math.max(Math.abs(dx), Math.abs(dy)) === 2 && !(Math.abs(dx) === 2 && Math.abs(dy) === 2) && at(x + dx, y + dy)) { rim = true; break; }
               }
             }
             if (rim) st = 3;
           }
         }
         if (!st) continue;
-        const p = (y * W + x) * 4;
+        const p = i * 4;
         if (st === 1) { d[p] = 255; d[p + 1] = 250; d[p + 2] = 233; d[p + 3] = 108; }       // 속 — 옅은 반투명(벽·지붕이 살짝 비침)
         else if (st === 2) { d[p] = 255; d[p + 1] = 253; d[p + 2] = 243; d[p + 3] = 245; }  // 1px 흰 실선 윤곽
         else { d[p] = 34; d[p + 1] = 46; d[p + 2] = 40; d[p + 3] = 132; }                    // 바깥 1px 어두운 림 — 밝은 벽·지붕에서도 또렷하게
       }
     }
     og.putImageData(img, 0, 0);
-    return out;
-  }
-
-  // 스프라이트 캔버스는 게임이 캐시해 재사용하므로 WeakMap으로 실루엣도 한 번만 만들어 둡니다
-  function silhouetteFor(body, hat) {
-    if (!hat) {
-      let s = silPlainCache.get(body);
-      if (!s) { s = buildSilhouette([body]); if (s) silPlainCache.set(body, s); }
-      return s;
-    }
-    let m = silHatCache.get(body);
-    if (!m) { m = new WeakMap(); silHatCache.set(body, m); }
-    let s = m.get(hat);
-    if (!s) { s = buildSilhouette([body, hat]); if (s) m.set(hat, s); }
-    return s;
+    ctx.drawImage(silScratch.canvas, ox - SIL_PAD, oy - SIL_PAD);
   }
 
   // 가려진 캐릭터들의 실루엣을 오브젝트·캐릭터를 모두 그린 뒤 맨 위에 덧그립니다
@@ -18635,9 +18661,9 @@
     if (!seenThisFrame || !seenThisFrame.length) return;
     for (let i = 0; i < seenThisFrame.length; i++) {
       const c = seenThisFrame[i];
-      if (!hiddenByCover(c.ox, c.oy, c.w, c.h, c.sortY)) continue;
-      const sil = silhouetteFor(c.body, c.hat);
-      if (sil) ctx.drawImage(sil, c.ox - SIL_PAD, c.oy - SIL_PAD);
+      const alpha = silCharAlpha(c.body, c.hat);
+      const cover = silCoverMask(c.ox, c.oy, c.w, c.h, c.sortY, alpha);
+      if (cover) paintCoveredSilhouette(c.ox, c.oy, cover);
     }
   }
 
@@ -21353,14 +21379,21 @@
       if (isHouseScene(sceneId)) applyDecorToScene();
       return houseLevel(id);
     },
-    // 🏠 건물 뒤 실루엣 검수용 — 지금 나·다른 유저·동행 반려동물이 가려져 실루엣이 그려지는지
+    // 🏠 건물 뒤 실루엣 검수용 — 지금 나·다른 유저·동행 반려동물이 가려져 실루엣이 그려지는지(covered: 가려진 픽셀 수 / total: 캐릭터 불투명 픽셀 수)
     silhouette: function () {
+      function cov(ox, oy, w, h, sortY, body, hat) {
+        const a = silCharAlpha(body, hat);
+        const cm = silCoverMask(ox, oy, w, h, sortY, a);
+        return { hidden: !!cm, covered: cm ? cm.count : 0, total: silTotalPixels(a) };
+      }
       function info(p) {
-        if (!p || p.ghost || p.pose === 'sit' || p.pose === 'lie') return { nick: p ? p.nickname : '', hidden: false, x: p ? Math.round(p.x) : 0, y: p ? Math.round(p.y) : 0, pets: [] };
+        if (!p || p.ghost || p.pose === 'sit' || p.pose === 'lie') return { nick: p ? p.nickname : '', hidden: false, covered: 0, total: 0, x: p ? Math.round(p.x) : 0, y: p ? Math.round(p.y) : 0, pets: [] };
         const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
+        const hs = (p.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(p.hat, p.dir) : null;
         const ox = Math.round(p.x - SPR.width / 2), oy = Math.round(p.y - SPR.height + 4);
+        const c = cov(ox, oy, SPR.width, SPR.height, p.y + seatSortBoost(p), sp, hs);
         const out = {
-          nick: p.nickname, hidden: hiddenByCover(ox, oy, SPR.width, SPR.height, p.y + seatSortBoost(p)),
+          nick: p.nickname, hidden: c.hidden, covered: c.covered, total: c.total,
           x: Math.round(p.x), y: Math.round(p.y), dir: p.dir,
           pets: []
         };
@@ -21371,8 +21404,9 @@
           if (!slot || !pet) continue;
           const psp = ART.petSprite(pet.sp, pet.c, Math.floor(slot.animT || 0) % 4, slot.dir || p.dir || 'down');
           if (!psp) continue;
+          const pc = cov(Math.round(slot.x - psp.ax), Math.round(slot.y - psp.ay), psp.canvas.width, psp.canvas.height, slot.y, psp.canvas, null);
           out.pets.push({
-            n: pet.n, hidden: hiddenByCover(Math.round(slot.x - psp.ax), Math.round(slot.y - psp.ay), psp.canvas.width, psp.canvas.height, slot.y),
+            n: pet.n, hidden: pc.hidden, covered: pc.covered, total: pc.total,
             x: Math.round(slot.x), y: Math.round(slot.y)
           });
         }
