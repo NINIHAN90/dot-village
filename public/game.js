@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261221d';
+  const APP_VERSION = '20261221e';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1923,11 +1923,10 @@
     const x = o.x * TILE, y = o.y * TILE;
     switch (o.kind) {
       // 🏠 건물 — 벽 폭·벽 높이 그대로 (지붕 처마는 땅을 덮지 않으므로 뺍니다)
-      // 2층·3층으로 올리면 벽이 그만큼 높아집니다(층마다 30px)
-      case 'house': {
-        const lv = Math.max(1, Math.min(3, Math.round(Number(o.level) || 1)));
-        return { x0: x - 50, x1: x + 50, y0: y - 46 - (lv - 1) * 30, y1: y - 1 };
-      }
+      // 🏡 집은 2·3층으로 올라가도 바닥 면적은 1층 그대로입니다 — 위층 벽·지붕은 공중이라
+      // 충돌 상자에 넣지 않습니다(넣으면 집 뒤쪽 오솔길이 막힙니다). 1층 기준 y - 46 ~ y - 1.
+      case 'house':
+        return { x0: x - 50, x1: x + 50, y0: y - 46, y1: y - 1 };
       // 🪑 공방 가구점 — 잡화점과 같은 크기
       case 'workshop':
       case 'bakery':
@@ -2460,7 +2459,7 @@
   }
 
   // 집 장면 그림 열쇠 — 벽지·바닥재 + 업그레이드 단계(계단이 생기거나 빠지면 다시 그립니다)
-  // 마을(밖)은 집 업그레이드 서명을 함께 넣어, 집이 커지면 그림·충돌이 함께 새로 만들어집니다.
+  // 마을(밖)은 집 업그레이드 서명을 함께 넣어, 집이 커지면 그림을 새로 만듭니다.
   function sceneGfxKey(id) {
     if (id === 'outside') return 'lv' + outsideLevelSig;
     return decorKey(id) + (isHouseScene(id) ? '|L' + houseLevel(id) + (houseFloorAdopted(id) ? '|A1' : '') : '');
@@ -2475,8 +2474,8 @@
   }
 
   /* ------------------------------------------------------------------ 🏡 집 업그레이드 (외관) */
-  // 서버가 알려 준 집별 단계를 마을 지도 건물에 입히고, 그림·충돌 상자를 다시 만듭니다.
-  // (2층집·3층집은 벽이 높아져 발밑 상자도 함께 커집니다)
+  // 서버가 알려 준 집별 단계를 마을 지도 건물에 입히고, 그림을 다시 만듭니다.
+  // (2·3층 집은 그림의 벽·지붕만 높아지고, 바닥 충돌 상자는 1층 기준 그대로입니다 — footprint 참고)
   function applyHouseLevels() {
     let sig = '';
     SCENES.outside.objects.forEach(function (o) {
@@ -18508,7 +18507,148 @@
     ctx.restore();
   }
 
-  function drawPlayer(p, t) {
+  /* ------------------------------------------------------------------ 🏠 건물 뒤 실루엣 (2026-12-21) */
+  // 집(2·3층)·상가·나무처럼 큰 오브젝트 뒤로 지나가 가려졌을 때만, 가려진 캐릭터(나·다른 유저·동행 반려동물)의
+  // 형체를 밝은 실선 윤곽 + 옅은 반투명 실루엣으로 위에 덧그립니다. 가려지지 않았을 때는 아무것도 그리지 않습니다.
+  const SIL_KINDS = {
+    house: 1, bakery: 1, shop: 1, workshop: 1, mafia_hall: 1, shelter: 1, salon: 1,
+    jazzbar: 1, holdem_pub: 1, tent: 1, tree: 1, cherry: 1, xmas_tree: 1
+  };
+  const SIL_PAD = 2;                     // 실루엣 윤곽이 스프라이트 밖으로 나가는 두께(px) — 어두운 림 1 + 흰 실선 1
+  const SIL_CELL = 4;                    // 가림 판정용 스프라이트 알파 격자 한 칸(px)
+  const silAlphaCache = new WeakMap();   // 가리는 오브젝트 스프라이트 캔버스 → 불투명 픽셀 격자
+  const silPlainCache = new WeakMap();   // 캐릭터 스프라이트 캔버스 → 실루엣 캔버스
+  const silHatCache = new WeakMap();     // 본체 캔버스 → (모자 캔버스 → 합친 실루엣)
+  let seenThisFrame = null;              // 이번 프레임에 그린 캐릭터·반려동물의 자리(가림 판정용)
+
+  // 가리는 스프라이트의 불투명 픽셀을 4px 격자로 한 번만 읽어 둡니다(매 프레임 픽셀 읽기 방지)
+  function silCoverGrid(canvas) {
+    let g = silAlphaCache.get(canvas);
+    if (g) return g;
+    const w = canvas.width, h = canvas.height;
+    const cw = Math.max(1, Math.ceil(w / SIL_CELL)), ch = Math.max(1, Math.ceil(h / SIL_CELL));
+    const grid = new Uint8Array(cw * ch);
+    try {
+      const d = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+      for (let y = 0; y < h; y++) {
+        const cy = (y / SIL_CELL) | 0;
+        for (let x = 0; x < w; x++) {
+          if (d[(y * w + x) * 4 + 3] > 48) grid[cy * cw + ((x / SIL_CELL) | 0)] = 1;
+        }
+      }
+    } catch (e) { grid.fill(1); }
+    g = { cw: cw, ch: ch, w: w, h: h, grid: grid };
+    silAlphaCache.set(canvas, g);
+    return g;
+  }
+
+  // 캐릭터 사각형(rx, ry, rw, rh — 월드 px)이 이 오브젝트 그림의 불투명 부분과 실제로 겹치는지 봅니다
+  function silOverlapGrid(g, gx, gy, rx, ry, rw, rh) {
+    const lx0 = rx - gx, ly0 = ry - gy, lx1 = lx0 + rw, ly1 = ly0 + rh;
+    if (lx1 <= 0 || ly1 <= 0 || lx0 >= g.w || ly0 >= g.h) return false;
+    const cx0 = Math.max(0, Math.floor(lx0 / SIL_CELL)), cx1 = Math.min(g.cw - 1, Math.floor((lx1 - 0.001) / SIL_CELL));
+    const cy0 = Math.max(0, Math.floor(ly0 / SIL_CELL)), cy1 = Math.min(g.ch - 1, Math.floor((ly1 - 0.001) / SIL_CELL));
+    for (let cy = cy0; cy <= cy1; cy++) {
+      const row = cy * g.cw;
+      for (let cx = cx0; cx <= cx1; cx++) {
+        if (g.grid[row + cx]) return true;
+      }
+    }
+    return false;
+  }
+
+  // 이번 프레임에 그 캐릭터를 덮은(나중에 그려진) 큰 오브젝트가 있는지 — 있으면 실루엣을 그립니다
+  function hiddenByCover(ox, oy, w, h, sortY) {
+    if (scene.interior || !GFX || !GFX.objects) return false;
+    for (let i = 0; i < GFX.objects.length; i++) {
+      const b = GFX.objects[i];
+      if (b.sortY <= sortY) continue;          // 캐릭터보다 먼저 그려진 오브젝트는 캐릭터 위에 오지 않습니다
+      const o = b.o;
+      if (!SIL_KINDS[o.kind] || o.flat || seasonHidden(o)) continue;
+      const spr = (o.kind === 'tree' && o.fruit) ? fruitTreeSprite(o) : b.sprite;
+      if (!spr) continue;
+      const gx = Math.round(b.x - spr.ax), gy = Math.round(b.y - spr.ay);
+      if (silOverlapGrid(silCoverGrid(spr.canvas), gx, gy, ox, oy, w, h)) return true;
+    }
+    return false;
+  }
+
+  // 캐릭터·반려동물 그림(본체 + 모자)에서 픽셀 단위 실루엣을 만듭니다 — 도트 격자 그대로라 계단 진 윤곽이 살아납니다
+  function buildSilhouette(sources) {
+    const w = sources[0].width, h = sources[0].height;
+    const W = w + SIL_PAD * 2, H = h + SIL_PAD * 2;
+    const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
+    const mg = mc.getContext('2d');
+    mg.imageSmoothingEnabled = false;
+    sources.forEach(function (c) { mg.drawImage(c, 0, 0); });
+    let src;
+    try { src = mg.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+    const on = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) if (src[i * 4 + 3] > 48) on[i] = 1;
+    const has = function (x, y) { return x >= 0 && y >= 0 && x < w && y < h && on[y * w + x] === 1; };
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    const og = out.getContext('2d');
+    const img = og.createImageData(W, H);
+    const d = img.data;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const mx = x - SIL_PAD, my = y - SIL_PAD;
+        let st = 0;   // 1 속 · 2 흰 실선 윤곽 · 3 어두운 바깥 림
+        if (has(mx, my)) st = 1;
+        else {
+          let near = false, rim = false;
+          for (let dy = -1; dy <= 1 && !near; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if ((dx || dy) && has(mx + dx, my + dy)) { near = true; break; }
+            }
+          }
+          if (near) st = 2;
+          else {
+            for (let dy = -2; dy <= 2 && !rim; dy++) {
+              for (let dx = -2; dx <= 2; dx++) {
+                if (Math.max(Math.abs(dx), Math.abs(dy)) === 2 && !(Math.abs(dx) === 2 && Math.abs(dy) === 2) && has(mx + dx, my + dy)) { rim = true; break; }
+              }
+            }
+            if (rim) st = 3;
+          }
+        }
+        if (!st) continue;
+        const p = (y * W + x) * 4;
+        if (st === 1) { d[p] = 255; d[p + 1] = 250; d[p + 2] = 233; d[p + 3] = 108; }       // 속 — 옅은 반투명(벽·지붕이 살짝 비침)
+        else if (st === 2) { d[p] = 255; d[p + 1] = 253; d[p + 2] = 243; d[p + 3] = 245; }  // 1px 흰 실선 윤곽
+        else { d[p] = 34; d[p + 1] = 46; d[p + 2] = 40; d[p + 3] = 132; }                    // 바깥 1px 어두운 림 — 밝은 벽·지붕에서도 또렷하게
+      }
+    }
+    og.putImageData(img, 0, 0);
+    return out;
+  }
+
+  // 스프라이트 캔버스는 게임이 캐시해 재사용하므로 WeakMap으로 실루엣도 한 번만 만들어 둡니다
+  function silhouetteFor(body, hat) {
+    if (!hat) {
+      let s = silPlainCache.get(body);
+      if (!s) { s = buildSilhouette([body]); if (s) silPlainCache.set(body, s); }
+      return s;
+    }
+    let m = silHatCache.get(body);
+    if (!m) { m = new WeakMap(); silHatCache.set(body, m); }
+    let s = m.get(hat);
+    if (!s) { s = buildSilhouette([body, hat]); if (s) m.set(hat, s); }
+    return s;
+  }
+
+  // 가려진 캐릭터들의 실루엣을 오브젝트·캐릭터를 모두 그린 뒤 맨 위에 덧그립니다
+  function drawCoveredSilhouettes() {
+    if (!seenThisFrame || !seenThisFrame.length) return;
+    for (let i = 0; i < seenThisFrame.length; i++) {
+      const c = seenThisFrame[i];
+      if (!hiddenByCover(c.ox, c.oy, c.w, c.h, c.sortY)) continue;
+      const sil = silhouetteFor(c.body, c.hat);
+      if (sil) ctx.drawImage(sil, c.ox - SIL_PAD, c.oy - SIL_PAD);
+    }
+  }
+
+  function drawPlayer(p, t, sortY) {
     // 죽은 사람은 하얀 유령으로 — 둥둥 떠다니며 방향을 바꿉니다
     if (p.ghost) {
       drawGhost(p.x, p.y, p.dir, t, (p.x * 0.021 + p.y * 0.013) % 6.28);
@@ -18540,10 +18680,13 @@
     const oy = Math.round(p.y - SPR.height + 4);
     ctx.drawImage(sp, ox, oy);
     // 머리에 쓴 모자 — 캐릭터 그림과 같은 자리에 겹쳐 그립니다
+    let hs = null;
     if (p.hat && HAT_SPRITES) {
-      const hs = HAT_SPRITES.canvas(p.hat, p.dir);
+      hs = HAT_SPRITES.canvas(p.hat, p.dir);
       if (hs) ctx.drawImage(hs, ox, oy);
     }
+    // 🏠 건물 뒤 실루엣 판정 재료 — 이번 프레임에 그린 자리와 그림을 기억해 둡니다
+    if (seenThisFrame && sortY != null) seenThisFrame.push({ sortY: sortY, ox: ox, oy: oy, w: SPR.width, h: SPR.height, body: sp, hat: hs || null });
     // ✨ 요리를 먹은 뒤 5분 동안 주변에 떠다니는 반짝이
     drawSparkles(p, t);
   }
@@ -18887,6 +19030,8 @@
 
     drawParticles();
 
+    // 🏠 이번 프레임에 그릴 캐릭터·반려동물의 자리를 모았다가, 다 그린 뒤 가려진 것만 실루엣으로 덧그립니다
+    seenThisFrame = [];
     for (let i = 0; i < drawables.length; i++) {
       const d = drawables[i];
       if (d.type === 'obj') {
@@ -18935,13 +19080,18 @@
             Math.round((d.f.y + d.span.h) * TILE - sp.ay));
         }
       } else if (d.type === 'pet') {
-        drawPetFor(d.p, d.pet, d.slot, t);
+        const pi = drawPetFor(d.p, d.pet, d.slot, t);
+        if (pi && seenThisFrame) seenThisFrame.push({ sortY: d.sortY, ox: pi.ox, oy: pi.oy, w: pi.w, h: pi.h, body: pi.body, hat: null });
       } else if (d.type === 'staypet') {
         drawStayPet(d.s, t);
       } else {
-        drawPlayer(d.p, t);
+        drawPlayer(d.p, t, d.sortY);
       }
     }
+
+    // 🏠 건물·나무 뒤로 가려진 캐릭터·반려동물 — 밝은 실선 윤곽 + 옅은 반투명 실루엣으로 형체를 덧그립니다
+    drawCoveredSilhouettes();
+    seenThisFrame = null;
 
     // 🪨 비밀 동굴 — 도인 앞을 스치는 물줄기·물보라 안개(오브젝트 앞)
     if (sceneId === 'cave') drawCaveFore(t);
@@ -19447,12 +19597,15 @@
 
   // 🐾 반려동물 — 고양이·강아지·토끼·햄스터가 캐릭터 뒤를 졸졸 따라옵니다 (여러 마리면 줄지어)
   function drawPetFor(p, pet, slot, t) {
-    if (!pet || !slot) return;
+    if (!pet || !slot) return null;
     const frame = Math.floor(slot.animT || 0) % 4;
     const sp = ART.petSprite(pet.sp, pet.c, frame, slot.dir || p.dir || 'down');
-    if (!sp) return;
+    if (!sp) return null;
     const hop = slot.hearts && performance.now() < slot.hearts ? -Math.abs(Math.sin(t * 12)) * 1.6 : 0;
-    ctx.drawImage(sp.canvas, Math.round(slot.x - sp.ax), Math.round(slot.y - sp.ay + hop));
+    const ox = Math.round(slot.x - sp.ax), oy = Math.round(slot.y - sp.ay + hop);
+    ctx.drawImage(sp.canvas, ox, oy);
+    // 🏠 건물 뒤 실루엣 판정용 — 그린 자리와 그림을 돌려줍니다
+    return { ox: ox, oy: oy, w: sp.canvas.width, h: sp.canvas.height, body: sp.canvas };
   }
 
   // 💗 친밀도 100(최고의 친구)인 반려동물 머리 위에 뜨는 작은 도트 하트
@@ -21206,6 +21359,34 @@
       applyHouseLevels();
       if (isHouseScene(sceneId)) applyDecorToScene();
       return houseLevel(id);
+    },
+    // 🏠 건물 뒤 실루엣 검수용 — 지금 나·다른 유저·동행 반려동물이 가려져 실루엣이 그려지는지
+    silhouette: function () {
+      function info(p) {
+        if (!p || p.ghost || p.pose === 'sit' || p.pose === 'lie') return { nick: p ? p.nickname : '', hidden: false, x: p ? Math.round(p.x) : 0, y: p ? Math.round(p.y) : 0 };
+        const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
+        const ox = Math.round(p.x - SPR.width / 2), oy = Math.round(p.y - SPR.height + 4);
+        return {
+          nick: p.nickname, hidden: hiddenByCover(ox, oy, SPR.width, SPR.height, p.y + seatSortBoost(p)),
+          x: Math.round(p.x), y: Math.round(p.y), dir: p.dir,
+          screen: project(p.x, p.y - 10)
+        };
+      }
+      const othersOut = [];
+      players.forEach(function (p) { if (p.scene === sceneId) othersOut.push(info(p)); });
+      const petOut = [];
+      (self.petSlots || []).forEach(function (slot, i) {
+        if (!slot) return;
+        const pet = (self.pets || [])[i];
+        if (!pet) return;
+        const sp = ART.petSprite(pet.sp, pet.c, Math.floor(slot.animT || 0) % 4, slot.dir || self.dir || 'down');
+        if (!sp) return;
+        petOut.push({
+          n: pet.n, hidden: hiddenByCover(Math.round(slot.x - sp.ax), Math.round(slot.y - sp.ay), sp.canvas.width, sp.canvas.height, slot.y),
+          x: Math.round(slot.x), y: Math.round(slot.y)
+        });
+      });
+      return { self: info(self), others: othersOut, pets: petOut, interior: !!scene.interior };
     },
     stairs: function () {
       return stairsHere().map(function (o) { return { kind: o.kind, x: o.x, y: o.y, to: o.to, label: stairLabel(o) }; });
