@@ -21363,30 +21363,31 @@
     // 🏠 건물 뒤 실루엣 검수용 — 지금 나·다른 유저·동행 반려동물이 가려져 실루엣이 그려지는지
     silhouette: function () {
       function info(p) {
-        if (!p || p.ghost || p.pose === 'sit' || p.pose === 'lie') return { nick: p ? p.nickname : '', hidden: false, x: p ? Math.round(p.x) : 0, y: p ? Math.round(p.y) : 0 };
+        if (!p || p.ghost || p.pose === 'sit' || p.pose === 'lie') return { nick: p ? p.nickname : '', hidden: false, x: p ? Math.round(p.x) : 0, y: p ? Math.round(p.y) : 0, pets: [] };
         const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
         const ox = Math.round(p.x - SPR.width / 2), oy = Math.round(p.y - SPR.height + 4);
-        return {
+        const out = {
           nick: p.nickname, hidden: hiddenByCover(ox, oy, SPR.width, SPR.height, p.y + seatSortBoost(p)),
           x: Math.round(p.x), y: Math.round(p.y), dir: p.dir,
-          screen: project(p.x, p.y - 10)
+          pets: []
         };
+        if (p === self) out.screen = project(p.x, p.y - 10);
+        const pets = p.pets || [], slots = p.petSlots || [];
+        for (let i = 0; i < pets.length; i++) {
+          const slot = slots[i], pet = pets[i];
+          if (!slot || !pet) continue;
+          const psp = ART.petSprite(pet.sp, pet.c, Math.floor(slot.animT || 0) % 4, slot.dir || p.dir || 'down');
+          if (!psp) continue;
+          out.pets.push({
+            n: pet.n, hidden: hiddenByCover(Math.round(slot.x - psp.ax), Math.round(slot.y - psp.ay), psp.canvas.width, psp.canvas.height, slot.y),
+            x: Math.round(slot.x), y: Math.round(slot.y)
+          });
+        }
+        return out;
       }
       const othersOut = [];
       players.forEach(function (p) { if (p.scene === sceneId) othersOut.push(info(p)); });
-      const petOut = [];
-      (self.petSlots || []).forEach(function (slot, i) {
-        if (!slot) return;
-        const pet = (self.pets || [])[i];
-        if (!pet) return;
-        const sp = ART.petSprite(pet.sp, pet.c, Math.floor(slot.animT || 0) % 4, slot.dir || self.dir || 'down');
-        if (!sp) return;
-        petOut.push({
-          n: pet.n, hidden: hiddenByCover(Math.round(slot.x - sp.ax), Math.round(slot.y - sp.ay), sp.canvas.width, sp.canvas.height, slot.y),
-          x: Math.round(slot.x), y: Math.round(slot.y)
-        });
-      });
-      return { self: info(self), others: othersOut, pets: petOut, interior: !!scene.interior };
+      return { self: info(self), others: othersOut, interior: !!scene.interior };
     },
     stairs: function () {
       return stairsHere().map(function (o) { return { kind: o.kind, x: o.x, y: o.y, to: o.to, label: stairLabel(o) }; });
