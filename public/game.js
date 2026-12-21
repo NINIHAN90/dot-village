@@ -18515,43 +18515,36 @@
     jazzbar: 1, holdem_pub: 1, tent: 1, tree: 1, cherry: 1, xmas_tree: 1
   };
   const SIL_PAD = 2;                     // 실루엣 윤곽이 스프라이트 밖으로 나가는 두께(px) — 어두운 림 1 + 흰 실선 1
-  const SIL_CELL = 4;                    // 가림 판정용 스프라이트 알파 격자 한 칸(px)
-  const silAlphaCache = new WeakMap();   // 가리는 오브젝트 스프라이트 캔버스 → 불투명 픽셀 격자
+  const silAlphaCache = new WeakMap();   // 가리는 오브젝트 스프라이트 캔버스 → 불투명 픽셀 맵
   const silPlainCache = new WeakMap();   // 캐릭터 스프라이트 캔버스 → 실루엣 캔버스
   const silHatCache = new WeakMap();     // 본체 캔버스 → (모자 캔버스 → 합친 실루엣)
   let seenThisFrame = null;              // 이번 프레임에 그린 캐릭터·반려동물의 자리(가림 판정용)
 
-  // 가리는 스프라이트의 불투명 픽셀을 4px 격자로 한 번만 읽어 둡니다(매 프레임 픽셀 읽기 방지)
-  function silCoverGrid(canvas) {
+  // 가리는 스프라이트의 불투명 픽셀을 한 번만 읽어 두고, 캐릭터 사각형과 픽셀 단위로 정확히 겹쳐 봅니다
+  function silCoverAlpha(canvas) {
     let g = silAlphaCache.get(canvas);
     if (g) return g;
     const w = canvas.width, h = canvas.height;
-    const cw = Math.max(1, Math.ceil(w / SIL_CELL)), ch = Math.max(1, Math.ceil(h / SIL_CELL));
-    const grid = new Uint8Array(cw * ch);
+    const alpha = new Uint8Array(w * h);
     try {
       const d = canvas.getContext('2d').getImageData(0, 0, w, h).data;
-      for (let y = 0; y < h; y++) {
-        const cy = (y / SIL_CELL) | 0;
-        for (let x = 0; x < w; x++) {
-          if (d[(y * w + x) * 4 + 3] > 48) grid[cy * cw + ((x / SIL_CELL) | 0)] = 1;
-        }
-      }
-    } catch (e) { grid.fill(1); }
-    g = { cw: cw, ch: ch, w: w, h: h, grid: grid };
+      for (let i = 0, n = w * h; i < n; i++) if (d[i * 4 + 3] > 48) alpha[i] = 1;
+    } catch (e) { alpha.fill(1); }
+    g = { w: w, h: h, alpha: alpha };
     silAlphaCache.set(canvas, g);
     return g;
   }
 
   // 캐릭터 사각형(rx, ry, rw, rh — 월드 px)이 이 오브젝트 그림의 불투명 부분과 실제로 겹치는지 봅니다
-  function silOverlapGrid(g, gx, gy, rx, ry, rw, rh) {
-    const lx0 = rx - gx, ly0 = ry - gy, lx1 = lx0 + rw, ly1 = ly0 + rh;
-    if (lx1 <= 0 || ly1 <= 0 || lx0 >= g.w || ly0 >= g.h) return false;
-    const cx0 = Math.max(0, Math.floor(lx0 / SIL_CELL)), cx1 = Math.min(g.cw - 1, Math.floor((lx1 - 0.001) / SIL_CELL));
-    const cy0 = Math.max(0, Math.floor(ly0 / SIL_CELL)), cy1 = Math.min(g.ch - 1, Math.floor((ly1 - 0.001) / SIL_CELL));
-    for (let cy = cy0; cy <= cy1; cy++) {
-      const row = cy * g.cw;
-      for (let cx = cx0; cx <= cx1; cx++) {
-        if (g.grid[row + cx]) return true;
+  function silOverlapAlpha(g, gx, gy, rx, ry, rw, rh) {
+    const lx0 = rx - gx, ly0 = ry - gy;
+    const x0 = Math.max(0, lx0), y0 = Math.max(0, ly0);
+    const x1 = Math.min(g.w, lx0 + rw), y1 = Math.min(g.h, ly0 + rh);
+    if (x1 <= x0 || y1 <= y0) return false;
+    for (let y = y0; y < y1; y++) {
+      const row = y * g.w;
+      for (let x = x0; x < x1; x++) {
+        if (g.alpha[row + x]) return true;
       }
     }
     return false;
@@ -18568,7 +18561,7 @@
       const spr = (o.kind === 'tree' && o.fruit) ? fruitTreeSprite(o) : b.sprite;
       if (!spr) continue;
       const gx = Math.round(b.x - spr.ax), gy = Math.round(b.y - spr.ay);
-      if (silOverlapGrid(silCoverGrid(spr.canvas), gx, gy, ox, oy, w, h)) return true;
+      if (silOverlapAlpha(silCoverAlpha(spr.canvas), gx, gy, ox, oy, w, h)) return true;
     }
     return false;
   }
