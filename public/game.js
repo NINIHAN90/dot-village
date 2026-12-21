@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261221k';
+  const APP_VERSION = '20261221l';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -38,8 +38,8 @@
       title: '12월 21일 업데이트 — 🌦️ 날씨 연출·🌊 현장음 · 🍳 부엌 요리 10종 · 🐾 반려동물 간식·다중 동행',
       summary: '🌦️ 마을에 노을·짧은 소나기·무지개·반딧불이가 흐르고, 남쪽 해변·모닥불·비 오는 날엔 은은한 현장음이 들려요 · 🍳 부엌에서 작물·과일·버섯 요리 6종이 새로 열리고 기존 요리 4종의 조리 시간이 짧아졌어요 · 🐾 반려동물에게 내 가방의 작물·과일·요리를 직접 먹일 수 있고, 직접 만든 요리를 먹인 횟수에 따라 칭호 4종과 동행 2·3·4마리가 열려요',
       items: [
-        { icon: '🌦️', title: '제주 실제 날씨 연동 — 노을·구름·비·눈·무지개, 그리고 현장음',
-          body: '마을 날씨가 제주시의 실제 날씨를 따르고, 접속한 사람 모두에게 똑같이 보여요. 맑음·흐림·비·눈에 맞춰 마을 색감과 빗줄기·눈송이가 바뀌고, 비가 그친 뒤에는 화면 맨 위쪽 가장자리에 무지개가 잠시 떠요(12월 23~25일 크리스마스 눈은 실제 날씨와 상관없이 눈 내리는 마을로 유지돼요). 해 질 녘 노을빛과 밤 반딧불이, 남쪽 해변·부두의 파도 소리, 캠핑장 모닥불 옆 장작 소리, 비 오는 날의 은은한 빗소리도 그대로예요(소리 버튼 🔊을 끄면 모두 조용해져요).' },
+        { icon: '🌦️', title: '실제 기상 연동 · 마을 날씨 — 노을·구름·비·눈·무지개, 그리고 현장음',
+          body: '이제 마을 날씨가 실제 기상과 연동되고, 접속한 사람 모두에게 똑같이 보여요. 맑음·흐림·비·눈에 맞춰 마을 색감과 빗줄기·눈송이가 바뀌고, 비가 그친 뒤에는 화면 맨 위쪽 가장자리에 무지개가 잠시 떠요(12월 23~25일 크리스마스 눈은 날씨와 상관없이 눈 내리는 마을로 유지돼요). 해 질 녘 노을빛과 밤 반딧불이, 남쪽 해변·부두의 파도 소리, 캠핑장 모닥불 옆 장작 소리, 비 오는 날의 은은한 빗소리도 그대로예요(소리 버튼 🔊을 끄면 모두 조용해져요).' },
         { icon: '🍳', title: '부엌 요리 10종 — 작물·과일·버섯 요리 6종 추가와 조리 시간 조정',
           body: '가스레인지에서 향긋한 허브티(90)·당근 양배추 샐러드(160)·버섯 허브 볶음(190)·햇살 과일 에이드(250)·체리 배 파이(320)·빛나는 버섯 전골(420)을 새로 만들 수 있어요. 허브티와 과일 에이드는 집에 놓은 커피머신 앞에서도 만들 수 있어요. 기존 요리 4종은 판매가는 그대로이고 조리 시간과 반짝이가 가벼워졌어요 — 계란프라이·따뜻한 우유 5초/2분, 닭고기 스테이크 20초/3분, 소고기 스테이크 30초/4분. 조리를 걸어 두고 집 안을 돌아다녀도 완성되면 알려 줘요.' },
         { icon: '🐾', title: '반려동물에게 직접 먹이기 — 칭호 4종과 다중 동행(최대 4마리)',
@@ -842,8 +842,8 @@
   // 크리스마스 소품인지 — 장식 기간(12월 25일까지)이 아니면 화면·충돌에서 빠집니다
   function seasonHidden(o) { return !!o && o.season === 'xmas' && !TIME.xmas; }
 
-  /* ------------------------------------------------------------------ 🌦️ 제주시 실제 날씨 (서버 공용 동기화) */
-  // 2026-12-21 — 각자 랜덤 소나기 대신, 서버(Durable Object)가 제주시(33.4996, 126.5312)의 실제 날씨를
+  /* ------------------------------------------------------------------ 🌦️ 실제 기상 연동 마을 날씨 (서버 공용 동기화) */
+  // 2026-12-21 — 각자 랜덤 소나기 대신, 서버(Durable Object)가 마을 지역의 실제 날씨를
   // Open-Meteo로 10분마다 조회해 접속 중인 모든 유저에게 같은 날씨를 내려 줍니다.
   //  · 서버 메시지 { t: 'weather', weather: 'clear'|'cloudy'|'rain'|'snow', rainbowUntil: epoch ms }
   //  · 직전이 비였다가 맑음·흐림으로 바뀌면 rainbowUntil 동안 모두 함께 무지개가 떠요.
@@ -851,7 +851,7 @@
   const WEATHER_RAINBOW_FALLBACK_MS = 60000;
   const WEATHER_TONE_CLOUDY = 0.15, WEATHER_TONE_RAIN = 0.19;   // 구름 그늘 톤 기본 알파 rgba(72,92,118,α)
   const WEATHER = {
-    kind: 'clear',        // 서버가 내려준 제주시 실제 날씨
+    kind: 'clear',        // 서버가 내려준 실제 날씨
     rainbowUntil: 0,      // epoch ms — 이 시각까지 무지개
     rainbowStartedAt: 0,  // performance.now() 기준 (무지개 페이드 인)
     kindChangedAt: 0,     // performance.now() 기준 (비 페이드 인)
@@ -910,10 +910,10 @@
     if (until > prevUntil && (kind === 'clear' || kind === 'cloudy')) {
       toast('🌈 비가 그치고 무지개가 떴어요!');
     } else if (kind !== prev) {
-      toast(kind === 'rain' ? '🌧️ 제주에 비가 내려요!'
-        : kind === 'snow' ? '❄️ 제주에 눈이 내려요!'
-        : kind === 'cloudy' ? '☁️ 제주에 구름이 꼈어요'
-        : '☀️ 제주가 맑게 갰어요');
+      toast(kind === 'rain' ? '🌧️ 마을에 비가 내려요!'
+        : kind === 'snow' ? '❄️ 마을에 눈이 내려요!'
+        : kind === 'cloudy' ? '☁️ 마을 하늘이 흐려졌어요'
+        : '☀️ 마을 하늘이 맑아졌어요');
     }
   }
   function weatherTick(now) {
@@ -14748,13 +14748,13 @@
           (msg.items || []).forEach(function (id) { hiddenItems.add(id); });
           S.playerCount = players.size + 1;
           setConn('ok', connLabel(S.playerCount));
-          // 🌦️ 서버가 내려준 제주시 실제 날씨(접속 공용) — 첫 동기화라 조용히 맞춥니다
+          // 🌦️ 서버가 내려준 실제 날씨(접속 공용) — 첫 동기화라 조용히 맞춥니다
           if (msg.weather) applyServerWeather({ weather: msg.weather, rainbowUntil: msg.rainbowUntil }, true);
           // 🎣 다시 연결됐을 때 낚시 중이었다면 내 낚시 모습을 다시 알립니다
           if (fishing) sendFishState();
           break;
         }
-        // 🌦️ 제주시 실제 날씨가 바뀌면 서버가 접속 중인 모두에게 같은 날씨를 보내 줍니다
+        // 🌦️ 실제 날씨가 바뀌면 서버가 접속 중인 모두에게 같은 날씨를 보내 줍니다
         case 'weather': {
           applyServerWeather(msg, false);
           break;
@@ -20189,7 +20189,7 @@
   function drawSnow(t) {
     if (scene.interior) return;   // 실내·마피아방에는 내리지 않습니다
     const xmasSnow = !!TIME.snowy;              // 🎄 12월 23~25일 크리스마스 눈 — 실제 날씨와 별개로 우선
-    const realSnow = weatherKind() === 'snow';  // ❄️ 제주시에 실제 눈이 오는 날 — 가볍게 눈송이
+    const realSnow = weatherKind() === 'snow';  // ❄️ 실제로 눈이 오는 날 — 가볍게 눈송이
     if (!xmasSnow && !realSnow) return;
     ctx.save();
     for (let i = 0; i < snowFlakes.length; i++) {
@@ -21784,7 +21784,7 @@
       refreshTime();
       return TIME.phase;
     },
-    /* ----- 🌦️ 제주시 실제 날씨(공용 동기화) · 🌊 현장음 (검수용) ----- */
+    /* ----- 🌦️ 실제 기상 연동 마을 날씨(공용 동기화) · 🌊 현장음 (검수용) ----- */
     weather: function () {
       const now = performance.now();
       const k = weatherKind();
@@ -21807,7 +21807,7 @@
         firefliesOn: (!scene.interior && sceneId === 'outside' && TIME.phase === 'night' && !weatherIsSnowy())
       };
     },
-    // 검수용 — 'auto'(제주 실제 날씨) | 'clear' | 'cloudy' | 'rain' | 'snow' | 'rainbow'
+    // 검수용 — 'auto'(실제 날씨) | 'clear' | 'cloudy' | 'rain' | 'snow' | 'rainbow'
     //  · 접속 중이면 서버에 weather_test를 보내 '검수' 닉네임 검수자가 모두에게 같은 날씨를 강제합니다.
     //  · 연결 전(미리보기)에는 이 화면에서만 임시로 적용합니다.
     setWeather: function (mode) {

@@ -30,8 +30,8 @@ const GIFT_GAP_MS = 500;
 const GIFT_MAX_COINS = 5000;
 const GIFT_MAX_ITEMS = 99;
 
-// 🌦️ 제주시 실제 날씨 (2026-12-21) — API 키가 필요 없는 무료 Open-Meteo를 10분에 한 번 조회해
-// 마을(제주시 33.4996, 126.5312)의 실제 날씨를 접속 중인 모든 유저에게 똑같이 내려 줍니다.
+// 🌦️ 마을 지역 실제 날씨 (2026-12-21) — API 키가 필요 없는 무료 Open-Meteo를 10분에 한 번 조회해
+// 마을의 실제 날씨를 접속 중인 모든 유저에게 똑같이 내려 줍니다. (지역명은 화면·문구에 드러내지 않습니다)
 //  · 실패·타임아웃이면 직전 캐시(없으면 'clear')를 그대로 유지합니다.
 //  · 직전이 비('rain')였다가 맑음('clear')·흐림('cloudy')으로 바뀌면 rainbowUntil 동안 모두 함께 무지개가 떠요.
 const WEATHER_LAT = 33.4996;
@@ -41,7 +41,7 @@ const WEATHER_TTL_MS = 10 * 60 * 1000;        // 10분 캐시
 const WEATHER_FETCH_TIMEOUT_MS = 4000;        // 조회 타임아웃
 const WEATHER_RAINBOW_MS = 90 * 1000;         // 비 그친 뒤 무지개 지속(1~2분)
 const WEATHER_OVERRIDE_MS = 15 * 60 * 1000;   // 검수용 강제 날씨 자동 만료
-const WEATHER_KEY = 'jejuWeather';
+const WEATHER_KEY = 'villageWeather';
 const WEATHER_KINDS = ['clear', 'cloudy', 'rain', 'snow'];
 // WMO weather_code → 마을 날씨: snow(71·73·75·77·85·86) · rain(51~67·80~82·95~99 또는 강수 > 0) · cloudy(2·3·45·48) · clear(0·1)
 function weatherKindFromCode(code, precip) {
@@ -1587,7 +1587,7 @@ export default {
       }
     }
 
-    // 🌦️ 제주시 실제 날씨 상태 — 검수용으로 서버 캐시·Open-Meteo 응답 코드를 그대로 보여 줍니다
+    // 🌦️ 마을 실제 날씨 상태 — 검수용으로 서버 캐시·Open-Meteo 응답 코드를 그대로 보여 줍니다
     //    (?refresh=1을 붙이면 5초에 한 번까지 바로 다시 조회합니다)
     if (url.pathname === '/api/weather') {
       try {
@@ -1698,7 +1698,7 @@ export class VillageRoom {
     this.jazzRoomLog = [];
     // 🩺 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건) — /health의 jazzLastErr로 보입니다
     this.jazzErrLog = [];
-    // 🌦️ 제주시 실제 날씨 — Open-Meteo 조회 결과를 10분 캐시합니다(ctx.storage('jejuWeather')).
+    // 🌦️ 마을 실제 날씨 — Open-Meteo 조회 결과를 10분 캐시합니다(ctx.storage('villageWeather')).
     //  kind: 실제 날씨 · override: 검수용 강제값(''|clear|cloudy|rain|snow, overrideUntil까지) · rainbowUntil: epoch ms
     this.weather = {
       kind: 'clear', code: null, precip: 0,
@@ -1775,7 +1775,7 @@ export class VillageRoom {
         : [];
       const savedErrLog = await ctx.storage.get(JAZZ_ERR_KEY);
       if (Array.isArray(savedErrLog)) this.jazzErrLog = savedErrLog.slice(-JAZZ_ERR_MAX);
-      // 🌦️ 제주시 실제 날씨 — 잠들었다 깨어도 직전 캐시(마지막 날씨·무지개 시각)를 이어받습니다
+      // 🌦️ 마을 실제 날씨 — 잠들었다 깨어도 직전 캐시(마지막 날씨·무지개 시각)를 이어받습니다
       try {
         const savedWeather = await ctx.storage.get(WEATHER_KEY);
         if (savedWeather && typeof savedWeather === 'object') {
@@ -1933,7 +1933,7 @@ export class VillageRoom {
         weather: this.weatherPublic()
       });
     }
-    // 🌦️ 제주시 실제 날씨 상태·API 응답 검증 (워커의 /api/weather가 부릅니다)
+    // 🌦️ 마을 실제 날씨 상태·API 응답 검증 (워커의 /api/weather가 부릅니다)
     if (rurl.pathname === '/weather-status') {
       await this.ready;
       const force = rurl.searchParams.get('refresh') === '1';
@@ -2025,7 +2025,7 @@ export class VillageRoom {
     await this.ready;
     // 🌅 매일 08:00(KST)이 지나면 밭을 새로 시작합니다 — 첫 메시지에서 바로 반영
     try { this.maybeDailyFarmReset(); } catch (e) {}
-    // 🌦️ 제주시 실제 날씨 — 캐시가 10분 넘었으면 조용히 새로 조회해 바뀌면 모두에게 알립니다
+    // 🌦️ 마을 실제 날씨 — 캐시가 10분 넘었으면 조용히 새로 조회해 바뀌면 모두에게 알립니다
     if (!this.weatherBusy && (!this.weather.at || Date.now() - this.weather.at >= WEATHER_TTL_MS)) {
       try { this.weatherEnsure().catch(function () {}); } catch (e) {}
     }
@@ -2117,7 +2117,7 @@ export class VillageRoom {
       case 'pirate_key': return this.pirateIssueKey(ws, st, false);
       case 'pirate_quest': return this.onPirateQuest(ws, st, msg);
       case 'pirate_accept': return this.onPirateAccept(ws, st, msg);
-      // 🌦️ 제주시 실제 날씨 — 검수용 강제 확인('검수' 닉네임만) · 현재 공용 날씨 다시 받기
+      // 🌦️ 마을 실제 날씨 — 검수용 강제 확인('검수' 닉네임만) · 현재 공용 날씨 다시 받기
       case 'weather_test': return this.onWeatherTest(ws, st, msg);
       case 'weather_sync': {
         try { ws.send(JSON.stringify(this.weatherMessage())); } catch (e) {}
@@ -3043,7 +3043,7 @@ export class VillageRoom {
       .filter(Boolean);
     const taken = Object.keys(this.items).filter(function (id) { return ITEM_IDS.indexOf(id) !== -1; });
 
-    // 🌦️ 입장 전에 제주시 실제 날씨를 10분 캐시로 맞춰 둡니다(오래됐으면 여기서 한 번 조회·실패하면 직전 캐시)
+    // 🌦️ 입장 전에 마을 실제 날씨를 10분 캐시로 맞춰 둡니다(오래됐으면 여기서 한 번 조회·실패하면 직전 캐시)
     try { await this.weatherEnsure(); } catch (e) { /* 조회 실패해도 입장은 계속 */ }
     const wnow = Date.now();
     try {
@@ -3061,7 +3061,7 @@ export class VillageRoom {
         farm: this.farmPlots,
         world: this.worldCropState(),
         mailboxes: this.mailboxes,
-        // 🌦️ 제주시 실제 날씨 — 접속한 모두에게 같은 날씨·무지개 시각을 내려 줍니다
+        // 🌦️ 마을 실제 날씨 — 접속한 모두에게 같은 날씨·무지개 시각을 내려 줍니다
         weather: this.weatherEffectiveKind(wnow),
         rainbowUntil: this.weather.rainbowUntil > wnow ? this.weather.rainbowUntil : 0
       }));
@@ -3084,9 +3084,9 @@ export class VillageRoom {
     try { await this.armAlarm(Date.now()); } catch (e) {}
   }
 
-  /* ------------------------------ 🌦️ 제주시 실제 날씨 (공용 동기화) ------------------------------ */
+  /* ------------------------------ 🌦️ 마을 실제 날씨 (공용 동기화) ------------------------------ */
 
-  // 유효 날씨 — 검수용 강제값이 살아 있으면 그 값, 아니면 제주시 실제 날씨
+  // 유효 날씨 — 검수용 강제값이 살아 있으면 그 값, 아니면 실제 날씨
   weatherEffectiveKind(now) {
     const t = now || Date.now();
     if (this.weather.override && this.weather.overrideUntil > t) return this.weather.override;
@@ -3129,7 +3129,7 @@ export class VillageRoom {
     } catch (e) { /* 저장 실패는 다음 조회에 다시 */ }
   }
 
-  // 10분 캐시가 지났거나 force일 때만 제주시 실제 날씨를 조회합니다. 실패·타임아웃이면 직전 캐시 유지.
+  // 10분 캐시가 지났거나 force일 때만 마을 실제 날씨를 조회합니다. 실패·타임아웃이면 직전 캐시 유지.
   async weatherEnsure(opts) {
     const now = Date.now();
     // 검수용 강제값이 만료됐으면 풀고 모두에게 알립니다
@@ -3211,7 +3211,7 @@ export class VillageRoom {
     return next;
   }
 
-  // 검수용 날씨 강제 — 실서버 기본은 제주 실제 날씨입니다('검수'로 시작하는 닉네임만 쓸 수 있어요)
+  // 검수용 날씨 강제 — 실서버 기본은 실제 날씨입니다('검수'로 시작하는 닉네임만 쓸 수 있어요)
   async onWeatherTest(ws, st, msg) {
     if (!st.joined || String(st.nickname || '').indexOf('검수') !== 0) return;
     const mode = String((msg && msg.mode) || 'auto');
@@ -6005,7 +6005,7 @@ export class VillageRoom {
     try { this.maybeDailyFarmReset(); } catch (e) {}
     try { await this.tagAdvance(now); } catch (e) { /* 알람 하나가 실패해도 마을은 계속됩니다 */ }
     try { this.holdemGraceCheck(now); } catch (e) { /* 홀덤 유예 정산이 실패해도 마을은 계속됩니다 */ }
-    // 🌦️ 제주시 실제 날씨 — 10분 캐시가 지났으면 새로 조회하고 바뀌면 접속 중인 모두에게 알립니다
+    // 🌦️ 마을 실제 날씨 — 10분 캐시가 지났으면 새로 조회하고 바뀌면 접속 중인 모두에게 알립니다
     try { await this.weatherEnsure(); } catch (e) { /* 실패해도 직전 캐시 유지 */ }
     try { await this.armAlarm(Date.now()); } catch (e) {}
   }
