@@ -196,60 +196,73 @@ window.ART = (function () {
     return C.sand;
   }
 
-  // 초타원(둥근 타원) 가로 반지름 — |x/rx|^n + |y/ry|^n = 1
-  function superHalf(rx, ry, n, dy) {
-    const t = Math.abs(dy) / ry;
-    if (t >= 1) return 0;
-    return rx * Math.pow(1 - Math.pow(t, n), 1 / n);
-  }
-
-  /* ---- 연못 — 하나의 큰 타원(바깥 모래 둑 + 안쪽 물) ---- */
-  // 지도 기준 연못은 타일 3~20열 · 29~41행, 중심 (192, 568)px. 타일 계단 대신 1px 타원으로 경계를 그립니다.
+  /* ---- 연못 — 유기적으로 굽이치는 자연 연못(바깥 모래 둑 + 안쪽 물) ---- */
+  // 지도 기준 연못은 타일 3~20열 · 29~41행, 중심 (192, 568)px. 자로 잰 듯한 정타원 대신 각도 θ에 따른
+  // 저주파 사인 굴곡(sin 2θ·3θ·5θ)으로 반지름이 ±6~11% 자연스럽게 변하는 콩팥·물방울형 곡선입니다.
+  // 바깥 모래 둑과 물가의 굴곡 위상이 서로 달라 모래 둑 폭도 방향마다 넓고(약 33px) 좁아집니다(약 14px).
+  // 곡선은 원래 연못 타일 영역(48~336, 464~672)에서 최대 1타일(16px) 안쪽·바깥으로만 벗어납니다.
   // 나무다리(b) 타일은 이 덮어 그리기에서 건너뛰고 마지막에 다시 그려 맨 위에 올립니다.
-  const POND_ELL = { cx: 192, cy: 568, rxO: 144, ryO: 104, rxW: 122, ryW: 82 };
-  const POND_WET = 1.05;   // 물에 젖은 모래 띠 — 물 타원을 1.05배 키운 띠
+  const POND = { cx: 192, cy: 568, rxO: 144, ryO: 104, rxW: 122, ryW: 82 };
+  const POND_WET = 1.05;   // 물에 젖은 모래 띠 — 물 곡선을 1.05배 키운 띠
+  const POND_O_HARM = [[2, 0.062, 0.55], [3, 0.036, -1.15], [5, 0.016, 2.2]];   // [배수, 진폭, 위상]
+  const POND_W_HARM = [[2, 0.042, 1.25], [3, 0.028, 0.15], [5, 0.012, -0.95]];
+  const POND_PAD = 1.16;   // 굴곡으로 넓어진 가장자리까지 훑을 상자
+
+  // 곡선까지의 정규화 거리 — 1이면 곡선 위, 1보다 작으면 안쪽 (θ는 정규화 타원 좌표의 각도)
+  function pondQ(px, py, rx, ry, harm) {
+    const dx = (px + 0.5 - POND.cx) / rx, dy = (py + 0.5 - POND.cy) / ry;
+    const r = Math.sqrt(dx * dx + dy * dy);
+    if (r < 1e-4) return 0;
+    const th = Math.atan2(dy, dx);
+    let k = 1;
+    for (let i = 0; i < harm.length; i++) k += harm[i][1] * Math.sin(harm[i][0] * th + harm[i][2]);
+    return r / k;
+  }
+  function pondQO(px, py) { return pondQ(px, py, POND.rxO, POND.ryO, POND_O_HARM); }
+  function pondQW(px, py) { return pondQ(px, py, POND.rxW, POND.ryW, POND_W_HARM); }
 
   function paintPondOverlay(g, world) {
-    const P = POND_ELL;
-    const bx0 = P.cx - P.rxO, bx1 = P.cx + P.rxO;
-    const by0 = P.cy - P.ryO, by1 = P.cy + P.ryO;
+    const P = POND;
+    const bx0 = Math.floor(P.cx - P.rxO * POND_PAD), bx1 = Math.ceil(P.cx + P.rxO * POND_PAD);
+    const by0 = Math.floor(P.cy - P.ryO * POND_PAD), by1 = Math.ceil(P.cy + P.ryO * POND_PAD);
     function fillGrass(y, xa, xb) {
       if (xb <= xa) return;
       for (let tx = xa >> 4; tx <= (xb - 1) >> 4; tx++) {
         const s0 = Math.max(xa, tx * TILE), s1 = Math.min(xb, tx * TILE + TILE);
         if (s1 <= s0) continue;
         const ch = tileChar(world, tx, y >> 4);
-        if (ch === '.' || ch === 'b') continue;   // 원래 풀밭·나무다리는 그대로
+        if (ch !== ':' && ch !== '~') continue;   // 원래 모래·물 타일만 풀밭으로 되돌림
         rect(g, s0, y, s1 - s0, 1, grassTone(tx, y >> 4));
       }
     }
     for (let y = by0; y < by1; y++) {
-      const yc = y + 0.5, dy = yc - P.cy;
-      const ao = 1 - (dy / P.ryO) * (dy / P.ryO);
-      if (ao <= 0) continue;
-      const halfO = P.rxO * Math.sqrt(ao);
-      const o0 = Math.round(P.cx - halfO), o1 = Math.round(P.cx + halfO);
-      const aw = 1 - (dy / P.ryW) * (dy / P.ryW);
-      const halfW = aw > 0 ? P.rxW * Math.sqrt(aw) : 0;
-      const w0 = Math.round(P.cx - halfW), w1 = Math.round(P.cx + halfW);
-      const ryWet = P.ryW * POND_WET;
-      const aw2 = 1 - (dy / ryWet) * (dy / ryWet);
-      const halfWet = aw2 > 0 ? P.rxW * POND_WET * Math.sqrt(aw2) : 0;
-      const t0 = Math.round(P.cx - halfWet), t1 = Math.round(P.cx + halfWet);
-      // ① 바깥 타원 밖 — 원래 모래·물 타일이던 곳만 풀밭으로 되돌림
+      // 이 줄에서 바깥 모래 둑(o)·물(w)·젖은 모래 띠(t)가 덮는 가로 구간 — 굽이치는 곡선이라 훑어 찾습니다
+      let o0 = -1, o1 = -1, w0 = -1, w1 = -1, t0 = -1, t1 = -1;
+      for (let x = bx0; x < bx1; x++) {
+        if (pondQO(x, y) <= 1) { if (o0 < 0) o0 = x; o1 = x + 1; }
+        const qw = pondQW(x, y);
+        if (qw <= 1) { if (w0 < 0) w0 = x; w1 = x + 1; }
+        if (qw <= POND_WET) { if (t0 < 0) t0 = x; t1 = x + 1; }
+      }
+      if (o0 < 0) continue;
+      // ① 바깥 곡선 밖 — 원래 모래·물 타일이던 곳만 풀밭으로 되돌림
       fillGrass(y, bx0, o0);
       fillGrass(y, o1, bx1);
-      // ② 모래 둑 + 물에 젖은 모래 띠 (물 타원이 없는 위·아래 꼭짓점 줄에서는 젖은 모래가 꼭짓점을 채웁니다)
+      // ② 모래 둑 (물에 젖은 모래 띠가 닿지 않는 위·아래 끝줄은 모래로 가득)
+      if (t0 < 0) { rect(g, o0, y, o1 - o0, 1, C.sand); continue; }
       if (t0 > o0) rect(g, o0, y, t0 - o0, 1, C.sand);
       if (o1 > t1) rect(g, t1, y, o1 - t1, 1, C.sand);
-      if (w0 > t0) rect(g, t0, y, w0 - t0, 1, '#eddcb4');
-      if (t1 > w1) rect(g, w1, y, t1 - w1, 1, '#eddcb4');
-      if (halfW > 0) {
+      // ③ 물에 젖은 모래 띠 — 물이 없는 줄에서는 가운데까지 젖은 모래로 채움
+      let a0 = w0, a1 = w1;
+      if (a0 < 0) a0 = a1 = Math.round((t0 + t1) / 2);
+      if (a0 > t0) rect(g, t0, y, a0 - t0, 1, '#eddcb4');
+      if (t1 > a1) rect(g, a1, y, t1 - a1, 1, '#eddcb4');
+      if (w0 >= 0) {
         if (w0 - t0 >= 2) rect(g, w0 - 2, y, 2, 1, '#dcc79a');
         if (t1 - w1 >= 2) rect(g, w1, y, 2, 1, '#dcc79a');
-        // ③ 물 — 한 가지 물빛으로 채우고, 깊은 곳은 아래에서 부드러운 타원 얼룩으로
+        // ④ 물 — 한 가지 물빛으로 채우고, 깊은 곳은 아래에서 부드러운 타원 얼룩으로
         rect(g, w0, y, w1 - w0, 1, C.water);
-        // ④ 물가 거품 띠 — 물 안쪽 2px
+        // ⑤ 물가 거품 띠 — 물 안쪽 2px
         rect(g, w0, y, Math.min(2, w1 - w0), 1, 'rgba(230,250,255,.86)');
         rect(g, w0 + 2, y, 1, 1, 'rgba(230,250,255,.30)');
         rect(g, Math.max(w0, w1 - 2), y, Math.min(2, w1 - w0), 1, 'rgba(230,250,255,.86)');
@@ -257,20 +270,10 @@ window.ART = (function () {
       }
     }
 
-    // ⑤ 물결·수련잎·모래 알갱이·자갈·조개 — 타원 안쪽/모래 둑에만
-    function inWater(px, py, k) {
-      const dx = (px + 0.5 - P.cx) / (P.rxW * k), dy = (py + 0.5 - P.cy) / (P.ryW * k);
-      return dx * dx + dy * dy <= 1;
-    }
-    function drySand(px, py) {
-      const dxW = (px + 0.5 - P.cx) / (P.rxW * POND_WET), dyW = (py + 0.5 - P.cy) / (P.ryW * POND_WET);
-      const dxO = (px + 0.5 - P.cx) / P.rxO, dyO = (py + 0.5 - P.cy) / P.ryO;
-      return dxW * dxW + dyW * dyW > 1 && dxO * dxO + dyO * dyO < 0.99;
-    }
-    function outGrass(px, py) {
-      const dxO = (px + 0.5 - P.cx) / P.rxO, dyO = (py + 0.5 - P.cy) / P.ryO;
-      return dxO * dxO + dyO * dyO > 1.04;
-    }
+    // ⑥ 물결·수련잎·모래 알갱이·자갈·조개·물가 풀포기 — 곡선 안쪽/모래 둑에만
+    function inWater(px, py, k) { return pondQW(px, py) <= k; }
+    function drySand(px, py) { return pondQW(px, py) > POND_WET && pondQO(px, py) < 0.99; }
+    function outGrass(px, py) { return pondQO(px, py) > 1.04; }
     for (let ty = by0 >> 4; ty <= (by1 - 1) >> 4; ty++) {
       for (let tx = bx0 >> 4; tx <= (bx1 - 1) >> 4; tx++) {
         const ch = tileChar(world, tx, ty);
@@ -320,9 +323,30 @@ window.ART = (function () {
             rect(g, px + 2, py - 1, 1, 3, C.tuft);
           }
         }
+        // 물가 안팎 포인트 — 모래 둑 바깥 가장자리로 스며드는 작은 풀포기
+        if (hash2(tx, ty, 61) > 0.50) {
+          const px = x + 1 + Math.floor(hash2(tx, ty, 62) * 13);
+          const py = y + 2 + Math.floor(hash2(tx, ty, 63) * 10);
+          const qo = pondQO(px, py);
+          if (qo > 0.90 && qo < 1.0) grassBlades(g, px, py, hash2(tx, ty, 64) > 0.76);
+        }
+        // 젖은 모래·물가를 따라 드문드문 놓인 조약돌
+        if (hash2(tx, ty, 65) > 0.68) {
+          const px = x + 2 + Math.floor(hash2(tx, ty, 66) * 10);
+          const py = y + 3 + Math.floor(hash2(tx, ty, 67) * 9);
+          const qw = pondQW(px, py);
+          if (qw > 0.995 && qw <= POND_WET + 0.03 && pondQO(px, py) < 0.98) pebble(g, px, py, hash2(tx, ty, 68) > 0.75 ? 1 : 0);
+        }
+        // 물속 가장자리에 난 작은 물풀
+        if (hash2(tx, ty, 69) > 0.82) {
+          const px = x + 3 + Math.floor(hash2(tx, ty, 70) * 8);
+          const py = y + 6 + Math.floor(hash2(tx, ty, 71) * 7);
+          const qw = pondQW(px, py);
+          if (qw > 0.84 && qw < 0.96) waterPlant(g, px, py);
+        }
       }
     }
-    // ⑥ 나무다리(b) 타일을 맨 위에 다시 그립니다
+    // ⑦ 나무다리(b) 타일을 맨 위에 다시 그립니다
     for (let ty = by0 >> 4; ty <= (by1 - 1) >> 4; ty++) {
       for (let tx = bx0 >> 4; tx <= (bx1 - 1) >> 4; tx++) {
         if (tileChar(world, tx, ty) === 'b') paintTile(g, tx, ty, world);
@@ -331,17 +355,24 @@ window.ART = (function () {
   }
 
   /* ---- 남쪽 해변 — 큰 곡선의 잔디·모래·바다 경계 ---- */
-  // 잔디-모래 경계(coastTopY): 왼쪽은 큰 완만한 곡선으로 내려오고, 오른쪽 잔디 혀(캠핑장 쪽)는 둥근 곡선으로 파고듭니다.
+  // 잔디-모래 경계(coastTopY): 왼쪽은 큰 완만한 곡선으로 내려오다가 26~31타일에서 720px 선으로 둥글게 흘러들고(꺾이는 모서리 제거),
+  // 오른쪽 잔디 혀(캠핑장 쪽)는 39타일부터 완만히 내려가는 곡선으로 파고듭니다.
   // 모래-바다 경계(coastSeaY): 반파장 14타일(448px)·진폭 12px의 긴 사인 곡선 + 부두 동쪽 반도(65타일 부근)·왼쪽 끝 모래톱.
   // 잔디 혀 경계 — [x(타일), y(px), 기울기(py/타일)] 매듭을 부드러운 3차 에르미트 곡선으로 잇습니다 (양 끝·바닥 꼭짓점은 기울기 0으로 둥글게).
   const COAST_TOP_K = [
-    [43, 720, 3.0], [53, 752, 3.6], [61, 784, 5.6], [63.5, 800, 0],
-    [66, 784, -5.2], [69, 768, -5.2], [72, 752, 0]
+    [39, 720, 0], [53, 752, 3.6], [60, 782, 5.0], [63.5, 792, 0],
+    [67, 782, -5.0], [72, 752, 0]
   ];
   function coastTopY(x) {
     const t = x / TILE;
-    if (t < 30) return 704 + 96 * Math.pow((30 - t) / 30, 1.6);
-    if (t < 43) return 720;
+    if (t < 26) return 704 + 96 * Math.pow((30 - t) / 30, 1.6);
+    if (t < 31) {
+      // 왼쪽 곡선이 720px 수평선으로 둥글게 흘러들도록(꺾이는 모서리 제거) 완만한 S-곡선으로 이음
+      const y0 = 704 + 96 * Math.pow(4 / 30, 1.6);
+      const u = (t - 26) / 5, s = u * u * (3 - 2 * u);
+      return y0 + (720 - y0) * s;
+    }
+    if (t < 39) return 720;
     if (t >= 72) return 752;
     for (let i = 0; i < COAST_TOP_K.length - 1; i++) {
       const a = COAST_TOP_K[i], b = COAST_TOP_K[i + 1];
@@ -413,37 +444,175 @@ window.ART = (function () {
       rect(g, x, yS, 1, 1, 'rgba(140,201,122,.55)');
       rect(g, x, yS + 1, 1, 1, C.sandLight);
       if (hash2(x, 7, 99) > 0.84) rect(g, x, yS - 1, 1, 1, '#79b96a');
+      // 잔디→모래 2~3px 도트 디더 — 경계 아래로 풀빛 점이 성기게, 위로는 모래 알갱이가 조금 섞입니다
+      const gs = hash2(x, 11, 101);
+      if (gs < 0.30) rect(g, x, yS + 1 + (gs < 0.12 ? 1 : 0), 1, 1, gs < 0.12 ? C.grassDark : 'rgba(140,201,122,.75)');
+      if (gs > 0.87) rect(g, x, yS + 2, 1, 1, 'rgba(121,185,106,.55)');
+      if (hash2(x, 13, 103) > 0.90) rect(g, x, yS - 1, 1, 1, C.sandLight);
+      // 풀포기가 모래 위로 살짝 덮인 자리 — 드문드문 2~3px 풀잎
+      if (hash2(x, 15, 105) > 0.88) {
+        rect(g, x, yS - 1, 1, 2, '#79b96a');
+        rect(g, x, yS + 1, 1, 1, C.grassDark);
+      }
+    }
+    // ④ 남쪽 해변의 흙길(#) — 모서리를 둥글게 굴리고 모래·잔디로 스며드는 가장자리
+    paintCoastPaths(g, world);
+  }
+
+  /* ---- 남쪽 해변 흙길 — 각진 모서리를 굴리고 모래·잔디로 스며드는 가장자리 ---- */
+  // 44행 가로 흙길(30~48열)과 부두로 내려오는 세로 흙길(32~33열, 44~47행)이 모래·잔디를 칼로 자른 듯 각지지 않도록
+  //  · 모래·잔디와 맞닿은 바깥 모서리를 원호로 둥글게 깎고(깎인 자리는 바탕 잔디/모래를 드러냄)
+  //  · 모래와 맞닿은 가장자리는 4~6px 폭으로 흙→모래 도트 디더 전환(모래 알갱이·흙 부스러기가 맞물림)
+  //  · 잔디와 맞닿은 가장자리는 2px 안팎 풀 언저리로 부드럽게
+  // 를 덧그립니다. 바탕이 흙길이었다면 있던 지형은 해변 곡선(coastTopY)으로 판정합니다.
+  const CPATH_W = 5.5;   // 흙→모래 디더 전환 폭(px) — 가장자리에서 4.6~6.4px로 출렁
+
+  function coastNatural(world, tx, ty) {
+    const ch = tileChar(world, tx, ty);
+    return ch === ':' || ch === '.';
+  }
+  // 해변 흙길 바로 바깥의 바탕 — 1 모래, 0 잔디, -1 그 밖(부두 등)
+  function coastGroundKind(world, tx, ty, px, py) {
+    if (!coastNatural(world, tx, ty)) return -1;
+    return py + 0.5 >= coastTopY(px) ? 1 : 0;
+  }
+
+  function paintCoastPaths(g, world) {
+    const isPath = (tx, ty) => tileChar(world, tx, ty) === '#';
+    // ① 흙길 타일 — 모서리 깎기 + 모래·잔디 가장자리 전환
+    for (let ty = 44; ty <= 47; ty++) {
+      for (let tx = 28; tx <= 50; tx++) {
+        if (!isPath(tx, ty)) continue;
+        const pL = isPath(tx - 1, ty), pR = isPath(tx + 1, ty), pU = isPath(tx, ty - 1), pD = isPath(tx, ty + 1);
+        // 모서리 둥글기 — 모서리마다 5~7px로 조금씩 다르게. 양옆 타일이 모두 모래·잔디일 때만 깎습니다(부두 쪽은 그대로)
+        const rTL = (!pL && !pU && coastNatural(world, tx - 1, ty) && coastNatural(world, tx, ty - 1)) ? 5 + 2 * hash2(tx, ty, 201) : 0;
+        const rTR = (!pR && !pU && coastNatural(world, tx + 1, ty) && coastNatural(world, tx, ty - 1)) ? 5 + 2 * hash2(tx, ty, 202) : 0;
+        const rBL = (!pL && !pD && coastNatural(world, tx - 1, ty) && coastNatural(world, tx, ty + 1)) ? 5 + 2 * hash2(tx, ty, 203) : 0;
+        const rBR = (!pR && !pD && coastNatural(world, tx + 1, ty) && coastNatural(world, tx, ty + 1)) ? 5 + 2 * hash2(tx, ty, 204) : 0;
+        for (let ly = 0; ly < TILE; ly++) {
+          for (let lx = 0; lx < TILE; lx++) {
+            const x = tx * TILE + lx, y = ty * TILE + ly;
+            const dL = pL ? 99 : lx + 0.5, dR = pR ? 99 : TILE - 0.5 - lx;
+            const dT = pU ? 99 : ly + 0.5, dB = pD ? 99 : TILE - 0.5 - ly;
+            // 볼록한 모서리 — 모서리 정사각형 안에서 원호 밖이면 깎아내고 바탕을 드러냄
+            let cut = false, cd = 99;
+            if (rTL && dL < rTL && dT < rTL) { const e = Math.hypot(dL, dT) - rTL; if (e > 0) { cut = true; cd = Math.min(cd, e); } }
+            if (rTR && dR < rTR && dT < rTR) { const e = Math.hypot(dR, dT) - rTR; if (e > 0) { cut = true; cd = Math.min(cd, e); } }
+            if (rBL && dL < rBL && dB < rBL) { const e = Math.hypot(dL, dB) - rBL; if (e > 0) { cut = true; cd = Math.min(cd, e); } }
+            if (rBR && dR < rBR && dB < rBR) { const e = Math.hypot(dR, dB) - rBR; if (e > 0) { cut = true; cd = Math.min(cd, e); } }
+            if (cut) {
+              const baseSand = y + 0.5 >= coastTopY(x + 0.5);
+              rect(g, x, y, 1, 1, baseSand ? sandPixel(x, y) : grassTone(tx, ty));
+              // 깎인 자리 바로 안쪽 — 흙 부스러기·풀잎을 조금 남겨 경계를 부드럽게
+              if (cd < 1.5 && hash2(x, y, 131) < (baseSand ? 0.30 : 0.24)) {
+                rect(g, x, y, 1, 1, baseSand ? C.dirtLight : '#79b96a');
+              }
+              continue;
+            }
+            // 바깥 가장자리까지의 거리 — 모래(dS) / 잔디(dG)
+            let dS = 99, dG = 99;
+            const edge = (d, ntx, nty, px, py) => {
+              if (d >= 99) return;
+              const k = coastGroundKind(world, ntx, nty, px, py);
+              if (k === 1) { if (d < dS) dS = d; } else if (k === 0) { if (d < dG) dG = d; }
+            };
+            edge(dL, tx - 1, ty, x - 0.5, y);
+            edge(dR, tx + 1, ty, x + 0.5, y);
+            edge(dT, tx, ty - 1, x, y - 0.5);
+            edge(dB, tx, ty + 1, x, y + 0.5);
+            // 둥근 모서리 안쪽 호 — 호 바깥으로 드러난 바탕 종류를 따라 같은 전환
+            const arc = (r, dH, dV) => {
+              if (!r || dH >= r || dV >= r) return;
+              const da = r - Math.hypot(dH, dV);
+              if (da < 0) return;
+              if (y + 0.5 >= coastTopY(x + 0.5)) { if (da < dS) dS = da; }
+              else if (da < dG) dG = da;
+            };
+            arc(rTL, dL, dT); arc(rTR, dR, dT); arc(rBL, dL, dB); arc(rBR, dR, dB);
+            // ② 모래로 스며드는 4~6px 도트 디더 — 가장자리일수록 모래가 촘촘하고 안쪽일수록 흙이 촘촘
+            if (dS < 99 && dS <= dG) {
+              const w = CPATH_W + 0.9 * Math.sin((lx + ly) * 0.55 + tx * 1.7 + ty * 2.3);   // 4.6~6.4px
+              if (dS < w) {
+                const p = (dS - 0.4) / (w - 0.4);   // 0 = 맨 가장자리 → 1 = 안쪽 끝
+                if (p < 1 && hash2(x, y, 133) > p) {
+                  rect(g, x, y, 1, 1, hash2(x, y, 134) > 0.74 ? C.sandDark : sandPixel(x, y));
+                  continue;
+                }
+              }
+            }
+            // ③ 잔디와 맞닿은 2px 안팎 풀 언저리 — 풀이 흙 위로 살짝 덮인 느낌
+            if (dG < 99 && dG < dS && dG < 2.4) {
+              const p = (1 - dG / 2.4) * 0.85;
+              if (hash2(x, y, 135) < p) rect(g, x, y, 1, 1, hash2(x, y, 136) > 0.6 ? 'rgba(122,187,108,.62)' : 'rgba(121,185,106,.40)');
+            }
+          }
+        }
+      }
+    }
+    // ② 흙길 옆 모래 위 2px — 흙 부스러기가 모래로 흩어져 맞물림
+    for (let ty = 43; ty <= 48; ty++) {
+      for (let tx = 28; tx <= 50; tx++) {
+        if (isPath(tx, ty) || !coastNatural(world, tx, ty)) continue;
+        const pL = isPath(tx - 1, ty), pR = isPath(tx + 1, ty), pU = isPath(tx, ty - 1), pD = isPath(tx, ty + 1);
+        if (!pL && !pR && !pU && !pD) continue;
+        for (let ly = 0; ly < TILE; ly++) {
+          for (let lx = 0; lx < TILE; lx++) {
+            const x = tx * TILE + lx, y = ty * TILE + ly;
+            if (y + 0.5 < coastTopY(x + 0.5)) continue;   // 잔디 쪽엔 흙 부스러기가 없음
+            let d = 99;
+            if (pL) d = Math.min(d, lx + 0.5);
+            if (pR) d = Math.min(d, TILE - 0.5 - lx);
+            if (pU) d = Math.min(d, ly + 0.5);
+            if (pD) d = Math.min(d, TILE - 0.5 - ly);
+            if (d < 2.2) {
+              const p = 0.42 * (1 - d / 2.2);
+              if (hash2(x, y, 137) < p) rect(g, x, y, 1, 1, hash2(x, y, 138) > 0.5 ? C.dirtLight : C.dirt);
+            }
+          }
+        }
+      }
     }
   }
 
-  /* ---- 🪨 동굴 물웅덩이 — 폭포 아래 큰 웅덩이는 하나의 매끄러운 곡선으로 ---- */
-  // 동굴 바닥 타일을 그린 뒤 paintCaveDetails 전에 덮어 그립니다. 폭포 아래 큰 웅덩이(타일 13~26열 · 6~15행)는
-  // 둥근 큰 타원(초타원 n=2.5), 통로 위 작은 웅덩이 두 곳(6~9열 28~29행, 26~29열 34~35행)은 작은 타원으로 그립니다.
+  /* ---- 🪨 동굴 물웅덩이 — 폭포 아래 큰 웅덩이는 살짝 찌그러진 자연스러운 곡선으로 ---- */
+  // 동굴 바닥 타일을 그린 뒤 paintCaveDetails 전에 덮어 그립니다. 폭포 아래 큰 웅덩이(타일 13~27열 · 6~15행)와
+  // 통로 위 작은 웅덩이 두 곳(6~9열 28~29행, 26~29열 34~35행)을, 정타원·초타원 대신 저주파 사인 굴곡(sin 2θ·3θ·4θ)을 준
+  // 유기적 곡선(살짝 찌그러진 동굴 웅덩이)으로 그립니다. 곡선은 원래 웅덩이 타일 영역에서 최대 1타일(10px 안팎)만 벗어납니다.
   const CAVE_POOLS = [
-    { cx: 320, cy: 176, rx: 112, ry: 80, n: 2.5 },
-    { cx: 122, cy: 464, rx: 28, ry: 16, n: 2.5 },
-    { cx: 442, cy: 560, rx: 28, ry: 16, n: 2.5 }
+    { cx: 320, cy: 176, rx: 112, ry: 80, n: 2.5, harm: [[2, 0.045, 1.6], [3, 0.028, -1.0], [4, 0.012, 2.4]] },
+    { cx: 122, cy: 464, rx: 28, ry: 16, n: 2.5, harm: [[2, 0.060, 0.4], [3, 0.040, 2.0]] },
+    { cx: 442, cy: 560, rx: 28, ry: 16, n: 2.5, harm: [[2, 0.060, 1.7], [3, 0.040, -0.6]] }
   ];
   const CAVE_WATER = '#244a60';
   const CAVE_FLOOR = '#3f3f4b';
 
+  // 동굴 웅덩이 곡선까지의 정규화 거리 — 초타원(|dx|^n+|dy|^n)^(1/n)을 각도 굴곡 k(θ)로 나눈 값 (1보다 작으면 안쪽)
+  function cavePoolQ(P, px, py) {
+    const dx = (px + 0.5 - P.cx) / P.rx, dy = (py + 0.5 - P.cy) / P.ry;
+    const q = Math.pow(Math.pow(Math.abs(dx), P.n) + Math.pow(Math.abs(dy), P.n), 1 / P.n);
+    if (q < 1e-4) return 0;
+    const th = Math.atan2(dy, dx);
+    let k = 1;
+    for (let i = 0; i < P.harm.length; i++) k += P.harm[i][1] * Math.sin(P.harm[i][0] * th + P.harm[i][2]);
+    return q / k;
+  }
+
   function paintCavePools(g, world) {
     if (world.id !== 'cave') return;
     CAVE_POOLS.forEach(function (P) {
-      // 웅덩이에 걸친 '~' 타일을 빠짐없이 덮도록 타일 경계까지 넉넉히 잡습니다
-      const bx0 = Math.floor((P.cx - P.rx) / TILE) * TILE, bx1 = Math.ceil((P.cx + P.rx) / TILE) * TILE;
-      const by0 = Math.floor((P.cy - P.ry) / TILE) * TILE, by1 = Math.ceil((P.cy + P.ry) / TILE) * TILE;
-      function inPool(px, py, k) {
-        const dx = Math.abs((px + 0.5 - P.cx) / (P.rx * k)), dy = Math.abs((py + 0.5 - P.cy) / (P.ry * k));
-        if (dx >= 1 && dy >= 1) return false;
-        return Math.pow(dx, P.n) + Math.pow(dy, P.n) <= 1;
-      }
+      // 웅덩이에 걸친 '~' 타일을 빠짐없이 덮도록 굴곡까지 넉넉히 잡습니다
+      const bx0 = Math.floor((P.cx - P.rx * 1.16) / TILE) * TILE, bx1 = Math.ceil((P.cx + P.rx * 1.16) / TILE) * TILE;
+      const by0 = Math.floor((P.cy - P.ry * 1.16) / TILE) * TILE, by1 = Math.ceil((P.cy + P.ry * 1.16) / TILE) * TILE;
+      function inPool(px, py, k) { return cavePoolQ(P, px, py) <= k; }
       for (let y = by0; y < by1; y++) {
-        const half = superHalf(P.rx, P.ry, P.n, y + 0.5 - P.cy);
-        const w0 = Math.round(P.cx - half), w1 = Math.round(P.cx + half);
-        // 물 타원 바깥으로 튀어나온 '~' 타일 조각은 동굴 돌바닥으로 되돌림
+        // 이 줄에서 웅덩이가 덮는 가로 구간 — 굽이치는 곡선이라 훑어 찾습니다
+        let w0 = -1, w1 = -1;
         for (let x = bx0; x < bx1; x++) {
-          if (x >= w0 && x < w1) continue;
+          if (cavePoolQ(P, x, y) <= 1) { if (w0 < 0) w0 = x; w1 = x + 1; }
+        }
+        // 물 곡선 바깥으로 튀어나온 '~' 타일 조각은 동굴 돌바닥으로 되돌림
+        for (let x = bx0; x < bx1; x++) {
+          if (w0 >= 0 && x >= w0 && x < w1) continue;
           const tx = x >> 4, ty = y >> 4;
           if (tileChar(world, tx, ty) !== '~') continue;
           rect(g, x, y, 1, 1, shade(CAVE_FLOOR, (hash2(tx, ty, 101) - 0.5) * 0.10));
