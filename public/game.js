@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261221f';
+  const APP_VERSION = '20261221g';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -602,6 +602,9 @@
   });
   const HATS = window.HATS || [];
   const HAT_SPRITES = window.HAT_SPRITES;
+  // 🎩 모자 캔버스는 캐릭터(20×26) 위쪽에 여유 줄(HAT_TOP_PAD)이 더 있는 20×(26+pad) 그림입니다.
+  //    캐릭터를 (ox, oy)에 그릴 때 모자는 oy - pad에서 그려야 머리 위 자리가 그대로 유지됩니다.
+  const HAT_TOP_PAD = (HAT_SPRITES && HAT_SPRITES.topPad) || 0;
   // 🐟 모닥불에서 구워 먹을 수 있는 물고기인지 (CAMP_GRILL에 fish:true로 등록된 5종)
   function isGrillFish(id) { return !!(CAMP_GRILL[id] && CAMP_GRILL[id].fish); }
   // 👕 의상(코디) — avatars.js의 OUTFITS, 잡화점 STOCK의 kind 'outfit'
@@ -2543,9 +2546,12 @@
     self.pose = '';
     self.poseKey = '';
     self.poseFlip = false;
-    // 🐾 공간을 옮기면 따라오는 반려동물들도 발밑에서 다시 줄 서서 따라오기 시작합니다
+    // 🐾 공간을 옮기면 따라오는 반려동물들도 발밑의 부채꼴 대형 자리에서 다시 따라오기 시작합니다
     if (Array.isArray(self.petSlots)) {
-      self.petSlots.forEach(function (s, k) { s.x = self.x - k * 5; s.y = self.y + 8 + k * 3; });
+      self.petSlots.forEach(function (s, k) {
+        const o = petFormationOffset(self.dir || 'down', k);
+        s.x = self.x + o.x; s.y = self.y + o.y; s.dir = self.dir || 'down';
+      });
       self.petPos = self.petSlots[0] || null;
     }
     nearItem = null;
@@ -3544,15 +3550,14 @@
   function outfitIconCanvas(id, px, avatarIndex, hairStyle, hairColor) {
     const src = SPR.lookPreview(avatarIndex | 0, id, hairStyle || '', hairColor || '', 'down');
     if (!src) return null;
+    const hs = (S.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(S.hat, 'down') : null;
+    const pad = hs ? HAT_TOP_PAD : 0;
     const cv = document.createElement('canvas');
-    cv.width = src.width; cv.height = src.height;
+    cv.width = src.width; cv.height = Math.max(src.height + pad, hs ? hs.height : 0);
     const g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
-    g.drawImage(src, 0, 0);
-    if (S.hat && HAT_SPRITES) {
-      const hs = HAT_SPRITES.canvas(S.hat, 'down');
-      if (hs) g.drawImage(hs, 0, 0);
-    }
+    g.drawImage(src, 0, pad);
+    if (hs) g.drawImage(hs, 0, 0);
     const k = px / Math.max(cv.height, 1);
     cv.style.width = Math.round(cv.width * k) + 'px';
     cv.style.height = Math.round(cv.height * k) + 'px';
@@ -5747,9 +5752,10 @@
     self.petSlots = pets.map(function (pt, i) {
       const k = petKeyOf(pt.sp, pt.c);
       const j = prevKeys.indexOf(k);
-      if (j >= 0 && prevSlots[j]) return prevSlots[j];
-      return { x: self.x + (i === 0 ? -8 : -6 - i * 4), y: self.y + 8 + i * 3,
-        dir: self.dir || 'down', animT: Math.random() * 4, hearts: 0, talk: null };
+      if (j >= 0 && prevSlots[j]) { prevSlots[j].petKey = k; return prevSlots[j]; }
+      const o = petFormationOffset(self.dir || 'down', i);
+      return { x: self.x + o.x, y: self.y + o.y,
+        dir: self.dir || 'down', animT: Math.random() * 4, hearts: 0, talk: null, petKey: k };
     });
     self.petPos = self.petSlots[0] || null;   // 예전 코드 호환 — 첫 동물 위치
     if (!self.petPos) { self.petDir = null; }
@@ -6088,7 +6094,10 @@
     const fi = list.indexOf(idx);
     if (fi !== -1) {
       if (!self.petSlots) self.petSlots = [];
-      if (!self.petSlots[fi]) self.petSlots[fi] = { x: self.x, y: self.y + 8, dir: self.dir || 'down', animT: 0, hearts: 0, talk: null };
+      if (!self.petSlots[fi]) {
+        const o = petFormationOffset(self.dir || 'down', fi);
+        self.petSlots[fi] = { x: self.x + o.x, y: self.y + o.y, dir: self.dir || 'down', animT: 0, hearts: 0, talk: null, petKey: key };
+      }
       const slot = self.petSlots[fi];
       slot.talk = { text: text, until: performance.now() + 2400 };
       slot.hearts = performance.now() + 1600;
@@ -6717,16 +6726,48 @@
     });
   }
 
-  // 따라오는 반려동물들 — 첫째는 캐릭터 옆자리, 다음 동물들은 앞 동물 뒤를 줄지어 따라옵니다 (2026-12-21 다중 동행)
+  // 🐾 다중 동행 대형 — 주인 발밑을 기준으로 첫 동물은 옆자리, 다음 동물들은 반 걸음씩 뒤·바깥으로
+  //    부채꼴로 흩어집니다. (앞 동물의 현재 위치를 쫓는 사슬 방식은 줄이 점점 꼬여서 주인 기준 고정 오프셋으로)
+  //    [옆(좌우), 뒤] — 뒤(+)는 걷는 방향의 반대쪽입니다.
+  const PET_FORM_V = [[-16, 2], [16, 4], [-34, 15], [34, 17]];   // 위·아래를 볼 때: 좌우로 부채꼴
+  const PET_FORM_H = [[-12, 8], [12, 10], [-30, 23], [30, 26]];   // 좌·우를 볼 때: 뒤쪽으로 살짝 부채꼴
+  const PET_MIN_SEP = 22;   // 동물끼리 최소 이격 거리(px) — 겹쳐 한 마리처럼 보이지 않게
+  function petFormationOffset(dir, j) {
+    if (dir === 'left' || dir === 'right') {
+      const f = PET_FORM_H[Math.min(j, PET_FORM_H.length - 1)];
+      const bx = dir === 'left' ? 1 : -1;   // 걷는 방향의 반대(뒤)
+      return { x: bx * f[1], y: f[0] };
+    }
+    const f = PET_FORM_V[Math.min(j, PET_FORM_V.length - 1)];
+    const by = dir === 'up' ? 1 : -1;       // up이면 뒤가 아래쪽, down이면 위쪽
+    return { x: f[0], y: by * f[1] };
+  }
+  // 따라오는 반려동물들의 자리 칸 — 목록 순서(index)가 아니라 동물 종류·색(sp:c)으로 매칭합니다.
+  // 다른 사람의 펫 목록이 바뀌거나 순서가 바뀌어도 같은 동물이 자기 자리·이름표를 그대로 지켜요.
   function ensurePetSlots(p) {
     const pets = Array.isArray(p.pets) ? p.pets : [];
-    if (!Array.isArray(p.petSlots)) p.petSlots = [];
-    if (p.petSlots.length > pets.length) p.petSlots.length = pets.length;
-    while (p.petSlots.length < pets.length) {
-      p.petSlots.push({ x: p.x, y: p.y + 8, dir: p.dir || 'down', animT: Math.random() * 4, hearts: 0, talk: null });
+    const prev = Array.isArray(p.petSlots) ? p.petSlots : [];
+    const byKey = {};
+    for (let i = 0; i < prev.length; i++) {
+      const s = prev[i];
+      if (s && s.petKey && !byKey[s.petKey]) byKey[s.petKey] = s;
     }
+    const slots = [];
+    for (let i = 0; i < pets.length; i++) {
+      const pt = pets[i];
+      const k = petKeyOf(pt.sp, pt.c);
+      let s = byKey[k] || null;
+      if (!s) {
+        const o = petFormationOffset(p.dir || 'down', i);
+        s = { x: p.x + o.x, y: p.y + o.y, dir: p.dir || 'down', animT: Math.random() * 4, hearts: 0, talk: null };
+      }
+      s.petKey = k;
+      byKey[k] = null;
+      slots.push(s);
+    }
+    p.petSlots = slots;
     p.pet = pets[0] || null;
-    p.petPos = p.petSlots[0] || null;
+    p.petPos = slots[0] || null;
     return pets;
   }
   function updatePets(dt) {
@@ -6741,25 +6782,14 @@
       const p = list[i];
       const pets = p.pets || [];
       const slots = p.petSlots || [];
-      // 작아진 동물이 캐릭터 몸에 겹치지 않도록 발밑 옆자리에 섭니다 (걸으면 살짝 뒤처져 따라옵니다)
-      const side = 15;
-      let ox = side, oy = 1;
-      if (p.dir === 'up') { ox = side; oy = 1; }
-      else if (p.dir === 'down') { ox = -side; oy = 1; }
-      else if (p.dir === 'left') { ox = side; oy = 1; }
-      else if (p.dir === 'right') { ox = -side; oy = 1; }
       for (let j = 0; j < pets.length; j++) {
         const s = slots[j];
         if (!s) continue;
-        let tx, ty;
-        if (j === 0) { tx = p.x + ox; ty = p.y + oy; }
-        else {
-          // 앞 동물의 살짝 뒤 옆자리 — 지그재그로 줄지어 따라오는 느낌 (이름표가 덜 겹치게 넓게)
-          const prev = slots[j - 1];
-          tx = prev.x + (j % 2 === 1 ? -18 : 18); ty = prev.y + 10;
-        }
+        // 주인 발밑의 부채꼴 자리로 이동 — 뒤쪽 동물일수록 살짝 느리게 걸어 자연스럽게 뒤처집니다
+        const off = petFormationOffset(p.dir || 'down', j);
+        const tx = p.x + off.x, ty = p.y + off.y;
         const baseK = p === self ? 9 : 12;
-        const k = 1 - Math.exp(-dt * Math.max(3.2, baseK - j * 1.5));
+        const k = 1 - Math.exp(-dt * Math.max(3.6, baseK - j * 1.1));
         s.x += (tx - s.x) * k;
         s.y += (ty - s.y) * k;
         const dx = tx - s.x, dy = ty - s.y;
@@ -6768,6 +6798,23 @@
         if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 0.5) s.dir = dx > 0 ? 'right' : 'left';
         else if (Math.abs(dy) > 0.5) s.dir = dy > 0 ? 'down' : 'up';
         else s.dir = p.dir || 'down';
+      }
+      // 최소 이격 — 방향을 바꾸며 자리가 엇갈릴 때 서로 PET_MIN_SEP보다 가까우면 부드럽게 밀어냅니다
+      for (let a = 0; a < pets.length; a++) {
+        const sa = slots[a];
+        if (!sa) continue;
+        for (let b = pets.length - 1; b > a; b--) {
+          const sb = slots[b];
+          if (!sb) continue;
+          let dx = sb.x - sa.x, dy = sb.y - sa.y;
+          let d = Math.hypot(dx, dy);
+          if (d >= PET_MIN_SEP) continue;
+          if (d < 0.001) { dx = (b % 2 ? 1 : -1) * 0.5; dy = 0.5; d = Math.hypot(dx, dy); }
+          const push = (PET_MIN_SEP - d) * 0.5;
+          const ux = dx / d, uy = dy / d;
+          sb.x += ux * push; sb.y += uy * push;
+          sa.x -= ux * push; sa.y -= uy * push;
+        }
       }
     }
     // 🐾 집에 머무는 동물 — 배정된 층에서만 돌아다니고 자기 집에서 쉽니다
@@ -10632,6 +10679,7 @@
     const BGM_BEAT = 60 / BGM_BPM;
     const BGM_BAR = BGM_BEAT * 4;
     const BGM_LEVEL = 0.42;     // 소리 버튼을 켰을 때의 기본 세기 (효과음보다 은은하게)
+    const BGM_INDOOR_DUCK = 0.72;   // 집·상점 등 실내에 들어가면 마을 BGM을 살짝 낮춥니다 (짧은 볼륨 램프)
     // 마피아 테마는 이미 완성된 오디오라, 마을 BGM과 같은 크기로 들리도록 세기를 한 번 더 줄입니다
     //   (마을 BGM 렌더 피크 0.177·RMS 0.036 / 시안 오디오 RMS 0.171 → 0.21배에서 나란해집니다)
     const BGM_MAFIA_LEVEL = 0.21;
@@ -12061,8 +12109,12 @@
       return n;
     }
 
-    // 마을 BGM 세기 — 마피아방·술래잡기에서는 마을 곡을 잠기게 하고 그 테마가 이어받습니다
-    function busTarget() { return bgm.theme === 'village' ? BGM_LEVEL : 0.0001; }
+    // 마을 BGM 세기 — 마피아방·술래잡기에서는 마을 곡을 잠기게 하고 그 테마가 이어받습니다.
+    // 실내(집·상점·재즈바 등)에 있을 때는 마을 곡을 살짝 낮춰 야외와 구분되는 여운을 줍니다.
+    function busTarget() {
+      if (bgm.theme !== 'village') return 0.0001;
+      return (scene && scene.interior) ? BGM_LEVEL * BGM_INDOOR_DUCK : BGM_LEVEL;
+    }
 
     function rampBus(a, target, secs) {
       if (!bgm.bus) return;
@@ -12307,14 +12359,22 @@
         if (xmasBgm.src) xmasStop(a, 1.0);
         if (bgm.on && !bgm.paused && bgm.bus) {
           bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : (prev === 'lowtide' || prev === 'cave' || prev === 'wolfship') ? 1.0 : prev === 'xmas' ? 1.0 : 0.25);
-          rampBus(a, BGM_LEVEL, 1.2);
+          rampBus(a, busTarget(), 1.2);
         }
       }
       return bgm.theme;
     }
 
-    // 방을 옮길 때 — 방·경기 상태에 맞는 테마로 자연스럽게 바꿉니다
-    function bgmScene() { return applyTheme(desiredTheme()); }
+    // 방을 옮길 때 — 방·경기 상태에 맞는 테마로 자연스럽게 바꿉니다.
+    // 마을 곡이 그대로 이어지는 집·상점 실내↔야외 이동에서도 짧은 볼륨 램프로 살짝 낮췄다 올립니다.
+    function bgmScene() {
+      const prevTheme = bgm.theme;
+      const theme = applyTheme(desiredTheme());
+      if (theme === 'village' && prevTheme === 'village' && ac && bgm.on && !bgm.paused && bgm.bus) {
+        rampBus(ac, busTarget(), 0.65);
+      }
+      return theme;
+    }
     // 술래잡기 상태가 바뀔 때마다 — 참가자가 되면 추격전 테마, 끝나면 마을 BGM
     function bgmTag() { return applyTheme(desiredTheme()); }
 
@@ -12324,8 +12384,9 @@
          · ocean   : 남쪽 해변·부두의 파도 소리
          · fire    : 캠핑장 모닥불 장작 타닥타닥 소리
          · rain    : 소나기 빗소리
-       각 트랙의 음량(volume) = 세기(eff 0~1) × AMB_MAX — 거리·날씨에 따라 120ms마다 부드럽게 오르내립니다.
-       소리 버튼(S.sound)이 꺼져 있거나 탭이 숨겨지거나 실내에 들어가면 0으로 내려가 멈춥니다. */
+       각 트랙의 음량(volume) = 세기(eff 0~1) × AMB_MAX — 거리·날씨에 따라 60ms마다 부드럽게 오르내립니다.
+       소리 버튼(S.sound)이 꺼져 있거나 실내에 들어가면 바로 끊지 않고 짧은 페이드로 0까지 내려가 멈추며,
+       실외로 나오면 0에서 다시 부드럽게 올라옵니다. (탭이 숨겨지면 바로 정지) */
     const AMB_URL = {
       ocean: './sfx/ocean.mp3?v=20261221c',
       fire: './sfx/campfire.mp3?v=20261221c',
@@ -12333,16 +12394,31 @@
     };
     // 16초 루프 파일의 음량(-19~-23 LUFS)에 맞춘 최대 배율 — 다가왔을 때 은은하게 들리는 정도
     const AMB_MAX = { ocean: 0.62, fire: 0.72, rain: 0.55 };
-    const AMB_SMOOTH = 0.28;   // 한 틱(120ms)에 목표 음량으로 다가가는 비율 — 약 1초에 걸쳐 부드럽게
+    // 실내↔야외 페이드 — 바로 끊거나 튀지 않고 지난 시간에 비례해 부드럽게 오르내립니다 (2026-12-21)
+    const AMB_FADE_IN_MS = 260;    // 실외로 나올 때 0에서 올라오는 시간상수 (~0.6초에 90%)
+    const AMB_FADE_OUT_MS = 150;   // 실내로 들어갈 때 잠기는 시간상수 (~0.9초에 정지)
+    const AMB_STOP_VOL = 0.002;    // 이 아래로 내려가면 오디오를 멈춥니다
     const amb = {
       el: { ocean: null, fire: null, rain: null },
       targets: { ocean: 0, fire: 0, rain: 0 },
       eff: { ocean: 0, fire: 0, rain: 0 },
       vol: { ocean: 0, fire: 0, rain: 0 },
+      lastAt: { ocean: 0, fire: 0, rain: 0 },
       pending: { ocean: false, fire: false, rain: false },
       blocked: { ocean: false, fire: false, rain: false },
       errors: { ocean: null, fire: null, rain: null }
     };
+    let ambStopTimer = null;
+    // 페이드 아웃이 진행되지 않는 환경(프레임이 멈춘 경우)에서도 1초 뒤엔 확실히 멈추게 합니다
+    function ambForceStopLater() {
+      if (ambStopTimer) return;
+      ambStopTimer = setTimeout(function () {
+        ambStopTimer = null;
+        ['ocean', 'fire', 'rain'].forEach(function (k) {
+          if (amb.eff[k] <= 0.0005) { ambPause(k); amb.lastAt[k] = 0; }
+        });
+      }, 1000);
+    }
     // 처음 필요할 때만 오디오 요소를 만들어 그때부터 내려받습니다(모바일 데이터 절약)
     function ambElement(kind) {
       if (amb.el[kind]) return amb.el[kind];
@@ -12383,23 +12459,32 @@
         if (!el.paused) el.pause();
       } catch (e) {}
     }
-    // 현장음 세기(0~1) — 소리 꺼짐·탭 숨김일 때는 실제로 0으로 내려가 멈춥니다
+    // 현장음 세기(0~1) — 실내로 들어가거나 소리가 꺼져도 바로 끊지 않고, 지난 시간에 비례해
+    // 목표 음량으로 부드럽게 오르내린 뒤 0에 가까워지면 정지합니다 (실내↔야외 페이드 전환)
     function ambSet(kind, level) {
       if (!(kind in AMB_MAX)) return;
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       const v = Math.max(0, Math.min(1, Number(level) || 0));
       amb.targets[kind] = Math.round(v * 1000) / 1000;
       const eff = (S.sound && !document.hidden) ? v : 0;
       amb.eff[kind] = Math.round(eff * 1000) / 1000;
       const want = eff * AMB_MAX[kind];
-      if (want <= 0.0005) { ambPause(kind); return; }
+      // 목표 음량으로 부드럽게 이동 — 틱 간격이 달라도 같은 페이드 시간이 나오게 지수 감쇠
+      let cur = amb.vol[kind] || 0;
+      const prev = amb.lastAt[kind] || now;
+      const dtMs = Math.max(0, Math.min(400, now - prev));
+      amb.lastAt[kind] = now;
+      if (dtMs > 0) {
+        const tau = want >= cur ? AMB_FADE_IN_MS : AMB_FADE_OUT_MS;
+        cur += (want - cur) * (1 - Math.exp(-dtMs / tau));
+      }
+      // 페이드 아웃이 끝났거나 낼 소리가 없으면 정지합니다
+      if (want <= 0.0005 && cur <= AMB_STOP_VOL) { ambPause(kind); amb.lastAt[kind] = 0; return; }
+      if (!amb.el[kind] && want <= 0.0005) return;
       const el = ambElement(kind);
       if (!el) return;
-      // 목표 음량으로 부드럽게 이동 (틱마다 28%씩 다가감)
-      let cur = amb.vol[kind];
-      if (cur <= 0) cur = Math.min(want, 0.0005);
-      const next = cur + (want - cur) * AMB_SMOOTH;
-      amb.vol[kind] = next;
-      try { el.volume = Math.max(0, Math.min(1, next)); } catch (e) {}
+      amb.vol[kind] = cur;
+      try { el.volume = Math.max(0, Math.min(1, cur)); } catch (e) {}
       ambPlay(kind);
     }
     // 첫 터치·클릭 등 사용자 제스처에서 막혀 있던 재생을 다시 시도합니다
@@ -12407,14 +12492,15 @@
       ['ocean', 'fire', 'rain'].forEach(function (k) { amb.blocked[k] = false; });
       ['ocean', 'fire', 'rain'].forEach(function (k) { if (amb.eff[k] > 0.001) ambPlay(k); });
     }
-    // 소리 버튼을 끄거나 실내로 들어갔을 때 — 즉시 0으로 내리고 정지
+    // 소리 버튼을 끌 때 — BGM처럼 짧게 볼륨을 내리며 멈춥니다 (다음 틱들이 0으로 페이드 아웃)
     function ambStop() {
-      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.eff[k] = 0; ambPause(k); });
+      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.targets[k] = 0; amb.eff[k] = 0; });
+      ambForceStopLater();
       return true;
     }
-    // 탭이 숨겨지거나(pagehide) 페이지가 내려갈 때 — 소리를 멈춥니다
+    // 탭이 숨겨지거나(pagehide) 페이지가 내려갈 때 — 바로 멈춥니다 (배경 소리 재생 방지)
     function ambHide() {
-      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.eff[k] = 0; ambPause(k); });
+      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.eff[k] = 0; ambPause(k); amb.lastAt[k] = 0; });
       return true;
     }
     function ambStatus() {
@@ -15260,7 +15346,10 @@
       };
       players.set(p.id, np);
       ensurePetSlots(np);
-      if (np.petSlots.length) np.petSlots.forEach(function (s, k) { s.x = np.x + (k === 0 ? -15 : -10 - k * 6); s.y = np.y + 8 + k * 3; });
+      if (np.petSlots.length) np.petSlots.forEach(function (s, k) {
+        const o = petFormationOffset(np.dir, k);
+        s.x = np.x + o.x; s.y = np.y + o.y;
+      });
       return np;
     }
 
@@ -16429,7 +16518,7 @@
     ctx.drawImage(sp, ox, oy);
     if (p.hat && HAT_SPRITES) {
       const hs = HAT_SPRITES.canvas(p.hat, p.dir);
-      if (hs) ctx.drawImage(hs, ox, oy);
+      if (hs) ctx.drawImage(hs, ox, oy - HAT_TOP_PAD);
     }
   }
 
@@ -16465,7 +16554,7 @@
     ctx.translate(cx, cy);
     if (angle) ctx.rotate(angle);
     ctx.drawImage(sp, -Math.round(SPR.width / 2), -Math.round(SPR.height / 2));
-    if (hs) ctx.drawImage(hs, -Math.round(SPR.width / 2), -Math.round(SPR.height / 2));
+    if (hs) ctx.drawImage(hs, -Math.round(SPR.width / 2), -Math.round(SPR.height / 2) - HAT_TOP_PAD);
     ctx.restore();
     // 살금살금 떼오는 z
     const k = (performance.now() % 2400) / 2400;
@@ -17200,16 +17289,15 @@
       b.dataset.outfit = o.id;
       const cv = document.createElement('canvas');
       const src = SPR.lookPreview(S.avatar, o.id, S.hair, S.hairColor, 'down');
+      // 지금 쓴 모자까지 함께 보여 줍니다 — 모자 캔버스 위 여유(TOP_PAD)만큼 캔버스를 늘려 잘리지 않게
+      const hs = (S.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(S.hat, 'down') : null;
+      const pad = hs ? HAT_TOP_PAD : 0;
       cv.width = src ? src.width : 20;
-      cv.height = src ? src.height : 26;
+      cv.height = (src ? src.height : 26) + pad;
       const g = cv.getContext('2d');
       g.imageSmoothingEnabled = false;
-      if (src) g.drawImage(src, 0, 0);
-      // 지금 쓴 모자까지 함께 보여 줍니다
-      if (S.hat && HAT_SPRITES) {
-        const hs = HAT_SPRITES.canvas(S.hat, 'down');
-        if (hs) g.drawImage(hs, 0, 0);
-      }
+      if (src) g.drawImage(src, 0, pad);
+      if (hs) g.drawImage(hs, 0, 0);
       b.appendChild(cv);
       const label = document.createElement('small');
       label.textContent = o.name;
@@ -17266,15 +17354,14 @@
   // 지금(또는 고른) 머리·옷·모자까지 그대로 그린 내 캐릭터 캔버스
   function lookCanvas(styleId, colorId, dir, frame, px) {
     const src = SPR.lookPreview(S.avatar, S.outfit, styleId || '', colorId || '', dir || 'down', frame || 0);
+    const hs = (S.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(S.hat, dir || 'down') : null;
+    const pad = hs ? HAT_TOP_PAD : 0;
     const cv = document.createElement('canvas');
-    cv.width = src.width; cv.height = src.height;
+    cv.width = src.width; cv.height = Math.max(src.height + pad, hs ? hs.height : 0);
     const g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
-    g.drawImage(src, 0, 0);
-    if (S.hat && HAT_SPRITES) {
-      const hs = HAT_SPRITES.canvas(S.hat, dir || 'down');
-      if (hs) g.drawImage(hs, 0, 0);
-    }
+    g.drawImage(src, 0, pad);
+    if (hs) g.drawImage(hs, 0, 0);
     if (px) {
       cv.style.width = px + 'px';
       cv.style.height = Math.round(px * cv.height / cv.width) + 'px';
@@ -18543,7 +18630,9 @@
     return g;
   }
 
-  // 캐릭터 그림(본체 + 모자)의 불투명 픽셀 맵 — 캔버스는 게임이 캐시해 재사용하므로 한 번만 만듭니다
+  // 캐릭터 그림(본체 + 모자)의 불투명 픽셀 맵 — 캔버스는 게임이 캐시해 재사용하므로 한 번만 만듭니다.
+  // 모자 캔버스는 위로 TOP_PAD만큼 길기 때문에, 캐릭터를 pad만큼 내려 합쳐 확장 영역(20×(26+pad))의
+  // 픽셀 맵을 만듭니다 — 실루엣 판정 영역(oy - pad, h + pad)도 같은 기준을 씁니다.
   function silCharAlpha(body, hat) {
     if (!hat) {
       let a = silBodyCache.get(body);
@@ -18553,7 +18642,22 @@
     let m = silHatCache.get(body);
     if (!m) { m = new WeakMap(); silHatCache.set(body, m); }
     let a = m.get(hat);
-    if (!a) { a = silAlphaOf([body, hat]); m.set(hat, a); }
+    if (!a) {
+      const pad = HAT_TOP_PAD;
+      const w = Math.max(body.width, hat.width);
+      const h = Math.max(body.height + pad, hat.height);
+      const alpha = new Uint8Array(w * h);
+      try {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+        g.drawImage(body, 0, pad);
+        g.drawImage(hat, 0, 0);
+        const d = g.getImageData(0, 0, w, h).data;
+        for (let i = 0, n = w * h; i < n; i++) if (d[i * 4 + 3] > 48) alpha[i] = 1;
+      } catch (e) { alpha.fill(1); }
+      a = { w: w, h: h, alpha: alpha };
+      m.set(hat, a);
+    }
     return a;
   }
 
@@ -18698,14 +18802,18 @@
     const ox = Math.round(p.x - SPR.width / 2);
     const oy = Math.round(p.y - SPR.height + 4);
     ctx.drawImage(sp, ox, oy);
-    // 머리에 쓴 모자 — 캐릭터 그림과 같은 자리에 겹쳐 그립니다
+    // 머리에 쓴 모자 — 캐릭터 그림과 같은 자리에 겹쳐 그립니다 (모자 캔버스 위 여유 TOP_PAD만큼 위로)
     let hs = null;
     if (p.hat && HAT_SPRITES) {
       hs = HAT_SPRITES.canvas(p.hat, p.dir);
-      if (hs) ctx.drawImage(hs, ox, oy);
+      if (hs) ctx.drawImage(hs, ox, oy - HAT_TOP_PAD);
     }
     // 🏠 건물 뒤 실루엣 판정 재료 — 이번 프레임에 그린 자리와 그림을 기억해 둡니다
-    if (seenThisFrame && sortY != null) seenThisFrame.push({ sortY: sortY, ox: ox, oy: oy, w: SPR.width, h: SPR.height, body: sp, hat: hs || null });
+    if (seenThisFrame && sortY != null) {
+      // 모자를 쓰면 실루엣 판정 영역도 모자 캔버스처럼 위쪽으로 TOP_PAD만큼 넓힙니다
+      const pad = hs ? HAT_TOP_PAD : 0;
+      seenThisFrame.push({ sortY: sortY, ox: ox, oy: oy - pad, w: SPR.width, h: SPR.height + pad, body: sp, hat: hs || null });
+    }
     // ✨ 요리를 먹은 뒤 5분 동안 주변에 떠다니는 반짝이
     drawSparkles(p, t);
   }
@@ -20368,8 +20476,8 @@
 
   /* ------------------------------------------------------------------ 🌊 현장음 (파도·모닥불·빗소리) */
   // 남쪽 해변·부두 가까이 → 파도 소리 · 캠핑장 모닥불 옆 → 장작 타닥타닥 · 소나기 → 빗소리 (2026-12-21)
-  // 각각 거리에 따라 0~1 세기를 매 프레임(약 8Hz) 계산해 sfx.ambSet으로 넘깁니다. 실내에서는 꺼요.
-  const AMB_TICK_MS = 120;
+  // 각각 거리에 따라 0~1 세기를 매 프레임(약 16Hz) 계산해 sfx.ambSet으로 넘깁니다. 실내에서는 0이 되어 짧게 페이드 아웃합니다.
+  const AMB_TICK_MS = 60;
   let ambLastAt = 0;
   const AMB_STATE = { ocean: 0, fire: 0, rain: 0 };
   function ambienceTargets() {
@@ -21390,8 +21498,9 @@
         if (!p || p.ghost || p.pose === 'sit' || p.pose === 'lie') return { nick: p ? p.nickname : '', hidden: false, covered: 0, total: 0, x: p ? Math.round(p.x) : 0, y: p ? Math.round(p.y) : 0, pets: [] };
         const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
         const hs = (p.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(p.hat, p.dir) : null;
-        const ox = Math.round(p.x - SPR.width / 2), oy = Math.round(p.y - SPR.height + 4);
-        const c = cov(ox, oy, SPR.width, SPR.height, p.y + seatSortBoost(p), sp, hs);
+        const pad = hs ? HAT_TOP_PAD : 0;
+        const ox = Math.round(p.x - SPR.width / 2), oy = Math.round(p.y - SPR.height + 4) - pad;
+        const c = cov(ox, oy, SPR.width, SPR.height + pad, p.y + seatSortBoost(p), sp, hs);
         const out = {
           nick: p.nickname, hidden: c.hidden, covered: c.covered, total: c.total,
           x: Math.round(p.x), y: Math.round(p.y), dir: p.dir,

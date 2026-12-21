@@ -60,10 +60,14 @@ window.HATS = [
   'use strict';
 
   const W = 20, H = 26;
+  // 위로 솟는 모자·머리띠(토끼귀·순록뿔·요리사 모자 등)가 y=0 위쪽 외곽선까지 온전히
+  // 그려지도록 캔버스 위에 여유 줄을 둡니다. 그림 좌표는 그대로 두고 set()이 TOP_PAD만큼 내려 그립니다.
+  const TOP_PAD = 4;
+  const GH = H + TOP_PAD;
 
   function makeGrid() {
     const cells = [];
-    for (let y = 0; y < H; y++) {
+    for (let y = 0; y < GH; y++) {
       const row = [];
       for (let x = 0; x < W; x++) row.push(null);
       cells.push(row);
@@ -73,12 +77,12 @@ window.HATS = [
 
   function outline(cells, color) {
     const add = [];
-    for (let y = 0; y < H; y++) {
+    for (let y = 0; y < GH; y++) {
       for (let x = 0; x < W; x++) {
         if (cells[y][x]) continue;
         const near =
           (x > 0 && cells[y][x - 1]) || (x < W - 1 && cells[y][x + 1]) ||
-          (y > 0 && cells[y - 1][x]) || (y < H - 1 && cells[y + 1][x]);
+          (y > 0 && cells[y - 1][x]) || (y < GH - 1 && cells[y + 1][x]);
         if (near) add.push([x, y]);
       }
     }
@@ -87,10 +91,10 @@ window.HATS = [
 
   function toCanvas(cells) {
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c.width = W; c.height = GH;
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
-    for (let y = 0; y < H; y++) {
+    for (let y = 0; y < GH; y++) {
       for (let x = 0; x < W; x++) {
         const col = cells[y][x];
         if (!col) continue;
@@ -103,12 +107,13 @@ window.HATS = [
 
   const LINE = 'rgba(45,34,28,.92)';
 
-  // 모자 하나를 view(down·up·side)에 맞춰 20x26 격자에 그립니다.
+  // 모자 하나를 view(down·up·side)에 맞춰 20x(26+TOP_PAD) 격자에 그립니다.
+  // 그림 좌표(y=0은 캐릭터 머리 위 가장 높은 자리)는 그대로이고, 실제 칸은 y+TOP_PAD에 찍힙니다.
   function paint(id, view) {
     const cells = makeGrid();
     const set = function (x, y, c) {
-      x = Math.round(x); y = Math.round(y);
-      if (x >= 0 && x < W && y >= 0 && y < H) cells[y][x] = c;
+      x = Math.round(x); y = Math.round(y) + TOP_PAD;
+      if (x >= 0 && x < W && y >= 0 && y < GH) cells[y][x] = c;
     };
     const rect = function (x, y, w, h, c) {
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c);
@@ -254,11 +259,13 @@ window.HATS = [
         const fur = '#f8f2ea';
         const furDark = '#ddd2c6';
         const pink = '#f2b2c2';
-        // 왼쪽 귀
+        // 왼쪽 귀 — 위 여유 칸을 써서 끝을 살짝 뾰족하게
+        set(6, -1, fur);
         rect(6, 0, 2, 4, fur);
         rect(6, 1, 2, 2, pink);
         set(5, 4, furDark);
         // 오른쪽 귀
+        set(13, -1, fur);
         rect(12, 0, 2, 4, fur);
         rect(12, 1, 2, 2, pink);
         set(14, 4, furDark);
@@ -533,12 +540,15 @@ window.HATS = [
         if (view === 'down' || view === 'up') {
           const LEFT = [
             '...L...L..',
+            '...L...L..',
             '...B...B..',
             '....B..B..',
             '.....BB...',
             '......B...'
           ];
-          LEFT.forEach(function (half, y) {
+          const TOP_Y = -1;
+          LEFT.forEach(function (half, r) {
+            const y = r + TOP_Y;
             for (let i = 0; i < 10; i++) {
               if (half[i] === '.') continue;
               const c = half[i] === 'L' ? L : B;
@@ -560,6 +570,7 @@ window.HATS = [
           // 옆모습 — 머리띠 위로 두 뿔이 겹쳐 솟고, 이마 쪽에 빨간 방울
           const SIDE = [
             '.....L...L..........',
+            '.....L...L..........',
             '.....B...B..........',
             '......B..B..........',
             '.......BB...........',
@@ -568,8 +579,9 @@ window.HATS = [
             '.....DDDDDDDDDD.....',
             '....................'
           ];
-          for (let y = 0; y < SIDE.length; y++) {
-            const line = SIDE[y];
+          for (let r = 0; r < SIDE.length; r++) {
+            const y = r - 1;
+            const line = SIDE[r];
             for (let x = 0; x < line.length && x < W; x++) {
               const ch = line[x];
               if (ch === 'L') set(x, y, L);
@@ -782,7 +794,7 @@ window.HATS = [
     if (!c) return null;
     if (dir === 'left') {
       const m = document.createElement('canvas');
-      m.width = W; m.height = H;
+      m.width = W; m.height = GH;
       const g = m.getContext('2d');
       g.translate(W, 0); g.scale(-1, 1);
       g.drawImage(c, 0, 0);
@@ -795,16 +807,18 @@ window.HATS = [
 
   window.HAT_SPRITES = {
     width: W,
-    height: H,
+    height: GH,
+    topPad: TOP_PAD,
     canvas: hatCanvas,
     // 캐릭터 그림 위에 모자를 얹은 미리보기 캔버스 (outfitId·머리 모양·머리색을 주면 그 모습 그대로)
     worn: function (hatId, avatarIndex, dir, outfitId, hairStyle, hairColor) {
       const av = (window.AVATAR_SPRITES ? window.AVATAR_SPRITES.canvas(avatarIndex | 0, dir || 'down', 0, outfitId || '', hairStyle || '', hairColor || '') : null);
       const c = document.createElement('canvas');
-      c.width = W; c.height = H;
+      c.width = W; c.height = GH;
       const g = c.getContext('2d');
       g.imageSmoothingEnabled = false;
-      if (av) g.drawImage(av, 0, 0);
+      // 캐릭터는 위 여유(TOP_PAD)만큼 내려 그리고, 모자 캔버스는 (0,0)에 그대로 얹습니다
+      if (av) g.drawImage(av, 0, TOP_PAD);
       const hat = hatId ? hatCanvas(hatId, dir || 'down') : null;
       if (hat) g.drawImage(hat, 0, 0);
       return c;

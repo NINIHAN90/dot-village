@@ -725,7 +725,7 @@ html, body {
 }
 .hat-opt:hover { transform: translateY(-2px); background: #fbead3; }
 .hat-opt[aria-checked="true"] { border-color: var(--green); background: #f1f7ea; }
-.hat-opt canvas { width: 34px; height: 44px; image-rendering: pixelated; }
+.hat-opt canvas { width: 34px; height: 51px; image-rendering: pixelated; }
 .hat-opt small { font-size: 9.5px; line-height: 1.25; font-weight: 700; color: var(--ink-soft); text-align: center; word-break: keep-all; }
 .hat-opt .none-mark { font-size: 15px; line-height: 1; color: #b9ab9b; }
 .hat-empty {
