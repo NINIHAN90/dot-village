@@ -1503,9 +1503,10 @@ window.HAIR_COLORS = [
           if (!f1) g.set(6, 19, SLD);
           if (!f2) g.set(13, 19, SLD);
           g.set(9, 19, GOLD); g.set(10, 19, GOLD);
-          // 빨간 양말
+          // 빨강·하양 축구 양말
           if (f1) g.row(21, 5, 7, SOCK); else g.row(21, 6, 8, SOCK);
           if (f2) g.row(21, 12, 14, SOCK); else g.row(21, 11, 13, SOCK);
+          g.set(f1 ? 6 : 7, 21, SL); g.set(f2 ? 13 : 12, 21, SL);
           // 축구화 — 하얀 스터드 포인트
           g.set(f1 ? 6 : 7, 22, SL);
           g.set(f2 ? 13 : 12, 22, SL);
@@ -1522,9 +1523,10 @@ window.HAIR_COLORS = [
           g.row(19, 7, 12, SL);
           if (!f1) g.set(6, 19, SLD);
           if (!f2) g.set(13, 19, SLD);
-          // 빨간 양말
+          // 빨강·하양 축구 양말
           if (f1) g.row(21, 5, 7, SOCK); else g.row(21, 6, 8, SOCK);
           if (f2) g.row(21, 12, 14, SOCK); else g.row(21, 11, 13, SOCK);
+          g.set(f1 ? 6 : 7, 21, SL); g.set(f2 ? 13 : 12, 21, SL);
           g.set(f1 ? 6 : 7, 22, SL);
           g.set(f2 ? 13 : 12, 22, SL);
         } else {
@@ -1533,9 +1535,9 @@ window.HAIR_COLORS = [
           g.set(10, 16, GOLD);
           g.row(19, 7, 14, SL);
           g.set(8, 19, SLD);
-          // 빨간 양말
-          if (f1) { g.row(21, 8, 9, SOCK); g.row(21, 11, 12, SOCK); }
-          else { g.row(21, 9, 10, SOCK); g.row(21, 11, 12, SOCK); }
+          // 빨강·하양 축구 양말
+          if (f1) { g.row(21, 8, 9, SOCK); g.row(21, 11, 12, SOCK); g.set(8, 21, SL); g.set(12, 21, SL); }
+          else { g.row(21, 9, 10, SOCK); g.row(21, 11, 12, SOCK); g.set(9, 21, SL); g.set(12, 21, SL); }
           // 축구화 스터드 포인트
           g.set(f1 ? 9 : 10, 22, SL);
           g.set(12, 22, SL);
