@@ -2475,7 +2475,9 @@ window.ART = (function () {
     mafia_hall: { w: 158, h: 140, half: 64, eave: 11, roofH: 40, topK: 0.46, eaveY: -59, sign: [-42, -87, 42, -57] },
     holdem_pub: { w: 146, h: 130, half: 58, eave: 11, roofH: 34, topK: 0.46, eaveY: -55, sign: [-43, -83, 43, -53] },
     shelter:    { w: 144, h: 124, half: 58, eave: 10, roofH: 36, topK: 0.52, eaveY: -51 },
-    salon:      { w: 116, h: 92,  half: 48, eave: 8,  roofH: 24, topK: 0.50, eaveY: -40 }
+    salon:      { w: 116, h: 92,  half: 48, eave: 8,  roofH: 24, topK: 0.50, eaveY: -40 },
+    // 🪚 목공소(공방 가구점) — wallW 124 · wallH 54 · roofH 34 지붕과 같은 수치 (2026-12-23)
+    workshop:   { w: 150, h: 122, half: 62, eave: 9,  roofH: 34, topK: 0.50, eaveY: -53 }
   };
 
   // 지붕 위에 소복이 앉은 눈 — 지붕 사다리꼴을 그대로 따라 그립니다.
@@ -2645,6 +2647,8 @@ window.ART = (function () {
     // 우물 지붕과 벤치 등빡이에도 눈이 앉습니다
     if (o.kind === 'well') return snowDust(base, -33, 7);
     if (o.kind === 'bench') return snowDust(base, -17, 9);
+    // 🪨 바깥 맵 비밀 동굴 입구 — 입구 아치 위 바위 능선에 소복한 눈 (동굴 내부엔 눈 없음)
+    if (o.kind === 'cave') return snowDust(base, -78, 13);
     // 🥃 재즈바는 평지붕 — 처마 윗면에 얇게 앉은 눈만
     if (o.kind === 'jazzbar') return snowLid(base, -65, 60, 11);
     return snowRoof(o);
@@ -9397,9 +9401,9 @@ window.ART = (function () {
       pudding: { fur: '#f0d9a0', furL: '#fff0c8', furD: '#c9ae76', belly: '#fffaf0', ear: '#eeb2ba', eye: '#2f2824' },
       panda: { fur: '#f4f0e8', furL: '#ffffff', furD: '#3f3a38', belly: '#ffffff', ear: '#3f3a38', eye: '#2f2824', patch: '#3f3a38' }
     },
-    // ☀️ 빛 올빼미 — 하얀 솜텰과 반짝 눈 (2026-12-23)
+    // ☀️ 빛 올빼미 — 설백 수리부엉이 (하얀 솜텰·은빛 날개·진회청 끝깃·반짝 눈) (2026-12-23)
     owl: {
-      light: { fur: '#f4f7fc', furL: '#ffffff', furD: '#d3deeb', belly: '#fffefb', ear: '#e3ebf6', eye: '#2f2c42', patch: '#e8eff8' }
+      light: { fur: '#f1f6fc', furL: '#ffffff', furD: '#c3d3e6', belly: '#ffffff', ear: '#dce8f5', eye: '#1b2a3c', patch: '#6c80a0' }
     }
   };
 
@@ -9413,7 +9417,7 @@ window.ART = (function () {
   const PET_INK = '#2b2320';
 
   // 사람 아바타(20×26)보다 작게 — 고양이·강아지는 무릎~허리, 토끼는 그보다 작게, 햄스터는 아주 작게
-  const PET_SCALE = { cat: 0.58, dog: 0.62, rabbit: 0.46, hamster: 0.34, owl: 0.60 };
+  const PET_SCALE = { cat: 0.58, dog: 0.62, rabbit: 0.46, hamster: 0.34, owl: 0.70 };
 
   // 픽셀을 뭉개지 않고 이웃 픽셀을 골라 줄이는 축소 — 도트 그림을 작게 그릴 때 씁니다.
   // 정수 비율(num/den < 1) 픽셀 축소 — 부드럽게 늘리는 대신 원본 점을 그대로 골라
@@ -9476,10 +9480,14 @@ window.ART = (function () {
     });
   }
 
-  // ☀️ 빛 올빼미 — 동그란 2등신 하얀 솜털 몸에 큰 반짝 눈, 뿔깃, 잔망스러운 부리 (2026-12-23)
+  // ☀️ 빛 올빼미(반려동물) — 설백 수리부엉이 🦉 (2026-12-23 리뉴얼: 카리스마)
+  //  · 길게 뻗은 귓깃 · V 눈썹선 아래 에메랄드 테 황금빛 눈 · 진회청 날개 끝깃 · 가슴 V 줄무늬 · 금빛 부리
   function owlPetCells(P, f, view) {
     const cells = new Map();
     const put = function (x, y, col) { cells.set(Math.round(x) + ':' + Math.round(y), col); };
+    const box = function (x, y, w, h, col) {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, col);
+    };
     const ell = function (cx, cy, rx, ry, col) {
       for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
         const dy = (y + 0.5 - cy) / ry;
@@ -9489,72 +9497,136 @@ window.ART = (function () {
         for (let x = Math.round(cx) - w; x <= Math.round(cx) + w; x++) put(x, y, col);
       }
     };
-    const box = function (x, y, w, h, col) {
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, col);
+    const poly = function (pts, col) {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      pts.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+      for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) {
+        for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) {
+          let inside = false;
+          for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+            const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+            if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+          }
+          if (inside) put(x, y, col);
+        }
+      }
     };
-    const fur = P.fur, furL = P.furL, furD = P.furD, belly = P.belly, eye = P.eye, patch = P.patch || furD;
-    const gold = '#f0b84a';
+    const fur = P.fur, furL = P.furL, furD = P.furD, belly = P.belly;
+    const SLATE = '#6c80a0', SLATE2 = '#8ea3c0', INK = '#2e3a52', PALE = '#e6effa';
+    const GOLD = '#f6b73c', GOLD_L = '#ffe391', GOLD_D = '#c98830';
+    const EM = '#4fe0b0', RIB = '#5b8fc2';
     const t = [0, 1, 0, 1][f];
     const lift = f % 2;
-    const eyeAt = function (cx, cy) {
-      if (f === 1) { box(cx - 1, cy, 3, 1, eye); return; }   // 깜빡
-      box(cx - 1, cy - 1, 3, 3, gold);
-      put(cx, cy, eye); put(cx, cy + 1, eye); put(cx - 1, cy, eye);
-      put(cx - 1, cy - 1, '#ffffff');     // 반짝 글린트
-      put(cx + 1, cy + 1, '#bfe8ff');
+    // 눈 — 에메랄드빛 테를 두른 황금빛 눈(4x3) + 반짝 글린트 (깜빡이면 가는 에메랄드 실눈)
+    const eyeAt = function (x0, y0) {
+      if (f === 1) { box(x0, y0 + 1, 4, 1, EM); put(x0 + 1, y0 + 1, INK); put(x0 + 2, y0 + 1, INK); return; }
+      box(x0, y0, 4, 3, EM);
+      box(x0 + 1, y0, 2, 3, GOLD);
+      put(x0 + 1, y0 + 1, INK); put(x0 + 1, y0 + 2, INK);
+      put(x0 + 2, y0 + 1, '#ffe391'); put(x0 + 2, y0 + 2, GOLD_D);
+      put(x0, y0, '#ffffff');
+      put(x0 + 3, y0 + 2, '#bff7e4');
+    };
+    // 길게 뻗은 귓깃 (도톰하게 두 줄, 오른쪽; 왼쪽은 sx=-1) — 끝은 진회청
+    const tuft = function (sx, y0) {
+      put(4 * sx, y0, furL); put(5 * sx, y0, furL);
+      put(5 * sx, y0 - 1, furL); put(6 * sx, y0 - 1, furL);
+      put(6 * sx, y0 - 2, furL); put(7 * sx, y0 - 2, SLATE2);
+      put(7 * sx, y0 - 3, SLATE2); put(8 * sx, y0 - 3, SLATE);
+      put(8 * sx, y0 - 4, SLATE); put(9 * sx, y0 - 4, SLATE);
     };
     if (view === 'side') {
-      ell(-8.2, -5.4 - lift, 2.2, 1.8, furD);                 // 꽁지
-      box(-5, -3 - lift, 2, 3 + lift, fur); put(-5, -1, '#f0b04a');
-      box(2, -3 - (1 - lift), 2, 3 + (1 - lift), fur); put(2, -1, '#f0b04a');
-      ell(-1, -7.6 + t * 0.5, 6.4, 4.8, fur);                 // 몸통
-      ell(0.4, -6.2 + t * 0.5, 3.4, 2.4, belly);
-      ell(-2.2, -8.2 + t * 0.5, 2.4, 3.6, furD);              // 날개
-      ell(5, -13.8 + t, 4.8, 4.3, fur);                       // 콤콤한 큰 머리
-      ell(5, -16.5 + t, 2.4, 1.0, furL);
-      [[3.4, -17.2 + t], [7.2, -17.2 + t]].forEach(function (q) {   // 뿔깃
-        put(q[0], q[1], fur); put(q[0], q[1] - 1, furD); put(q[0], q[1] - 2, fur);
-      });
-      eyeAt(7.2, -14.6 + t);
-      put(9.4, -12.8 + t, '#f2a63c'); put(9.4, -11.8 + t, '#e08a2e');   // 부리
-      put(6.6, -11.2 + t, '#ffd3de');                                  // 볼터치
-      box(2, -10 + t, 5, 1, '#6fb7d6'); put(6, -9 + t, '#f2c14e');
+      // 똬리 꽁지 — 진회청 깃
+      poly([[-7, -6], [-12, -4.6], [-12, 0], [-7, -1]], SLATE);
+      put(-10, -3, furL); put(-9, -2, furL); put(-11, -2, SLATE2);
+      // 발톱
+      box(-3, -2 - lift, 3, 2 + lift, GOLD); put(-3, -1, GOLD_D); put(-1, -1, GOLD_D);
+      box(2, -2 - (1 - lift), 3, 2 + (1 - lift), GOLD); put(2, -1, GOLD_D); put(4, -1, GOLD_D);
+      // 몸통 — 곧게 선 자세
+      ell(-1, -9 + t * 0.4, 4.6, 6.2, fur);
+      ell(1.2, -8 + t * 0.4, 2.4, 3.6, belly);
+      put(2, -10 + t, furD); put(3, -8 + t, furD); put(2, -6 + t, furD);
+      // 접은 날개 — 견깃 밝고 끝은 진회청
+      ell(-2.4, -10.4 + t * 0.4, 2.4, 4.4, furD);
+      ell(-3.2, -12 + t * 0.4, 1.4, 1.8, furL);
+      poly([[-4.4, -8], [-5, -4], [-2.6, -3], [-1.6, -6]], SLATE);
+      put(-4, -5, '#40546f'); put(-3, -4, '#40546f');
+      // 머리 — 각진 얼굴
+      ell(3.8, -17.2 + t, 5.0, 4.6, fur);
+      ell(6.0, -16.8 + t, 2.2, 2.2, PALE);
+      // 귓깃 두 갈래 (뒤로 날렵하게)
+      tuft(1, -20 + t);
+      put(2, -21 + t, furD); put(1, -22 + t, furD); put(0, -23 + t, SLATE); put(0, -24 + t, SLATE);
+      // V 눈썹선
+      put(8, -20 + t, INK); put(7, -20 + t, INK); put(6, -20 + t, INK); put(5, -19 + t, INK);
+      eyeAt(4, -19 + t);
+      // 금빛 갈고리 부리
+      put(9, -17 + t, GOLD); put(10, -16 + t, GOLD_L); put(9, -16 + t, GOLD_D); put(10, -15 + t, GOLD_D);
+      // 이마 수호석
+      put(3, -20 + t, EM);
+      // 목걸이 리본
+      box(0, -13 + t, 7, 1, RIB); put(6, -12 + t, GOLD);
       return cells;
     }
     if (view === 'up') {
-      ell(0, -3.6, 2.6, 1.8, furD);
-      box(-4, -2, 3, 2, fur); box(1, -2, 3, 2, fur);
-      ell(0, -7 + t * 0.5, 5.8, 5.2, fur);
-      ell(0, -9.4 + t * 0.5, 3.4, 2.6, furD);
-      ell(0, -15 + t, 6.2, 5.0, fur);
-      ell(0, -17.6 + t, 2.6, 1.2, furL);
-      [[-4.2, -19.4 + t], [4.2, -19.4 + t]].forEach(function (q) {   // 뿔깃
-        put(q[0], q[1], fur); put(q[0], q[1] - 1, furD); put(q[0], q[1] - 2, fur);
-      });
-      box(-4, -10 + t, 9, 1, '#6fb7d6'); put(0, -9 + t, '#f2c14e');
+      // 똬리 꽁지
+      poly([[-3, -4], [3, -4], [5, 1], [0, 2], [-5, 1]], SLATE);
+      put(-2, -2, furL); put(0, -1, furL); put(2, -2, furL);
+      // 발
+      box(-4, -1, 2, 1, GOLD_D); box(2, -1, 2, 1, GOLD_D);
+      // 등 — 은빛 등판 + 진회청 날개 끝
+      ell(0, -8.8 + t * 0.4, 5.6, 6.4, fur);
+      ell(0, -10.6 + t * 0.4, 3.6, 4.4, furD);
+      ell(-3.8, -4.6 + t * 0.4, 2.0, 2.2, SLATE); ell(3.8, -4.6 + t * 0.4, 2.0, 2.2, SLATE);
+      put(-4, -9, SLATE2); put(4, -9, SLATE2); put(-3, -12, SLATE2); put(3, -12, SLATE2);
+      put(-2, -11, '#b7c9de'); put(2, -11, '#b7c9de'); put(0, -13, '#b7c9de');
+      // 뒷머리 + 긴 귓깃
+      ell(0, -17.2 + t, 5.8, 4.8, fur);
+      ell(0, -19.8 + t, 3.0, 1.2, furL);
+      tuft(-1, -21 + t); tuft(1, -21 + t);
+      put(-2, -20 + t, furD); put(2, -20 + t, furD); put(0, -19 + t, furD);
+      // 목걸이
+      box(-4, -13 + t, 9, 1, RIB); put(0, -12 + t, GOLD);
       return cells;
     }
     // 'down' — 앞모습
-    ell(0, -3.6, 2.4, 1.8, furD);
-    box(-4, -2, 3, 2, fur); put(-4, -1, '#f0b04a'); put(-2, -1, '#f0b04a');
-    box(1, -2, 3, 2, fur); put(1, -1, '#f0b04a'); put(3, -1, '#f0b04a');
-    ell(0, -7 + t * 0.5, 5.8, 5.2, fur);
-    ell(0, -6 + t * 0.5, 3.4, 3.4, belly);
-    ell(-5.6, -7.4 + t * 0.5, 1.9, 3.8, furD);
-    ell(5.6, -7.4 + t * 0.5, 1.9, 3.8, furD);
-    put(-1, -8 + t * 0.5, furD); put(1, -8 + t * 0.5, furD); put(0, -5 + t * 0.5, furD);
-    ell(0, -15 + t, 6.4, 5.4, fur);
-    ell(0, -17.6 + t, 2.8, 1.3, furL);
-    [-1, 1].forEach(function (sx) {                                   // 뿔깃
-      const cx = 4.2 * sx;
-      put(cx, -19.4 + t, fur); put(cx, -20.4 + t, furD); put(cx + sx, -21.4 + t, fur); put(cx + sx, -22.4 + t, patch);
-    });
-    if (patch) ell(-3.4, -17.4 + t, 1.8, 1.2, patch);
-    eyeAt(-3.2, -15.4 + t);
-    eyeAt(3.2, -15.4 + t);
-    put(0, -13.4 + t, '#f2a63c'); put(0, -12.4 + t, '#e08a2e'); put(1, -13.4 + t, '#f2a63c');   // 부리
-    put(-5, -12.4 + t, '#ffd3de'); put(5, -12.4 + t, '#ffd3de');                               // 볼터치
-    box(-4, -10 + t, 9, 1, '#6fb7d6'); put(0, -9 + t, '#f2c14e');
+    // 똬리 꽁지 (뒤)
+    poly([[-3, -2], [3, -2], [4, 1], [0, 2], [-4, 1]], SLATE);
+    put(-1, 0, furL); put(1, 0, furL);
+    // 발톱
+    box(-4, -2, 2, 2, GOLD); put(-4, -1, GOLD_D); put(-3, -1, GOLD_D);
+    box(2, -2, 2, 2, GOLD); put(2, -1, GOLD_D); put(3, -1, GOLD_D);
+    // 몸통 — 곧게 세운 가슴
+    ell(0, -8.5 + t * 0.4, 5.2, 6.4, fur);
+    ell(0, -7.6 + t * 0.4, 3.2, 4.2, belly);
+    // 가슴 V 줄무늬
+    put(-1, -10 + t, furD); put(0, -9 + t, furD); put(1, -10 + t, furD);
+    put(-1, -7 + t, furD); put(0, -6 + t, furD); put(1, -7 + t, furD);
+    put(0, -4 + t, furD);
+    // 양옆 날개 — 견깃은 밝게, 끝은 진회청 쐐기
+    ell(-5.4, -9.6 + t * 0.4, 1.9, 4.4, furD); ell(5.4, -9.6 + t * 0.4, 1.9, 4.4, furD);
+    put(-5, -12 + t, furL); put(5, -12 + t, furL);
+    ell(-5.4, -6.0 + t * 0.4, 1.5, 1.8, SLATE); ell(5.4, -6.0 + t * 0.4, 1.5, 1.8, SLATE);
+    put(-6, -5 + t, '#40546f'); put(6, -5 + t, '#40546f');
+    // 머리 — 각진 수리부엉이 얼굴 + 안면 원판
+    ell(0, -17.2 + t, 5.4, 4.6, fur);
+    ell(-3.0, -17.0 + t, 2.2, 2.2, PALE); ell(3.0, -17.0 + t, 2.2, 2.2, PALE);
+    // 긴 귓깃 (양옆 위로 뻗음)
+    tuft(-1, -21 + t); tuft(1, -21 + t);
+    // V자 눈썹선
+    put(-5, -20 + t, INK); put(-4, -20 + t, INK); put(-3, -19 + t, INK);
+    put(5, -20 + t, INK); put(4, -20 + t, INK); put(3, -19 + t, INK);
+    // 에메랄드×황금빛 눈 (4x3)
+    eyeAt(-5, -19 + t);
+    eyeAt(2, -19 + t);
+    // 날렵한 금빛 갈고리 부리
+    put(0, -17 + t, GOLD); put(0, -16 + t, GOLD_L);
+    put(-1, -15 + t, GOLD_D); put(0, -15 + t, GOLD_D); put(1, -15 + t, GOLD_D);
+    put(0, -14 + t, GOLD_D);
+    // 이마 에메랄드 수호석
+    put(0, -21 + t, EM); put(0, -20 + t, '#bff7e4');
+    // 목걸이 리본 + 금 방울
+    box(-4, -13 + t, 9, 1, RIB); put(0, -12 + t, GOLD);
     return cells;
   }
 
@@ -9755,6 +9827,59 @@ window.ART = (function () {
 
   // 🐾 집에서 쉬는 반려동물 — 몸을 납작하게 말고 엎드려 잠든 모습(눈을 감은 얼굴).
   //    자기 집 가구 옆에서 쉴 때 이 그림을 씁니다. flip=true면 왼쪽을 향해 눕습니다.
+  // ☀️ 빛 올빼미가 집(빛의 횃대)에서 쉴 때 — 웅크려 앉아 눈을 감은 설백 수리부엉이
+  function owlRestCells(P) {
+    const cells = new Map();
+    const put = function (x, y, col) { cells.set(Math.round(x) + ':' + Math.round(y), col); };
+    const box = function (x, y, w, h, col) {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, col);
+    };
+    const ell = function (cx, cy, rx, ry, col) {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+        const dy = (y + 0.5 - cy) / ry;
+        const dd = 1 - dy * dy;
+        if (dd <= 0) continue;
+        const w = Math.round(Math.sqrt(dd) * rx);
+        for (let x = Math.round(cx) - w; x <= Math.round(cx) + w; x++) put(x, y, col);
+      }
+    };
+    const fur = P.fur, furL = P.furL, furD = P.furD, belly = P.belly;
+    const SLATE = '#6c80a0', SLATE2 = '#8ea3c0', INK = '#2e3a52', PALE = '#e6effa', GOLD = '#f6b73c', GOLD_L = '#ffe391', GOLD_D = '#c98830', EM = '#4fe0b0', RIB = '#5b8fc2';
+    // 꽁지 (오른쪽으로 살짝)
+    ell(6.4, -4.2, 2.2, 2.4, SLATE); put(5, -4, furL); put(6, -3, furL);
+    // 발톱
+    box(-4, -2, 2, 2, GOLD); put(-4, -1, GOLD_D); put(-3, -1, GOLD_D);
+    box(2, -2, 2, 2, GOLD); put(2, -1, GOLD_D); put(3, -1, GOLD_D);
+    // 몸통 — 웅크려 앉은 늠름한 자세
+    ell(0, -8.2, 5.6, 6.2, fur);
+    ell(0, -7.2, 3.4, 4.2, belly);
+    put(-1, -9, furD); put(0, -8, furD); put(1, -9, furD);
+    put(-1, -6, furD); put(0, -5, furD); put(1, -6, furD);
+    // 접은 날개 + 진회청 끝깃
+    ell(-5.6, -9.2, 2.0, 4.4, furD); ell(5.6, -9.2, 2.0, 4.4, furD);
+    put(-5, -12, furL); put(5, -12, furL);
+    ell(-5.6, -5.6, 1.6, 1.8, SLATE); ell(5.6, -5.6, 1.6, 1.8, SLATE);
+    // 살짝 숙인 각진 수리부엉이 얼굴
+    ell(0, -15.6, 6.0, 4.9, fur);
+    ell(-3.2, -15.2, 2.2, 2.2, PALE); ell(3.2, -15.2, 2.2, 2.2, PALE);
+    // 도톰하게 뻗은 귓깃
+    [-1, 1].forEach(function (sx) {
+      put(4 * sx, -19, furL); put(5 * sx, -19, furL); put(5 * sx, -20, furL); put(6 * sx, -20, furL);
+      put(6 * sx, -21, SLATE2); put(7 * sx, -21, SLATE2); put(7 * sx, -22, SLATE); put(8 * sx, -22, SLATE);
+    });
+    // V 눈썹선
+    [-1, 1].forEach(function (sx) { put(5 * sx, -18, INK); put(4 * sx, -18, INK); put(3 * sx, -17, INK); });
+    // 감은 눈 — 잠든 아치
+    [-3, 3].forEach(function (cx) { put(cx - 1, -15, INK); put(cx, -15, INK); put(cx + 1, -15, INK); });
+    // 금빛 갈고리 부리
+    put(0, -14, GOLD); put(-1, -13, GOLD_D); put(0, -13, GOLD_L); put(1, -13, GOLD_D); put(0, -12, GOLD_D);
+    // 이마 수호석
+    put(0, -18, EM); put(0, -19, '#bff7e4');
+    // 목걸이 리본 + 금 방울
+    box(-4, -11, 9, 1, RIB); put(0, -10, GOLD);
+    return cells;
+  }
+
   const petRestCache = new Map();
   function petRestSprite(sp, c, flip) {
     const species = PET_PAL[sp] ? sp : 'cat';
@@ -9763,6 +9888,16 @@ window.ART = (function () {
     const key = 'pet-rest:' + species + ':' + color + ':' + (flip ? 1 : 0);
     if (petRestCache.has(key)) return petRestCache.get(key);
     const pal = petPal(species, color);
+    if (species === 'owl') {
+      const base = sprite('petrest:' + key, 34, 30, function (g) {
+        if (flip) g.scale(-1, 1);
+        drawPetGrid(g, owlRestCells(pal));
+      });
+      const ko = PET_SCALE.owl || 1;
+      const out = ko >= 1 ? base : shrinkSprite(base, ko);
+      petRestCache.set(key, out);
+      return out;
+    }
     const base = sprite('petrest:' + key, 34, 30, function (g) {
       if (flip) g.scale(-1, 1);
       const P = pal;
@@ -9822,9 +9957,11 @@ window.ART = (function () {
         ell(-3.2, -10.4, 1.2, 3.8, fur);
         ell(-3.2, -10.4, 0.4, 3.0, ear);
       } else if (species === 'owl') {
-        // 빛 올빼미 — 작은 뿔깃 두 개
-        box(-8, -11, 2, 1, fur); box(-7, -12, 1, 1, furD);
-        box(-3, -11, 2, 1, fur); box(-3, -12, 1, 1, furD);
+        // 설백 수리부엉이 — 길게 뻗은 귓깃과 진회청 날개 끝
+        put(-8, -11, fur); put(-8, -12, fur); put(-9, -13, furD); put(-9, -14, P.patch || '#6c80a0');
+        put(-2, -11, fur); put(-2, -12, fur); put(-1, -13, furD); put(-1, -14, P.patch || '#6c80a0');
+        ell(2.4, -4.6, 1.4, 2.0, P.patch || '#6c80a0');
+        put(-3.4, -4.2, furD); put(0.4, -4.2, furD);
       } else {
         ell(-8.0, -8.6, 1.6, 1.6, P.patch || ear);
         ell(-1.8, -8.6, 1.6, 1.6, P.patch || ear);
@@ -13409,60 +13546,110 @@ window.ART = (function () {
     }, 5);
   }
 
-  // ☀️ 숨겨진 낙원의 신비로운 흰 올빼미 — 2등신 하얀 솜털 몸에 반짝 눈, 앉아서 살갗 까닥거림 (2026-12-23)
+  // ☀️ 숨겨진 낙원의 수호신 — 설백 수리부엉이(화이트 이글 아울) 🦉 (2026-12-23 리뉴얼: 카리스마)
+  //  · 날렵하게 뻗은 긴 귓깃, V자 눈썹선 아래 에메랄드빛 테를 두른 황금빛 눈,
+  //    곧게 선 늠름한 자세와 은백색(#f8fcff)·연은빛(#dce8f5)·진회청(#6c80a0) 날개깃, 금빛 갈고리 부리
   function sunOwl(frame) {
     const blink = (Number(frame) || 0) === 1;
-    return sprite('sun_owl:' + (blink ? 1 : 0), 34, 40, function (g) {
-      const INK = '#3b4456';
-      ellipse(g, 0, -0.6, 9.4, 2.5, 'rgba(52,96,60,.22)');
-      // 꼬리솜과 발톱
-      ellipse(g, 6.4, -4.8, 3.8, 2.8, '#dfe8f4');
-      rect(g, -4.4, -2, 3, 2, '#f0b04a'); rect(g, 1.2, -2, 3, 2, '#f0b04a');
-      rect(g, -4.4, -1, 1, 1, '#d99232'); rect(g, 1.2, -1, 1, 1, '#d99232');
-      // 몸통 — 하얀 솜털 (어두운 윤곽 → 밝은 속)
-      ellipse(g, 0, -8.6, 10.2, 8.6, INK);
-      ellipse(g, 0, -8.4, 9.0, 7.4, '#f3f7fd');
-      ellipse(g, 0, -7.4, 5.6, 5.2, '#fffdf7');
-      // 양옆 날개
-      ellipse(g, -8.6, -9.2, 3.2, 5.2, INK);
-      ellipse(g, -8.5, -9.2, 2.2, 4.0, '#e4ecf7');
-      ellipse(g, 8.6, -9.2, 3.2, 5.2, INK);
-      ellipse(g, 8.5, -9.2, 2.2, 4.0, '#e4ecf7');
-      // 가슴 솜깃 물결
-      rect(g, -2, -9, 4, 1, '#d9e4f1'); rect(g, -3, -7, 2, 1, '#d9e4f1'); rect(g, 1, -7, 2, 1, '#d9e4f1');
-      rect(g, -1, -5, 2, 1, '#e1eaf5');
-      // 콤콤한 2등신 큰 머리
-      ellipse(g, 0, -19.4, 11.0, 8.8, INK);
-      ellipse(g, 0, -19.2, 9.8, 7.6, '#fbfdff');
-      ellipse(g, 0, -21.8, 4.4, 1.8, '#ffffff');
-      // 뿔깃 두 개
-      poly(g, [[-8.4, -24.0], [-8.6, -30.2], [-3.6, -26.4]], INK);
-      poly(g, [[-7.4, -24.8], [-7.6, -28.4], [-4.8, -26.2]], '#f7fbff');
-      poly(g, [[8.4, -24.0], [8.6, -30.2], [3.6, -26.4]], INK);
-      poly(g, [[7.4, -24.8], [7.6, -28.4], [4.8, -26.2]], '#f7fbff');
-      // 반짝 눈 — 금빛 눈테 두른 큰 진보랏빛 눈동자
-      [-4.6, 4.6].forEach(function (ex) {
-        ellipse(g, ex, -20.4, 3.1, 3.3, '#f0b84a');
+    return sprite('sun_owl:' + (blink ? 1 : 0), 44, 50, function (g) {
+      const INK = '#2e3a52', SLATE = '#6c80a0', SLATE2 = '#8ea3c0', SILVER = '#dce8f5', SNOW = '#f8fcff', PALE = '#e6effa';
+      const GOLD = '#f6b73c', GOLD_L = '#ffe391', GOLD_D = '#c98830';
+      const EM = '#4fe0b0', EM_D = '#1f9f80';
+      ellipse(g, 0, -0.5, 11, 2.6, 'rgba(40,66,80,.25)');
+      // 똬리 꽁지 — 장식 깃
+      poly(g, [[6, -10], [15, -5], [14, 0], [6, -1]], INK);
+      poly(g, [[7, -8], [13.4, -4.4], [12.6, -1.4], [7, -2.4]], SLATE);
+      rect(g, 9, -7, 2, 4, SNOW);
+      line(g, 10, -5, 13, -3, SLATE2);
+      // 발톱 — 매서운 금빛 발톱
+      [-5.5, 3.5].forEach(function (fx) {
+        rect(g, Math.round(fx) - 1, -4, 5, 3, INK);
+        rect(g, Math.round(fx), -3, 3, 2, GOLD);
+        rect(g, Math.round(fx), -1, 1, 2, GOLD_D);
+        rect(g, Math.round(fx) + 2, -1, 1, 2, GOLD_D);
+      });
+      // 몸통 — 곧게 세운 늠름한 자세
+      poly(g, [[-9, -28], [-11.5, -18], [-10.5, -8], [-6, -3], [0, -2], [6, -3], [10.5, -8], [11.5, -18], [9, -28]], INK);
+      poly(g, [[-8, -27.6], [-10.2, -18], [-9.2, -8.4], [-5.4, -4.1], [0, -3.1], [5.4, -4.1], [9.2, -8.4], [10.2, -18], [8, -27.6]], SILVER);
+      // 밝은 가슴 중심
+      ellipse(g, -1, -17, 6.2, 9.6, SNOW);
+      ellipse(g, -1, -14, 4.6, 6.4, '#ffffff');
+      // 가슴 깃털 V자 줄무늬 (수리부엉이 특유의 가슴 결)
+      for (let i = 0; i < 4; i++) {
+        const yy = -21 + i * 4;
+        line(g, -4.5, yy, -1, yy + 2.2, '#aec4dd');
+        line(g, 2.5, yy, -1, yy + 2.2, '#aec4dd');
+        rect(g, -1, yy + 2, 2, 1, SILVER);
+      }
+      for (let i = 0; i < 4; i++) { set(g, -8, -22 + Math.round(i * 3.4), '#c7d8ea'); set(g, 8, -21 + Math.round(i * 3.4), '#c7d8ea'); }
+      // 양쪽 접은 날개 — 어깨 견깃 · 은빛 날개 · 진회청 쐐기 끝깃
+      [-1, 1].forEach(function (d) {
+        g.save();
+        if (d === 1) g.scale(-1, 1);
+        poly(g, [[-9.6, -26], [-14.6, -21], [-15.4, -12], [-13, -5.4], [-8.4, -4.2], [-7.4, -12], [-8.4, -20]], INK);
+        poly(g, [[-9.6, -24.8], [-13.4, -20.6], [-14, -12.2], [-12.4, -6.8], [-9.4, -5.6], [-8.8, -12], [-9.4, -19]], SNOW);
+        ellipse(g, -10.4, -21.4, 2.6, 3.6, '#ffffff');
+        poly(g, [[-13.4, -17], [-13.8, -9], [-11, -6], [-9.2, -13]], SLATE2);
+        line(g, -12.4, -15, -9.6, -12.2, '#5f7594');
+        line(g, -13, -11.4, -9.6, -8.8, '#5f7594');
+        // 날개 끝 3장 쐐기 깃 (진회청)
+        poly(g, [[-13.8, -10], [-14, -5.4], [-12.2, -3.4], [-10.4, -5.8]], SLATE);
+        poly(g, [[-11.8, -8], [-11.8, -3.6], [-10, -2.4], [-8.8, -5]], SLATE);
+        line(g, -13.2, -6.4, -11.6, -4.2, '#40546f');
+        line(g, -11.2, -5.4, -9.6, -3.4, '#40546f');
+        g.restore();
+      });
+      // 긴 귓깃(뿔깃) — 양옆 위로 날렵하게 뻗은 뿔
+      [-1, 1].forEach(function (d) {
+        poly(g, [[d * 5.4, -33.6], [d * 9.2, -40], [d * 12.2, -42.4], [d * 11.2, -35.2], [d * 9.4, -31.8]], INK);
+        poly(g, [[d * 6.6, -34.2], [d * 9.4, -39], [d * 11.2, -40.6], [d * 10.4, -35.4], [d * 9.2, -32.8]], SNOW);
+        poly(g, [[d * 9.8, -37.6], [d * 11, -40.2], [d * 11.2, -36.4], [d * 10.2, -34.8]], SLATE);
+        line(g, d * 8.4, -37.4, d * 9.4, -34.2, SILVER);
+      });
+      // 머리 — 각진 수리부엉이 얼굴
+      poly(g, [[-8.6, -36], [-11.6, -31], [-11.8, -26], [-9.2, -22.8], [-5.2, -21.2], [0, -21], [5.2, -21.2], [9.2, -22.8], [11.8, -26], [11.6, -31], [8.6, -36], [4.4, -38.4], [-4.4, -38.4]], INK);
+      poly(g, [[-8.2, -35.2], [-10.8, -30.8], [-11, -26.2], [-8.6, -23.4], [-5, -22], [0, -21.8], [5, -22], [8.6, -23.4], [11, -26.2], [10.8, -30.8], [8.2, -35.2], [4.2, -37.2], [-4.2, -37.2]], SNOW);
+      ellipse(g, -5, -28.2, 4.4, 4.8, PALE);
+      ellipse(g, 5, -28.2, 4.4, 4.8, PALE);
+      // 이마 깃 (V자 밝은 은빛) + 이마의 에메랄드 수호석
+      poly(g, [[-3.6, -36.4], [0, -38.6], [3.6, -36.4], [0, -33.2]], '#ffffff');
+      poly(g, [[0, -36], [1.3, -34.2], [0, -32.4], [-1.3, -34.2]], EM_D);
+      rect(g, 0, -35, 1, 2, '#d6fff1');
+      // 강렬한 황금×에메랄드빛 눈매
+      [-5.2, 5.2].forEach(function (ex) {
+        ellipse(g, ex, -28.2, 3.7, 3.9, INK);
         if (blink) {
-          rect(g, Math.round(ex) - 2, -20, 4, 1, '#2f2c42');
+          rect(g, Math.round(ex) - 2, -28, 5, 1, EM);
+          rect(g, Math.round(ex) - 1, -27, 3, 1, '#123a33');
         } else {
-          ellipse(g, ex, -20.4, 2.2, 2.5, '#2f2c42');
-          rect(g, Math.round(ex) - 1, -22, 1, 2, '#ffffff');
-          rect(g, Math.round(ex) + 1, -20, 1, 1, '#bfe8ff');
+          ellipse(g, ex, -28.2, 3.0, 3.2, EM);
+          ellipse(g, ex, -28.0, 2.2, 2.4, GOLD);
+          ellipse(g, ex, -27.6, 1.4, 1.6, GOLD_L);
+          rect(g, Math.round(ex), -29.6, 1, 3, '#14202e');
+          rect(g, Math.round(ex) - 1, -30, 1, 1, '#ffffff');
+          rect(g, Math.round(ex) + 1, -27, 1, 1, '#d8fff5');
         }
       });
-      // 부리와 볼터치
-      poly(g, [[-1.4, -18.2], [1.4, -18.2], [0, -15.6]], '#f2a63c');
-      rect(g, -1, -17, 1, 1, '#ffd27a');
-      rect(g, -8, -17, 2, 1, '#ffd3de'); rect(g, 6, -17, 2, 1, '#ffd3de');
-      // 이마의 햇살 반짝 표시
-      rect(g, 0, -25, 1, 3, '#ffe37a'); rect(g, -1, -24, 3, 1, '#ffe37a');
-      // 주위 반짝이 (프레임에 따라 반짝)
-      rect(g, blink ? -13 : -12, -27, 1, 1, '#ffffff'); rect(g, -13, blink ? -28 : -26, 1, 1, '#fff3b0');
-      rect(g, blink ? 12 : 13, -23, 1, 1, '#ffffff');
-      rect(g, blink ? 10 : 9, -30, 1, 1, '#fff6c4');
-      rect(g, -10, -10, 1, 1, '#ffffff');
-      rect(g, blink ? -5 : -4, -33, 1, 1, '#ffffff');
+      // 날카로운 V자 눈썹선
+      line(g, -9.4, -32.8, -2.4, -29.4, INK);
+      line(g, 9.4, -32.8, 2.4, -29.4, INK);
+      line(g, -8.4, -34.2, -2.8, -31.2, SLATE2);
+      line(g, 8.4, -34.2, 2.8, -31.2, SLATE2);
+      // 날렵한 금빛 갈고리 부리
+      poly(g, [[-2.2, -28.4], [2.2, -28.4], [1.4, -25.2], [0, -23.2], [-1.4, -25.2]], INK);
+      poly(g, [[-1.4, -27.8], [1.4, -27.8], [0.9, -25.4], [0, -24.2], [-0.9, -25.4]], GOLD);
+      rect(g, -1, -27.4, 2, 1, GOLD_L);
+      rect(g, 0, -25.2, 1, 1, GOLD_D);
+      line(g, -2.4, -22.8, 0, -21.6, '#aec4dd');
+      line(g, 2.4, -22.8, 0, -21.6, '#aec4dd');
+      // 주위 반짝이 (프레임별로 반짝)
+      rect(g, blink ? -14 : -13, -34, 1, 2, '#ffffff');
+      rect(g, -14, blink ? -36 : -33, 1, 1, '#fff3b0');
+      rect(g, blink ? 14 : 15, -31, 1, 1, '#ffffff');
+      rect(g, 12, -40, 1, 1, '#fff6c4');
+      rect(g, blink ? -17 : -16, -20, 1, 1, '#ffffff');
+      rect(g, 16, -22, 1, 1, '#fff3b0');
+      rect(g, blink ? 6 : 5, -45, 1, 1, '#ffffff');
     }, 4);
   }
 
