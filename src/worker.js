@@ -947,7 +947,7 @@ const FURNITURE = {
   ceramic_bathtub: { w: 2, h: 1, flat: false, price: 240 },
   bathroom_sink: { w: 1, h: 1, flat: false, price: 160 },
   toilet: { w: 1, h: 1, flat: false, price: 130 },
-  partition_wall: { w: 2, h: 1, flat: false, price: 110 },
+  partition_wall: { w: 2, h: 1, flat: false, boundary: true, price: 110 },
   table: { w: 2, h: 1, flat: false, price: 100 },
   plant: { w: 1, h: 1, flat: false, price: 60 },
   rug: { w: 2, h: 2, flat: true, price: 80 },
@@ -4701,6 +4701,20 @@ export class VillageRoom {
       if (!isFinite(x) || !isFinite(y)) return;
       // rot 0~3 — 90도·270도로 돌린 가구는 차지하는 칸의 가로·세로가 바뀝니다
       const rot = clampInt(it.rot, 0, 3, 0);
+      // 🧱 경계선 가벽 — 바닥 칸 0칸, 방 안쪽 경계선(x 0..12, y 3..8)에만 놓습니다.
+      // 일반 가구와의 겹침은 허용하되(클라이언트와 같은 규칙), 같은 방향·경계선에 가벽끼리 겹치면 뒤의 것을 버립니다.
+      if (def.boundary) {
+        if (x < 0 || y < 3 || x > ROOM_W - 2 || y > ROOM_H - 2) return;
+        const vertical = rot % 2 === 1;
+        const dup = items.some(function (o) {
+          const od = FURNITURE[o.id];
+          if (!od || !od.boundary || (o.rot % 2 === 1) !== vertical) return false;
+          return vertical ? (o.x === x && o.y < y + 2 && y < o.y + 2) : (o.y === y && o.x < x + 2 && x < o.x + 2);
+        });
+        if (dup) return;
+        items.push({ id: it.id, x: x, y: y, rot: rot });
+        return;
+      }
       const ew = rot % 2 ? def.h : def.w;
       const eh = rot % 2 ? def.w : def.h;
       if (x < 0 || y < 3 || x + ew > ROOM_W || y + eh > ROOM_H) return;
@@ -7468,6 +7482,12 @@ function normalizeFurniture(saved) {
       .map((it) => {
         const def = FURNITURE[it.id];
         const rot = clampInt(it.rot, 0, 3, 0);
+        // 🧱 경계선 가벽은 14×10 방 안쪽 경계선 칸(x 0..12, y 3..8)으로 맞춥니다 (예전 2×1·1×2칸 저장도 그대로 경계선에 자연스럽게 놓입니다)
+        if (def.boundary) {
+          const bx = clampInt(Math.round(Number(it.x)), 0, Math.max(0, ROOM_W - 2), 0);
+          const by = clampInt(Math.round(Number(it.y)), 3, Math.max(3, ROOM_H - 2), 3);
+          return { id: it.id, x: bx, y: by, rot: rot };
+        }
         const ew = rot % 2 ? def.h : def.w;
         const eh = rot % 2 ? def.w : def.h;
         const x = clampInt(Math.round(Number(it.x)), 0, Math.max(0, ROOM_W - ew), 0);

@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261222a';
+  const APP_VERSION = '20261222b';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1734,6 +1734,33 @@
 
   function furnSize(f) { return furnSpan(f && f.id, f && f.rot); }
 
+  /* ------------------------------------------------------------------ 🧱 경계선 가벽 */
+  // 인테리어 가벽(partition_wall)은 바닥 칸을 차지하지 않고(0칸) 타일 경계선 위에 얇게 섭니다.
+  // 저장 형식은 다른 가구와 같은 { id, x, y, rot } 그대로라 예전에 놓인 가벽도 그대로 읽힙니다.
+  //   가로(rot 0·2): (x, y)칸의 아랫변 경계선(y+1) 위, 가로 x ~ x+2칸(32px)
+  //   세로(rot 1·3): (x, y)칸의 오른변 경계선(x+1) 위, 세로 y ~ y+2칸(32px)
+  // 충돌과 미리보기는 이 선분을 기준으로 하고, 바닥 칸 점유(furnSolid·furnitureOccupancy)에는 넣지 않습니다.
+  const BOUNDARY_WALL_IDS = { partition_wall: true };
+  const WALL_HALF_PX = 2.5;   // 경계선 벽 충돌 띠의 반두께(전체 5px) — 양옆 타일을 걷고 붙이는 데 지장 없을 만큼 얇게
+  function isBoundaryWall(id) { return !!BOUNDARY_WALL_IDS[id] || !!(FURN[id] && FURN[id].boundary); }
+  function wallVertical(rot) { return furnRot(rot) % 2 === 1; }
+  // 경계선 가벽의 화면 기하 — cx: 가운데 x, baseY: 바닥에 딛는 선, vertical이면 x0/y0~y1 세로 선, 아니면 x0~x1/y0 가로 선
+  function wallGeom(f) {
+    const vertical = wallVertical(f.rot);
+    if (vertical) {
+      const lx = (f.x + 1) * TILE;
+      const y0 = f.y * TILE, y1 = (f.y + 2) * TILE;
+      return { vertical: true, x0: lx, y0: y0, x1: lx, y1: y1, cx: lx, baseY: y1, half: WALL_HALF_PX };
+    }
+    const ly = (f.y + 1) * TILE;
+    const x0 = f.x * TILE, x1 = (f.x + 2) * TILE;
+    return { vertical: false, x0: x0, y0: ly, x1: x1, y1: ly, cx: (f.x + 1) * TILE, baseY: ly, half: WALL_HALF_PX };
+  }
+  // 가벽을 놓을 수 있는 경계선 칸 범위 — 방 안쪽 바닥의 타일 경계선만 (14×10 방 → 가로 x 0..12, 세로 y 3..8)
+  function wallAnchorRange() {
+    return { minX: 0, maxX: Math.max(0, scene.width - 2), minY: scene.wallRows || 3, maxY: Math.max(scene.wallRows || 3, scene.height - 2) };
+  }
+
   // 🐾 반려동물 집 가구에 배정된 동물 — { sp, c, n }만 남깁니다(동물 종류·색은 분양소 목록과 같은 id)
   // (저장본을 불러오는 이른 시점에도 부를 수 있게 PET_BY_ID 대신 PET_SPECIES를 바로 봅니다)
   function cleanAssignedPet(v) {
@@ -1767,6 +1794,17 @@
       if (!isFinite(x) || !isFinite(y)) return;
       const rot = furnRot(f.rot);
       const span = furnSpan(f.id, rot);
+      if (isBoundaryWall(f.id)) {
+        // 기존 2×1·1×2칸 가벽 데이터도 그대로 읽어 경계선 자리에 자연스럽게 맞춥니다(사라지거나 깨지지 않게)
+        const item = {
+          id: f.id,
+          x: Math.max(0, Math.min(x, HOUSE_ROOM.w - 2)),
+          y: Math.max(HOUSE_ROOM.wall, Math.min(y, HOUSE_ROOM.h - 2)),
+          rot: rot
+        };
+        out.push(item);
+        return;
+      }
       const item = {
         id: f.id,
         x: Math.max(0, Math.min(x, HOUSE_ROOM.w - span.w)),
@@ -1807,6 +1845,7 @@
     list.forEach(function (it) {
       const d = FURN[it.id];
       if (!d) return;
+      if (isBoundaryWall(it.id)) return;   // 🧱 경계선 가벽은 바닥 0칸
       const ir = furnRot(it.rot);
       const iw = ir % 2 ? d.h : d.w;
       const ih = ir % 2 ? d.w : d.h;
@@ -1935,6 +1974,8 @@
 
   // 내가 놓은 가구가 막고 있는 칸 (지금 장면 기준)
   let furnSolid = new Set();
+  // 🧱 경계선 가벽의 얇은 선분 충돌 목록 (지금 장면 기준) — 바닥 칸은 차지하지 않지만 사람은 통과하지 못합니다
+  let furnWallLines = [];
 
   let zoom = 3;
   let viewW = 0, viewH = 0, dpr = 1;
@@ -2203,6 +2244,7 @@
   }
 
   // 실내에 놓은 가구는 칸 단위로 막습니다 (가구는 칸에 맞춰 놓으므로)
+  // 🧱 경계선 가벽은 바닥 칸 대신 얇은 선분 띠(두께 5px)로 막습니다 — 양옆 타일은 자유롭게 걸을 수 있어요
   function furnBlocked(col, px, py) {
     const L = px - BODY_HW, R = px + BODY_HW, T = py - BODY_HH, B = py - BODY_HB;
     const tx0 = Math.floor(L / TILE), tx1 = Math.floor(R / TILE);
@@ -2211,6 +2253,12 @@
       for (let tx = tx0; tx <= tx1; tx++) {
         if (furnSolid.has(ty * col.w + tx)) return true;
       }
+    }
+    for (let i = 0; i < furnWallLines.length; i++) {
+      const w = furnWallLines[i];
+      if (w.vertical) {
+        if (R > w.x0 - w.half && L < w.x0 + w.half && B > w.y0 && T < w.y1) return true;
+      } else if (B > w.y0 - w.half && T < w.y0 + w.half && R > w.x0 && L < w.x1) return true;
     }
     return false;
   }
@@ -2392,8 +2440,9 @@
       return prev[goal] === -1 ? null : prev;
     };
     // 가장자리 검사로 길을 못 찾으면(아주 좁은 틈) 칸 단위로 한 번 더 찾습니다
+    // (단, 경계선 가벽이 서 있는 방에서는 벽을 그냥 뚫는 경로가 되므로 이 보충 탐색을 쓰지 않습니다)
     let prev = runBfs(true);
-    if (!prev) prev = runBfs(false);
+    if (!prev && !(furnWallLines && furnWallLines.length)) prev = runBfs(false);
     if (!prev) return null;
 
     const cells = [];
@@ -2829,7 +2878,7 @@
     // 가구를 놓는 중: 누른 칸으로 미리보기를 옮기고, 손을 떼었을 때 같은 자리면 놓습니다
     if (placing) {
       const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
-      const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+      const ignore = placeIgnore();
       placeGhost = { x: tx, y: ty, ok: placeCheck(tx, ty, ignore).ok };
       placeDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: tx, ty: ty, moved: false };
       try { dom.canvas.setPointerCapture(e.pointerId); } catch (err) { /* 캡처가 안 되어도 그대로 둡니다 */ }
@@ -2933,7 +2982,7 @@
     const wx = (e.clientX - rect.left) / zoom + cam.x;
     const wy = (e.clientY - rect.top) / zoom + cam.y;
     const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
-    const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+    const ignore = placeIgnore();
     placeGhost = { x: tx, y: ty, ok: placeCheck(tx, ty, ignore).ok };
     if (placeDrag) {
       if (Math.hypot(e.clientX - placeDrag.x, e.clientY - placeDrag.y) > 7) placeDrag.moved = true;
@@ -3801,7 +3850,7 @@
         if (c) wrap.appendChild(c);
       }
       const info = el('div', 'info');
-      info.appendChild(el('div', 'name', s.name + (s.kind === 'furniture' ? ' · ' + FURN[s.id].w + '×' + FURN[s.id].h + '칸' : '')));
+      info.appendChild(el('div', 'name', s.name + (s.kind === 'furniture' ? ' · ' + (isBoundaryWall(s.id) ? '경계선 벽 · 0칸' : FURN[s.id].w + '×' + FURN[s.id].h + '칸') : '')));
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'price', s.price + '코인'));
       if (s.kind === 'furniture') {
@@ -3974,7 +4023,7 @@
       if (s.sub) row.dataset.sub = s.sub;
       row.appendChild(workshopIcon(s));
       const info = el('div', 'info');
-      info.appendChild(el('div', 'name', s.name + (s.kind === 'furniture' && FURN[s.id] ? ' · ' + FURN[s.id].w + '×' + FURN[s.id].h + '칸' : '')));
+      info.appendChild(el('div', 'name', s.name + (s.kind === 'furniture' && FURN[s.id] ? ' · ' + (isBoundaryWall(s.id) ? '경계선 벽 · 0칸' : FURN[s.id].w + '×' + FURN[s.id].h + '칸') : '')));
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'price', s.price + '코인'));
       const ownedDecor = (s.kind === 'wall' && S.wallOwned.has(s.item)) ||
@@ -4759,10 +4808,16 @@
 
   function rebuildFurnSolid() {
     furnSolid = new Set();
+    furnWallLines = [];
     const list = placedFor(sceneId);
     list.forEach(function (f) {
       const def = FURN[f.id];
       if (!def || def.flat) return;
+      if (isBoundaryWall(f.id)) {
+        // 🧱 경계선 가벽은 바닥 칸을 차지하지 않고 얇은 선분으로만 막습니다
+        if (scene.interior) furnWallLines.push(wallGeom(f));
+        return;
+      }
       const span = furnSize(f);
       for (let dy = 0; dy < span.h; dy++) {
         for (let dx = 0; dx < span.w; dx++) {
@@ -4838,6 +4893,7 @@
       arr.forEach(function (f) {
         const def = FURN[f.id];
         if (!def || def.flat) return;
+        if (isBoundaryWall(f.id)) return;   // 🧱 경계선 가벽은 바닥 0칸
         const span = furnSize(f);
         for (let dy = 0; dy < span.h; dy++) for (let dx = 0; dx < span.w; dx++) occ.add((f.y + dy) * W + (f.x + dx));
       });
@@ -4856,16 +4912,27 @@
       if (!hit) { keep.push(f); return; }
       const occ = occOf(keep);
       const cands = [];
-      for (let y = scene.wallRows; y + span.h <= scene.height; y++) {
-        for (let x = 0; x + span.w <= scene.width; x++) {
-          let bad = false;
-          for (let dy = 0; dy < span.h && !bad; dy++) {
-            for (let dx = 0; dx < span.w; dx++) {
-              const key = (y + dy) * W + (x + dx);
-              if (occ.has(key) || reserve.has(key) || solidAt(x + dx, y + dy)) { bad = true; break; }
-            }
+      if (isBoundaryWall(f.id)) {
+        // 🧱 경계선 가벽이 계단 자리에 걸리면 경계선 범위 안에서 놓을 수 있는 가장 가까운 곳으로
+        const wr = wallAnchorRange();
+        const ignore = { x: f.x, y: f.y, rot: furnRot(f.rot), id: f.id };
+        for (let y = wr.minY; y <= wr.maxY; y++) {
+          for (let x = wr.minX; x <= wr.maxX; x++) {
+            if (wallPlaceCheck(x, y, furnRot(f.rot), ignore).ok) cands.push({ x: x, y: y, d: Math.abs(x - f.x) + Math.abs(y - f.y) });
           }
-          if (!bad) cands.push({ x: x, y: y, d: Math.abs(x - f.x) + Math.abs(y - f.y) });
+        }
+      } else {
+        for (let y = scene.wallRows; y + span.h <= scene.height; y++) {
+          for (let x = 0; x + span.w <= scene.width; x++) {
+            let bad = false;
+            for (let dy = 0; dy < span.h && !bad; dy++) {
+              for (let dx = 0; dx < span.w; dx++) {
+                const key = (y + dy) * W + (x + dx);
+                if (occ.has(key) || reserve.has(key) || solidAt(x + dx, y + dy)) { bad = true; break; }
+              }
+            }
+            if (!bad) cands.push({ x: x, y: y, d: Math.abs(x - f.x) + Math.abs(y - f.y) });
+          }
         }
       }
       cands.sort(function (a, b) { return a.d - b.d; });
@@ -5051,7 +5118,8 @@
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', def.name));
       const remain = Math.max(0, total - used);
-      info.appendChild(el('div', 'meta', def.w + '×' + def.h + '칸 · 보유 ' + total + '개 · 놓인 ' + used + '개 · 남은 ' + remain + '개'));
+      info.appendChild(el('div', 'meta', isBoundaryWall(id) ? '경계선 벽 · 바닥 0칸 · 보유 ' + total + '개 · 놓인 ' + used + '개 · 남은 ' + remain + '개'
+        : def.w + '×' + def.h + '칸 · 보유 ' + total + '개 · 놓인 ' + used + '개 · 남은 ' + remain + '개'));
       const act = el('div', 'act');
       const b = el('button', 'mini accent', '놓기');
       b.disabled = used >= total;
@@ -5076,7 +5144,12 @@
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', def.name));
       const rotTag = furnRot(f.rot) % 2 ? ' · 세로' : '';
-      info.appendChild(el('div', 'meta', '가로 ' + (f.x + 1) + ' · 세로 ' + (f.y + 1) + '칸 · ' + span.w + '×' + span.h + rotTag));
+      if (isBoundaryWall(f.id)) {
+        const v = wallVertical(f.rot);
+        info.appendChild(el('div', 'meta', (v ? '세로 경계선 (가로 ' + (f.x + 1) + '번째 선)' : '가로 경계선 (세로 ' + (f.y + 1) + '번째 선)') + ' · 바닥 0칸' + (furnRot(f.rot) >= 2 ? ' · 뒤집힘' : '')));
+      } else {
+        info.appendChild(el('div', 'meta', '가로 ' + (f.x + 1) + ' · 세로 ' + (f.y + 1) + '칸 · ' + span.w + '×' + span.h + rotTag));
+      }
       // 🐾 동물 집 가구 — 지금 배정된 반려동물을 보여 줍니다
       if (isPetFurniture(f.id)) {
         info.appendChild(el('div', 'meta', f.assignedPet
@@ -5100,9 +5173,14 @@
   }
 
   // 지금 옮기려고 들고 있는 가구인지 (원래 자리에는 그리지 않습니다)
+  function placeIgnore() {
+    return (placing && placing.from) ? { x: placing.from.x, y: placing.from.y, rot: furnRot(placing.from.rot), id: placing.id } : null;
+  }
+  function isPlaceIgnored(f, ignore) {
+    return !!(ignore && f && f.id === ignore.id && f.x === ignore.x && f.y === ignore.y && furnRot(f.rot) === furnRot(ignore.rot));
+  }
   function isMovingItem(f) {
-    if (!placing || !placing.from || !f) return false;
-    return f.id === placing.id && f.x === placing.from.x && f.y === placing.from.y;
+    return isPlaceIgnored(f, placeIgnore());
   }
 
   // 미리보기를 처음 놓아 둘 자리 후보 — 옮기기면 원래 자리, 새로 놓기면 발 앞·방 가운데
@@ -5131,9 +5209,18 @@
     out.push({ x: px - Math.floor((span.w - 1) / 2), y: py - 1 });
     // 그래도 놓을 자리가 없으면 플레이어에서 가까운 순서로 방 전체를 훑습니다
     const rest = [];
-    for (let y = scene.wallRows; y + span.h <= scene.height; y++) {
-      for (let x = 0; x + span.w <= scene.width; x++) {
-        rest.push({ x: x, y: y, d: Math.hypot((x + span.w / 2) * TILE - self.x, (y + span.h / 2) * TILE - self.y) });
+    if (isBoundaryWall(placing.id)) {
+      const wr = wallAnchorRange();
+      for (let y = wr.minY; y <= wr.maxY; y++) {
+        for (let x = wr.minX; x <= wr.maxX; x++) {
+          rest.push({ x: x, y: y, d: Math.hypot((x + 1) * TILE - self.x, (y + 1) * TILE - self.y) });
+        }
+      }
+    } else {
+      for (let y = scene.wallRows; y + span.h <= scene.height; y++) {
+        for (let x = 0; x + span.w <= scene.width; x++) {
+          rest.push({ x: x, y: y, d: Math.hypot((x + span.w / 2) * TILE - self.x, (y + span.h / 2) * TILE - self.y) });
+        }
       }
     }
     rest.sort(function (a, b) { return a.d - b.d; });
@@ -5144,7 +5231,7 @@
   // 미리보기를 화면에 바로 띄웁니다 — 놓을 수 있는 첫 후보, 없으면 첫 후보(빨간 테두리)
   function resetGhost() {
     if (!placing) { placeGhost = null; return null; }
-    const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+    const ignore = placeIgnore();
     let fallback = null;
     const cands = ghostCandidates();
     for (let i = 0; i < cands.length; i++) {
@@ -5196,7 +5283,7 @@
     updatePlaceBanner();
     if (!placeGhost) resetGhost();
     if (placeGhost) {
-      const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+      const ignore = placeIgnore();
       if (!placeCheck(placeGhost.x, placeGhost.y, ignore).ok) {
         // 돌린 모양이 그 자리에 안 들어가면(벽 끝·다른 가구) 가까운 놓을 수 있는 칸으로 살짝 옮깁니다
         const near = nearestGhostSpot(placeGhost.x, placeGhost.y, ignore);
@@ -5218,6 +5305,11 @@
   function placeBannerText() {
     if (!placing) return '';
     const def = FURN[placing.id];
+    if (isBoundaryWall(placing.id)) {
+      // 경계선 가벽은 바닥 칸이 아니라 '가로 / 세로' 경계선 방향을 보여 줍니다
+      const r = furnRot(placing.rot);
+      return furnShortName(def) + ' · ' + (wallVertical(r) ? '세로 벽' : '가로 벽') + (r >= 2 ? ' (뒤집힘)' : '');
+    }
     const span = furnSpan(placing.id, placing.rot);
     // 2×2처럼 가로·세로가 같으면 '가로/세로' 없이 크기만 (돌려도 크기는 그대로)
     const shape = span.w === span.h ? (span.w + '×' + span.h)
@@ -5256,9 +5348,10 @@
   function furnitureOccupancy(ignore) {
     const occ = new Set();
     placedFor(sceneId).forEach(function (f) {
-      if (ignore && f.x === ignore.x && f.y === ignore.y && f.id === ignore.id) return;
+      if (isPlaceIgnored(f, ignore)) return;
       const def = FURN[f.id];
       if (!def || def.flat) return;
+      if (isBoundaryWall(f.id)) return;   // 🧱 경계선 가벽은 바닥 0칸
       const span = furnSize(f);
       for (let dy = 0; dy < span.h; dy++) {
         for (let dx = 0; dx < span.w; dx++) occ.add((f.y + dy) * scene.width + (f.x + dx));
@@ -5267,10 +5360,55 @@
     return occ;
   }
 
+  // 🧱 경계선 가벽 놓기 검사 — 바닥 0칸이라 일반 가구와 겹쳐도(나란히·틈 없이 붙여도) 놓을 수 있고,
+  // 같은 경계선·방향에 가벽끼리만 겹치지 않게 막습니다.
+  function wallPlaceCheck(tx, ty, rot, ignore) {
+    const vertical = wallVertical(rot);
+    const wr = wallAnchorRange();
+    if (tx < wr.minX || tx > wr.maxX || ty < wr.minY || ty > wr.maxY) return { ok: false, why: 'room' };
+    // 🏡 계단 자리(계단을 밟는 2×2 칸)에는 세우지 않습니다
+    const reserve = isHouseScene(sceneId) ? stairReserveCells(sceneId) : null;
+    if (reserve && reserve.size) {
+      const W = scene.width;
+      for (let dy = 0; dy <= 1; dy++) {
+        for (let dx = 0; dx <= 1; dx++) {
+          if (reserve.has((ty + dy) * W + (tx + dx))) return { ok: false, why: 'stairs' };
+        }
+      }
+    }
+    const list = placedFor(sceneId);
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i];
+      if (isPlaceIgnored(f, ignore)) continue;
+      if (isBoundaryWall(f.id)) {
+        // 같은 방향·같은 경계선에서 구간이 겹치면 중복입니다 (rot 0/2는 모두 가로, 1/3은 모두 세로로 봅니다)
+        if (wallVertical(f.rot) !== vertical) continue;
+        if (vertical) {
+          if (f.x === tx && f.y < ty + 2 && ty < f.y + 2) return { ok: false, why: 'dupwall' };
+        } else if (f.y === ty && f.x < tx + 2 && tx < f.x + 2) {
+          return { ok: false, why: 'dupwall' };
+        }
+        continue;
+      }
+      const def = FURN[f.id];
+      if (!def || def.flat) continue;   // 러그 같은 바닥 가구 위에는 세울 수 있습니다
+      const span = furnSize(f);
+      if (vertical) {
+        // 세로 벽선(x+1)이 가구 몸통 가로 범위 '안쪽'을 지나가면 막고, 가장자리에 딱 붙는 것은 허용
+        if (f.x < tx + 1 && tx + 1 < f.x + span.w && f.y < ty + 2 && ty < f.y + span.h) return { ok: false, why: 'furnwall' };
+      } else if (f.y < ty + 1 && ty + 1 < f.y + span.h && f.x < tx + 2 && tx < f.x + span.w) {
+        return { ok: false, why: 'furnwall' };
+      }
+    }
+    return { ok: true, why: '' };
+  }
+
   function placeCheck(tx, ty, ignore) {
     if (!placing) return { ok: false, why: 'none' };
     const def = FURN[placing.id];
     if (!def) return { ok: false, why: 'none' };
+    const rot = furnRot(placing.rot);
+    if (isBoundaryWall(placing.id)) return wallPlaceCheck(tx, ty, rot, ignore);
     const span = furnSpan(placing.id, placing.rot);
     if (tx < 0 || ty < scene.wallRows || tx + span.w > scene.width || ty + span.h > scene.height) {
       return { ok: false, why: 'room' };
@@ -5297,30 +5435,75 @@
         if (reserve && reserve.has(idx)) return { ok: false, why: 'stairs' };
       }
     }
+    // 🧱 이미 선 경계선 가벽을 가로질러 가구를 놓지는 않습니다 (가장자리에 딱 붙이는 것은 허용)
+    if (!def.flat) {
+      const list = placedFor(sceneId);
+      for (let i = 0; i < list.length; i++) {
+        const f = list[i];
+        if (!isBoundaryWall(f.id) || isPlaceIgnored(f, ignore)) continue;
+        if (wallVertical(f.rot)) {
+          if (tx < f.x + 1 && f.x + 1 < tx + span.w && f.y < ty + span.h && ty < f.y + 2) return { ok: false, why: 'wall' };
+        } else if (ty < f.y + 1 && f.y + 1 < ty + span.h && f.x < tx + span.w && tx < f.x + 2) {
+          return { ok: false, why: 'wall' };
+        }
+      }
+    }
     return { ok: true, why: '' };
   }
 
+  // 나가는 길이 막혔는지 — 경계선 가벽(얇은 선분)까지 반영해야 해서 픽셀 단위(4px)로 걸어갈 수 있는 곳을 훑습니다
   function exitReachable() {
     if (!scene.exit) return true;
-    const w = scene.width, h = scene.height;
-    const sx = Math.floor(scene.spawn.x), sy = Math.floor(scene.spawn.y);
-    const gx = Math.floor(scene.exit.x), gy = Math.floor(scene.exit.y);
-    const start = sy * w + sx, goal = gy * w + gx;
-    const seen = new Uint8Array(w * h);
+    const W = scene.width * TILE, H = scene.height * TILE;
+    const step = 4;
+    const nx = Math.max(1, Math.ceil(W / step)), ny = Math.max(1, Math.ceil(H / step));
+    const cellOf = function (px, py) {
+      const ix = Math.max(0, Math.min(nx - 1, Math.floor(px / step)));
+      const iy = Math.max(0, Math.min(ny - 1, Math.floor(py / step)));
+      return iy * nx + ix;
+    };
+    const cxOf = function (i) { return (i % nx) * step + step / 2; };
+    const cyOf = function (i) { return Math.floor(i / nx) * step + step / 2; };
+    const sx = scene.spawn.x * TILE, sy = scene.spawn.y * TILE;
+    const gx = scene.exit.x * TILE, gy = scene.exit.y * TILE;
+    const nearestStand = function (px, py, maxR) {
+      if (canStand(px, py)) return { x: px, y: py };
+      for (let r = step; r <= maxR; r += step) {
+        for (let a = 0; a < 16; a++) {
+          const ang = (a / 16) * Math.PI * 2;
+          const x = px + Math.cos(ang) * r, y = py + Math.sin(ang) * r;
+          if (canStand(x, y)) return { x: x, y: y };
+        }
+      }
+      return null;
+    };
+    const startP = nearestStand(sx, sy, 48);
+    const goalP = nearestStand(gx, gy, 48);
+    if (!startP || !goalP) return false;
+    const start = cellOf(startP.x, startP.y), goal = cellOf(goalP.x, goalP.y);
+    if (start === goal) return true;
+    const passable = function (n) {
+      const x = cxOf(n), y = cyOf(n);
+      if (canStand(x, y)) return true;
+      return Math.hypot(x - goalP.x, y - goalP.y) <= step * 1.5 && canStand(goalP.x, goalP.y);
+    };
+    const seen = new Uint8Array(nx * ny);
     seen[start] = 1;
     const q = [start];
-    while (q.length) {
-      const cur = q.shift();
+    let head = 0;
+    while (head < q.length) {
+      const cur = q[head++];
       if (cur === goal) return true;
-      const cx = cur % w, cy = (cur / w) | 0;
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
-        const nx = cx + d[0], ny = cy + d[1];
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
-        const n = ny * w + nx;
-        if (seen[n] || solidAt(nx, ny) || furnSolid.has(n)) return;
+      const cx = cur % nx, cy = Math.floor(cur / nx);
+      const cand = [cx + 1 < nx ? cur + 1 : -1, cx > 0 ? cur - 1 : -1, cy + 1 < ny ? cur + nx : -1, cy > 0 ? cur - nx : -1];
+      for (let k = 0; k < 4; k++) {
+        const n = cand[k];
+        if (n < 0 || seen[n]) continue;
+        if (!passable(n)) continue;
+        if (n === goal) return true;
         seen[n] = 1;
         q.push(n);
-      });
+      }
     }
     return false;
   }
@@ -5340,16 +5523,20 @@
     if (!def) { cancelPlace(true); return false; }
     const span = furnSpan(placing.id, placing.rot);
     const rot = furnRot(placing.rot);
-    const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+    const ignore = placeIgnore();
     const chk = placeCheck(tx, ty, ignore);
     if (!chk.ok) {
-      toast(chk.why === 'room' ? '방 안쪽 빈 바닥에 놓아 주세요'
+      const isWall = isBoundaryWall(placing.id);
+      toast(chk.why === 'room' ? (isWall ? '방 안쪽 경계선 자리에 놓아 주세요' : '방 안쪽 빈 바닥에 놓아 주세요')
         : chk.why === 'stairs' ? '계단 자리에는 가구를 놓을 수 없어요'
+        : chk.why === 'dupwall' ? '그 경계선에는 이미 가벽이 서 있어요'
+        : chk.why === 'furnwall' ? '가구를 가로질러서는 가벽을 세울 수 없어요'
+        : chk.why === 'wall' ? '가벽이 지나는 자리에는 놓을 수 없어요. 다른 칸을 골라 주세요'
         : '여기에는 놓을 수 없어요. 다른 칸을 골라 주세요');
       return false;
     }
     const prev = placedFor(sceneId).map(function (f) { return clonePlacedItem(f); });
-    const next = prev.filter(function (f) { return !(ignore && f.x === ignore.x && f.y === ignore.y && f.id === ignore.id); });
+    const next = prev.filter(function (f) { return !isPlaceIgnored(f, ignore); });
     next.push({ id: placing.id, x: tx, y: ty, rot: rot });
     S.placed[sceneId] = next;
     rebuildFurnSolid();
@@ -19086,6 +19273,40 @@
     ctx.fill();
   }
 
+  // 🧱 경계선 가벽 미리보기 — 2×1 통짜 박스 대신, 가벽이 설 얇은 경계선 띠(6px)와 중심선·양 끝점을 또렷하게 그립니다
+  function drawWallGhost(tx, ty, rot, ok) {
+    const g = wallGeom({ id: placing.id, x: tx, y: ty, rot: rot });
+    const okC = ok ? 'rgba(95,158,90,.95)' : 'rgba(224,90,86,.95)';
+    const band = ok ? 'rgba(122,200,116,.38)' : 'rgba(235,112,108,.36)';
+    const edge = ok ? 'rgba(95,158,90,.7)' : 'rgba(224,90,86,.7)';
+    ctx.fillStyle = band;
+    if (g.vertical) ctx.fillRect(g.x0 - 3, g.y0, 6, g.y1 - g.y0);
+    else ctx.fillRect(g.x0, g.y0 - 3, g.x1 - g.x0, 6);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1;
+    if (g.vertical) ctx.strokeRect(g.x0 - 2.5, g.y0 + 0.5, 5, g.y1 - g.y0 - 1);
+    else ctx.strokeRect(g.x0 + 0.5, g.y0 - 2.5, g.x1 - g.x0 - 1, 5);
+    const sp = ART.furnitureSprite(placing.id, rot);
+    if (sp) {
+      ctx.globalAlpha = 0.8;
+      ctx.drawImage(sp.canvas, Math.round(g.cx - sp.ax), Math.round(g.baseY - sp.ay));
+      ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = okC;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(g.x0, g.y0);
+    ctx.lineTo(g.x1, g.y1);
+    ctx.stroke();
+    ctx.fillStyle = okC;
+    const ends = [[g.x0, g.y0], [g.x1, g.y1]];
+    for (let i = 0; i < 2; i++) {
+      ctx.beginPath();
+      ctx.arc(ends[i][0], ends[i][1], 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   function render(t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -19210,6 +19431,12 @@
       const def = FURN[f.id];
       if (!def || def.flat) return;
       if (isMovingItem(f)) return;   // 옮기는 중인 가구는 미리보기로만 보여 줍니다
+      if (isBoundaryWall(f.id)) {
+        // 🧱 경계선 가벽 — 바닥 선분 위치를 기준으로 깊이 정렬합니다 (선 위에 서니 살짝 뒤(+0.5)에 두어야 선 바로 뒤 가구보다 앞에 그려져요)
+        const wg = wallGeom(f);
+        drawables.push({ sortY: wg.baseY + 0.5, type: 'furn', f: f, def: def, wall: wg });
+        return;
+      }
       const span = furnSize(f);
       drawables.push({ sortY: (f.y + span.h) * TILE, type: 'furn', f: f, def: def, span: span });
     });
@@ -19281,10 +19508,17 @@
       } else if (d.type === 'furn') {
         const sp = ART.furnitureSprite(d.f.id, furnRot(d.f.rot));
         if (sp) {
-          drawFurnShadow((d.f.x + d.span.w / 2) * TILE, (d.f.y + d.span.h) * TILE, d.span);
-          ctx.drawImage(sp.canvas,
-            Math.round((d.f.x + d.span.w / 2) * TILE - sp.ax),
-            Math.round((d.f.y + d.span.h) * TILE - sp.ay));
+          if (d.wall) {
+            // 🧱 경계선 가벽은 그림 자체에 얇은 바닥 그림자가 들어 있어 별도 타원 그림자를 그리지 않습니다
+            ctx.drawImage(sp.canvas,
+              Math.round(d.wall.cx - sp.ax),
+              Math.round(d.wall.baseY - sp.ay));
+          } else {
+            drawFurnShadow((d.f.x + d.span.w / 2) * TILE, (d.f.y + d.span.h) * TILE, d.span);
+            ctx.drawImage(sp.canvas,
+              Math.round((d.f.x + d.span.w / 2) * TILE - sp.ax),
+              Math.round((d.f.y + d.span.h) * TILE - sp.ay));
+          }
         }
       } else if (d.type === 'pet') {
         const pi = drawPetFor(d.p, d.pet, d.slot, t);
@@ -19308,18 +19542,23 @@
 
     // 가구 놓는 중: 반투명 미리보기 (돌린 방향·크기 그대로)
     if (placing && placeGhost && FURN[placing.id]) {
-      const span = furnSpan(placing.id, placing.rot);
-      const sp = ART.furnitureSprite(placing.id, furnRot(placing.rot));
-      if (sp) {
-        ctx.globalAlpha = 0.82;
-        ctx.drawImage(sp.canvas,
-          Math.round((placeGhost.x + span.w / 2) * TILE - sp.ax),
-          Math.round((placeGhost.y + span.h) * TILE - sp.ay));
-        ctx.globalAlpha = 1;
+      if (isBoundaryWall(placing.id)) {
+        // 🧱 경계선 가벽 — 2×1 통짜 박스 대신 얇은 경계선 띠와 선을 또렷하게 보여 줍니다
+        drawWallGhost(placeGhost.x, placeGhost.y, furnRot(placing.rot), placeGhost.ok);
+      } else {
+        const span = furnSpan(placing.id, placing.rot);
+        const sp = ART.furnitureSprite(placing.id, furnRot(placing.rot));
+        if (sp) {
+          ctx.globalAlpha = 0.82;
+          ctx.drawImage(sp.canvas,
+            Math.round((placeGhost.x + span.w / 2) * TILE - sp.ax),
+            Math.round((placeGhost.y + span.h) * TILE - sp.ay));
+          ctx.globalAlpha = 1;
+        }
+        ctx.strokeStyle = placeGhost.ok ? 'rgba(95,158,90,.95)' : 'rgba(224,90,86,.95)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(placeGhost.x * TILE + 1, placeGhost.y * TILE + 1, span.w * TILE - 2, span.h * TILE - 2);
       }
-      ctx.strokeStyle = placeGhost.ok ? 'rgba(95,158,90,.95)' : 'rgba(224,90,86,.95)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(placeGhost.x * TILE + 1, placeGhost.y * TILE + 1, span.w * TILE - 2, span.h * TILE - 2);
     }
 
     drawFishingLine(t);
@@ -22589,7 +22828,7 @@
     // 마우스를 올리지 않아도 미리보기 위치를 잡아 둑니다 (검수용)
     ghostAt: function (tx, ty) {
       if (!placing) { placeGhost = null; return null; }
-      const ignore = placing.from ? { x: placing.from.x, y: placing.from.y, id: placing.id } : null;
+      const ignore = placeIgnore();
       placeGhost = { x: tx, y: ty, ok: placeCheck(tx, ty, ignore).ok };
       return placeGhost;
     },
