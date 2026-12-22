@@ -210,7 +210,7 @@ const SILPHI_HIDDEN_TITLE_RULES = [
 ];
 // ☀️ 숨겨진 낙원 한정 식물 — 실피·빛 올빼미 교감에만 쓰이는 비밀 포목 (잡화점 가격표·도감·상점 목록 비공개)
 const HIDDEN_PLANTS = ['sun_bloom', 'dew_berry'];
-const SUN_SPOT_COUNT = 14;        // world.js window.SUN_GARDEN_SPOTS 후보 수와 같아야 합니다 (랜덤 자리)
+const SUN_SPOT_COUNT = 16;        // world.js window.SUN_GARDEN_SPOTS 후보 수와 같아야 합니다 (랜덤 자리)
 const HIDDEN_CROP_IDS = ['sg1', 'sg2'];
 const SUN_OWL_MAX = 100;          // 🦉 빛 올빼미 교감(먹이 주기) 100회 → 입양 해금 + 빛의 횃대 선물
 const SUN_OWL_KEY = 'sunOwl';
