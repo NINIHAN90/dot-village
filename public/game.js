@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261222e';
+  const APP_VERSION = '20261223a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -21092,15 +21092,22 @@
   // 화면 색조는 화면 좌표에서, 가로등·집 창문·크리스마스 트리 불빛은 마을 좌표에서 그립니다.
   // 서울 시계가 06:30~16:59 낮, 17:00~18:29 노을, 18:30~06:29 밤입니다.
   // ❄️ 함박눈 — 화이트 크리스마스(12월 23~25일) 사흘 동안 화면에 부드럽게 내립니다
+  // 3레이어(1px 먼 눈 · 2px 보통 눈 · 3px 가까운 큰 눈)가 제각각 살짝 흔들리며 둥근 도트 눈송이로 내립니다
   const snowFlakes = [];
   for (let i = 0; i < 58; i++) {
+    const layer = i % 5 === 0 ? 2 : (i % 5 === 1 || i % 5 === 2 ? 0 : 1);
     snowFlakes.push({
       x: Math.random(),
-      y0: Math.random() * 1.1,
-      spd: 0.020 + Math.random() * 0.038,   // 화면 높이 대비 초당 — 굵은 눈이라 조금 느리게
-      r: Math.random() < 0.55 ? 2 : 3,
-      drift: 0.4 + Math.random() * 1.1,
-      phase: Math.random() * Math.PI * 2
+      y0: Math.random() * 1.12,
+      layer: layer,
+      r: layer === 0 ? 1 : layer === 1 ? 2 : 3,
+      spd: layer === 0 ? 0.022 + Math.random() * 0.016
+         : layer === 1 ? 0.034 + Math.random() * 0.022
+         : 0.050 + Math.random() * 0.026,   // 화면 높이 대비 초당 — 가까운 눈이 조금 더 빨리
+      drift: 0.5 + Math.random() * 1.0,
+      sway: layer === 0 ? 5 + Math.random() * 5 : layer === 1 ? 8 + Math.random() * 7 : 12 + Math.random() * 8,
+      phase: Math.random() * Math.PI * 2,
+      tw: Math.random() * Math.PI * 2
     });
   }
 
@@ -21111,17 +21118,35 @@
     if (!xmasSnow && !realSnow) return;
     ctx.save();
     for (let i = 0; i < snowFlakes.length; i++) {
-      if (!xmasSnow && (i % 3) === 1) continue;   // 실제 눈 오는 날에는 1/3은 가볍게 빼고
+      if (!xmasSnow && (i % 2) === 1) continue;   // 실제 눈 오는 날에는 절반만 가볍게 뺍니다
       const f = snowFlakes[i];
-      const y = ((f.y0 + t * f.spd) % 1.08) * viewH;
-      const x = f.x * viewW + Math.sin(t * f.drift + f.phase) * 11;
-      const tw = 0.5 + 0.5 * Math.sin(t * 1.6 + f.phase);
-      ctx.fillStyle = 'rgba(255,255,255,' + ((0.5 + 0.42 * tw) * (xmasSnow ? 1 : 0.8)).toFixed(2) + ')';
-      ctx.fillRect(Math.round(x), Math.round(y), f.r, f.r);
-      if (f.r > 2) {
-        ctx.fillStyle = 'rgba(236,246,255,.6)';
-        ctx.fillRect(Math.round(x) - 1, Math.round(y) + 1, f.r + 2, 1);
-        ctx.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, f.r + 1);
+      const y = ((f.y0 + t * f.spd) % 1.12) * viewH - 12;
+      const x = f.x * viewW + Math.sin(t * f.drift + f.phase) * f.sway + Math.sin(t * 0.37 + f.phase * 1.7) * 3;
+      const tw = 0.5 + 0.5 * Math.sin(t * 1.5 + f.tw);
+      const a = Math.max(0, Math.min(1, (0.62 + 0.34 * tw) * (xmasSnow ? 1 : 0.85)));
+      const px = Math.round(x), py = Math.round(y);
+      if (f.r === 1) {
+        ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')';
+        ctx.fillRect(px, py, 1, 1);
+      } else if (f.r === 2) {
+        // 2px 둥근 눈송이 — 가운데 밝은 점 + 살짝 옅은 모서리
+        ctx.fillStyle = 'rgba(236,246,255,' + (a * 0.86).toFixed(2) + ')';
+        ctx.fillRect(px, py + 1, 1, 1);
+        ctx.fillRect(px + 1, py, 1, 1);
+        ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')';
+        ctx.fillRect(px, py, 1, 1);
+        ctx.fillRect(px + 1, py + 1, 1, 1);
+      } else {
+        // 3px 둥근 큰 눈송이 — 십자+가운데(010/111/010)로 둥글게
+        ctx.fillStyle = 'rgba(236,246,255,' + (a * 0.9).toFixed(2) + ')';
+        ctx.fillRect(px + 1, py, 1, 1);
+        ctx.fillRect(px, py + 1, 1, 1);
+        ctx.fillRect(px + 2, py + 1, 1, 1);
+        ctx.fillRect(px + 1, py + 2, 1, 1);
+        ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')';
+        ctx.fillRect(px + 1, py + 1, 1, 1);
+        ctx.fillStyle = 'rgba(212,230,250,' + (a * 0.5).toFixed(2) + ')';
+        ctx.fillRect(px, py + 2, 1, 1);
       }
     }
     ctx.restore();
@@ -21404,15 +21429,22 @@
       ctx.fillRect(0, 0, viewW, viewH);
     } else if (TIME.phase === 'night') {
       const g = ctx.createLinearGradient(0, 0, 0, viewH);
-      g.addColorStop(0, 'rgba(10,16,44,.62)');
-      g.addColorStop(0.5, 'rgba(16,24,58,.55)');
-      g.addColorStop(1, 'rgba(22,30,66,.5)');
+      if (TIME.snowy) {
+        // ❄️ 눈 시즌의 겨울밤 — 포근한 겨울밤 블루 틴트. 하얀 눈이 회색으로 죽지 않게 밝은 연하늘·백색빛을 살립니다
+        g.addColorStop(0, 'rgba(26,50,112,.32)');
+        g.addColorStop(0.5, 'rgba(32,58,122,.28)');
+        g.addColorStop(1, 'rgba(42,70,132,.24)');
+      } else {
+        g.addColorStop(0, 'rgba(10,16,44,.62)');
+        g.addColorStop(0.5, 'rgba(16,24,58,.55)');
+        g.addColorStop(1, 'rgba(22,30,66,.5)');
+      }
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, viewW, viewH);
       const vg = ctx.createRadialGradient(viewW / 2, viewH * 0.55, Math.min(viewW, viewH) * 0.26,
         viewW / 2, viewH * 0.55, Math.max(viewW, viewH) * 0.8);
       vg.addColorStop(0, 'rgba(8,12,32,0)');
-      vg.addColorStop(1, 'rgba(6,10,28,.42)');
+      vg.addColorStop(1, TIME.snowy ? 'rgba(14,26,64,.24)' : 'rgba(6,10,28,.42)');
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, viewW, viewH);
     }

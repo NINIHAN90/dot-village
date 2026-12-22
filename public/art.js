@@ -196,6 +196,39 @@ window.ART = (function () {
     return C.sand;
   }
 
+  /* ---- ❄️ 눈밭 색 · 겨울 해변 색 (화이트 크리스마스) ---- */
+  // 2026-12-23: 밤 어둠 속에서도 눈이 맑은 연하늘·백색빛으로 남도록, 반투명 회색 막 대신 불투명한 도트 색으로 깝니다.
+  const SNOW_MAIN = '#f6faff';        // 밝은 크림화이트 눈밭 바탕
+  const SNOW_HI = '#ffffff';          // 눈 반짝임
+  const SNOW_SHADE = '#d9e6f4';       // 연하늘 그늘
+  const SNOW_LAV = '#e4e7f7';         // 은은한 라벤더 그늘
+  const SNOW_PATH = '#eaf1fa';        // 흙길 위 다져진 눈
+  const SNOW_STONE = '#eef3fb';       // 돌광장 위 눈
+  const SNOW_SOIL = '#e7eef8';        // 텃밭·밀밭 위 눈
+  const SNOW_WHITE = '#f8fbff';       // 소복한 크림화이트 (나무·지붕 눈 모자)
+  const COAST_SAND_W = '#efe6d2';     // 겨울 해변 모래 — 살짝 차가운 고운 모래
+  const COAST_SAND_W_LIGHT = '#fbf5e7';
+  const COAST_SAND_W_DARK = '#dcd2bb';
+  const COAST_WW_DARK = '#d5c7aa';    // 물가 진한 젖은 겨울 모래 1px
+  const COAST_WW_MID = '#e1d6c0';     // 젖은 모래 띠 안쪽 1px
+  const COAST_WW = '#ede5d3';         // 젖은 모래 띠 바탕
+  const SNOW_RIM_BLUE = '#c9daee';    // 흙길 옆 눈의 1px 그늘 립
+
+  function snowTone(tx, ty, base) {
+    const b = base || SNOW_MAIN;
+    const patch = hash2(tx >> 1, ty >> 1, 301);
+    const fine = hash2(tx, ty, 302);
+    // 타일 경계가 판처럼 도드라지지 않도록 아주 옅게만 (2026-12-23)
+    return shade(b, (patch - 0.5) * 0.020 + (fine - 0.5) * 0.016);
+  }
+
+  function winterSand(x, y) {
+    const r = hash2(x, y, 330);
+    if (r > 0.985) return COAST_SAND_W_LIGHT;
+    if (r < 0.02) return COAST_SAND_W_DARK;
+    return COAST_SAND_W;
+  }
+
   /* ---- 연못 — 웅덩이 다섯 곳이 이어진 1px 또렷한 자연 연못 ---- */
   // 2026-12-21n: 하나의 큰 달걀 도형 대신 작은 웅덩이(메타볼) 다섯 곳이 비대칭으로 이어지는 자연 연못.
   // 2026-12-21o: 21n의 2×2 도트 블록·디더 흩뿌리기를 걷어 내고, 웅덩이 다섯 곳이 이어진 모양과 바위·갈대·수련잎
@@ -309,7 +342,7 @@ window.ART = (function () {
     [288, 617, 0.3]    // 오른쪽 아래 물가
   ];
 
-  function paintPondOverlay(g, world) {
+  function paintPondOverlay(g, world, snow) {
     const B = POND_BOX, W = B.x1 - B.x0, H = B.y1 - B.y0;
     const kinds = new Uint8Array(W * H);     // 0 풀밖 1 모래 2 젖은 모래 3 물
     const fields = new Float32Array(W * H);
@@ -328,8 +361,8 @@ window.ART = (function () {
         kinds[idx(i, j)] = k; fields[idx(i, j)] = f;
         if (ch === 'b') continue;               // 나무다리는 마지막에 다시 그림
         if (k === 0) {
-          // 모래 둑 바깥 — 원래 모래·물 타일이던 칸만 풀밭으로 되돌림
-          if (ch === ':' || ch === '~') rect(g, x, y, 1, 1, grassTone(tx, ty));
+          // 모래 둑 바깥 — 원래 모래·물 타일이던 칸만 풀밭(눈밭에서는 눈)으로 되돌림
+          if (ch === ':' || ch === '~') rect(g, x, y, 1, 1, snow ? snowTone(tx, ty) : grassTone(tx, ty));
           continue;
         }
         rect(g, x, y, 1, 1, k === 1 ? C.sand : k === 2 ? POND_WET : C.water);
@@ -392,6 +425,11 @@ window.ART = (function () {
             kind(i, j - 1) === 2 && kind(i, j - 2) === 3 || kind(i, j + 1) === 2 && kind(i, j + 2) === 3) {
             rect(g, x, y, 1, 1, POND_WET_MID);
           }
+        } else if (snow && k === 0) {
+          // 눈밭 — 모래 둑 바로 바깥 눈에 1px 연하늘 그늘을 둘러 곡선을 또렷하게
+          if (kind(i - 1, j) === 1 || kind(i + 1, j) === 1 || kind(i, j - 1) === 1 || kind(i, j + 1) === 1) {
+            rect(g, x, y, 1, 1, SNOW_SHADE);
+          }
         }
       }
     }
@@ -442,7 +480,7 @@ window.ART = (function () {
           kind(i - 2, j) === 1 || kind(i + 2, j) === 1 || kind(i, j - 2) === 1 || kind(i, j + 2) === 1 ? 1 : 0;
         if (!near) continue;
         const x = B.x0 + i;
-        if (near === 2 && hash2(x, y, 61) > 0.945) {
+        if (!snow && near === 2 && hash2(x, y, 61) > 0.945) {
           grassBlades(g, x, y - 1, hash2(x, y, 64) > 0.70);
         }
       }
@@ -572,7 +610,7 @@ window.ART = (function () {
     return C.sand;
   }
 
-  function paintCoastOverlay(g, world) {
+  function paintCoastOverlay(g, world, snow) {
     const X0 = COAST_X0, Y0 = COAST_Y0, W = world.width * TILE, H = world.height * TILE - Y0;
     const N = W * H;
     const kinds = new Uint8Array(N);   // 0 흙길·나무다리 / 1 잔디 / 2 모래 / 3 바다
@@ -601,8 +639,8 @@ window.ART = (function () {
         if (!b) continue;                       // 흙길('#')·나무다리('b')는 그대로
         const k = yy < topAt[i] ? 1 : yy < seaAt[i] ? 2 : 3;
         kinds[idx(i, j)] = k;
-        if (k === 1) { if (b !== 1) rect(g, x, y, 1, 1, grassTone(tx, ty)); }
-        else if (k === 2) { if (b !== 2) rect(g, x, y, 1, 1, coastSand(x, y)); }
+        if (k === 1) { if (snow) rect(g, x, y, 1, 1, snowTone(tx, ty)); else if (b !== 1) rect(g, x, y, 1, 1, grassTone(tx, ty)); }
+        else if (k === 2) { if (snow) rect(g, x, y, 1, 1, winterSand(x, y)); else if (b !== 2) rect(g, x, y, 1, 1, coastSand(x, y)); }
         // k === 3(바다)은 ②에서 줄 단위로 이어 칠합니다 — 기존 바다 타일 무늬도 새 물빛으로 통일
       }
     }
@@ -675,34 +713,61 @@ window.ART = (function () {
           continue;
         }
         const w = wet[idx(i, j)];
-        if (w === 1) { rect(g, x, y, 1, 1, COAST_WET_DARK); continue; }
-        if (w === 2) { rect(g, x, y, 1, 1, COAST_WET_MID); continue; }
-        if (w >= 3) { rect(g, x, y, 1, 1, COAST_WET); continue; }
+        if (w === 1) { rect(g, x, y, 1, 1, snow ? COAST_WW_DARK : COAST_WET_DARK); continue; }
+        if (w === 2) { rect(g, x, y, 1, 1, snow ? COAST_WW_MID : COAST_WET_MID); continue; }
+        if (w >= 3) { rect(g, x, y, 1, 1, snow ? COAST_WW : COAST_WET); continue; }
         const l = lip[idx(i, j)];
         if (l === 1) rect(g, x, y, 1, 1, COAST_LIP);
-        else if (l === 2) rect(g, x, y, 1, 1, C.sandLight);
+        else if (l === 2) rect(g, x, y, 1, 1, snow ? COAST_SAND_W_LIGHT : C.sandLight);
       }
     }
 
     // ④ 잔디–모래 경계 바깥 풀밭 — 드문드문 깔끔한 기존 grassBlades 1px 풀잎 (디더 흩뿌리기 없음)
-    for (let j = 0; j < H; j++) {
-      const y = Y0 + j;
-      for (let i = 0; i < W; i++) {
-        if (kinds[idx(i, j)] !== 1) continue;
-        // 바로 아래가 모래인 풀밭 가장자리만
-        if (kAt(i, j + 1) !== 2) continue;
-        const x = X0 + i;
-        if (hash2(x, y, 61) <= 0.94) continue;
-        const tall = hash2(x, y, 64) > 0.70;
-        // grassBlades(g, x, y - 2, tall)가 칠하는 1px 칸이 모두 잔디 안쪽일 때만
-        const cells = [[0, -2], [0, -1], [2, -3], [2, -2], [2, -1], [1, -2]];
-        if (tall) cells.push([0, 0], [2, 0], [4, -1], [4, 0]);
-        let clear = true;
-        for (let c = 0; c < cells.length; c++) {
-          if (kAt(i + cells[c][0], j + cells[c][1]) !== 1) { clear = false; break; }
+    //    (눈이 덮인 겨울에는 풀잎 대신 아래 ④b에서 눈결 그늘·반짝임을 얹습니다)
+    if (!snow) {
+      for (let j = 0; j < H; j++) {
+        const y = Y0 + j;
+        for (let i = 0; i < W; i++) {
+          if (kinds[idx(i, j)] !== 1) continue;
+          // 바로 아래가 모래인 풀밭 가장자리만
+          if (kAt(i, j + 1) !== 2) continue;
+          const x = X0 + i;
+          if (hash2(x, y, 61) <= 0.94) continue;
+          const tall = hash2(x, y, 64) > 0.70;
+          // grassBlades(g, x, y - 2, tall)가 칠하는 1px 칸이 모두 잔디 안쪽일 때만
+          const cells = [[0, -2], [0, -1], [2, -3], [2, -2], [2, -1], [1, -2]];
+          if (tall) cells.push([0, 0], [2, 0], [4, -1], [4, 0]);
+          let clear = true;
+          for (let c = 0; c < cells.length; c++) {
+            if (kAt(i + cells[c][0], j + cells[c][1]) !== 1) { clear = false; break; }
+          }
+          if (!clear) continue;
+          grassBlades(g, x, y - 2, tall);
         }
-        if (!clear) continue;
-        grassBlades(g, x, y - 2, tall);
+      }
+    } else {
+      // ④b 눈밭 — 잔디 혀 위 눈에도 은은한 눈결 그늘과 1px 반짝임 (잔디(snow) 픽셀에만)
+      for (let ty = Y0 >> 4; ty < world.height; ty++) {
+        for (let tx = 0; tx < world.width; tx++) {
+          const x0 = tx * TILE, y0 = ty * TILE;
+          for (let q = 0; q < 2; q++) {
+            const sx = x0 + 1 + Math.floor(hash2(tx, ty, 40 + q) * 11);
+            const sy = y0 + 2 + Math.floor(hash2(tx, ty, 44 + q) * 11);
+            const sw = 2 + q;
+            let ok = sy >= Y0;
+            for (let c = 0; c < sw && ok; c++) {
+              const i = sx + c - X0, j = sy - Y0;
+              if (j < 0 || j >= H || i < 0 || i >= W || kinds[idx(i, j)] !== 1) ok = false;
+            }
+            if (ok) rect(g, sx, sy, sw, 1, q === 0 ? SNOW_SHADE : '#eef4fd');
+          }
+          const px = x0 + 2 + Math.floor(hash2(tx, ty, 51) * 12);
+          const py = y0 + 2 + Math.floor(hash2(tx, ty, 52) * 12);
+          const pi = px - X0, pj = py - Y0;
+          if (pj >= 0 && pi >= 0 && pi < W && pj < H && kinds[idx(pi, pj)] === 1) {
+            rect(g, px, py, 1, 1, hash2(tx, ty, 53) > 0.5 ? SNOW_HI : SNOW_LAV);
+          }
+        }
       }
     }
 
@@ -725,7 +790,7 @@ window.ART = (function () {
     }
 
     // ⑥ 남쪽 해변의 흙길(#) — 모서리를 둥글게 굴리고 모래·잔디와 맞닿는 가장자리를 1px 립으로 정리
-    paintCoastPaths(g, world);
+    paintCoastPaths(g, world, snow);
   }
 
   /* ---- 남쪽 해변 흙길 — 모서리를 둥글게 굴리고 모래·잔디와 맞닿는 가장자리를 불투명 1px 립으로 ---- */
@@ -739,7 +804,7 @@ window.ART = (function () {
     return ch === ':' || ch === '.';
   }
 
-  function paintCoastPaths(g, world) {
+  function paintCoastPaths(g, world, snow) {
     const isPath = (tx, ty) => tileChar(world, tx, ty) === '#';
     const CX0 = 28 * TILE, CX1 = 51 * TILE, CY0 = 44 * TILE, CY1 = 48 * TILE;
     const CW = CX1 - CX0, CH = CY1 - CY0;
@@ -769,7 +834,7 @@ window.ART = (function () {
             if (!isCut) continue;
             const x = tx * TILE + lx, y = ty * TILE + ly;
             cut[cidx(x - CX0, y - CY0)] = 1;
-            rect(g, x, y, 1, 1, y + 0.5 >= coastTopY(x + 0.5) ? coastSand(x, y) : grassTone(tx, ty));
+            rect(g, x, y, 1, 1, y + 0.5 >= coastTopY(x + 0.5) ? (snow ? winterSand(x, y) : coastSand(x, y)) : (snow ? snowTone(tx, ty) : grassTone(tx, ty)));
           }
         }
       }
@@ -803,7 +868,7 @@ window.ART = (function () {
             };
             const kL = edge(x - 1, y), kR = edge(x + 1, y), kU = edge(x, y - 1), kD = edge(x, y + 1);
             if (kL === 2 || kR === 2 || kU === 2 || kD === 2) rect(g, x, y, 1, 1, COAST_DIRT_RIM);
-            else if (kL === 1 || kR === 1 || kU === 1 || kD === 1) rect(g, x, y, 1, 1, COAST_GRASS_RIM);
+            else if (kL === 1 || kR === 1 || kU === 1 || kD === 1) rect(g, x, y, 1, 1, snow ? SNOW_RIM_BLUE : COAST_GRASS_RIM);
           }
         }
       }
@@ -822,7 +887,8 @@ window.ART = (function () {
             if (!naturalTile && !isCut) continue;
             if (!isPathPix(x - 1, y) && !isPathPix(x + 1, y) && !isPathPix(x, y - 1) && !isPathPix(x, y + 1)) continue;
             const sand = y + 0.5 >= coastTopY(x + 0.5);
-            if (sand) { rect(g, x, y, 1, 1, COAST_SAND_RIM); continue; }
+            if (sand) { rect(g, x, y, 1, 1, snow ? COAST_SAND_W_LIGHT : COAST_SAND_RIM); continue; }
+            if (snow) continue;   // 겨울에는 풀잎 대신 눈 위에 흙길 그늘 립만 남깁니다
             // 잔디 쪽 풀잎 — 흙길 바로 바깥 풀밭에만, 위쪽 5×4칸이 모두 잔디일 때만
             if (hash2(x, y, 141) <= 0.88) continue;
             const tall = hash2(x, y, 144) > 0.65;
@@ -2430,66 +2496,71 @@ window.ART = (function () {
       }
       g.clip('evenodd');
       const grd = g.createLinearGradient(0, rT, 0, rB);
-      grd.addColorStop(0, 'rgba(255,255,255,.97)');
-      grd.addColorStop(0.55, 'rgba(246,251,255,.94)');
-      grd.addColorStop(1, 'rgba(219,234,249,.90)');
+      // 2026-12-23: 밤에도 회색으로 죽지 않도록 반투명 대신 불투명한 크림화이트 → 연하늘 그늘
+      grd.addColorStop(0, '#fbfdff');
+      grd.addColorStop(0.55, '#f2f9ff');
+      grd.addColorStop(1, '#d9e6f4');
       g.fillStyle = grd;
       g.fillRect(-half - eave, rT - 2, (half + eave) * 2 + 4, s.roofH + 6);
       // 눈결 — 옅은 그늘과 반짝임을 섞어 밋밋하지 않게
       for (let i = 0; i < 90; i++) {
         const px = -half - eave + Math.floor(hash2(i, 1, 131) * (half + eave) * 2);
         const py = rT + Math.floor(hash2(i, 2, 137) * (s.roofH - 2));
-        if (hash2(i, 3, 139) > 0.55) rect(g, px, py, 2, 1, 'rgba(206,224,242,.42)');
-        else rect(g, px, py, 1, 1, 'rgba(255,255,255,.9)');
+        if (hash2(i, 3, 139) > 0.55) rect(g, px, py, 2, 1, '#d3e2f1');
+        else rect(g, px, py, 1, 1, '#ffffff');
       }
       g.restore();
 
       // 용마루에 살짝 솟은 눈
-      rect(g, -half * s.topK - 1, rT + 1, half * s.topK * 2 + 2, 2, 'rgba(255,255,255,.96)');
-      rect(g, -half * s.topK + 3, rT, half * s.topK * 2 - 6, 1, 'rgba(255,255,255,.9)');
+      rect(g, -half * s.topK - 1, rT + 1, half * s.topK * 2 + 2, 2, '#fbfdff');
+      rect(g, -half * s.topK + 3, rT, half * s.topK * 2 - 6, 1, '#ffffff');
       // 처마 끝에 매달린 눈 — 들쭉날쭉한 눈 턱
       for (let x = -half - eave + 1; x < half + eave - 3; x += 4) {
         const n = hash2(x, 11, 151);
         if (n > 0.4) {
           const th = 1 + Math.round(n * 1.6);
-          rect(g, x, rB - 3, 3, th + 1, 'rgba(252,255,255,.94)');
-          rect(g, x, rB - 3 + th + 1, 2, 1, 'rgba(226,240,252,.55)');
+          rect(g, x, rB - 3, 3, th + 1, '#f8fbff');
+          rect(g, x, rB - 3 + th + 1, 2, 1, '#d9e6f4');
         }
       }
       // 양쪽 처마 모서리에 뭉친 눈
-      rect(g, -half - eave + 1, rB - 4, 5, 3, 'rgba(253,255,255,.96)');
-      rect(g, half + eave - 6, rB - 4, 5, 3, 'rgba(253,255,255,.96)');
+      rect(g, -half - eave + 1, rB - 4, 5, 3, '#f8fbff');
+      rect(g, half + eave - 6, rB - 4, 5, 3, '#f8fbff');
     });
   }
 
-  // 나무 위에 쌓인 눈 — 그림이 있는 곳에만(source-atop) 잎 덩어리 윗부분을 하얗게 덮습니다.
+  // 나무·우물·벤치 위에 소복이 앉은 눈 — 스프라이트의 맨 윗윤곽을 그대로 따라 2~4px만 불투명한 흰 눈으로 얹습니다.
+  // (2026-12-23 수정) 예전에는 윗부분을 통째로 덮어 거대한 돔·유령 껍데기처럼 보였습니다.
+  // 이제는 세로줄마다 맨 위 불투명 픽셀(topAt[x])을 찾아 그 자리에서 시작하는 얇은 눈 모자만 그려
+  // 잎·지붕 윤곽이 그대로 살고, 스프라이트 바깥에는 source-atop이 막아 줍니다.
   function snowDust(base, edgeY, seed) {
     const c = document.createElement('canvas');
     c.width = base.canvas.width; c.height = base.canvas.height;
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
     g.drawImage(base.canvas, 0, 0);
+    const w = c.width, h = c.height;
+    const src = base.canvas.getContext('2d').getImageData(0, 0, w, h).data;
     g.globalCompositeOperation = 'source-atop';
-    const w = c.width;
-    const yBase = base.ay + edgeY;
-    const edgeAt = function (x) { return yBase + Math.round((hash2(x, 1, seed) - 0.5) * 3); };
-    // 눈덮개 본체 — 잎이 비처 보이지 않도록 거의 불투명한 흰색
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(w, 0);
-    for (let x = w; x >= 0; x -= 2) g.lineTo(x, edgeAt(x));
-    g.closePath();
-    g.fillStyle = 'rgba(255,255,255,.97)';
-    g.fill();
-    // 눈 밑단 그늘 한 줄 — 하얀 덮개가 잎 위에 앉은 것이 도드라지게
-    g.fillStyle = 'rgba(198,220,242,.6)';
-    for (let x = 0; x < w; x += 2) {
-      if (hash2(x, 4, seed + 1) > 0.25) g.fillRect(x, edgeAt(x), 2, 1);
+    // 세로줄마다 맨 위 불투명 픽셀
+    const topAt = new Int16Array(w);
+    for (let x = 0; x < w; x++) {
+      topAt[x] = -1;
+      for (let y = 0; y < h; y++) {
+        if (src[(y * w + x) * 4 + 3] >= 128) { topAt[x] = y; break; }
+      }
     }
-    // 밑단에 맺힌 눈 뭉치
-    g.fillStyle = 'rgba(252,255,255,.95)';
-    for (let x = 1; x < w - 2; x += 3) {
-      if (hash2(x, 7, seed + 1) > 0.6) g.fillRect(x, edgeAt(x) + 1, 2, 1);
+    for (let x = 0; x < w; x++) {
+      const t = topAt[x];
+      if (t < 0) continue;
+      const lump = hash2(x, 1, seed);
+      const thick = 2 + (lump > 0.34 ? 1 : 0) + (lump > 0.80 ? 1 : 0);
+      g.fillStyle = SNOW_WHITE;
+      g.fillRect(x, t, 1, thick);
+      g.fillStyle = SNOW_SHADE;
+      g.fillRect(x, t + thick - 1, 1, 1);
+      // 가끔 1px 아래로 흘러내린 눈방울
+      if (hash2(x, 7, seed) > 0.88) { g.fillStyle = SNOW_WHITE; g.fillRect(x, t + thick, 1, 1); }
     }
     return { canvas: c, ax: base.ax, ay: base.ay };
   }
@@ -2503,27 +2574,28 @@ window.ART = (function () {
     g.drawImage(base.canvas, 0, 0);
     const y = base.ay + topY;
     const x0 = base.ax - halfW, w = halfW * 2;
-    g.fillStyle = 'rgba(253,255,255,.96)';
+    g.fillStyle = '#f8fbff';
     g.fillRect(x0, y - 2, w, 4);
-    g.fillStyle = 'rgba(219,234,249,.75)';
+    g.fillStyle = '#d9e6f4';
     g.fillRect(x0, y + 1, w, 1);
     // 들쭉날쭉한 눈 턱 — 처마 아래로 조금씩 흘러내린 눈
     for (let x = x0; x < x0 + w; x += 3) {
       const n = hash2(x, 7, seed);
       if (n > 0.45) {
-        g.fillStyle = 'rgba(252,255,255,.92)';
+        g.fillStyle = '#f8fbff';
         g.fillRect(x, y + 2, 2, 1 + Math.round(n * 2));
       }
     }
     // 반짝임
     for (let i = 0; i < 30; i++) {
-      g.fillStyle = 'rgba(255,255,255,.9)';
+      g.fillStyle = '#ffffff';
       g.fillRect(x0 + Math.floor(hash2(i, 3, seed) * w), y - 2 + Math.floor(hash2(i, 4, seed) * 3), 1, 1);
     }
     return { canvas: c, ax: base.ax, ay: base.ay };
   }
 
-  // 어떤 오브젝트에 눈을 얹을지 — 건물은 지붕, 나무는 잎 윗부분
+  // 어떤 오브젝트에 눈을 얹을지 — 건물은 지붕, 나무는 잎 맨 윗윤곽에만 얇게.
+  // 해변 소품(해먹·조개·낚싯대·파라솔 등)은 눈 모자를 얹지 않습니다.
   function snowCapFor(o, base) {
     if (!o || !base) return null;
     if (o.kind === 'tree' || o.kind === 'cherry') {
@@ -2538,7 +2610,11 @@ window.ART = (function () {
     return snowRoof(o);
   }
 
-  // 눈 덮인 땅 — 원래 바닥 위에 눈밭 톤을 덮고, 물가에 눈둑을 둘러 만듭니다.
+  // 눈 덮인 땅 — 원래 바닥 위에 불투명한 도트 눈밭을 깝니다.
+  //  · 마을 잔디·흙길·돌광장·텃밭은 타일 눈 톤 + 눈결 그늘·반짝임
+  //  · 남쪽 해변·연못은 paintCoastOverlay·paintPondOverlay를 snow 모드로 다시 그려
+  //    같은 1px 곡선(coastTopY·coastSeaY·pondField)을 그대로 따라가며 네모 타일이 곡선 위에 덮이지 않게 합니다.
+  //  · 해변 모래는 살짝 차가운 겨울 모래 톤, 바다는 푸른 물빛 그대로(거품·젖은 모래 띠는 겨울 톤).
   function buildSnowGround(world) {
     const base = buildGround(world);
     const c = document.createElement('canvas');
@@ -2547,62 +2623,61 @@ window.ART = (function () {
     g.imageSmoothingEnabled = false;
     g.drawImage(base, 0, 0);
 
-    // 타일 종류별 눈 톤 — 잔디가 가장 하얗고, 밟고 다니는 흙길·광장은 살짝 회청색
-    const TONES = {
-      '.': 'rgba(251,254,255,.92)',
-      '#': 'rgba(237,244,251,.88)',
-      '=': 'rgba(240,247,253,.89)',
-      ':': 'rgba(252,251,245,.89)',
-      'v': 'rgba(244,248,252,.86)',
-      'V': 'rgba(246,248,251,.85)'
-    };
     const at = (tx, ty) => tileChar(world, tx, ty);
+    // 타일 종류별 불투명 눈 바탕 — 잔디가 가장 하얗고, 밟고 다니는 흙길·광장·밭은 살짝 푸른 기
+    const TILE_BASE = { '.': SNOW_MAIN, '#': SNOW_PATH, '=': SNOW_STONE, 'v': SNOW_SOIL, 'V': SNOW_SOIL };
 
     for (let ty = 0; ty < world.height; ty++) {
       for (let tx = 0; tx < world.width; tx++) {
         const ch = at(tx, ty);
-        if (ch === '~') continue;                       // 물은 그대로 — 겨울 바다·연못
+        const toneBase = TILE_BASE[ch];
+        if (!toneBase) continue;   // 물(~)·모래(:)·나무다리(b)는 곡선 오버레이가 그대로/겨울 톤으로 그립니다
         const x = tx * TILE, y = ty * TILE;
-        if (ch === 'b') {                               // 나무다리엔 얇게 눈발만
-          rect(g, x, y, TILE, TILE, 'rgba(250,253,255,.52)');
-          continue;
+        rect(g, x, y, TILE, TILE, snowTone(tx, ty, toneBase));
+        // 타일마다 은은한 눈결 — 넓은 눈밭이 판처럼 보이지 않게 (모두 불투명 1px 도트)
+        const n = hash2(tx, ty, 311);
+        if (n > 0.52) {
+          rect(g, x + Math.floor(hash2(tx, ty, 312) * 11), y + Math.floor(hash2(tx, ty, 313) * 12), 4, 2, '#fbfdff');
         }
-        rect(g, x, y, TILE, TILE, TONES[ch] || TONES['.']);
-        // 타일마다 아주 조금씩 다른 눈결 — 넓은 눈밭이 판처럼 보이지 않게
-        const n = hash2(tx, ty, 211);
-        if (n > 0.55) {
-          rect(g, x + Math.floor(hash2(tx, ty, 212) * 10),
-               y + Math.floor(hash2(tx, ty, 213) * 10), 4, 3, 'rgba(255,255,255,.5)');
+        if (n < 0.52) {
+          rect(g, x + 2 + Math.floor(hash2(tx, ty, 314) * 9), y + 2 + Math.floor(hash2(tx, ty, 315) * 11), 3, 1, n < 0.22 ? SNOW_SHADE : SNOW_LAV);
         }
-        if (n < 0.4) {
-          rect(g, x + Math.floor(hash2(tx, ty, 214) * 11),
-               y + Math.floor(hash2(tx, ty, 215) * 11), 3, 2, 'rgba(214,230,246,.28)');
+        if (ch === '#' && n > 0.35) rect(g, x + 1, y + Math.floor(hash2(tx, ty, 316) * 13), 2, 1, '#dfe9f5');
+        if (ch === '=' && n > 0.42) {
+          rect(g, x + Math.floor(hash2(tx, ty, 317) * 10), y + 7, 5, 1, '#dfe8f5');
+          rect(g, x + 4, y + 1 + Math.floor(hash2(tx, ty, 318) * 10), 1, 4, '#e6eef8');
         }
-        // 물가에 쌓인 눈둑 — 물과 맞닿은 쪽은 눈이 살짝 두껍게 덮입니다
-        if (at(tx, ty - 1) === '~') {
-          rect(g, x, y, TILE, 2, 'rgba(252,255,255,.95)');
-          rect(g, x + 2, y + 1, 5, 1, 'rgba(240,250,255,.8)');
+        if (hash2(tx, ty, 319) > 0.80) {
+          rect(g, x + 1 + Math.floor(hash2(tx, ty, 320) * 13), y + 1 + Math.floor(hash2(tx, ty, 321) * 13), 1, 1, SNOW_HI);
         }
-        if (at(tx, ty + 1) === '~') {
-          rect(g, x, y + TILE - 2, TILE, 2, 'rgba(252,255,255,.95)');
-          for (let i = 0; i < 3; i++) {
-            const bx = x + 1 + Math.floor(hash2(tx, ty, 220 + i) * 12);
-            rect(g, bx, y + TILE - 3, 2, 1, 'rgba(255,255,255,.85)');
-          }
-        }
-        if (at(tx - 1, ty) === '~') rect(g, x, y, 2, TILE, 'rgba(252,255,255,.95)');
-        if (at(tx + 1, ty) === '~') rect(g, x + TILE - 2, y, 2, TILE, 'rgba(252,255,255,.95)');
       }
     }
 
-    // 눈결 반짝임 — 눈 위에 아주 작게 흩뿌립니다
-    for (let i = 0; i < 900; i++) {
-      const px = Math.floor(hash2(i, 5, 231) * c.width);
-      const py = Math.floor(hash2(i, 6, 233) * c.height);
-      const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
-      if (at(tx, ty) === '~') continue;
-      if (hash2(i, 8, 237) > 0.55) rect(g, px, py, 1, 1, 'rgba(255,255,255,.85)');
-      else rect(g, px, py, 1, 1, 'rgba(206,224,242,.35)');
+    // 연못·남쪽 해변 — buildGround와 같은 1px 곡선 함수를 snow 모드로 다시 그립니다
+    paintPondOverlay(g, world, true);
+    paintCoastOverlay(g, world, true);
+
+    // 눈결 반짝임 — 실제로 눈이 덮인 픽셀에만 (곡선 밖 해변 모래·바다·연못·나무다리는 제외)
+    const W = c.width, H = c.height;
+    const isSnowAt = function (px, py) {
+      const tx = px >> 4, ty = py >> 4;
+      const ch = at(tx, ty);
+      if (ch === 'b') return false;
+      if (px >= POND_BOX.x0 && px < POND_BOX.x1 && py >= POND_BOX.y0 && py < POND_BOX.y1) {
+        return pondField(px + 0.5, py + 0.5) < POND_T_SAND;
+      }
+      if (py >= COAST_Y0) {
+        if (ch === '#') return true;
+        return py + 0.5 < coastTopY(px + 0.5);
+      }
+      return ch !== '~' && ch !== ':';
+    };
+    for (let i = 0; i < 1100; i++) {
+      const px = Math.floor(hash2(i, 5, 331) * W);
+      const py = Math.floor(hash2(i, 6, 333) * H);
+      if (!isSnowAt(px, py)) continue;
+      if (hash2(i, 8, 337) > 0.55) rect(g, px, py, 1, 1, SNOW_HI);
+      else rect(g, px, py, 1, 1, hash2(i, 9, 338) > 0.5 ? SNOW_SHADE : SNOW_LAV);
     }
     return c;
   }
