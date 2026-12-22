@@ -77,6 +77,19 @@
       hint: '🪨 비밀 동굴 안쪽'
     },
 
+    /* ☀️ 숨겨진 낙원 한정 채집 식물 2종 (2026-12-23) — 숨겨진 낙원 안에서만 자라고 채집할 수 있어요.
+       secret: true — 잡화점 [팔기]에는 가방에 있을 때만 보이고, 오늘의 가격표·1.5배 품목·사기 목록에는 나오지 않습니다. */
+    sun_bloom: {
+      name: '햇살꽃', price: 15, secret: true,
+      desc: '낙원의 햇살을 머금어 노랗게 핀 꽃. 복슮한 🌻 빛이 감돌아요.',
+      hint: '☀️ 숨겨진 낙원'
+    },
+    dew_berry: {
+      name: '이슬 열매', price: 20, secret: true,
+      desc: '맑은 하늘빛 이슬방울처럼 반짝이는 작은 열매. 낙원의 연못가 풀숲에 열려요.',
+      hint: '☀️ 숨겨진 낙원'
+    },
+
     /* 🏖️ 남쪽 해변 채집물 6종 — 모래사장·얕은 물가에서 줍습니다 (1분마다 다시 생겨요) */
     shell: {
       name: '무지개 조개', price: 28, beach: true,
@@ -401,7 +414,10 @@
     stove: { id: 'stove', name: '가스레인지', price: 240, w: 1, h: 1, flat: false,
       desc: '두 화구와 오븐이 달린 가스레인지. 가까이에서 [요리하기]로 목장 재료를 요리해요.' },
     box: { id: 'box', name: '나무 보관함', price: 200, w: 1, h: 1, flat: false, store: true,
-      desc: '집에 놓고 물건을 맡겨 두는 나무 상자 · 45칸' }
+      desc: '집에 놓고 물건을 맡겨 두는 나무 상자 · 45칸' },
+    // ☀️ 빛의 횃대(둥지) — 빛 올빼미 입양 선물 전용. 공방 가구점에서는 팔지 않습니다(secret)
+    light_perch: { id: 'light_perch', name: '빛의 횃대(둥지)', price: 0, w: 1, h: 2, flat: false, petHouse: true, secret: true,
+      desc: '햇살 같은 볏짚 둥지가 포근히 얹힌 나무 횃대. 빛 올빼미가 앉아 쉽니다. 🐾 반려동물을 배정해 이 층에서 머물게 할 수 있어요.' }
   };
 
   /* ------------------------------------------------------------ 🐄 목장 · 🍳 요리 */
@@ -636,7 +652,7 @@
   // 🪑 공방 가구점 판매 목록 — 가구(보관함 상자 제외) + 벽지 + 바닥재
   // 가구마다 sub(소분류)가 붙어 가구 탭의 소분류 칩 필터가 바로 걸러 냅니다.
   window.WORKSHOP_STOCK = WALL_STOCK.concat(FLOOR_STOCK).concat(
-    Object.keys(window.FURNITURE).filter(function (id) { return id !== 'box'; }).map(function (id) {
+    Object.keys(window.FURNITURE).filter(function (id) { return id !== 'box' && id !== 'light_perch'; }).map(function (id) {
       var f = window.FURNITURE[id];
       return { id: id, kind: 'furniture', cat: 'furniture', sub: window.FURNITURE_SUB_OF[id] || '', name: f.name, price: f.price, desc: f.desc };
     })
@@ -696,7 +712,8 @@
   window.PET_HUNGRY_MS = 32 * 60 * 60 * 1000;
   window.PET_MAX = 8;   // 한 사람이 분양소에서 데려올 수 있는 동물 수
   // 🐾 반려동물 집 가구 — 이 가구에는 내 반려동물 한 마리를 배정해 그 가구가 놓인 층에서 머물게 할 수 있어요.
-  window.PET_FURNITURE = ['cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch'];
+  // (☀️ light_perch = 빛 올빼미 전용 빛의 횃대(둥지) — 공방 미판매, 입양 선물)
+  window.PET_FURNITURE = ['cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch', 'light_perch'];
 
   /* ------------------------------------------------------------ 빵집 반복 납품 · 굽기 */
   // 1회 퀘스트를 깬 뒤에는 밀 10개를 가져갈 때마다 아래 빵 중 하나를 골라 구워 줍니다.

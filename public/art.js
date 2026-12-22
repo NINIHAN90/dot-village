@@ -209,9 +209,9 @@ window.ART = (function () {
   const COAST_SAND_W = '#efe6d2';     // 겨울 해변 모래 — 살짝 차가운 고운 모래
   const COAST_SAND_W_LIGHT = '#fbf5e7';
   const COAST_SAND_W_DARK = '#dcd2bb';
-  const COAST_WW_DARK = '#d5c7aa';    // 물가 진한 젖은 겨울 모래 1px
-  const COAST_WW_MID = '#e1d6c0';     // 젖은 모래 띠 안쪽 1px
-  const COAST_WW = '#ede5d3';         // 젖은 모래 띠 바탕
+  const COAST_WW_DARK = '#b3c6d8';    // ❄️ 눈 덮인 해변 물가 — 진한 젖은 모래① (겨울엔 푸른 슬러시 톤)
+  const COAST_WW_MID = '#c6d6e4';     // 젖은 모래 띠 안쪽 1px
+  const COAST_WW = '#d8e4ef';         // 젖은 모래 띠 바탕
   const SNOW_RIM_BLUE = '#c9daee';    // 흙길 옆 눈의 1px 그늘 립
 
   function snowTone(tx, ty, base) {
@@ -640,7 +640,8 @@ window.ART = (function () {
         const k = yy < topAt[i] ? 1 : yy < seaAt[i] ? 2 : 3;
         kinds[idx(i, j)] = k;
         if (k === 1) { if (snow) rect(g, x, y, 1, 1, snowTone(tx, ty)); else if (b !== 1) rect(g, x, y, 1, 1, grassTone(tx, ty)); }
-        else if (k === 2) { if (snow) rect(g, x, y, 1, 1, winterSand(x, y)); else if (b !== 2) rect(g, x, y, 1, 1, coastSand(x, y)); }
+        // ❄️ 눈 덮인 해변: 마른 모래사장도 곡선(coastTopY·coastSeaY) 그대로 흰 눈으로 덮습니다
+        else if (k === 2) { if (snow) rect(g, x, y, 1, 1, snowTone(tx, ty)); else if (b !== 2) rect(g, x, y, 1, 1, coastSand(x, y)); }
         // k === 3(바다)은 ②에서 줄 단위로 이어 칠합니다 — 기존 바다 타일 무늬도 새 물빛으로 통일
       }
     }
@@ -716,9 +717,21 @@ window.ART = (function () {
         if (w === 1) { rect(g, x, y, 1, 1, snow ? COAST_WW_DARK : COAST_WET_DARK); continue; }
         if (w === 2) { rect(g, x, y, 1, 1, snow ? COAST_WW_MID : COAST_WET_MID); continue; }
         if (w >= 3) { rect(g, x, y, 1, 1, snow ? COAST_WW : COAST_WET); continue; }
+        if (snow) {
+          // ❄️ 마른 모래 위 소복한 눈 — 1px 곡선 가장자리만 연하늘 그늘/ 모래기 드는 립, 나머지는 눈결 반짝임
+          const wetN = (i > 0 && wet[idx(i - 1, j)] === 1) || (i < W - 1 && wet[idx(i + 1, j)] === 1) ||
+            (j > 0 && wet[idx(i, j - 1)] === 1) || (j < H - 1 && wet[idx(i, j + 1)] === 1);
+          if (wetN) { rect(g, x, y, 1, 1, '#cfdeec'); continue; }
+          if (lip[idx(i, j)] === 1) { rect(g, x, y, 1, 1, '#e2ecf6'); continue; }
+          const r = hash2(x, y, 351);
+          if (r > 0.988) rect(g, x, y, 1, 1, SNOW_HI);
+          else if (r < 0.012) rect(g, x, y, 1, 1, SNOW_SHADE);
+          else if (hash2(x >> 1, y >> 2, 352) > 0.86) rect(g, x, y, 1, 1, '#eef4fc');
+          continue;
+        }
         const l = lip[idx(i, j)];
         if (l === 1) rect(g, x, y, 1, 1, COAST_LIP);
-        else if (l === 2) rect(g, x, y, 1, 1, snow ? COAST_SAND_W_LIGHT : C.sandLight);
+        else if (l === 2) rect(g, x, y, 1, 1, C.sandLight);
       }
     }
 
@@ -834,7 +847,7 @@ window.ART = (function () {
             if (!isCut) continue;
             const x = tx * TILE + lx, y = ty * TILE + ly;
             cut[cidx(x - CX0, y - CY0)] = 1;
-            rect(g, x, y, 1, 1, y + 0.5 >= coastTopY(x + 0.5) ? (snow ? winterSand(x, y) : coastSand(x, y)) : (snow ? snowTone(tx, ty) : grassTone(tx, ty)));
+            rect(g, x, y, 1, 1, y + 0.5 >= coastTopY(x + 0.5) ? (snow ? snowTone(tx, ty) : coastSand(x, y)) : (snow ? snowTone(tx, ty) : grassTone(tx, ty)));
           }
         }
       }
@@ -887,7 +900,7 @@ window.ART = (function () {
             if (!naturalTile && !isCut) continue;
             if (!isPathPix(x - 1, y) && !isPathPix(x + 1, y) && !isPathPix(x, y - 1) && !isPathPix(x, y + 1)) continue;
             const sand = y + 0.5 >= coastTopY(x + 0.5);
-            if (sand) { rect(g, x, y, 1, 1, snow ? COAST_SAND_W_LIGHT : COAST_SAND_RIM); continue; }
+            if (sand) { rect(g, x, y, 1, 1, snow ? '#f2f8fe' : COAST_SAND_RIM); continue; }
             if (snow) continue;   // 겨울에는 풀잎 대신 눈 위에 흙길 그늘 립만 남깁니다
             // 잔디 쪽 풀잎 — 흙길 바로 바깥 풀밭에만, 위쪽 5×4칸이 모두 잔디일 때만
             if (hash2(x, y, 141) <= 0.88) continue;
@@ -2497,13 +2510,14 @@ window.ART = (function () {
       g.clip('evenodd');
       const grd = g.createLinearGradient(0, rT, 0, rB);
       // 2026-12-23: 밤에도 회색으로 죽지 않도록 반투명 대신 불투명한 크림화이트 → 연하늘 그늘
+      // 소복한 볼륨 — 윗면은 밝은 크림화이트로 두껍게 덮고, 처마 쪽 아래 1/4만 연하늘 그늘
       grd.addColorStop(0, '#fbfdff');
-      grd.addColorStop(0.55, '#f2f9ff');
+      grd.addColorStop(0.72, '#f4faff');
       grd.addColorStop(1, '#d9e6f4');
       g.fillStyle = grd;
       g.fillRect(-half - eave, rT - 2, (half + eave) * 2 + 4, s.roofH + 6);
       // 눈결 — 옅은 그늘과 반짝임을 섞어 밋밋하지 않게
-      for (let i = 0; i < 90; i++) {
+      for (let i = 0; i < 110; i++) {
         const px = -half - eave + Math.floor(hash2(i, 1, 131) * (half + eave) * 2);
         const py = rT + Math.floor(hash2(i, 2, 137) * (s.roofH - 2));
         if (hash2(i, 3, 139) > 0.55) rect(g, px, py, 2, 1, '#d3e2f1');
@@ -2511,28 +2525,29 @@ window.ART = (function () {
       }
       g.restore();
 
-      // 용마루에 살짝 솟은 눈
-      rect(g, -half * s.topK - 1, rT + 1, half * s.topK * 2 + 2, 2, '#fbfdff');
-      rect(g, -half * s.topK + 3, rT, half * s.topK * 2 - 6, 1, '#ffffff');
-      // 처마 끝에 매달린 눈 — 들쭉날쭉한 눈 턱
-      for (let x = -half - eave + 1; x < half + eave - 3; x += 4) {
+      // 용마루에 소복히 솟은 눈 — 둥근 융기
+      rect(g, -half * s.topK - 2, rT + 1, half * s.topK * 2 + 4, 3, '#fbfdff');
+      rect(g, -half * s.topK + 2, rT, half * s.topK * 2 - 4, 2, '#ffffff');
+      rect(g, -half * s.topK + 5, rT - 1, half * s.topK * 2 - 10, 1, '#ffffff');
+      // 처마 끝에 도톰하게 매달린 눈 — 들쭉날쭉한 눈 턱 (2~4px 뭉치)
+      for (let x = -half - eave + 1; x < half + eave - 4; x += 4) {
         const n = hash2(x, 11, 151);
-        if (n > 0.4) {
-          const th = 1 + Math.round(n * 1.6);
-          rect(g, x, rB - 3, 3, th + 1, '#f8fbff');
-          rect(g, x, rB - 3 + th + 1, 2, 1, '#d9e6f4');
-        }
+        const th = 2 + Math.round(n * 2.4);
+        rect(g, x, rB - 4, 4, th + 2, '#f8fbff');
+        rect(g, x + 1, rB - 4 + th + 2, 3, 1, '#d9e6f4');
       }
       // 양쪽 처마 모서리에 뭉친 눈
-      rect(g, -half - eave + 1, rB - 4, 5, 3, '#f8fbff');
-      rect(g, half + eave - 6, rB - 4, 5, 3, '#f8fbff');
+      rect(g, -half - eave + 1, rB - 5, 6, 5, '#f8fbff');
+      rect(g, -half - eave + 2, rB, 5, 1, '#d9e6f4');
+      rect(g, half + eave - 7, rB - 5, 6, 5, '#f8fbff');
+      rect(g, half + eave - 7, rB, 5, 1, '#d9e6f4');
     });
   }
 
-  // 나무·우물·벤치 위에 소복이 앉은 눈 — 스프라이트의 맨 윗윤곽을 그대로 따라 2~4px만 불투명한 흰 눈으로 얹습니다.
-  // (2026-12-23 수정) 예전에는 윗부분을 통째로 덮어 거대한 돔·유령 껍데기처럼 보였습니다.
-  // 이제는 세로줄마다 맨 위 불투명 픽셀(topAt[x])을 찾아 그 자리에서 시작하는 얇은 눈 모자만 그려
-  // 잎·지붕 윤곽이 그대로 살고, 스프라이트 바깥에는 source-atop이 막아 줍니다.
+  // 나무·우물·벤치 위에 소복히 앉은 눈 — 예전처럼 윗부분을 넓고 도톰하게 덮되,
+  // 반투명 회색이 아니라 불투명한 크림화이트(#f8fbff)와 연하늘 그늘(#d9e6f4)로만 그립니다.
+  // source-atop 클립이라 스프라이트 바깥으로 유령 돔이 생기지 않고, 잎·줄기 아랫부분은 그대로 보입니다.
+  // 윗부분의 과일이 눈 모자에 살짝 덮여도 자연스럽게 포근하게 쌓습니다.
   function snowDust(base, edgeY, seed) {
     const c = document.createElement('canvas');
     c.width = base.canvas.width; c.height = base.canvas.height;
@@ -2540,32 +2555,49 @@ window.ART = (function () {
     g.imageSmoothingEnabled = false;
     g.drawImage(base.canvas, 0, 0);
     const w = c.width, h = c.height;
-    const src = base.canvas.getContext('2d').getImageData(0, 0, w, h).data;
     g.globalCompositeOperation = 'source-atop';
-    // 세로줄마다 맨 위 불투명 픽셀
-    const topAt = new Int16Array(w);
+    const yBase = base.ay + edgeY;
+    // 밑단을 2px 뭉치로 굽이치게 — 도톰한 눈이 소복히 내려앉은 윤곽
+    const edgeAt = function (x) {
+      const q = x >> 1;
+      return Math.round(yBase + (hash2(q, 1, seed) - 0.5) * 6 + Math.sin(q * 0.45 + seed) * 1.6);
+    };
+    // ① 소복한 눈 본체 — 위에서 밑단까지 불투명 크림화이트
+    g.fillStyle = SNOW_WHITE;
     for (let x = 0; x < w; x++) {
-      topAt[x] = -1;
-      for (let y = 0; y < h; y++) {
-        if (src[(y * w + x) * 4 + 3] >= 128) { topAt[x] = y; break; }
+      const e = edgeAt(x);
+      if (e > 0) g.fillRect(x, 0, 1, e);
+    }
+    // ② 밑단 그늘 — 아래 2px는 연하늘 그늘로 두께가 도드라지게
+    g.fillStyle = SNOW_SHADE;
+    for (let x = 0; x < w; x++) {
+      const e = edgeAt(x);
+      g.fillRect(x, e - 2, 1, 2);
+      if (hash2(x, 4, seed + 1) > 0.55) g.fillRect(x, e - 3, 1, 1);
+    }
+    // ③ 밑단에 맺힌 눈 뭉치 — 아래로 살짝 흘러내린 포근한 눈방울
+    for (let x = 0; x < w; x += 2) {
+      const e = edgeAt(x);
+      const n = hash2(x, 7, seed + 1);
+      if (n > 0.42) {
+        g.fillStyle = SNOW_WHITE;
+        g.fillRect(x, e, n > 0.78 ? 3 : 2, 1 + (n > 0.78 ? 2 : 1));
+        g.fillStyle = SNOW_SHADE;
+        g.fillRect(x, e + 1 + (n > 0.78 ? 2 : 1), 2, 1);
       }
     }
-    for (let x = 0; x < w; x++) {
-      const t = topAt[x];
-      if (t < 0) continue;
-      const lump = hash2(x, 1, seed);
-      const thick = 2 + (lump > 0.34 ? 1 : 0) + (lump > 0.80 ? 1 : 0);
-      g.fillStyle = SNOW_WHITE;
-      g.fillRect(x, t, 1, thick);
-      g.fillStyle = SNOW_SHADE;
-      g.fillRect(x, t + thick - 1, 1, 1);
-      // 가끔 1px 아래로 흘러내린 눈방울
-      if (hash2(x, 7, seed) > 0.88) { g.fillStyle = SNOW_WHITE; g.fillRect(x, t + thick, 1, 1); }
+    // ④ 눈결 — 옅은 연하늘 그늘과 반짝임으로 밋밋하지 않게
+    for (let i = 0; i < w * 2; i++) {
+      const x = Math.floor(hash2(i, 11, seed + 2) * w);
+      const e = edgeAt(x);
+      const y = Math.floor(hash2(i, 12, seed + 3) * Math.max(1, e));
+      g.fillStyle = hash2(i, 13, seed + 4) > 0.5 ? '#e6eff9' : '#ffffff';
+      g.fillRect(x, y, hash2(i, 14, seed + 5) > 0.8 ? 2 : 1, 1);
     }
     return { canvas: c, ax: base.ax, ay: base.ay };
   }
 
-  // 평지붕 건물(재즈바) 위에 얇게 앉은 눈 — 처마 윗면만 하얗게 덮습니다
+  // 평지붕 건물(재즈바) 위에 소복히 앉은 눈 — 처마 윗면을 도톰하게 덮고, 들쭉날쭉한 눈 턱이 흘러내립니다
   function snowLid(base, topY, halfW, seed) {
     const c = document.createElement('canvas');
     c.width = base.canvas.width; c.height = base.canvas.height;
@@ -2574,22 +2606,30 @@ window.ART = (function () {
     g.drawImage(base.canvas, 0, 0);
     const y = base.ay + topY;
     const x0 = base.ax - halfW, w = halfW * 2;
-    g.fillStyle = '#f8fbff';
-    g.fillRect(x0, y - 2, w, 4);
+    // 윗면 소복한 눈 — 윗변을 2px 뭉치로 굽이치게, 도톰하게 7px
+    for (let x = x0; x < x0 + w; x += 2) {
+      const q = (x - x0) >> 1;
+      const top = y - 4 - Math.round(hash2(q, 3, seed) * 2 + Math.sin(q * 0.5 + seed) * 0.8);
+      g.fillStyle = '#fbfdff';
+      g.fillRect(x, top, 2, (y + 3) - top);
+    }
     g.fillStyle = '#d9e6f4';
-    g.fillRect(x0, y + 1, w, 1);
-    // 들쭉날쭉한 눈 턱 — 처마 아래로 조금씩 흘러내린 눈
-    for (let x = x0; x < x0 + w; x += 3) {
+    g.fillRect(x0, y + 1, w, 2);
+    // 들쭉날쭉한 눈 턱 — 처마 아래로 도톰하게 흘러내린 눈 (1~4px)
+    for (let x = x0 + 1; x < x0 + w - 2; x += 3) {
       const n = hash2(x, 7, seed);
-      if (n > 0.45) {
+      if (n > 0.36) {
+        const th = 1 + Math.round(n * 3);
         g.fillStyle = '#f8fbff';
-        g.fillRect(x, y + 2, 2, 1 + Math.round(n * 2));
+        g.fillRect(x, y + 2, 2, th + 1);
+        g.fillStyle = '#d9e6f4';
+        g.fillRect(x, y + 2 + th, 2, 1);
       }
     }
     // 반짝임
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 40; i++) {
       g.fillStyle = '#ffffff';
-      g.fillRect(x0 + Math.floor(hash2(i, 3, seed) * w), y - 2 + Math.floor(hash2(i, 4, seed) * 3), 1, 1);
+      g.fillRect(x0 + Math.floor(hash2(i, 3, seed) * w), y - 4 + Math.floor(hash2(i, 4, seed) * 5), 1, 1);
     }
     return { canvas: c, ax: base.ax, ay: base.ay };
   }
@@ -2668,7 +2708,8 @@ window.ART = (function () {
       }
       if (py >= COAST_Y0) {
         if (ch === '#') return true;
-        return py + 0.5 < coastTopY(px + 0.5);
+        // ❄️ 잔디·마른 모래사장 둘 다 눈 — 젖은 모래 띠와 바다만 제외
+        return py + 0.5 < coastSeaY(px + 0.5) - COAST_WET_W - 1;
       }
       return ch !== '~' && ch !== ':';
     };
@@ -4965,10 +5006,81 @@ window.ART = (function () {
     rect(g, 4, -9, 1, 2, 'rgba(255,255,255,.34)');
   }
 
+  // ☀️ 숨겨진 낙원 한정 식물 — 🌼 햇살꽃 (햇살을 머금은 노란 꽃) · 💧 이슬 열매 (맑은 하늘빛 열매)
+  function drawSunBloomGather(g, ripe) {
+    if (!ripe) {
+      // 작은 새싹과 닫힌 꽃봉오리
+      ellipse(g, 0, -2, 6.5, 2.2, '#7fae5c');
+      rect(g, 0, -8, 1, 6, '#4b9e46');
+      rect(g, -3, -6, 3, 1, '#6fcf7a');
+      rect(g, 1, -5, 3, 1, '#6fcf7a');
+      ellipse(g, 0, -10, 2.6, 2.8, '#e8c95a');
+      rect(g, -1, -11, 2, 1, '#fff0a8');
+      return;
+    }
+    ellipse(g, 0, -2, 6.5, 2.2, '#7fae5c');
+    // 줄기와 잎
+    rect(g, 0, -12, 1, 10, '#4b9e46');
+    rect(g, -4, -6, 4, 2, '#6fcf7a');
+    rect(g, -5, -5, 2, 1, '#8ede8a');
+    rect(g, 1, -8, 4, 2, '#7ad484');
+    rect(g, 4, -7, 2, 1, '#a6e68e');
+    // 동그랗게 핀 햇살꽃 — 노란 꽃잎과 따뜨거운 꽃술
+    ellipse(g, 0, -15, 7.6, 5.4, '#ffe37a');
+    ellipse(g, 0, -15.5, 6.4, 4.2, '#fff2ad');
+    ellipse(g, -4, -16, 3.4, 3.4, '#ffd95e');
+    ellipse(g, 4, -16, 3.4, 3.4, '#ffd95e');
+    ellipse(g, 0, -13.5, 3.4, 2.8, '#ffd95e');
+    ellipse(g, 0, -15.5, 2.2, 2.0, '#f2a63c');
+    rect(g, -1, -16.5, 2, 1, '#ffe37a');
+    // 꽃잎 반짝임 · 꽃가루
+    rect(g, -6, -18, 1, 1, '#ffffff');
+    rect(g, 5, -19, 1, 1, '#fff6c4');
+    rect(g, 0, -22, 1, 2, '#ffffff');
+    rect(g, -1, -21, 3, 1, '#fff6c4');
+    rect(g, 7, -13, 1, 1, '#ffe37a');
+    rect(g, -8, -14, 1, 1, '#ffe37a');
+  }
+
+  function drawDewBerryGather(g, ripe) {
+    if (!ripe) {
+      ellipse(g, 0, -2, 6.5, 2.2, '#5f8f7a');
+      rect(g, 0, -7, 1, 5, '#4b9e46');
+      rect(g, -3, -5, 3, 1, '#6fcf7a');
+      rect(g, 1, -4, 3, 1, '#6fcf7a');
+      ellipse(g, 0, -8.5, 2.2, 2.0, '#8fc7a8');
+      rect(g, -1, -9, 1, 1, '#c4ecd4');
+      return;
+    }
+    ellipse(g, 0, -2, 6.5, 2.2, '#5f8f7a');
+    // 잎사귀와 줄기
+    rect(g, 0, -13, 1, 11, '#3f8f5a');
+    ellipse(g, -4.4, -7, 4.2, 2.2, '#4bb064');
+    ellipse(g, 4.4, -7, 4.2, 2.2, '#62c474');
+    ellipse(g, -4.6, -7.4, 2.4, 1.0, '#8ede8a');
+    // 맑은 하늘빛 열매 세 알 — 이슬방울처럼 반짝
+    ellipse(g, -2.6, -14.5, 3.4, 3.6, '#6fc6ea');
+    ellipse(g, -2.6, -14.8, 2.6, 2.8, '#a9e2f8');
+    ellipse(g, 2.8, -15.5, 3.6, 3.8, '#58b6e0');
+    ellipse(g, 2.8, -15.8, 2.8, 3.0, '#9edcf5');
+    ellipse(g, 0.4, -9.8, 3.0, 3.0, '#7bcfee');
+    ellipse(g, 0.4, -10.1, 2.2, 2.2, '#b7e9fb');
+    // 이슬 반짝임
+    rect(g, -3, -16, 1, 2, '#ffffff');
+    rect(g, 2, -17, 1, 2, '#ffffff');
+    rect(g, -1, -11, 1, 1, '#ffffff');
+    rect(g, 5, -13, 1, 1, '#d6f4ff');
+    rect(g, -6, -12, 1, 1, '#d6f4ff');
+    rect(g, 1, -21, 1, 1, '#ffffff');
+    rect(g, 2, -20, 1, 1, '#c9f0ff');
+  }
+
   function gatherPlant(item, stage) {
     const ripe = stage ? 1 : 0;
     return sprite('gather:' + item + ':' + ripe, 26, 30, function (g) {
       shadow(g, 7, 2, 0.16);
+      if (item === 'sun_bloom') { drawSunBloomGather(g, ripe); return; }
+      if (item === 'dew_berry') { drawDewBerryGather(g, ripe); return; }
       if (BEACH_GATHER.indexOf(item) !== -1) { drawBeachGather(g, item, ripe); return; }
       if (item === 'glow_mushroom') { drawGlowMushroom(g, ripe); return; }
       if (item === 'driftwood') { drawDriftwoodGather(g, ripe); return; }
@@ -8341,6 +8453,52 @@ window.ART = (function () {
     return horizontalWall(0, false);
   }
 
+  // ☀️ 빛의 횃대(둥지) (1×2) — 공방 미판매, 빛 올빼미 입양 선물 전용 가구 (2026-12-23)
+  function furnLightPerch(rot) {
+    const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
+    return sprite('furn:light_perch:' + r, 48, 76, function (g) {
+      shadow(g, 13, 3, 0.22);
+      if (r === 3) g.scale(-1, 1);
+      // 받침 나무판
+      rect(g, -11, -5, 22, 3, '#c99a6b');
+      rect(g, -11, -5, 22, 1, '#e6bd8e');
+      rect(g, -9, -2, 18, 2, '#a3744d');
+      // 기둥
+      rect(g, -3, -49, 5, 45, '#c99a6b');
+      rect(g, -3, -49, 1, 45, '#e6bd8e');
+      rect(g, 1, -49, 1, 45, '#a3744d');
+      for (let y = -45; y < -6; y += 7) rect(g, -2, y, 3, 1, 'rgba(120,84,50,.28)');
+      // 작은 가지와 잎
+      rect(g, -9, -32, 6, 2, '#b98a5a');
+      rect(g, 2, -38, 7, 2, '#b98a5a');
+      ellipse(g, -9, -35, 2.4, 2.2, '#6fc47a');
+      ellipse(g, 9, -41, 2.4, 2.2, '#8ede8a');
+      rect(g, -9, -30, 3, 1, '#f2c1c9');
+      // 햇살 반짝 별가루
+      rect(g, 0, -58, 1, 5, '#ffe37a');
+      rect(g, -2, -56, 5, 2, '#fff0a8');
+      rect(g, 0, -54, 1, 3, '#fff6c8');
+      rect(g, -11, -51, 1, 1, '#ffffff');
+      rect(g, 10, -53, 1, 1, '#fff3b0');
+      rect(g, 6, -59, 1, 1, '#ffffff');
+      // 둥지 — 포근한 볏짚 접시 둥지
+      ellipse(g, 0, -44, 14.5, 6.6, '#a9794a');
+      ellipse(g, 0, -45, 13.2, 5.4, '#d9b06a');
+      ellipse(g, 0, -46, 10.4, 3.8, '#8a6038');
+      ellipse(g, 0, -46.6, 9.4, 3.1, '#fff6d8');
+      ellipse(g, -2.6, -47, 5.6, 1.8, '#fffdf0');
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI * (0.08 + i * 0.09);
+        const x = Math.round(Math.cos(a) * 13), y = Math.round(-45.4 + Math.sin(a) * 4.8);
+        rect(g, x, y, 2, 1, i % 3 ? '#e7c684' : '#b98a4a');
+      }
+      // 둥지에 내려앉은 하얀 깃털
+      rect(g, -4, -50, 5, 1, '#ffffff');
+      rect(g, -5, -49, 2, 1, '#e8eff8');
+      rect(g, 5, -49, 1, 1, '#ffffff');
+    });
+  }
+
   const FURN_DRAW = {
     bed: furnBed, sofa: furnSofa, table: furnTable, plant: furnPlant, rug: furnRug,
     lamp_floor: furnLampFloor, pot: furnPot, shelf: furnShelf,
@@ -8359,7 +8517,9 @@ window.ART = (function () {
     hamster_cage: furnHamsterCage, rabbit_hutch: furnRabbitHutch, retro_audio: furnRetroAudio,
     fireplace: furnFireplace, upright_piano: furnUprightPiano, giant_teddy: furnGiantTeddy,
     ceramic_bathtub: furnCeramicBathtub, bathroom_sink: furnBathroomSink, toilet: furnToilet,
-    partition_wall: furnPartitionWall
+    partition_wall: furnPartitionWall,
+    // ☀️ 빛의 횃대(둥지) — 빛 올빼미 전용 반려동물 집 (공방 미판매)
+    light_perch: furnLightPerch
   };
 
   // rot 0~3 (없거나 이상한 값은 0). 방향마다 다른 도트를 돌려줍니다.
@@ -9236,6 +9396,10 @@ window.ART = (function () {
       white: { fur: '#f7f3ea', furL: '#ffffff', furD: '#d8d0c0', belly: '#ffffff', ear: '#f0bcc4', eye: '#2f2824' },
       pudding: { fur: '#f0d9a0', furL: '#fff0c8', furD: '#c9ae76', belly: '#fffaf0', ear: '#eeb2ba', eye: '#2f2824' },
       panda: { fur: '#f4f0e8', furL: '#ffffff', furD: '#3f3a38', belly: '#ffffff', ear: '#3f3a38', eye: '#2f2824', patch: '#3f3a38' }
+    },
+    // ☀️ 빛 올빼미 — 하얀 솜텰과 반짝 눈 (2026-12-23)
+    owl: {
+      light: { fur: '#f4f7fc', furL: '#ffffff', furD: '#d3deeb', belly: '#fffefb', ear: '#e3ebf6', eye: '#2f2c42', patch: '#e8eff8' }
     }
   };
 
@@ -9249,7 +9413,7 @@ window.ART = (function () {
   const PET_INK = '#2b2320';
 
   // 사람 아바타(20×26)보다 작게 — 고양이·강아지는 무릎~허리, 토끼는 그보다 작게, 햄스터는 아주 작게
-  const PET_SCALE = { cat: 0.58, dog: 0.62, rabbit: 0.46, hamster: 0.34 };
+  const PET_SCALE = { cat: 0.58, dog: 0.62, rabbit: 0.46, hamster: 0.34, owl: 0.60 };
 
   // 픽셀을 뭉개지 않고 이웃 픽셀을 골라 줄이는 축소 — 도트 그림을 작게 그릴 때 씁니다.
   // 정수 비율(num/den < 1) 픽셀 축소 — 부드럽게 늘리는 대신 원본 점을 그대로 골라
@@ -9287,7 +9451,7 @@ window.ART = (function () {
   }
 
   function petCollar(sp) {
-    return { cat: '#d4544a', dog: '#4f7fb8', rabbit: '#6f9a88', hamster: '#e0a53a' }[sp] || '#d4544a';
+    return { cat: '#d4544a', dog: '#4f7fb8', rabbit: '#6f9a88', hamster: '#e0a53a', owl: '#6fb7d6' }[sp] || '#d4544a';
   }
 
   function drawPetGrid(g, cells) {
@@ -9312,7 +9476,90 @@ window.ART = (function () {
     });
   }
 
+  // ☀️ 빛 올빼미 — 동그란 2등신 하얀 솜털 몸에 큰 반짝 눈, 뿔깃, 잔망스러운 부리 (2026-12-23)
+  function owlPetCells(P, f, view) {
+    const cells = new Map();
+    const put = function (x, y, col) { cells.set(Math.round(x) + ':' + Math.round(y), col); };
+    const ell = function (cx, cy, rx, ry, col) {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+        const dy = (y + 0.5 - cy) / ry;
+        const dd = 1 - dy * dy;
+        if (dd <= 0) continue;
+        const w = Math.round(Math.sqrt(dd) * rx);
+        for (let x = Math.round(cx) - w; x <= Math.round(cx) + w; x++) put(x, y, col);
+      }
+    };
+    const box = function (x, y, w, h, col) {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, col);
+    };
+    const fur = P.fur, furL = P.furL, furD = P.furD, belly = P.belly, eye = P.eye, patch = P.patch || furD;
+    const gold = '#f0b84a';
+    const t = [0, 1, 0, 1][f];
+    const lift = f % 2;
+    const eyeAt = function (cx, cy) {
+      if (f === 1) { box(cx - 1, cy, 3, 1, eye); return; }   // 깜빡
+      box(cx - 1, cy - 1, 3, 3, gold);
+      put(cx, cy, eye); put(cx, cy + 1, eye); put(cx - 1, cy, eye);
+      put(cx - 1, cy - 1, '#ffffff');     // 반짝 글린트
+      put(cx + 1, cy + 1, '#bfe8ff');
+    };
+    if (view === 'side') {
+      ell(-8.2, -5.4 - lift, 2.2, 1.8, furD);                 // 꽁지
+      box(-5, -3 - lift, 2, 3 + lift, fur); put(-5, -1, '#f0b04a');
+      box(2, -3 - (1 - lift), 2, 3 + (1 - lift), fur); put(2, -1, '#f0b04a');
+      ell(-1, -7.6 + t * 0.5, 6.4, 4.8, fur);                 // 몸통
+      ell(0.4, -6.2 + t * 0.5, 3.4, 2.4, belly);
+      ell(-2.2, -8.2 + t * 0.5, 2.4, 3.6, furD);              // 날개
+      ell(5, -13.8 + t, 4.8, 4.3, fur);                       // 콤콤한 큰 머리
+      ell(5, -16.5 + t, 2.4, 1.0, furL);
+      [[3.4, -17.2 + t], [7.2, -17.2 + t]].forEach(function (q) {   // 뿔깃
+        put(q[0], q[1], fur); put(q[0], q[1] - 1, furD); put(q[0], q[1] - 2, fur);
+      });
+      eyeAt(7.2, -14.6 + t);
+      put(9.4, -12.8 + t, '#f2a63c'); put(9.4, -11.8 + t, '#e08a2e');   // 부리
+      put(6.6, -11.2 + t, '#ffd3de');                                  // 볼터치
+      box(2, -10 + t, 5, 1, '#6fb7d6'); put(6, -9 + t, '#f2c14e');
+      return cells;
+    }
+    if (view === 'up') {
+      ell(0, -3.6, 2.6, 1.8, furD);
+      box(-4, -2, 3, 2, fur); box(1, -2, 3, 2, fur);
+      ell(0, -7 + t * 0.5, 5.8, 5.2, fur);
+      ell(0, -9.4 + t * 0.5, 3.4, 2.6, furD);
+      ell(0, -15 + t, 6.2, 5.0, fur);
+      ell(0, -17.6 + t, 2.6, 1.2, furL);
+      [[-4.2, -19.4 + t], [4.2, -19.4 + t]].forEach(function (q) {   // 뿔깃
+        put(q[0], q[1], fur); put(q[0], q[1] - 1, furD); put(q[0], q[1] - 2, fur);
+      });
+      box(-4, -10 + t, 9, 1, '#6fb7d6'); put(0, -9 + t, '#f2c14e');
+      return cells;
+    }
+    // 'down' — 앞모습
+    ell(0, -3.6, 2.4, 1.8, furD);
+    box(-4, -2, 3, 2, fur); put(-4, -1, '#f0b04a'); put(-2, -1, '#f0b04a');
+    box(1, -2, 3, 2, fur); put(1, -1, '#f0b04a'); put(3, -1, '#f0b04a');
+    ell(0, -7 + t * 0.5, 5.8, 5.2, fur);
+    ell(0, -6 + t * 0.5, 3.4, 3.4, belly);
+    ell(-5.6, -7.4 + t * 0.5, 1.9, 3.8, furD);
+    ell(5.6, -7.4 + t * 0.5, 1.9, 3.8, furD);
+    put(-1, -8 + t * 0.5, furD); put(1, -8 + t * 0.5, furD); put(0, -5 + t * 0.5, furD);
+    ell(0, -15 + t, 6.4, 5.4, fur);
+    ell(0, -17.6 + t, 2.8, 1.3, furL);
+    [-1, 1].forEach(function (sx) {                                   // 뿔깃
+      const cx = 4.2 * sx;
+      put(cx, -19.4 + t, fur); put(cx, -20.4 + t, furD); put(cx + sx, -21.4 + t, fur); put(cx + sx, -22.4 + t, patch);
+    });
+    if (patch) ell(-3.4, -17.4 + t, 1.8, 1.2, patch);
+    eyeAt(-3.2, -15.4 + t);
+    eyeAt(3.2, -15.4 + t);
+    put(0, -13.4 + t, '#f2a63c'); put(0, -12.4 + t, '#e08a2e'); put(1, -13.4 + t, '#f2a63c');   // 부리
+    put(-5, -12.4 + t, '#ffd3de'); put(5, -12.4 + t, '#ffd3de');                               // 볼터치
+    box(-4, -10 + t, 9, 1, '#6fb7d6'); put(0, -9 + t, '#f2c14e');
+    return cells;
+  }
+
   function petCells(sp, P, f, view) {
+    if (sp === 'owl') return owlPetCells(P, f, view);
     const cells = new Map();
     const put = function (x, y, col) { cells.set(Math.round(x) + ':' + Math.round(y), col); };
     // 가운데 정렬된 둥근 칸 — half 폭을 정수로 잡아 좌우가 똑같이 보이게 합니다
@@ -9574,6 +9821,10 @@ window.ART = (function () {
         ell(-7.2, -10.6, 0.4, 3.0, ear);
         ell(-3.2, -10.4, 1.2, 3.8, fur);
         ell(-3.2, -10.4, 0.4, 3.0, ear);
+      } else if (species === 'owl') {
+        // 빛 올빼미 — 작은 뿔깃 두 개
+        box(-8, -11, 2, 1, fur); box(-7, -12, 1, 1, furD);
+        box(-3, -11, 2, 1, fur); box(-3, -12, 1, 1, furD);
       } else {
         ell(-8.0, -8.6, 1.6, 1.6, P.patch || ear);
         ell(-1.8, -8.6, 1.6, 1.6, P.patch || ear);
@@ -9595,6 +9846,9 @@ window.ART = (function () {
         ell(-6.2, -5.0, 1.6, 1.2, belly);
         ell(-3.4, -5.0, 1.6, 1.2, belly);
         put(-4.8, -5, '#6b4a45');
+      } else if (species === 'owl') {
+        ell(-4.6, -4.9, 1.6, 1.1, belly);
+        put(-5, -5, '#f2a63c'); put(-4, -5, '#f2a63c'); put(-5, -4, '#e08a2e');
       } else {
         put(-4.8, -5.0, '#e08a92');
       }
@@ -13155,6 +13409,63 @@ window.ART = (function () {
     }, 5);
   }
 
+  // ☀️ 숨겨진 낙원의 신비로운 흰 올빼미 — 2등신 하얀 솜털 몸에 반짝 눈, 앉아서 살갗 까닥거림 (2026-12-23)
+  function sunOwl(frame) {
+    const blink = (Number(frame) || 0) === 1;
+    return sprite('sun_owl:' + (blink ? 1 : 0), 34, 40, function (g) {
+      const INK = '#3b4456';
+      ellipse(g, 0, -0.6, 9.4, 2.5, 'rgba(52,96,60,.22)');
+      // 꼬리솜과 발톱
+      ellipse(g, 6.4, -4.8, 3.8, 2.8, '#dfe8f4');
+      rect(g, -4.4, -2, 3, 2, '#f0b04a'); rect(g, 1.2, -2, 3, 2, '#f0b04a');
+      rect(g, -4.4, -1, 1, 1, '#d99232'); rect(g, 1.2, -1, 1, 1, '#d99232');
+      // 몸통 — 하얀 솜털 (어두운 윤곽 → 밝은 속)
+      ellipse(g, 0, -8.6, 10.2, 8.6, INK);
+      ellipse(g, 0, -8.4, 9.0, 7.4, '#f3f7fd');
+      ellipse(g, 0, -7.4, 5.6, 5.2, '#fffdf7');
+      // 양옆 날개
+      ellipse(g, -8.6, -9.2, 3.2, 5.2, INK);
+      ellipse(g, -8.5, -9.2, 2.2, 4.0, '#e4ecf7');
+      ellipse(g, 8.6, -9.2, 3.2, 5.2, INK);
+      ellipse(g, 8.5, -9.2, 2.2, 4.0, '#e4ecf7');
+      // 가슴 솜깃 물결
+      rect(g, -2, -9, 4, 1, '#d9e4f1'); rect(g, -3, -7, 2, 1, '#d9e4f1'); rect(g, 1, -7, 2, 1, '#d9e4f1');
+      rect(g, -1, -5, 2, 1, '#e1eaf5');
+      // 콤콤한 2등신 큰 머리
+      ellipse(g, 0, -19.4, 11.0, 8.8, INK);
+      ellipse(g, 0, -19.2, 9.8, 7.6, '#fbfdff');
+      ellipse(g, 0, -21.8, 4.4, 1.8, '#ffffff');
+      // 뿔깃 두 개
+      poly(g, [[-8.4, -24.0], [-8.6, -30.2], [-3.6, -26.4]], INK);
+      poly(g, [[-7.4, -24.8], [-7.6, -28.4], [-4.8, -26.2]], '#f7fbff');
+      poly(g, [[8.4, -24.0], [8.6, -30.2], [3.6, -26.4]], INK);
+      poly(g, [[7.4, -24.8], [7.6, -28.4], [4.8, -26.2]], '#f7fbff');
+      // 반짝 눈 — 금빛 눈테 두른 큰 진보랏빛 눈동자
+      [-4.6, 4.6].forEach(function (ex) {
+        ellipse(g, ex, -20.4, 3.1, 3.3, '#f0b84a');
+        if (blink) {
+          rect(g, Math.round(ex) - 2, -20, 4, 1, '#2f2c42');
+        } else {
+          ellipse(g, ex, -20.4, 2.2, 2.5, '#2f2c42');
+          rect(g, Math.round(ex) - 1, -22, 1, 2, '#ffffff');
+          rect(g, Math.round(ex) + 1, -20, 1, 1, '#bfe8ff');
+        }
+      });
+      // 부리와 볼터치
+      poly(g, [[-1.4, -18.2], [1.4, -18.2], [0, -15.6]], '#f2a63c');
+      rect(g, -1, -17, 1, 1, '#ffd27a');
+      rect(g, -8, -17, 2, 1, '#ffd3de'); rect(g, 6, -17, 2, 1, '#ffd3de');
+      // 이마의 햇살 반짝 표시
+      rect(g, 0, -25, 1, 3, '#ffe37a'); rect(g, -1, -24, 3, 1, '#ffe37a');
+      // 주위 반짝이 (프레임에 따라 반짝)
+      rect(g, blink ? -13 : -12, -27, 1, 1, '#ffffff'); rect(g, -13, blink ? -28 : -26, 1, 1, '#fff3b0');
+      rect(g, blink ? 12 : 13, -23, 1, 1, '#ffffff');
+      rect(g, blink ? 10 : 9, -30, 1, 1, '#fff6c4');
+      rect(g, -10, -10, 1, 1, '#ffffff');
+      rect(g, blink ? -5 : -4, -33, 1, 1, '#ffffff');
+    }, 4);
+  }
+
   // 햇빛 머금은 이끼 바위
   function sunRock() {
     return sprite('sun_rock', 28, 22, function (g) {
@@ -13337,6 +13648,7 @@ window.ART = (function () {
       case 'sun_lantern': return sunLantern();
       case 'sun_tree': return sunTree();
       case 'sun_rock': return sunRock();
+      case 'sun_owl': return sunOwl(o.frame);
       case 'sun_gate': return sunGate();
       case 'silphi': return silphiSprite(o.frame ? 1 : 0);
       case 'tree': return o.fruit ? fruitTree(o.size, o.fruit, o.stage) : tree(o.size);

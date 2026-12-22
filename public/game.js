@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261223a';
+  const APP_VERSION = '20261223b';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -689,7 +689,7 @@
   const GATHER_ITEMS_IDS = Object.keys(GATHER_ITEMS);
   const GATHER_REGEN_MS = 60 * 1000;  // 채집물도 60초 뒤 다시 자랍니다
   // 🪵 유목(3곳) · ✨ 발광버섯(4곳)도 다른 채집물과 같이 1분(60초)마다 다시 자랍니다 (서버와 같은 값)
-  const GATHER_REGEN_MS_BY_ITEM = { driftwood: 60 * 1000, glow_mushroom: 60 * 1000 };
+  const GATHER_REGEN_MS_BY_ITEM = { driftwood: 60 * 1000, glow_mushroom: 60 * 1000, sun_bloom: 40 * 1000, dew_berry: 50 * 1000 };
   function gatherRegenMs(item) { return GATHER_REGEN_MS_BY_ITEM[item] || GATHER_REGEN_MS; }
   const GATHER_RADIUS = 32;
   const FISH_RADIUS = 36;
@@ -707,7 +707,9 @@
     driftwood: '🪵', rum: '🥃',
     beef: '🥩', milk: '🥛', chicken_meat: '🍗', egg: '🥚',
     steak_beef: '🍽️', steak_chicken: '🍽️', warm_milk: '☕', fried_egg: '🍳',
-    herb_tea: '🍵', veggie_salad: '🥗', mushroom_stirfry: '🍄', sunshine_ade: '🍹', cherry_pear_pie: '🥧', glow_mushroom_hotpot: '✨'
+    herb_tea: '🍵', veggie_salad: '🥗', mushroom_stirfry: '🍄', sunshine_ade: '🍹', cherry_pear_pie: '🥧', glow_mushroom_hotpot: '✨',
+    // ☀️ 숨겨진 낙원 한정 식물
+    sun_bloom: '🌼', dew_berry: '💧'
   };
 
   /* -------------------------------------------------- 🐄 목장 · 🍳 요리 (실내 가스레인지) */
@@ -732,6 +734,11 @@
 
   /* ------------------------------------------------------------------ 🐾 분양소·반려동물 */
   const PET_SPECIES = window.PET_SPECIES || [];
+  // ☀️ 빛 올빼미 — 숨겨진 낙원에서 100번 교감하면 친구가 되는 비밀 반려동물 (입양소 목록에는 없음)
+  const OWL_PET_SPECIES = { id: 'owl', name: '빛 올빼미', icon: '🦉', colors: [
+    { id: 'light', name: '하얀 솜털', nick: '빛이', price: 0, desc: '하얀 솜털에 반짝이는 눈. 숨겨진 낙원에서 100번 교감해 친구가 된 신비로운 올빼미.' }
+  ] };
+  const ALL_PET_SPECIES = PET_SPECIES.concat([OWL_PET_SPECIES]);
   const PET_FOOD = window.PET_FOOD || {};
   const PET_HUNGRY_MS = window.PET_HUNGRY_MS || 32 * 60 * 60 * 1000;
   const PET_MAX = window.PET_MAX || 8;
@@ -1187,6 +1194,10 @@
         petCookFedCount: S.petCookFedCount || 0,
         holdemHand: S.holdemHand || '',
         title: S.title || '',
+        // ☀️ 실피 히든 칭호 해금 목록 · 🦉 빛 올빼미 교감/입양
+        silphiTitles: S.silphiTitles || [],
+        owlFed: S.owlFed || 0,
+        owlAdopted: !!S.owlAdopted,
         // 🏴‍☠️ 고잉 울프호 해적 선장 — 친밀도·퀘스트 진행·히든 칭호 알림 여부 (서버가 진짜)
         pirateAffinity: S.pirateAffinity || 0,
         pirateQuests: S.pirateQuests || { repair: false, light: false, rum: false },
@@ -1442,7 +1453,9 @@
     // 🐾 부엌에서 직접 만든 요리를 반려동물에게 먹인 횟수 (2026-12-21) — 동행 펫 최대 마리 수도 함께 늘어나요
     petcook: { key: 'petCookFedCount', icon: '🍽️', name: '반려동물 요리', unit: '번 먹임', short: '번', badge: '#8a4a5e', bar: 'linear-gradient(90deg, #f7c9d4, #e58aa2)' },
     // 🏴‍☠️ 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
-    pirate: { key: 'pirateAffinity', icon: '🏴‍☠️', name: '해적', unit: '% 친밀도', short: '%', badge: '#7a3b2e', bar: 'linear-gradient(90deg, #e0a94a, #c9464c)' }
+    pirate: { key: 'pirateAffinity', icon: '🏴‍☠️', name: '해적', unit: '% 친밀도', short: '%', badge: '#7a3b2e', bar: 'linear-gradient(90deg, #e0a94a, #c9464c)' },
+    // ☀️ 실피 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
+    silphi: { key: 'silphiAffinity', icon: '🌿', name: '낙원', unit: '% 친밀도', short: '%', badge: '#3f7a52', bar: 'linear-gradient(90deg, #a8e6a0, #58b17a)' }
   };
   const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook'];
   const TITLES = [
@@ -1477,10 +1490,15 @@
   const TITLE_IDS = TITLES.map(function (t) { return t.id; });
   // 🏴‍☠️ 히든 칭호 — 해적 선장의 친밀도가 100%가 되기 전에는 목록·도감 어디에도 보이지 않고,
   // 100%를 달성한 사람에게만 해금되어 착용 목록에 나타납니다. (TITLES 목록에는 넣지 않습니다)
+  // ☀️ 실피 히든 칭호 3종도 따기 전에는 어디에도 보이지 않고, 한 번 해금하면 관계가 바뀌어도 계속 유지됩니다.
   const HIDDEN_TITLES = [
-    { id: 'pirate_ally', kind: 'pirate', emoji: '🏴‍☠️', name: '해적의 동료' }
+    { id: 'pirate_ally', kind: 'pirate', emoji: '🏴‍☠️', name: '해적의 동료' },
+    { id: 'silphi_love', kind: 'silphi', emoji: '🌷', name: '바람의 사랑' },
+    { id: 'silphi_friend', kind: 'silphi', emoji: '🍃', name: '바람의 벗' },
+    { id: 'silphi_outcast', kind: 'silphi', emoji: '🌪️', name: '바람이 등진 자' }
   ];
   HIDDEN_TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
+  function isSilphiHiddenTitle(id) { return id === 'silphi_love' || id === 'silphi_friend' || id === 'silphi_outcast'; }
 
   const S = {
     joined: false,
@@ -1664,7 +1682,7 @@
       const out = [];
       (Array.isArray(save.pets) ? save.pets : []).forEach(function (p) {
         if (!p || typeof p !== 'object') return;
-        const spDef = PET_SPECIES.filter(function (s) { return s.id === p.sp; })[0];
+        const spDef = ALL_PET_SPECIES.filter(function (s) { return s.id === p.sp; })[0];
         if (!spDef) return;
         const cDef = spDef.colors.filter(function (c) { return c.id === p.c; })[0];
         if (!cDef) return;
@@ -1704,7 +1722,15 @@
       return out;
     })(),
     // 📋 오늘의 의뢰 상태 — { date: 'YYYY-MM-DD', accepted, done }
-    daily: (save.daily && typeof save.daily === 'object' && typeof save.daily.date === 'string') ? save.daily : null
+    daily: (save.daily && typeof save.daily === 'object' && typeof save.daily.date === 'string') ? save.daily : null,
+    // ☀️ 숨겨진 낙원 실피 히든 칭호 해금 목록 (서버가 진짜 · 한 번 해금하면 계속 유지)
+    silphiTitles: (function () {
+      const arr = Array.isArray(save.silphiTitles) ? save.silphiTitles : [];
+      return arr.filter(function (id, i) { return isSilphiHiddenTitle(id) && arr.indexOf(id) === i; });
+    })(),
+    // 🦉 빛 올빼미 교감 횟수(0~100)와 입양 여부 (서버 저장이 진짜, 화면은 사본)
+    owlFed: Number.isFinite(save.owlFed) ? Math.max(0, Math.min(100, Math.floor(Number(save.owlFed)))) : 0,
+    owlAdopted: !!save.owlAdopted
   };
 
   // 🐾 반려동물마다 따로 배고픔(fedAt) — 예전 저장본에는 하나뿐인 petFedAt을 지금 따라오는 동물에게 물려줍니다
@@ -1777,7 +1803,7 @@
   function cleanAssignedPet(v) {
     if (!v || typeof v !== 'object') return null;
     const sp = typeof v.sp === 'string' ? v.sp : '';
-    const sdef = PET_SPECIES.filter(function (s) { return s.id === sp; })[0];
+    const sdef = ALL_PET_SPECIES.filter(function (s) { return s.id === sp; })[0];
     if (!sdef) return null;
     const cd = (sdef.colors || []).filter(function (c) { return c.id === v.c; })[0];
     if (!cd) return null;
@@ -3454,7 +3480,7 @@
   }
 
   function hotItemId() {
-    const ids = GATHER_ITEMS_IDS.filter(function (id) { return !isQuestItem(id) && !(GATHER_ITEMS[id] && GATHER_ITEMS[id].fixed); }).concat(FISH.map(function (f) { return f.id; }));
+    const ids = GATHER_ITEMS_IDS.filter(function (id) { return !isQuestItem(id) && !(GATHER_ITEMS[id] && (GATHER_ITEMS[id].fixed || GATHER_ITEMS[id].secret)); }).concat(FISH.map(function (f) { return f.id; }));
     if (!ids.length) return null;
     const n = ART.hash2(dayNumber(), 29, 71);
     return ids[Math.min(ids.length - 1, Math.floor(n * ids.length))];
@@ -3813,7 +3839,7 @@
     root.innerHTML = '';
     const hot = hotItemId();
     GATHER_ITEMS_IDS.forEach(function (id) {
-      if (isQuestItem(id)) return;
+      if (isQuestItem(id) || GATHER_ITEMS[id].secret) return;
       root.appendChild(priceCell(GATHER_ITEMS[id].name, GATHER_ITEMS[id].price, id === hot));
     });
     FISH.forEach(function (f) {
@@ -4302,7 +4328,7 @@
   }
 
   function findNearGather() {
-    if (sceneId !== 'outside' && sceneId !== 'cave') return null;
+    if (sceneId !== 'outside' && sceneId !== 'cave' && sceneId !== 'sun_garden') return null;
     let best = null, bestD = GATHER_RADIUS;
     let fallback = null, fbD = GATHER_RADIUS;
     for (let i = 0; i < gatherPlots.length; i++) {
@@ -4346,7 +4372,7 @@
     for (let i = 0; i < gatherPlots.length; i++) {
       const p = gatherPlots[i];
       if (gatherReady(p.id)) continue;
-      const left = Math.max(1, Math.ceil((GATHER_REGEN_MS - gatherElapsed(p.id)) / 1000));
+      const left = Math.max(1, Math.ceil((gatherRegenMs(p.item) - gatherElapsed(p.id)) / 1000));
       const pt = project(p.x * TILE, p.y * TILE - 22);
       if (pt.x < -40 || pt.x > viewW + 40 || pt.y < -30 || pt.y > viewH + 30) continue;
       const label = '🌱 ' + left + '초';
@@ -4647,6 +4673,8 @@
   function titleUnlocked(id) {
     // 🏴‍☠️ 히든 칭호는 해적 선장 친밀도 100%일 때만 열립니다
     if (id === 'pirate_ally') return (S.pirateAffinity || 0) >= 100;
+    // ☀️ 실피 히든 칭호 — 한 번 해금해 저장된 뒤에는 관계가 바뀌어도 계속 유지
+    if (isSilphiHiddenTitle(id)) return Array.isArray(S.silphiTitles) && S.silphiTitles.indexOf(id) !== -1;
     const t = TITLE_BY_ID[id];
     return !!t && titleCountOf(t.kind) >= t.need;
   }
@@ -4771,27 +4799,30 @@
         dom.titleList.appendChild(row);
       });
     });
-    // 🏴‍☠️ 히든 칭호 — 친밀도 100%로 해금된 뒤에만 목록에 나타납니다 (달성 전에는 존재 자체를 보여 주지 않음)
-    HIDDEN_TITLES.forEach(function (t) {
-      if (!titleUnlocked(t.id)) return;
-      dom.titleList.appendChild(el('p', 'title-group', '🏴‍☠️ 해적 칭호'));
-      const wearing = S.title === t.id;
-      const row = el('div', 'title-row' + (wearing ? ' wearing' : ''));
-      row.dataset.title = t.id;
-      row.appendChild(el('div', 'title-mark', t.emoji));
-      const info = el('div', 'info');
-      const nameLine = el('div', 'name', t.name);
-      if (wearing) nameLine.appendChild(el('span', 'wearing-tag', '착용 중'));
-      info.appendChild(nameLine);
-      info.appendChild(el('div', 'meta', '히든 칭호 · 해금'));
-      row.appendChild(info);
-      const act = el('div', 'act');
-      const b = el('button', 'mini accent', wearing ? '착용 중' : '달기');
-      b.disabled = wearing;
-      b.addEventListener('click', function () { equipTitle(t.id); });
-      act.appendChild(b);
-      row.appendChild(act);
-      dom.titleList.appendChild(row);
+    // 🏴‍☠️ ☀️ 히든 칭호 — 해금된 뒤에만 목록에 나타납니다 (달성 전에는 존재 자체를 보여 주지 않음)
+    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }].forEach(function (hk) {
+      const got = HIDDEN_TITLES.filter(function (t) { return t.kind === hk.kind && titleUnlocked(t.id); });
+      if (!got.length) return;
+      dom.titleList.appendChild(el('p', 'title-group', hk.label));
+      got.forEach(function (t) {
+        const wearing = S.title === t.id;
+        const row = el('div', 'title-row' + (wearing ? ' wearing' : ''));
+        row.dataset.title = t.id;
+        row.appendChild(el('div', 'title-mark', t.emoji));
+        const info = el('div', 'info');
+        const nameLine = el('div', 'name', t.name);
+        if (wearing) nameLine.appendChild(el('span', 'wearing-tag', '착용 중'));
+        info.appendChild(nameLine);
+        info.appendChild(el('div', 'meta', '히든 칭호 · 해금'));
+        row.appendChild(info);
+        const act = el('div', 'act');
+        const b = el('button', 'mini accent', wearing ? '착용 중' : '달기');
+        b.disabled = wearing;
+        b.addEventListener('click', function () { equipTitle(t.id); });
+        act.appendChild(b);
+        row.appendChild(act);
+        dom.titleList.appendChild(row);
+      });
     });
     if (dom.titleNote) {
       const bits = [];
@@ -5923,7 +5954,7 @@
 
   /* ------------------------------------------------------------------ 🐾 분양소 · 반려동물 */
   const PET_BY_ID = {};
-  PET_SPECIES.forEach(function (s) { PET_BY_ID[s.id] = s; });
+  ALL_PET_SPECIES.forEach(function (s) { PET_BY_ID[s.id] = s; });
 
   function petSpeciesDef(sp) { return PET_BY_ID[sp] || null; }
   function petColorDef(sp, c) {
@@ -6384,6 +6415,11 @@
       toast('아직 반려동물이 없어요 · 광장 북쪽 🐾 분양소에서 분양받아 보세요');
       return false;
     }
+    // 🦉 빛 올빼미는 분양소 간식(사료)이 아니라 숨겨진 낙원 한정 식물로만 먹어요
+    if (pet.sp === 'owl') {
+      if (!quiet) toast('🦉 ' + pet.n + josa(pet.n, '은', '는') + ' 숨겨진 낙원의 햇살꽃·이슬 열매만 먹어요');
+      return false;
+    }
     const f = PET_FOOD[pet.sp];
     if (!f) return false;
     if (petFoodCount(pet.sp) <= 0) {
@@ -6420,7 +6456,8 @@
 
   // 🍖 모두 밥 주기 — 지금 배고픈 동물 중 먹이가 있는 동물에게 한 마리씩 먹이를 줍니다
   function feedAllHungryPets() {
-    const hungry = S.pets.filter(function (p) { return petHungry(p); });
+    // 🦉 빛 올빼미는 분양소 간식이 아니라 낙원 식물로 직접 챙겨 먹여요 — 모두 밥 주기에서는 건너뜁니다
+    const hungry = S.pets.filter(function (p) { return p.sp !== 'owl' && petHungry(p); });
     if (!hungry.length) { toast('지금은 배고픈 동물이 없어요'); return { fed: 0, noFood: 0 }; }
     const fed = [], noFood = [];
     hungry.forEach(function (pet) {
@@ -6456,12 +6493,16 @@
     if (def.cooked) return true;     // 모닥불에 구운 간식·생선구이
     return PET_SNACK_RAW.indexOf(id) !== -1;
   }
+  // 🦉 빛 올빼미 전용 먹이 — 숨겨진 낙원 한정 식물 (다른 반려동물은 먹지 않아요)
+  function isOwlFoodItem(id) { return id === 'sun_bloom' || id === 'dew_berry'; }
   function snackItemName(id) { return (GATHER_ITEMS[id] || {}).name || id; }
-  // 가방에 있는 먹일 수 있는 것들 — 부엌 요리 → 구운 음식 → 작물·과일 순
-  function petSnackRows() {
+  // 가방에 있는 먹일 수 있는 것들 — 부엌 요리 → 구운 음식 → 작물·과일 순 (빛 올빼미는 낙원 식물만)
+  function petSnackRows(pet) {
     const rows = [];
+    const owl = !!(pet && pet.sp === 'owl');
     GATHER_ITEMS_IDS.forEach(function (id) {
-      if (!isPetSnackItem(id)) return;
+      if (owl) { if (!isOwlFoodItem(id)) return; }
+      else { if (isOwlFoodItem(id) || !isPetSnackItem(id)) return; }
       const n = gatherCount(id);
       if (n <= 0) return;
       const kitchen = isKitchenDish(id);
@@ -6510,7 +6551,10 @@
   function feedPetWithItem(pet, itemId, opts) {
     const quiet = !!(opts && opts.quiet);
     if (!pet) { toast('먹이를 줄 반려동물이 없어요'); return false; }
-    if (!isPetSnackItem(itemId)) { toast('이건 반려동물에게 먹일 수 없어요'); return false; }
+    const owl = pet.sp === 'owl';
+    if (owl && !isOwlFoodItem(itemId)) { toast('🦉 빛 올빼미는 숨겨진 낙원의 햇살꽃·이슬 열매만 먹어요'); return false; }
+    if (!owl && isOwlFoodItem(itemId)) { toast('이건 빛 올빼미에게만 주는 낙원 식물이에요'); return false; }
+    if (!owl && !isPetSnackItem(itemId)) { toast('이건 반려동물에게 먹일 수 없어요'); return false; }
     if (gatherCount(itemId) <= 0) { toast('가방에 ' + snackItemName(itemId) + josa(snackItemName(itemId), '이', '가') + ' 없어요'); return false; }
     const def = GATHER_ITEMS[itemId] || {};
     const icon = GATHER_ICON[itemId] || '🍽️';
@@ -6523,7 +6567,8 @@
     pet.bond = Math.min(PET_BOND_MAX, beforeBond.pts + PET_BOND_UP);
     const afterBond = petBondInfo(pet);
     let react = '냠냠! ' + icon + ' 고마워요';
-    if (kitchen) react = '냠냠! ' + icon + ' 정말 맛있어요!';
+    if (owl) react = '냠냠! ' + icon + ' 달콤해요~';
+    else if (kitchen) react = '냠냠! ' + icon + ' 정말 맛있어요!';
     else if (def.cooked) react = '냠냠! ' + icon + ' 고소해요~';
     else react = '냠냠! ' + icon + ' 싱싱해요~';
     persist();
@@ -6550,17 +6595,23 @@
     const pet = petAt(petSnackIdx >= 0 ? petSnackIdx : undefined);
     if (!pet) { closePetSnack(); return; }
     if (dom.petSnackTitle) dom.petSnackTitle.textContent = '🍽️ ' + pet.n + '에게 무엇을 줄까요?';
-    if (dom.petSnackNote) dom.petSnackNote.textContent = '가방의 작물·과일·구운 음식·부엌 요리를 먹여요 · ' + petCookFedText();
+    const owlSnack = pet.sp === 'owl';
+    if (dom.petSnackNote) dom.petSnackNote.textContent = owlSnack
+      ? '🦉 빛 올빼미는 숨겨진 낙원의 햇살꽃·이슬 열매만 먹어요'
+      : '가방의 작물·과일·구운 음식·부엌 요리를 먹여요 · ' + petCookFedText();
     if (!dom.petSnackList) return;
     dom.petSnackList.textContent = '';
-    const rows = petSnackRows();
+    const rows = petSnackRows(pet);
     if (!rows.length) {
-      dom.petSnackList.appendChild(el('p', 'shop-empty', '가방에 먹일 수 있는 작물·과일·요리가 없어요'));
+      dom.petSnackList.appendChild(el('p', 'shop-empty', owlSnack
+        ? '가방에 햇살꽃·이슬 열매가 없어요 · 숨겨진 낙원 정원에서 채집해 와요'
+        : '가방에 먹일 수 있는 작물·과일·요리가 없어요'));
       return;
     }
     let lastGroup = '';
     rows.forEach(function (it) {
-      const group = it.kitchen ? '🍳 부엌에서 직접 만든 요리 (먹이면 횟수 +1)' : it.cooked ? '🔥 모닥불에 구운 음식' : '🥕 작물·과일';
+      const group = owlSnack ? '🌿 숨겨진 낙원 한정 식물'
+        : (it.kitchen ? '🍳 부엌에서 직접 만든 요리 (먹이면 횟수 +1)' : it.cooked ? '🔥 모닥불에 구운 음식' : '🥕 작물·과일');
       if (group !== lastGroup) { lastGroup = group; dom.petSnackList.appendChild(el('div', 'camp-group', group)); }
       const row = el('div', 'shop-row');
       const wrap = el('div', 'icon-wrap');
@@ -6569,7 +6620,7 @@
       info.appendChild(el('div', 'name', it.icon + ' ' + it.name));
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'have', '가방 ' + it.n + '개'));
-      meta.appendChild(el('span', 'desc', it.kitchen ? ' · 직접 만든 요리' : it.cooked ? ' · 구운 음식' : ' · 작물·과일'));
+      meta.appendChild(el('span', 'desc', owlSnack ? ' · 낙원 한정 식물' : (it.kitchen ? ' · 직접 만든 요리' : it.cooked ? ' · 구운 음식' : ' · 작물·과일')));
       info.appendChild(meta);
       const act = el('div', 'act');
       const b = el('button', 'mini accent', '주기');
@@ -7454,14 +7505,22 @@
     card.appendChild(top);
 
     const btns = el('div', 'pet-card-btns');
-    const fb = el('button', 'mini' + (hungry ? ' accent' : ''), hungry ? '🍖 밥 주기' : '🍖 먹이 주기');
-    fb.type = 'button';
-    fb.addEventListener('click', function () { feedPet(pet); });
-    btns.appendChild(fb);
-    const sn = el('button', 'mini', '🍽️ 간식 주기');
-    sn.type = 'button';
-    sn.addEventListener('click', function () { openPetSnack(i); });
-    btns.appendChild(sn);
+    if (pet.sp === 'owl') {
+      // 🦉 빛 올빼미는 숨겨진 낙원 한정 식물로만 먹여요 (입양소 간식 없음)
+      const ob = el('button', 'mini' + (hungry ? ' accent' : ''), '🍃 햇살꽃·이슬 열매 주기');
+      ob.type = 'button';
+      ob.addEventListener('click', function () { openPetSnack(i); });
+      btns.appendChild(ob);
+    } else {
+      const fb = el('button', 'mini' + (hungry ? ' accent' : ''), hungry ? '🍖 밥 주기' : '🍖 먹이 주기');
+      fb.type = 'button';
+      fb.addEventListener('click', function () { feedPet(pet); });
+      btns.appendChild(fb);
+      const sn = el('button', 'mini', '🍽️ 간식 주기');
+      sn.type = 'button';
+      sn.addEventListener('click', function () { openPetSnack(i); });
+      btns.appendChild(sn);
+    }
     const sb = el('button', 'mini' + (isActive ? '' : ' accent'), isActive ? '🚶 따라오기 끄기' : '🚶 데리고 다니기');
     sb.type = 'button';
     sb.addEventListener('click', function () { toggleFollowPet(i); });
@@ -8996,7 +9055,7 @@
       return cands[0].make();
     }
     if (sceneId === 'sun_garden') {
-      // ☀️ 숨겨진 낙원 — 나가기 · 바람 요정 실피와 대화 중 가장 가까운 것
+      // ☀️ 숨겨진 낙원 — 나가기 · 바람 요정 실피 · 한정 식물 채집 · 🦉 빛 올빼미 먹이 주기 중 가까운 것
       const cands = [];
       const exM = nearExit();
       if (exM) {
@@ -9006,6 +9065,18 @@
       const sd = silphiDist();
       if (sd <= SILPHI_RADIUS) {
         cands.push({ d: sd, make: function () { return { kind: 'silphi', label: '💬 실피와 대화' }; } });
+      }
+      const g = findNearGather();
+      if (g) {
+        const gd = Math.hypot(g.x * TILE - self.x, g.y * TILE - (self.y - 2));
+        const gl = gatherReady(g.id)
+          ? (g.item === 'sun_bloom' ? '🌼 햇살꽃 캐기' : g.item === 'dew_berry' ? '💧 이슬 열매 캐기' : '채집하기')
+          : '🌱 자라는 중';
+        cands.push({ d: gd, make: function () { return { kind: 'gather', label: gl, plot: g }; } });
+      }
+      const od = sunOwlDist();
+      if (od <= SUN_OWL_RADIUS && !S.owlAdopted) {
+        cands.push({ d: od - 4, make: function () { return { kind: 'sunOwl', label: '🍃 먹이 주기' }; } });
       }
       if (!cands.length) return null;
       cands.sort(function (a, b) { return a.d - b.d; });
@@ -9127,6 +9198,7 @@
       // ☀️ 숨겨진 낙원 — 동굴 벽의 ‘들어가기’(비밀번호 없이 바로 입장) · 정원의 바람 요정 실피와 바로 대화(채팅 입력창 열기)
       case 'hiddenDoor': enterHiddenGarden(); break;
       case 'silphi': openChat(); break;
+      case 'sunOwl': feedSunOwl(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -9916,6 +9988,98 @@
     if (pending && pending.text) silphiAsk(pending.text);
   }
 
+  /* ----- ☀️🍃 실피 히든 칭호 해금 · 🦉 빛 올빼미 (2026-12-23) ----- */
+  // 실피 히든 칭호 3종은 서버가 친밀도 임계치(90·75·24)로 해금해 저장하고, 한 번 따면 관계가 바뀌어도 계속 유지됩니다.
+  // 따기 전에는 [🏷️ 칭호] 목록·진행도·개수 어디에도 보이지 않습니다.
+  function onSilphiTitleUnlock(titles) {
+    if (!Array.isArray(titles)) return;
+    const fresh = [];
+    titles.forEach(function (id) {
+      if (!isSilphiHiddenTitle(id)) return;
+      if (S.silphiTitles.indexOf(id) === -1) S.silphiTitles.push(id);
+      fresh.push(id);
+    });
+    if (!fresh.length) return;
+    persist();
+    updateTitleChip();
+    if (S.titleOpen) renderTitlePanel();
+    const names = fresh.map(function (id) { const t = TITLE_BY_ID[id]; return t ? t.name : id; });
+    sfx.fanfare();
+    toast('🏅 숨겨진 칭호 「' + names.join('」 · 「') + '」을 얻었어요!');
+    if (!S.title) equipTitle(fresh[fresh.length - 1]);
+  }
+
+  // 🦉 빛 올빼미 — 숨겨진 낙원 연못가 석등 위(24.8, 28.6)에 앉아 있습니다.
+  //  · 다가가 [🍃 먹이 주기] → 가방의 햇살꽃·이슬 열매 1개 소모, 교감 +1 (N / 100)
+  //  · 100번 교감하면 반려동물로 입양 + 빛의 횃대(둥지) 가구 선물 (서버 저장)
+  const SUN_OWL_X = 24.8 * TILE;
+  const SUN_OWL_Y = 28.6 * TILE;
+  const SUN_OWL_RADIUS = 52;
+  let owlFeedAt = 0;
+
+  function sunOwlDist() {
+    if (sceneId !== 'sun_garden') return 1e9;
+    return Math.hypot(SUN_OWL_X - self.x, SUN_OWL_Y - (self.y - 2));
+  }
+  function owlFoodInBag() {
+    if (gatherCount('dew_berry') > 0) return 'dew_berry';
+    if (gatherCount('sun_bloom') > 0) return 'sun_bloom';
+    return '';
+  }
+  function feedSunOwl() {
+    if (sceneId !== 'sun_garden') return false;
+    if (S.owlAdopted) { toast('🦉 빛 올빼미는 이미 내 친구예요'); return false; }
+    const item = owlFoodInBag();
+    if (!item) { toast('🍃 가방에 햇살꽃이나 이슬 열매가 없어요 · 낙원 정원에 핀 꽃과 열매를 채집해 와요'); return false; }
+    const now = performance.now();
+    if (now - owlFeedAt < 450) return false;
+    owlFeedAt = now;
+    S.inv[item] = gatherCount(item) - 1;
+    persist(); updateBag();
+    burst(SUN_OWL_X, SUN_OWL_Y - 44, '#fff3b0', 12);
+    sfx.feed();
+    if (!net.send({ t: 'sun_owl_feed', item: item })) {
+      S.inv[item] = gatherCount(item) + 1;
+      persist(); updateBag();
+      toast('서버에 연결되어 있지 않아요 · 잠시 뒤 다시 시도해 주세요');
+      return false;
+    }
+    return true;
+  }
+  // 서버가 알려 준 빛 올빼미 교감·입양 상태를 반영합니다 (입양이면 한 번만 선물 지급)
+  function applyOwlState(o) {
+    if (!o || typeof o !== 'object') return;
+    const fed = Math.max(0, Math.min(100, Math.round(Number(o.fed) || 0)));
+    const adopted = !!o.adopted || fed >= 100;
+    if (fed !== S.owlFed) { S.owlFed = fed; persist(); }
+    if (adopted && !S.owlAdopted) grantOwlAdoption();
+  }
+  function grantOwlAdoption() {
+    if (S.owlAdopted) return false;
+    S.owlAdopted = true;
+    S.owlFed = 100;
+    let added = false;
+    if (!S.pets.some(function (p) { return p.sp === 'owl' && p.c === 'light'; })) {
+      S.pets.push({ sp: 'owl', c: 'light', n: '빛이', bond: 0, fedAt: Date.now() });
+      const ni = S.pets.length - 1;
+      const curFollow = followPetIndices();
+      if (curFollow.length < maxFollowPets()) curFollow.push(ni);
+      else { curFollow.length = 0; curFollow.push(ni); }
+      setFollowState(curFollow);
+      self.petPos = { x: self.x - 10, y: self.y + 8 };
+      added = true;
+    }
+    if (!(S.owned.light_perch > 0)) S.owned.light_perch = (S.owned.light_perch || 0) + 1;
+    persist();
+    updateWallet(); updateBag(); renderShopIfOpen();
+    if (added) { syncSelfPet(); sendPet(); }
+    renderPetManageIfOpen(); renderShelterIfOpen(); renderPetHouseIfOpen(); renderPetSnackIfOpen(); renderPetListIfOpen();
+    sfx.fanfare();
+    burst(self.x, self.y - 14, '#fff2b0', 22);
+    toast('🦉 빛 올빼미와 친구가 되었어요! 반려동물로 함께 다닐 수 있어요 · 🪵 빛의 횃대(둥지) 선물을 받았어요');
+    return true;
+  }
+
   /* ------------------------------------------------------------------ 🪨 비밀 동굴 · 🌊 폭포 · 🧙 도인 (2026-12-19) */
   // 마을 오른쪽 위 바위 동굴(scene 'cave') 안 — 가장 안쪽 위 벽의 동굴 아귀에서 폭포가 물웅덩이로 쏟아지고,
   // 웅덩이 한가운데 바위 위에 도인이 아빠다리(가부좌)를 틀고 눈을 감은 채 폭포수를 맞고 있습니다.
@@ -10239,6 +10403,11 @@
       glow(x, y, 1, 9, '255,250,210', 0.10 * p);
     });
     const sp0 = silphiCur || silphiPathAt(Date.now() - silphiTimeOffset);
+    // 🦉 석등 위 빛 올빼미의 은은한 흰빛
+    (function () {
+      const p = 0.85 + 0.15 * Math.sin(t * 1.4 + 0.7);
+      glow(SUN_OWL_X, SUN_OWL_Y - 48, 2, 30, '255,250,224', 0.22 * p);
+    })();
     if (sp0) {
       // 실피 주변의 은은한 연두·하늘빛 반짝임
       const sx = sp0.x, sy = sp0.y - 17;
@@ -10346,6 +10515,41 @@
     } else {
       ctx.drawImage(sp.canvas, ox - sp.ax, oy - sp.ay);
     }
+  }
+
+  // 🦉 빛 올빼미 — 석등 꼭대기에 앉아 살짝 까닥거리고, 가끔 눈을 깜빡입니다
+  function drawSunOwl(t) {
+    if (sceneId !== 'sun_garden') return;
+    const blink = Math.sin(t * 0.9 + 1.2) > 0.965 ? 1 : 0;
+    const sp = ART.objectSprite({ kind: 'sun_owl', frame: blink });
+    if (!sp) return;
+    const bob = Math.sin(t * 1.8) > 0.55 ? 1 : 0;
+    const ox = Math.round(SUN_OWL_X), oy = Math.round(SUN_OWL_Y - 34) - bob;
+    ctx.drawImage(sp.canvas, ox - sp.ax, oy - sp.ay);
+  }
+
+  // 🦉 빛 올빼미 이름표·교감 진행도 (N / 100) — 숨겨진 낙원 안에서만
+  function drawSunOwlLabel() {
+    if (sceneId !== 'sun_garden') return;
+    const head = project(SUN_OWL_X, SUN_OWL_Y - 72);
+    if (head.x < 10 || head.x > viewW - 10 || head.y < 4 || head.y > viewH + 20) return;
+    const label = '🦉 ' + (S.owlAdopted ? '빛 올빼미 · 100 / 100' : (Math.max(0, S.owlFed || 0) + ' / 100'));
+    ctx.font = '800 10px ' + FONT_STACK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const w = ctx.measureText(label).width + 16;
+    const x = Math.max(4, Math.min(viewW - w - 4, head.x - w / 2));
+    const y = head.y - 16;
+    ctx.fillStyle = 'rgba(255,253,240,.96)';
+    roundRect(x, y, w, 16, 8);
+    ctx.fill();
+    ctx.strokeStyle = S.owlAdopted ? 'rgba(214,170,70,.9)' : 'rgba(140,190,130,.85)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#6b5220';
+    ctx.fillText(label, x + w / 2, y + 8.5);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
   }
 
   // 실피 머리 위 이름표와 말풍선 — 숨겨진 낙원 안에서만 (화사한 낮 정원에 어울리는 밝은 말풍선)
@@ -15688,6 +15892,33 @@
         case 'silphi_state': {
           // 친밀도는 0~100 — 화면에 숫자를 띄우지 않고 대화 성격에만 쓰입니다 (처음 50 = 보통·우호적)
           if (msg && typeof msg.affinity === 'number') silphiAffinity = Math.max(0, Math.min(100, Math.round(msg.affinity)));
+          // ☀️ 해금된 실피 히든 칭호 목록 (한 번 해금하면 계속 유지 — 서버가 진짜)
+          if (msg && Array.isArray(msg.titles)) {
+            let tch = false;
+            msg.titles.forEach(function (id) {
+              if (isSilphiHiddenTitle(id) && S.silphiTitles.indexOf(id) === -1) { S.silphiTitles.push(id); tch = true; }
+            });
+            if (tch) { persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel(); }
+          }
+          // 🦉 빛 올빼미 교감·입양 상태
+          if (msg && msg.owl && typeof msg.owl === 'object') applyOwlState(msg.owl);
+          break;
+        }
+        case 'silphi_title_unlock': {
+          onSilphiTitleUnlock(msg.titles);
+          break;
+        }
+        case 'sun_owl_feed_ok': {
+          const ofed = Math.max(0, Math.min(100, Math.round(Number(msg.fed) || 0)));
+          S.owlFed = ofed;
+          persist();
+          const just = !!msg.justAdopted || (!!msg.adopted && !S.owlAdopted);
+          if (just) grantOwlAdoption();
+          else { sfx.feed(); toast('🦉 빛 올빼미 · 교감 ' + ofed + ' / 100'); }
+          break;
+        }
+        case 'world_sync': {
+          if (msg.world && typeof msg.world === 'object') applyServerWorld(msg.world);
           break;
         }
         case 'silphi_say': {
@@ -20050,6 +20281,14 @@
         drawables.push({ sortY: p.y * TILE, type: 'gather', plot: p });
       }
     }
+    // ☀️ 숨겨진 낙원 — 한정 식물(햇살꽃·이슬 열매)과 석등 위 빛 올빼미
+    if (sceneId === 'sun_garden') {
+      for (let i = 0; i < gatherPlots.length; i++) {
+        const p = gatherPlots[i];
+        drawables.push({ sortY: p.y * TILE, type: 'gather', plot: p });
+      }
+      drawables.push({ sortY: SUN_OWL_Y + 0.5, type: 'sunowl' });
+    }
     // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 진행에 따라 모습이 바뀌는 배 구멍과 발광버섯 램프
     if (sceneId === 'going_merry') {
       for (let i = 0; i < scene.objects.length; i++) {
@@ -20162,6 +20401,8 @@
         drawStayPet(d.s, t);
       } else if (d.type === 'silphi') {
         drawSilphi(t);
+      } else if (d.type === 'sunowl') {
+        drawSunOwl(t);
       } else {
         drawPlayer(d.p, t, d.sortY);
       }
@@ -20258,7 +20499,7 @@
     if (sceneId === 'outside') drawCatBubble(t);
     if (sceneId === 'jazzbar') drawJazzMaster();
     if (sceneId === 'going_merry') drawPirateCaptain();
-    if (sceneId === 'sun_garden') drawSilphiBubble();
+    if (sceneId === 'sun_garden') { drawSilphiBubble(); drawSunOwlLabel(); }
     drawNpcTalk();
     if (sceneId === 'holdem') holdemDealerIdle();
     if (sceneId === 'outside') drawAnimalBubble(t);
@@ -20269,7 +20510,7 @@
 
     if (sceneId === 'outside') drawSignLabels();
     if (sceneId === 'outside') drawWheatTimers();
-    if (sceneId === 'outside' || sceneId === 'cave') drawGatherTimers();
+    if (sceneId === 'outside' || sceneId === 'cave' || sceneId === 'sun_garden') drawGatherTimers();
     if (sceneId === 'outside') drawFruitTimers();
     if (sceneId === 'outside') drawFarmLabels(t);
     if (sceneId !== 'outside') drawCookingLabel();
@@ -22419,8 +22660,7 @@
         }, 25);
       });
     },
-    teleport: function (tx, ty) {
-      // 테스트에서도 물 위나 건물 안으로 순간이동하지 않도록 가까운 빈 칸을 찾습니다
+    teleport: function (tx, ty) {      // 테스트에서도 물 위나 건물 안으로 순간이동하지 않도록 가까운 빈 칸을 찾습니다
       let x = tx, y = ty;
       if (!canStand(x * TILE, y * TILE)) {
         outer:
@@ -22436,6 +22676,13 @@
       self.y = y * TILE;
       walkPath = null;
       net.send({ t: 'move', x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir });
+    },
+    // 검수용 — 로컬 미리보기에서도 원하는 장면으로 바로 이동합니다
+    gotoScene: function (id, tx, ty) {
+      if (!SCENES[id]) return null;
+      const sp = (tx != null && ty != null) ? { x: tx, y: ty } : SCENES[id].spawn;
+      enterScene(id, sp, {});
+      return sceneId;
     },
     face: function (dir) { self.dir = dir; net.send({ t: 'move', x: self.x, y: self.y, dir: dir }); },
     collect: function () { doCollect(true); },
@@ -22916,6 +23163,9 @@
         mafiaGames: S.mafiaGames || 0, tagPlays: S.tagPlays || 0, holdemHand: S.holdemHand || '',
         list: TITLES.map(function (t) {
           return { id: t.id, kind: t.kind, need: t.need, label: t.emoji + ' ' + t.name, unlocked: titleUnlocked(t.id) };
+        }),
+        hidden: HIDDEN_TITLES.map(function (t) {
+          return { id: t.id, kind: t.kind, label: t.emoji + ' ' + t.name, unlocked: titleUnlocked(t.id) };
         })
       };
     },
@@ -24169,9 +24419,32 @@
         pos: p ? { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, resting: !!p.resting, flip: !!p.flip, held: !!(silphiCur && silphiCur.held) } : null,
         path: SILPHI_PATH.map(function (q) { return { x: q[0], y: q[1] }; }),
         periodMs: Math.round(SILPHI_SCHED.period * 1000),
-        offsetMs: Math.round(silphiTimeOffset)
+        offsetMs: Math.round(silphiTimeOffset),
+        titles: (S.silphiTitles || []).slice(),
+        owlFed: S.owlFed || 0, owlAdopted: !!S.owlAdopted
       };
     },
+    // ☀️🦉 빛 올빼미·한정 식물·실피 히든 칭호 (검수용)
+    sunOwlState: function () {
+      return {
+        fed: S.owlFed || 0, adopted: !!S.owlAdopted,
+        dist: Math.round(sunOwlDist() * 10) / 10, radius: SUN_OWL_RADIUS,
+        pos: { x: SUN_OWL_X, y: SUN_OWL_Y },
+        owlPet: S.pets.some(function (p) { return p.sp === 'owl'; }),
+        perch: S.owned.light_perch || 0,
+        interaction: (function () { const it = findInteraction(); return it ? { kind: it.kind, label: it.label } : null; })()
+      };
+    },
+    feedSunOwl: function () { const ok = feedSunOwl(); return { ok: ok, fed: S.owlFed || 0, adopted: !!S.owlAdopted }; },
+    // 검수용 — 서버 silphi_state와 같은 모양으로 적용해 봅니다
+    applySilphiState: function (m) {
+      if (m && typeof m.affinity === 'number') silphiAffinity = Math.max(0, Math.min(100, Math.round(m.affinity)));
+      if (m && Array.isArray(m.titles)) m.titles.forEach(function (id) { if (isSilphiHiddenTitle(id) && S.silphiTitles.indexOf(id) === -1) S.silphiTitles.push(id); });
+      if (m && m.owl) applyOwlState(m.owl);
+      persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel();
+      return { affinity: silphiAffinity, titles: (S.silphiTitles || []).slice(), owlFed: S.owlFed || 0, owlAdopted: !!S.owlAdopted };
+    },
+    simulateSilphiUnlock: function (titles) { onSilphiTitleUnlock(titles); return (S.silphiTitles || []).slice(); },
     openSilphi: function () { talkToSilphi(); return false; },
     closeSilphi: function () { setChatOpen(false); return true; },
     silphiAsk: function (text) { appendSilphiLine('me', text); silphiEngageUntil = Date.now() + 8000; silphiAsk(text); return true; },

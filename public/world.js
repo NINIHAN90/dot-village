@@ -1513,6 +1513,15 @@
       { kind: 'sun_lily', flat: true, x: 24.4, y: 16.4 },
       { kind: 'sun_lily', flat: true, x: 15.8, y: 16.0 },
       { kind: 'sun_lily', flat: true, x: 21.0, y: 15.6 },
+      // ☀️ 숨겨진 낙원 한정 채집 식물 — 🌼 햇살꽃 4곳 · 💧 이슬 열매 4곳 (2026-12-23, 40~50초 리젠)
+      { kind: 'gather', id: 'sg1', item: 'sun_bloom', x: 16.5, y: 23.5 },
+      { kind: 'gather', id: 'sg2', item: 'sun_bloom', x: 23.5, y: 25.5 },
+      { kind: 'gather', id: 'sg3', item: 'sun_bloom', x: 16.5, y: 31.5 },
+      { kind: 'gather', id: 'sg4', item: 'sun_bloom', x: 23.5, y: 35.5 },
+      { kind: 'gather', id: 'sg5', item: 'dew_berry', x: 16.5, y: 27.5 },
+      { kind: 'gather', id: 'sg6', item: 'dew_berry', x: 23.5, y: 29.5 },
+      { kind: 'gather', id: 'sg7', item: 'dew_berry', x: 16.5, y: 36.5 },
+      { kind: 'gather', id: 'sg8', item: 'dew_berry', x: 23.5, y: 33.5 },
       // 봄·여름 들꽃 — 풀밭 곳곳에 흩어 핀 데이지·분홍꽃·수국빛·라벤더 들꽃 (54송이)
       { kind: 'sun_flower', flat: true, tint: 'lilac', x: 6.43, y: 26.49 },
       { kind: 'sun_flower', flat: true, tint: 'white', x: 11.51, y: 39.62 },
