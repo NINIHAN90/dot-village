@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261222c';
+  const APP_VERSION = '20261222d';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -35,11 +35,13 @@
   const UPDATE_POSTS = [
     {
       date: '2026-12-22',
-      title: '12월 22일 업데이트 — 🧱 인테리어 가로 가벽 높이 조정',
-      summary: '🧱 집 안을 나누는 가로 인테리어 가벽이 캐릭터 키쯤 되는 높이(26px)로 높아졌어요 — 원목 상판·크림 널판·양 끝 기둥·작은 식물 액자까지 더 또렷하게 보여요',
+      title: '12월 22일 업데이트 — 🧱 인테리어 가벽 높이·입체감 조정 (가로·세로)',
+      summary: '🧱 가로 인테리어 가벽은 캐릭터 키쯤(26px)으로 높아지고, 세로 가벽도 원목 상판을 위로 끌어올린 2.5D 입체 가벽으로 바뀌었어요 — 가로·세로 가벽이 ㄱ자로 만나도 높이가 나란히 이어져요',
       items: [
         { icon: '🧱', title: '가로 인테리어 가벽이 한 뼘 더 높아졌어요',
-          body: '집 안 타일 경계선에 세우는 가로 방향 인테리어 가벽의 높이를 10px에서 26px로 키웠어요. 가로 폭(2칸, 32px)과 바닥 기준선은 그대로여서 기존에 놓아 둔 가벽과 양옆 가구 배치가 그대로 이어지고, 세로 방향 가벽도 예전과 같아요. 높아진 앞면에는 원목 상판과 크림색 널판, 양 끝 기둥, 가운데 작은 식물 액자가 들어가고 뒷면은 장식 없는 널판으로 보여요.' }
+          body: '집 안 타일 경계선에 세우는 가로 방향 인테리어 가벽의 높이를 10px에서 26px로 키웠어요. 가로 폭(2칸, 32px)과 바닥 기준선은 그대로여서 기존에 놓아 둔 가벽과 양옆 가구 배치가 그대로 이어져요. 높아진 앞면에는 원목 상판과 크림색 널판, 양 끝 기둥, 가운데 작은 식물 액자가 들어가고 뒷면은 장식 없는 널판으로 보여요.' },
+        { icon: '🧱', title: '세로 인테리어 가벽도 높이·입체감을 살렸어요',
+          body: '세로 방향 인테리어 가벽은 위에서 내려다본 납작한 띠 대신, 원목 상판을 가로 가벽과 같은 높이만큼 위로 끌어올리고 남쪽 끝 벽면(크림 널판·기둥·작은 식물 액자·밑동)과 바닥으로 떨어지는 옆면 그림자를 붙인 2.5D 입체 가벽으로 바뀌었어요. 가로 가벽과 ㄱ자·T자로 만나면 상판 높이가 자연스럽게 이어지고, 좌우로 돌린 방향 모두 같은 입체감으로 보여요. 가로 폭(2칸)과 바닥 기준선·충돌 범위는 그대로예요.' }
       ]
     },
     {
@@ -1395,13 +1397,9 @@
     hermitDay: $('#hermitDay'), hermitHour: $('#hermitHour'), hermitSajuBack: $('#hermitSajuBack'),
     hermitSajuGo: $('#hermitSajuGo'), hermitLoad: $('#hermitLoad'), hermitLoadText: $('#hermitLoadText'),
     hermitResult: $('#hermitResult'),
-    // 🌙 숨겨진 낙원 — 비밀번호 창 · 남자 요정 세레 대화 창
+    // 🌙 숨겨진 낙원 — 비밀번호 창 (정원의 요정 세레는 마스터처럼 말풍선·채팅으로 바로 대화합니다)
     secretModal: $('#secretModal'), secretClose: $('#secretClose'), secretForm: $('#secretForm'),
     secretInput: $('#secretInput'), secretNote: $('#secretNote'), secretCancel: $('#secretCancel'), secretOk: $('#secretOk'),
-    sereModal: $('#sereModal'), sereClose: $('#sereClose'), sereClose2: $('#sereClose2'),
-    serePortrait: $('#serePortrait'), sereLine: $('#sereLine'), sereWho: $('#sereWho'),
-    sereAffText: $('#sereAffText'), sereAffStage: $('#sereAffStage'), sereAffBar: $('#sereAffBar'),
-    sereLog: $('#sereLog'), sereForm: $('#sereForm'), sereInput: $('#sereInput'), sereSend: $('#sereSend'),
     // 📋 우물 옆 마을 안내원 · 일일 의뢰
     dailyModal: $('#dailyModal'), dailyClose: $('#dailyClose'), dailyArt: $('#dailyArt'),
     dailyDate: $('#dailyDate'), dailyTitleText: $('#dailyTitleText'), dailyDesc: $('#dailyDesc'),
@@ -2619,13 +2617,12 @@
       H.seatCharged = false;
       if (S.holdemStack) { S.holdemStack = 0; persist(); }
     }
-    // 🌙 숨겨진 낙원을 떠나면 요정 세레의 말풍선·대화 창·열쇠를 깔끔하게 접습니다
+    // 🌙 숨겨진 낙원을 떠나면 요정 세레의 말풍선·열쇠를 깔끔하게 접습니다
     if (sceneId === 'moon_garden' && id !== 'moon_garden') {
       sereTalk = null;
       serePending = null;
       sereKey = '';
       if (sereWatch) { clearTimeout(sereWatch); sereWatch = null; }
-      if (dom.sereModal && !dom.sereModal.hidden) closeSereModal();
     }
     if (dom.secretModal && !dom.secretModal.hidden) closeSecretModal(true);
     sceneId = id;
@@ -2735,12 +2732,11 @@
         piratePending = null;
         net.send({ t: 'pirate_hello' });
       }
-      // 🌙 숨겨진 낙원에 들어서면 요정 세레에게 인사를 청합니다 — 호감도(늘 100)와 첫 인사를 받아요
+      // 🌙 숨겨진 낙원에 들어서면 요정 세레에게 인사를 청합니다 — 마스터처럼 말풍선·채팅으로 바로 대화해요
       if (id === 'moon_garden') {
         sereTalk = null;
         sereKey = '';
         serePending = null;
-        sereAffinity = 100;
         if (sereWatch) { clearTimeout(sereWatch); sereWatch = null; }
         net.send({ t: 'sere_hello' });
       }
@@ -2809,7 +2805,6 @@
       if (dom.jazzModal && !dom.jazzModal.hidden) { closeJazzDrinks(); return; }
       if (dom.pirateModal && !dom.pirateModal.hidden) { closePirateQuest(); return; }
       if (dom.hermitModal && !dom.hermitModal.hidden) { closeHermit(); return; }
-      if (dom.sereModal && !dom.sereModal.hidden) { closeSereModal(); return; }
       if (dom.secretModal && !dom.secretModal.hidden) { closeSecretModal(); return; }
     }
     if (anyOverlayOpen()) return;
@@ -9130,9 +9125,9 @@
       case 'jazzdrink': openJazzDrinks(); break;
       case 'pirateQuest': openPirateQuest(); break;
       case 'hermit': openHermit(); break;
-      // 🌙 숨겨진 낙원 — 동굴 벽의 ‘들어가기’(비밀번호 창) · 정원의 요정 세레와 대화
+      // 🌙 숨겨진 낙원 — 동굴 벽의 ‘들어가기’(비밀번호 창) · 정원의 요정 세레와 바로 대화(마스터처럼 채팅 입력창 열기)
       case 'secretDoor': openSecretModal(); break;
-      case 'sere': openSereModal(); break;
+      case 'sere': openChat(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -9739,16 +9734,14 @@
   const SECRET_DOOR_RADIUS = 23;
   const SERE_RADIUS = 64;
   const SERE_BUBBLE_MS = 7200;
-  const SERE_AFF_LABEL = '첫눈부터 반한 사이';
 
   let sereKey = '';
   let serePending = null;
   let sereWatch = null;
   let sereTalk = null;             // { text, until } — 세레 머리 위 말풍선
-  let sereAffinity = 100;          // 서버가 내려주는 호감도 — 늘 100 (처음부터 최대)
-  let sereLines = [];             // 세레 대화 창에 쌓이는 줄 [{ who: 'sere'|'me'|'sys', text }]
+  let sereAffinity = 100;          // 서버가 내려주는 호감도 — 늘 100(처음부터 최대), 화면에는 표시하지 않고 대화에만 반영
+  let sereLines = [];             // 최근 대화 줄 [{ who: 'sere'|'me', text }] — 검수용 기록
   let sereLastErr = null;          // 검수용 — 마지막 폴백 사유
-  let sereSubmitting = false;
   let secretPending = false;
 
   // 동굴 오른쪽 벽 앞 거리의 기준점 — 벽 너머 오른쪽은 막혀 있으니 왼쪽(안쪽) 거리만 셉니다
@@ -9812,113 +9805,27 @@
     if (!o) return 1e9;
     return Math.hypot(self.x - o.x * TILE, self.y - (o.y * TILE - 4));
   }
-  function renderSereLog() {
-    if (!dom.sereLog) return;
-    dom.sereLog.innerHTML = '';
-    if (!sereLines.length) {
-      const p = document.createElement('p');
-      p.className = 'sere-empty';
-      p.textContent = '세레에게 가만히 말을 걸어 보세요.';
-      dom.sereLog.appendChild(p);
-      return;
-    }
-    sereLines.forEach(function (ln) {
-      const row = document.createElement('div');
-      row.className = 'sere-row ' + (ln.who === 'me' ? 'me' : ln.who === 'sys' ? 'sys' : 'sere');
-      if (ln.who !== 'sys') {
-        const who = document.createElement('span');
-        who.className = 'sere-who-tag';
-        who.textContent = ln.who === 'me' ? (S.nickname || '나') : '세레';
-        row.appendChild(who);
-      }
-      const b = document.createElement('p');
-      b.className = 'sere-msg';
-      b.textContent = ln.text;
-      row.appendChild(b);
-      dom.sereLog.appendChild(row);
-    });
-    dom.sereLog.scrollTop = dom.sereLog.scrollHeight;
-  }
-  function drawSerePortrait() {
-    const cv = dom.serePortrait;
-    if (!cv) return;
-    const g = cv.getContext('2d');
-    const W = cv.width, H = cv.height;
-    g.imageSmoothingEnabled = false;
-    g.clearRect(0, 0, W, H);
-    // 밤하늘 정원 배경 — 남보라 하늘에 큰 보름달과 빛가루
-    const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#091230');
-    sky.addColorStop(0.55, '#16264f');
-    sky.addColorStop(1, '#1d3a52');
-    g.fillStyle = sky;
-    g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 34; i++) {
-      const sx = Math.floor(ART.hash2(i, 1, 1401) * W), sy = Math.floor(ART.hash2(i, 2, 1402) * H * 0.7);
-      g.fillStyle = i % 4 === 0 ? 'rgba(255,236,186,.9)' : 'rgba(200,224,255,.75)';
-      g.fillRect(sx, sy, 1, 1);
-    }
-    // 보름달
-    g.fillStyle = 'rgba(186,212,255,.16)'; g.beginPath(); g.arc(102, 34, 30, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#eef5ff'; g.beginPath(); g.arc(102, 34, 22, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(96, 28, 15, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(176,198,232,.6)'; g.beginPath(); g.arc(108, 40, 5, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(96, 42, 3.4, 0, Math.PI * 2); g.fill();
-    // 아래쪽 달빛 풀숲과 꽃
-    g.fillStyle = '#1c4550'; g.fillRect(0, H - 26, W, 26);
-    g.fillStyle = '#2a6066'; g.fillRect(0, H - 18, W, 18);
-    for (let i = 0; i < 12; i++) {
-      const fx = Math.floor(ART.hash2(i, 5, 1405) * W), fy = H - 22 + Math.floor(ART.hash2(i, 6, 1406) * 14);
-      g.fillStyle = i % 3 === 0 ? '#ffe6f2' : (i % 3 === 1 ? '#e6f1ff' : '#aad9ff');
-      g.fillRect(fx, fy, 2, 2);
-    }
-    // 세레 도트 스프라이트 — 3배 확대 (40×50 → 120×150)
-    const sp = ART.objectSprite({ kind: 'sere' });
-    if (sp) {
-      const s = 3;
-      g.drawImage(sp.canvas, Math.round(W / 2 - sp.ax * s), Math.round(H - 4 - sp.ay * s), sp.canvas.width * s, sp.canvas.height * s);
-    }
-    // 반딧불 빛가루
-    for (let i = 0; i < 14; i++) {
-      const bx = 8 + Math.floor(ART.hash2(i, 11, 1411) * (W - 16));
-      const by = 12 + Math.floor(ART.hash2(i, 12, 1412) * (H - 40));
-      g.fillStyle = 'rgba(190,245,255,.8)';
-      g.fillRect(bx, by, 1, 1);
-    }
-  }
-  function renderSereModal() {
-    if (dom.sereAffText) dom.sereAffText.textContent = sereAffinity + '%';
-    if (dom.sereAffStage) dom.sereAffStage.textContent = SERE_AFF_LABEL;
-    if (dom.sereAffBar) dom.sereAffBar.style.width = Math.max(0, Math.min(100, sereAffinity)) + '%';
-    drawSerePortrait();
-    renderSereLog();
-  }
-  function openSereModal() {
-    if (!dom.sereModal || sceneId !== 'moon_garden') return false;
-    dom.sereModal.hidden = false;
-    renderSereModal();
-    return true;
-  }
-  function closeSereModal() {
-    if (dom.sereModal) dom.sereModal.hidden = true;
+  // 세레는 마스터처럼 별도 대화 창 없이 게임 안 채팅창과 머리 위 말풍선으로만 이야기합니다.
+  //  · 정원 안에서 아래 채팅 입력창에 말을 걸면 세레가 답하고(서버가 sere_say로 말풍선·채팅을 뿌림),
+  //  · 세레 앞의 [💬 세레와 대화]를 누르면 채팅 입력창이 바로 열려 손가락으로 이어서 적을 수 있어요.
+  function talkToSere() {
+    if (sceneId !== 'moon_garden') return;
+    setChatOpen(true);
+    try { dom.chatInput.focus(); } catch (e) {}
   }
   function appendSereLine(who, text) {
     const t = String(text || '').trim();
     if (!t) return;
     sereLines.push({ who: who, text: t });
     if (sereLines.length > 40) sereLines = sereLines.slice(-40);
-    renderSereLog();
   }
   function sereSayBubble(text, ms) {
     const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 220);
     if (!t) return;
     sereTalk = { text: t, until: performance.now() + (ms || SERE_BUBBLE_MS) };
-    sereLines.push({ who: 'sere', text: t });
-    if (sereLines.length > 40) sereLines = sereLines.slice(-40);
-    appendChat({ who: '[세레]', text: t });
+    appendSereLine('sere', t);
+    appendChat({ who: '세레', text: t });
     if (sceneId === 'moon_garden') sfx.chat();
-    renderSereLog();
-    if (dom.sereLine) dom.sereLine.textContent = '“' + t + '”';
   }
   function serePost(text) {
     const body = JSON.stringify({ token: sereKey, text: text || '' });
@@ -9931,7 +9838,7 @@
     sereWatch = setTimeout(function () {
       sereWatch = null;
       if (sceneId !== 'moon_garden') return;
-      sereSayBubble('어? 잠깐만요… 달빛이 너무 예뻐서 잠시 넋을 놓았어요. 다시 말씀해 주실래요?');
+      sereSayBubble('…미안, 잠깐 달빛에 한눈팔았어. 다시 한 번 말해 줄래요?');
       sereKey = '';
       net.send({ t: 'sere_key' });
     }, 38000);
@@ -9961,25 +9868,12 @@
     serePending = null;
     if (pending && pending.text) sereAsk(pending.text);
   }
-  function submitSereFromModal() {
-    if (!dom.sereInput || sereSubmitting) return false;
-    const t = String(dom.sereInput.value || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-    if (!t) return false;
-    dom.sereInput.value = '';
-    appendSereLine('me', t);
-    sereAsk(t);
-    return true;
-  }
 
   if (dom.secretForm) dom.secretForm.addEventListener('submit', function (e) { e.preventDefault(); submitSecret(); });
   if (dom.secretClose) dom.secretClose.addEventListener('click', function () { closeSecretModal(); });
   if (dom.secretCancel) dom.secretCancel.addEventListener('click', function () { closeSecretModal(); });
   if (dom.secretModal) dom.secretModal.addEventListener('click', function (e) { if (e.target === dom.secretModal) closeSecretModal(); });
   if (dom.secretInput) dom.secretInput.addEventListener('input', function () { setSecretNote(''); });
-  if (dom.sereForm) dom.sereForm.addEventListener('submit', function (e) { e.preventDefault(); submitSereFromModal(); });
-  if (dom.sereClose) dom.sereClose.addEventListener('click', closeSereModal);
-  if (dom.sereClose2) dom.sereClose2.addEventListener('click', closeSereModal);
-  if (dom.sereModal) dom.sereModal.addEventListener('click', function (e) { if (e.target === dom.sereModal) closeSereModal(); });
 
   /* ------------------------------------------------------------------ 🪨 비밀 동굴 · 🌊 폭포 · 🧙 도인 (2026-12-19) */
   // 마을 오른쪽 위 바위 동굴(scene 'cave') 안 — 가장 안쪽 위 벽의 동굴 아귀에서 폭포가 물웅덩이로 쏟아지고,
@@ -10307,17 +10201,18 @@
     });
     const so = sereObj();
     if (so) {
-      const sx = so.x * TILE, sy = so.y * TILE - 24;
+      // 아담한 NPC 비율(머리 꼭대기 약 -26px)에 맞춘 빛무리
+      const sx = so.x * TILE, sy = so.y * TILE - 17;
       const p = 0.86 + 0.14 * Math.sin(t * 1.4);
-      glow(sx, sy, 6, 58, '176,206,255', 0.34 * p);
+      glow(sx, sy, 4, 42, '176,206,255', 0.32 * p);
       // 날개 팔랑임 — 어깨 뒤 날개 자리에 은은한 민트·보라 번쩍임
       const flap = 0.5 + 0.5 * Math.sin(t * 4.2);
-      glow(sx - 12, sy - 12, 1, 13, '150,244,232', 0.30 + 0.20 * flap);
-      glow(sx + 12, sy - 12, 1, 13, '198,176,255', 0.30 + 0.20 * flap);
+      glow(sx - 10, sy - 8, 1, 11, '150,244,232', 0.30 + 0.20 * flap);
+      glow(sx + 10, sy - 8, 1, 11, '198,176,255', 0.30 + 0.20 * flap);
       const tw = Math.sin(t * 3.1) * 0.5 + 0.5;
       ctx.fillStyle = 'rgba(240,250,255,' + (0.35 + 0.55 * tw).toFixed(2) + ')';
-      ctx.fillRect(Math.round(sx - 18), Math.round(sy - 14), 2, 2);
-      ctx.fillRect(Math.round(sx + 16), Math.round(sy - 12), 2, 2);
+      ctx.fillRect(Math.round(sx - 15), Math.round(sy - 10), 2, 2);
+      ctx.fillRect(Math.round(sx + 13), Math.round(sy - 8), 2, 2);
     }
     ctx.restore();
   }
@@ -10420,10 +10315,10 @@
     const o = sereObj();
     if (!o) return;
     const now = performance.now();
-    const head = project(o.x * TILE, o.y * TILE - 42);
+    const head = project(o.x * TILE, o.y * TILE - 30);
     if (head.x < -160 || head.x > viewW + 160 || head.y < -80 || head.y > viewH + 80) return;
     const talking = sereTalk && sereTalk.until > now;
-    const tagY = head.y - 12;
+    const tagY = head.y - 13;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '800 10px ' + FONT_STACK;
@@ -15761,8 +15656,8 @@
           break;
         }
         case 'sere_state': {
+          // 호감도는 처음부터 100 — 화면에 표시하지 않고 대화 성격에만 쓰입니다
           if (msg && typeof msg.affinity === 'number') sereAffinity = Math.max(0, Math.min(100, Math.round(msg.affinity)));
-          if (dom.sereModal && !dom.sereModal.hidden) renderSereModal();
           break;
         }
         case 'sere_say': {
@@ -22161,7 +22056,6 @@
       (dom.jazzModal && !dom.jazzModal.hidden) ||
       (dom.hermitModal && !dom.hermitModal.hidden) ||
       (dom.secretModal && !dom.secretModal.hidden) ||
-      (dom.sereModal && !dom.sereModal.hidden) ||
       (dom.petNameModal && !dom.petNameModal.hidden) ||
       (dom.petHouseModal && !dom.petHouseModal.hidden) ||
       (dom.petManageModal && !dom.petManageModal.hidden) ||
@@ -24207,26 +24101,22 @@
       const o = sereObj();
       return {
         affinity: sereAffinity,
-        modalOpen: !!(dom.sereModal && !dom.sereModal.hidden),
+        modalOpen: false,          // 마스터처럼 별도 대화 창 없이 채팅·말풍선으로 바로 대화
+        chatOpen: !chatCollapsed,
         key: !!sereKey,
         pending: !!(serePending && serePending.text),
         bubble: sereTalk && sereTalk.until > performance.now() ? sereTalk.text : null,
         dist: Math.round(sereDist() * 10) / 10,
         radius: SERE_RADIUS,
         lines: sereLines.map(function (l) { return { who: l.who, text: l.text }; }),
-        affText: dom.sereAffText ? dom.sereAffText.textContent : '',
-        affStage: dom.sereAffStage ? dom.sereAffStage.textContent : '',
-        affWidth: dom.sereAffBar ? dom.sereAffBar.style.width : '',
-        logText: dom.sereLog ? (dom.sereLog.textContent || '') : '',
-        modalText: dom.sereModal ? (dom.sereModal.textContent || '').replace(/\s+/g, ' ').trim() : '',
         lastErr: sereLastErr,
         obj: o ? { x: o.x, y: o.y } : null
       };
     },
-    openSere: function () { return openSereModal(); },
-    closeSere: function () { closeSereModal(); return dom.sereModal ? dom.sereModal.hidden : null; },
+    openSere: function () { talkToSere(); return false; },
+    closeSere: function () { setChatOpen(false); return true; },
     sereAsk: function (text) { appendSereLine('me', text); sereAsk(text); return true; },
-    sereInput: function (text) { if (dom.sereInput) dom.sereInput.value = String(text || ''); return true; },
-    submitSere: function (text) { if (text != null && dom.sereInput) dom.sereInput.value = String(text); return submitSereFromModal(); }
+    sereInput: function (text) { if (dom.chatInput) dom.chatInput.value = String(text || ''); return true; },
+    submitSere: function (text) { if (text != null && dom.chatInput) dom.chatInput.value = String(text); sendChat(); return true; }
   };
 })();
