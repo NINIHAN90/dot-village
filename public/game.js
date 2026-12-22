@@ -9745,7 +9745,8 @@
   let silphiTimeOffset = 0;          // 내가 다가가·대화로 붙잡고 있던 시간만큼 경로 시계를 늦춥니다
   let silphiHold = null;             // { x, y, flip } — 멈춰 서 있는 동안의 자리
   let silphiPausedSince = 0;         // 멈추기 시작한 시각 (Date.now)
-  let silphiEngageUntil = 0;         // 이 시각까지는 손님 쪽을 바라보며 멈춰 섭니다
+  let silphiEngageUntil = 0;         // 이 시각까지는 손님 쪽을 바라보며 멈춰 섭니다 (채팅·말 걸기)
+  let silphiGraceUntil = 0;          // 손님이 곁을 떠나거나 말이 끝난 뒤 잠시 더 머무는 시각
   let silphiCur = null;              // 이번 프레임의 실피 자리 { x, y, flip, resting, held }
 
   // 동굴 오른쪽 벽 앞 거리의 기준점 — 벽 너머 오른쪽은 막혀 있으니 왼쪽(안쪽) 거리만 셉니다
@@ -9791,7 +9792,9 @@
 
   function silphiPathAt(ms) {
     const sch = SILPHI_SCHED;
-    const m = ((ms % sch.period) + sch.period) % sch.period;
+    // SILPHI_SCHED의 시간표는 초 단위 — 들어온 ms를 초로 바꿔 계산합니다
+    const sec = (Number(ms) || 0) / 1000;
+    const m = ((sec % sch.period) + sch.period) % sch.period;
     for (let i = 0; i < sch.segs.length; i++) {
       const sg = sch.segs[i];
       if (m < sg.t1 || i === sch.segs.length - 1) {
@@ -9816,24 +9819,26 @@
   // 매 프레임 불러 실피 자리를 계산합니다 — 손님이 가까이 오거나 말을 걸면 그 자리에 멈춰 서서 손님 쪽을 바라보고,
   // 잠시 뒤 멈춘 그 자리에서 이어서 산책합니다 (silphiTimeOffset으로 경로 시계를 늦춰 자연스럽게 이어짐)
   function silphiUpdate(nowMs) {
-    if (sceneId !== 'sun_garden') { silphiCur = null; silphiHold = null; return null; }
+    if (sceneId !== 'sun_garden') { silphiCur = null; silphiHold = null; silphiGraceUntil = 0; return null; }
     const talking = !!(silphiTalk && silphiTalk.until > performance.now());
     const pre = silphiHold || silphiPathAt(nowMs - silphiTimeOffset);
     const near = Math.hypot(self.x - pre.x, self.y - (pre.y - 4)) <= SILPHI_RADIUS;
-    const engaged = talking || near || nowMs < silphiEngageUntil;
+    const wantStop = talking || near || nowMs < silphiEngageUntil;
+    if (wantStop) silphiGraceUntil = nowMs + 1500;   // 멈춰 선 동안에만 '잠시 더' 시간을 갱신합니다
+    const engaged = wantStop || (!!silphiHold && nowMs < silphiGraceUntil);
     if (engaged) {
       if (!silphiHold) {
         silphiHold = { x: pre.x, y: pre.y, flip: pre.flip };
         silphiPausedSince = nowMs;
       }
       silphiHold.flip = self.x > silphiHold.x;   // 손님 쪽을 바라봅니다
-      silphiEngageUntil = Math.max(silphiEngageUntil, nowMs + 1200);
       silphiCur = { x: silphiHold.x, y: silphiHold.y, flip: silphiHold.flip, resting: true, held: true };
     } else {
       if (silphiHold) {
         silphiTimeOffset += Math.max(0, nowMs - silphiPausedSince);
         silphiHold = null;
         silphiPausedSince = 0;
+        silphiGraceUntil = 0;
       }
       const p = silphiPathAt(nowMs - silphiTimeOffset);
       silphiCur = { x: p.x, y: p.y, flip: p.flip, resting: p.resting, held: false };
@@ -16209,7 +16214,7 @@
   /* ------------------------------------------------------------------ 👥 접속자 목록 */
   // 왼쪽 위 'N명 접속'을 누르면 지금 마을에 있는 사람과 그 자리를 보여 줍니다.
   // (서버가 닉네임과 장면만 보내 주고, 이름은 이 화면에서 붙입니다)
-  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', going_merry: '🏴‍☠️', sun_garden: '🌙' };
+  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', going_merry: '🏴‍☠️', sun_garden: '☀️' };
   let whoTimer = null;
 
   function whoWhere(sc) {
@@ -24111,7 +24116,7 @@
         scene: sceneId,
         doorDist: Math.round(hiddenDoorDist() * 10) / 10,
         nearDoor: nearHiddenDoor(),
-        secretModalInDom: !!document.getElementById('secretModal'),
+        passwordModalInDom: !!document.getElementById('secretModal'),
         probe: (function () { const it = findInteraction(); return it ? { kind: it.kind, label: it.label } : null; })()
       };
     },
