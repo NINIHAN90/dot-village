@@ -4802,7 +4802,12 @@ export class VillageRoom {
   }
 
   silphiSaveAffinity() {
-    try { return this.ctx.storage.put(SILPHI_AFFINITY_KEY, this.silphiAffinity || {}); } catch (e) { return Promise.resolve(); }
+    // 검수용(앞글자 '검수') 이름의 친밀도는 저장하지 않아 실제 손님 기록과 섞이지 않게 합니다
+    const out = {};
+    Object.keys(this.silphiAffinity || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.silphiAffinity[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(SILPHI_AFFINITY_KEY, out); } catch (e) { return Promise.resolve(); }
   }
 
   // 닉네임별 기억 한 칸 — 최근 대화(history)·핵심 메모(memos)만 남깁니다.
