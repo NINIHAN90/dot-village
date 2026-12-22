@@ -1790,20 +1790,6 @@ export default {
       }
     }
 
-    // 🧹 임시 1회성 정리 — 옛 저장 키(접두사 sere) 삭제 호출용. 확인 직후 제거합니다.
-    if (url.pathname === '/internal/purge-legacy' && request.method === 'POST') {
-      if (request.headers.get('x-purge-token') !== '-kWzaEgPr91CGhANJy1Pa2O6ju7dBP-F') {
-        return json({ ok: false, error: 'forbidden' }, 403);
-      }
-      try {
-        const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
-        const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/purge-legacy-keys', { method: 'POST' }));
-        return json(await r.json(), 200);
-      } catch (e) {
-        return json({ ok: false, error: String((e && e.message) || e) }, 200);
-      }
-    }
-
     if (url.pathname === '/health') {
       // 🥃 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건)를 함께 보여 줍니다.
       // (상태·모델·오류 문구만 — API 열쇠 같은 비밀값은 담기지 않습니다)
@@ -2163,18 +2149,6 @@ export class VillageRoom {
         silphiUsers: Object.keys(this.silphi || {}).filter(function (k) { return k.indexOf('검수') !== 0; }).length,
         weather: this.weatherPublic()
       });
-    }
-    // 🧹 임시 1회성 정리 — 옛 저장 키(이름에 sere 포함)를 값은 읽지 않고 키 이름만 확인해 전부 삭제합니다.
-    if (rurl.pathname === '/purge-legacy-keys') {
-      await this.ready;
-      const all = await this.ctx.storage.list();
-      const targets = [];
-      all.forEach(function (_v, k) { if (String(k).toLowerCase().indexOf('sere') !== -1) targets.push(String(k)); });
-      for (let i = 0; i < targets.length; i++) await this.ctx.storage.delete(targets[i]);
-      const rest = await this.ctx.storage.list();
-      const left = [];
-      rest.forEach(function (_v, k) { if (String(k).toLowerCase().indexOf('sere') !== -1) left.push(String(k)); });
-      return json({ ok: true, deletedCount: targets.length, deletedKeys: targets, remainingCount: left.length, remainingKeys: left, totalKeys: rest.size });
     }
     // 🌦️ 마을 실제 날씨 상태·API 응답 검증 (워커의 /api/weather가 부릅니다)
     if (rurl.pathname === '/weather-status') {
