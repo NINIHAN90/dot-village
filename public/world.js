@@ -1413,7 +1413,7 @@
     width: 40,
     height: 44,
     wallRows: 7,
-    spawn: { x: 20, y: 38.5 },
+    spawn: { x: 20, y: 37.8 },
     walkableTiles: 'mp',
     solidTiles: '~WS',
     map: [
