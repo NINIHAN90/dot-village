@@ -24116,7 +24116,6 @@
         scene: sceneId,
         doorDist: Math.round(hiddenDoorDist() * 10) / 10,
         nearDoor: nearHiddenDoor(),
-        passwordModalInDom: !!document.getElementById('secretModal'),
         probe: (function () { const it = findInteraction(); return it ? { kind: it.kind, label: it.label } : null; })()
       };
     },
