@@ -10093,7 +10093,7 @@
     sfx.fanfare();
     // 아직 아무 칭호도 입지 않았으면 바로 달아 주고, 그 뒤에 숨겨진 칭호 해금 토스트를 보여 줍니다
     if (!S.title) equipTitle(fresh[fresh.length - 1]);
-    toast('🏅 숨겨진 칭호 「' + names.join('」 · 「') + '」을 얻었어요!');
+    toast('🏅 숨겨진 칭호 「' + names.join('」 · 「') + '」' + josa(names[names.length - 1], '을', '를') + ' 얻었어요!');
   }
 
   // 🦉 빛 올빼미 — 숨겨진 낙원 연못가 석등 위(24.8, 28.6)에 앉아 있습니다.
