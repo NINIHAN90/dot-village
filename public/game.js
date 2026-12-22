@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261223g';
+  const APP_VERSION = '20261223h';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1231,6 +1231,8 @@
         title: S.title || '',
         // ☀️ 실피 히든 칭호 해금 목록 · 🦉 빛 올빼미 교감/입양
         silphiTitles: S.silphiTitles || [],
+        // 🥴 로우 타이드 주정뱅이 히든 칭호 해금 목록
+        jazzTitles: S.jazzTitles || [],
         owlFed: S.owlFed || 0,
         owlAdopted: !!S.owlAdopted,
         sunSpots: S.sunSpots || {},
@@ -1491,7 +1493,9 @@
     // 🏴‍☠️ 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     pirate: { key: 'pirateAffinity', icon: '🏴‍☠️', name: '해적', unit: '% 친밀도', short: '%', badge: '#7a3b2e', bar: 'linear-gradient(90deg, #e0a94a, #c9464c)' },
     // ☀️ 실피 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
-    silphi: { key: 'silphiAffinity', icon: '🌿', name: '낙원', unit: '% 친밀도', short: '%', badge: '#3f7a52', bar: 'linear-gradient(90deg, #a8e6a0, #58b17a)' }
+    silphi: { key: 'silphiAffinity', icon: '🌿', name: '낙원', unit: '% 친밀도', short: '%', badge: '#3f7a52', bar: 'linear-gradient(90deg, #a8e6a0, #58b17a)' },
+    // 🥴 로우 타이드 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
+    jazz: { key: 'jazzDrinkCount', icon: '🥃', name: '로우 타이드', unit: '잔', short: '잔', badge: '#7a4a2e', bar: 'linear-gradient(90deg, #f0c58b, #c97b3c)' }
   };
   const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook'];
   const TITLES = [
@@ -1527,14 +1531,17 @@
   // 🏴‍☠️ 히든 칭호 — 해적 선장의 친밀도가 100%가 되기 전에는 목록·도감 어디에도 보이지 않고,
   // 100%를 달성한 사람에게만 해금되어 착용 목록에 나타납니다. (TITLES 목록에는 넣지 않습니다)
   // ☀️ 실피 히든 칭호 3종도 따기 전에는 어디에도 보이지 않고, 한 번 해금하면 관계가 바뀌어도 계속 유지됩니다.
+  // 🥴 로우 타이드에서 술 메뉴를 50번 사 마시면 해금되는 히든 칭호 '주정뱅이'도 따기 전에는 목록·진행도·개수 어디에도 보이지 않습니다.
   const HIDDEN_TITLES = [
     { id: 'pirate_ally', kind: 'pirate', emoji: '🏴‍☠️', name: '해적의 동료' },
     { id: 'silphi_love', kind: 'silphi', emoji: '🌷', name: '바람의 사랑' },
     { id: 'silphi_friend', kind: 'silphi', emoji: '🍃', name: '바람의 벗' },
-    { id: 'silphi_outcast', kind: 'silphi', emoji: '🌪️', name: '바람이 등진 자' }
+    { id: 'silphi_outcast', kind: 'silphi', emoji: '🌪️', name: '바람이 등진 자' },
+    { id: 'jazz_drunk', kind: 'jazz', emoji: '🥴', name: '주정뱅이' }
   ];
   HIDDEN_TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
   function isSilphiHiddenTitle(id) { return id === 'silphi_love' || id === 'silphi_friend' || id === 'silphi_outcast'; }
+  function isJazzHiddenTitle(id) { return id === 'jazz_drunk'; }
 
   const S = {
     joined: false,
@@ -1763,6 +1770,11 @@
     silphiTitles: (function () {
       const arr = Array.isArray(save.silphiTitles) ? save.silphiTitles : [];
       return arr.filter(function (id, i) { return isSilphiHiddenTitle(id) && arr.indexOf(id) === i; });
+    })(),
+    // 🥴 로우 타이드 주정뱅이 히든 칭호 해금 목록 (서버가 진짜 · 한 번 해금하면 계속 유지)
+    jazzTitles: (function () {
+      const arr = Array.isArray(save.jazzTitles) ? save.jazzTitles : [];
+      return arr.filter(function (id, i) { return isJazzHiddenTitle(id) && arr.indexOf(id) === i; });
     })(),
     // 🦉 빛 올빼미 교감 횟수(0~100)와 입양 여부 (서버 저장이 진짜, 화면은 사본)
     owlFed: Number.isFinite(save.owlFed) ? Math.max(0, Math.min(100, Math.floor(Number(save.owlFed)))) : 0,
@@ -4721,6 +4733,8 @@
     if (id === 'pirate_ally') return (S.pirateAffinity || 0) >= 100;
     // ☀️ 실피 히든 칭호 — 한 번 해금해 저장된 뒤에는 관계가 바뀌어도 계속 유지
     if (isSilphiHiddenTitle(id)) return Array.isArray(S.silphiTitles) && S.silphiTitles.indexOf(id) !== -1;
+    // 🥴 로우 타이드 주정뱅이 — 술 메뉴 50회 구매로 서버가 해금해 저장한 사람만
+    if (isJazzHiddenTitle(id)) return Array.isArray(S.jazzTitles) && S.jazzTitles.indexOf(id) !== -1;
     const t = TITLE_BY_ID[id];
     return !!t && titleCountOf(t.kind) >= t.need;
   }
@@ -4846,7 +4860,7 @@
       });
     });
     // 🏴‍☠️ ☀️ 히든 칭호 — 해금된 뒤에만 목록에 나타납니다 (달성 전에는 존재 자체를 보여 주지 않음)
-    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }].forEach(function (hk) {
+    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }, { kind: 'jazz', label: '🥃 로우 타이드 칭호' }].forEach(function (hk) {
       const got = HIDDEN_TITLES.filter(function (t) { return t.kind === hk.kind && titleUnlocked(t.id); });
       if (!got.length) return;
       dom.titleList.appendChild(el('p', 'title-group', hk.label));
@@ -9319,23 +9333,26 @@
   /* ---------------------------------------------------------------- 🥃 로우 타이드 재즈바 */
   // 바 카운터에서 코인으로 한 잔 — 마시면 그 자리에서 잔이 비고, 마스터가 짧게 한마디 건넵니다.
   // 대화는 서버(VillageRoom)가 Gemini로 답하고, 닉네임별 기억을 남겨 다음 방문에 안부를 묻습니다.
+  // 🥴 alc:true 메뉴(술·칵테일)는 서버에 주문 횟수를 알려 50회째에 히든 칭호 '주정뱅이'를 해금합니다
+  //    (미드나잇 에스프레소·따뜻한 얼그레이는 무알코올이라 세지 않습니다 — worker.js JAZZ_ALCOHOL_DRINKS와 같은 목록)
   const JAZZ_DRINKS = [
     { id: 'midnight', name: '미드나잇 에스프레소', icon: '☕', price: 22, tint: '#6b4632',
       note: '차가운 에스프레소에 달콤한 거품. 늦은 밤 잠을 깨우는 한 잔.',
       master: '늦은 밤엔 이 잔이 낫죠.' },
-    { id: 'bluelagoon', name: '블루 라군', icon: '💙', price: 24, tint: '#3fb6d8',
+    { id: 'bluelagoon', name: '블루 라군', icon: '💙', price: 24, tint: '#3fb6d8', alc: true,
       note: '바다처럼 파란 빛. 한 모금에 바닷바람이 나는 듯한 기분.',
       master: '바다를 닮은 색이죠.' },
-    { id: 'oldfashioned', name: '올드 패션드', icon: '🥃', price: 32, tint: '#b4702a',
+    { id: 'oldfashioned', name: '올드 패션드', icon: '🥃', price: 32, tint: '#b4702a', alc: true,
       note: '진한 위스키에 오렌지 껍질. 마스터가 오래 젓어 만드는 잔.',
       master: '천천히 드시죠.' },
-    { id: 'gingerhighball', name: '진저 하이볼', icon: '🥂', price: 26, tint: '#e0c070',
+    { id: 'gingerhighball', name: '진저 하이볼', icon: '🥂', price: 26, tint: '#e0c070', alc: true,
       note: '생강 향이 톡 쏘는 시원한 하이볼. 머리를 맑게.',
       master: '오늘은 이게 시원하겠네요.' },
     { id: 'earlgrey', name: '따뜻한 얼그레이', icon: '🍵', price: 15, tint: '#c08a4a',
       note: '베르가못 향이 은은한 따뜻한 홍차. 술 없이도 앉아 있기 좋아요.',
       master: '따뜻한 게 좋겠죠.' }
   ];
+  let jazzDrinkCount = 0;    // 이번 접속에서 서버가 알려 준 술 메뉴 구매 횟수 (검수용 · 화면에는 표시하지 않음)
   const JAZZ_MASTER_RADIUS = 66;    // 마스터 앞까지(카운터 앞에 서도 닿게)
   const JAZZ_BAR_RADIUS = 26;       // 카운터 모서리에서
   const JAZZ_BUBBLE_MS = 7200;      // 마스터 말풍선이 떠 있는 시간
@@ -9480,6 +9497,8 @@
     updateWallet();
     persist();
     jazzLastGlass = now;
+    // 🥴 술 메뉴를 사 마시면 서버에 알립니다 — 50회째에 히든 칭호 '주정뱅이' 해금
+    if (d.alc) net.send({ t: 'jazz_drink', id: d.id });
     // 주문 창은 바로 닫고, 결과는 토스트와 마스터의 짧은 한마디로 보여 줍니다
     closeJazzDrinks();
     // 그 자리에서 한 모금 — 잔 주위로 반짝이
@@ -10043,6 +10062,27 @@
     titles.forEach(function (id) {
       if (!isSilphiHiddenTitle(id)) return;
       if (S.silphiTitles.indexOf(id) === -1) S.silphiTitles.push(id);
+      fresh.push(id);
+    });
+    if (!fresh.length) return;
+    persist();
+    updateTitleChip();
+    if (S.titleOpen) renderTitlePanel();
+    const names = fresh.map(function (id) { const t = TITLE_BY_ID[id]; return t ? t.name : id; });
+    sfx.fanfare();
+    // 아직 아무 칭호도 입지 않았으면 바로 달아 주고, 그 뒤에 숨겨진 칭호 해금 토스트를 보여 줍니다
+    if (!S.title) equipTitle(fresh[fresh.length - 1]);
+    toast('🏅 숨겨진 칭호 「' + names.join('」 · 「') + '」을 얻었어요!');
+  }
+
+  // 🥴 로우 타이드에서 술 메뉴를 50번 사 마시면 서버가 히든 칭호 '주정뱅이'를 해금해 알려 줍니다.
+  // 따기 전에는 [🏷️ 칭호] 목록·진행도·개수 어디에도 보이지 않고, 한 번 따면 계속 유지·장착됩니다.
+  function onJazzTitleUnlock(titles) {
+    if (!Array.isArray(titles)) return;
+    const fresh = [];
+    titles.forEach(function (id) {
+      if (!isJazzHiddenTitle(id)) return;
+      if (S.jazzTitles.indexOf(id) === -1) S.jazzTitles.push(id);
       fresh.push(id);
     });
     if (!fresh.length) return;
@@ -16018,6 +16058,25 @@
           onSilphiTitleUnlock(msg.titles);
           break;
         }
+        // 🥴 로우 타이드 — 술 메뉴 주문 횟수 응답·주정뱅이 히든 칭호 해금 (알림은 이번에 새로 딴 사람에게만)
+        case 'jazz_state': {
+          if (Array.isArray(msg.titles)) {
+            let jch = false;
+            msg.titles.forEach(function (id) {
+              if (isJazzHiddenTitle(id) && S.jazzTitles.indexOf(id) === -1) { S.jazzTitles.push(id); jch = true; }
+            });
+            if (jch) { persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel(); }
+          }
+          break;
+        }
+        case 'jazz_drink_ok': {
+          jazzDrinkCount = Math.max(0, Math.round(Number(msg.count) || 0));
+          break;
+        }
+        case 'jazz_title_unlock': {
+          onJazzTitleUnlock(msg.titles);
+          break;
+        }
         case 'sun_owl_feed_ok': {
           const ofed = Math.max(0, Math.min(100, Math.round(Number(msg.fed) || 0)));
           S.owlFed = ofed;
@@ -21042,17 +21101,51 @@
     }
   }
 
+  /* ----- 🦉 빛 올빼미 반려동물 — 날개 퍼덕퍼덕 비행 (2026-12-23) ----- */
+  //  · 2프레임 날개 퍼덕임(위로 펼친 프레임 ↔ 아래로 내린 프레임)을 시간축으로 번갈아 그립니다
+  //  · 지상에서 살짝 뜬 채 부드럽게 오르내리고(호버링), 바닥에는 작고 부드러운 타원 그림자가 따라다녀요
+  //  · 집(빛의 횃대)에서 쉴 때(owlRestCells)는 그대로 얌전히 휴식
+  const OWL_FLAP_HZ = 6.4;      // 날개 퍼덕임 초당 횟수 (2프레임)
+  const OWL_HOVER_H = 7;        // 지상에서 살짝 떠 있는 높이 (px)
+  const OWL_HOVER_BOB = 1.6;    // 오르내리는 진폭 (px)
+  function petAnimPhase(o) {
+    const k = String((o && (o.petKey || o.key)) || '');
+    let h = 0;
+    for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 97;
+    return h * 0.13;
+  }
+  function owlFlapFrame(t, o) {
+    return Math.floor(t * OWL_FLAP_HZ + petAnimPhase(o)) % 2;
+  }
+  function owlHoverOffset(t, o) {
+    return -(OWL_HOVER_H + Math.sin(t * 2.4 + petAnimPhase(o)) * OWL_HOVER_BOB);
+  }
+  function drawOwlPetShadow(cx, cy, t, o) {
+    const k = 0.5 + 0.5 * Math.sin(t * 2.4 + petAnimPhase(o));   // 떠오를수록 그림자는 작고 흐리게
+    ctx.fillStyle = 'rgba(36,40,58,' + (0.07 + 0.05 * k).toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 1, 8.4 - k * 1.2, 3.0 - k * 0.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(36,40,58,' + (0.08 + 0.05 * k).toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 1, 5.6 - k * 0.8, 2.0 - k * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // 🐾 반려동물 — 고양이·강아지·토끼·햄스터가 캐릭터 뒤를 졸졸 따라옵니다 (여러 마리면 줄지어)
   function drawPetFor(p, pet, slot, t) {
     if (!pet || !slot) return null;
-    const frame = Math.floor(slot.animT || 0) % 4;
+    const isOwl = pet.sp === 'owl';
+    const frame = isOwl ? owlFlapFrame(t, slot) : (Math.floor(slot.animT || 0) % 4);
     const sp = ART.petSprite(pet.sp, pet.c, frame, slot.dir || p.dir || 'down');
     if (!sp) return null;
     const hop = slot.hearts && performance.now() < slot.hearts ? -Math.abs(Math.sin(t * 12)) * 1.6 : 0;
-    const ox = Math.round(slot.x - sp.ax), oy = Math.round(slot.y - sp.ay + hop);
+    const hover = isOwl ? owlHoverOffset(t, slot) : 0;
+    if (isOwl) drawOwlPetShadow(slot.x, slot.y, t, slot);
+    const ox = Math.round(slot.x - sp.ax), oy = Math.round(slot.y - sp.ay + hop + hover);
     ctx.drawImage(sp.canvas, ox, oy);
-    // 🦉✨ 빛 올빼미 반려동물 — 은빛 반짝이가 은은하게 번갈아 빛납니다
-    if (pet.sp === 'owl') drawOwlSparkles(slot.x, slot.y - 9, t, 3, 0.85);
+    // 🦉✨ 빛 올빼미 반려동물 — 은빛 반짝이가 호버링하는 올빼미 주위에서 은은하게 번갈아 빛납니다
+    if (isOwl) drawOwlSparkles(slot.x, slot.y - 9 + hover, t, 3, 0.85);
     // 🏠 건물 뒤 실루엣 판정용 — 그린 자리와 그림을 돌려줍니다
     return { ox: ox, oy: oy, w: sp.canvas.width, h: sp.canvas.height, body: sp.canvas };
   }
@@ -21092,7 +21185,9 @@
         const pet = pets[i], slot = slots[i];
         if (!pet || !slot) continue;
         const pk = (ART.PET_SCALE && ART.PET_SCALE[pet.sp]) || 1;
-        const head = project(slot.x, slot.y - Math.round(26 * pk) - 3);
+        // 🦉 호버링하는 빛 올빼미는 머리 높이만큼 이름표도 살짝 따라 올라갑니다
+        const hoverLift = pet.sp === 'owl' ? OWL_HOVER_H + 4 + Math.round(Math.sin(t * 2.4 + petAnimPhase(slot)) * OWL_HOVER_BOB) : 0;
+        const head = project(slot.x, slot.y - Math.round(26 * pk) - 3 - hoverLift);
         if (head.x < -70 || head.x > viewW + 70 || head.y < -50 || head.y > viewH + 50) continue;
         const name = String(pet.n || '친구');
         const maxBond = !!pet.maxBond;
@@ -21136,16 +21231,20 @@
   }
 
   // 🐾 집에 머무는 동물 그리기 — 쉴 때는 엎드린 그림(살랑 호흡), 돌아다닐 때는 걷는 그림
+  //    🦉 빛 올빼미는 쉴 때(빛의 횃대)만 owlRestCells로 얌전히 앉아 있고, 돌아다닐 때는 날개를 퍼덕이며 살짝 떠서 다녀요
   function drawStayPet(s, t) {
     if (!s) return;
     const inRest = s.mode === 'rest';
+    const owlFly = !inRest && s.sp === 'owl';
     const sp = inRest
       ? ART.petRestSprite(s.sp, s.c, s.dir === 'left' || s.dir === 'up')
-      : ART.petSprite(s.sp, s.c, Math.floor(s.animT || 0) % 4, s.dir || 'down');
+      : ART.petSprite(s.sp, s.c, owlFly ? owlFlapFrame(t, s) : Math.floor(s.animT || 0) % 4, s.dir || 'down');
     if (!sp) return;
     const hop = s.hearts && performance.now() < s.hearts ? -Math.abs(Math.sin(t * 12)) * 1.6 : 0;
     const breathe = inRest ? Math.round(Math.sin(t * 1.8 + (s.x + s.y) * 0.05)) : 0;
-    ctx.drawImage(sp.canvas, Math.round(s.x - sp.ax), Math.round(s.y - sp.ay + hop + breathe));
+    const hover = owlFly ? owlHoverOffset(t, s) : 0;
+    if (owlFly) drawOwlPetShadow(s.x, s.y, t, s);
+    ctx.drawImage(sp.canvas, Math.round(s.x - sp.ax), Math.round(s.y - sp.ay + hop + breathe + hover));
   }
 
   // 집에 머무는 동물의 이름표·배고픔 말풍선·잠자는 Zzz — 화면 공간에 그립니다
@@ -21157,7 +21256,8 @@
     ctx.textBaseline = 'middle';
     list.forEach(function (s) {
       const pk = (ART.PET_SCALE && ART.PET_SCALE[s.sp]) || 1;
-      const top = s.mode === 'rest' ? Math.round(13 * pk) + 4 : Math.round(26 * pk) + 3;
+      const flyLift = (s.sp === 'owl' && s.mode !== 'rest') ? OWL_HOVER_H + 4 + Math.round(Math.sin(t * 2.4 + petAnimPhase(s)) * OWL_HOVER_BOB) : 0;
+      const top = s.mode === 'rest' ? Math.round(13 * pk) + 4 : Math.round(26 * pk) + 3 + flyLift;
       const head = project(s.x, s.y - top);
       if (head.x < -70 || head.x > viewW + 70 || head.y < -50 || head.y > viewH + 50) return;
       const name = String(s.n || '친구');
@@ -22594,6 +22694,8 @@
         // 🥃 재즈바 — 칵테일 창·마스터 말풍선(검수용)
         jazz: {
           drinksOpen: !!(dom.jazzModal && !dom.jazzModal.hidden),
+          drinkCount: jazzDrinkCount,
+          titles: (S.jazzTitles || []).slice(),
           bubble: jazzTalk && jazzTalk.until > performance.now() ? jazzTalk.text : null,
           masterNear: Math.round(jazzMasterDist()),
           barNear: !!jazzBarNear(),
@@ -24573,6 +24675,7 @@
       return { affinity: silphiAffinity, titles: (S.silphiTitles || []).slice(), owlFed: S.owlFed || 0, owlAdopted: !!S.owlAdopted };
     },
     simulateSilphiUnlock: function (titles) { onSilphiTitleUnlock(titles); return (S.silphiTitles || []).slice(); },
+    simulateJazzUnlock: function (titles) { onJazzTitleUnlock(titles); return (S.jazzTitles || []).slice(); },
     openSilphi: function () { talkToSilphi(); return false; },
     closeSilphi: function () { setChatOpen(false); return true; },
     silphiAsk: function (text) { appendSilphiLine('me', text); silphiEngageUntil = Date.now() + 8000; silphiAsk(text); return true; },

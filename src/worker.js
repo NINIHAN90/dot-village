@@ -201,7 +201,15 @@ const TITLE_IDS = [
 // 화면의 일반 칭호 목록/도감(TITLES)에는 넣지 않고, 서버도 친밀도 100%를 확인된 경우에만 통과시킵니다.
 // ☀️ 숨겨진 낙원 실피 히든 칭호 3종 — 한 번 해금한 뒤에는 관계가 바뀌어도 계속 유지·장착됩니다.
 const SILPHI_HIDDEN_TITLE_IDS = ['silphi_love', 'silphi_friend', 'silphi_outcast'];
-const HIDDEN_TITLE_IDS = ['pirate_ally'].concat(SILPHI_HIDDEN_TITLE_IDS);
+// 🥴 재즈바 로우 타이드 술 메뉴 구매 50회 → 히든 칭호 '주정뱅이' (한 번 해금하면 계속 유지·장착)
+//    · 술 메뉴만 셉니다 — 미드나잇 에스프레소(커피)·따뜻한 얼그레이(차)는 제외 (game.js JAZZ_DRINKS의 alc:true와 같은 목록)
+const JAZZ_DRUNK_TITLE_ID = 'jazz_drunk';
+const JAZZ_DRINK_TITLE_NEED = 50;
+const JAZZ_ALCOHOL_DRINKS = ['bluelagoon', 'oldfashioned', 'gingerhighball'];
+const JAZZ_DRINK_COUNTS_KEY = 'jazzDrinkCounts';
+const JAZZ_HIDDEN_TITLES_KEY = 'jazzHiddenTitles';
+const JAZZ_HIDDEN_TITLE_IDS = [JAZZ_DRUNK_TITLE_ID];
+const HIDDEN_TITLE_IDS = ['pirate_ally'].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
 const SILPHI_HIDDEN_TITLE_RULES = [
   { id: 'silphi_love', test: function (aff) { return aff >= 90; } },      // 🌷 바람의 사랑 (90 이상)
@@ -225,7 +233,9 @@ const TITLE_NAMES = {
   petcook_10: '정성 가득 집사', petcook_25: '수제 간식 셰프', petcook_50: '대가족 집사', petcook_100: '마을 강형욱',
   pirate_ally: '해적의 동료',
   // ☀️ 실피 히든 칭호 3종 (바람 표현이라 안전)
-  silphi_love: '바람의 사랑', silphi_friend: '바람의 벗', silphi_outcast: '바람이 등진 자'
+  silphi_love: '바람의 사랑', silphi_friend: '바람의 벗', silphi_outcast: '바람이 등진 자',
+  // 🥴 로우 타이드 술 메뉴 50회 → 주정뱅이
+  jazz_drunk: '주정뱅이'
 };
 // 🐾 데리고 다니는 반려동물(종류 + 색) → 사람이 읽는 이름 (shop-data.js의 PET_SPECIES와 같은 동물)
 const PET_DISPLAY = {
@@ -240,7 +250,7 @@ const PET_DISPLAY = {
 function titleDisplayOf(st) {
   if (!st) return '';
   const raw = String(st.title || '');
-  const id = (raw === 'pirate_ally' || SILPHI_HIDDEN_TITLE_IDS.indexOf(raw) !== -1) ? raw : validTitle(raw);
+  const id = HIDDEN_TITLE_IDS.indexOf(raw) !== -1 ? raw : validTitle(raw);
   return id ? (TITLE_NAMES[id] || '') : '';
 }
 // 소켓 상태에 붙은 따라오는 반려동물 → "치즈태비 고양이 '치즈'" 꼴 (없으면 빈 문자열) — 여러 마리면 쉼표로 나열
@@ -1910,6 +1920,8 @@ export class VillageRoom {
     this.silphiRoomLog = [];     // 정원 전체 최근 일지(최대 30건)
     this.silphiAffinity = {};    // 닉네임 -> 0~100 (기본 50)
     this.silphiTitles = {};      // 닉네임 -> { silphi_love, silphi_friend, silphi_outcast } 한 번 해금하면 계속 유지
+    this.jazzDrinkCounts = {};  // 🥴 닉네임 -> 로우 타이드 술 메뉴 구매 횟수 (0~50) — 50회에 주정뱅이 해금
+    this.jazzTitles = {};        // 🥴 닉네임 -> { jazz_drunk } 한 번 해금하면 계속 유지
     this.sunOwl = {};            // 닉네임 -> { fed: 0~100, adopted: bool } 빛 올빼미 교감·입양.
     this.sunSpots = { sg1: null, sg2: null };   // ☀️ 낙원 한정 식물 현재 자리(후보 인덱스) — 리젠 때마다 랜덤 이동
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
@@ -2062,6 +2074,24 @@ export class VillageRoom {
           const rec = {};
           SILPHI_HIDDEN_TITLE_IDS.forEach(function (id) { if (v[id]) rec[id] = true; });
           if (Object.keys(rec).length) this.silphiTitles[k] = rec;
+        });
+      }
+      // 🥴 로우 타이드 술 메뉴 구매 횟수 · 주정뱅이 히든 칭호 해금 기록
+      const savedJazzDrinks = await ctx.storage.get(JAZZ_DRINK_COUNTS_KEY);
+      if (savedJazzDrinks && typeof savedJazzDrinks === 'object') {
+        Object.keys(savedJazzDrinks).forEach((k) => {
+          const n = Math.max(0, Math.min(JAZZ_DRINK_TITLE_NEED, Math.floor(Number(savedJazzDrinks[k]) || 0)));
+          if (n > 0) this.jazzDrinkCounts[k] = n;
+        });
+      }
+      const savedJazzTitles = await ctx.storage.get(JAZZ_HIDDEN_TITLES_KEY);
+      if (savedJazzTitles && typeof savedJazzTitles === 'object') {
+        Object.keys(savedJazzTitles).forEach((k) => {
+          const v = savedJazzTitles[k];
+          if (!v || typeof v !== 'object') return;
+          const rec = {};
+          JAZZ_HIDDEN_TITLE_IDS.forEach(function (id) { if (v[id]) rec[id] = true; });
+          if (Object.keys(rec).length) this.jazzTitles[k] = rec;
         });
       }
       const savedSunOwl = await ctx.storage.get(SUN_OWL_KEY);
@@ -2371,6 +2401,8 @@ export class VillageRoom {
       case 'jazz_hello': return this.jazzIssueKey(ws, st);
       // 열쇠를 잃어버린 경우(서버가 잠들었다 깬 뒤 등) 다시 받아 갑니다 — 인사는 하지 않습니다
       case 'jazz_key': return this.jazzIssueKey(ws, st);
+      // 🥴 로우 타이드 술 메뉴 주문 — 술 50회 구매 시 히든 칭호 '주정뱅이' 해금
+      case 'jazz_drink': return this.onJazzDrink(ws, st, msg);
       // 🏴‍☠️ 고잉 울프호 해적 선장 — 대화 열쇠·인사, 퀘스트 제출
       case 'pirate_hello': return this.pirateIssueKey(ws, st, true);
       case 'pirate_key': return this.pirateIssueKey(ws, st, false);
@@ -3425,6 +3457,8 @@ export class VillageRoom {
     this.holdemFlushPending(ws, st);
     // 🏃 술래잡기 — 야외로 들어온 사람에게 모집·진행 상태를 알려 줍니다(끊겼다 돌아온 참가자 자리도 승계)
     if (st.scene === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
+    // 🥴 재즈바로 바로 이어 들어온 손님에게 주정뱅이 칭호 해금 여부를 조용히 알려 줍니다
+    if (st.scene === JAZZ_SCENE) this.jazzSendTitleState(ws, st.nickname);
     // 🌦️ 접속자가 생겼으니 10분 뒤 날씨 갱신 알람을 걸어 둡니다
     try { await this.armAlarm(Date.now()); } catch (e) {}
   }
@@ -3594,6 +3628,7 @@ export class VillageRoom {
     if (t) return t;
     if (v === 'pirate_ally' && this.pirateAffinityFor(nick) >= PIRATE_AFFINITY_MAX) return 'pirate_ally';
     if (SILPHI_HIDDEN_TITLE_IDS.indexOf(v) !== -1 && this.silphiHiddenTitleUnlocked(nick, v)) return v;
+    if (JAZZ_HIDDEN_TITLE_IDS.indexOf(v) !== -1 && this.jazzHiddenTitleUnlocked(nick, v)) return v;
     return '';
   }
 
@@ -4103,6 +4138,7 @@ export class VillageRoom {
     keys[t] = { nick: st.nickname, at: now };
     try { await this.ctx.storage.put(JAZZ_KEYS_KEY, keys); } catch (e) {}
     this.sendTo(ws, { t: 'jazz_ready', key: t });
+    this.jazzSendTitleState(ws, st.nickname);
   }
 
   // 저장해 둔 방문 열쇠·진행 중인 질문을 다시 읽어 옵니다 — 잠들었다 깨어나도 이어지도록
@@ -4947,6 +4983,77 @@ export class VillageRoom {
     return opened;
   }
 
+  // 🥴 로우 타이드 술 메뉴 구매 횟수·주정뱅이 히든 칭호 — 한 번 해금하면 계속 유지 (서버 저장, 검수 이름은 저장 제외)
+  jazzDrinkCountOf(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    if (!key) return 0;
+    const n = Math.floor(Number((this.jazzDrinkCounts || {})[key]) || 0);
+    return Math.max(0, Math.min(JAZZ_DRINK_TITLE_NEED, n));
+  }
+
+  jazzTitlesFor(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    const rec = key && this.jazzTitles ? this.jazzTitles[key] : null;
+    const out = [];
+    if (!rec) return out;
+    JAZZ_HIDDEN_TITLE_IDS.forEach(function (id) { if (rec[id]) out.push(id); });
+    return out;
+  }
+
+  jazzHiddenTitleUnlocked(nick, id) {
+    return this.jazzTitlesFor(nick).indexOf(id) !== -1;
+  }
+
+  jazzSaveDrinks() {
+    const out = {};
+    Object.keys(this.jazzDrinkCounts || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.jazzDrinkCounts[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(JAZZ_DRINK_COUNTS_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  jazzSaveTitles() {
+    const out = {};
+    Object.keys(this.jazzTitles || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.jazzTitles[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(JAZZ_HIDDEN_TITLES_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  // 재즈바에 들어온 손님에게 이미 해금해 둔 주정뱅이 칭호를 조용히 알려 줍니다 (토스트 없음)
+  jazzSendTitleState(ws, nick) {
+    this.sendTo(ws, { t: 'jazz_state', titles: this.jazzTitlesFor(nick) });
+  }
+
+  // 🥴 로우 타이드 술 메뉴 한 잔 주문 — 술 메뉴 구매 횟수를 서버에 세어 50회에 히든 칭호 '주정뱅이' 해금 (2026-12-23)
+  //  · 게임 화면이 코인을 먼저 치르고 이 메시지를 보냅니다 — 서버는 술 메뉴 id인지만 확인해 셉니다
+  //  · 에스프레소·얼그레이 같은 무알코올 메뉴는 세지 않습니다 (JAZZ_ALCOHOL_DRINKS)
+  async onJazzDrink(ws, st, msg) {
+    if (!st.joined || (st.scene || 'outside') !== JAZZ_SCENE) return;
+    const id = String((msg && msg.id) || '');
+    if (JAZZ_ALCOHOL_DRINKS.indexOf(id) === -1) return;
+    const key = String(st.nickname || '').trim().slice(0, 10);
+    if (!key) return;
+    const now = Date.now();
+    if (now - (st.lastJazzDrink || 0) < 350) return;
+    st.lastJazzDrink = now;
+    try { ws.serializeAttachment(st); } catch (e) {}
+    if (!this.jazzDrinkCounts || typeof this.jazzDrinkCounts !== 'object') this.jazzDrinkCounts = {};
+    const before = Math.max(0, Math.min(JAZZ_DRINK_TITLE_NEED, Math.floor(Number(this.jazzDrinkCounts[key]) || 0)));
+    this.jazzDrinkCounts[key] = Math.min(JAZZ_DRINK_TITLE_NEED, before + 1);
+    const count = this.jazzDrinkCounts[key];
+    await this.jazzSaveDrinks();
+    let opened = [];
+    if (count >= JAZZ_DRINK_TITLE_NEED) {
+      if (!this.jazzTitles || typeof this.jazzTitles !== 'object') this.jazzTitles = {};
+      let rec = this.jazzTitles[key];
+      if (!rec || typeof rec !== 'object') rec = this.jazzTitles[key] = {};
+      if (!rec[JAZZ_DRUNK_TITLE_ID]) { rec[JAZZ_DRUNK_TITLE_ID] = true; opened.push(JAZZ_DRUNK_TITLE_ID); await this.jazzSaveTitles(); }
+    }
+    this.sendTo(ws, { t: 'jazz_drink_ok', id: id, count: count, unlocked: opened.length > 0 || this.jazzHiddenTitleUnlocked(key, JAZZ_DRUNK_TITLE_ID) });
+    if (opened.length) this.sendTo(ws, { t: 'jazz_title_unlock', titles: opened });
+  }
+
   // 🦉 빛 올빼미 교감(먹이 주기)·입양 상태 — 교감 횟수는 100에서 멈추고, 입양은 한 번 하면 계속 유지됩니다
   sunOwlFor(nick) {
     const key = String(nick || '').trim().slice(0, 10);
@@ -5371,6 +5478,8 @@ export class VillageRoom {
     if (next === MAFIA_SCENE) this.mafiaSendState(ws, st);
     if (next === HOLDEM_SCENE) this.holdemSendState(ws, st);
     if (next === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
+    // 🥴 재즈바에 들어오면 이미 해금해 둔 주정뱅이 히든 칭호를 조용히 알려 줍니다
+    if (next === JAZZ_SCENE) this.jazzSendTitleState(ws, st.nickname);
     // 홀덤펍에서 나오며 정산된 칩(미정산 포함)이 있으면 바로 보내 줍니다
     if (prev === HOLDEM_SCENE) this.holdemFlushPending(ws, st);
   }
@@ -8121,7 +8230,7 @@ function publicPlayer(st) {
     hat: st.hat || '',
     outfit: st.outfit || '',
     // 🏷️ 달고 있는 칭호 — 다른 사람 이름표 옆에도 같이 보입니다
-    title: (st.title === 'pirate_ally' || SILPHI_HIDDEN_TITLE_IDS.indexOf(st.title) !== -1) ? st.title : validTitle(st.title),
+    title: HIDDEN_TITLE_IDS.indexOf(st.title) !== -1 ? st.title : validTitle(st.title),
     // 💇 미용실에서 고른 머리 모양·색 — ''이면 아바타 기본 머리
     hair: st.hair || '',
     hairColor: st.hairColor || '',
