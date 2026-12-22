@@ -1945,6 +1945,15 @@ export class VillageRoom {
         // 예전 8곳 고정 시절 한정 식물 기록은 새 랜덤 자리 체계와 섞지 않고 비워 둡니다
         ['sg1','sg2','sg3','sg4','sg5','sg6','sg7','sg8'].forEach((id) => { delete this.worldPicks[id]; });
       }
+      // ☀️ 낙원 한정 식물의 지금 자리 — DO가 쉬었다 깨어도 같은 자리를 유지하도록 저장해 둡니다
+      const savedSunSpots = await ctx.storage.get('sunSpots');
+      if (savedSunSpots && typeof savedSunSpots === 'object') {
+        ['sg1', 'sg2'].forEach((id) => {
+          const v = savedSunSpots[id];
+          if (typeof v === 'number' && v >= 0 && v < SUN_SPOT_COUNT) this.sunSpots[id] = v;
+        });
+        if (this.sunSpots.sg1 != null && this.sunSpots.sg1 === this.sunSpots.sg2) this.sunSpots.sg2 = null;
+      }
       this.pruneWorldPicks();
       const mailboxes = await ctx.storage.get('mailboxes');
       if (mailboxes && typeof mailboxes === 'object') this.mailboxes = mailboxes;
@@ -2918,8 +2927,12 @@ export class VillageRoom {
       const oc = this.sunSpots[other];
       v = this.sunSpotRandom(typeof oc === 'number' ? [oc] : []);
       this.sunSpots[id] = v;
+      this.sunSpotsSave();
     }
     return v;
+  }
+  sunSpotsSave() {
+    try { return this.ctx.storage.put('sunSpots', this.sunSpots).catch(function () {}); } catch (e) { return Promise.resolve(); }
   }
   nextSunSpot(id) {
     const cur = this.sunSpotCurrent(id);
@@ -2941,6 +2954,7 @@ export class VillageRoom {
         if (v && typeof v.nextSpot === 'number' && v.nextSpot >= 0 && v.nextSpot < SUN_SPOT_COUNT) {
           if (!this.sunSpots || typeof this.sunSpots !== 'object') this.sunSpots = { sg1: null, sg2: null };
           this.sunSpots[id] = v.nextSpot;
+          this.sunSpotsSave();
         }
         delete this.worldPicks[id];
         changed = true;
