@@ -2109,227 +2109,221 @@ window.ART = (function () {
     }
   }
 
-  /* ---------------- 🌙 숨겨진 낙원 — 달빛 정원 바닥 (2026-12-22) ---------------- */
-  // 밤하늘과 큰 보름달·별(0~6행, 하늘), 달빛 머문 돌 테라스와 지그시 빛나는 풀밭,
-  // 보름달이 잔잔히 비치는 연못, 덩굴과 이슬이 앉은 울타리 숲을 한 장의 바닥 그림으로 그립니다.
-  function paintMoonHedge(g, tx, ty, map, W, H) {
+  /* ---------------- ☀️ 숨겨진 낙원 — 화창한 낮 정원 바닥 (2026-12-22 낮 리뉴얼) ---------------- */
+  // 맑은 파란 하늘과 뭉게구름·햇살(0~6행), 밝은 석조 테라스와 싱그러운 초록 풀밭·판석 길,
+  // 에메랄드빛 낮 연못, 꽃 피는 울타리 숲을 한 장의 바닥 그림으로 그립니다.
+  function paintSunHedge(g, tx, ty, map, W, H) {
     const x = tx * TILE, y = ty * TILE;
     const n = hash2(tx, ty, 971);
-    // 숲벽 바탕 — 짙은 밤청록 잎 그늘
-    rect(g, x, y, TILE, TILE, n > 0.5 ? '#0f2637' : '#0c2132');
+    // 싱그러운 초록 울타리 바탕
+    rect(g, x, y, TILE, TILE, n > 0.5 ? '#3a9a56' : '#32904f');
+    // 햇빛 받은 잎 덩어리
     for (let i = 0; i < 6; i++) {
       const lx = x + 2 + Math.floor(hash2(tx, ty, 972 + i) * 11);
       const ly = y + 2 + Math.floor(hash2(tx, ty, 982 + i) * 11);
       ellipse(g, lx, ly, 3.2 + hash2(tx, ty, 992 + i) * 2, 2.2 + hash2(tx, ty, 1002 + i) * 1.6,
-        i % 3 === 0 ? '#1c4054' : (i % 3 === 1 ? '#163649' : '#24506a'));
-      if (hash2(tx, ty, 1012 + i) > 0.62) rect(g, lx - 1, ly - 2, 2, 1, 'rgba(104,166,188,.30)');
+        i % 3 === 0 ? '#57bd68' : (i % 3 === 1 ? '#46aa5c' : '#71cf7a'));
+      if (hash2(tx, ty, 1012 + i) > 0.58) rect(g, lx - 1, ly - 2, 2, 1, 'rgba(196,246,170,.55)');
     }
-    // 밤에 은은히 빛나는 꽃봉오리·이슬
-    if (hash2(tx, ty, 1021) > 0.72) rect(g, x + 2 + Math.floor(hash2(tx, ty, 1022) * 12), y + 2 + Math.floor(hash2(tx, ty, 1023) * 12), 1, 1, hash2(tx, ty, 1024) > 0.5 ? '#9fe9ff' : '#cdb8ff');
-    // 안쪽(풀밭·길)과 맞닿은 면으로 덩굴과 이끼가 기어나옵니다
+    // 드문드문 핀 파스텔 꽃봉오리
+    if (hash2(tx, ty, 1021) > 0.68) {
+      const fx = x + 2 + Math.floor(hash2(tx, ty, 1022) * 12), fy = y + 2 + Math.floor(hash2(tx, ty, 1023) * 12);
+      const k = hash2(tx, ty, 1025);
+      rect(g, fx, fy, 1, 1, k > 0.66 ? '#fff2a8' : (k > 0.33 ? '#ffcde2' : '#ffffff'));
+    }
+    // 안쪽(풀밭·길)과 맞닿은 면으로 덩굴과 잎·파스텔 꽃이 기어나옵니다
     const at = function (dx, dy) { const r = map[ty + dy]; return r ? r.charAt(tx + dx) : 'W'; };
     const open = function (c) { return c === 'm' || c === 'p'; };
     if (open(at(0, 1))) {
       for (let i = 0; i < TILE; i += 3) {
         const h = 2 + Math.floor(hash2(tx * 16 + i, ty, 1031) * 5);
-        rect(g, x + i, y + TILE - h, 3, h, hash2(tx, i, 1032) > 0.5 ? '#143447' : '#1b4158');
-        rect(g, x + i, y + TILE - h, 3, 1, 'rgba(94,158,178,.28)');
+        rect(g, x + i, y + TILE - h, 3, h, hash2(tx, i, 1032) > 0.5 ? '#42a459' : '#57bd68');
+        rect(g, x + i, y + TILE - h, 3, 1, 'rgba(196,240,160,.55)');
       }
-      // 덩굴 한 줄기와 작은 잎·빛꽃 (풀밭 쪽으로 5px)
       const vx = x + 3 + Math.floor(hash2(tx, ty, 1033) * 9);
-      rect(g, vx, y + TILE, 1, 4 + Math.floor(hash2(tx, ty, 1034) * 4), '#2d6b62');
-      rect(g, vx - 1, y + TILE + 2, 1, 1, '#57a58f'); rect(g, vx + 1, y + TILE + 4, 1, 1, '#57a58f');
-      if (hash2(tx, ty, 1035) > 0.55) rect(g, vx + (hash2(tx, ty, 1036) > 0.5 ? 1 : -1), y + TILE + 6, 1, 1, '#b9f1ff');
+      rect(g, vx, y + TILE, 1, 4 + Math.floor(hash2(tx, ty, 1034) * 4), '#2f8f4b');
+      rect(g, vx - 1, y + TILE + 2, 1, 1, '#6fcf7a'); rect(g, vx + 1, y + TILE + 4, 1, 1, '#6fcf7a');
+      const fk = hash2(tx, ty, 1036);
+      if (hash2(tx, ty, 1035) > 0.5) rect(g, vx + (fk > 0.5 ? 1 : -1), y + TILE + 6, 1, 1, fk > 0.66 ? '#ffc2dc' : (fk > 0.33 ? '#fff0a0' : '#ffffff'));
     }
-    if (open(at(0, -1))) {
-      for (let i = 0; i < TILE; i += 4) rect(g, x + i, y, 4, 2, 'rgba(8,20,32,.55)');
-    }
+    if (open(at(0, -1))) for (let i = 0; i < TILE; i += 4) rect(g, x + i, y, 4, 2, 'rgba(26,86,52,.30)');
     if (open(at(1, 0))) {
       for (let i = 0; i < TILE; i += 3) {
         const w = 2 + Math.floor(hash2(tx, ty * 16 + i, 1041) * 4);
-        rect(g, x + TILE - w, y + i, w, 3, hash2(tx, i, 1042) > 0.5 ? '#143447' : '#1b4158');
-        rect(g, x + TILE - w, y + i, 1, 3, 'rgba(94,158,178,.26)');
+        rect(g, x + TILE - w, y + i, w, 3, hash2(tx, i, 1042) > 0.5 ? '#42a459' : '#57bd68');
+        rect(g, x + TILE - w, y + i, 1, 3, 'rgba(196,240,160,.5)');
       }
       const vy = y + 2 + Math.floor(hash2(tx, ty, 1043) * 10);
-      rect(g, x + TILE, vy, 4, 1, '#2d6b62');
-      rect(g, x + TILE + 2, vy - 1, 1, 1, '#57a58f'); rect(g, x + TILE + 4, vy + 1, 1, 1, '#57a58f');
-      if (hash2(tx, ty, 1045) > 0.58) rect(g, x + TILE + 5, vy, 1, 1, '#b9f1ff');
+      rect(g, x + TILE, vy, 4, 1, '#2f8f4b');
+      rect(g, x + TILE + 2, vy - 1, 1, 1, '#6fcf7a'); rect(g, x + TILE + 4, vy + 1, 1, 1, '#6fcf7a');
+      if (hash2(tx, ty, 1045) > 0.5) rect(g, x + TILE + 5, vy, 1, 1, hash2(tx, ty, 1046) > 0.5 ? '#fff0a0' : '#ffc2dc');
     }
-    if (open(at(-1, 0))) {
-      for (let i = 0; i < TILE; i += 4) rect(g, x, y + i, 2, 4, 'rgba(8,20,32,.5)');
-    }
+    if (open(at(-1, 0))) for (let i = 0; i < TILE; i += 4) rect(g, x, y + i, 2, 4, 'rgba(26,86,52,.26)');
   }
-  function paintMoonGrass(g, tx, ty) {
+  function paintSunGrass(g, tx, ty) {
     const x = tx * TILE, y = ty * TILE;
     const n = hash2(tx, ty, 1051);
-    // 달빛 머문 밤풀 — 짙은 청록 풀밭에 은은히 밝은 얼룩
-    const base = shade('#1f414d', (hash2(tx >> 1, ty >> 1, 1052) - 0.5) * 0.09 + (n - 0.5) * 0.06);
+    // 햇살 받은 싱그러운 잔디 — 밝은 연두~초록
+    const base = shade('#86d268', (hash2(tx >> 1, ty >> 1, 1052) - 0.5) * 0.05 + (n - 0.5) * 0.055);
     rect(g, x, y, TILE, TILE, base);
-    if (hash2(tx, ty, 1053) > 0.55) ellipse(g, x + 4 + Math.floor(hash2(tx, ty, 1054) * 8), y + 5 + Math.floor(hash2(tx, ty, 1055) * 7), 4.4, 2.6, 'rgba(58,110,116,.24)');
-    if (hash2(tx, ty, 1056) > 0.7) ellipse(g, x + 3 + Math.floor(hash2(tx, ty, 1057) * 9), y + 7 + Math.floor(hash2(tx, ty, 1058) * 6), 3.6, 2, 'rgba(10,26,38,.26)');
-    // 풀잎 — 달빛에 살짝 파란 풀결
+    if (hash2(tx, ty, 1053) > 0.5) ellipse(g, x + 4 + Math.floor(hash2(tx, ty, 1054) * 8), y + 5 + Math.floor(hash2(tx, ty, 1055) * 7), 4.4, 2.6, 'rgba(190,238,140,.30)');
+    if (hash2(tx, ty, 1056) > 0.7) ellipse(g, x + 3 + Math.floor(hash2(tx, ty, 1057) * 9), y + 7 + Math.floor(hash2(tx, ty, 1058) * 6), 3.6, 2, 'rgba(54,128,64,.20)');
+    // 풀잎 — 햇빛에 노랗게 밝은 풀결
     for (let i = 0; i < 4; i++) {
-      if (hash2(tx, ty, 1060 + i) < 0.38) continue;
+      if (hash2(tx, ty, 1060 + i) < 0.34) continue;
       const gx = x + 1 + Math.floor(hash2(tx, ty, 1070 + i) * 13);
       const gy = y + 4 + Math.floor(hash2(tx, ty, 1080 + i) * 10);
       const gh = 2 + Math.floor(hash2(tx, ty, 1090 + i) * 3);
-      rect(g, gx, gy, 1, gh, i % 2 ? '#3d7c7c' : '#2f666b');
-      rect(g, gx + 1, gy - 1, 1, 1, i % 2 ? '#79b9b2' : '#5c9c9a');
+      rect(g, gx, gy, 1, gh, i % 2 ? '#5cae4c' : '#4b9e46');
+      rect(g, gx + 1, gy - 1, 1, 1, i % 2 ? '#b6ea8a' : '#9fe07a');
     }
-    // 이슬·반딧불 가루 — 아주 작은 청백색 점
-    if (hash2(tx, ty, 1101) > 0.62) rect(g, x + 2 + Math.floor(hash2(tx, ty, 1102) * 12), y + 2 + Math.floor(hash2(tx, ty, 1103) * 12), 1, 1, hash2(tx, ty, 1104) > 0.5 ? 'rgba(160,232,244,.55)' : 'rgba(206,238,255,.45)');
-    // 드물게 피어난 들꽃 — 하얀·하늘 꽃잎
+    // 클로버·풀꽃 — 드물게 아주 작은 밝은 점
+    if (hash2(tx, ty, 1101) > 0.72) rect(g, x + 2 + Math.floor(hash2(tx, ty, 1102) * 12), y + 2 + Math.floor(hash2(tx, ty, 1103) * 12), 1, 1, hash2(tx, ty, 1104) > 0.5 ? 'rgba(255,255,255,.75)' : 'rgba(255,246,170,.75)');
+    // 드물게 피어난 들꽃 — 데이지·분홍
     if (hash2(tx, ty, 1111) > 0.88) {
-      const fx = x + 4 + Math.floor(hash2(tx, ty, 1112) * 8), fy = y + 4 + Math.floor(hash2(tx, ty, 1113) * 8);
-      const col = hash2(tx, ty, 1114) > 0.5 ? '#e6f1ff' : '#aad9ff';
-      rect(g, fx, fy + 2, 1, 2, '#4b8a80');
+      const fx = x + 4 + Math.floor(hash2(tx, ty, 1112) * 8), fy = y + 5 + Math.floor(hash2(tx, ty, 1113) * 7);
+      const col = hash2(tx, ty, 1114) > 0.5 ? '#ffffff' : '#ffd3e6';
+      rect(g, fx, fy + 2, 1, 2, '#4b9e46');
       rect(g, fx - 1, fy, 3, 1, col); rect(g, fx, fy - 1, 1, 3, col);
-      rect(g, fx, fy, 1, 1, '#fff0a8');
+      rect(g, fx, fy, 1, 1, '#ffd45e');
     }
   }
 
-  function paintMoonStone(g, tx, ty, terrace) {
+  function paintSunStone(g, tx, ty, terrace) {
     const x = tx * TILE, y = ty * TILE;
     const n = hash2(tx, ty, 1121);
-    const base = terrace ? '#7e88aa' : '#76809f';
-    rect(g, x, y, TILE, TILE, shade(base, (n - 0.5) * 0.08));
-    // 달빛에 옅게 빛나는 판석 — 8px 판 두 장이 어긋난 무늬
     if (terrace) {
+      // 밝은 대리석·아이보리 테라스 — 판석 두 장이 어긋난 밝은 체크 무늬
+      rect(g, x, y, TILE, TILE, shade('#efe9d6', (n - 0.5) * 0.05));
       for (let py = 0; py < 2; py++) for (let px = 0; px < 2; px++) {
         const sx = x + px * 8, sy = y + py * 8;
-        rect(g, sx + 1, sy + 1, 7, 6, ((tx + px + ty + py) % 2) ? '#9aa4c4' : '#8792b3');
-        rect(g, sx + 1, sy + 1, 7, 1, 'rgba(222,232,255,.34)');
+        rect(g, sx + 1, sy + 1, 7, 6, ((tx + px + ty + py) % 2) ? '#fbf6e8' : '#e9e2ce');
+        rect(g, sx + 1, sy + 1, 7, 1, 'rgba(255,255,255,.75)');
+        rect(g, sx + 1, sy + 6, 7, 1, 'rgba(176,164,136,.30)');
       }
-      rect(g, x, y + 7, TILE, 1, 'rgba(34,44,72,.45)');
-      rect(g, x + 7, y, 1, TILE, 'rgba(34,44,72,.36)');
+      rect(g, x, y + 7, TILE, 1, 'rgba(168,156,128,.35)');
+      rect(g, x + 7, y, 1, TILE, 'rgba(168,156,128,.28)');
+      if (hash2(tx, ty, 1133) > 0.86) rect(g, x + 2 + Math.floor(hash2(tx, ty, 1134) * 12), y + 2 + Math.floor(hash2(tx, ty, 1135) * 11), 1, 1, 'rgba(255,255,255,.85)');
     } else {
-      // 흙길 판석 — 조금 큰 돌을 어긋나게 깐 길
+      // 햇빛 받은 밝은 판석 길 — 큰 돌을 어긋나게 깐 길
+      rect(g, x, y, TILE, TILE, shade('#e6dcc2', (n - 0.5) * 0.06));
       const off = (ty % 2) ? 3 : 0;
       for (let k = 0; k < 2; k++) {
         const sx = x + ((off + k * 8) % 9);
-        const sy = y + 2 + k * 6;
-        rect(g, sx, sy, 9, 5, k ? '#8892b2' : '#949ebe');
-        rect(g, sx, sy, 9, 1, 'rgba(226,236,255,.30)');
-        rect(g, sx, sy + 4, 9, 1, 'rgba(40,50,80,.34)');
+        const sy = y + 1 + k * 7;
+        rect(g, sx, sy, 9, 6, k ? '#f2ead4' : '#f8f2df');
+        rect(g, sx, sy, 9, 1, 'rgba(255,255,255,.8)');
+        rect(g, sx, sy + 5, 9, 1, 'rgba(150,138,110,.38)');
       }
-      if (hash2(tx, ty, 1125) > 0.6) rect(g, x + 3 + Math.floor(hash2(tx, ty, 1126) * 9), y + 3 + Math.floor(hash2(tx, ty, 1127) * 8), 2, 1, 'rgba(96,140,134,.5)');
+      if (hash2(tx, ty, 1125) > 0.62) rect(g, x + 3 + Math.floor(hash2(tx, ty, 1126) * 9), y + 3 + Math.floor(hash2(tx, ty, 1127) * 8), 2, 1, 'rgba(112,178,96,.55)');
+      if (hash2(tx, ty, 1131) > 0.72) rect(g, x + 2 + Math.floor(hash2(tx, ty, 1132) * 11), y + 12, 2, 1, 'rgba(86,150,78,.5)');
+      if (hash2(tx, ty, 1133) > 0.9) rect(g, x + 2 + Math.floor(hash2(tx, ty, 1134) * 12), y + 2 + Math.floor(hash2(tx, ty, 1135) * 11), 1, 1, 'rgba(255,246,200,.85)');
     }
-    // 틈 사이 이끼와 반짝임
-    if (hash2(tx, ty, 1131) > 0.72) rect(g, x + 2 + Math.floor(hash2(tx, ty, 1132) * 11), y + 11, 2, 1, 'rgba(86,142,132,.55)');
-    if (hash2(tx, ty, 1133) > 0.86) rect(g, x + 2 + Math.floor(hash2(tx, ty, 1134) * 12), y + 2 + Math.floor(hash2(tx, ty, 1135) * 11), 1, 1, 'rgba(222,238,255,.6)');
   }
 
-  function paintMoonGarden(world) {
+  function paintSunGarden(world) {
     const W = world.width * TILE, H = world.height * TILE;
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
     const map = world.map || [];
-    const SKY_H = 7 * TILE;   // 0~6행 = 밤하늘 (112px)
+    const SKY_H = 7 * TILE;   // 0~6행 = 맑은 낮 하늘 (112px)
 
-    // ① 깊은 밤하늘 — 남보라에서 달빛이 감도는 쪽빛으로
+    // ① 쾌청한 파란 낮 하늘 — 위는 진한 하늘빛, 지평선 쪽은 밝은 하늘색
     const sky = g.createLinearGradient(0, 0, 0, SKY_H);
-    sky.addColorStop(0, '#070c24');
-    sky.addColorStop(0.55, '#0e1a3c');
-    sky.addColorStop(0.9, '#1a2a56');
-    sky.addColorStop(1, '#223566');
+    sky.addColorStop(0, '#3fa9ee');
+    sky.addColorStop(0.5, '#6ec7f6');
+    sky.addColorStop(0.85, '#a6e0fc');
+    sky.addColorStop(1, '#d8f4ff');
     g.fillStyle = sky;
     g.fillRect(0, 0, W, SKY_H);
-    // 별 — 촘촘한 점별과 큼직한 네 갈래 별
-    for (let i = 0; i < 230; i++) {
-      const sx = Math.floor(hash2(i, 1, 1201) * W), sy = Math.floor(hash2(i, 2, 1202) * (SKY_H - 12));
-      const b = hash2(i, 3, 1203);
-      const col = b > 0.82 ? '#ffe9b8' : (b > 0.5 ? '#cfe4ff' : '#93abe8');
-      rect(g, sx, sy, b > 0.9 ? 2 : 1, b > 0.9 ? 2 : 1, col);
-    }
-    for (let i = 0; i < 18; i++) {
-      const sx = 16 + Math.floor(hash2(i, 11, 1211) * (W - 32));
-      const sy = 8 + Math.floor(hash2(i, 12, 1212) * (SKY_H - 34));
-      rect(g, sx - 2, sy, 5, 1, 'rgba(235,244,255,.85)');
-      rect(g, sx, sy - 2, 1, 5, 'rgba(235,244,255,.85)');
-      rect(g, sx, sy, 1, 1, '#ffffff');
-    }
-    // 멀리 흐르는 보랏빛 구름결
-    for (let i = 0; i < 8; i++) {
-      const cx = 40 + hash2(i, 21, 1221) * (W - 80), cy = 60 + hash2(i, 22, 1222) * 36;
-      ellipse(g, cx, cy, 40 + hash2(i, 23, 1223) * 40, 5 + hash2(i, 24, 1224) * 5, i % 2 ? 'rgba(120,138,206,.16)' : 'rgba(88,108,182,.22)');
-      ellipse(g, cx + 18, cy - 3, 24, 4, 'rgba(168,184,236,.14)');
-    }
-    // ② 큰 보름달 — 화면 가운데 위, 은은한 달무리와 크레이터
-    const MX = W / 2, MY = 74, MR = 36;
-    for (let k = 4; k >= 1; k--) ellipse(g, MX, MY, MR + k * 13, MR + k * 13, 'rgba(186,212,255,' + (0.04 + 0.026 * (4 - k)).toFixed(3) + ')');
-    ellipse(g, MX, MY, MR + 2.5, MR + 2.5, 'rgba(210,228,255,.6)');
-    ellipse(g, MX, MY, MR, MR, '#eef5ff');
-    ellipse(g, MX - 7, MY - 7, MR - 8, MR - 8, '#ffffff');
-    ellipse(g, MX + 9, MY + 11, MR - 12, MR - 13, '#dbe7fb');
-    const craters = [[-13, -8, 6, 5], [8, -14, 4.4, 4], [14, 6, 7, 5], [-6, 13, 5, 4], [-20, 8, 3.2, 3], [2, -2, 3, 2.2], [21, -4, 3, 3], [-2, 21, 4.2, 3]];
-    craters.forEach(function (q, i) {
-      ellipse(g, MX + q[0], MY + q[1], q[2], q[3], i % 2 ? 'rgba(174,196,232,.55)' : 'rgba(188,207,236,.6)');
-      ellipse(g, MX + q[0] - 1, MY + q[1] - 1, q[2] - 1.5, q[3] - 1.3, 'rgba(214,227,249,.55)');
+    // ② 뭉게구름 — 햇빛 받은 밝은 흰 구름
+    const clouds = [[70, 38, 1.0], [190, 26, 0.8], [300, 46, 1.15], [470, 30, 0.9], [590, 52, 1.0], [36, 76, 0.7]];
+    clouds.forEach(function (cl) {
+      const cx = cl[0], cy = cl[1], s = cl[2];
+      ellipse(g, cx, cy + 5 * s, 38 * s, 9 * s, 'rgba(196,232,252,.75)');
+      ellipse(g, cx - 18 * s, cy + 1 * s, 20 * s, 11 * s, '#ffffff');
+      ellipse(g, cx + 2 * s, cy - 5 * s, 24 * s, 14 * s, '#ffffff');
+      ellipse(g, cx + 24 * s, cy + 1 * s, 18 * s, 10 * s, '#ffffff');
+      ellipse(g, cx - 4 * s, cy + 6 * s, 28 * s, 7 * s, 'rgba(224,244,255,.92)');
+      ellipse(g, cx + 2 * s, cy - 10 * s, 14 * s, 5 * s, 'rgba(255,255,255,.95)');
     });
-    rect(g, MX - 24, MY - 20, 10, 3, 'rgba(255,255,255,.55)');
-    rect(g, MX - 20, MY - 24, 5, 3, 'rgba(255,255,255,.4)');
-    // ③ 하늘 아래 먼 숲 실루엣 — 발레스트레이드 뒤로 둥글둥글한 나무 능선
+    // ③ 해 — 오른쪽 위 따뜻한 햇살과 부드러운 햇무리
+    const SX = W * 0.80, SY = 30, SR = 19;
+    for (let k = 4; k >= 1; k--) ellipse(g, SX, SY, SR + k * 12, SR + k * 12, 'rgba(255,246,184,' + (0.05 + 0.04 * (4 - k)).toFixed(3) + ')');
+    ellipse(g, SX, SY, SR + 3, SR + 3, 'rgba(255,250,210,.85)');
+    ellipse(g, SX, SY, SR, SR, '#fff4b0');
+    ellipse(g, SX - 3, SY - 3, SR - 5, SR - 5, '#fffbe0');
+    // ④ 하늘 아래 먼 초록 숲 능선
     for (let x = -6; x < W + 6; x += 10) {
-      const th = 8 + hash2(x, 3, 1231) * 17;
-      ellipse(g, x + 5, SKY_H - 2, 9 + hash2(x, 4, 1232) * 5, th, hash2(x, 5, 1233) > 0.5 ? '#101d3c' : '#14254a');
+      const th = 8 + hash2(x, 3, 1231) * 15;
+      ellipse(g, x + 5, SKY_H - 2, 9 + hash2(x, 4, 1232) * 5, th, hash2(x, 5, 1233) > 0.5 ? '#5fb874' : '#6fc480');
     }
-    rect(g, 0, SKY_H - 5, W, 5, '#0d1a36');
+    rect(g, 0, SKY_H - 5, W, 5, '#58b06e');
 
-    // ④ 정원 바닥 타일
+    // ⑤ 정원 바닥 타일
     for (let ty = 7; ty < world.height; ty++) {
       for (let tx = 0; tx < world.width; tx++) {
         const ch = tileChar(world, tx, ty);
-        if (ch === 'W') paintMoonHedge(g, tx, ty, map, W, H);
-        else if (ch === 'p') paintMoonStone(g, tx, ty, ty < 10);
-        else paintMoonGrass(g, tx, ty);   // 'm' 과 '~'(연못 밑은 아래 타원이 덮음)
+        if (ch === 'W') paintSunHedge(g, tx, ty, map, W, H);
+        else if (ch === 'p') paintSunStone(g, tx, ty, ty < 10);
+        else paintSunGrass(g, tx, ty);   // 'm' 과 '~'(연못 밑은 아래 타원이 덮음)
       }
     }
 
-    // ⑤ 연못 — 큰 타원 하나로 매끄럽게. 물가 돌 테두리·달빛 반사·잔물결
+    // ⑥ 연못 — 맑은 에메랄드·하늘빛 낮 연못. 밝은 물가 돌 테두리·햇살 윤슬·잔물결
     const CX = 20 * TILE, CY = 14.6 * TILE, RX = 8.2 * TILE, RY = 4.2 * TILE;
-    const bx0 = Math.floor(CX - RX - 12), bx1 = Math.ceil(CX + RX + 12);
-    const by0 = Math.floor(CY - RY - 12), by1 = Math.ceil(CY + RY + 12);
+    const bx0 = Math.floor(CX - RX - 14), bx1 = Math.ceil(CX + RX + 14);
+    const by0 = Math.floor(CY - RY - 14), by1 = Math.ceil(CY + RY + 14);
     for (let y = by0; y <= by1; y++) {
       for (let x = bx0; x <= bx1; x++) {
         const dx = (x + 0.5 - CX) / RX, dy = (y + 0.5 - CY) / RY;
         const q = dx * dx + dy * dy;
         if (q <= 1) {
-          // 물빛 — 가장자리로 갈수록 옅고, 가운데는 깊은 남청
-          let col = q > 0.90 ? '#2b5f92' : (q > 0.68 ? '#1c4674' : '#12315c');
-          // 달빛이 연못 위에 길게 내려앉는 반사
-          const rx = Math.abs(x + 0.5 - CX) / (RX * 0.58);
+          // 물빛 — 가장자리는 밝은 청록, 가운데는 깊은 에메랄드~하늘빛
+          let col = q > 0.90 ? '#8fe6dc' : (q > 0.68 ? '#4fc9dc' : (q > 0.34 ? '#28aed6' : '#1b93c8'));
+          // 햇살 반짝이는 윤슬 — 가운데 오른쪽에 부슬부슬
+          const rx = Math.abs((x + 0.5 - CX - RX * 0.22) / (RX * 0.34));
           if (rx < 1) {
-            const shim = Math.sin(y * 0.44 + x * 0.09) * 0.5 + 0.5;
-            const k = (1 - rx) * (0.52 + 0.48 * shim) * (dy < 0.8 ? 1 : 0.55);
-            if (k > 0.44) col = '#e2eeff'; else if (k > 0.27) col = '#a7c6f0'; else if (k > 0.15) col = '#6992cc';
+            const shim = Math.sin(y * 0.5 + x * 0.13) * 0.5 + 0.5;
+            const k = (1 - rx) * (0.35 + 0.55 * shim) * (dy < 0.7 ? 1 : 0.6);
+            if (k > 0.62) col = '#ffffff'; else if (k > 0.48) col = '#d6f8ff'; else if (k > 0.34) col = '#9eeaf4'; else if (k > 0.22) col = '#6fd8ec';
           }
           rect(g, x, y, 1, 1, col);
         } else if (q <= 1.15) {
-          // 물가 돌 — 들쭉날쭉한 달빛에 젖은 둥근 돌 테두리
+          // 물가 돌 — 햇빛에 밝은 둥근 돌 테두리
           const tone = hash2(x >> 1, y >> 1, 1241);
           const edge = (q - 1) / 0.15;
-          rect(g, x, y, 1, 1, edge < 0.4 ? '#a9b6d4' : (tone > 0.55 ? '#7f8eb4' : '#6a789e'));
-        } else if (q <= 1.24) {
-          rect(g, x, y, 1, 1, 'rgba(9,18,40,.5)');
+          rect(g, x, y, 1, 1, edge < 0.4 ? '#f2ead2' : (tone > 0.55 ? '#d9cfb2' : '#c4b998'));
+        } else if (q <= 1.26) {
+          rect(g, x, y, 1, 1, 'rgba(70,132,78,.26)');
+        } else if (q <= 1.36) {
+          const tx2 = Math.floor(x / TILE), ty2 = Math.floor(y / TILE);
+          if (tileChar(world, tx2, ty2) === 'm') {
+            if (hash2(x, y, 1245) > 0.58) rect(g, x, y, 1, 1, hash2(x, y, 1246) > 0.5 ? '#5cb24a' : '#a6e27e');
+            else if (hash2(x, y, 1247) > 0.9) rect(g, x, y, 1, 1, hash2(x, y, 1248) > 0.5 ? '#ffffff' : '#ffd1e3');
+          }
         }
       }
     }
-    // 연못 잔물결 — 물안개 위에 가는 청백 획
+    // 연못 잔물결 — 맑은 물결 위에 가는 흰 획
     for (let i = 0; i < 46; i++) {
       const ang = hash2(i, 31, 1251) * Math.PI * 2;
       const rr = 0.25 + hash2(i, 32, 1252) * 0.62;
       const gx = Math.round(CX + Math.cos(ang) * RX * rr), gy = Math.round(CY + Math.sin(ang) * RY * rr);
-      rect(g, gx, gy, 3 + Math.floor(hash2(i, 33, 1253) * 4), 1, 'rgba(206,234,255,' + (0.25 + hash2(i, 34, 1254) * 0.4).toFixed(2) + ')');
+      rect(g, gx, gy, 3 + Math.floor(hash2(i, 33, 1253) * 4), 1, 'rgba(230,252,255,' + (0.35 + hash2(i, 34, 1254) * 0.45).toFixed(2) + ')');
     }
-    // ⑥ 달빛이 길게 스며드는 은은한 빛줄기
-    poly(g, [[MX - 26, 92], [MX + 26, 92], [MX + 250, H], [MX + 40, H]], 'rgba(186,214,255,.035)');
-    poly(g, [[MX - 44, 92], [MX - 26, 92], [MX - 80, H], [MX - 200, H]], 'rgba(186,214,255,.025)');
-    // ⑦ 바닥 위에 흩뿌린 반딧불 가루 (정적인 반짝임 — 움직임은 game.js가 그립니다)
-    for (let i = 0; i < 150; i++) {
+    // ⑦ 해가 정원에 내려앉는 따뜻한 빛줄기 (오른쪽 위 해에서 왼쪽 아래로)
+    poly(g, [[W * 0.78, 40], [W * 0.84, 44], [W * 0.52, H], [W * 0.30, H]], 'rgba(255,246,190,.07)');
+    poly(g, [[W * 0.70, 44], [W * 0.74, 46], [W * 0.20, H], [W * 0.04, H]], 'rgba(255,246,190,.05)');
+    poly(g, [[W * 0.86, 42], [W * 0.90, 46], [W * 0.74, H], [W * 0.60, H]], 'rgba(255,246,190,.045)');
+    // ⑧ 바닥 위에 흩뿌린 꽃잎·반짝 가루 (움직임은 game.js가 그립니다)
+    for (let i = 0; i < 130; i++) {
       const px = Math.floor(hash2(i, 41, 1261) * W), py = SKY_H + 8 + Math.floor(hash2(i, 42, 1262) * (H - SKY_H - 16));
-      if (hash2(i, 43, 1263) > 0.55) rect(g, px, py, 1, 1, hash2(i, 44, 1264) > 0.5 ? 'rgba(170,236,250,.5)' : 'rgba(214,236,255,.42)');
+      const k = hash2(i, 43, 1263);
+      if (k > 0.72) rect(g, px, py, 1, 1, 'rgba(255,255,255,.65)');
+      else if (k > 0.50) rect(g, px, py, 1, 1, 'rgba(255,214,232,.55)');
     }
     return c;
   }
@@ -2340,8 +2334,8 @@ window.ART = (function () {
     c.width = w; c.height = h;
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
-    // 🌙 숨겨진 낙원 — 하늘·달·연못·정원을 한 장으로 그리는 전용 바닥
-    if (world.interior && world.theme && world.theme.floorStyle === 'moongarden') return paintMoonGarden(world);
+    // ☀️ 숨겨진 낙원 — 맑은 낮 하늘·햇살·연못·정원을 한 장으로 그리는 전용 바닥
+    if (world.interior && world.theme && world.theme.floorStyle === 'sungarden') return paintSunGarden(world);
     for (let ty = 0; ty < world.height; ty++) {
       for (let tx = 0; tx < world.width; tx++) {
         if (world.interior) paintRoomTile(g, tx, ty, world);
@@ -12879,114 +12873,106 @@ window.ART = (function () {
     }, 4);
   }
 
-  /* ---------------- 🌙 숨겨진 낙원 — 달밤 정원 소품 · 요정 세레 (2026-12-22) ---------------- */
-  // 돌 난간 한 칸(4칸 폭) — 하늘을 등지고 서서 보름달이 보이는 석조 난간. 위로 덩굴과 빛꽃.
-  function moonBalustrade() {
-    return sprite('moon_balustrade', 68, 44, function (g) {
-      ellipse(g, 0, -0.5, 30, 2.4, 'rgba(6,12,28,.42)');
+  /* ---------------- ☀️ 숨겨진 낙원 — 화사한 낮 정원 소품 · 바람의 요정 실피 (2026-12-22 낮 리뉴얼) ---------------- */
+  // 밝은 대리석 난간 한 칸(4칸 폭) — 파란 하늘을 등지고 서서 햇빛을 받는 석조 난간. 초록 덩굴과 파스텔 꽃.
+  function sunBalustrade() {
+    return sprite('sun_balustrade', 68, 44, function (g) {
+      ellipse(g, 0, -0.5, 30, 2.4, 'rgba(60,104,60,.26)');
       // 아랫돌 받침 (밑동)
-      rect(g, -31, -5, 62, 5, '#7f8bae');
-      rect(g, -31, -5, 62, 1, '#a6b2d4');
-      rect(g, -31, -1, 62, 1, '#4f5a7e');
+      rect(g, -31, -5, 62, 5, '#d6ceb9');
+      rect(g, -31, -5, 62, 1, '#f4efdf');
+      rect(g, -31, -1, 62, 1, '#a89f8a');
       // 난간 발러스터 5개 — 가운데가 살찐 항아리 모양
       [-25, -12, 0, 12, 25].forEach(function (px) {
-        rect(g, px - 1, -7, 2, 2, '#8e9bbd');
-        rect(g, px - 2, -11, 4, 4, '#c8d1e8');
-        rect(g, px - 1, -19, 2, 8, '#bcc6e0');
-        rect(g, px - 2, -22, 4, 3, '#d6dff2');
-        rect(g, px - 2, -11, 1, 4, '#e6edfb');
-        rect(g, px + 1, -19, 1, 8, '#98a4c6');
-        rect(g, px + 1, -11, 1, 4, '#96a2c4');
+        rect(g, px - 1, -7, 2, 2, '#cfc7b2');
+        rect(g, px - 2, -11, 4, 4, '#f1ecdc');
+        rect(g, px - 1, -19, 2, 8, '#e8e2d0');
+        rect(g, px - 2, -22, 4, 3, '#fbf7ea');
+        rect(g, px - 2, -11, 1, 4, '#fffdf5');
+        rect(g, px + 1, -19, 1, 8, '#c4bca7');
+        rect(g, px + 1, -11, 1, 4, '#c0b8a3');
       });
-      // 윗 난간 (코핑) — 달빛에 밝은 돌
-      rect(g, -32, -29, 64, 6, '#aeb9d8');
-      rect(g, -32, -29, 64, 2, '#e2e9fb');
-      rect(g, -32, -27, 64, 1, '#c6d0ea');
-      rect(g, -32, -24, 64, 1, '#7a86aa');
-      rect(g, -32, -29, 1, 6, '#8e9bbd');
-      rect(g, 31, -29, 1, 6, '#7d89ad');
+      // 윗 난간 (코핑) — 햇빛에 밝은 대리석
+      rect(g, -32, -29, 64, 6, '#f0ead9');
+      rect(g, -32, -29, 64, 2, '#ffffff');
+      rect(g, -32, -27, 64, 1, '#fbf7ec');
+      rect(g, -32, -24, 64, 1, '#bdb49f');
+      rect(g, -32, -29, 1, 6, '#d8d0bb');
+      rect(g, 31, -29, 1, 6, '#c8bfaa');
       // 양 끝 기둥 (주두·기둥·주초석)
       [-30, 30].forEach(function (px) {
-        rect(g, px - 4, -35, 8, 3, '#c7d1eb');
-        rect(g, px - 4, -35, 8, 1, '#eef3ff');
-        rect(g, px - 3, -32, 6, 23, '#bfc9e2');
-        rect(g, px - 3, -32, 1, 23, '#e2e9fb');
-        rect(g, px + 2, -32, 1, 23, '#8e9bbd');
-        rect(g, px - 4, -9, 8, 4, '#a9b5d4');
-        rect(g, px - 4, -9, 8, 1, '#cfd8ee');
+        rect(g, px - 4, -35, 8, 3, '#f6f1e2');
+        rect(g, px - 4, -35, 8, 1, '#ffffff');
+        rect(g, px - 3, -32, 6, 23, '#ebe5d4');
+        rect(g, px - 3, -32, 1, 23, '#ffffff');
+        rect(g, px + 2, -32, 1, 23, '#c6bea8');
+        rect(g, px - 4, -9, 8, 4, '#ddd6c3');
+        rect(g, px - 4, -9, 8, 1, '#fbf7ec');
       });
       // 기둥 사이 잔 새김
-      [-18, -6, 6, 18].forEach(function (px) { rect(g, px - 1, -22, 2, 1, 'rgba(74,86,122,.5)'); });
-      // 덩굴 — 난간을 타고 흐르는 이끼와 빛나는 작은 꽃
+      [-18, -6, 6, 18].forEach(function (px) { rect(g, px - 1, -22, 2, 1, 'rgba(150,140,115,.5)'); });
+      // 초록 덩굴 — 난간을 타고 흐르는 싱그러운 잎과 파스텔 꽃
       const vines = [[-20, 15, 0], [-4, 20, 1], [11, 12, 2], [22, 17, 3]];
+      const fcol = ['#ffc2dc', '#fff0a0', '#ffffff', '#cdbcff', '#9bd9ff'];
       vines.forEach(function (v) {
         const vx = v[0], len = v[1];
         for (let k = 0; k < len; k++) {
           const off = Math.round(Math.sin(k * 0.9 + v[2]) * 1.4);
-          set(g, vx + off, -28 + k, k % 3 === 0 ? '#3f8377' : '#2f6a65');
-          if (k % 4 === 1) { set(g, vx + off - 1, -28 + k, '#62b59c'); set(g, vx + off + 1, -28 + k + 1, '#62b59c'); }
+          set(g, vx + off, -28 + k, k % 3 === 0 ? '#46a85c' : '#358e4d');
+          if (k % 4 === 1) { set(g, vx + off - 1, -28 + k, '#6fcf7a'); set(g, vx + off + 1, -28 + k + 1, '#8ee08c'); }
         }
-        set(g, vx + 1, -28 + len, v[2] % 2 ? '#b6efff' : '#d7c9ff');
-        set(g, vx - 1, -28 + Math.floor(len * 0.6), '#9fdcff');
+        set(g, vx + 1, -28 + len, fcol[v[2] % fcol.length]);
+        set(g, vx - 1, -28 + Math.floor(len * 0.6), fcol[(v[2] + 2) % fcol.length]);
+        set(g, vx, -29 + len, '#ffe07a');
       });
-      rect(g, -11, -30, 1, 1, 'rgba(190,240,255,.8)');
-      rect(g, 8, -30, 1, 1, 'rgba(190,240,255,.7)');
+      rect(g, -11, -30, 1, 1, 'rgba(255,255,255,.9)');
+      rect(g, 8, -30, 1, 1, 'rgba(255,214,232,.9)');
     }, 4);
   }
 
-  // 영롱하게 빛나는 민트·하늘·보랏빛 버섯 세 송이 — 달맞이 버섯
-  function moonMushroom() {
-    return sprite('moon_mushroom', 32, 34, function (g) {
-      ellipse(g, 0, -0.5, 12, 2.8, 'rgba(6,14,30,.45)');
-      // 줄기 — 옥빛 도는 청백
-      poly(g, [[-2, 0], [-3, -8], [-1, -15], [2, -15], [3, -8], [2, 0]], '#bfe9ef');
-      rect(g, -2, -13, 1, 12, '#e4fbff');
-      rect(g, 2, -10, 1, 9, '#86bcc9');
-      // 큰 갓 (민트~청록)
-      ellipse(g, 0, -15, 9.4, 5.8, '#228fa8');
-      ellipse(g, 0, -17, 9, 5.2, '#3cc6c8');
-      ellipse(g, -2, -19, 6.4, 3.2, '#7ff2e8');
-      ellipse(g, -4, -20, 3, 1.6, '#d6fffb');
-      // 갓 주름·점
-      rect(g, -6, -16, 2, 1, '#f2ffff');
-      rect(g, 1, -19, 2, 2, '#f2ffff');
-      rect(g, 4, -15, 2, 1, '#b8fff8');
-      rect(g, -2, -14, 3, 1, '#c4fbf5');
-      rect(g, -8, -16, 1, 2, 'rgba(210,255,250,.8)');
-      // 둘째 버섯 — 푸른빛 (오른쪽, 조금 작게)
-      poly(g, [[7, 0], [6, -5], [8, -8], [10, -5], [9, 0]], '#a8d4ea');
-      ellipse(g, 8, -8, 5.2, 3.4, '#2a76c4');
-      ellipse(g, 8, -9.4, 4.8, 2.8, '#5ab6f2');
-      ellipse(g, 7, -10.4, 2.6, 1.4, '#a8e4ff');
-      rect(g, 9, -10, 1, 1, '#eafaff');
-      rect(g, 6, -8, 1, 1, '#d6f2ff');
-      // 셋째 버섯 — 보랏빛 (왼쪽, 작게)
-      poly(g, [[-9, 0], [-10, -4], [-8, -6], [-6, -4], [-7, 0]], '#b9b6e4');
-      ellipse(g, -8, -6.4, 3.8, 2.6, '#6a63c8');
-      ellipse(g, -8, -7.6, 3.4, 2, '#9b93f0');
-      ellipse(g, -9, -8.2, 1.8, 1, '#d9d4ff');
-      // 포자 반짝임
-      rect(g, -1, -26, 1, 1, 'rgba(190,255,250,.95)');
-      rect(g, 8, -20, 1, 1, 'rgba(170,226,255,.9)');
-      rect(g, -10, -13, 1, 1, 'rgba(204,196,255,.9)');
-      rect(g, 11, -11, 1, 1, 'rgba(190,240,255,.75)');
+  // 파스텔 꽃이 탐스럽게 핀 싱그러운 꽃덤불 — 정원 곳곳의 포인트
+  function sunBush() {
+    return sprite('sun_bush', 32, 36, function (g) {
+      ellipse(g, 0, -0.5, 12, 2.8, 'rgba(60,104,60,.26)');
+      // 잎 덩어리 — 밝은 초록
+      ellipse(g, 0, -12, 11, 10, '#3f9e58');
+      ellipse(g, -6, -8, 6.4, 5.4, '#4bb064');
+      ellipse(g, 6, -8, 6.4, 5.4, '#46a85e');
+      ellipse(g, -5, -13, 5.6, 4.2, '#6fcf7a');
+      ellipse(g, 5, -14, 6, 4.6, '#62c474');
+      ellipse(g, 1, -16, 5.6, 3.4, '#86dc86');
+      ellipse(g, -8, -11, 3.4, 2.4, '#9fe68e');
+      // 꽃송이 — 수국처럼 뭉친 파스텔 꽃 (분홍·하늘·라일락·흰색·노랑)
+      const clusters = [[-5, -12, '#ffc2dc', '#ffe1ee'], [4, -15, '#b6dcff', '#e0f2ff'], [7, -8, '#d5bcff', '#efe4ff'], [-2, -5, '#ffffff', '#f4f8ff'], [-8, -7, '#fff0a0', '#fff8cc']];
+      clusters.forEach(function (c) {
+        ellipse(g, c[0], c[1], 3.2, 2.8, c[2]);
+        ellipse(g, c[0] - 0.8, c[1] - 0.8, 1.8, 1.4, c[3]);
+        set(g, c[0], c[1], '#fff6c4');
+        set(g, c[0] - 2, c[1] + 1, c[2]);
+        set(g, c[0] + 2, c[1] + 1, c[2]);
+      });
+      // 잎 결·꽃가루
+      set(g, -3, -9, '#a6e27e'); set(g, 3, -10, '#a6e27e'); set(g, 0, -18, '#b6ea8a');
+      rect(g, -9, -19, 1, 1, 'rgba(255,255,255,.8)');
+      rect(g, 10, -13, 1, 1, 'rgba(255,240,170,.85)');
     }, 4);
   }
 
-  // 작은 달빛 들꽃 — 흰·하늘·라일락·분홍 (tint) · 바닥을 밝히는 빛망울이 처럼
-  function moonFlower(tint) {
+  // 작은 낮 들꽃 — 데이지·분홍·수국·라벤더·노랑 (tint)
+  function sunFlower(tint) {
     const t = tint || 'white';
     const pal = {
-      white: ['#f6fbff', '#dfeaff', '#ffe9a0'],
-      sky: ['#aadcff', '#d9f1ff', '#fff6c8'],
-      lilac: ['#cdb8ff', '#e6dcff', '#fff0b0'],
-      pink: ['#ffc9e2', '#ffe4f1', '#fff3b8']
-    }[t] || ['#f6fbff', '#dfeaff', '#ffe9a0'];
-    return sprite('moon_flower:' + t, 14, 16, function (g) {
+      white: ['#ffffff', '#eef4e4', '#ffd45e', '#f6f0c4'],
+      pink: ['#ffd1e3', '#ffeaf3', '#ffe07a', '#ffb0cf'],
+      sky: ['#a9dcff', '#dcf2ff', '#fff0a8', '#7fc4f2'],
+      lilac: ['#d3bcff', '#ede4ff', '#fff0a8', '#b79cf0'],
+      sun: ['#ffe875', '#fff4b8', '#f2a63c', '#f7d24e']
+    }[t] || ['#ffffff', '#eef4e4', '#ffd45e', '#f6f0c4'];
+    return sprite('sun_flower:' + t, 14, 16, function (g) {
       // 가는 줄기와 이파리
-      rect(g, 0, -5, 1, 5, '#5b9e90');
-      rect(g, -2, -3, 2, 1, '#6fb5a0');
-      rect(g, 1, -2, 2, 1, '#6fb5a0');
+      rect(g, 0, -5, 1, 5, '#4b9e46');
+      rect(g, -2, -3, 2, 1, '#6fcf7a');
+      rect(g, 1, -2, 2, 1, '#6fcf7a');
       // 동그랗게 핀 꽃송이 (5×5 둥근 꽃잎 — 십자 모양으로 보이지 않게)
       rect(g, -1, -11, 3, 1, pal[1]);
       rect(g, -2, -10, 5, 1, pal[0]);
@@ -12994,286 +12980,296 @@ window.ART = (function () {
       rect(g, -2, -8, 5, 1, pal[0]);
       rect(g, -1, -7, 3, 1, pal[1]);
       rect(g, 0, -9, 1, 1, pal[2]);
-      rect(g, -2, -10, 1, 1, pal[1]);
-      rect(g, 2, -8, 1, 1, pal[1]);
-      // 꽃가루 같은 빛 점
-      rect(g, 0, -13, 1, 1, 'rgba(230,248,255,.9)');
-      rect(g, 4, -11, 1, 1, 'rgba(220,240,255,.65)');
-      rect(g, -4, -12, 1, 1, 'rgba(220,240,255,.6)');
+      rect(g, -2, -10, 1, 1, pal[3]);
+      rect(g, 2, -8, 1, 1, pal[3]);
+      // 꽃가루 같은 밝은 점
+      rect(g, 0, -13, 1, 1, 'rgba(255,255,255,.9)');
+      rect(g, 4, -11, 1, 1, 'rgba(255,246,200,.75)');
+      rect(g, -4, -12, 1, 1, 'rgba(255,214,232,.7)');
     }, 4);
   }
 
-  // 연못에 둥둥 뜬 수련잎 · 빛나는 연꽃 (물 위에 납작 놓이는 평면 소품)
-  function moonLily() {
-    return sprite('moon_lily', 22, 18, function (g) {
-      // 수련잎 — 청록 타원에 살짝 찢긴 틈
-      ellipse(g, -3, -3, 7.6, 3.6, '#1f5f66');
-      ellipse(g, -3, -4, 7, 3.1, '#2f8078');
-      ellipse(g, -4, -5, 4.4, 1.6, '#58b09c');
-      poly(g, [[-3, -3], [1, -5], [0, -1]], '#1c4a66');
-      // 연꽃 — 연분홍·하얀 꽃잎이 달빛을 머금음
+  // 연못에 둥둥 뜬 수련잎 · 맑은 연꽃 (물 위에 납작 놓이는 평면 소품)
+  function sunLily() {
+    return sprite('sun_lily', 22, 18, function (g) {
+      // 수련잎 — 싱그러운 초록 타원에 살짝 찢긴 틈
+      ellipse(g, -3, -3, 7.6, 3.6, '#3d9e58');
+      ellipse(g, -3, -4, 7, 3.1, '#4fb865');
+      ellipse(g, -4, -5, 4.4, 1.6, '#8ede8a');
+      poly(g, [[-3, -3], [1, -5], [0, -1]], '#3f9ec4');
+      // 연꽃 — 연분홍·하얀 꽃잎이 햇살을 머금음
       rect(g, 5, -8, 3, 1, '#ffd7ea');
-      rect(g, 4, -7, 1, 3, '#ffe6f2');
+      rect(g, 4, -7, 1, 3, '#ffe9f3');
       rect(g, 8, -7, 1, 3, '#ffc3dd');
       rect(g, 6, -10, 1, 6, '#ffffff');
-      rect(g, 6, -9, 1, 2, '#ffe08a');
+      rect(g, 6, -9, 1, 2, '#ffd45e');
       rect(g, 6, -6, 1, 2, '#ffd0e4');
-      // 물 위 빛점
-      rect(g, -8, -6, 1, 1, 'rgba(220,246,255,.85)');
-      rect(g, 9, -4, 1, 1, 'rgba(220,246,255,.65)');
+      // 물 위 반짝임
+      rect(g, -8, -6, 1, 1, 'rgba(255,255,255,.9)');
+      rect(g, 9, -4, 1, 1, 'rgba(230,252,255,.8)');
     }, 4);
   }
 
-  // 달빛 등불 — 빛창에서 은은한 푸른 불빛이 새어 나오는 돌 등롱
-  function moonLantern() {
-    return sprite('moon_lantern', 24, 40, function (g) {
-      ellipse(g, 0, -0.5, 8, 2.2, 'rgba(6,12,28,.42)');
-      // 주초·기둥·받침
-      rect(g, -6, -4, 12, 4, '#6f7b9e');
-      rect(g, -6, -4, 12, 1, '#98a4c6');
-      rect(g, -2, -14, 4, 10, '#9aa6c8');
-      rect(g, -2, -14, 1, 10, '#c6d0ea');
-      rect(g, 1, -14, 1, 10, '#7581a4');
-      rect(g, -6, -17, 12, 3, '#b2bddc');
-      rect(g, -6, -17, 12, 1, '#dce4f8');
-      // 불빛 방 (빛창)
-      rect(g, -5, -27, 10, 10, '#586588');
-      rect(g, -4, -26, 8, 7, '#a8e9f8');
-      rect(g, -3, -25, 6, 5, '#ddf9ff');
+  // 낮 정원의 석등 — 따뜻한 햇살이 담긴 우윳빛 유리창의 아이보리 돌 등롱
+  function sunLantern() {
+    return sprite('sun_lantern', 24, 40, function (g) {
+      ellipse(g, 0, -0.5, 8, 2.2, 'rgba(60,104,60,.26)');
+      // 주초·기둥·받침 — 아이보리 석재
+      rect(g, -6, -4, 12, 4, '#d6ceb9');
+      rect(g, -6, -4, 12, 1, '#fbf7ec');
+      rect(g, -2, -14, 4, 10, '#e7e1d0');
+      rect(g, -2, -14, 1, 10, '#ffffff');
+      rect(g, 1, -14, 1, 10, '#bdb49f');
+      rect(g, -6, -17, 12, 3, '#f0ead9');
+      rect(g, -6, -17, 12, 1, '#ffffff');
+      // 불빛 방 (빛창) — 따뜻한 낮 햇살 색 유리
+      rect(g, -5, -27, 10, 10, '#c9c0a8');
+      rect(g, -4, -26, 8, 7, '#fff2bf');
+      rect(g, -3, -25, 6, 5, '#fff9de');
       rect(g, -1, -24, 2, 3, '#ffffff');
-      rect(g, 0, -27, 1, 10, 'rgba(72,84,120,.85)');
-      rect(g, -4, -22, 8, 1, 'rgba(72,84,120,.75)');
-      // 지붕 — 둥근 돌 지붕과 꼭지
-      poly(g, [[-8, -27], [0, -33], [8, -27]], '#7783a6');
-      poly(g, [[-6, -28], [0, -32], [6, -28]], '#a7b3d2');
-      rect(g, -8, -27, 16, 1, '#5a668a');
-      rect(g, -1, -35, 2, 2, '#c6d0ea');
-      // 빛가루
-      rect(g, -7, -24, 1, 1, 'rgba(190,240,255,.85)');
-      rect(g, 7, -21, 1, 1, 'rgba(190,240,255,.75)');
-      rect(g, 3, -32, 1, 1, 'rgba(206,240,255,.7)');
+      rect(g, 0, -27, 1, 10, 'rgba(140,130,108,.7)');
+      rect(g, -4, -22, 8, 1, 'rgba(140,130,108,.6)');
+      // 지붕 — 밝은 석조 지붕과 꼭지
+      poly(g, [[-8, -27], [0, -33], [8, -27]], '#d9d1bc');
+      poly(g, [[-6, -28], [0, -32], [6, -28]], '#f6f1e2');
+      rect(g, -8, -27, 16, 1, '#b8af99');
+      rect(g, -1, -35, 2, 2, '#f0ead9');
+      // 감긴 덩굴과 파스텔 꽃
+      set(g, -3, -14, '#46a85c'); set(g, -3, -12, '#6fcf7a'); set(g, -2, -10, '#46a85c');
+      set(g, -4, -11, '#ffc2dc'); set(g, -3, -16, '#fff0a0');
+      // 햇빛 반짝
+      rect(g, -7, -24, 1, 1, 'rgba(255,255,255,.85)');
+      rect(g, 7, -21, 1, 1, 'rgba(255,246,190,.85)');
+      rect(g, 3, -32, 1, 1, 'rgba(255,255,255,.8)');
     }, 4);
   }
 
-  // 달빛 피는 나무 — 밤하늘에 흰꽃·연보라 꽃이 빛나는 나무
-  function moonTree() {
-    return sprite('moon_tree', 48, 58, function (g) {
-      ellipse(g, 0, -1.5, 14, 4.4, 'rgba(6,12,28,.42)');
+  // 햇살 받는 꽃나무 — 싱그러운 초록 잎에 흰꽃·분홍꽃·연노랑 꽃이 반짝
+  function sunTree() {
+    return sprite('sun_tree', 48, 58, function (g) {
+      ellipse(g, 0, -1.5, 14, 4.4, 'rgba(48,92,50,.25)');
       // 뿌리와 줄기
-      poly(g, [[-10, 0], [-5, -4], [-3, -14], [3, -14], [5, -4], [10, 0], [4, 0], [1, -6], [-1, -6], [-4, 0]], '#4f4266');
-      rect(g, -3, -14, 2, 12, '#6f5f8a');
-      rect(g, 2, -12, 1, 10, '#3c3252');
-      rect(g, -7, -5, 4, 1, '#6a5a86');
+      poly(g, [[-10, 0], [-5, -4], [-3, -14], [3, -14], [5, -4], [10, 0], [4, 0], [1, -6], [-1, -6], [-4, 0]], '#7c5638');
+      rect(g, -3, -14, 2, 12, '#9a6f47');
+      rect(g, 2, -12, 1, 10, '#5f402a');
+      rect(g, -7, -5, 4, 1, '#8a6240');
       // 가지
-      rect(g, -10, -17, 7, 2, '#5a4c74');
-      rect(g, 3, -19, 9, 2, '#5a4c74');
-      rect(g, -1, -21, 2, 7, '#5a4c74');
-      // 잎 덩어리 — 밤하늘에 깊게 번지는 청록·보라
-      ellipse(g, 0, -29, 17, 13, '#1f3968');
-      ellipse(g, -10, -23, 10, 8, '#26477e');
-      ellipse(g, 10, -23, 10, 8, '#26477e');
-      ellipse(g, 0, -35, 12, 8, '#2f5a98');
-      ellipse(g, -9, -28, 6, 4, '#3b70b2');
-      ellipse(g, 7, -32, 7, 4, '#4a82c4');
-      // 빛나는 꽃 · 꽃가루 — 흰꽃·연보라·하늘
-      for (let i = 0; i < 26; i++) {
-        const fx = Math.round((hash2(i, 1, 1301) - 0.5) * 32);
-        const fy = Math.round(-30 + (hash2(i, 2, 1302) - 0.5) * 22);
+      rect(g, -10, -17, 7, 2, '#7c5638');
+      rect(g, 3, -19, 9, 2, '#7c5638');
+      rect(g, -1, -21, 2, 7, '#7c5638');
+      // 잎 덩어리 — 햇살 받은 싱그러운 초록
+      ellipse(g, 0, -29, 17, 13, '#3f9e58');
+      ellipse(g, -10, -23, 10, 8, '#4bb064');
+      ellipse(g, 10, -23, 10, 8, '#4bb064');
+      ellipse(g, 0, -35, 12, 8, '#62c474');
+      ellipse(g, -9, -28, 6, 4, '#7ad484');
+      ellipse(g, 7, -32, 7, 4, '#86dc86');
+      ellipse(g, -3, -39, 7, 3.4, '#a6e68e');
+      // 꽃·꽃가루 — 흰꽃·분홍·연노랑
+      for (let i = 0; i < 24; i++) {
+        const fx = Math.round((hash2(i, 1, 1301) - 0.5) * 30);
+        const fy = Math.round(-30 + (hash2(i, 2, 1302) - 0.5) * 20);
         const k = hash2(i, 3, 1303);
-        set(g, fx, fy, k > 0.62 ? '#e8f2ff' : (k > 0.3 ? '#cdb8ff' : '#a8dcff'));
-        if (k > 0.78) { set(g, fx + 1, fy, '#ffffff'); set(g, fx, fy + 1, '#d9e8ff'); }
+        set(g, fx, fy, k > 0.66 ? '#ffffff' : (k > 0.33 ? '#ffd1e3' : '#fff0a0'));
+        if (k > 0.8) { set(g, fx + 1, fy, '#fff8dc'); set(g, fx, fy + 1, '#ffe9a8'); }
       }
-      // 달아 있는 빛 방울
-      set(g, -14, -38, '#c6f2ff');
-      set(g, 13, -40, '#fff2c4');
-      set(g, 4, -46, '#d7c9ff');
-      rect(g, 8, -14, 1, 6, '#3f8377'); set(g, 9, -10, '#62b59c');
-      rect(g, -9, -12, 1, 5, '#3f8377'); set(g, -10, -9, '#62b59c');
+      // 햇살 반짝·잎 끝
+      set(g, -14, -36, '#ffffff'); set(g, 13, -40, '#fff6c4'); set(g, 4, -46, '#d6f8ff');
+      rect(g, 8, -14, 1, 6, '#46a85c'); set(g, 9, -10, '#8ee08c');
+      rect(g, -9, -12, 1, 5, '#46a85c'); set(g, -10, -9, '#8ee08c');
     }, 5);
   }
 
-  // 달빛 머금은 이끼 바위
-  function moonRock() {
-    return sprite('moon_rock', 28, 22, function (g) {
-      ellipse(g, 0, -0.5, 10, 2.6, 'rgba(6,12,28,.42)');
-      poly(g, [[-10, 0], [-9, -6], [-5, -10], [1, -12], [7, -9], [10, -4], [9, 0]], '#5d6a8e');
-      poly(g, [[-8, -6], [-4, -10], [1, -11], [6, -8], [2, -5], [-4, -4]], '#8794b8');
-      ellipse(g, -4, -7, 4.4, 2, 'rgba(190,204,236,.55)');
-      // 이끼와 빛점
-      ellipse(g, 4, -8, 4.4, 1.8, '#3f8a7a');
-      rect(g, -6, -4, 2, 1, '#3f8a7a');
-      set(g, 5, -9, '#9fe9d4'); set(g, -2, -5, '#6fb9a2');
-      set(g, 2, -3, 'rgba(190,240,255,.65)');
+  // 햇빛 머금은 이끼 바위
+  function sunRock() {
+    return sprite('sun_rock', 28, 22, function (g) {
+      ellipse(g, 0, -0.5, 10, 2.6, 'rgba(60,104,60,.26)');
+      poly(g, [[-10, 0], [-9, -6], [-5, -10], [1, -12], [7, -9], [10, -4], [9, 0]], '#9d9a86');
+      poly(g, [[-8, -6], [-4, -10], [1, -11], [6, -8], [2, -5], [-4, -4]], '#d2cfbc');
+      ellipse(g, -4, -7, 4.4, 2, 'rgba(255,252,232,.65)');
+      // 이끼와 꽃점
+      ellipse(g, 4, -8, 4.4, 1.8, '#5cb24a');
+      rect(g, -6, -4, 2, 1, '#4b9e46');
+      set(g, 5, -9, '#a6e27e'); set(g, -2, -5, '#8ede8a');
+      set(g, 2, -3, 'rgba(255,246,190,.8)');
     }, 4);
   }
 
-  // 정원 출구 문 — 넝쿨 덮인 둥근 돌 아치 (기둥 두 개, 가운데는 열려 있음)
-  function moonGate() {
-    return sprite('moon_gate', 76, 64, function (g) {
+  // 정원 출구 문 — 꽃덩굴이 감긴 밝은 석조 아치 (기둥 두 개, 가운데는 열려 있음)
+  function sunGate() {
+    return sprite('sun_gate', 76, 64, function (g) {
       // 양 기둥
       [-26, 26].forEach(function (px, idx) {
-        ellipse(g, px, -0.5, 11, 3, 'rgba(6,12,28,.42)');
-        rect(g, px - 8, -4, 16, 4, '#5f6b8e');
-        rect(g, px - 7, -8, 14, 4, '#7683a6');
-        rect(g, px - 5, -30, 10, 22, '#94a0c2');
-        rect(g, px - 5, -30, 2, 22, '#c8d2ea');
-        rect(g, px + 3, -30, 2, 22, '#687496');
+        ellipse(g, px, -0.5, 11, 3, 'rgba(60,104,60,.26)');
+        rect(g, px - 8, -4, 16, 4, '#cfc7b2');
+        rect(g, px - 7, -8, 14, 4, '#e0d9c6');
+        rect(g, px - 5, -30, 10, 22, '#f0ead9');
+        rect(g, px - 5, -30, 2, 22, '#ffffff');
+        rect(g, px + 3, -30, 2, 22, '#bdb49f');
         // 돌 블록 이음매
-        rect(g, px - 5, -24, 10, 1, 'rgba(48,58,88,.5)');
-        rect(g, px - 5, -17, 10, 1, 'rgba(48,58,88,.5)');
-        rect(g, px - 1, -30, 1, 6, 'rgba(48,58,88,.42)');
-        rect(g, px + 2, -23, 1, 6, 'rgba(48,58,88,.42)');
-        // 기둥에 감긴 덩굴
+        rect(g, px - 5, -24, 10, 1, 'rgba(156,146,120,.5)');
+        rect(g, px - 5, -17, 10, 1, 'rgba(156,146,120,.5)');
+        rect(g, px - 1, -30, 1, 6, 'rgba(156,146,120,.42)');
+        rect(g, px + 2, -23, 1, 6, 'rgba(156,146,120,.42)');
+        // 기둥에 감긴 초록 덩굴과 파스텔 꽃
+        const fcols = ['#ffc2dc', '#fff0a0', '#ffffff', '#b6dcff', '#d5bcff'];
         for (let k = 0; k < 16; k++) {
           const dx = Math.round(Math.sin(k * 0.8 + idx * 2) * 4);
-          set(g, px + dx, -29 + k, k % 3 ? '#2f6a65' : '#47907f');
-          if (k % 5 === 2) { set(g, px + dx - 1, -29 + k, '#6fbfa4'); set(g, px + dx + 1, -28 + k, '#6fbfa4'); }
-          if (k === 6 || k === 13) set(g, px + dx, -30 + k, idx ? '#b6efff' : '#d7c9ff');
+          set(g, px + dx, -29 + k, k % 3 ? '#3f9e58' : '#5cc274');
+          if (k % 5 === 2) { set(g, px + dx - 1, -29 + k, '#8ee08c'); set(g, px + dx + 1, -28 + k, '#8ee08c'); }
+          if (k === 6 || k === 13) set(g, px + dx, -30 + k, fcols[(idx + k) % fcols.length]);
         }
       });
-      // 아치 (반원 띠) — 각도마다 두꺼운 돌 조각
+      // 아치 (반원 띠) — 밝은 석조 조각
       for (let i = 0; i <= 28; i++) {
         const a = Math.PI * i / 28;
         const ax = Math.round(-Math.cos(a) * 26), ay = Math.round(-30 - Math.sin(a) * 24);
-        rect(g, ax - 4, ay - 4, 8, 8, i % 4 === 0 ? '#aab6d6' : '#8e9abe');
-        rect(g, ax - 4, ay - 4, 8, 2, '#c9d3ea');
-        rect(g, ax - 4, ay + 2, 8, 2, '#667296');
+        rect(g, ax - 4, ay - 4, 8, 8, i % 4 === 0 ? '#f6f1e2' : '#e6e0cf');
+        rect(g, ax - 4, ay - 4, 8, 2, '#ffffff');
+        rect(g, ax - 4, ay + 2, 8, 2, '#b8af99');
       }
-      // 아치 위 덩굴과 빛꽃
+      // 아치 위 초록 덩굴과 파스텔 꽃
+      const fcols2 = ['#ffc2dc', '#fff0a0', '#ffffff', '#b6dcff', '#d5bcff'];
       for (let i = 0; i <= 20; i++) {
         const a = Math.PI * i / 20;
         const ax = Math.round(-Math.cos(a) * 26), ay = Math.round(-34 - Math.sin(a) * 24);
-        set(g, ax, ay, i % 3 ? '#3a7c72' : '#58a892');
-        if (i % 4 === 1) { set(g, ax - 1, ay - 1, '#6fbfa4'); }
-        if (i % 5 === 2) { set(g, ax, ay - 1, i % 2 ? '#b6efff' : '#e0d2ff'); }
+        set(g, ax, ay, i % 3 ? '#3f9e58' : '#5cc274');
+        if (i % 4 === 1) set(g, ax - 1, ay - 1, '#8ee08c');
+        if (i % 5 === 2) { set(g, ax, ay - 1, fcols2[i % fcols2.length]); set(g, ax + 1, ay - 2, '#ffe07a'); }
       }
-      // 꼭대기 달빛 장식 — 작은 초승달과 별
-      set(g, 0, -57, '#eef6ff'); set(g, -1, -56, '#eef6ff'); set(g, 1, -56, '#eef6ff');
-      set(g, 0, -55, '#c6dcff'); set(g, -3, -58, 'rgba(230,244,255,.8)'); set(g, 3, -56, 'rgba(230,244,255,.8)');
+      // 꼭대기 꽃 장식 — 작은 꽃 한 송이
+      ellipse(g, 0, -58, 3.2, 3.2, '#fff0a0');
+      ellipse(g, 0, -58, 1.6, 1.6, '#ffc94e');
+      set(g, -4, -60, '#ffffff'); set(g, 4, -59, '#ffd1e3'); set(g, -2, -61, '#d6f8ff');
     }, 4);
   }
 
-  // 🧚 숨겨진 낙원의 남자 요정 「세레」 (2026-12-22 아담한 일반 NPC 비율로 재작업)
-  //    마스터·시온·마을 주민과 같은 2등신 비율 — 머리 8px 폭·몸 10px 안팎, 얼굴·눈 위치·외곽선 두께를 똑같이 맞췄습니다.
-  //    은발 땋은 머리·꽃잎 머리장식·뾰족한 귀·파란 귀걸이, 반투명한 민트~보라빛 나비 날개, 세이지 그린·아이보리 옷,
-  //    별빛 수놓인 남색 망토는 그대로 살렸고, 날개가 양옆으로 펼쳐져 캔버스만 34×34로 넓습니다.
-  function sere() {
-    return sprite('sere', 34, 34, function (g) {
-      const skin = '#fbe7da', skinShade = '#eccdbd';
-      // ── ① 나비 날개 (뒤에 펼친 반투명한 날개) — 민트에서 보라로 번지는 빛
-      // 위쪽 큰 날개 2장
-      poly(g, [[-3, -19], [-9, -27], [-14, -26], [-16, -21], [-13, -16], [-5, -15]], 'rgba(186,170,255,.60)');
-      poly(g, [[-4, -19], [-9, -24], [-12, -22], [-12, -18], [-8, -16], [-5, -17]], 'rgba(150,240,228,.58)');
-      poly(g, [[3, -19], [9, -27], [14, -26], [16, -21], [13, -16], [5, -15]], 'rgba(186,170,255,.60)');
-      poly(g, [[4, -19], [9, -24], [12, -22], [12, -18], [8, -16], [5, -17]], 'rgba(150,240,228,.58)');
-      // 아래쪽 작은 날개 2장
-      poly(g, [[-4, -14], [-11, -13], [-14, -9], [-12, -5], [-7, -7], [-4, -11]], 'rgba(164,192,255,.56)');
-      poly(g, [[-4, -12], [-9, -11], [-11, -8], [-8, -6], [-5, -9]], 'rgba(180,250,236,.52)');
-      poly(g, [[4, -14], [11, -13], [14, -9], [12, -5], [7, -7], [4, -11]], 'rgba(164,192,255,.56)');
-      poly(g, [[4, -12], [9, -11], [11, -8], [8, -6], [5, -9]], 'rgba(180,250,236,.52)');
+  // 🧚 바람의 요정 「실피(Silphi)」 — 마스터·시온·마을 주민과 같은 아담한 2등신 비율
+  //    머리 8px 폭·몸 10px 안팎, 얼굴·눈 위치·외곽선 두께를 똑같이 맞췄습니다.
+  //    햇살 같은 허니블론드 포니테일·꽃과 잎 머리장식·뾰족한 요정 귀,
+  //    반투명한 연두~하늘빛 요정 날개(frame 0: 활짝 / 1: 살짝 내려앉아 팔랑), 아이보리 원피스와 연두빛 튜닉.
+  function silphiSprite(frame) {
+    const f = frame ? 1 : 0;
+    const dy = f ? 3 : 0;      // frame 1: 날개 끝이 살짝 내려앉음
+    const dx = f ? 1 : 0;      // frame 1: 날개 폭이 조금 좁아짐
+    return sprite('silphi:' + f, 34, 34, function (g) {
+      const skin = '#fbe7da', skinShade = '#eccdbd', skinLight = '#fff3e8';
+      // ── ① 요정 날개 (뒤에 펼친 반투명 연두~하늘빛 날개) — 살짝씩 팔랑거립니다
+      poly(g, [[-3, -19], [-9 - dx, -27 + dy], [-14 - dx, -26 + dy], [-16 - dx, -21 + dy], [-13 - dx, -16 + dy], [-5, -15]], 'rgba(150,232,178,.62)');
+      poly(g, [[-4, -19], [-9 - dx, -24 + dy], [-12 - dx, -22 + dy], [-12 - dx, -18 + dy], [-8, -16], [-5, -17]], 'rgba(130,208,255,.58)');
+      poly(g, [[3, -19], [9 + dx, -27 + dy], [14 + dx, -26 + dy], [16 + dx, -21 + dy], [13 + dx, -16 + dy], [5, -15]], 'rgba(150,232,178,.62)');
+      poly(g, [[4, -19], [9 + dx, -24 + dy], [12 + dx, -22 + dy], [12 + dx, -18 + dy], [8, -16], [5, -17]], 'rgba(130,208,255,.58)');
+      poly(g, [[-4, -14], [-11 - dx, -13 + dy * 0.5], [-14 - dx, -9 + dy * 0.5], [-12 - dx, -5 + dy * 0.5], [-7, -7], [-4, -11]], 'rgba(128,224,196,.56)');
+      poly(g, [[-4, -12], [-9 - dx, -11 + dy * 0.5], [-11 - dx, -8 + dy * 0.5], [-8, -6 + dy * 0.5], [-5, -9]], 'rgba(176,240,255,.54)');
+      poly(g, [[4, -14], [11 + dx, -13 + dy * 0.5], [14 + dx, -9 + dy * 0.5], [12 + dx, -5 + dy * 0.5], [7, -7], [4, -11]], 'rgba(128,224,196,.56)');
+      poly(g, [[4, -12], [9 + dx, -11 + dy * 0.5], [11 + dx, -8 + dy * 0.5], [8, -6 + dy * 0.5], [5, -9]], 'rgba(176,240,255,.54)');
       // 날개 테두리·날개맥·반짝임
-      line(g, -13, -25, -6, -18, 'rgba(236,244,255,.72)');
-      line(g, -11, -22, -5, -18, 'rgba(236,244,255,.45)');
-      line(g, 13, -25, 6, -18, 'rgba(236,244,255,.72)');
-      line(g, 11, -22, 5, -18, 'rgba(236,244,255,.45)');
-      line(g, -12, -11, -6, -9, 'rgba(236,244,255,.55)');
-      line(g, 12, -11, 6, -9, 'rgba(236,244,255,.55)');
-      set(g, -14, -24, '#ffffff'); set(g, -12, -21, '#e6f4ff'); set(g, -12, -9, '#e6f4ff');
-      set(g, 14, -24, '#ffffff'); set(g, 12, -21, '#e6f4ff'); set(g, 12, -9, '#e6f4ff');
+      line(g, -13 - dx, -25 + dy, -6, -18, 'rgba(248,255,236,.78)');
+      line(g, -11 - dx, -22 + dy, -5, -18, 'rgba(248,255,236,.5)');
+      line(g, 13 + dx, -25 + dy, 6, -18, 'rgba(248,255,236,.78)');
+      line(g, 11 + dx, -22 + dy, 5, -18, 'rgba(248,255,236,.5)');
+      line(g, -12 - dx, -11 + dy * 0.5, -6, -9, 'rgba(248,255,236,.6)');
+      line(g, 12 + dx, -11 + dy * 0.5, 6, -9, 'rgba(248,255,236,.6)');
+      set(g, -14 - dx, -24 + dy, '#ffffff'); set(g, -12 - dx, -21 + dy, '#e6fff0'); set(g, -12 - dx, -9 + Math.round(dy * 0.5), '#e6f8ff');
+      set(g, 14 + dx, -24 + dy, '#ffffff'); set(g, 12 + dx, -21 + dy, '#e6fff0'); set(g, 12 + dx, -9 + Math.round(dy * 0.5), '#e6f8ff');
 
-      // ── ② 발밑 그림자와 작은 발끝
-      ellipse(g, 0, 0.6, 6.2, 1.9, 'rgba(8,14,34,.30)');
-      rect(g, -3, -2, 2, 2, '#efe9dc'); rect(g, 1, -2, 2, 2, '#efe9dc');
-      // ── ③ 아이보리 로브 자락과 세이지 그린 단 — 바닥(-2..-6)
-      rect(g, -4, -6, 8, 5, '#f2eee2');
-      rect(g, -5, -4, 10, 2, '#e9e3d2');              // 펄럭이는 자락
-      rect(g, -5, -2, 10, 1, '#a7c3a4');              // 세이지 고름 단
-      rect(g, -4, -6, 1, 4, '#fbf8ef');
-      rect(g, 3, -6, 1, 4, '#cfc8b5');
-      rect(g, 1, -6, 1, 3, 'rgba(190,182,160,.55)');  // 주름 그늘
-      // ── ④ 세이지 그린 상의와 허리끈
-      rect(g, -3, -16, 6, 10, '#a7c3a4');
-      rect(g, -3, -16, 1, 10, '#c2d8be');
-      rect(g, 2, -16, 1, 10, '#7f9c86');
-      rect(g, -3, -16, 3, 1, '#eef3e6');              // 깃
-      rect(g, 0, -16, 3, 1, '#eef3e6');
-      rect(g, -4, -9, 8, 1, '#7f9c86');               // 허리끈
-      rect(g, -4, -8, 8, 1, '#b3c9b2');
-      rect(g, 2, -7, 1, 4, '#d3dcec');                // 늘어진 실끈
-      set(g, 2, -3, '#eef1fa');
-      // ── ⑤ 아이보리 소매와 앞에 모은 두 손
-      rect(g, -5, -15, 2, 5, '#f2eee2');
-      rect(g, 3, -15, 2, 5, '#f2eee2');
-      rect(g, -5, -11, 2, 1, '#a7c3a4'); rect(g, 3, -11, 2, 1, '#a7c3a4');
-      rect(g, 4, -15, 1, 4, '#d5cfbc');
-      rect(g, -2, -11, 2, 2, '#fbe7da');
-      rect(g, 1, -11, 2, 2, '#fbe7da');               // 모은 두 손
-      set(g, 0, -12, '#fff2b8'); set(g, -1, -12, '#d7e6ff'); set(g, 1, -12, '#d7e6ff'); set(g, 0, -13, '#b6efff');
-      // ── ⑥ 별빛 수놓인 짙은 남색 망토 — 왼쪽 어깨에서 자락이 흘러내림
-      poly(g, [[-4, -17], [-6, -13], [-7, -8], [-8, -3], [-6, -1], [-4, -4], [-3, -9], [-3, -16]], '#222a52');
-      poly(g, [[-3, -17], [-4, -12], [-5, -7], [-6, -3], [-5, -2], [-4, -4], [-3, -9]], '#38467e');
-      poly(g, [[3, -17], [5, -16], [5, -12], [4, -14], [3, -16]], '#222a52');   // 오른쪽 어깨 짧은 망토
-      rect(g, -7, -4, 2, 1, '#9fb0e4');                                         // 은실 단
-      set(g, -5, -12, '#fff2c8'); set(g, -5, -8, '#cfe6ff'); set(g, -6, -5, '#ffffff');
-      set(g, -4, -14, '#cfe6ff'); set(g, 4, -15, '#fff2c8'); set(g, 4, -13, '#cfe6ff');
-      // 목덜미 별 달 브로치
-      rect(g, -1, -16, 2, 1, '#dfe8fb'); set(g, 0, -16, '#7fa8ec');
-      // ── ⑦ 얼굴 — 마스터·시온과 같은 8px 폭 아담한 얼굴
+      // ── ② 발밑 그림자와 작은 초록 슬리퍼 발끝
+      ellipse(g, 0, 0.6, 6.2, 1.9, 'rgba(40,84,48,.28)');
+      rect(g, -3, -2, 2, 2, '#7fca7a'); rect(g, 1, -2, 2, 2, '#7fca7a');
+      set(g, -3, -2, '#a6e39a'); set(g, 1, -2, '#a6e39a');
+
+      // ── ③ 아이보리 원피스 자락과 연두빛 단 (바닥 -2..-6)
+      rect(g, -4, -6, 8, 4, '#fbf8ec');
+      rect(g, -5, -4, 10, 2, '#f5f0df');           // 살랑이는 자락
+      rect(g, -5, -2, 10, 1, '#8fd28c');           // 연두빛 고름 단
+      rect(g, -4, -6, 1, 4, '#ffffff');
+      rect(g, 3, -6, 1, 4, '#e0d9c4');
+      rect(g, 0, -6, 1, 3, 'rgba(190,182,160,.5)');  // 주름 그늘
+
+      // ── ④ 연두빛 튜닉 상의와 허리끈 (나뭇잎 빛깔)
+      rect(g, -3, -15, 6, 9, '#a8d99a');
+      rect(g, -3, -15, 1, 9, '#c9efc0');
+      rect(g, 2, -15, 1, 9, '#83b77c');
+      rect(g, -3, -15, 6, 1, '#fff8e8');           // 아이보리 깃
+      set(g, 0, -14, '#6fc06a'); set(g, 0, -13, '#fff8e8');   // 잎 단추
+      rect(g, -4, -8, 8, 1, '#5fa868');            // 허리끈
+      rect(g, -4, -7, 8, 1, '#7cc47f');
+      rect(g, 2, -6, 1, 3, '#8fd28c');             // 늘어진 리본 끈
+      set(g, 2, -3, '#b6e6ae');
+
+      // ── ⑤ 아이보리 소매와 양옆으로 살짝 뻗은 두 손
+      rect(g, -5, -15, 2, 4, '#fbf8ec');
+      rect(g, 3, -15, 2, 4, '#fbf8ec');
+      rect(g, -5, -12, 2, 1, '#a8d99a'); rect(g, 3, -12, 2, 1, '#a8d99a');
+      rect(g, 4, -15, 1, 3, '#e0d9c4');
+      rect(g, -5, -11, 2, 2, '#fbe7da');           // 왼손
+      rect(g, 3, -11, 2, 2, '#fbe7da');            // 오른손
+      set(g, -5, -11, skinLight); set(g, 3, -11, skinLight);
+
+      // ── ⑥ 얼굴 — 마스터·시온과 같은 8px 폭 아담한 얼굴
       rect(g, -3, -23, 6, 1, skin);
       rect(g, -4, -22, 8, 5, skin);
       rect(g, -3, -17, 6, 1, skin);
       rect(g, 3, -21, 1, 3, skinShade);
       rect(g, -4, -21, 1, 2, skinShade);
-      set(g, -3, -19, 'rgba(240,166,170,.55)'); set(g, 2, -19, 'rgba(240,166,170,.55)');   // 발그레
-      // 온화하고 설레는 파란 눈 — 2×2 푸른 눈동자에 반짝임
-      rect(g, -3, -21, 2, 2, '#2f5fae'); set(g, -3, -21, '#bfe0ff');
-      rect(g, 1, -21, 2, 2, '#2f5fae'); set(g, 2, -21, '#bfe0ff');
-      rect(g, -3, -22, 2, 1, '#aab6d2'); rect(g, 1, -22, 2, 1, '#aab6d2');   // 은빛 눈썹
-      set(g, 0, -19, '#e0b9a6');                                              // 잔잔한 코
-      rect(g, -1, -18, 2, 1, '#cf8c8c');                                      // 다정한 입
-      // ── ⑧ 은발 — 앞머리·옆머리·길게 땋은 머리
-      rect(g, -3, -26, 6, 1, '#e9edf6');
-      rect(g, -4, -25, 8, 1, '#e9edf6');
-      rect(g, -2, -26, 3, 1, '#ffffff');
-      rect(g, -4, -24, 8, 1, '#eef1f8');                                      // 앞머리
-      set(g, -3, -23, '#eef1f8'); set(g, -3, -22, '#eef1f8');
-      set(g, 0, -23, '#e6eaf4');
-      set(g, 2, -23, '#dfe4f0'); set(g, 2, -22, '#dfe4f0');
-      rect(g, -5, -24, 1, 6, '#e6eaf4'); rect(g, -5, -24, 1, 3, '#ffffff');   // 왼쪽 옆머리
-      rect(g, 4, -24, 1, 5, '#d3daec'); rect(g, 4, -21, 1, 2, '#b9c2d8');      // 오른쪽 옆머리
-      // 길게 땋은 머리 — 왼쪽 어깨 위로 내려오는 은발 땋은 머리
-      const braid = [[-5, -18], [-5, -15], [-5, -12], [-4, -9]];
-      braid.forEach(function (b, i) {
-        ellipse(g, b[0], b[1], 1.6, 1.4, i % 2 ? '#eef1f8' : '#dfe4f0');
-        set(g, b[0] - 1, b[1] - 1, '#ffffff');
-        set(g, b[0] + 1, b[1], '#b9c2d8');
-      });
-      rect(g, -5, -8, 2, 1, '#7fb4f2'); set(g, -4, -7, '#bfe0ff');            // 파란 머리끈
-      // 꽃·잎사귀 머리장식 — 왼쪽 관자놀이
-      set(g, -5, -25, '#e0d6ff'); set(g, -6, -24, '#b9b0ff'); set(g, -4, -26, '#fff3b0');
-      set(g, -4, -25, '#6fb59a'); set(g, -3, -26, '#9fe0c0'); set(g, -6, -23, '#6fb59a');
-      // ── ⑨ 뾰족한 요정 귀와 파란 귀걸이
+      set(g, -4, -23, skinLight); set(g, -3, -23, skinLight);
+      set(g, -3, -19, 'rgba(248,170,175,.6)'); set(g, 2, -19, 'rgba(248,170,175,.6)');   // 발그레
+      // 맑고 호기심 어린 초록빛 눈 — 2×2 에메랄드 눈동자에 반짝임
+      rect(g, -3, -21, 2, 2, '#1f8f7c'); set(g, -3, -21, '#d2fff4'); set(g, -2, -20, '#3fb9a0');
+      rect(g, 1, -21, 2, 2, '#1f8f7c'); set(g, 2, -21, '#d2fff4'); set(g, 1, -20, '#3fb9a0');
+      rect(g, -3, -22, 2, 1, '#c99f58'); rect(g, 1, -22, 2, 1, '#c99f58');   // 연금발 눈썹
+      set(g, 0, -19, '#e0b9a6');                                             // 잔잔한 코
+      rect(g, -1, -18, 2, 1, '#cf8c8c');                                      // 밝은 미소
+
+      // ── ⑦ 허니블론드 머리 — 앞머리·옆머리·오른쪽으로 흐르는 물결 포니테일
+      const hair = '#f7d97a', hairLt = '#ffeead', hairSh = '#d9b257', hairDk = '#c39a45';
+      rect(g, -3, -26, 6, 1, hair);
+      rect(g, -4, -25, 8, 1, hair);
+      rect(g, -2, -26, 3, 1, hairLt);
+      rect(g, -4, -24, 8, 1, hair);                 // 앞머리
+      rect(g, -3, -24, 2, 1, hairLt);
+      set(g, -3, -23, hair); set(g, -3, -22, hair);
+      set(g, 0, -23, hair); set(g, 1, -23, hairLt);
+      set(g, 2, -23, hairSh); set(g, 2, -22, hairSh);
+      rect(g, -5, -24, 1, 5, hair); rect(g, -5, -24, 1, 2, hairLt);   // 왼쪽 옆머리
+      // 물결지는 포니테일 — 오른쪽 위에서 시작해 어깨 뒤로 도는 곡선
+      rect(g, 4, -26, 2, 2, hairSh);
+      ellipse(g, 5.4, -23, 1.7, 2.4, hair);
+      ellipse(g, 6.4, -19, 1.8, 3.0, hairLt);
+      ellipse(g, 7.2, -14.5, 1.9, 3.2, hair);
+      ellipse(g, 6.8, -10, 1.7, 2.8, hairSh);
+      set(g, 5, -25, hairLt); set(g, 6, -21, '#fff6c8'); set(g, 7, -16, hairLt); set(g, 6, -11, hairLt);
+      set(g, 8, -13, hairSh); set(g, 8, -9, hairDk);
+      // 포니테일 묶은 민트빛 리본
+      rect(g, 4, -25, 3, 1, '#66c9a8'); set(g, 3, -26, '#8fe0c0'); set(g, 7, -24, '#4fb593');
+      // 꽃·잎사귀 머리장식 — 왼쪽 관자놀이 (분홍 들꽃 + 하얀 꽃 + 나뭇잎)
+      set(g, -5, -26, '#ffd1e3'); set(g, -6, -25, '#ffb6d2'); set(g, -4, -27, '#fff0a0');
+      set(g, -5, -25, '#ffffff'); set(g, -6, -27, '#6fc06a'); set(g, -7, -24, '#9fe08c');
+      set(g, -3, -27, '#6fc06a'); set(g, -4, -26, '#ffffff');
+
+      // ── ⑧ 뾰족한 요정 귀와 작은 연두 귀걸이
       poly(g, [[-4, -22], [-8, -24], [-5, -20]], '#f5dccb'); set(g, -6, -22, '#e6c3ae');
       poly(g, [[4, -22], [8, -24], [5, -20]], '#f5dccb'); set(g, 6, -22, '#e6c3ae');
-      rect(g, 6, -19, 1, 2, '#6fb8ff'); set(g, 6, -17, '#bfe0ff');             // 파란 귀걸이
-      set(g, -6, -19, 'rgba(200,236,255,.9)');
-      // ── ⑩ 주변 빛가루
-      set(g, -1, -28, 'rgba(230,244,255,.9)'); set(g, 2, -27, 'rgba(230,240,255,.65)');
-      set(g, -11, -28, 'rgba(210,226,255,.75)'); set(g, 11, -28, 'rgba(210,226,255,.75)');
+      rect(g, 6, -19, 1, 2, '#7fd6b0'); set(g, 6, -17, '#bff0dd');   // 연두 귀걸이
+      set(g, -6, -19, 'rgba(214,255,240,.95)');
+
+      // ── ⑨ 주변 햇살 가루
+      set(g, -1, -28, 'rgba(255,252,220,.9)'); set(g, 2, -27, 'rgba(214,255,236,.8)');
+      set(g, -11, -28, 'rgba(255,246,190,.8)'); set(g, 11, -28, 'rgba(214,246,255,.8)');
     }, 4);
   }
 
   function objectSprite(o) {
     switch (o.kind) {
-      case 'moon_balustrade': return moonBalustrade();
-      case 'moon_mushroom': return moonMushroom();
-      case 'moon_flower': return moonFlower(o.tint);
-      case 'moon_lily': return moonLily();
-      case 'moon_lantern': return moonLantern();
-      case 'moon_tree': return moonTree();
-      case 'moon_rock': return moonRock();
-      case 'moon_gate': return moonGate();
-      case 'sere': return sere();
+      case 'sun_balustrade': return sunBalustrade();
+      case 'sun_bush': return sunBush();
+      case 'sun_flower': return sunFlower(o.tint);
+      case 'sun_lily': return sunLily();
+      case 'sun_lantern': return sunLantern();
+      case 'sun_tree': return sunTree();
+      case 'sun_rock': return sunRock();
+      case 'sun_gate': return sunGate();
+      case 'silphi': return silphiSprite(o.frame ? 1 : 0);
       case 'tree': return o.fruit ? fruitTree(o.size, o.fruit, o.stage) : tree(o.size);
       case 'cherry': return cherryTree(o.size);
       case 'xmas_tree': return xmasTree();

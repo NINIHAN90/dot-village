@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261222d';
+  const APP_VERSION = '20261222e';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1397,9 +1397,6 @@
     hermitDay: $('#hermitDay'), hermitHour: $('#hermitHour'), hermitSajuBack: $('#hermitSajuBack'),
     hermitSajuGo: $('#hermitSajuGo'), hermitLoad: $('#hermitLoad'), hermitLoadText: $('#hermitLoadText'),
     hermitResult: $('#hermitResult'),
-    // 🌙 숨겨진 낙원 — 비밀번호 창 (정원의 요정 세레는 마스터처럼 말풍선·채팅으로 바로 대화합니다)
-    secretModal: $('#secretModal'), secretClose: $('#secretClose'), secretForm: $('#secretForm'),
-    secretInput: $('#secretInput'), secretNote: $('#secretNote'), secretCancel: $('#secretCancel'), secretOk: $('#secretOk'),
     // 📋 우물 옆 마을 안내원 · 일일 의뢰
     dailyModal: $('#dailyModal'), dailyClose: $('#dailyClose'), dailyArt: $('#dailyArt'),
     dailyDate: $('#dailyDate'), dailyTitleText: $('#dailyTitleText'), dailyDesc: $('#dailyDesc'),
@@ -2168,19 +2165,19 @@
       case 'cave_torch': return null;
       case 'cave_crystal': return { x0: x - 8, x1: x + 8, y0: y - 9, y1: y };
       case 'cave_rock': return null;
-      // 🌙 숨겨진 낙원 소품 — 난간·문·나무·버섯·등불·바위·세레는 지정된 발밑 상자만, 꽃·수련은 평면(장식)
-      case 'moon_balustrade': return { x0: x - 31, x1: x + 31, y0: y - 36, y1: y - 0.5 };
-      case 'moon_gate': return [
+      // ☀️ 숨겨진 낙원 소품 — 난간·문·꽃덤불·석등·나무·바위는 지정된 발밑 상자만, 꽃·수련은 평면(장식)
+      //    (바람 요정 실피는 정원을 자유롭게 다니므로 충돌 상자 없이 겹쳐 지나갈 수 있습니다)
+      case 'sun_balustrade': return { x0: x - 31, x1: x + 31, y0: y - 36, y1: y - 0.5 };
+      case 'sun_gate': return [
         { x0: x - 30, x1: x - 20, y0: y - 36, y1: y },
         { x0: x + 20, x1: x + 30, y0: y - 36, y1: y }
       ];
-      case 'moon_mushroom': return { x0: x - 7, x1: x + 7, y0: y - 5, y1: y };
-      case 'moon_lantern': return { x0: x - 5, x1: x + 5, y0: y - 6, y1: y };
-      case 'moon_tree': return { x0: x - 5, x1: x + 5, y0: y - 9, y1: y };
-      case 'moon_rock': return { x0: x - 8, x1: x + 8, y0: y - 7, y1: y };
-      case 'moon_flower': return null;
-      case 'moon_lily': return null;
-      case 'sere': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
+      case 'sun_bush': return { x0: x - 7, x1: x + 7, y0: y - 5, y1: y };
+      case 'sun_lantern': return { x0: x - 5, x1: x + 5, y0: y - 6, y1: y };
+      case 'sun_tree': return { x0: x - 5, x1: x + 5, y0: y - 9, y1: y };
+      case 'sun_rock': return { x0: x - 8, x1: x + 8, y0: y - 7, y1: y };
+      case 'sun_flower': return null;
+      case 'sun_lily': return null;
       default: return null;
     }
   }
@@ -2617,14 +2614,15 @@
       H.seatCharged = false;
       if (S.holdemStack) { S.holdemStack = 0; persist(); }
     }
-    // 🌙 숨겨진 낙원을 떠나면 요정 세레의 말풍선·열쇠를 깔끔하게 접습니다
-    if (sceneId === 'moon_garden' && id !== 'moon_garden') {
-      sereTalk = null;
-      serePending = null;
-      sereKey = '';
-      if (sereWatch) { clearTimeout(sereWatch); sereWatch = null; }
+    // ☀️ 숨겨진 낙원을 떠나면 바람 요정 실피의 말풍선·열쇠를 깔끔하게 접습니다
+    if (sceneId === 'sun_garden' && id !== 'sun_garden') {
+      silphiTalk = null;
+      silphiPending = null;
+      silphiKey = '';
+      if (silphiWatch) { clearTimeout(silphiWatch); silphiWatch = null; }
+      silphiHold = null;
+      silphiCur = null;
     }
-    if (dom.secretModal && !dom.secretModal.hidden) closeSecretModal(true);
     sceneId = id;
     scene = sc;
     refreshWheatPlots();
@@ -2732,13 +2730,15 @@
         piratePending = null;
         net.send({ t: 'pirate_hello' });
       }
-      // 🌙 숨겨진 낙원에 들어서면 요정 세레에게 인사를 청합니다 — 마스터처럼 말풍선·채팅으로 바로 대화해요
-      if (id === 'moon_garden') {
-        sereTalk = null;
-        sereKey = '';
-        serePending = null;
-        if (sereWatch) { clearTimeout(sereWatch); sereWatch = null; }
-        net.send({ t: 'sere_hello' });
+      // ☀️ 숨겨진 낙원에 들어서면 바람 요정 실피에게 인사를 청합니다 — 마스터처럼 말풍선·채팅으로 바로 대화해요
+      if (id === 'sun_garden') {
+        silphiTalk = null;
+        silphiKey = '';
+        silphiPending = null;
+        silphiHold = null;
+        silphiEngageUntil = 0;
+        if (silphiWatch) { clearTimeout(silphiWatch); silphiWatch = null; }
+        net.send({ t: 'silphi_hello' });
       }
     }
     // 🏪 상가에 들어서면 점원·주인이 짧게 인사합니다 (마피아 회관은 인사 없이 조용히)
@@ -2805,7 +2805,6 @@
       if (dom.jazzModal && !dom.jazzModal.hidden) { closeJazzDrinks(); return; }
       if (dom.pirateModal && !dom.pirateModal.hidden) { closePirateQuest(); return; }
       if (dom.hermitModal && !dom.hermitModal.hidden) { closeHermit(); return; }
-      if (dom.secretModal && !dom.secretModal.hidden) { closeSecretModal(); return; }
     }
     if (anyOverlayOpen()) return;
     const dir = KEYMAP[e.key];
@@ -8979,10 +8978,10 @@
         cands.push({ d: caveHermitDist - 8,
           make: function () { return { kind: 'hermit', label: '🙏 도인에게 묻기' }; } });
       }
-      // 🌙 오른쪽 벽 모서리(횃불 아래)에 바짝 다가가면 — 아무 표식 없이 ‘들어가기’ 버튼만
-      if (nearSecretDoor()) {
-        cands.push({ d: secretDoorDist() - 6,
-          make: function () { return { kind: 'secretDoor', label: '들어가기' }; } });
+      // ☀️ 오른쪽 벽 모서리(횃불 아래)에 바짝 다가가면 — 아무 표식 없이 ‘들어가기’ 버튼만 (누르면 비밀번호 없이 바로 입장)
+      if (nearHiddenDoor()) {
+        cands.push({ d: hiddenDoorDist() - 6,
+          make: function () { return { kind: 'hiddenDoor', label: '들어가기' }; } });
       }
       const g = findNearGather();
       if (g) {
@@ -8996,17 +8995,17 @@
       cands.sort(function (a, b) { return a.d - b.d; });
       return cands[0].make();
     }
-    if (sceneId === 'moon_garden') {
-      // 🌙 숨겨진 낙원 — 나가기 · 요정 세레와 대화 중 가장 가까운 것
+    if (sceneId === 'sun_garden') {
+      // ☀️ 숨겨진 낙원 — 나가기 · 바람 요정 실피와 대화 중 가장 가까운 것
       const cands = [];
       const exM = nearExit();
       if (exM) {
         cands.push({ d: Math.hypot(exM.x * TILE - self.x, exM.y * TILE - (self.y - 2)),
           make: function () { return { kind: 'exit', label: '나가기', exit: exM }; } });
       }
-      const sd = sereDist();
-      if (sd <= SERE_RADIUS) {
-        cands.push({ d: sd, make: function () { return { kind: 'sere', label: '💬 세레와 대화' }; } });
+      const sd = silphiDist();
+      if (sd <= SILPHI_RADIUS) {
+        cands.push({ d: sd, make: function () { return { kind: 'silphi', label: '💬 실피와 대화' }; } });
       }
       if (!cands.length) return null;
       cands.sort(function (a, b) { return a.d - b.d; });
@@ -9125,9 +9124,9 @@
       case 'jazzdrink': openJazzDrinks(); break;
       case 'pirateQuest': openPirateQuest(); break;
       case 'hermit': openHermit(); break;
-      // 🌙 숨겨진 낙원 — 동굴 벽의 ‘들어가기’(비밀번호 창) · 정원의 요정 세레와 바로 대화(마스터처럼 채팅 입력창 열기)
-      case 'secretDoor': openSecretModal(); break;
-      case 'sere': openChat(); break;
+      // ☀️ 숨겨진 낙원 — 동굴 벽의 ‘들어가기’(비밀번호 없이 바로 입장) · 정원의 바람 요정 실피와 바로 대화(채팅 입력창 열기)
+      case 'hiddenDoor': enterHiddenGarden(); break;
+      case 'silphi': openChat(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -9193,7 +9192,7 @@
         : leaving === 'tent' ? '⛺ 텐트 밖으로 나왔어요'
         : leaving === 'cave' ? '🪨 동굴 밖으로 나왔어요'
         : leaving === 'going_merry' ? '🏴‍☠️ 고잉 울프호에서 내렸어요'
-        : leaving === 'moon_garden' ? '🌙 숨겨진 낙원에서 나왔어요'
+        : leaving === 'sun_garden' ? '🌿 숨겨진 낙원에서 나왔어요'
         : '집 밖으로 나왔어요'
     });
     sfx.door();
@@ -9724,156 +9723,193 @@
   if (dom.pirateModal) dom.pirateModal.addEventListener('click', function (e) { if (e.target === dom.pirateModal) closePirateQuest(); });
 
 
-  /* ------------------------------------------------------------------ 🌙 숨겨진 낙원 · 남자 요정 세레 (2026-12-22) */
+  /* ------------------------------------------------------------------ ☀️ 숨겨진 낙원 · 바람의 요정 실피 (2026-12-22 낮 리뉴얼) */
   // 비밀 동굴 오른쪽 벽 모서리(횃불 아래)에 바짝 다가가면 — 벽에는 어떤 표식도 없이 — [들어가기] 버튼만 툭 뜹니다.
-  //  · 비밀번호는 서버(DO)가 salt+SHA-256 해시로 확인하고, 성공하면 이번 한 번만 입장을 통과시켜 줍니다.
-  //    클라이언트에는 정답·힌트를 담지 않고, 나가거나 새로고침하면 다시 입력해야 합니다.
-  //  · 숨겨진 낙원의 달빛 정원에는 남자 요정 '세레'가 살아요 — 호감도는 처음부터 100(최대)입니다.
-  const SECRET_DOOR_X = 38.5 * TILE;
-  const SECRET_DOOR_Y = 12.7 * TILE;
-  const SECRET_DOOR_RADIUS = 23;
-  const SERE_RADIUS = 64;
-  const SERE_BUBBLE_MS = 7200;
+  //  · 비밀번호 없이 누르면 바로 숨겨진 낙원(항상 맑은 낮 정원)으로 들어갑니다. (서버는 비밀 동굴에서만 입장을 허용)
+  //  · 정원의 바람 요정 '실피'는 정원 곳곳을 자유롭게 산책하고, 다가가거나 말을 걸면 멈춰 서서 손님을 바라보며 대화합니다.
+  //  · 친밀도(0~100, 처음 50 = 보통·우호적)는 서버가 대화 태도에 따라 올리거나 내리며 화면에는 숫자를 띄우지 않습니다.
+  const HIDDEN_DOOR_X = 38.5 * TILE;
+  const HIDDEN_DOOR_Y = 12.7 * TILE;
+  const HIDDEN_DOOR_RADIUS = 23;
+  const SILPHI_RADIUS = 64;
+  const SILPHI_BUBBLE_MS = 7200;
 
-  let sereKey = '';
-  let serePending = null;
-  let sereWatch = null;
-  let sereTalk = null;             // { text, until } — 세레 머리 위 말풍선
-  let sereAffinity = 100;          // 서버가 내려주는 호감도 — 늘 100(처음부터 최대), 화면에는 표시하지 않고 대화에만 반영
-  let sereLines = [];             // 최근 대화 줄 [{ who: 'sere'|'me', text }] — 검수용 기록
-  let sereLastErr = null;          // 검수용 — 마지막 폴백 사유
-  let secretPending = false;
+  let silphiKey = '';
+  let silphiPending = null;
+  let silphiWatch = null;
+  let silphiTalk = null;             // { text, until } — 실피 머리 위 말풍선
+  let silphiAffinity = 50;           // 서버가 내려주는 친밀도 (0~100, 처음 50) — 화면에는 표시하지 않고 대화 성격에만 반영
+  let silphiLines = [];              // 최근 대화 줄 [{ who: 'silphi'|'me', text }] — 검수용 기록
+  let silphiLastErr = null;          // 검수용 — 마지막 폴백 사유
+  // ☀️ 실피 자유 로밍 — 서버 tick 없이 시간 기반 결정론적 경로 (같은 낙원의 모든 손님이 같은 자리에서 걷는 모습을 봅니다)
+  let silphiTimeOffset = 0;          // 내가 다가가·대화로 붙잡고 있던 시간만큼 경로 시계를 늦춥니다
+  let silphiHold = null;             // { x, y, flip } — 멈춰 서 있는 동안의 자리
+  let silphiPausedSince = 0;         // 멈추기 시작한 시각 (Date.now)
+  let silphiEngageUntil = 0;         // 이 시각까지는 손님 쪽을 바라보며 멈춰 섭니다
+  let silphiCur = null;              // 이번 프레임의 실피 자리 { x, y, flip, resting, held }
 
   // 동굴 오른쪽 벽 앞 거리의 기준점 — 벽 너머 오른쪽은 막혀 있으니 왼쪽(안쪽) 거리만 셉니다
-  function secretDoorDist() {
+  function hiddenDoorDist() {
     if (sceneId !== 'cave') return 1e9;
-    const dx = Math.max(0, SECRET_DOOR_X - self.x);
-    return Math.hypot(dx, self.y - SECRET_DOOR_Y);
+    const dx = Math.max(0, HIDDEN_DOOR_X - self.x);
+    return Math.hypot(dx, self.y - HIDDEN_DOOR_Y);
   }
-  function nearSecretDoor() { return secretDoorDist() <= SECRET_DOOR_RADIUS; }
+  function nearHiddenDoor() { return hiddenDoorDist() <= HIDDEN_DOOR_RADIUS; }
 
-  function setSecretNote(text, ok) {
-    if (!dom.secretNote) return;
-    if (!text) { dom.secretNote.hidden = true; dom.secretNote.textContent = ''; dom.secretNote.classList.remove('ok'); return; }
-    dom.secretNote.hidden = false;
-    dom.secretNote.textContent = text;
-    dom.secretNote.classList.toggle('ok', !!ok);
-  }
-  function openSecretModal() {
-    if (!dom.secretModal) return false;
-    dom.secretModal.hidden = false;
-    secretPending = false;
-    setSecretNote('');
-    if (dom.secretInput) { dom.secretInput.value = ''; dom.secretInput.disabled = false; }
-    if (dom.secretOk) { dom.secretOk.disabled = false; dom.secretOk.textContent = '확인'; }
-    setTimeout(function () { try { dom.secretInput.focus(); } catch (e) {} }, 120);
-    return true;
-  }
-  function closeSecretModal(silent) {
-    if (!dom.secretModal) return;
-    dom.secretModal.hidden = true;
-    secretPending = false;
-    if (!silent && dom.secretInput) dom.secretInput.value = '';
-    setSecretNote('');
-  }
-  function submitSecret() {
-    if (!dom.secretModal || dom.secretModal.hidden || secretPending) return false;
-    const code = String(dom.secretInput ? dom.secretInput.value : '').replace(/\s+/g, '');
-    if (!code) { setSecretNote('비밀번호를 입력해 주세요'); if (dom.secretInput) dom.secretInput.focus(); return false; }
-    if (!S.connected) { setSecretNote('연결을 확인하고 다시 시도해 주세요'); return false; }
-    secretPending = true;
-    setSecretNote('');
-    if (dom.secretOk) { dom.secretOk.disabled = true; dom.secretOk.textContent = '확인 중…'; }
-    net.send({ t: 'secret_unlock', code: code });
-    setTimeout(function () {
-      if (!secretPending) return;
-      secretPending = false;
-      if (dom.secretOk) { dom.secretOk.disabled = false; dom.secretOk.textContent = '확인'; }
-      if (dom.secretModal && !dom.secretModal.hidden) setSecretNote('응답이 없어요 · 잠시 뒤 다시 시도해 주세요');
-    }, 9000);
-    return true;
+  // 비밀번호 없이 바로 입장 — 서버는 비밀 동굴(cave)에서 보낸 장면 이동만 숨겨진 낙원으로 받아 줍니다
+  function enterHiddenGarden() {
+    if (sceneId !== 'cave' || !S.connected) return;
+    enterScene('sun_garden', SCENES.sun_garden.spawn, { notice: '🌿 숨겨진 낙원에 들어왔어요' });
   }
 
-  function sereObj() {
-    if (sceneId !== 'moon_garden') return null;
-    const list = scene.objects.filter(function (o) { return o.kind === 'sere'; });
-    return list.length ? list[0] : null;
+  // 산책 경로 — 아래 중앙 길 → 연못 아래 길 → 동쪽 길 → 테라스 → 서쪽 길 → 다시 중앙 길로 도는 한 바퀴 (충돌 없는 길·풀밭 위)
+  const SILPHI_PATH = [
+    [20.0, 35.2], [20.0, 30.0], [20.0, 24.5], [20.0, 20.0],
+    [26.5, 19.6], [32.8, 19.5], [34.8, 17.8], [34.8, 13.0], [34.8, 9.3],
+    [31.0, 8.8], [25.0, 8.8], [20.0, 8.8], [14.0, 8.8], [8.0, 8.8], [5.2, 9.5],
+    [5.2, 13.5], [5.2, 17.8], [5.8, 19.5], [11.5, 19.6], [16.8, 19.7], [20.0, 21.4]
+  ];
+  const SILPHI_SPEED = 1.25 * TILE;   // 느긋한 산책 속도 (px/초)
+  // 각 지점에 잠깐 멈춰 주변을 둘러보거나 날개를 가볍게 팔랑입니다 — 쉼 시간도 시드로 정해 모든 손님에게 같습니다
+  const SILPHI_STOPS = SILPHI_PATH.map(function (p, i) { return 0.4 + ART.hash2(i, 7, 9001) * 2.6; });
+  const SILPHI_SCHED = (function () {
+    const segs = [];
+    let t = 0;
+    const n = SILPHI_PATH.length;
+    for (let i = 0; i < n; i++) {
+      const a = SILPHI_PATH[i], b = SILPHI_PATH[(i + 1) % n];
+      const ax = a[0] * TILE, ay = a[1] * TILE, bx = b[0] * TILE, by = b[1] * TILE;
+      const stop = SILPHI_STOPS[i];
+      segs.push({ kind: 'stop', t0: t, t1: t + stop, x0: ax, y0: ay, x1: ax, y1: ay, idx: i });
+      t += stop;
+      const dur = Math.hypot(bx - ax, by - ay) / SILPHI_SPEED;
+      segs.push({ kind: 'walk', t0: t, t1: t + dur, x0: ax, y0: ay, x1: bx, y1: by, idx: i });
+      t += dur;
+    }
+    return { segs: segs, period: t };
+  })();
+
+  function silphiPathAt(ms) {
+    const sch = SILPHI_SCHED;
+    const m = ((ms % sch.period) + sch.period) % sch.period;
+    for (let i = 0; i < sch.segs.length; i++) {
+      const sg = sch.segs[i];
+      if (m < sg.t1 || i === sch.segs.length - 1) {
+        if (sg.kind === 'stop') {
+          const p = (m - sg.t0) / Math.max(1, sg.t1 - sg.t0);
+          // 쉬는 동안 가끔 좌우를 둘러봅니다 (결정론적 — 모든 손님 화면이 같음)
+          const look = Math.sin(p * Math.PI * 2 + sg.idx * 1.3) > 0.15;
+          return { x: sg.x0, y: sg.y0, flip: look, resting: true };
+        }
+        const p = Math.min(1, Math.max(0, (m - sg.t0) / Math.max(1, sg.t1 - sg.t0)));
+        return {
+          x: sg.x0 + (sg.x1 - sg.x0) * p,
+          y: sg.y0 + (sg.y1 - sg.y0) * p,
+          flip: sg.x1 < sg.x0,
+          resting: false
+        };
+      }
+    }
+    return { x: SILPHI_PATH[0][0] * TILE, y: SILPHI_PATH[0][1] * TILE, flip: false, resting: true };
   }
-  function sereDist() {
-    if (sceneId !== 'moon_garden') return 1e9;
-    const o = sereObj();
-    if (!o) return 1e9;
-    return Math.hypot(self.x - o.x * TILE, self.y - (o.y * TILE - 4));
+
+  // 매 프레임 불러 실피 자리를 계산합니다 — 손님이 가까이 오거나 말을 걸면 그 자리에 멈춰 서서 손님 쪽을 바라보고,
+  // 잠시 뒤 멈춘 그 자리에서 이어서 산책합니다 (silphiTimeOffset으로 경로 시계를 늦춰 자연스럽게 이어짐)
+  function silphiUpdate(nowMs) {
+    if (sceneId !== 'sun_garden') { silphiCur = null; silphiHold = null; return null; }
+    const talking = !!(silphiTalk && silphiTalk.until > performance.now());
+    const pre = silphiHold || silphiPathAt(nowMs - silphiTimeOffset);
+    const near = Math.hypot(self.x - pre.x, self.y - (pre.y - 4)) <= SILPHI_RADIUS;
+    const engaged = talking || near || nowMs < silphiEngageUntil;
+    if (engaged) {
+      if (!silphiHold) {
+        silphiHold = { x: pre.x, y: pre.y, flip: pre.flip };
+        silphiPausedSince = nowMs;
+      }
+      silphiHold.flip = self.x > silphiHold.x;   // 손님 쪽을 바라봅니다
+      silphiEngageUntil = Math.max(silphiEngageUntil, nowMs + 1200);
+      silphiCur = { x: silphiHold.x, y: silphiHold.y, flip: silphiHold.flip, resting: true, held: true };
+    } else {
+      if (silphiHold) {
+        silphiTimeOffset += Math.max(0, nowMs - silphiPausedSince);
+        silphiHold = null;
+        silphiPausedSince = 0;
+      }
+      const p = silphiPathAt(nowMs - silphiTimeOffset);
+      silphiCur = { x: p.x, y: p.y, flip: p.flip, resting: p.resting, held: false };
+    }
+    return silphiCur;
   }
-  // 세레는 마스터처럼 별도 대화 창 없이 게임 안 채팅창과 머리 위 말풍선으로만 이야기합니다.
-  //  · 정원 안에서 아래 채팅 입력창에 말을 걸면 세레가 답하고(서버가 sere_say로 말풍선·채팅을 뿌림),
-  //  · 세레 앞의 [💬 세레와 대화]를 누르면 채팅 입력창이 바로 열려 손가락으로 이어서 적을 수 있어요.
-  function talkToSere() {
-    if (sceneId !== 'moon_garden') return;
+
+  function silphiDist() {
+    if (sceneId !== 'sun_garden') return 1e9;
+    const p = silphiCur || silphiPathAt(Date.now() - silphiTimeOffset);
+    return Math.hypot(self.x - p.x, self.y - (p.y - 4));
+  }
+  // 실피는 마스터처럼 별도 대화 창 없이 게임 안 채팅창과 머리 위 말풍선으로만 이야기합니다.
+  //  · 정원 안에서 아래 채팅 입력창에 말을 걸면 실피가 답하고(서버가 silphi_say로 말풍선·채팅을 뿌림),
+  //  · 실피 앞의 [💬 실피와 대화]를 누르면 채팅 입력창이 바로 열려 손가락으로 이어서 적을 수 있어요.
+  function talkToSilphi() {
+    if (sceneId !== 'sun_garden') return;
     setChatOpen(true);
     try { dom.chatInput.focus(); } catch (e) {}
   }
-  function appendSereLine(who, text) {
+  function appendSilphiLine(who, text) {
     const t = String(text || '').trim();
     if (!t) return;
-    sereLines.push({ who: who, text: t });
-    if (sereLines.length > 40) sereLines = sereLines.slice(-40);
+    silphiLines.push({ who: who, text: t });
+    if (silphiLines.length > 40) silphiLines = silphiLines.slice(-40);
   }
-  function sereSayBubble(text, ms) {
+  function silphiSayBubble(text, ms) {
     const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 220);
     if (!t) return;
-    sereTalk = { text: t, until: performance.now() + (ms || SERE_BUBBLE_MS) };
-    appendSereLine('sere', t);
-    appendChat({ who: '세레', text: t });
-    if (sceneId === 'moon_garden') sfx.chat();
+    silphiTalk = { text: t, until: performance.now() + (ms || SILPHI_BUBBLE_MS) };
+    appendSilphiLine('silphi', t);
+    appendChat({ who: '실피', text: t });
+    if (sceneId === 'sun_garden') sfx.chat();
   }
-  function serePost(text) {
-    const body = JSON.stringify({ token: sereKey, text: text || '' });
-    return fetch('./api/sere', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
+  function silphiPost(text) {
+    const body = JSON.stringify({ token: silphiKey, text: text || '' });
+    return fetch('./api/silphi', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body })
       .then(function (r) { return r.json(); })
       .catch(function () { return null; });
   }
-  function armSereWatch() {
-    if (sereWatch) clearTimeout(sereWatch);
-    sereWatch = setTimeout(function () {
-      sereWatch = null;
-      if (sceneId !== 'moon_garden') return;
-      sereSayBubble('…미안, 잠깐 달빛에 한눈팔았어. 다시 한 번 말해 줄래요?');
-      sereKey = '';
-      net.send({ t: 'sere_key' });
+  function armSilphiWatch() {
+    if (silphiWatch) clearTimeout(silphiWatch);
+    silphiWatch = setTimeout(function () {
+      silphiWatch = null;
+      if (sceneId !== 'sun_garden') return;
+      silphiSayBubble('…잠깐, 바람에 한눈팔았어. 다시 한 번 말해 줄래?');
+      silphiKey = '';
+      net.send({ t: 'silphi_key' });
     }, 38000);
   }
-  function sereAsk(text) {
+  function silphiAsk(text) {
     const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-    if (sceneId !== 'moon_garden' || !t) return;
-    armSereWatch();
-    if (!sereKey) {
-      serePending = { text: t };
-      net.send({ t: 'sere_key' });
+    if (sceneId !== 'sun_garden' || !t) return;
+    silphiEngageUntil = Date.now() + 8000;
+    armSilphiWatch();
+    if (!silphiKey) {
+      silphiPending = { text: t };
+      net.send({ t: 'silphi_key' });
       return;
     }
-    serePost(t).then(function (res) {
-      if (res && res.err) sereLastErr = { at: Date.now(), fallback: res.fallback || 0, err: res.err };
+    silphiPost(t).then(function (res) {
+      if (res && res.err) silphiLastErr = { at: Date.now(), fallback: res.fallback || 0, err: res.err };
       if (!res || res.ok) return;
       if (res.error === 'no-key' || res.error === 'expired' || res.error === 'left') {
-        sereKey = '';
-        serePending = { text: t };
-        net.send({ t: 'sere_key' });
+        silphiKey = '';
+        silphiPending = { text: t };
+        net.send({ t: 'silphi_key' });
       }
     });
   }
-  function sereOnReady() {
-    if (sceneId !== 'moon_garden') return;
-    const pending = serePending;
-    serePending = null;
-    if (pending && pending.text) sereAsk(pending.text);
+  function silphiOnReady() {
+    if (sceneId !== 'sun_garden') return;
+    const pending = silphiPending;
+    silphiPending = null;
+    if (pending && pending.text) silphiAsk(pending.text);
   }
-
-  if (dom.secretForm) dom.secretForm.addEventListener('submit', function (e) { e.preventDefault(); submitSecret(); });
-  if (dom.secretClose) dom.secretClose.addEventListener('click', function () { closeSecretModal(); });
-  if (dom.secretCancel) dom.secretCancel.addEventListener('click', function () { closeSecretModal(); });
-  if (dom.secretModal) dom.secretModal.addEventListener('click', function (e) { if (e.target === dom.secretModal) closeSecretModal(); });
-  if (dom.secretInput) dom.secretInput.addEventListener('input', function () { setSecretNote(''); });
 
   /* ------------------------------------------------------------------ 🪨 비밀 동굴 · 🌊 폭포 · 🧙 도인 (2026-12-19) */
   // 마을 오른쪽 위 바위 동굴(scene 'cave') 안 — 가장 안쪽 위 벽의 동굴 아귀에서 폭포가 물웅덩이로 쏟아지고,
@@ -10113,65 +10149,63 @@
     ctx.fillRect(0, 0, viewW, viewH * 0.22);
   }
 
-  /* ----- 🌙 숨겨진 낙원 — 달빛·별·연못 물결·초목 빛무리·반딧불/나비 연출 (2026-12-22) ----- */
-  function moonGardenObjects(kind) {
-    if (sceneId !== 'moon_garden') return [];
+  /* ----- ☀️ 숨겨진 낙원 — 햇살·연못 윤슬·꽃덤불/석등 빛무리·나비·흩날리는 꽃잎 연출 (2026-12-22 낮 리뉴얼) ----- */
+  function sunGardenObjects(kind) {
+    if (sceneId !== 'sun_garden') return [];
     return scene.objects.filter(function (o) { return o.kind === kind; });
   }
 
-  // 오브젝트 뒤(바닥과 같은 층) — 반짝이는 별·달무리, 연못 물결과 달빛 길, 초목·등불·세레의 빛무리
-  function drawMoonGardenBack(t) {
-    if (sceneId !== 'moon_garden') return;
+  // 오브젝트 뒤(바닥과 같은 층) — 해의 햇무리와 사선 빛줄기, 연못 윤슬·물결 고리, 꽃나무·석등·실피의 빛무리
+  function drawSunGardenBack(t) {
+    if (sceneId !== 'sun_garden') return;
     const rw = scene.width * TILE;
     ctx.save();
-    // ① 하늘의 별 반짝임 (0~100px)
-    for (let i = 0; i < 54; i++) {
-      const sx = Math.floor(ART.hash2(i, 71, 1501) * rw);
-      const sy = 4 + Math.floor(ART.hash2(i, 72, 1502) * 94);
-      const sp = 0.6 + ART.hash2(i, 73, 1503) * 2.2;
-      const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * sp + i * 1.7));
-      const big = ART.hash2(i, 74, 1504) > 0.82;
-      ctx.fillStyle = 'rgba(226,240,255,' + tw.toFixed(2) + ')';
-      if (big) {
-        ctx.fillRect(sx - 1, sy, 3, 1);
-        ctx.fillRect(sx, sy - 1, 1, 3);
-        ctx.fillStyle = 'rgba(255,255,255,' + (tw * 0.9).toFixed(2) + ')';
-      }
-      ctx.fillRect(sx, sy, 1, 1);
-    }
+    // ① 해의 햇무리 (오른쪽 위) — 천천히 숨 쉬듯 밝아졌다 잦아듭니다
+    const pulse = 0.84 + 0.16 * Math.sin(t * 0.9);
     ctx.globalCompositeOperation = 'lighter';
-    // ② 보름달 달무리 — 아주 천천히 숨 쉬듯 밝아졌다 잦아듭니다
-    const pulse = 0.82 + 0.18 * Math.sin(t * 0.9);
-    const mx = rw / 2, my = 74;
-    const halo = ctx.createRadialGradient(mx, my, 30, mx, my, 116);
-    halo.addColorStop(0, 'rgba(196,220,255,' + (0.24 * pulse).toFixed(3) + ')');
-    halo.addColorStop(0.5, 'rgba(140,176,244,' + (0.10 * pulse).toFixed(3) + ')');
-    halo.addColorStop(1, 'rgba(90,130,220,0)');
+    const sx0 = rw * 0.80, sy0 = 30;
+    const halo = ctx.createRadialGradient(sx0, sy0, 10, sx0, sy0, 130);
+    halo.addColorStop(0, 'rgba(255,248,190,' + (0.30 * pulse).toFixed(3) + ')');
+    halo.addColorStop(0.45, 'rgba(255,238,150,' + (0.12 * pulse).toFixed(3) + ')');
+    halo.addColorStop(1, 'rgba(255,232,140,0)');
     ctx.fillStyle = halo;
-    ctx.fillRect(mx - 120, my - 120, 240, 240);
-    // ③ 연못 — 달빛 길 위를 흐르는 반짝이와 잔물결 고리
+    ctx.fillRect(sx0 - 136, sy0 - 136, 272, 272);
+    // ② 사선 햇살 빛줄기 — 아주 천천히 흔들리며 정원 위로 내려옵니다
+    for (let i = 0; i < 4; i++) {
+      const sway = Math.sin(t * 0.22 + i * 1.7) * 14;
+      const x0 = rw * (0.62 + i * 0.07) + sway;
+      const w = 34 + i * 10;
+      const a = 0.045 + 0.025 * Math.sin(t * 0.5 + i * 1.1);
+      ctx.fillStyle = 'rgba(255,246,190,' + Math.max(0.01, a).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.moveTo(x0, 40); ctx.lineTo(x0 + w * 0.5, 44);
+      ctx.lineTo(x0 - rw * 0.28 - w, 704); ctx.lineTo(x0 - rw * 0.28 - w * 2.4, 704);
+      ctx.closePath(); ctx.fill();
+    }
+    // ③ 연못 — 햇살 윤슬과 잔물결 고리
     const CX = 20 * TILE, CY = 14.6 * TILE, RX = 8.2 * TILE, RY = 4.2 * TILE;
     for (let i = 0; i < 16; i++) {
-      const ph = ((t * (0.10 + (i % 5) * 0.02) + i * 0.37) % 1 + 1) % 1;
-      const gy = CY - RY * 0.82 + ph * RY * 1.5;
-      const spread = (0.2 + 0.55 * Math.sin(ph * Math.PI)) * RX;
-      const gx = CX + Math.sin(t * 0.7 + i * 2.3) * spread * 0.7;
-      const a = Math.sin(ph * Math.PI) * (0.45 + 0.35 * Math.sin(t * 3 + i));
+      const ph = ((t * (0.12 + (i % 5) * 0.02) + i * 0.37) % 1 + 1) % 1;
+      const gy = CY - RY * 0.78 + ph * RY * 1.4;
+      const spread = (0.2 + 0.55 * Math.sin(ph * Math.PI)) * RX * 0.62;
+      const gx = CX + RX * 0.22 + Math.sin(t * 0.7 + i * 2.3) * spread * 0.7;
+      const a = Math.sin(ph * Math.PI) * (0.55 + 0.35 * Math.sin(t * 3 + i));
       if (a <= 0.05) continue;
-      ctx.fillStyle = 'rgba(226,240,255,' + a.toFixed(2) + ')';
+      ctx.fillStyle = 'rgba(255,253,232,' + a.toFixed(2) + ')';
       ctx.fillRect(Math.round(gx), Math.round(gy), 3 + (i % 3), 1);
     }
     for (let k = 0; k < 3; k++) {
-      const ph = ((t * 0.22 + k * 0.33) % 1 + 1) % 1;
+      const ph = ((t * 0.24 + k * 0.33) % 1 + 1) % 1;
       const rr = 0.25 + ph * 0.72;
-      ctx.strokeStyle = 'rgba(196,226,255,' + (0.22 * (1 - ph)).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(236,252,255,' + (0.24 * (1 - ph)).toFixed(3) + ')';
       ctx.lineWidth = 0.7;
       ctx.beginPath();
       ctx.ellipse(CX, CY + 4, RX * rr, RY * rr, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    // ④ 초목·등불·세레 빛무리 (가산 합성)
+    // ④ 꽃덤불·석등·꽃나무·들꽃의 은은한 빛무리 (가산 합성)
     const glow = function (x, y, r0, r1, rgb, a) {
+      if (a <= 0.01) return;
       const g = ctx.createRadialGradient(x, y, r0, x, y, r1);
       g.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')');
       g.addColorStop(0.55, 'rgba(' + rgb + ',' + (a * 0.42).toFixed(3) + ')');
@@ -10179,158 +10213,158 @@
       ctx.fillStyle = g;
       ctx.fillRect(x - r1, y - r1, r1 * 2, r1 * 2);
     };
-    moonGardenObjects('moon_mushroom').forEach(function (o) {
-      const x = o.x * TILE, y = o.y * TILE - 16;
-      const p = 0.82 + 0.18 * Math.sin(t * 1.7 + o.x * 0.9 + o.y * 0.6);
-      glow(x, y, 2, 34, '90,236,228', 0.34 * p);
+    sunGardenObjects('sun_bush').forEach(function (o) {
+      const x = o.x * TILE, y = o.y * TILE - 14;
+      const p = 0.8 + 0.2 * Math.sin(t * 1.5 + o.x * 0.9 + o.y * 0.6);
+      glow(x, y, 2, 26, '255,236,210', 0.10 * p);
     });
-    moonGardenObjects('moon_lantern').forEach(function (o) {
-      const x = o.x * TILE, y = o.y * TILE - 21;
-      const p = 0.85 + 0.15 * Math.sin(t * 2.1 + o.x);
-      glow(x, y, 2, 30, '150,224,255', 0.32 * p);
+    sunGardenObjects('sun_lantern').forEach(function (o) {
+      const x = o.x * TILE, y = o.y * TILE - 22;
+      const p = 0.85 + 0.15 * Math.sin(t * 1.9 + o.x);
+      glow(x, y, 2, 26, '255,244,190', 0.20 * p);
     });
-    moonGardenObjects('moon_tree').forEach(function (o) {
-      const x = o.x * TILE, y = o.y * TILE - 30;
-      const p = 0.85 + 0.15 * Math.sin(t * 1.2 + o.x * 0.7);
-      glow(x, y, 6, 46, '160,150,255', 0.20 * p);
+    sunGardenObjects('sun_tree').forEach(function (o) {
+      const x = o.x * TILE, y = o.y * TILE - 32;
+      const p = 0.85 + 0.15 * Math.sin(t * 1.1 + o.x * 0.7);
+      glow(x, y, 6, 44, '226,255,190', 0.08 * p);
     });
-    moonGardenObjects('moon_flower').forEach(function (o) {
+    sunGardenObjects('sun_flower').forEach(function (o) {
       const x = o.x * TILE, y = o.y * TILE - 8;
-      const p = 0.75 + 0.25 * Math.sin(t * 1.9 + o.x * 2.1 + o.y);
-      glow(x, y, 1, 10, '196,228,255', 0.24 * p);
+      const p = 0.75 + 0.25 * Math.sin(t * 1.7 + o.x * 2.1 + o.y);
+      glow(x, y, 1, 9, '255,250,210', 0.10 * p);
     });
-    const so = sereObj();
-    if (so) {
-      // 아담한 NPC 비율(머리 꼭대기 약 -26px)에 맞춘 빛무리
-      const sx = so.x * TILE, sy = so.y * TILE - 17;
-      const p = 0.86 + 0.14 * Math.sin(t * 1.4);
-      glow(sx, sy, 4, 42, '176,206,255', 0.32 * p);
-      // 날개 팔랑임 — 어깨 뒤 날개 자리에 은은한 민트·보라 번쩍임
-      const flap = 0.5 + 0.5 * Math.sin(t * 4.2);
-      glow(sx - 10, sy - 8, 1, 11, '150,244,232', 0.30 + 0.20 * flap);
-      glow(sx + 10, sy - 8, 1, 11, '198,176,255', 0.30 + 0.20 * flap);
+    const sp0 = silphiCur || silphiPathAt(Date.now() - silphiTimeOffset);
+    if (sp0) {
+      // 실피 주변의 은은한 연두·하늘빛 반짝임
+      const sx = sp0.x, sy = sp0.y - 17;
+      const p = 0.86 + 0.14 * Math.sin(t * 1.3);
+      glow(sx, sy, 4, 34, '214,255,220', 0.18 * p);
+      // 날개 팔랑임 — 어깨 뒤 날개 자리에 연두·하늘빛 반짝
+      const flap = 0.5 + 0.5 * Math.sin(t * (sp0.resting ? 5.2 : 3.0) * Math.PI);
+      glow(sx - 10, sy - 9, 1, 10, '150,240,190', 0.20 + 0.16 * flap);
+      glow(sx + 10, sy - 9, 1, 10, '150,216,255', 0.20 + 0.16 * flap);
       const tw = Math.sin(t * 3.1) * 0.5 + 0.5;
-      ctx.fillStyle = 'rgba(240,250,255,' + (0.35 + 0.55 * tw).toFixed(2) + ')';
-      ctx.fillRect(Math.round(sx - 15), Math.round(sy - 10), 2, 2);
-      ctx.fillRect(Math.round(sx + 13), Math.round(sy - 8), 2, 2);
+      ctx.fillStyle = 'rgba(255,255,240,' + (0.30 + 0.5 * tw).toFixed(2) + ')';
+      ctx.fillRect(Math.round(sx - 15), Math.round(sy - 9), 2, 2);
+      ctx.fillRect(Math.round(sx + 13), Math.round(sy - 7), 2, 2);
     }
     ctx.restore();
   }
 
-  // 오브젝트 앞 — 반딧불이·나비·떠도는 별빛 가루·연못 물빛 반짝임
-  function drawMoonGardenFore(t) {
-    if (sceneId !== 'moon_garden') return;
+  // 오브젝트 앞 — 알록달록 나비·바람에 흩날리는 꽃잎·햇살 가루·연못 반짝임
+  function drawSunGardenFore(t) {
+    if (sceneId !== 'sun_garden') return;
     const rw = scene.width * TILE, rh = scene.height * TILE;
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    // ① 반딧불이 — 정원 위를 천천히 떠다니며 깜박입니다
-    for (let i = 0; i < 30; i++) {
-      const bx = 26 + (ART.hash2(i, 81, 1511) * (rw - 52)) + Math.sin(t * (0.25 + (i % 4) * 0.07) + i * 1.9) * 26;
-      const by = 120 + (ART.hash2(i, 82, 1512) * (rh - 150)) + Math.cos(t * (0.20 + (i % 3) * 0.06) + i * 1.3) * 18;
-      const bl = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (1.3 + (i % 5) * 0.25) + i * 2.2));
-      const col = i % 5 === 0 ? '255,244,190' : (i % 5 === 1 ? '172,244,255' : '150,236,226');
-      const r = 6 + (i % 3) * 2;
-      const g = ctx.createRadialGradient(bx, by, 0.5, bx, by, r);
-      g.addColorStop(0, 'rgba(' + col + ',' + (0.55 * bl).toFixed(2) + ')');
-      g.addColorStop(1, 'rgba(' + col + ',0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(bx - r, by - r, r * 2, r * 2);
-      ctx.fillStyle = 'rgba(255,255,245,' + (0.85 * bl).toFixed(2) + ')';
-      ctx.fillRect(Math.round(bx), Math.round(by), 1, 1);
-    }
-    // ② 나비 — 꽃밭 위를 팔랑이며 오가는 민트·보라·하늘·흰 도트 나비 (글로우 없이 또렷한 픽셀)
+    // ① 알록달록 나비 — 꽃밭 위를 팔랑이며 오가는 파스텔 도트 나비 (글로우 없이 또렷한 픽셀)
     const BF = [
-      [12.0, 12.5, '142,236,224'], [30.5, 12.0, '192,170,255'], [16.0, 24.5, '152,208,255'],
-      [28.0, 26.5, '226,236,255'], [22.5, 33.0, '192,170,255'], [11.5, 35.5, '142,236,224'],
-      [33.5, 18.5, '224,206,255']
+      [11.5, 12.0, '255,196,92'], [30.5, 12.4, '255,150,196'], [16.0, 24.5, '120,208,255'],
+      [28.0, 26.5, '255,236,150'], [22.5, 33.0, '186,150,255'], [11.5, 35.5, '255,150,170'],
+      [33.5, 18.5, '255,255,255'], [30.0, 36.0, '130,220,170'], [8.6, 27.0, '255,206,120']
     ];
-    ctx.restore();   // 가산 합성 잠시 끄고 — 나비는 또렷한 픽셀로
     BF.forEach(function (bf, i) {
-      const cx = Math.round(bf[0] * TILE + Math.sin(t * (0.45 + i * 0.05) + i * 1.7) * 34);
-      const cy = Math.round(bf[1] * TILE - 12 + Math.cos(t * (0.62 + i * 0.04) + i) * 20);
-      const flap = Math.abs(Math.sin(t * 8 + i * 1.3));        // 0(날개 접힘) ~ 1(활짝)
-      const w = 1 + Math.round(flap * 3);                      // 날개 옆으로 퍼진 픽셀 수 (1~4)
-      ctx.fillStyle = 'rgba(' + bf[2] + ',.92)';
-      // 위 날개 두 장 — 몸통 옆으로 퍼지고 살짝 위로 솟음
+      const cx = Math.round(bf[0] * TILE + Math.sin(t * (0.48 + i * 0.05) + i * 1.7) * 34);
+      const cy = Math.round(bf[1] * TILE - 14 + Math.cos(t * (0.64 + i * 0.04) + i) * 18);
+      const flap = Math.abs(Math.sin(t * 9 + i * 1.3));
+      const w = 1 + Math.round(flap * 3);
+      ctx.fillStyle = 'rgba(' + bf[2] + ',.95)';
       ctx.fillRect(cx - w - 1, cy - 2, w, 2);
       ctx.fillRect(cx + 2, cy - 2, w, 2);
       if (w >= 3) {
         ctx.fillRect(cx - w, cy - 3, Math.max(1, w - 2), 1);
         ctx.fillRect(cx + 3, cy - 3, Math.max(1, w - 2), 1);
       }
-      // 아래 날개 두 장 — 조금 작게
       const w2 = Math.max(1, w - 1);
       ctx.fillRect(cx - w2 - 1, cy, w2, 2);
       ctx.fillRect(cx + 2, cy, w2, 2);
-      // 날개 점무늬 · 몸통 · 더듬이
-      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
       ctx.fillRect(cx - w, cy - 2, 1, 1);
       ctx.fillRect(cx + 1 + w, cy - 2, 1, 1);
-      ctx.fillStyle = 'rgba(30,38,74,.9)';
+      ctx.fillStyle = 'rgba(72,64,46,.9)';
       ctx.fillRect(cx, cy - 2, 2, 4);
-      ctx.fillStyle = 'rgba(224,238,255,.85)';
+      ctx.fillStyle = 'rgba(96,80,58,.85)';
       ctx.fillRect(cx, cy - 3, 1, 1);
       ctx.fillRect(cx + 1, cy - 3, 1, 1);
     });
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    // ③ 떠다니는 별빛 가루·꽃잎 — 아래에서 위로 천천히
-    for (let i = 0; i < 22; i++) {
-      const ph = ((t * (0.05 + (i % 4) * 0.012) + i * 0.21) % 1 + 1) % 1;
-      const px = 30 + ART.hash2(i, 91, 1521) * (rw - 60) + Math.sin(t * 0.5 + i) * 10;
-      const py = 600 - ph * 480;
-      const a = Math.sin(ph * Math.PI) * 0.75;
-      ctx.fillStyle = i % 4 === 0 ? 'rgba(255,224,238,' + (a * 0.8).toFixed(2) + ')' : 'rgba(200,236,255,' + a.toFixed(2) + ')';
+    // ② 바람에 흩날리는 꽃잎 — 왼쪽 위에서 오른쪽 아래로 살랑살랑
+    for (let i = 0; i < 26; i++) {
+      const sp = 0.035 + (i % 4) * 0.008;
+      const ph = ((t * sp + i * 0.137) % 1 + 1) % 1;
+      const px = ((ART.hash2(i, 91, 1521) * rw + ph * 170 + Math.sin(t * 0.8 + i) * 14) % rw);
+      const py = 120 + ph * (rh - 140);
+      const a = Math.sin(ph * Math.PI) * 0.8;
       const sz = i % 5 === 0 ? 2 : 1;
+      const col = i % 4 === 0 ? '255,214,232,' : (i % 4 === 1 ? '255,255,255,' : (i % 4 === 2 ? '255,246,190,' : '196,240,170,'));
+      ctx.fillStyle = 'rgba(' + col + a.toFixed(2) + ')';
       ctx.fillRect(Math.round(px), Math.round(py), sz, sz);
+      if (sz === 2) ctx.fillRect(Math.round(px) + 1, Math.round(py) + 1, 1, 1);
     }
-    // ④ 연못 물빛 — 물 표면 위 반짝임 몇 점
+    // ③ 햇살 속 반짝 가루 — 연못·꽃밭 위를 천천히 떠오릅니다
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 16; i++) {
+      const ph = ((t * (0.045 + (i % 4) * 0.011) + i * 0.21) % 1 + 1) % 1;
+      const px = 30 + ART.hash2(i, 101, 1525) * (rw - 60) + Math.sin(t * 0.5 + i) * 10;
+      const py = 640 - ph * 470;
+      const a = Math.sin(ph * Math.PI) * 0.6;
+      ctx.fillStyle = 'rgba(255,252,214,' + a.toFixed(2) + ')';
+      ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+    }
+    // ④ 연못 물빛 — 물 표면 위 햇살 반짝임 몇 점
     for (let i = 0; i < 12; i++) {
       const tw = Math.sin(t * (1.4 + i * 0.21) + i * 2.7);
       if (tw < 0.55) continue;
-      const px = 20 * TILE + (ART.hash2(i, 95, 1531) - 0.5) * 2 * 8.2 * TILE * 0.8;
-      const py = 14.6 * TILE + (ART.hash2(i, 96, 1532) - 0.5) * 2 * 4.2 * TILE * 0.7;
-      ctx.fillStyle = 'rgba(235,246,255,' + ((tw - 0.55) * 1.6).toFixed(2) + ')';
+      const px = 20 * TILE + (ART.hash2(i, 95, 1531) - 0.5) * 2 * 8.2 * TILE * 0.78;
+      const py = 14.6 * TILE + (ART.hash2(i, 96, 1532) - 0.5) * 2 * 4.2 * TILE * 0.68;
+      ctx.fillStyle = 'rgba(255,253,230,' + ((tw - 0.55) * 1.5).toFixed(2) + ')';
       ctx.fillRect(Math.round(px) - 1, Math.round(py), 3, 1);
       ctx.fillRect(Math.round(px), Math.round(py) - 1, 1, 3);
     }
     ctx.restore();
   }
 
-  // 화면 공간 — 옅은 가장자리 그늘 (동굴만큼 어둡지 않게 달빛 정원의 여운만)
-  function drawMoonGardenVignette(t) {
-    const px = (self.x - cam.x) * zoom, py = (self.y - 6 - cam.y) * zoom;
-    const r0 = Math.min(viewW, viewH) * 0.30, r1 = Math.max(viewW, viewH) * 0.86;
-    const g = ctx.createRadialGradient(px, py, r0, px, py, r1);
-    g.addColorStop(0, 'rgba(5,10,30,0)');
-    g.addColorStop(0.6, 'rgba(5,10,30,.14)');
-    g.addColorStop(1, 'rgba(4,8,24,.42)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, viewW, viewH);
+  // 바람 요정 실피 — 지금 자리(silphiCur)에 날개를 살짝 팔랑이며 그립니다 (오브젝트와 깊이 정렬)
+  function drawSilphi(t) {
+    if (sceneId !== 'sun_garden') return;
+    const p = silphiCur || silphiPathAt(Date.now() - silphiTimeOffset);
+    if (!p) return;
+    const frame = Math.floor(t * (p.resting ? 5.2 : 3.0) + 0.3) % 2;   // 날개 팔랑임 (0: 활짝 / 1: 살짝 내려앉음)
+    const sp = ART.objectSprite({ kind: 'silphi', frame: frame });
+    if (!sp) return;
+    const bob = p.resting ? (Math.sin(t * 3.1) > 0.4 ? 1 : 0) : (Math.sin(t * 7.4) > 0.5 ? 1 : 0);   // 살짝 떠오르듯
+    const ox = Math.round(p.x), oy = Math.round(p.y) - bob;
+    if (p.flip) {
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(sp.canvas, -sp.ax, -sp.ay);
+      ctx.restore();
+    } else {
+      ctx.drawImage(sp.canvas, ox - sp.ax, oy - sp.ay);
+    }
   }
 
-  // 세레 머리 위 이름표와 말풍선 — 숨겨진 낙원 안에서만
-  function drawSereBubble() {
-    if (sceneId !== 'moon_garden') return;
-    const o = sereObj();
-    if (!o) return;
+  // 실피 머리 위 이름표와 말풍선 — 숨겨진 낙원 안에서만 (화사한 낮 정원에 어울리는 밝은 말풍선)
+  function drawSilphiBubble() {
+    if (sceneId !== 'sun_garden') return;
+    const p0 = silphiCur || silphiPathAt(Date.now() - silphiTimeOffset);
+    if (!p0) return;
     const now = performance.now();
-    const head = project(o.x * TILE, o.y * TILE - 30);
+    const head = project(p0.x, p0.y - 30);
     if (head.x < -160 || head.x > viewW + 160 || head.y < -80 || head.y > viewH + 80) return;
-    const talking = sereTalk && sereTalk.until > now;
+    const talking = silphiTalk && silphiTalk.until > now;
     const tagY = head.y - 13;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '800 10px ' + FONT_STACK;
-    const label = '세레';
+    const label = '실피';
     const lw = ctx.measureText(label).width + 14;
-    ctx.fillStyle = 'rgba(20,26,56,.78)';
+    ctx.fillStyle = 'rgba(52,110,72,.78)';
     roundRect(head.x - lw / 2, tagY, lw, 15, 7.5);
     ctx.fill();
-    ctx.fillStyle = '#dfe8ff';
+    ctx.fillStyle = '#f2ffe8';
     ctx.fillText(label, head.x, tagY + 8);
     if (!talking) return;
-    const text = sereTalk.text;
+    const text = silphiTalk.text;
     const lines = wrapText(text, Math.min(200, viewW - 40), '600 11.5px ' + FONT_STACK);
     let maxW = 0;
     ctx.font = '600 11.5px ' + FONT_STACK;
@@ -10338,8 +10372,8 @@
     const padX = 10, lineH = 15;
     const bw = maxW + padX * 2, bh = lines.length * lineH + 10;
     const bx = Math.max(6, Math.min(viewW - bw - 6, head.x - bw / 2)), by = tagY - 6 - bh;
-    ctx.fillStyle = 'rgba(18,24,54,.95)';
-    ctx.strokeStyle = 'rgba(176,214,255,.55)';
+    ctx.fillStyle = 'rgba(255,253,244,.97)';
+    ctx.strokeStyle = 'rgba(112,176,106,.6)';
     ctx.lineWidth = 1;
     roundRect(bx, by, bw, bh, 9);
     ctx.fill();
@@ -10350,9 +10384,9 @@
     ctx.lineTo(tx, by + bh + 6);
     ctx.lineTo(tx + 5, by + bh);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(18,24,54,.95)';
+    ctx.fillStyle = 'rgba(255,253,244,.97)';
     ctx.fill();
-    ctx.fillStyle = '#eef4ff';
+    ctx.fillStyle = '#29453a';
     ctx.font = '600 11.5px ' + FONT_STACK;
     lines.forEach(function (l, i) {
       ctx.fillText(l, bx + bw / 2, by + 6 + i * lineH + lineH / 2 - 1);
@@ -11435,48 +11469,57 @@
               atk: 0.012, sustain: 0.16, tail: 1.1, cutMul: 8, cutTop: 5000 }
     };
 
-    /* ----- 🌙 숨겨진 낙원 — 작은 오르골·하프 같은 몽환적인 달빛 자장가 (마을 BGM 합성 엔진 재사용) -----
-       · BPM 72 · 8마디 루프 (Dmaj7 · Bm7 · Gmaj7 · A7sus — 달빛이 잔잔히 흐르는 진행)
-       · 베이스·패드는 아주 여리게, 구슬 같은 오르골 종소리로 멜로디와 아르페지오를 얹습니다 */
-    const MOON_BGM_BPM = 72;
-    const MOON_BGM_BEAT = 60 / MOON_BGM_BPM;
-    const MOON_BGM_BAR = MOON_BGM_BEAT * 4;
-    const MOON_BGM_LEVEL = 0.36;
-    const MOON_BGM_CHORDS = [
-      [50, 54, 57, 61], [50, 54, 57, 61], [47, 50, 54, 57], [45, 49, 52, 56],
-      [43, 47, 50, 54], [43, 47, 50, 54], [47, 50, 54, 57], [45, 49, 52, 56]
+    /* ----- ☀️ 숨겨진 낙원 — 맑고 산뜻한 낮 숲 바람 테마 (마을 BGM 합성 엔진 재사용) -----
+       · BPM 96 · 8마디 루프 (G · D · Em · C · G · D · C · D — 화창한 낮 정원의 산뜻한 진행)
+       · 부드러운 플루트 같은 멜로디와 하프·오르골 아르페지오, 여린 패드·베이스를 얹습니다 */
+    const SUN_BGM_BPM = 96;
+    const SUN_BGM_BEAT = 60 / SUN_BGM_BPM;
+    const SUN_BGM_BAR = SUN_BGM_BEAT * 4;
+    const SUN_BGM_LEVEL = 0.34;
+    const SUN_BGM_CHORDS = [
+      [55, 59, 62, 67], [50, 54, 57, 62], [52, 55, 59, 64], [48, 52, 55, 60],
+      [55, 59, 62, 67], [50, 54, 57, 62], [48, 52, 55, 60], [50, 54, 57, 62]
     ];
-    const MOON_BGM_MELODY = [
-      [[78, 0, 1.5], [81, 1.5, 0.5], [78, 2, 1.5], [74, 3.5, 0.5]],
-      [[76, 0, 1], [74, 1, 1], [78, 2, 2]],
-      [[74, 0, 1.5], [78, 1.5, 0.5], [81, 2, 1.5], [78, 3.5, 0.5]],
-      [[76, 0, 1], [73, 1, 1], [76, 2, 2]],
-      [[74, 0, 1], [79, 1, 1], [81, 2, 2]],
-      [[79, 0, 1.5], [78, 1.5, 0.5], [76, 2, 2]],
-      [[76, 0, 1], [78, 1, 1], [74, 2, 2]],
-      [[73, 0, 1], [76, 1, 1], [78, 2, 2]]
+    const SUN_BGM_MELODY = [
+      [[79, 0, 1], [83, 1, 1], [86, 2, 1.5], [83, 3.5, 0.5]],
+      [[81, 0, 1], [78, 1, 1], [74, 2, 2]],
+      [[76, 0, 1.5], [79, 1.5, 0.5], [83, 2, 1], [81, 3, 1]],
+      [[79, 0, 1], [76, 1, 1], [72, 2, 1], [76, 3, 1]],
+      [[79, 0, 1], [83, 1, 1], [86, 2, 1], [88, 3, 1]],
+      [[86, 0, 1.5], [83, 1.5, 0.5], [81, 2, 1], [78, 3, 1]],
+      [[76, 0, 1], [79, 1, 1], [81, 2, 1], [79, 3, 1]],
+      [[78, 0, 1], [81, 1, 1], [86, 2, 2]]
     ];
-    const MOON_BGM_ARP = [0, 2, 1, 3, 2, 1, 3, 2];
-    function moonBgmScheduleBar(a, bus, idx, t0) {
-      const bar = ((idx % MOON_BGM_CHORDS.length) + MOON_BGM_CHORDS.length) % MOON_BGM_CHORDS.length;
-      const ch = MOON_BGM_CHORDS[bar];
-      const mel = MOON_BGM_MELODY[bar];
+    const SUN_BGM_ARP = [0, 1, 2, 3, 2, 1, 2, 3];
+    // 부드러운 플루트·하프·잔디 패드 결 — 바람이 숲을 스치는 낮 테마
+    const SUN_VOICE = {
+      flute: { parts: [{ type: 'sine', mul: 1, gain: 0.9 }, { type: 'triangle', mul: 2, gain: 0.16 }, { type: 'sine', mul: 3, gain: 0.05 }],
+               atk: 0.06, sustain: 0.72, tail: 0.35, cutMul: 6, cutTop: 3600 },
+      harp: { parts: [{ type: 'triangle', mul: 1, gain: 0.8 }, { type: 'sine', mul: 2.002, gain: 0.34 }],
+              atk: 0.012, sustain: 0.3, tail: 0.65, cutMul: 8, cutTop: 4800 },
+      grass: { parts: [{ type: 'sine', mul: 1, gain: 1 }, { type: 'triangle', mul: 1.003, gain: 0.2, detune: 4 }],
+               atk: 0.3, sustain: 0.78, tail: 0.45, cutMul: 4, cutTop: 1900 }
+    };
+    function sunBgmScheduleBar(a, bus, idx, t0) {
+      const bar = ((idx % SUN_BGM_CHORDS.length) + SUN_BGM_CHORDS.length) % SUN_BGM_CHORDS.length;
+      const ch = SUN_BGM_CHORDS[bar];
+      const mel = SUN_BGM_MELODY[bar];
       let n = 0;
-      // ① 아주 여린 달빛 패드
+      // ① 햇살 같은 여린 잔디 패드
       const pad = [ch[1], ch[2], ch[3], ch[0] + 12];
-      for (let i = 0; i < pad.length; i++) n += bgmVoice(a, bus, pad[i], t0, MOON_BGM_BAR * 0.96, i === 3 ? 0.018 : 0.026, BGM_VOICE.pad);
-      // ② 오르골 아르페지오 — 8분음표로 구슬처럼 굴러가는 작은 종소리
-      for (let i = 0; i < MOON_BGM_ARP.length; i++) n += bgmVoice(a, bus, ch[MOON_BGM_ARP[i]] + 12, t0 + i * MOON_BGM_BEAT * 0.5, MOON_BGM_BEAT * 0.82, i === 0 ? 0.050 : 0.036, BGM_VOICE.bell);
+      for (let i = 0; i < pad.length; i++) n += bgmVoice(a, bus, pad[i], t0, SUN_BGM_BAR * 0.96, i === 3 ? 0.016 : 0.022, BGM_VOICE.pad);
+      // ② 하프 아르페지오 — 8분음표로 잔잔히 굴러가는 반짝 반주
+      for (let i = 0; i < SUN_BGM_ARP.length; i++) n += bgmVoice(a, bus, ch[SUN_BGM_ARP[i]] + 12, t0 + i * SUN_BGM_BEAT * 0.5, SUN_BGM_BEAT * 0.85, i === 0 ? 0.040 : 0.030, SUN_VOICE.harp);
       // ③ 여린 베이스
-      n += bgmVoice(a, bus, ch[0], t0, MOON_BGM_BEAT * 1.9, 0.058, BGM_VOICE.bass);
-      n += bgmVoice(a, bus, Math.max(36, ch[2] - 12), t0 + MOON_BGM_BEAT * 2, MOON_BGM_BEAT * 1.85, 0.042, BGM_VOICE.bass);
-      // ④ 멜로디 — 오르골 종소리에 아주 여린 리드 결을 겹쳐
+      n += bgmVoice(a, bus, ch[0], t0, SUN_BGM_BEAT * 1.9, 0.052, BGM_VOICE.bass);
+      n += bgmVoice(a, bus, Math.max(36, ch[2] - 12), t0 + SUN_BGM_BEAT * 2, SUN_BGM_BEAT * 1.85, 0.036, BGM_VOICE.bass);
+      // ④ 멜로디 — 맑은 플루트 리드에 오르골 종소리를 살짝 겹쳐
       mel.forEach(function (note) {
-        n += bgmVoice(a, bus, note[0], t0 + note[1] * MOON_BGM_BEAT, note[2] * MOON_BGM_BEAT * 0.95, 0.082, BGM_VOICE.bell);
-        n += bgmVoice(a, bus, note[0], t0 + note[1] * MOON_BGM_BEAT, note[2] * MOON_BGM_BEAT * 0.7, 0.026, BGM_VOICE.lead);
+        n += bgmVoice(a, bus, note[0], t0 + note[1] * SUN_BGM_BEAT, note[2] * SUN_BGM_BEAT * 0.92, 0.072, SUN_VOICE.flute);
+        n += bgmVoice(a, bus, note[0], t0 + note[1] * SUN_BGM_BEAT, note[2] * SUN_BGM_BEAT * 0.8, 0.022, BGM_VOICE.bell);
       });
-      // 4마디마다 마디 끝에 반짝이는 높은 종소리 하나
-      if (bar % 4 === 3) n += bgmVoice(a, bus, ch[2] + 24, t0 + MOON_BGM_BEAT * 3.5, MOON_BGM_BEAT * 0.9, 0.034, BGM_VOICE.bell);
+      // 4마디마다 마디 끝에 바람 소리 같은 높은 하프 한 음
+      if (bar % 4 === 3) n += bgmVoice(a, bus, ch[2] + 24, t0 + SUN_BGM_BEAT * 3.5, SUN_BGM_BEAT * 0.9, 0.028, SUN_VOICE.harp);
       bgm.notes += n;
       return n;
     }
@@ -11485,12 +11528,12 @@
       on: false,      // 소리 버튼이 켜져 BGM을 돌리는 중
       paused: false,  // 탭이 백그라운드라 잠시 멈춤
       duck: false,    // (예전 호환) 마피아방에서는 마을 BGM을 낮춥니다
-      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' | 'lowtide' | 'cave' | 'wolfship' | 'xmas' | 'moongarden' — 지금 흐르는 배경음악
+      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' | 'lowtide' | 'cave' | 'wolfship' | 'xmas' | 'sungarden' — 지금 흐르는 배경음악
       bus: null,
       bar: 0,
       tagBar: 0,      // 🏃 술래잡기 테마의 마디 번호
       holdemBar: 0,   // ♠️ 홀덤펍 재즈 라운지 테마의 마디 번호
-      moonBar: 0,     // 🌙 숨겨진 낙원 달빛 자장가의 마디 번호
+      sunBar: 0,      // ☀️ 숨겨진 낙원 낮 숲 바람 테마의 마디 번호
       nextBar: 0,
       timer: null,
       notes: 0
@@ -12871,15 +12914,15 @@
       if (theme === 'mafia' || theme === 'holdem' || theme === 'lowtide' || theme === 'xmas' || theme === 'cave' || theme === 'wolfship') return;  // 전용 오디오 파일 재생 중엔 마디 예약 불필요
       const bus = theme === 'tag' ? tagBus : bgm.bus;
       if (!bus) return;
-      const barLen = theme === 'tag' ? TAG_BGM_BAR : (theme === 'moongarden' ? MOON_BGM_BAR : BGM_BAR);
+      const barLen = theme === 'tag' ? TAG_BGM_BAR : (theme === 'sungarden' ? SUN_BGM_BAR : BGM_BAR);
       if (a.state !== 'running') return;   // 잠들어 있으면 깨어난 다음 틱에
       if (bgm.nextBar < a.currentTime - 0.25) bgm.nextBar = a.currentTime + 0.05;  // 오래 멈췄으면 지금부터
       while (bgm.nextBar < a.currentTime + 1.5) {
         if (theme === 'tag') tagBgmScheduleBar(a, bus, bgm.tagBar, bgm.nextBar);
-        else if (theme === 'moongarden') moonBgmScheduleBar(a, bus, bgm.moonBar, bgm.nextBar);
+        else if (theme === 'sungarden') sunBgmScheduleBar(a, bus, bgm.sunBar, bgm.nextBar);
         else bgmScheduleBar(a, bus, bgm.bar, bgm.nextBar);
         if (theme === 'tag') bgm.tagBar += 1;
-        else if (theme === 'moongarden') bgm.moonBar += 1;
+        else if (theme === 'sungarden') bgm.sunBar += 1;
         else bgm.bar += 1;
         bgm.nextBar += barLen;
       }
@@ -12913,8 +12956,8 @@
         wolfStart(a);                          // 🏴‍☠️ 고잉 울프호 선실이면 선실 전용 곡
       } else if (bgm.theme === 'xmas') {
         xmasStart(a);                          // 🎄 크리스마스 기간이면 캐롤
-      } else if (bgm.theme === 'moongarden') {
-        rampBus(a, MOON_BGM_LEVEL, wasOn ? 0.9 : 1.5);   // 🌙 숨겨진 낙원이면 오르골 자장가
+      } else if (bgm.theme === 'sungarden') {
+        rampBus(a, SUN_BGM_LEVEL, wasOn ? 0.9 : 1.5);   // ☀️ 숨겨진 낙원이면 낮 숲 바람 테마
         if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.18;
       } else {
         rampBus(a, busTarget(), wasOn ? 0.9 : 1.6);
@@ -12979,8 +13022,8 @@
         wolfStart(a);
       } else if (bgm.theme === 'xmas') {
         xmasStart(a);
-      } else if (bgm.theme === 'moongarden') {
-        if (a) rampBus(a, MOON_BGM_LEVEL, 1.0);
+      } else if (bgm.theme === 'sungarden') {
+        if (a) rampBus(a, SUN_BGM_LEVEL, 1.0);
         if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.18;
       } else {
         if (a) rampBus(a, busTarget(), 1.0);
@@ -13001,7 +13044,7 @@
       if (sceneId === 'jazzbar') return 'lowtide';
       if (sceneId === 'cave') return 'cave';
       if (sceneId === 'going_merry') return 'wolfship';
-      if (sceneId === 'moon_garden') return 'moongarden';
+      if (sceneId === 'sun_garden') return 'sungarden';
       if (tagThemeWanted()) return 'tag';
       // 🎄 한국 시간 12월 24·25·26일에는 마을 BGM 자리에 크리스마스 캐롤 (못 받으면 원래 마을 BGM)
       if (xmasBgmWanted() && !xmasBgm.failed) return 'xmas';
@@ -13094,8 +13137,8 @@
         if (bgm.bus) rampBus(a, 0.0001, 0.6);
         if (bgm.on && !bgm.paused) xmasStart(a);
         else xmasLoad();
-      } else if (next === 'moongarden') {
-        // 🌙 숨겨진 낙원 — 마을·다른 곡을 잠기게 하고 오르골 달빛 자장가를 올립니다
+      } else if (next === 'sungarden') {
+        // ☀️ 숨겨진 낙원 — 마을·다른 곡을 잠기게 하고 맑은 낮 숲 바람 테마를 올립니다
         if (mafiaBgm.src) mafiaStop(a, 0.8);
         if (tagBus) rampTag(a, 0.0001, 0.7);
         if (holdemBgm.src) holdemStop(a, 0.8);
@@ -13103,7 +13146,7 @@
         if (caveBgm.src) caveStop(a, 0.9);
         if (wolfBgm.src) wolfStop(a, 0.9);
         if (xmasBgm.src) xmasStop(a, 0.9);
-        if (bgm.bus) rampBus(a, MOON_BGM_LEVEL, 1.2);
+        if (bgm.bus) rampBus(a, SUN_BGM_LEVEL, 1.2);
         if (bgm.on && !bgm.paused) bgm.nextBar = a.currentTime + 0.18;
       } else {
         // 경기가 끝나거나 펍·재즈바를 나오면 전용 곡은 여운을 남기며 잠기고 마을 BGM이 부드럽게 돌아옵니다
@@ -13115,7 +13158,7 @@
         if (wolfBgm.src) wolfStop(a, 1.1);
         if (xmasBgm.src) xmasStop(a, 1.0);
         if (bgm.on && !bgm.paused && bgm.bus) {
-          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : (prev === 'lowtide' || prev === 'cave' || prev === 'wolfship' || prev === 'moongarden') ? 1.0 : prev === 'xmas' ? 1.0 : 0.25);
+          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : (prev === 'lowtide' || prev === 'cave' || prev === 'wolfship' || prev === 'sungarden') ? 1.0 : prev === 'xmas' ? 1.0 : 0.25);
           rampBus(a, busTarget(), 1.2);
         }
       }
@@ -15266,10 +15309,10 @@
         S.offline = false;
         S.connected = true;
         setConn('ok', '연결됨');
-        // 🌙 숨겨진 낙원에서 연결이 끊겼다 다시 붙을 때는 비밀번호를 다시 입력해야 합니다 —
-        //    새 연결이 시작되면 동굴 오른쪽 벽 앞으로 돌아옵니다 (서버도 새 연결의 비밀 공간 재입장을 막아요).
-        if (hasState && sceneId === 'moon_garden') {
-          enterScene('cave', { x: 38.05, y: 12.8 }, { fade: false, notice: '🌙 숨겨진 낙원에서 나와 동굴 벽 앞으로 돌아왔어요' });
+        // ☀️ 숨겨진 낙원에서 연결이 끊겼다 다시 붙으면 동굴 오른쪽 벽 앞으로 돌아옵니다.
+        //    (서버도 새 연결의 숨겨진 낙원 재입장을 막아요 — 다시 [들어가기]를 누르면 됩니다)
+        if (hasState && sceneId === 'sun_garden') {
+          enterScene('cave', { x: 38.05, y: 12.8 }, { fade: false, notice: '🌿 숨겨진 낙원에서 나와 동굴 벽 앞으로 돌아왔어요' });
         }
         const joinMsg = { t: 'join', nickname: S.nickname, avatar: S.avatar, hair: S.hair, hairColor: S.hairColor, hat: S.hat, outfit: S.outfit, title: S.title, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID, pet: syncSelfPet(), pets: self.pets };
         if (hasState) {
@@ -15429,9 +15472,9 @@
                 self.x = sx;
                 self.y = sy;
               }
-            } else if (sceneId === 'moon_garden' && typeof msg.you.scene === 'string' && msg.you.scene !== 'moon_garden' && SCENES[msg.you.scene]) {
-              // 🌙 새 연결에서는 비밀 공간 입장 권한이 없습니다 — 서버가 동굴로 돌려보내면 화면도 따라갑니다
-              enterScene(msg.you.scene, { x: 38.05, y: 12.8 }, { fade: false, notice: '🌙 숨겨진 낙원에서 나와 동굴 벽 앞으로 돌아왔어요' });
+            } else if (sceneId === 'sun_garden' && typeof msg.you.scene === 'string' && msg.you.scene !== 'sun_garden' && SCENES[msg.you.scene]) {
+              // ☀️ 새 연결에서는 숨겨진 낙원에 바로 이어 들어갈 수 없습니다 — 서버가 동굴로 돌려보내면 화면도 따라갑니다
+              enterScene(msg.you.scene, { x: 38.05, y: 12.8 }, { fade: false, notice: '🌿 숨겨진 낙원에서 나와 동굴 벽 앞으로 돌아왔어요' });
             }
             hasState = true;
           }
@@ -15631,40 +15674,23 @@
           applyPirateState(msg);
           break;
         }
-        // 🌙 숨겨진 낙원 — 비밀번호 결과(서버 심사) · 요정 세레의 열쇠·호감도(늘 100)·말
-        case 'secret_ok': {
-          secretPending = false;
-          closeSecretModal(true);
-          enterScene('moon_garden', SCENES.moon_garden.spawn, { notice: '🌙 숨겨진 낙원에 들어왔어요' });
+        // ☀️ 숨겨진 낙원 — 바람 요정 실피의 대화 열쇠·친밀도(0~100, 화면에 숫자 없음)·말
+        case 'silphi_ready': {
+          silphiKey = String(msg.key || '');
+          silphiOnReady();
           break;
         }
-        case 'secret_fail': {
-          secretPending = false;
-          if (dom.secretOk) { dom.secretOk.disabled = false; dom.secretOk.textContent = '확인'; }
-          setSecretNote(msg.reason === 'locked' ? '잠시 뒤 다시 시도해 주세요' : '비밀번호가 맞지 않아요');
-          if (dom.secretInput) { dom.secretInput.value = ''; try { dom.secretInput.focus(); } catch (e) {} }
-          if (dom.secretModal) {
-            dom.secretModal.classList.remove('shake');
-            void dom.secretModal.offsetWidth;
-            dom.secretModal.classList.add('shake');
-          }
+        case 'silphi_state': {
+          // 친밀도는 0~100 — 화면에 숫자를 띄우지 않고 대화 성격에만 쓰입니다 (처음 50 = 보통·우호적)
+          if (msg && typeof msg.affinity === 'number') silphiAffinity = Math.max(0, Math.min(100, Math.round(msg.affinity)));
           break;
         }
-        case 'sere_ready': {
-          sereKey = String(msg.key || '');
-          sereOnReady();
-          break;
-        }
-        case 'sere_state': {
-          // 호감도는 처음부터 100 — 화면에 표시하지 않고 대화 성격에만 쓰입니다
-          if (msg && typeof msg.affinity === 'number') sereAffinity = Math.max(0, Math.min(100, Math.round(msg.affinity)));
-          break;
-        }
-        case 'sere_say': {
+        case 'silphi_say': {
           const stext = String(msg.text || '').slice(0, 220);
           if (!stext) break;
-          if (sereWatch) { clearTimeout(sereWatch); sereWatch = null; }
-          sereSayBubble(stext, Number(msg.ms) || SERE_BUBBLE_MS);
+          if (silphiWatch) { clearTimeout(silphiWatch); silphiWatch = null; }
+          silphiEngageUntil = Date.now() + 7000;
+          silphiSayBubble(stext, Number(msg.ms) || SILPHI_BUBBLE_MS);
           break;
         }
         case 'pirate_ship': {
@@ -16183,7 +16209,7 @@
   /* ------------------------------------------------------------------ 👥 접속자 목록 */
   // 왼쪽 위 'N명 접속'을 누르면 지금 마을에 있는 사람과 그 자리를 보여 줍니다.
   // (서버가 닉네임과 장면만 보내 주고, 이름은 이 화면에서 붙입니다)
-  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', going_merry: '🏴‍☠️', moon_garden: '🌙' };
+  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', going_merry: '🏴‍☠️', sun_garden: '🌙' };
   let whoTimer = null;
 
   function whoWhere(sc) {
@@ -16203,7 +16229,7 @@
     bakery: '동네 빵집', shop: '동네 잡화점', workshop: '공방 가구점', shelter: '분양소',
     salon: '동네 미용실', holdem: '홀덤펍', mafia: '마피아 회관', jazzbar: '로우 타이드',
     tent: '캠핑장 텐트', cave: '비밀 동굴', going_merry: '고잉 울프호',
-    moon_garden: '숨겨진 낙원'
+    sun_garden: '숨겨진 낙원'
   };
 
   function whoIcon(sc) {
@@ -16306,7 +16332,7 @@
     if (sceneId === 'tent') return '캠핑장 텐트';
     if (sceneId === 'cave') return '비밀 동굴';
     if (sceneId === 'going_merry') return '고잉 울프호';
-    if (sceneId === 'moon_garden') return '숨겨진 낙원';
+    if (sceneId === 'sun_garden') return '숨겨진 낙원';
     if (isHouseScene(sceneId)) return houseName(sceneId);
     return '집';
   }
@@ -16386,10 +16412,11 @@
     if (sceneId === 'jazzbar' && !whisper) jazzAsk(text, false);
     // 🏴‍☠️ 고잉 울프호 선실이면 해적 선장이 손님의 말에 답합니다
     if (sceneId === 'going_merry' && !whisper) pirateAsk(text);
-    // 🌙 숨겨진 낙원이면 달빛 정원의 요정 세레가 손님의 말에 다정하게 답합니다
-    if (sceneId === 'moon_garden' && !whisper) {
-      appendSereLine('me', text);
-      sereAsk(text);
+    // ☀️ 숨겨진 낙원이면 바람 요정 실피가 손님의 말에 답합니다 (말을 걸면 멈춰 서서 바라봅니다)
+    if (sceneId === 'sun_garden' && !whisper) {
+      appendSilphiLine('me', text);
+      silphiEngageUntil = Date.now() + 8000;
+      silphiAsk(text);
     }
     // 보내고 나면 바로 다시 걸어다닐 수 있게 입력에서 손을 뗍니다
     dom.chatInput.blur();
@@ -18972,8 +18999,8 @@
     if (!scene.interior) return base;
     // 🪨 비밀 동굴은 집보다 훨씬 넓은(40×44) 동굴이라, 방 전체를 한 화면에 맞추면 글씨만큼 작아집니다.
     //    야외처럼 캐릭터를 따라 스크롤하도록 기본 줌을 그대로 씁니다(입구에서 걸어 올라가면 폭포가 나타남).
-    // 🌙 숨겨진 낙원도 마찬가지 — 넓은 달빛 정원을 캐릭터를 따라 스크롤하며 둘러봅니다
-    if (sceneId === 'cave' || sceneId === 'moon_garden') return base;
+    // ☀️ 숨겨진 낙원도 마찬가지 — 넓은 낮 정원을 캐릭터를 따라 스크롤하며 둘러봅니다
+    if (sceneId === 'cave' || sceneId === 'sun_garden') return base;
     const w = scene.width * TILE, h = scene.height * TILE;
     const fit = Math.min(viewW / w, viewH / (h * 0.96));
     const zz = Math.floor(Math.min(base, fit) * 4) / 4;
@@ -19901,9 +19928,9 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
     if (scene.interior) {
-      if (sceneId === 'moon_garden') {
-        // 🌙 숨겨진 낙원 — 밤하늘에 이어지는 깊은 남청 배경
-        ctx.fillStyle = '#070d24';
+      if (sceneId === 'sun_garden') {
+        // ☀️ 숨겨진 낙원 — 하늘빛에 이어지는 밝은 낮 풍경 배경
+        ctx.fillStyle = '#a9e3ff';
         ctx.fillRect(0, 0, viewW, viewH);
       } else {
         // 실내 — 어두운 판자 배경 위에 방 하나가 불 켜진 것처럼
@@ -19932,7 +19959,7 @@
 
     if (scene.interior) {
       const rw = scene.width * TILE, rh = scene.height * TILE;
-      if (sceneId !== 'cave' && sceneId !== 'moon_garden') {
+      if (sceneId !== 'cave' && sceneId !== 'sun_garden') {
         const glow = ctx.createRadialGradient(rw / 2, rh / 2, Math.min(rw, rh) * 0.2, rw / 2, rh / 2, Math.max(rw, rh) * 0.85);
         glow.addColorStop(0, 'rgba(255,214,150,.16)');
         glow.addColorStop(1, 'rgba(255,214,150,0)');
@@ -19947,9 +19974,9 @@
         // 🪨 비밀 동굴 — 폭포·물결·횃불/수정 빛무리(오브젝트 뒤)와 어두운 바위 테두리
         drawCaveBack(t);
         drawCaveFrame(rw, rh);
-      } else if (sceneId === 'moon_garden') {
-        // 🌙 숨겨진 낙원 — 반짝이는 별·달무리·연못 물결·초목 빛무리 (오브젝트 뒤)
-        drawMoonGardenBack(t);
+      } else if (sceneId === 'sun_garden') {
+        // ☀️ 숨겨진 낙원 — 햇살·연못 윤슬·꽃덤불/석등 빛무리 (오브젝트 뒤)
+        drawSunGardenBack(t);
       } else {
         drawInteriorWindows(t);
         drawRoomFrame(rw, rh);
@@ -20055,6 +20082,10 @@
     stayPetsHere().forEach(function (s) {
       drawables.push({ sortY: s.y, type: 'staypet', s: s });
     });
+    // ☀️ 숨겨진 낙원 — 정원을 산책하는 바람 요정 실피 (사람·오브젝트와 깊이 정렬)
+    if (sceneId === 'sun_garden' && silphiCur) {
+      drawables.push({ sortY: silphiCur.y, type: 'silphi' });
+    }
     // 🥃 재즈바 — 카운터 위 스탠드 조명이 마스터와 술병을 비추는 따뜻한 빛무리
     if (sceneId === 'jazzbar') drawJazzBarGlow();
     // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 2를 마치면 선실을 밝히는 발광버섯 빛무리
@@ -20124,6 +20155,8 @@
         if (pi && seenThisFrame) seenThisFrame.push({ sortY: d.sortY, ox: pi.ox, oy: pi.oy, w: pi.w, h: pi.h, body: pi.body, hat: null });
       } else if (d.type === 'staypet') {
         drawStayPet(d.s, t);
+      } else if (d.type === 'silphi') {
+        drawSilphi(t);
       } else {
         drawPlayer(d.p, t, d.sortY);
       }
@@ -20135,8 +20168,8 @@
 
     // 🪨 비밀 동굴 — 도인 앞을 스치는 물줄기·물보라 안개(오브젝트 앞)
     if (sceneId === 'cave') drawCaveFore(t);
-    // 🌙 숨겨진 낙원 — 반딧불이·나비·떠도는 별빛 가루·연못 물빛 (오브젝트 앞)
-    if (sceneId === 'moon_garden') drawMoonGardenFore(t);
+    // ☀️ 숨겨진 낙원 — 알록달록 나비·흩날리는 꽃잎·햇살 가루·연못 반짝임 (오브젝트 앞)
+    if (sceneId === 'sun_garden') drawSunGardenFore(t);
 
     // 집 앞 우편함 새 편지 표시(깃발·봉투 배지)
     drawMailFlags(t);
@@ -20179,8 +20212,6 @@
 
     // 🪨 비밀 동굴 — 어둑한 동굴 안 (플레이어 둘레만 밝고 가장자리로 갈수록 짙어짐)
     if (sceneId === 'cave') drawCaveDarkness(t);
-    // 🌙 숨겨진 낙원 — 옅은 달빛 가장자리 그늘
-    if (sceneId === 'moon_garden') drawMoonGardenVignette(t);
     // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 2(발광버섯)를 마치기 전에는 어둡고 칙칙합니다
     if (sceneId === 'going_merry' && !pirateShip.lit) drawMerryDarkness(t);
 
@@ -20222,7 +20253,7 @@
     if (sceneId === 'outside') drawCatBubble(t);
     if (sceneId === 'jazzbar') drawJazzMaster();
     if (sceneId === 'going_merry') drawPirateCaptain();
-    if (sceneId === 'moon_garden') drawSereBubble();
+    if (sceneId === 'sun_garden') drawSilphiBubble();
     drawNpcTalk();
     if (sceneId === 'holdem') holdemDealerIdle();
     if (sceneId === 'outside') drawAnimalBubble(t);
@@ -21447,6 +21478,7 @@
     dt = Math.min(dt, 0.05);
     const t = now / 1000;
 
+    silphiUpdate(Date.now());   // ☀️ 숨겨진 낙원 — 바람 요정 실피의 산책 자리 (다가가면 멈춰 섬)
     if (S.joined) {
       updateSelf(dt);
       maybeStepStairs();   // 🏡 계단 발치를 밟으면 위·아래층으로
@@ -22055,7 +22087,6 @@
       (dom.salonModal && !dom.salonModal.hidden) ||
       (dom.jazzModal && !dom.jazzModal.hidden) ||
       (dom.hermitModal && !dom.hermitModal.hidden) ||
-      (dom.secretModal && !dom.secretModal.hidden) ||
       (dom.petNameModal && !dom.petNameModal.hidden) ||
       (dom.petHouseModal && !dom.petHouseModal.hidden) ||
       (dom.petManageModal && !dom.petManageModal.hidden) ||
@@ -24074,49 +24105,42 @@
     },
     showJazzRum: function (v) { jazzShowRumPane(v !== false); return !!(dom.jazzRumPane && !dom.jazzRumPane.hidden); },
     makeJazzRum: function () { return makeJazzRum(); },
-    /* ----- 🌙 숨겨진 낙원 · 요정 세레 (검수용) ----- */
-    secret: function () {
-      const h2 = dom.secretModal ? dom.secretModal.querySelector('h2') : null;
+    /* ----- ☀️ 숨겨진 낙원 · 바람 요정 실피 (검수용) ----- */
+    hiddenDoor: function () {
       return {
-        modalOpen: !!(dom.secretModal && !dom.secretModal.hidden),
-        pending: secretPending,
-        note: dom.secretNote && !dom.secretNote.hidden ? dom.secretNote.textContent : '',
-        noteVisible: !!(dom.secretNote && !dom.secretNote.hidden),
-        title: h2 ? h2.textContent : '',
-        inputType: dom.secretInput ? dom.secretInput.type : '',
-        inputValue: dom.secretInput ? dom.secretInput.value : '',
-        doorDist: Math.round(secretDoorDist() * 10) / 10,
-        nearDoor: nearSecretDoor(),
-        modalText: dom.secretModal ? (dom.secretModal.textContent || '').replace(/\s+/g, ' ').trim() : ''
+        scene: sceneId,
+        doorDist: Math.round(hiddenDoorDist() * 10) / 10,
+        nearDoor: nearHiddenDoor(),
+        secretModalInDom: !!document.getElementById('secretModal'),
+        probe: (function () { const it = findInteraction(); return it ? { kind: it.kind, label: it.label } : null; })()
       };
     },
-    openSecretModal: function () { return openSecretModal(); },
-    closeSecretModal: function () { closeSecretModal(); return dom.secretModal ? dom.secretModal.hidden : null; },
-    fillSecret: function (code) { if (dom.secretInput) dom.secretInput.value = String(code == null ? '' : code); return true; },
-    submitSecret: function (code) {
-      if (code != null && dom.secretInput) dom.secretInput.value = String(code);
-      return submitSecret();
-    },
-    sere: function () {
-      const o = sereObj();
+    enterHidden: function () { enterHiddenGarden(); return true; },
+    silphi: function () {
+      silphiUpdate(Date.now());
+      const p = silphiCur || silphiPathAt(Date.now() - silphiTimeOffset);
       return {
-        affinity: sereAffinity,
+        affinity: silphiAffinity,
         modalOpen: false,          // 마스터처럼 별도 대화 창 없이 채팅·말풍선으로 바로 대화
         chatOpen: !chatCollapsed,
-        key: !!sereKey,
-        pending: !!(serePending && serePending.text),
-        bubble: sereTalk && sereTalk.until > performance.now() ? sereTalk.text : null,
-        dist: Math.round(sereDist() * 10) / 10,
-        radius: SERE_RADIUS,
-        lines: sereLines.map(function (l) { return { who: l.who, text: l.text }; }),
-        lastErr: sereLastErr,
-        obj: o ? { x: o.x, y: o.y } : null
+        key: !!silphiKey,
+        pending: !!(silphiPending && silphiPending.text),
+        bubble: silphiTalk && silphiTalk.until > performance.now() ? silphiTalk.text : null,
+        dist: Math.round(silphiDist() * 10) / 10,
+        radius: SILPHI_RADIUS,
+        lines: silphiLines.map(function (l) { return { who: l.who, text: l.text }; }),
+        lastErr: silphiLastErr,
+        pos: p ? { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, resting: !!p.resting, flip: !!p.flip, held: !!(silphiCur && silphiCur.held) } : null,
+        path: SILPHI_PATH.map(function (q) { return { x: q[0], y: q[1] }; }),
+        periodMs: Math.round(SILPHI_SCHED.period * 1000),
+        offsetMs: Math.round(silphiTimeOffset)
       };
     },
-    openSere: function () { talkToSere(); return false; },
-    closeSere: function () { setChatOpen(false); return true; },
-    sereAsk: function (text) { appendSereLine('me', text); sereAsk(text); return true; },
-    sereInput: function (text) { if (dom.chatInput) dom.chatInput.value = String(text || ''); return true; },
-    submitSere: function (text) { if (text != null && dom.chatInput) dom.chatInput.value = String(text); sendChat(); return true; }
+    openSilphi: function () { talkToSilphi(); return false; },
+    closeSilphi: function () { setChatOpen(false); return true; },
+    silphiAsk: function (text) { appendSilphiLine('me', text); silphiEngageUntil = Date.now() + 8000; silphiAsk(text); return true; },
+    silphiInput: function (text) { if (dom.chatInput) dom.chatInput.value = String(text || ''); return true; },
+    submitSilphi: function (text) { if (text != null && dom.chatInput) dom.chatInput.value = String(text); sendChat(); return true; },
+    silphiPathAt: function (ms) { return silphiPathAt(ms == null ? (Date.now() - silphiTimeOffset) : ms); }
   };
 })();
