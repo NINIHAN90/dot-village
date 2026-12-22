@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261221p';
+  const APP_VERSION = '20261222a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -16261,6 +16261,14 @@
     return dy < 0 ? 'up' : 'down';
   }
 
+  // 🛋️ 옆으로 돌린 소파(rot 1·3)의 앉는 자리 — 가구 그림 기준점(발자국 하단 중앙)에서
+  // 실제 좌방석 픽셀 위치까지의 오프셋(px). rot=3(등받이 왼쪽·오른쪽 보기) 기준이고 rot=1은 좌우만 뒤집습니다.
+  // (스프라이트마다 좌방석 위치·크기가 달라 가구별로 맞춥니다)
+  const SIDE_SOFA_SEAT = {
+    sofa: { x: 2, y: -8 },
+    plush_sofa: { x: 2, y: -15 }
+  };
+
   function seatsHere() {
     const out = [];
     const push = function (s) { out.push(s); };
@@ -16353,12 +16361,21 @@
             : rot === 1 ? (chairSide ? 'right' : 'left')
             : rot === 3 ? (chairSide ? 'left' : 'right')
             : 'down';
-          const sideY = chairSide ? 0.45 : 0.7;
-          const off = rot === 2 ? { x: 0, y: chairSide ? 0.15 : -0.05 }
-            : rot === 1 ? { x: chairSide ? 0.1 : -0.1, y: sideY }
-            : rot === 3 ? { x: chairSide ? -0.1 : 0.1, y: sideY }
-            : { x: 0, y: 0.48 };
-          push({ kind: 'sit', x: cx + off.x, y: cy + off.y, lift: 11, dir: dir, rot: rot,
+          const side = (rot === 1 || rot === 3) ? SIDE_SOFA_SEAT[f.id] : null;
+          let sx, sy;
+          if (side) {
+            // 좌방석 가운데에 걸터앉도록 스프라이트 좌방석 픽셀에 맞춥니다 (rot=1은 rot=3의 좌우 반전)
+            sx = cx + (rot === 3 ? side.x : -side.x) / TILE;
+            sy = f.y + span.h + side.y / TILE;
+          } else {
+            const sideY = chairSide ? 0.45 : 0.7;
+            const off = rot === 2 ? { x: 0, y: chairSide ? 0.15 : -0.05 }
+              : rot === 1 ? { x: chairSide ? 0.1 : -0.1, y: sideY }
+              : rot === 3 ? { x: chairSide ? -0.1 : 0.1, y: sideY }
+              : { x: 0, y: 0.48 };
+            sx = cx + off.x; sy = cy + off.y;
+          }
+          push({ kind: 'sit', x: sx, y: sy, lift: 11, dir: dir, rot: rot,
             key: 'sit:' + f.x + ',' + f.y + ',' + f.id + ',' + rot });
         }
       });
@@ -16538,6 +16555,28 @@
     if (p.pose !== 'sit') return 0;
     // 앉은 가구(의자·소파)보다는 나중에 그려야 등받이에 가려지지 않습니다
     let boost = 6;
+    // 🛋️ 옆으로 돌린 소파(rot 1·3)에 앉았을 때는 좌방석 위에 캐릭터가 보이도록 소파보다 나중에 그립니다
+    // (내 캐릭터는 poseKey를 쓰고, 다른 사람은 자세와 함께 오지 않는 poseKey 대신 가까운 자리로 찾습니다)
+    let sitKey = (typeof p.poseKey === 'string' && p.poseKey.indexOf('sit:') === 0) ? p.poseKey : '';
+    if (!sitKey) {
+      const ss = seatsHere();
+      for (let i = 0; i < ss.length; i++) {
+        const s = ss[i];
+        if (s.kind !== 'sit' || String(s.key).indexOf('sit:') !== 0) continue;
+        if (Math.abs(s.x * TILE - p.x) < 1.5 && Math.abs(s.y * TILE - p.y) < 1.5) { sitKey = s.key; break; }
+      }
+    }
+    if (sitKey) {
+      const q = sitKey.split(',');
+      if (q.length >= 4) {
+        const fid = q[2], frot = furnRot(q[3]);
+        if ((frot === 1 || frot === 3) && SIDE_SOFA_SEAT[fid]) {
+          const fy = Number(q[1]);
+          const sy = (fy + furnSpan(fid, frot).h) * TILE;   // 가구가 그려지는 기준(sortY)
+          boost = Math.max(boost, sy - p.y + 6);
+        }
+      }
+    }
     scene.objects.forEach(function (o) {
       if (o.kind !== 'mafia_table') return;   // 홀덤 테이블은 낮게 그려 뒤에 앉은 사람의 머리·어깨만 보이게
       const ox = o.x * TILE, oy = o.y * TILE;
@@ -16630,7 +16669,7 @@
     self.animT = 0;
     walkPath = null;
     if (fishing) { sendFishOff(); fishing = null; }
-    net.send({ t: 'pose', k: self.pose, x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10 });
+    net.send({ t: 'pose', k: self.pose, x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir });
     sfx.chat();
     if (self.pose === 'lie') toast('🛏️ 누웠어요 · 움직이면 바로 일어나요');
     else toast('🪑 앉았어요 · 움직이면 바로 일어나요');

@@ -2741,6 +2741,8 @@ export class VillageRoom {
     st.pose = k;
     if (k) st.fish = null;   // 앉거나 누우면 낚시는 풀립니다
     if (k) {
+      // 앉는 방향 — 다른 사람 화면에도 같은 방향으로 앉아 보이게 함께 저장합니다
+      if (msg.dir === 'up' || msg.dir === 'down' || msg.dir === 'left' || msg.dir === 'right') st.dir = msg.dir;
       const x = Number(msg.x), y = Number(msg.y);
       if (isFinite(x) && isFinite(y)) {
         st.x = Math.max(0, Math.min(WORLD_W, Math.round(x * 10) / 10));
