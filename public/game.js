@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261223c';
+  const APP_VERSION = '20261223d';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -712,6 +712,41 @@
     sun_bloom: '🌼', dew_berry: '💧'
   };
 
+  // ☀️ 숨겨진 낙원 한정 식물 랜덤 자리 — 🌼 햇살꽃(sg1) 1개 · 💧 이슬 열매(sg2) 1개가
+  //    world.js의 SUN_GARDEN_SPOTS 후보들 중 서로 다른 자리에 랜덤하게 나고, 채집 후 리젠 때 서버가 다른 자리로 옮겨 심습니다.
+  const SUN_SPOTS = Array.isArray(window.SUN_GARDEN_SPOTS) ? window.SUN_GARDEN_SPOTS : [];
+  const HIDDEN_SPOT_IDS = ['sg1', 'sg2'];
+  const HIDDEN_SPOT_ITEM = { sg1: 'sun_bloom', sg2: 'dew_berry' };
+  function sunSpotIndex(id) {
+    const n = SUN_SPOTS.length;
+    if (!n) return 0;
+    let v = Number(S.sunSpots && S.sunSpots[id]);
+    if (!isFinite(v) || v < 0 || v >= n) v = id === 'sg2' && n > 1 ? 1 : 0;
+    return Math.floor(v);
+  }
+  function sunSpotPos(id) {
+    const n = SUN_SPOTS.length;
+    if (!n) return { x: 20, y: 30 };
+    const p = SUN_SPOTS[sunSpotIndex(id)];
+    return { x: p[0], y: p[1] };
+  }
+  function setSunSpot(id, idx) {
+    if (HIDDEN_SPOT_ITEM[id] == null) return;
+    const n = SUN_SPOTS.length;
+    if (!n) return;
+    const v = Math.floor(Number(idx));
+    if (!isFinite(v) || v < 0 || v >= n) return;
+    if (!S.sunSpots || typeof S.sunSpots !== 'object') S.sunSpots = {};
+    if (S.sunSpots[id] !== v) { S.sunSpots[id] = v; persist(); }
+  }
+  // 한정 식물 그림 — x/y가 S.sunSpots를 따라 자동으로 바뀌는 가상 채집 노드
+  function sunPlot(id) {
+    const o = { kind: 'gather', id: id, item: HIDDEN_SPOT_ITEM[id], sun: true };
+    Object.defineProperty(o, 'x', { get: function () { return sunSpotPos(id).x; } });
+    Object.defineProperty(o, 'y', { get: function () { return sunSpotPos(id).y; } });
+    return o;
+  }
+
   /* -------------------------------------------------- 🐄 목장 · 🍳 요리 (실내 가스레인지) */
   // 목장의 소·닭에게 밀을 먹이면 재료 하나를 얻습니다(shop-data.js의 RANCH_FEED) — 닭 2개, 소 3개.
   // 집 안에 가스레인지를 놓으면 가까이서 [요리하기]로 재료를 요리로 바꿀 수 있습니다.
@@ -1198,6 +1233,7 @@
         silphiTitles: S.silphiTitles || [],
         owlFed: S.owlFed || 0,
         owlAdopted: !!S.owlAdopted,
+        sunSpots: S.sunSpots || {},
         // 🏴‍☠️ 고잉 울프호 해적 선장 — 친밀도·퀘스트 진행·히든 칭호 알림 여부 (서버가 진짜)
         pirateAffinity: S.pirateAffinity || 0,
         pirateQuests: S.pirateQuests || { repair: false, light: false, rum: false },
@@ -1730,7 +1766,9 @@
     })(),
     // 🦉 빛 올빼미 교감 횟수(0~100)와 입양 여부 (서버 저장이 진짜, 화면은 사본)
     owlFed: Number.isFinite(save.owlFed) ? Math.max(0, Math.min(100, Math.floor(Number(save.owlFed)))) : 0,
-    owlAdopted: !!save.owlAdopted
+    owlAdopted: !!save.owlAdopted,
+    // ☀️ 숨겨진 낙원 한정 식물(sg1·sg2)의 지금 자리 인덱스 — world.js SUN_GARDEN_SPOTS
+    sunSpots: (save.sunSpots && typeof save.sunSpots === 'object') ? save.sunSpots : {}
   };
 
   // 🐾 반려동물마다 따로 배고픔(fedAt) — 예전 저장본에는 하나뿐인 petFedAt을 지금 따라오는 동물에게 물려줍니다
@@ -1999,6 +2037,8 @@
   let gatherPlots = [];
   function refreshGatherPlots() {
     gatherPlots = scene.objects.filter(function (o) { return o.kind === 'gather'; });
+    // ☀️ 숨겨진 낙원 — 한정 식물 2개(햇살꽃·이슬 열매)는 후보 자리 중 랜덤한 곳에 동적으로 자랍니다
+    if (sceneId === 'sun_garden') gatherPlots = gatherPlots.concat(HIDDEN_SPOT_IDS.map(sunPlot));
   }
   refreshGatherPlots();
 
@@ -3312,7 +3352,13 @@
     const next = {};
     const now = Date.now();
     Object.keys(map && typeof map === 'object' ? map : {}).forEach(function (id) {
-      const left = Number(map[id]);
+      const raw = map[id];
+      let left = Number(raw);
+      // ☀️ 한정 식물은 { left, spot } — 리젠 후(또는 지금) 자리 인덱스까지 받습니다
+      if (raw && typeof raw === 'object') {
+        left = Number(raw.left) || 0;
+        if (raw.spot != null) setSunSpot(id, raw.spot);
+      }
       if (isFinite(left) && left > 0) next[id] = now + left;
     });
     S.regen = next;
@@ -10014,6 +10060,8 @@
   //  · 100번 교감하면 반려동물로 입양 + 빛의 횃대(둥지) 가구 선물 (서버 저장)
   const SUN_OWL_X = 24.8 * TILE;
   const SUN_OWL_Y = 28.6 * TILE;
+  const SUN_PERCH_H = 56;        // 나무 솟대 꼭대기(빛 올빼미 발이 닿는 높이, 월드 px)
+  const SUN_OWL_SCALE = 0.62;    // 아바타 머리 크기 정도로 아담하게 (원화 44×50 → 27×31)
   const SUN_OWL_RADIUS = 52;
   let owlFeedAt = 0;
 
@@ -10406,7 +10454,7 @@
     // 🦉 석등 위 빛 올빼미의 은은한 흰빛
     (function () {
       const p = 0.85 + 0.15 * Math.sin(t * 1.4 + 0.7);
-      glow(SUN_OWL_X, SUN_OWL_Y - 48, 2, 30, '255,250,224', 0.22 * p);
+      glow(SUN_OWL_X, SUN_OWL_Y - SUN_PERCH_H - 16, 2, 34, '255,250,224', 0.24 * p);
     })();
     if (sp0) {
       // 실피 주변의 은은한 연두·하늘빛 반짝임
@@ -10493,6 +10541,8 @@
       ctx.fillRect(Math.round(px) - 1, Math.round(py), 3, 1);
       ctx.fillRect(Math.round(px), Math.round(py) - 1, 1, 3);
     }
+    // ⑤ 🦉 솟대 위 빛 올빼미 주위의 고급스러운 은빛 반짝이
+    drawOwlSparkles(SUN_OWL_X, SUN_OWL_Y - SUN_PERCH_H - 14, t, 1, 1.15);
     ctx.restore();
   }
 
@@ -10517,21 +10567,80 @@
     }
   }
 
-  // 🦉 빛 올빼미 — 석등 꼭대기에 앉아 살짝 까닥거리고, 가끔 눈을 깜빡입니다
+  // ☀️ 우아한 나무 솟대(횃대 기둥) — 빛 올빼미가 꼭대기에 앉습니다
+  function drawSunSotdae() {
+    if (sceneId !== 'sun_garden') return;
+    const sp = ART.objectSprite({ kind: 'sun_sotdae' });
+    if (!sp) return;
+    ctx.drawImage(sp.canvas, Math.round(SUN_OWL_X) - sp.ax, Math.round(SUN_OWL_Y) - sp.ay);
+  }
+
+  // 🦉 빛 올빼미 — 솟대 꼭대기에 앉아 살짝 까닥거리고, 가끔 눈을 깜빡입니다 (아바타 머리 크기 정도로 아담하게)
   function drawSunOwl(t) {
     if (sceneId !== 'sun_garden') return;
     const blink = Math.sin(t * 0.9 + 1.2) > 0.965 ? 1 : 0;
     const sp = ART.objectSprite({ kind: 'sun_owl', frame: blink });
     if (!sp) return;
     const bob = Math.sin(t * 1.8) > 0.55 ? 1 : 0;
-    const ox = Math.round(SUN_OWL_X), oy = Math.round(SUN_OWL_Y - 34) - bob;
-    ctx.drawImage(sp.canvas, ox - sp.ax, oy - sp.ay);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(SUN_OWL_X), Math.round(SUN_OWL_Y - SUN_PERCH_H) - bob);
+    ctx.scale(SUN_OWL_SCALE, SUN_OWL_SCALE);
+    ctx.drawImage(sp.canvas, -sp.ax, -sp.ay);
+    ctx.restore();
+  }
+
+  // 🦉✨ 은빛 반짝이 이펙트 — 1px 점 + 4가래 십자 반짝임이 천천히 번갈아 빛납니다 (#f4f9ff · #d6e6ff · #ffffff)
+  //    숨겨진 낙원 솟대 위 빛 올빼미와 입양 후 따라다니는 반려동물 빛 올빼미 모두에게
+  function drawOwlSparkles(cx, cy, t, seed, sizeK) {
+    const K = sizeK || 1;
+    const cols = ['#f4f9ff', '#ffffff', '#d6e6ff'];
+    ctx.save();
+    // ① 작은 1px 은빛 점들 — 주위를 느리게 떠다니며 부드럽게 밝아졌다 사라집니다
+    for (let i = 0; i < 9; i++) {
+      const ph = t * (0.55 + (i % 3) * 0.12) + i * 1.7 + seed * 2.1;
+      const tw = 0.5 + 0.5 * Math.sin(ph);
+      if (tw < 0.22) continue;
+      const ang = ART.hash2(i, seed, 2211) * Math.PI * 2 + t * 0.22 * (i % 2 ? 1 : -1);
+      const rad = (9 + ART.hash2(i, seed + 3, 2212) * 11) * K;
+      const px = Math.round(cx + Math.cos(ang) * rad);
+      const py = Math.round(cy + Math.sin(ang) * rad * 0.78 - ((t * 3 + i * 5) % 9) * 0.6);
+      ctx.globalAlpha = 0.28 + 0.62 * tw;
+      ctx.fillStyle = cols[i % 3];
+      ctx.fillRect(px, py, 1, 1);
+    }
+    // ② 4가래 십자 반짝임 3개 — 천천히 번갈아 커졌다 작아지며 품위 있게
+    for (let i = 0; i < 3; i++) {
+      const ph = t * (0.72 + i * 0.16) + i * 2.4 + seed;
+      const tw = Math.sin(ph);
+      if (tw < 0.45) continue;
+      const k = (tw - 0.45) / 0.55;
+      const ang = ART.hash2(i, seed + 7, 2221) * Math.PI * 2;
+      const rad = (11 + ART.hash2(i, seed + 9, 2222) * 8) * K;
+      const px = Math.round(cx + Math.cos(ang) * rad);
+      const py = Math.round(cy + Math.sin(ang) * rad * 0.8);
+      const arm = k > 0.62 ? 2 : 1;
+      ctx.globalAlpha = 0.35 + 0.55 * k;
+      ctx.fillStyle = i === 1 ? '#d6e6ff' : '#f4f9ff';
+      ctx.fillRect(px - arm, py, arm * 2 + 1, 1);
+      ctx.fillRect(px, py - arm, 1, arm * 2 + 1);
+      ctx.globalAlpha = 0.55 + 0.4 * k;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(px, py, 1, 1);
+      // 짚은 가장자리 보석빛(대각 1px) — 십자임을 선명하게
+      if (k > 0.68) {
+        ctx.globalAlpha = 0.28 + 0.3 * k;
+        ctx.fillStyle = '#d6e6ff';
+        ctx.fillRect(px - 1, py - 1, 1, 1); ctx.fillRect(px + 1, py + 1, 1, 1);
+      }
+    }
+    ctx.restore();
   }
 
   // 🦉 빛 올빼미 이름표·교감 진행도 (N / 100) — 숨겨진 낙원 안에서만
   function drawSunOwlLabel() {
     if (sceneId !== 'sun_garden') return;
-    const head = project(SUN_OWL_X, SUN_OWL_Y - 72);
+    const head = project(SUN_OWL_X, SUN_OWL_Y - SUN_PERCH_H - 34);
     if (head.x < 10 || head.x > viewW - 10 || head.y < 4 || head.y > viewH + 20) return;
     const label = '🦉 ' + (S.owlAdopted ? '빛 올빼미 · 100 / 100' : (Math.max(0, S.owlFed || 0) + ' / 100'));
     ctx.font = '800 10px ' + FONT_STACK;
@@ -16304,13 +16413,20 @@
         case 'world_pick': {
           // 다른 사람이 밀·채집물·과일을 땄습니다 — 내 화면에서도 바로 사라지고 함께 다시 자랍니다
           const id = String(msg.id || '');
-          if (id) { setRegenLeft(id, msg.leftMs); persist(); }
+          if (id) {
+            setRegenLeft(id, msg.leftMs);
+            if (msg.spot != null) setSunSpot(id, msg.spot);   // ☀️ 한정 식물 — 리젠될 새 자리
+            persist();
+          }
           break;
         }
         case 'world_pick_ok': {
           // 서버가 내 수확을 확인했습니다 — 이때 가방에 담습니다
           const id = String(msg.id || '');
-          if (id) finishWorldPick(id, msg.leftMs);
+          if (id) {
+            finishWorldPick(id, msg.leftMs);
+            if (msg.spot != null) setSunSpot(id, msg.spot);   // ☀️ 한정 식물 — 리젠될 새 자리
+          }
           break;
         }
         case 'world_pick_fail': {
@@ -20287,6 +20403,7 @@
         const p = gatherPlots[i];
         drawables.push({ sortY: p.y * TILE, type: 'gather', plot: p });
       }
+      drawables.push({ sortY: SUN_OWL_Y - 0.01, type: 'sunsotdae' });
       drawables.push({ sortY: SUN_OWL_Y + 0.5, type: 'sunowl' });
     }
     // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 진행에 따라 모습이 바뀌는 배 구멍과 발광버섯 램프
@@ -20401,6 +20518,8 @@
         drawStayPet(d.s, t);
       } else if (d.type === 'silphi') {
         drawSilphi(t);
+      } else if (d.type === 'sunsotdae') {
+        drawSunSotdae();
       } else if (d.type === 'sunowl') {
         drawSunOwl(t);
       } else {
@@ -20931,6 +21050,8 @@
     const hop = slot.hearts && performance.now() < slot.hearts ? -Math.abs(Math.sin(t * 12)) * 1.6 : 0;
     const ox = Math.round(slot.x - sp.ax), oy = Math.round(slot.y - sp.ay + hop);
     ctx.drawImage(sp.canvas, ox, oy);
+    // 🦉✨ 빛 올빼미 반려동물 — 은빛 반짝이가 은은하게 번갈아 빛납니다
+    if (pet.sp === 'owl') drawOwlSparkles(slot.x, slot.y - 9, t, 3, 0.85);
     // 🏠 건물 뒤 실루엣 판정용 — 그린 자리와 그림을 돌려줍니다
     return { ox: ox, oy: oy, w: sp.canvas.width, h: sp.canvas.height, body: sp.canvas };
   }
@@ -24436,6 +24557,12 @@
       };
     },
     feedSunOwl: function () { const ok = feedSunOwl(); return { ok: ok, fed: S.owlFed || 0, adopted: !!S.owlAdopted }; },
+    // 검수용 — 지금 자라고 있는 한정 식물 2개의 자리(후보 인덱스·좌표·준비 여부)
+    sunNodes: function () {
+      return gatherPlots.filter(function (p) { return HIDDEN_SPOT_ITEM[p.id]; }).map(function (p) {
+        return { id: p.id, item: p.item, x: p.x, y: p.y, spot: sunSpotIndex(p.id), ready: gatherReady(p.id) };
+      });
+    },
     // 검수용 — 서버 silphi_state와 같은 모양으로 적용해 봅니다
     applySilphiState: function (m) {
       if (m && typeof m.affinity === 'number') silphiAffinity = Math.max(0, Math.min(100, Math.round(m.affinity)));

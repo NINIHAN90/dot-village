@@ -1491,7 +1491,7 @@
       { kind: 'sun_lantern', x: 8.2, y: 21.6 },
       { kind: 'sun_lantern', x: 31.8, y: 21.6 },
       { kind: 'sun_lantern', x: 15.2, y: 28.6 },
-      { kind: 'sun_lantern', x: 24.8, y: 28.6 },
+      // (24.8, 28.6) 석등 자리 — 이제 이곳에 빛 올빼미가 앉는 우아한 나무 솟대를 game.js가 그립니다
       { kind: 'sun_lantern', x: 14.8, y: 38.8 },
       { kind: 'sun_lantern', x: 25.2, y: 38.8 },
       { kind: 'sun_tree', x: 3.4, y: 14.4 },
@@ -1513,15 +1513,6 @@
       { kind: 'sun_lily', flat: true, x: 24.4, y: 16.4 },
       { kind: 'sun_lily', flat: true, x: 15.8, y: 16.0 },
       { kind: 'sun_lily', flat: true, x: 21.0, y: 15.6 },
-      // ☀️ 숨겨진 낙원 한정 채집 식물 — 🌼 햇살꽃 4곳 · 💧 이슬 열매 4곳 (2026-12-23, 40~50초 리젠)
-      { kind: 'gather', id: 'sg1', item: 'sun_bloom', x: 16.5, y: 23.5 },
-      { kind: 'gather', id: 'sg2', item: 'sun_bloom', x: 23.5, y: 25.5 },
-      { kind: 'gather', id: 'sg3', item: 'sun_bloom', x: 16.5, y: 31.5 },
-      { kind: 'gather', id: 'sg4', item: 'sun_bloom', x: 23.5, y: 35.5 },
-      { kind: 'gather', id: 'sg5', item: 'dew_berry', x: 16.5, y: 27.5 },
-      { kind: 'gather', id: 'sg6', item: 'dew_berry', x: 23.5, y: 29.5 },
-      { kind: 'gather', id: 'sg7', item: 'dew_berry', x: 16.5, y: 36.5 },
-      { kind: 'gather', id: 'sg8', item: 'dew_berry', x: 23.5, y: 33.5 },
       // 봄·여름 들꽃 — 풀밭 곳곳에 흩어 핀 데이지·분홍꽃·수국빛·라벤더 들꽃 (54송이)
       { kind: 'sun_flower', flat: true, tint: 'lilac', x: 6.43, y: 26.49 },
       { kind: 'sun_flower', flat: true, tint: 'white', x: 11.51, y: 39.62 },
@@ -1581,6 +1572,15 @@
     // 출구 — 아래쪽 꽃 덩굴 아치. 나가면 동굴 오른쪽 벽 앞(exit.at)으로 돌아갑니다.
     exit: { x: 20, y: 40.15, scene: 'cave', at: { x: 38.05, y: 12.8 } }
   };
+
+  // ☀️ 숨겨진 낙원 한정 식물 랜덤 자리 후보 14곳 (2026-12-23)
+  //  · 정원 안의 넓은 잔디·길가 중 연못·바위·석등·나무·울타리와 겹치지 않는 안전한 자리만 골랐습니다.
+  //  · 🌼 햇살꽃(sg1) 1개 · 💧 이슬 열매(sg2) 1개가 이 후보들 중 서로 다른 자리에 랜덤하게 나고,
+  //    채집하면 리젠될 때 서버가 다시 다른 후보 자리로 옮겨 심습니다 (서버 SUN_SPOT_COUNT = 14와 같은 수).
+  window.SUN_GARDEN_SPOTS = [
+    [9.5, 22.5], [36.5, 38.5], [27.5, 22.5], [16.5, 38.5], [3.5, 34.5], [25.5, 33.5], [35.5, 28.5],
+    [16.5, 28.5], [9.5, 30.5], [3.5, 25.5], [9.5, 37.5], [31.5, 34.5], [15.5, 22.5], [23.5, 26.5]
+  ];
   window.WORLD = outside;
   window.SCENES = scenes;
 })();

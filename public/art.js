@@ -9417,7 +9417,7 @@ window.ART = (function () {
   const PET_INK = '#2b2320';
 
   // 사람 아바타(20×26)보다 작게 — 고양이·강아지는 무릎~허리, 토끼는 그보다 작게, 햄스터는 아주 작게
-  const PET_SCALE = { cat: 0.58, dog: 0.62, rabbit: 0.46, hamster: 0.34, owl: 0.70 };
+  const PET_SCALE = { cat: 0.58, dog: 0.62, rabbit: 0.46, hamster: 0.34, owl: 0.52 };
 
   // 픽셀을 뭉개지 않고 이웃 픽셀을 골라 줄이는 축소 — 도트 그림을 작게 그릴 때 씁니다.
   // 정수 비율(num/den < 1) 픽셀 축소 — 부드럽게 늘리는 대신 원본 점을 그대로 골라
@@ -13653,6 +13653,59 @@ window.ART = (function () {
     }, 4);
   }
 
+  // ☀️ 숨겨진 낙원의 우아한 나무 솟대(횃대 기둥) — 빛 올빼미가 꼭대기에 앉는 자리 (2026-12-23)
+  //  · 높이 56px 횃대 꼭대기(발이 닿는 곳)가 기준 — game.js의 SUN_PERCH_H와 맞물립니다
+  function sunSotdae() {
+    return sprite('sun_sotdae', 34, 78, function (g) {
+      ellipse(g, 0, -1, 11, 2.8, 'rgba(40,72,54,.26)');
+      // 돌 받침 — 이끼 낀 밝은 돌
+      rect(g, -8, -6, 16, 6, '#b9b39c');
+      rect(g, -8, -6, 16, 2, '#d9d3bc');
+      rect(g, -10, -2, 20, 2, '#9d9782');
+      rect(g, -6, -7, 5, 2, '#6fc47a'); rect(g, 2, -7, 4, 2, '#58b17a');
+      // 기둥 — 곱은 나무결이 살아있는 우아한 목간
+      rect(g, -3, -55, 6, 49, '#a9743f');
+      rect(g, -3, -55, 2, 49, '#cc975c');
+      rect(g, 1, -55, 1, 49, '#8a5a30');
+      rect(g, 2, -55, 1, 49, '#7a4e29');
+      for (let i = 0; i < 6; i++) rect(g, -1 + (i % 2), -50 + i * 8, 2, 1, 'rgba(70,42,20,.28)');
+      // 기둥에 감긴 노끈 끈목
+      [-47, -21, -13].forEach(function (yy, i) {
+        rect(g, -4, yy, 8, 2, i === 0 ? '#f0cf7a' : '#d9b77a');
+        rect(g, -4, yy, 8, 1, '#f6e2a6');
+        rect(g, 2, yy, 2, 2, '#9a7a45');
+      });
+      // 기둥을 타고 오른 덩굴 · 이끼 잎
+      for (let i = 0; i < 7; i++) {
+        const yy = -17 - i * 5.4;
+        const sx = i % 2 ? 3.4 : -3.4;
+        set(g, Math.round(sx), Math.round(yy), i % 3 ? '#4fa85e' : '#7ad484');
+        if (i % 3 === 1) { set(g, Math.round(sx * 1.6), Math.round(yy - 1), '#8ede8a'); set(g, Math.round(sx * 1.7), Math.round(yy), '#3f8f52'); }
+        if (i === 5) { set(g, Math.round(sx * 1.9), Math.round(yy - 2), '#ffd3e3'); set(g, Math.round(sx * 1.9), Math.round(yy - 3), '#fff0a0'); }
+      }
+      // 꼭대기 가로목(새우리) — 양 끝이 살짝 치솟은 우아한 곡선
+      poly(g, [[-13, -57], [-13, -60], [-10, -58], [10, -58], [13, -60], [13, -57], [9, -55], [-9, -55]], '#7a4e29');
+      rect(g, -12, -59, 24, 3, '#c99458');
+      rect(g, -12, -59, 24, 1, '#e7bd8a');
+      poly(g, [[-13, -59], [-14, -62], [-11, -60]], '#d9b06a');
+      poly(g, [[13, -59], [14, -62], [11, -60]], '#d9b06a');
+      rect(g, -9, -57, 18, 1, '#8a5a30');
+      // 매달린 금빛 장식 끈과 작은 방울
+      rect(g, -12, -56, 2, 8, '#f0c95a'); rect(g, -12, -48, 2, 2, '#ffe391');
+      rect(g, 10, -56, 2, 6, '#f0c95a');
+      ellipse(g, 11, -47.5, 2.2, 2.4, '#f2c14e');
+      rect(g, 10, -48, 1, 1, '#fff3b8');
+      rect(g, 11, -45, 1, 1, '#b9862e');
+      // 횃대 꼭대기 앉을 자리 — 등근 나무 판 + 병짚 한 줌
+      ellipse(g, 0, -56.5, 7.4, 2.4, '#6f4626');
+      ellipse(g, 0, -57, 6.6, 2.0, '#e7c684');
+      ellipse(g, 0, -57.4, 4.6, 1.2, '#fff3d0');
+      rect(g, -8, -58, 16, 1, '#c99458');
+      // 성수한 반짝임 (상시 은은한 점)
+      rect(g, 0, -62, 1, 1, '#fff6d0'); rect(g, -6, -64, 1, 1, '#ffffff'); rect(g, 7, -66, 1, 1, '#e8f4ff');
+    }, 4);
+  }
+
   // 햇빛 머금은 이끼 바위
   function sunRock() {
     return sprite('sun_rock', 28, 22, function (g) {
@@ -13836,6 +13889,7 @@ window.ART = (function () {
       case 'sun_tree': return sunTree();
       case 'sun_rock': return sunRock();
       case 'sun_owl': return sunOwl(o.frame);
+      case 'sun_sotdae': return sunSotdae();
       case 'sun_gate': return sunGate();
       case 'silphi': return silphiSprite(o.frame ? 1 : 0);
       case 'tree': return o.fruit ? fruitTree(o.size, o.fruit, o.stage) : tree(o.size);

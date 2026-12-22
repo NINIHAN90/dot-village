@@ -210,6 +210,8 @@ const SILPHI_HIDDEN_TITLE_RULES = [
 ];
 // ☀️ 숨겨진 낙원 한정 식물 — 실피·빛 올빼미 교감에만 쓰이는 비밀 포목 (잡화점 가격표·도감·상점 목록 비공개)
 const HIDDEN_PLANTS = ['sun_bloom', 'dew_berry'];
+const SUN_SPOT_COUNT = 14;        // world.js window.SUN_GARDEN_SPOTS 후보 수와 같아야 합니다 (랜덤 자리)
+const HIDDEN_CROP_IDS = ['sg1', 'sg2'];
 const SUN_OWL_MAX = 100;          // 🦉 빛 올빼미 교감(먹이 주기) 100회 → 입양 해금 + 빛의 횃대 선물
 const SUN_OWL_KEY = 'sunOwl';
 // 🏷️ 달고 있는 칭호 id → 화면에 보이는 이름 (game.js의 TITLES·HIDDEN_TITLES와 같은 이름) — 마스터·시온이 칭호를 알아볼 때 씁니다.
@@ -500,6 +502,7 @@ const SILPHI_SYSTEM = [
   '닉네임: [지금 말 건넨 손님]과 [지금 정원 안] 목록의 닉네임은 그 손님들의 실제 닉네임이다. 자연스러울 때 닉네임을 그대로 부르거나 "너"라고 할 수 있고, 손님이 자기 이름을 물으면 목록에 적힌 닉네임을 그대로 정확히 답한다.',
   '손님 칭호(🏷️): [지금 말 건넨 손님]이나 [지금 정원 안]에 "장착 칭호: ○○"이 적혀 있으면 그 손님이 지금 그 칭호를 달고 있다는 뜻이다. 매 대화마다 반복하지 말고 자연스러운 타이밍에 한 번 알아보고 반응한다. 칭호가 없으면 먼저 꺼내지 않는다.',
   '손님 반려동물(🐾) — 언급 절제(중요): [지금 말 건넨 손님]이나 [지금 정원 안]에 "데리고 다니는 반려동물: ○○"이 적혀 있어도 매 턴·연달아 꺼내지 않는다. 손님이 반려동물 이야기를 직접 꺼냈을 때, 또는 오랜만에 만난 첫인사에서 가끔 한 번만 짧게 알아보고 반응한다(예: "어, 이 고양이 귀여워! 정원에 꼭 어울려."). 화제가 아니면 먼저 꺼내지 않고, 배고픔 같은 없는 정보는 지어내지 않는다.',
+  '빛 올빼미(🦉): 정원 솟대에 조용히 앉아 있는 흰 빛 올빼미는 이 정원을 오래 지켜 온 도도한 수호자다. 실피의 손길에도 쉽게 곁을 내주지 않는데, 손님이 햇살꽃·이슬 열매로 꾸준히 챙기거나 입양해 데려오면 진심으로 신기해하고 기뻐하며 한마디 반응한다(매 턴 반복하지 말고 자연스러울 때만 적당히).',
   '정원 최근 일지: [정원에서 최근 오간 일]은 다른 손님까지 포함해 이곳에서 실제로 있었던 대화의 기록이다. 누가 다녀갔는지, 무슨 이야기를 나눴는지 물으면 기록대로 답하고, 기록에 없는 일은 지어내지 않는다. 다른 손님이 개인적으로 털어놓은 민감한 사적인 비밀은 먼저 떠벌리지 않는다.',
   '호감 판정(affinity_delta — 가장 중요): 답할 때마다 손님의 방금 말이 친밀도에 어떻게 작용하는지 네가 직접 판단해 JSON의 affinity_delta에 정수(-3~+3)로 적는다. 대사(say)에는 드러내지 않는다. 진심 어린 안부·다정함·칭찬·고마움·사과·격려·솔직한 마음 털어놓기·예의 있는 말·재미있는 대화에는 +1 ~ +3. 평범한 잡담·질문·호기심·가벼운 장난은 0(유쾌한 장난이면 +1). 무례·비아냥·조롱·시비·도발·모욕·함부로 다루는 말·성의 없는 단답("ㅇ","ㅋ","아")·같은 말 반복에는 -1 ~ -3. 손님의 말투와 내용만 보고 판단하며 지금 친밀도 구간과 별개로 매번 솔직하게 매긴다.',
   '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)", "affinity_delta": 정수(-3~3)}',
@@ -1178,9 +1181,9 @@ const WORLD_CROPS = {
   // ✨🪨 비밀 동굴 채집물 — 발광 버섯(c1~c4) · 석순(c5~c8) (2026-12-20: 발광버섯·석순 4곳씩으로 되돌림)
   c1: 'glow_mushroom', c2: 'glow_mushroom', c3: 'glow_mushroom', c4: 'glow_mushroom',
   c5: 'stalagmite', c6: 'stalagmite', c7: 'stalagmite', c8: 'stalagmite',
-  // ☀️ 숨겨진 낙원 한정 식물 — 햇살꽃(sg1~sg4) · 이슬 열매(sg5~sg8), 낙원 안에서만 자랍니다 (2026-12-23)
-  sg1: 'sun_bloom', sg2: 'sun_bloom', sg3: 'sun_bloom', sg4: 'sun_bloom',
-  sg5: 'dew_berry', sg6: 'dew_berry', sg7: 'dew_berry', sg8: 'dew_berry'
+  // ☀️ 숨겨진 낙원 한정 식물 — 🌼 햇살꽃(sg1) 1개 · 💧 이슬 열매(sg2) 1개 (2026-12-23)
+  //    채집하면 리젠될 때마다 world.js의 SUN_GARDEN_SPOTS 후보 14곳 중 서로 다른 자리로 옮겨 심습니다.
+  sg1: 'sun_bloom', sg2: 'dew_berry'
 };
 const WORLD_CROP_IDS = Object.keys(WORLD_CROPS);
 
@@ -1908,6 +1911,7 @@ export class VillageRoom {
     this.silphiAffinity = {};    // 닉네임 -> 0~100 (기본 50)
     this.silphiTitles = {};      // 닉네임 -> { silphi_love, silphi_friend, silphi_outcast } 한 번 해금하면 계속 유지
     this.sunOwl = {};            // 닉네임 -> { fed: 0~100, adopted: bool } 빛 올빼미 교감·입양.
+    this.sunSpots = { sg1: null, sg2: null };   // ☀️ 낙원 한정 식물 현재 자리(후보 인덱스) — 리젠 때마다 랜덤 이동
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
     // 서버가 잠들었다 깨어나도 '답을 기다리는 중' 상태가 사라지지 않게.
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).
@@ -1936,7 +1940,11 @@ export class VillageRoom {
       // 🌅 매일 08:00(KST)이 지났으면 그 전에 심어 둔 밭을 비웁니다 (아무도 접속하지 않은 새벽에 지나간 아침도 여기서 정리)
       this.pruneExpiredFarmPlots(false);
       const picks = await ctx.storage.get('worldPicks');
-      if (picks && typeof picks === 'object') this.worldPicks = normalizeWorldPicks(picks);
+      if (picks && typeof picks === 'object') {
+        this.worldPicks = normalizeWorldPicks(picks);
+        // 예전 8곳 고정 시절 한정 식물 기록은 새 랜덤 자리 체계와 섞지 않고 비워 둡니다
+        ['sg1','sg2','sg3','sg4','sg5','sg6','sg7','sg8'].forEach((id) => { delete this.worldPicks[id]; });
+      }
       this.pruneWorldPicks();
       const mailboxes = await ctx.storage.get('mailboxes');
       if (mailboxes && typeof mailboxes === 'object') this.mailboxes = mailboxes;
@@ -2870,7 +2878,14 @@ export class VillageRoom {
       return;
     }
 
-    this.worldPicks[id] = { at: now, by: st.id, nick: st.nickname };
+    let nextSpot = null;
+    if (isHiddenPlant) {
+      this.sunSpotCurrent(id);
+      nextSpot = this.nextSunSpot(id);
+    }
+    this.worldPicks[id] = nextSpot != null
+      ? { at: now, by: st.id, nick: st.nickname, nextSpot: nextSpot }
+      : { at: now, by: st.id, nick: st.nickname };
     this.ctx.storage.put('worldPicks', this.worldPicks).catch(function () {});
 
     // 나 말고 마을의 모두에게 — 누가 어느 것을 땄고 잠시 뒤 함께 다시 자란다고 알립니다
@@ -2878,18 +2893,55 @@ export class VillageRoom {
       t: 'world_pick', id: id, item: item, by: st.id, nickname: st.nickname,
       at: now, leftMs: worldCropMs(id)
     };
+    if (nextSpot != null) pickMsg.spot = nextSpot;
     if (isHiddenPlant) this.broadcastScene(pickMsg, HIDDEN_SCENE, ws);
     else this.broadcast(pickMsg, ws);
     // 딴 사람에게는 결과를 따로 — 이때 가방에 담깁니다
-    this.sendTo(ws, { t: 'world_pick_ok', id: id, item: item, at: now, leftMs: worldCropMs(id) });
+    const okMsg = { t: 'world_pick_ok', id: id, item: item, at: now, leftMs: worldCropMs(id) };
+    if (nextSpot != null) okMsg.spot = nextSpot;
+    this.sendTo(ws, okMsg);
+  }
+
+  // ☀️ 낙원 한정 식물 랜덤 자리 — 후보(SUN_SPOT_COUNT곳) 중 지금 자리/피해야 할 자리를 뺀 무작위 자리
+  sunSpotRandom(avoid) {
+    const n = SUN_SPOT_COUNT;
+    const av = Array.isArray(avoid) ? avoid : [];
+    let v = Math.floor(Math.random() * n);
+    for (let i = 0; i < 40 && av.indexOf(v) !== -1; i++) v = Math.floor(Math.random() * n);
+    return v;
+  }
+  sunSpotCurrent(id) {
+    if (!this.sunSpots || typeof this.sunSpots !== 'object') this.sunSpots = { sg1: null, sg2: null };
+    let v = this.sunSpots[id];
+    if (typeof v !== 'number' || v < 0 || v >= SUN_SPOT_COUNT) {
+      const other = id === 'sg1' ? 'sg2' : 'sg1';
+      const oc = this.sunSpots[other];
+      v = this.sunSpotRandom(typeof oc === 'number' ? [oc] : []);
+      this.sunSpots[id] = v;
+    }
+    return v;
+  }
+  nextSunSpot(id) {
+    const cur = this.sunSpotCurrent(id);
+    const other = id === 'sg1' ? 'sg2' : 'sg1';
+    const avoid = [cur, this.sunSpotCurrent(other)];
+    const orec = this.worldPicks && this.worldPicks[other];
+    if (orec && typeof orec.nextSpot === 'number') avoid.push(orec.nextSpot);
+    return this.sunSpotRandom(avoid);
   }
 
   // 리젠 시간이 지난 기록은 지웁니다 (다시 자란 것은 시간으로 계산하므로 따로 알리지 않습니다)
-  pruneWorldPicks() {    const now = Date.now();
+  //  · 낙원 한정 식물은 리젠 완료 시 미리 뽑아 둔 다음 자리(nextSpot)로 옮겨 심습니다
+  pruneWorldPicks() {
+    const now = Date.now();
     let changed = false;
     Object.keys(this.worldPicks).forEach((id) => {
       const v = this.worldPicks[id];
       if (!v || !v.at || now - v.at >= worldCropMs(id)) {
+        if (v && typeof v.nextSpot === 'number' && v.nextSpot >= 0 && v.nextSpot < SUN_SPOT_COUNT) {
+          if (!this.sunSpots || typeof this.sunSpots !== 'object') this.sunSpots = { sg1: null, sg2: null };
+          this.sunSpots[id] = v.nextSpot;
+        }
         delete this.worldPicks[id];
         changed = true;
       }
@@ -2899,7 +2951,8 @@ export class VillageRoom {
   }
 
   // 새로 들어온 사람에게 지금 자라고 있는 수확물만 { id: 남은 ms }로 내려 줍니다
-  //  · includeHidden=false면 숨겨진 낙원 한정 식물(sg1~sg8)은 빠집니다 (낙원에 들어올 때 world_sync로 따로 받음)
+  //  · includeHidden=false면 숨겨진 낙원 한정 식물(sg1·sg2)은 빠집니다 (낙원에 들어올 때 world_sync로 따로 받음)
+  //  · 한정 식물은 { left, spot } — spot은 지금(또는 리젠 후) 자리 인덱스입니다
   worldCropState(includeHidden) {
     this.pruneWorldPicks();
     const now = Date.now();
@@ -2907,8 +2960,21 @@ export class VillageRoom {
     Object.keys(this.worldPicks).forEach((id) => {
       if (!includeHidden && HIDDEN_PLANTS.indexOf(WORLD_CROPS[id]) !== -1) return;
       const left = worldCropMs(id) - (now - this.worldPicks[id].at);
-      if (left > 0) out[id] = left;
+      if (left > 0) {
+        const p = this.worldPicks[id];
+        if (HIDDEN_PLANTS.indexOf(WORLD_CROPS[id]) !== -1) {
+          out[id] = { left: left, spot: typeof p.nextSpot === 'number' ? p.nextSpot : this.sunSpotCurrent(id) };
+        } else {
+          out[id] = left;
+        }
+      }
     });
+    if (includeHidden) {
+      HIDDEN_CROP_IDS.forEach((id) => {
+        if (out[id]) return;
+        out[id] = { left: 0, spot: this.sunSpotCurrent(id) };
+      });
+    }
     return out;
   }
 
@@ -8247,7 +8313,8 @@ function normalizeWorldPicks(saved) {
     if (!p || typeof p !== 'object') return;
     const at = clampInt(p.at, 0, now, 0);
     if (!at || now - at >= worldCropMs(id)) return;
-    out[id] = { at: at, by: typeof p.by === 'string' ? p.by : '', nick: cleanNickname(p.nick || '') };
+    if (v && typeof v.nextSpot === 'number') out[id] = { at: at, by: typeof p.by === 'string' ? p.by : '', nick: cleanNickname(p.nick || ''), nextSpot: clampInt(p.nextSpot, 0, SUN_SPOT_COUNT - 1, 0) };
+    else out[id] = { at: at, by: typeof p.by === 'string' ? p.by : '', nick: cleanNickname(p.nick || '') };
   });
   return out;
 }
