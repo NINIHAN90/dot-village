@@ -1303,8 +1303,12 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutM
         if (!obj) return true;
         // 해적 선장의 affinity_up처럼 boolean 항목은 true/false가 실제로 들어 있는지 확인합니다
         if (props[k] && props[k].type === 'BOOLEAN') return typeof obj[k] !== 'boolean';
-        // 실피의 affinity_delta처럼 정수 항목은 숫자인지 확인합니다
-        if (props[k] && (props[k].type === 'INTEGER' || props[k].type === 'NUMBER')) return typeof obj[k] !== 'number' || !isFinite(obj[k]);
+        // 실피의 affinity_delta처럼 정수 항목은 숫자(또는 숫자 문자열)인지 확인합니다
+        if (props[k] && (props[k].type === 'INTEGER' || props[k].type === 'NUMBER')) {
+          if (typeof obj[k] === 'number' && isFinite(obj[k])) return false;
+          if (typeof obj[k] === 'string' && obj[k].trim() !== '' && isFinite(Number(obj[k]))) return false;
+          return true;
+        }
         return !(obj && typeof obj[k] === 'string' && obj[k].trim());
       });
       if (missing.length) return { ok: false, error: 'bad-json', finish: (cand && cand.finishReason) || null, model: useModel, thinking: !!thinking };
@@ -1690,7 +1694,7 @@ export default {
         let round = 0;
         let cur = { reqId: prep.reqId, prompt: prep.prompt };
         let out = await jazzGenerate(env, cur.prompt, 'silphi');
-        let sent = 0, fallback = 0, lastErr = null, affinity = null, lastDelta = 0, lastObjKeys = '';
+        let sent = 0, fallback = 0, lastErr = null, affinity = null;
         while (cur) {
           const say = out.ok ? out.say : SILPHI_FALLBACK[Math.floor(Math.random() * SILPHI_FALLBACK.length)];
           const memo = out.ok ? (out.memo || '') : '';
@@ -1699,7 +1703,6 @@ export default {
             const d = Math.round(Number(out.obj.affinity_delta));
             if (isFinite(d)) delta = Math.max(-SILPHI_AFFINITY_STEP_MAX, Math.min(SILPHI_AFFINITY_STEP_MAX, d));
           }
-          lastDelta = delta; lastObjKeys = out.obj ? Object.keys(out.obj).join(',') : 'no-obj';
           const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300), via: out.via || null, proxyErr: out.proxyErr || null, tries: out.tries || null };
           if (errInfo) { fallback++; lastErr = errInfo; }
           const finRes = await stub.fetch(new Request('https://do/silphi-finish', {
@@ -1717,7 +1720,7 @@ export default {
           }
           break;
         }
-        return json({ ok: true, sent: sent, rounds: round + 1, fallback: fallback, err: lastErr, affinity: affinity, d: lastDelta, dk: lastObjKeys }, 200);
+        return json({ ok: true, sent: sent, rounds: round + 1, fallback: fallback, err: lastErr, affinity: affinity }, 200);
       } catch (e) {
         const detail = String((e && (e.stack || e.message)) || e).slice(0, 400);
         try {
