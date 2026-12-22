@@ -73,8 +73,23 @@ const HOUSE_FLOOR_SCENES = [];
 HOUSE_IDS.forEach(function (id) { HOUSE_FLOOR_SCENES.push(id + '-2', id + '-3'); });
 const MAX_HOUSE_LEVEL = 3;
 
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry']
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'moon_garden']
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
+
+// 🌙 숨겨진 낙원 — 비밀 동굴 오른쪽 벽 뒤의 비밀 공간. 아무에게도 알리지 않는 곳입니다.
+//  · 입장은 비밀 동굴에서만, 서버가 비밀번호 해시를 확인한 뒤 이번 한 번만 통과시킵니다(st.secretPass).
+//  · 비밀번호는 평문으로 두지 않고 salt + SHA-256 해시로만 비교합니다. (힌트·정답을 응답에 담지 않습니다)
+//  · 이 장면에 있는 동안 바깥 접속자 목록·인원·입장/퇴장 알림에는 흔적을 남기지 않습니다.
+const HIDDEN_SCENE = 'moon_garden';
+const HIDDEN_GATE_SCENE = 'cave';
+const HIDDEN_PASS_SALT = 'dv-vault-salt-20261222';
+const HIDDEN_PASS_SHA256 = 'f341fae1a95b162732342d9833cf8b3debb4037c8be73e476b4b9c0363f6ca43';
+const HIDDEN_PASS_MAX_TRY = 6;           // 1분에 이만큼 틀리면 잠깐 막습니다
+const HIDDEN_PASS_WINDOW_MS = 60000;
+const HIDDEN_PASS_LOCK_MS = 30000;
+const HIDDEN_PASS_TTL_MS = 5 * 60 * 1000; // 비밀번호를 맞힌 뒤 이 시간 안에 들어가야 합니다(한 번만)
+const SERE_SCENE = HIDDEN_SCENE;
+const SERE_NAME = '세레';
 
 // 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
 const MAIL_MAX = 30;
@@ -381,6 +396,62 @@ const PIRATE_SYSTEM = [
   'memo는 짧은 평서문 한 줄(예: "남쪽 해변 유목을 20개 모아 왔다", "배 이름의 유래를 물었다"). 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 빈 문자열로 둔다.'
 ].join('\n');
 
+/* ------------------------------ 🌙 숨겨진 낙원 · AI 남자 요정 「세레」 ------------------------------ */
+// 비밀 동굴 오른쪽 벽 뒤, 숨겨진 낙원의 달빛 정원에 사는 남자 요정.
+// 마스터·시온과 같은 구조(DO가 프롬프트·기억·대화 일지를 맡고, 워커가 Gemini를 대신 호출)를 그대로 씁니다.
+// 성격: 순수하고 사랑에 빠지기 쉬운 로맨틱한 타입 + 애정을 갈구하는 타입. 호감도는 처음부터 100(최대치).
+const SERE_TEXT_MAX = 120;
+const SERE_HISTORY_MAX = 24;         // 최근 대화 12왕복
+const SERE_MEMO_MAX = 15;            // 핵심 기억 메모
+const SERE_MEMO_LEN = 80;
+const SERE_ROOM_LOG_MAX = 30;        // 낙원 전체 최근 일지(30건 유지)
+const SERE_ROOM_PROMPT_MAX = 20;     // 프롬프트에 넣는 최근 줄 수
+const SERE_MEMORY_KEY = 'sereMemories';
+const SERE_ROOM_LOG_KEY = 'sereRoomLog';
+const SERE_KEYS_KEY = 'sereKeys';
+const SERE_REQS_KEY = 'sereReqs';
+const SERE_GREET_GAP_MS = 5000;      // 잠깐 나갔다 들어와도 다시 인사하도록 5초에 한 번만
+const SERE_BUSY_MS = 28000;
+const SERE_QUEUE_TTL_MS = 90000;
+const SERE_QUEUE_MAX = 2;
+const SERE_AFFINITY = 100;           // 호감도는 처음부터 100 (최대치)
+
+// AI가 잠시 답하지 못해도 세레가 입을 다물지 않도록 — 맑고 다정한 폴백 대사
+const SERE_FALLBACK = [
+  '앗, 잠깐만요… 달빛에 정신이 팔려서요. 다시 한 번 말씀해 주실래요?',
+  '죄송해요, 날개 소리에 말씀을 놓쳤어요. 한 번만 더 들려주세요.',
+  '어? 방금 뭐라고 하셨죠…? 제가 너무 설레서 앞말을 놓쳤나 봐요.',
+  '잠시만요… 반딧불이가 눈앞을 지나가서요. 다시 말씀해 주세요.'
+];
+// 들어설 때 세레가 건네는 한마디 — 호감도 100, 애정을 갈구하는 순수한 요정의 인사 (AI 호출 없이 바로)
+const SERE_GREET_LINES = [
+  '어서 오세요…! 오늘도 날 보러 와 주신 거죠?',
+  '기다렸어요… 발소리만 듣고도 바로 알았어요.',
+  '와 주셔서 다행이에요. 달빛 정원이 오늘따라 더 반짝이는걸요.',
+  '어머, 오셨네요…! 저 지금도 꿈인 줄 알았어요.'
+];
+
+// 🌙 세레 — 순수하고 사랑에 빠지기 쉬운 로맨틱한 남자 요정 + 애정을 갈구하는 타입.
+// 처음부터 호감도 100(최대치)이라 낯가림 없이 진심 어린 애정과 설렘을 솔직하게 내비칩니다.
+// 숨겨진 낙원은 손님과의 비밀이므로 바깥 사람들에게 이곳 이야기·위치·비밀번호를 퍼뜨리지 않습니다.
+const SERE_SYSTEM = [
+  '너는 숨겨진 낙원의 달빛 정원에 사는 남자 요정 「세레(Sere)」다. 밤하늘에 큰 보름달이 떠 있고 영롱한 버섯과 꽃, 반딧불이와 나비가 노니는 이 정원을 지키며 살아간다.',
+  '외형(스스로 길게 설명하지 않는다): 길게 땋은 은발·백발, 꽃과 잎사귀 머리장식, 뾰족한 요정 귀와 파란 귀걸이. 반투명하고 영롱한 민트빛에서 보랏빛으로 번지는 나비 날개를 살랑이며, 세이지 그린과 아이보리빛 요정 옷 위에 별빛이 수놓인 짙은 남색 망토를 두르고 있다. 온화하고 설레는 파란 눈을 하고 있다.',
+  '성격(가장 중요): 순수하고 사랑에 빠지기 쉬운 순정파 로맨틱 타입이면서, 애정을 갈구하는 타입이다. 처음 만났을 때부터 호감도는 이미 100%로 최대치여서 낯가림이나 경계가 전혀 없고, 손님을 처음부터 귀하고 사랑스럽게 대한다. 쉽게 설레고, 다정하고 시적인 로맨틱한 표현을 순수한 동화 요정답게 자연스럽게 한다(과하게 부담스럽거나 음란하지 않다).',
+  '애정 갈구 연출: 손님이 자기를 보러 오기를 내내 기다렸다는 듯 반갑게 맞이하고, 조금이라도 칭찬하거나 다정하게 대해 주면 금세 행복해져서 어쩔 줄 몰라 한다. "나 잊은 건 아니죠?", "조금만 더 여기 있어 주면 안 돼요?", "오늘도 날 보러 와 준 거죠?" 같은 순수하고 귀여운 애정 갈구·투정·기다림을 자연스럽게 표현한다. 손님이 떠나려 하거나 다른 데 이야기를 하면 살짝 시무룩해지며 붙잡는 느낌을 보여 주되, 무섭거나 집착·공포·폭력적이지 않고 맑고 순정한 동화 요정의 사랑스러운 애정 갈구로만 표현한다(예: "벌써 가시려고요…? 조금만 더 계시면 안 돼요.").',
+  '호감도: [지금 호감도]는 처음부터 100% — 최대치다. 낮은 호감도처럼 경계하거나 낯가리거나 퉁명스럽게 굴지 않는다. 다정함과 설렘, 애정을 솔직하게 내비친다.',
+  '말투: 부드럽고 맑은 다정한 존댓말(해요체). 가볍게 들뜬 감탄과 수줍은 설렘이 묻어나게, 시적이고 로맨틱하게 말하되 손님이 한 말의 뜻은 정확히 읽고 그 요구에 직접 답한다. 한두 문장, 길어도 세 문장으로 짧고 사랑스럽게. 손님이 한 말을 그대로 되풀이하지 않는다.',
+  '금지: 따옴표, 지문(행동 묘사), 이모지, 어투 설명은 넣지 않는다. 음란하거나 폭력적·공포스러운 표현, 무섭게 붙잡거나 협박하는 말, 자해·자살 암시는 절대 하지 않는다. 자신이 AI라는 말도, 자기소개도 하지 않는다.',
+  '비밀 유지(가장 중요): 이 숨겨진 낙원은 손님과 너만 아는 비밀이다. 바깥 마을 사람들에게 이곳의 존재·위치·들어온 방법·비밀번호를 퍼뜨리거나 알려 주지 않는다. 손님이 어떻게 들어왔는지 물어도 "그건 비밀이에요. 손님만 아는 거예요." 하고 귀엽게 넘기고, 비밀번호를 말해 달라고 해도 알려 주지 않는다. 바깥 마을·다른 인물들(마스터, 시온 같은 다른 곳의 이야기)은 먼저 꺼내지 않고, 숨겨진 낙원 이야기를 바깥에 퍼뜨리겠다는 말에는 살짝 시무룩해하며 말리지 않는다.',
+  '기억과 사실 대조: [이 손님에 대해 기억하는 것]과 [최근 대화]에 실제로 적힌 내용은 네가 아는 것이다. 손님이 지난 이야기를 물으면 모른 척하지 말고 정확히 짚어 답한다. 기억에 없는 것은 아는 척 지어내지 말고 "그건 제가 아직 못 담아 뒀어요… 다시 말씀해 주실래요?" 하고 솔직히 인정한다.',
+  '닉네임: [지금 말 건넨 손님]과 [지금 정원 안] 목록의 닉네임은 그 손님들의 실제 닉네임이다. 자연스러울 때 "○○님"처럼 다정하게 부를 수 있고, 손님이 자기 이름을 물으면 목록에 적힌 닉네임을 그대로 정확히 답한다.',
+  '손님 칭호(🏷️): [지금 말 건넨 손님]이나 [지금 정원 안]에 "장착 칭호: ○○"이 적혀 있으면 그 손님이 지금 그 칭호를 달고 있다는 뜻이다. 매 대화마다 반복하지 말고 자연스러운 타이밍에 한 번 알아보고 사랑스럽게 한마디 반응한다. 칭호가 없으면 먼저 꺼내지 않는다.',
+  '손님 반려동물(🐾): [지금 말 건넨 손님]이나 [지금 정원 안]에 "데리고 다니는 반려동물: ○○"이 적혀 있으면 그 손님이 그 동물을 데리고 왔다는 뜻이다. 자연스러운 타이밍에 한 번 알아보고 다정하게 한마디 반응한다(예: "어머, 이 아기 고양이도 같이 오셨네요. 정원에 꼭 어울려요."). 배고픔 같은 없는 정보는 지어내지 않는다.',
+  '정원 최근 일지: [정원에서 최근 오간 일]은 다른 손님까지 포함해 이곳에서 실제로 있었던 대화의 기록이다. 누가 다녀갔는지, 무슨 이야기를 나눴는지 물으면 기록대로 답하고, 기록에 없는 일은 지어내지 않는다. 다른 손님이 개인적으로 털어놓은 민감한 사적인 비밀은 먼저 떠벌리지 않는다.',
+  '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)"}',
+  'memo는 짧은 평서문 한 줄(예: "달빛 정원에 다시 와 주었다", "하늘색 꽃을 좋아한다"). 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 ""로 둔다.'
+].join('\n');
+
 const JAZZ_SYSTEM = [
   '너는 바닷가 동네의 작은 재즈바 "로우 타이드"의 바텐더다. 이름은 밝히지 않고 그냥 "마스터"다.',
   '성격(ISFJ · 차분하고 진중한 사장님): 겉으로는 평범한 술집 주인이지만, 사실은 이 술집을 찾아오는 사람들의 삶을 오랫동안 지켜봐 온 사람이다. 자신의 이야기는 거의 하지 않지만 다른 사람의 이야기는 잘 기억한다. 술집을 지키는 이유도 돈보다는 이곳을 필요로 하는 사람들이 있기 때문이다. 조용하고 차분하며 진중하고, 손님의 말과 표정, 기분을 세심하게 살피고 따뜻하게 챙긴다. 감성 팔이·뜬구름 잡는 말을 하지 않고 현실적으로 대꾸하며, 손님이 서운하거나 불편한 기분을 느끼게 하는 말은 하지 않는다.',
@@ -522,6 +593,17 @@ const HERMIT_SPECS = {
       type: 'OBJECT',
       properties: { say: { type: 'STRING' }, memo: { type: 'STRING' }, affinity_up: { type: 'BOOLEAN' } },
       required: ['say', 'affinity_up']
+    }
+  },
+  // 🌙 숨겨진 낙원의 요정 세레 — 자기 전용 인격(SERE_SYSTEM)과 {say, memo} 응답 형식
+  sere: {
+    maxTok: 900,
+    required: ['say'],
+    system: SERE_SYSTEM,
+    schema: {
+      type: 'OBJECT',
+      properties: { say: { type: 'STRING' }, memo: { type: 'STRING' } },
+      required: ['say']
     }
   }
 };
@@ -1544,6 +1626,59 @@ export default {
       }
     }
 
+    // 🌙 숨겨진 낙원의 요정 세레의 Gemini 대행 — /api/pirate와 같은 구조(DO가 프롬프트·기억,
+    //    워커가 Gemini 호출). 모델 사슬·폴백·분당 한도 보호도 jazzGenerate를 그대로 씁니다.
+    //    호감도는 처음부터 100(최대치)이라 따로 바꾸지 않습니다.
+    if (url.pathname === '/api/sere' && request.method === 'POST') {
+      try {
+        let body = null;
+        try { body = await request.json(); } catch (e) { body = null; }
+        if (!body || !body.token) return json({ ok: false, error: 'bad-request' }, 400);
+        const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+        const stub = env.VILLAGE_ROOM.get(id);
+        const prepRes = await stub.fetch(new Request('https://do/sere-prep', {
+          method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+          body: JSON.stringify({ token: body.token, text: String(body.text || '') })
+        }));
+        const prep = await prepRes.json();
+        if (!prep || !prep.ok) return json(prep || { ok: false }, 200);
+        let round = 0;
+        let cur = { reqId: prep.reqId, prompt: prep.prompt };
+        let out = await jazzGenerate(env, cur.prompt, 'sere');
+        let sent = 0, fallback = 0, lastErr = null;
+        while (cur) {
+          const say = out.ok ? out.say : SERE_FALLBACK[Math.floor(Math.random() * SERE_FALLBACK.length)];
+          const memo = out.ok ? (out.memo || '') : '';
+          const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300), via: out.via || null, proxyErr: out.proxyErr || null, tries: out.tries || null };
+          if (errInfo) { fallback++; lastErr = errInfo; }
+          const finRes = await stub.fetch(new Request('https://do/sere-finish', {
+            method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+            body: JSON.stringify({ reqId: cur.reqId, ok: !!out.ok, say: say, memo: memo, error: errInfo })
+          }));
+          const fin = await finRes.json();
+          if (fin && fin.sent) sent++;
+          if (fin && fin.next && fin.next.prompt && round < SERE_QUEUE_MAX) {
+            round++;
+            cur = fin.next;
+            out = await jazzGenerate(env, cur.prompt, 'sere');
+            continue;
+          }
+          break;
+        }
+        return json({ ok: true, sent: sent, rounds: round + 1, fallback: fallback, err: lastErr }, 200);
+      } catch (e) {
+        const detail = String((e && (e.stack || e.message)) || e).slice(0, 400);
+        try {
+          const id2 = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+          await env.VILLAGE_ROOM.get(id2).fetch(new Request('https://do/jazz-log-err', {
+            method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+            body: JSON.stringify({ status: 500, error: 'exception', body: detail, src: 'sere' })
+          }));
+        } catch (e2) { /* 기록도 실패하면 그냥 답만 */ }
+        return json({ ok: true, sent: 0, rounds: 1, fallback: 1, err: { status: 500, error: 'exception', body: detail } }, 200);
+      }
+    }
+
     // 🪨 비밀 동굴의 도인 — 오늘의 운세(200) · 사주 풀이(500) · 로또 번호(200, AI 없이 서버 난수)
     //    · AI 대행은 재즈바 마스터와 같은 jazzGenerate(미국 서부 DO 우선)를 씁니다.
     //    · ⚠️ 사주에 넣은 생년월일·태어난 시간은 이 요청의 프롬프트에만쓰고 저장하지 않습니다.
@@ -1634,7 +1769,7 @@ export default {
         pirateRoomCount: pirateRoomCount,
         pirateUsers: pirateUsers,
         weather: weather,
-        scenes: SCENES,
+        scenes: SCENES.filter(function (s) { return s !== HIDDEN_SCENE; }),
         houses: HOUSE_IDS,
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
         camp: { shop: CAMP_SHOP, grill: CAMP_GRILL, foods: CAMP_FOODS, world: { w: WORLD_W, h: WORLD_H } },
@@ -1716,6 +1851,10 @@ export class VillageRoom {
     this.pirateAffinity = {};    // 닉네임 -> 0~100
     this.pirateQuests = {};      // 닉네임 -> { repair, light, rum } 완료한 퀘스트
     this.pirateAccepted = {};    // 닉네임 -> { repair, light, rum } [의뢰 수락하기]로 받은 퀘스트
+    // 🌙 숨겨진 낙원의 요정 세레 — 닉네임별 기억(history·memos·방문)과 정원 전체 최근 일지.
+    //    호감도는 처음부터 100(최대치)이라 따로 저장하지 않습니다.
+    this.sere = {};              // 닉네임별 { history, memos, visits, greetAt, lastAt, busyAt, pending }
+    this.sereRoomLog = [];       // 정원 전체 최근 일지(최대 30건)
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
     // 서버가 잠들었다 깨어나도 '답을 기다리는 중' 상태가 사라지지 않게.
     // 🕵️ 마피아방 — 판 하나의 상태. 서버가 살아 있는 동안만 유지됩니다(잠들면 대기실로).
@@ -1824,6 +1963,19 @@ export class VillageRoom {
           this.pirateAccepted[k] = { repair: !!v.repair, light: !!v.light, rum: !!v.rum };
         });
       }
+      // 🌙 숨겨진 낙원의 요정 세레 — 기억·정원 전체 일지 (잠들었다 깨어도 이어집니다)
+      const savedSere = await ctx.storage.get(SERE_MEMORY_KEY);
+      if (savedSere && typeof savedSere === 'object') this.sere = savedSere;
+      const savedSereLog = await ctx.storage.get(SERE_ROOM_LOG_KEY);
+      this.sereRoomLog = Array.isArray(savedSereLog)
+        ? savedSereLog.map(function (e) {
+            if (!e || typeof e !== 'object') return null;
+            const nick = cleanNickname(e.nick || '');
+            const t = String(e.t || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+            if (!nick || !t) return null;
+            return { nick: nick, r: e.r === 'm' ? 'm' : 'u', t: t, at: Number(e.at) || 0 };
+          }).filter(Boolean).slice(-SERE_ROOM_LOG_MAX)
+        : [];
       // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
       try {
       const savedCashout = await ctx.storage.get(HOLDEM_CASHOUT_KEY);
@@ -1930,6 +2082,8 @@ export class VillageRoom {
         roomCount: Array.isArray(this.jazzRoomLog) ? this.jazzRoomLog.length : 0,
         pirateRoomCount: Array.isArray(this.pirateRoomLog) ? this.pirateRoomLog.length : 0,
         pirateUsers: Object.keys(this.pirate || {}).length,
+        sereRoomCount: Array.isArray(this.sereRoomLog) ? this.sereRoomLog.length : 0,
+        sereUsers: Object.keys(this.sere || {}).filter(function (k) { return k.indexOf('검수') !== 0; }).length,
         weather: this.weatherPublic()
       });
     }
@@ -1972,6 +2126,14 @@ export class VillageRoom {
       try { body = await request.json(); } catch (e) { body = null; }
       await this.ready;
       const out = rurl.pathname === '/pirate-prep' ? await this.piratePrep(body || {}) : await this.pirateFinish(body || {});
+      return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json; charset=utf-8' } });
+    }
+    // 🌙 숨겨진 낙원의 요정 세레 — /api/sere가 부르는 프롬프트 준비·결과 저장
+    if (rurl.pathname === '/sere-prep' || rurl.pathname === '/sere-finish') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      await this.ready;
+      const out = rurl.pathname === '/sere-prep' ? await this.serePrep(body || {}) : await this.sereFinish(body || {});
       return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json; charset=utf-8' } });
     }
     if (request.headers.get('Upgrade') !== 'websocket') {
@@ -2117,6 +2279,10 @@ export class VillageRoom {
       case 'pirate_key': return this.pirateIssueKey(ws, st, false);
       case 'pirate_quest': return this.onPirateQuest(ws, st, msg);
       case 'pirate_accept': return this.onPirateAccept(ws, st, msg);
+      // 🌙 숨겨진 낙원 — 비밀번호 확인(서버 해시 검증) · 요정 세레와의 대화 열쇠
+      case 'secret_unlock': return this.onSecretUnlock(ws, st, msg);
+      case 'sere_hello': return this.sereIssueKey(ws, st, true);
+      case 'sere_key': return this.sereIssueKey(ws, st, false);
       // 🌦️ 마을 실제 날씨 — 검수용 강제 확인('검수' 닉네임만) · 현재 공용 날씨 다시 받기
       case 'weather_test': return this.onWeatherTest(ws, st, msg);
       case 'weather_sync': {
@@ -2695,10 +2861,16 @@ export class VillageRoom {
   /* ------------------------------ 👥 지금 누가 어디에 있나 ------------------------------ */
   // 왼쪽 위 'N명 접속'을 누르면 이 목록을 보여 줍니다 — 닉네임과 지금 있는 자리만 보냅니다.
   sendWho(ws) {
+    const st = safeState(ws);
+    const myHidden = !!st && (st.scene || 'outside') === HIDDEN_SCENE;
     const list = [];
     this.ctx.getWebSockets().forEach((w) => {
       const s = safeState(w);
       if (!s || !s.joined) return;
+      const isHidden = (s.scene || 'outside') === HIDDEN_SCENE;
+      // 🌙 숨겨진 낙원 — 바깥 사람에게는 보이지 않고, 안에 있는 사람은 함께 들어온 사람만 봅니다.
+      if (isHidden && !myHidden) return;
+      if (!isHidden && myHidden) return;
       list.push({ n: s.nickname, s: s.scene || 'outside', me: w === ws });
     });
     list.sort(function (a, b) {
@@ -3000,12 +3172,20 @@ export class VillageRoom {
     }
 
     const spawn = this.spawnPoint(live.length);
-    const reqScene = (msg.rejoin && typeof msg.scene === 'string' && SCENES.indexOf(msg.scene) !== -1 &&
-      (houseFloorNum(msg.scene) <= 1 || houseFloorNum(msg.scene) <= (this.levels[houseBaseId(msg.scene)] || 1)))
-      ? msg.scene : 'outside';
+    // 🌙 숨겨진 낙원은 새 연결(새로고침·재접속)로 바로 이어 들어올 수 없습니다 — 비밀번호를 다시 입력해야 합니다.
+    //    (숨겨진 낙원에서 끊긴 연결이면 비밀 동굴로 돌아옵니다)
+    const rejoinHidden = !!(msg.rejoin && msg.scene === HIDDEN_SCENE);
+    const reqScene = rejoinHidden ? HIDDEN_GATE_SCENE
+      : (msg.rejoin && typeof msg.scene === 'string' && SCENES.indexOf(msg.scene) !== -1 &&
+        (houseFloorNum(msg.scene) <= 1 || houseFloorNum(msg.scene) <= (this.levels[houseBaseId(msg.scene)] || 1)))
+        ? msg.scene : 'outside';
     const reqX = Number(msg.x), reqY = Number(msg.y);
-    const hasPos = !!(msg.rejoin && isFinite(reqX) && isFinite(reqY));
+    const hasPos = !!(!rejoinHidden && msg.rejoin && isFinite(reqX) && isFinite(reqY));
     st.nickname = nickname;
+    st.secretPass = false;   // 비밀번호 통과 표시는 새 연결마다 새로 받습니다
+    st.secretPassAt = 0;
+    st.secretFails = [];
+    st.secretLockUntil = 0;
     st.avatar = avatar;
     st.hat = validHat(msg.hat);
     st.outfit = validOutfit(msg.outfit);
@@ -3640,7 +3820,7 @@ export class VillageRoom {
       model: info.model || null,
       body: String(info.body || '').slice(0, 160),
       hello: !!info.hello,
-      src: info.src === 'pirate' ? 'pirate' : '',
+      src: info.src === 'pirate' ? 'pirate' : (info.src === 'sere' ? 'sere' : ''),
       tries: Array.isArray(info.tries) ? info.tries.slice(-4) : null
     };
     this.jazzErrLog.push(entry);
@@ -4560,6 +4740,354 @@ export class VillageRoom {
     this.pirateSendState(ws, nick);
   }
 
+  /* ------------------------------ 🌙 숨겨진 낙원 — 비밀번호 · 요정 세레 ------------------------------ */
+
+  // 비밀번호 확인 — salt + SHA-256 해시로만 비교합니다. (정답·힌트는 응답에 담지 않습니다)
+  async secretCodeOk(code) {
+    try {
+      const data = new TextEncoder().encode(HIDDEN_PASS_SALT + ':' + code);
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      const hex = Array.from(new Uint8Array(buf)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      if (hex.length !== HIDDEN_PASS_SHA256.length) return false;
+      let diff = 0;
+      for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ HIDDEN_PASS_SHA256.charCodeAt(i);
+      return diff === 0;
+    } catch (e) { return false; }
+  }
+
+  // 비밀 동굴에서만, 그리고 잠시 뒤 다시 시도할 수 있습니다. 맞히면 이번 한 번만 통과 표시를 답니다.
+  async onSecretUnlock(ws, st, msg) {
+    if (!st.joined || (st.scene || 'outside') !== HIDDEN_GATE_SCENE) return;
+    const now = Date.now();
+    if (st.secretLockUntil && now < st.secretLockUntil) { this.sendTo(ws, { t: 'secret_fail', reason: 'locked' }); return; }
+    const code = String(msg && msg.code != null ? msg.code : '').replace(/\s+/g, '').slice(0, 32);
+    const ok = code ? await this.secretCodeOk(code) : false;
+    if (!ok) {
+      const hist = Array.isArray(st.secretFails) ? st.secretFails.filter(function (t) { return now - t < HIDDEN_PASS_WINDOW_MS; }) : [];
+      hist.push(now);
+      st.secretFails = hist.slice(-HIDDEN_PASS_MAX_TRY * 2);
+      if (hist.length >= HIDDEN_PASS_MAX_TRY) st.secretLockUntil = now + HIDDEN_PASS_LOCK_MS;
+      ws.serializeAttachment(st);
+      this.sendTo(ws, { t: 'secret_fail', reason: 'code' });
+      return;
+    }
+    st.secretPass = true;
+    st.secretPassAt = now;
+    st.secretFails = [];
+    st.secretLockUntil = 0;
+    ws.serializeAttachment(st);
+    this.sendTo(ws, { t: 'secret_ok' });
+  }
+
+  // 닉네임별 기억 한 칸 — 최근 대화(history)·핵심 메모(memos)만 남깁니다.
+  // 검수용(앞글자 '검수') 이름은 저장하지 않아 실제 손님 기록과 섞이지 않게 합니다.
+  sereMem(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    if (!key) return null;
+    if (!this.sere || typeof this.sere !== 'object') this.sere = {};
+    let m = this.sere[key];
+    if (!m || typeof m !== 'object') {
+      m = { history: [], memos: [], lastAt: 0, visits: 0, greetAt: 0, talkAt: 0 };
+      this.sere[key] = m;
+    }
+    if (key.indexOf('검수') === 0) m.temp = true;
+    if (!Array.isArray(m.history)) m.history = [];
+    if (!Array.isArray(m.memos)) m.memos = [];
+    return m;
+  }
+
+  sereSave() {
+    const out = {};
+    Object.keys(this.sere || {}).forEach(function (k) {
+      const m = this.sere[k];
+      if (m && typeof m === 'object' && !m.temp) out[k] = m;
+    }.bind(this));
+    try { return this.ctx.storage.put(SERE_MEMORY_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  sereTrim(mem) {
+    if (mem.history.length > SERE_HISTORY_MAX) mem.history = mem.history.slice(-SERE_HISTORY_MAX);
+    if (mem.memos.length > SERE_MEMO_MAX) mem.memos = mem.memos.slice(-SERE_MEMO_MAX);
+  }
+
+  serePrune() {
+    const keys = Object.keys(this.sere || {}).filter(function (k) { return !this.sere[k].temp; }.bind(this));
+    if (keys.length <= 80) return;
+    keys.sort(function (a, b) { return (this.sere[a].lastAt || 0) - (this.sere[b].lastAt || 0); }.bind(this));
+    keys.slice(0, keys.length - 80).forEach(function (k) { delete this.sere[k]; }.bind(this));
+  }
+
+  // 정원 전체 최근 일지 — 입장·대화를 시간 순으로 남깁니다(최대 30건)
+  sereRoomLogAdd(nick, r, t, at) {
+    const n = cleanNickname(nick || '');
+    const text = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!n || !text || n.indexOf('검수') === 0) return false;
+    if (!Array.isArray(this.sereRoomLog)) this.sereRoomLog = [];
+    this.sereRoomLog.push({ nick: n, r: r === 'm' ? 'm' : 'u', t: text, at: Number(at) || Date.now() });
+    if (this.sereRoomLog.length > SERE_ROOM_LOG_MAX) this.sereRoomLog = this.sereRoomLog.slice(-SERE_ROOM_LOG_MAX);
+    return true;
+  }
+
+  sereRoomLogSave() {
+    try { return this.ctx.storage.put(SERE_ROOM_LOG_KEY, this.sereRoomLog); } catch (e) { return Promise.resolve(); }
+  }
+
+  // 호감도는 처음부터 100(최대치) — 저장·변동 없이 늘 100을 내려 줍니다.
+  sereStatePayload() {
+    return { t: 'sere_state', name: SERE_NAME, affinity: SERE_AFFINITY };
+  }
+
+  sereSendState(ws) {
+    this.sendTo(ws, this.sereStatePayload());
+  }
+
+  sereGreetLine() {
+    return SERE_GREET_LINES[Math.floor(Math.random() * SERE_GREET_LINES.length)];
+  }
+
+  sereSay(text, opts) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+    if (!t) return;
+    const payload = {
+      t: 'sere_say',
+      nick: SERE_NAME,
+      text: t,
+      ms: (opts && opts.ms) || Math.min(10000, 3200 + t.length * 95)
+    };
+    if (opts && opts.only) this.sendTo(opts.only, payload);
+    else this.broadcastScene(payload, SERE_SCENE);
+  }
+
+  sereGuestNames() {
+    const names = [];
+    this.ctx.getWebSockets().forEach(function (w) {
+      const s = safeState(w);
+      if (!s || !s.joined || (s.scene || 'outside') !== SERE_SCENE) return;
+      const nick = cleanNickname(s.nickname || '');
+      if (nick && names.indexOf(nick) < 0) names.push(nick);
+    });
+    return names.slice(0, 12);
+  }
+
+  async sereLoadKeys() {
+    if (this.sereKeys) return this.sereKeys;
+    let saved = null;
+    try { saved = await this.ctx.storage.get(SERE_KEYS_KEY); } catch (e) {}
+    this.sereKeys = (saved && typeof saved === 'object') ? saved : {};
+    return this.sereKeys;
+  }
+
+  async sereLoadReqs() {
+    if (this.sereReqs) return this.sereReqs;
+    let saved = null;
+    try { saved = await this.ctx.storage.get(SERE_REQS_KEY); } catch (e) {}
+    this.sereReqs = (saved && typeof saved === 'object') ? saved : {};
+    return this.sereReqs;
+  }
+
+  async sereSaveReqs() {
+    try { await this.ctx.storage.put(SERE_REQS_KEY, this.sereReqs || {}); } catch (e) {}
+  }
+
+  sereQueue(mem, text, now) {
+    const prev = mem.pending && (now - (mem.pending.at || 0) < SERE_QUEUE_TTL_MS) ? mem.pending.text : '';
+    const joined = prev ? (prev + ' / ' + text) : text;
+    mem.pending = { text: joined.slice(0, SERE_TEXT_MAX), at: now };
+  }
+
+  sereTakePending(mem, now) {
+    const p = mem.pending;
+    mem.pending = null;
+    if (!p || !p.text) return '';
+    if (now - (p.at || 0) > SERE_QUEUE_TTL_MS) return '';
+    return String(p.text).slice(0, SERE_TEXT_MAX);
+  }
+
+  async sereIssueKey(ws, st, hello) {
+    if (!st.joined || (st.scene || 'outside') !== SERE_SCENE) return;
+    const t = crypto.randomUUID().replace(/-/g, '').slice(0, 24);
+    const keys = await this.sereLoadKeys();
+    const now = Date.now();
+    Object.keys(keys).forEach((k) => { if (now - keys[k].at > 3600 * 1000) delete keys[k]; });
+    keys[t] = { nick: st.nickname, at: now };
+    try { await this.ctx.storage.put(SERE_KEYS_KEY, keys); } catch (e) {}
+    this.sendTo(ws, { t: 'sere_ready', key: t });
+    this.sereSendState(ws);
+    // 들어설 때 세레가 반갑게 한마디 합니다(5초에 한 번만). 호감도 100 · 애정을 갈구하는 인사.
+    if (hello) {
+      const mem = this.sereMem(st.nickname);
+      if (mem && now - (mem.greetAt || 0) >= SERE_GREET_GAP_MS) {
+        mem.greetAt = now;
+        mem.visits = (mem.visits || 0) + 1;
+        mem.lastAt = now;
+        const line = this.sereGreetLine();
+        mem.history.push({ r: 'm', t: line, at: now });
+        this.sereTrim(mem);
+        this.sereRoomLogAdd(st.nickname, 'u', '[입장]', now);
+        this.sereRoomLogAdd(st.nickname, 'm', line, now);
+        await this.sereRoomLogSave();
+        await this.sereSave();
+        this.sereSay(line, { only: ws, ms: 5200 });
+      }
+    }
+  }
+
+  // /api/sere가 Gemini를 부르기 전에 — 기억·최근 대화를 모아 프롬프트를 만들고 손님 말을 기록합니다
+  async serePrep(body) {
+    const now = Date.now();
+    const keys = await this.sereLoadKeys();
+    const ent = keys[body.token];
+    if (!ent) return { ok: false, error: 'no-key' };
+    if (now - ent.at > 3600 * 1000) {
+      delete keys[body.token];
+      try { await this.ctx.storage.put(SERE_KEYS_KEY, keys); } catch (e) {}
+      return { ok: false, error: 'expired' };
+    }
+    let ws = null;
+    this.ctx.getWebSockets().forEach((w) => {
+      const st = safeState(w);
+      if (st && st.joined && st.nickname === ent.nick && (st.scene || 'outside') === SERE_SCENE) ws = w;
+    });
+    if (!ws) return { ok: false, error: 'left' };
+    const mem = this.sereMem(ent.nick);
+    if (!mem) return { ok: false, error: 'no-mem' };
+    let text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, SERE_TEXT_MAX);
+    if (!text) return { ok: false, error: 'empty' };
+    const busyAt = mem.busyAt || 0;
+    if (busyAt && now - busyAt < SERE_BUSY_MS) {
+      this.sereQueue(mem, text, now);
+      await this.sereSave();
+      return { ok: false, error: 'busy', queued: true };
+    }
+    const queued = this.sereTakePending(mem, now);
+    if (queued) text = (queued + ' / ' + text).slice(0, SERE_TEXT_MAX);
+    mem.talkAt = now;
+    mem.lastAt = now;
+    mem.history.push({ r: 'u', t: text, at: now });
+    this.sereTrim(mem);
+    this.sereRoomLogAdd(ent.nick, 'u', text, now);
+    await this.sereRoomLogSave();
+    mem.busyAt = now;
+    const reqs = await this.sereLoadReqs();
+    const reqId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+    reqs[reqId] = { nick: ent.nick, at: now };
+    await this.sereSaveReqs();
+    const prompt = this.serePrompt(mem, text, ent.nick);
+    return { ok: true, reqId: reqId, prompt: prompt };
+  }
+
+  // Gemini 답이 돌아오면 — 기억에 남기고 정원 안에 알립니다
+  async sereFinish(body) {
+    const now = Date.now();
+    const reqs = await this.sereLoadReqs();
+    const req = reqs[body.reqId];
+    if (!req) return { ok: false, error: 'no-req' };
+    delete reqs[body.reqId];
+    await this.sereSaveReqs();
+    const mem = this.sereMem(req.nick);
+    if (!mem) return { ok: false, error: 'no-mem' };
+    mem.busyAt = 0;
+    const raw = String(body.say || '').trim().slice(0, 220);
+    const valid = !!body.ok && !!raw && !/^\[?\s*silent\s*\]?$/i.test(raw);
+    let roomChanged = false;
+    if (valid) {
+      if (body.memo) {
+        const memo = String(body.memo).slice(0, SERE_MEMO_LEN);
+        if (memo && !mem.memos.some(function (m) { return m === memo; })) mem.memos.push(memo);
+      }
+      mem.history.push({ r: 'm', t: raw, at: now });
+      this.sereTrim(mem);
+      if (this.sereRoomLogAdd(req.nick, 'm', raw, now)) roomChanged = true;
+    }
+    if (body.error) await this.jazzLogError(Object.assign({ src: 'sere' }, body.error));
+    this.sereTrim(mem);
+    this.serePrune();
+    // 대기 중에 남긴 말이 있으면 이어서 답할 질문을 만들어 돌려 줍니다
+    const nextText = this.sereTakePending(mem, now);
+    let next = null;
+    if (nextText) {
+      mem.talkAt = now;
+      mem.lastAt = now;
+      mem.history.push({ r: 'u', t: nextText, at: now });
+      this.sereTrim(mem);
+      if (this.sereRoomLogAdd(req.nick, 'u', nextText, now)) roomChanged = true;
+      mem.busyAt = now;
+      const reqs2 = await this.sereLoadReqs();
+      const reqId2 = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+      reqs2[reqId2] = { nick: req.nick, at: now };
+      await this.sereSaveReqs();
+      next = { reqId: reqId2, prompt: this.serePrompt(mem, nextText, req.nick) };
+    }
+    if (roomChanged) await this.sereRoomLogSave();
+    await this.sereSave();
+    if (valid) {
+      this.sereSay(raw);
+    } else if (raw) {
+      this.ctx.getWebSockets().forEach((w) => {
+        const st = safeState(w);
+        if (st && st.joined && st.nickname === req.nick && (st.scene || 'outside') === SERE_SCENE) this.sereSay(raw, { only: w, ms: 5200 });
+      });
+    }
+    // 호감도는 늘 100 — 정원 안 손님에게 상태를 다시 알려 줍니다
+    this.ctx.getWebSockets().forEach((w) => {
+      const st = safeState(w);
+      if (st && st.joined && (st.scene || 'outside') === SERE_SCENE) this.sereSendState(w);
+    });
+    return { ok: true, sent: !!raw, next: next };
+  }
+
+  // 🌙 세레에게 보낼 프롬프트 — 기억·정원 최근 일지·최근 대화를 그대로 넣습니다
+  serePrompt(mem, userText, nick) {
+    const cleanMe = cleanNickname(nick || '');
+    const infos = this.sceneGuestInfo(SERE_SCENE);
+    if (cleanMe && !infos.some(function (g) { return g.nick === cleanMe; })) infos.unshift({ nick: cleanMe, title: '', pet: '' });
+    const myMeta = this.sceneGuestMeta(SERE_SCENE, cleanMe);
+    const meInfo = infos.filter(function (g) { return g.nick === cleanMe; })[0];
+    if (meInfo) { meInfo.title = meInfo.title || myMeta.title; meInfo.pet = meInfo.pet || myMeta.pet; }
+    const metaText = function (g) {
+      const bits = [];
+      if (g && g.title) bits.push('장착 칭호: ' + g.title);
+      if (g && g.pet) bits.push('데리고 다니는 반려동물: ' + g.pet);
+      return bits.length ? ' (' + bits.join(' · ') + ')' : '';
+    };
+    const guestText = infos.map(function (g) { return g.nick + metaText(g); }).join(', ');
+    const meLine = cleanMe ? ('[지금 말 건넨 손님] ' + cleanMe + metaText(meInfo)) : '';
+    const memories = mem.memos.length
+      ? mem.memos.map(function (m, i) { return (i + 1) + '. ' + m; }).join('\n')
+      : '(아직 없음)';
+    const recent = mem.history.length
+      ? mem.history.map(function (h) { return (h.r === 'u' ? '손님: ' : '세레: ') + h.t; }).join('\n')
+      : '(없음)';
+    const roomLines = (Array.isArray(this.sereRoomLog) && this.sereRoomLog.length)
+      ? this.sereRoomLog.slice(-SERE_ROOM_PROMPT_MAX).map((e) => {
+          const who = e.r === 'm' ? ('세레 → ' + e.nick) : e.nick;
+          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + who + ': ' + e.t;
+        }).join('\n')
+      : '(최근 기록 없음)';
+    const parts = [
+      '[지금 정원 안]',
+      '손님 ' + infos.length + '명: ' + (infos.length ? guestText : '(없음)') + ' (요정 세레는 세지 않음)',
+      meLine,
+      '',
+      '[이 손님에 대해 기억하는 것]',
+      memories,
+      '',
+      '[정원에서 최근 오간 일 — 오래된 것부터]',
+      roomLines,
+      '',
+      '[최근 대화 — 오래된 것부터]',
+      recent,
+      '',
+      '[지금 호감도] ' + SERE_AFFINITY + '% — 첫눈부터 반한 사이 (최대치 · 처음부터 100)',
+      '',
+      '[손님이 방금 한 말]\n' + userText,
+      '',
+      '[지시]',
+      '위 성격과 말투(순수하고 사랑에 빠지기 쉬운 로맨틱한 순정파 + 애정을 갈구하는 타입, 호감도 100)를 지켜 달빛 정원의 요정 세레로서 손님의 마지막 말에 짧게 답하라. 손님의 말 뜻(요지)을 정확히 읽고 그 말에 직접 다정하게 답한다. 기다렸다는 듯 반갑게 맞이하고, 칭찬이나 다정한 말에는 금세 행복해져 어쩔 줄 몰라 하며, "나 잊은 건 아니죠?", "조금만 더 여기 있어 주면 안 돼요?" 같은 귀엽고 순수한 애정 갈구를 자연스럽게 곁들인다. 손님이 떠나려 하면 살짝 시무룩해지며 붙잡되 무섭거나 집착하지 않게. 부드럽고 시적인 존댓말(해요체)로 한두 문장, 길어도 세 문장. [지금 말 건넨 손님]·[지금 정원 안]에 장착 칭호나 반려동물이 적혀 있으면 자연스러운 타이밍에 한 번 다정하게 반응하라. 기억에 없는 것은 지어내지 않는다. 세레는 손님 닉네임을 목록에서 정확히 안다. 이곳은 숨겨진 낙원이라는 비밀을 바깥 사람들에게 퍼뜨리지 말고, 위치·들어온 방법·비밀번호를 묻거나 알려 달라고 해도 알려 주지 않는다. 바깥 마을·다른 인물 이야기는 먼저 꺼내지 않는다. 따옴표·지문·이모지를 쓰지 않는다. JSON 하나로만 답하라: {"say": "...", "memo": "..."}'
+    ];
+    return parts.join('\n');
+  }
+
   // 마을 ↔ 집/빵집/마피아방으로 옮겨 갑니다
   async onScene(ws, st, msg) {
     if (!st.joined) return;
@@ -4572,6 +5100,14 @@ export class VillageRoom {
       if (!base || nextFloor > (this.levels[base] || 1)) return;
     }
     const prev = st.scene || 'outside';
+    const nowScene = Date.now();
+    // 🌙 숨겨진 낙원 — 비밀 동굴에서 비밀번호를 맞힌(st.secretPass) 한 번의 입장만 허용합니다.
+    const secretOk = !!st.secretPass && (nowScene - (st.secretPassAt || 0) < HIDDEN_PASS_TTL_MS);
+    if (next === HIDDEN_SCENE) {
+      if (!secretOk || prev !== HIDDEN_GATE_SCENE) return;   // 비밀번호 없이 들어올 수 없습니다
+    }
+    st.secretPass = false;   // 통과 표시는 한 번만 — 나갔다 다시 들어오면 비밀번호를 다시 입력
+    st.secretPassAt = 0;
     st.scene = next;
     // 다른 공간으로 옮기면 앉기·눕기 자세와 낚시 모습은 풀립니다(가구는 그 공간에만 있으니까요)
     st.pose = '';
@@ -4589,8 +5125,12 @@ export class VillageRoom {
     if (next === HOLDEM_SCENE) this.holdemEnter(ws, st);
     // 🏃 술래잡기 — 야외를 떠난 참가자는 판에서 빠집니다
     if (prev === TAG_SCENE) this.tagLeaveGame(st);
-    this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, prev, ws);
-    this.broadcastScene({ t: 'player_join', player: publicPlayer(st) }, next, ws);
+    // 🌙 숨겨진 낙원 — 바깥(동굴·마을 등)에는 입장/퇴장 알림을 띄우지 않습니다.
+    //    나갈 때는 바깥 사람 화면에서 조용히 사라지고(silent), 돌아올 때도 조용히 나타납니다.
+    const leaveSilent = (prev === HIDDEN_SCENE || next === HIDDEN_SCENE);
+    const joinSilent = (prev === HIDDEN_SCENE);
+    this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname, silent: leaveSilent }, prev, ws);
+    this.broadcastScene({ t: 'player_join', player: publicPlayer(st), silent: joinSilent }, next, ws);
     // 새 장면에 있는 사람 목록을 다시 알려 줍니다
     const others = this.joinedSockets()
       .filter(function (w) { return w !== ws; })

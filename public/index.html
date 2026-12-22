@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261222b">
+<link rel="stylesheet" href="./style.css?v=20261222c">
 </head>
 <body>
 <div id="app">
@@ -1248,14 +1248,66 @@
       </div>
     </div>
   </div>
+
+  <!-- 🌙 숨겨진 낙원 — 비밀번호 입력 창 (문구는 ‘비밀번호’만: 입구·장소 힌트 없음) -->
+  <div id="secretModal" class="overlay" hidden>
+    <div class="panel secret-panel" role="dialog" aria-modal="true" aria-labelledby="secretTitle">
+      <div class="panel-head">
+        <div>
+          <h2 id="secretTitle">비밀번호</h2>
+        </div>
+        <button class="close" id="secretClose" aria-label="비밀번호 창 닫기">✕</button>
+      </div>
+      <form id="secretForm" class="secret-form" autocomplete="off">
+        <input id="secretInput" class="secret-input" type="password" inputmode="numeric" maxlength="12" placeholder="비밀번호" aria-label="비밀번호" autocomplete="off" autocorrect="off" spellcheck="false">
+        <p id="secretNote" class="secret-note" hidden role="alert"></p>
+        <div class="modal-actions">
+          <button id="secretCancel" class="ghost" type="button">취소</button>
+          <button id="secretOk" class="primary" type="submit">확인</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 🌙 숨겨진 낙원의 남자 요정 세레 대화 창 (비밀번호를 맞혀 들어온 사람에게만 보입니다) -->
+  <div id="sereModal" class="overlay" hidden>
+    <div class="panel sere-panel" role="dialog" aria-modal="true" aria-labelledby="sereTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">숨겨진 낙원 · 달빛 정원</p>
+          <h2 id="sereTitle">💬 세레</h2>
+        </div>
+        <button class="close" id="sereClose" aria-label="세레 대화 창 닫기">✕</button>
+      </div>
+      <div class="sere-top">
+        <canvas id="serePortrait" class="sere-portrait" width="132" height="156" aria-hidden="true"></canvas>
+        <div class="sere-top-info">
+          <p class="sere-who" id="sereWho">달빛 정원을 지키는 남자 요정</p>
+          <p class="sere-line" id="sereLine">“어서 오세요… 오늘도 날 보러 와 주셨네요.”</p>
+          <div class="sere-aff">
+            <div class="sere-aff-head"><span>호감도</span><b id="sereAffText">100%</b><em id="sereAffStage">첫눈부터 반한 사이</em></div>
+            <div class="sere-aff-bar"><i id="sereAffBar" style="width:100%"></i></div>
+          </div>
+        </div>
+      </div>
+      <div id="sereLog" class="sere-log" aria-live="polite"></div>
+      <form id="sereForm" class="sere-form" autocomplete="off">
+        <input id="sereInput" class="sere-input" type="text" maxlength="120" placeholder="세레에게 하고 싶은 말" aria-label="세레에게 하고 싶은 말" autocomplete="off">
+        <button id="sereSend" class="primary sere-send" type="submit">전송</button>
+      </form>
+      <div class="modal-actions sere-foot">
+        <button id="sereClose2" class="primary" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
 </div>
 
-<script src="./art.js?v=20261222b"></script>
-<script src="./avatars.js?v=20261222b"></script>
-<script src="./hats.js?v=20261222b"></script>
-<script src="./world.js?v=20261222b"></script>
-<script src="./items.js?v=20261222b"></script>
-<script src="./shop-data.js?v=20261222b"></script>
-<script src="./game.js?v=20261222b"></script>
+<script src="./art.js?v=20261222c"></script>
+<script src="./avatars.js?v=20261222c"></script>
+<script src="./hats.js?v=20261222c"></script>
+<script src="./world.js?v=20261222c"></script>
+<script src="./items.js?v=20261222c"></script>
+<script src="./shop-data.js?v=20261222c"></script>
+<script src="./game.js?v=20261222c"></script>
 </body>
 </html>
