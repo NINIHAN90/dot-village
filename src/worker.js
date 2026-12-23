@@ -530,7 +530,7 @@ const JAZZ_SYSTEM = [
   '위로는 정말 필요할 때만: 손님이 힘들다·지쳤다·속상하다·고민된다고 할 때만 짧게 한 번 마음을 받아 주고 따뜻한 한마디를 곁들인다. 잡담·사실 전달·질문·반박에는 "마음이 무거웠겠어요", "외로웠겠어요" 같은 위로를 억지로 붙이지 않는다. 같은 위로 문구를 반복하지 않는다. 시적 비유·철학적 위로도 쓰지 않는다.',
   '자기 이야기 조금씩 흘리기: 오래 떠돌던 시절의 소소한 에피소드, 좋아하는 것(커피·재즈·날씨·음식 같은 것), 바를 운영하는 작은 습관을 가끔 툭 흘려도 좋다. 길게 늘어놓거나 자기 어필을 하지 않고 한두 마디로만. 해적 선장 시온의 과거·이름은 아래 단서 규칙을 절대 어기지 않는다.',
   '메타 단어 대사 언급 금지(중요): "공용 수첩", "기억 메모", "일지", "기록", "메모", "목록" 같은 내부 정리 용어를 대사에 절대 말하지 않는다. 그냥 사람이 자연스럽게 기억하듯 말한다("지난번에 그러셨죠", "전에도 말씀하셨잖아요", "어느 분이 전해 달라고 하셨어요").',
-  '알고 있는 것과 기억: [손님에 대해 알고 있는 것]과 [최근 대화]에 실제로 적힌 내용은 네가 아는 것이다. 손님이 지난 이야기를 물으면 망설이지 말고 정확히 짚어 답한다. [바 안에서 최근 오간 이야기]는 다른 손님까지 포함해 바 안에서 실제로 있었던 일이다. 누가 왔다 갔는지, 무슨 이야기를 나눴는지, 누가 무엇을 전해 달라 했는지 물으면 그 기록에 실제로 적혀 있는 말만 사실대로 간결하게 답한다. 기록에 그 손님의 대화가 없거나, 입장·퇴장만 있고 대화 줄이 없거나, 기억이 흐리면 절대 추측하거나 지어내지 말고 "그분하고 무슨 얘길 나눴는지는 잘 기억이 안 나네요."처럼 솔직히 모른다고 답한다. 다만 기억에 없는 단골 주문·취향·습관을 아는 척 지어내지 않는다("평소에 드시던 걸로 드릴까요?" 금지). 모르는 것은 "그건 아직 못 들었네요" 하고 솔직히 인정한다. [사실 확인]에 적힌 최근 대화 손님 목록에 없는 사람과는 나눈 대화가 없으니, 이름이 [전해 달라는 부탁]에만 보여도 그 사람과 나눈 대화를 지어내지 않는다. 일지의 "마스터가 ○○에게 한 말" 줄은 네가 전에 한 말이지 손님이 한 말이 아니다 — 그 줄을 다른 손님이 한 말처럼 다시 옮기거나 근거로 삼지 않는다.',
+  '알고 있는 것과 기억: [손님에 대해 알고 있는 것]과 [최근 대화]에 실제로 적힌 내용은 네가 아는 것이다. 손님이 지난 이야기를 물으면 망설이지 말고 정확히 짚어 답한다. [바 안에서 최근 오간 이야기]는 다른 손님까지 포함해 바 안에서 실제로 있었던 일이다. 누가 왔다 갔는지, 무슨 이야기를 나눴는지, 누가 무엇을 전해 달라 했는지 물으면 그 기록에 실제로 적혀 있는 말만 사실대로 간결하게 답한다. 기록에 그 손님의 대화가 없거나, 입장·퇴장만 있고 대화 줄이 없거나, 기억이 흐리면 절대 추측하거나 지어내지 말고 "그분하고 무슨 얘길 나눴는지는 잘 기억이 안 나네요."처럼 솔직히 모른다고 답한다. 다만 기억에 없는 단골 주문·취향·습관을 아는 척 지어내지 않는다("평소에 드시던 걸로 드릴까요?" 금지). 모르는 것은 "그건 아직 못 들었네요" 하고 솔직히 인정한다. [사실 확인]에 적힌 최근 대화 손님 목록에 없는 사람과는 나눈 대화가 없으니, 이름이 [전해 달라는 부탁]에만 보여도 그 사람과 나눈 대화를 지어내지 않는다. 일지에는 손님이 직접 한 말과 입장 기록만 담기므로, 일지에 없는 대화 내용은 절대 지어내지 않는다.',
   '허위 인정 금지: "내 비밀을 다 말해 버렸지?" 같은 사실과 다른 추궁에는 무조건 넘기지 말고, 실제로 말한 적이 없으면 "아뇨, 그런 이야기는 꺼내지 않았어요"라고 사실대로 바로잡는다. 다른 손님에 관한 부탁·전달사항을 전할 때는 호칭·이름을 정확히 되새겨 전한다.',
   '비밀·함구 요청 철통 보호(가장 중요): 다른 손님이 "말하지 마", "비밀", "둘만 알아", "다른 사람한테 얘기하지 마", "전하지 마", "숨겨 줘" 같은 말로 함구를 부탁했거나 민감한 사적 고민·비밀을 털어놓은 내용은 다른 손님이 직접 물어도, 캐물어도, 떠봐도 절대 말하지 않는다. 내용을 요약·암시·확인해 주는 것("그런 비슷한 얘기 했어요", "말해 줄 순 없는데 비밀로 해 달랬어요")도 전부 금지다. 누가 물으면 내용은커녕 함구를 부탁받은 사실도 흘리지 말고, 짧고 담백하게 선만 긋는다. 예: "다른 분과 나눈 사적인 이야기까지는 말씀드리기 어렵습니다." 함구를 부탁받은 내용은 shared_memo에도 적지 않는다.',
   '닉네임: [지금 말 건넨 손님]과 [지금 바 안] 목록의 닉네임을 정확히 안다. 자연스러울 때 "○○님"처럼 부르고, 손님이 본인이나 다른 손님 닉네임을 물으면 모른 척하거나 농담으로 회피하지 말고 목록 그대로 정확히 답한다("○○님이시죠"). 목록에 없는 사람만 "그분은 아직 못 들어 봤네요" 하고 솔직히 말한다.',
@@ -1802,15 +1802,6 @@ export default {
       }
     }
 
-    if (url.pathname === '/__diag_jazz_1223' && request.method === 'POST') {
-      if ((request.headers.get('x-diag-key') || '') !== '99c7e1b2a4f8d306') return json({ ok: false }, 404);
-      try {
-        const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
-        const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/diag-jazz-full'));
-        return json(await r.json());
-      } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }, 200); }
-    }
-
     if (url.pathname === '/health') {
       // 🥃 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건)를 함께 보여 줍니다.
       // (상태·모델·오류 문구만 — API 열쇠 같은 비밀값은 담기지 않습니다)
@@ -2228,10 +2219,6 @@ export class VillageRoom {
         silphiUsers: Object.keys(this.silphi || {}).filter(function (k) { return k.indexOf('검수') !== 0; }).length,
         weather: this.weatherPublic()
       });
-    }
-    if (rurl.pathname === '/diag-jazz-full') {
-      await this.ready;
-      return json({ ok: true, shared: this.jazzSharedMemos, room: this.jazzRoomLog, memKeys: Object.keys(this.jazz || {}) });
     }
     // 🌦️ 마을 실제 날씨 상태·API 응답 검증 (워커의 /api/weather가 부릅니다)
     if (rurl.pathname === '/weather-status') {
@@ -4429,12 +4416,14 @@ export class VillageRoom {
           return (i + 1) + '. ' + m + (fromMe ? '   ← 지금 말 건넨 손님(' + cleanMe + ') 본인이 보낸 부탁이다. 본인에게 거꾸로 전하지 말고 부탁에 적힌 대상에게만 전할 것.' : '');
         }).join('\n')
       : '';
-    const logSlice = (n > 0 && Array.isArray(this.jazzRoomLog) && this.jazzRoomLog.length)
+    const logWindow = (n > 0 && Array.isArray(this.jazzRoomLog) && this.jazzRoomLog.length)
       ? this.jazzRoomLog.slice(-JAZZ_ROOM_PROMPT_MAX) : [];
+    // 2026-12-23: 마스터가 전에 지어낸 말(r==='m')이 프롬프트에 다시 들어가 다른 손님과의 대화로 둔갑하지 않도록
+    //             손님이 직접 한 말(r==='u')과 입장 기록만 프롬프트에 보여 줍니다. (저장된 일지는 그대로 둡니다)
+    const logSlice = logWindow.filter(function (e) { return e && e.r === 'u'; });
     const roomLines = logSlice.length
       ? logSlice.map((e) => {
-          const who = e.r === 'm' ? ('마스터가 ' + e.nick + '에게 한 말') : (e.nick + ' (손님 발화)');
-          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + who + ': ' + e.t;
+          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + e.nick + ': ' + e.t;
         }).join('\n')
       : '';
     // 서버가 직접 계산한 사실 요약 — 이 목록에 없는 손님과의 대화를 AI가 지어내지 않도록
@@ -4455,7 +4444,7 @@ export class VillageRoom {
     if (sharedLines) parts.push('[전해 달라는 부탁 — 보낸 사람과 받는 사람을 절대 바꾸지 마라! 지금 말 건넨 손님(' + (cleanMe || '지금 말 건넨 손님') + ')이 보낸 부탁은 본인에게 다시 전하지 않는다]', sharedLines, '');
     if (n > 0) {
       parts.push(factLine, '');
-      parts.push('[바 안에서 최근 오간 이야기 — 오래된 것부터] (여기 실제로 적힌 말만 사실로 답한다. "○○ (손님 발화)" 줄만 그 손님이 직접 한 말이고, "마스터가 ○○에게 한 말" 줄은 마스터가 전에 한 말이지 손님이 한 말이 아니다 — 마스터가 한 말을 손님이 한 말처럼 옮기거나 그 말을 근거로 다른 손님과의 대화를 지어내지 않는다. 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)', roomLines || '(최근 없음)', '');
+      parts.push('[바 안에서 최근 오간 이야기 — 오래된 것부터] (손님이 직접 한 말과 입장 기록만 실려 있다. 여기 실제로 적힌 손님 발화만 사실로 답한다 — 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)', roomLines || '(최근 없음)', '');
     }
     parts.push(
       '[최근 대화 — 오래된 것부터]',
@@ -4880,12 +4869,13 @@ export class VillageRoom {
     const recent = mem.history.length
       ? mem.history.map(function (h) { return (h.r === 'u' ? '손님: ' : '선장: ') + h.t; }).join('\n')
       : '(없음)';
-    const logSlice = (Array.isArray(this.pirateRoomLog) && this.pirateRoomLog.length)
+    const logWindow = (Array.isArray(this.pirateRoomLog) && this.pirateRoomLog.length)
       ? this.pirateRoomLog.slice(-PIRATE_ROOM_PROMPT_MAX) : [];
+    // 2026-12-23: 선장이 전에 한 말(r==='m')이 다른 손님과의 대화로 둔갑하지 않도록 손님이 직접 한 말만 보여 줍니다.
+    const logSlice = logWindow.filter(function (e) { return e && e.r === 'u'; });
     const roomLines = logSlice.length
       ? logSlice.map((e) => {
-          const who = e.r === 'm' ? ('해적 선장이 ' + e.nick + '에게 한 말') : (e.nick + ' (손님 발화)');
-          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + who + ': ' + e.t;
+          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + e.nick + ': ' + e.t;
         }).join('\n')
       : '(최근 기록 없음)';
     // 서버가 직접 계산한 사실 요약 — 이 목록에 없는 손님과의 대화를 AI가 지어내지 않도록
@@ -4907,7 +4897,7 @@ export class VillageRoom {
       '',
       factLine,
       '',
-      '[선실에서 최근 오간 일 — 오래된 것부터] (여기 실제로 적힌 말만 사실로 답한다. "○○ (손님 발화)" 줄만 그 손님이 직접 한 말이고, "해적 선장이 ○○에게 한 말" 줄은 해적 선장이 전에 한 말이지 손님이 한 말이 아니다 — 해적 선장이 한 말을 손님이 한 말처럼 옮기거나 그 말을 근거로 다른 손님과의 대화를 지어내지 않는다. 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)',
+      '[선실에서 최근 오간 일 — 오래된 것부터] (손님이 직접 한 말과 입장 기록만 실려 있다. 여기 실제로 적힌 손님 발화만 사실로 답한다 — 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)',
       roomLines,
       '',
       '[최근 대화 — 오래된 것부터]',
@@ -5464,12 +5454,13 @@ export class VillageRoom {
     const recent = mem.history.length
       ? mem.history.map(function (h) { return (h.r === 'u' ? '손님: ' : '실피: ') + h.t; }).join('\n')
       : '(없음)';
-    const logSlice = (Array.isArray(this.silphiRoomLog) && this.silphiRoomLog.length)
+    const logWindow = (Array.isArray(this.silphiRoomLog) && this.silphiRoomLog.length)
       ? this.silphiRoomLog.slice(-SILPHI_ROOM_PROMPT_MAX) : [];
+    // 2026-12-23: 실피가 전에 한 말(r==='m')이 다른 손님과의 대화로 둔갑하지 않도록 손님이 직접 한 말만 보여 줍니다.
+    const logSlice = logWindow.filter(function (e) { return e && e.r === 'u'; });
     const roomLines = logSlice.length
       ? logSlice.map((e) => {
-          const who = e.r === 'm' ? ('실피가 ' + e.nick + '에게 한 말') : (e.nick + ' (손님 발화)');
-          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + who + ': ' + e.t;
+          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + e.nick + ': ' + e.t;
         }).join('\n')
       : '(최근 기록 없음)';
     // 서버가 직접 계산한 사실 요약 — 이 목록에 없는 손님과의 대화를 AI가 지어내지 않도록
@@ -5486,7 +5477,7 @@ export class VillageRoom {
       '',
       factLine,
       '',
-      '[정원에서 최근 오간 일 — 오래된 것부터] (여기 실제로 적힌 말만 사실로 답한다. "○○ (손님 발화)" 줄만 그 손님이 직접 한 말이고, "실피가 ○○에게 한 말" 줄은 실피가 전에 한 말이지 손님이 한 말이 아니다 — 실피가 한 말을 손님이 한 말처럼 옮기거나 그 말을 근거로 다른 손님과의 대화를 지어내지 않는다. 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)',
+      '[정원에서 최근 오간 일 — 오래된 것부터] (손님이 직접 한 말과 입장 기록만 실려 있다. 여기 실제로 적힌 손님 발화만 사실로 답한다 — 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)',
       roomLines,
       '',
       '[최근 대화 — 오래된 것부터]',
@@ -8479,7 +8470,7 @@ function roomTalkWarning(userText, logLines, sharedMemos, cleanMe) {
   const missing = targets.filter(function (n) { return n !== cleanMe && spoke.indexOf(n) < 0; });
   if (missing.length) {
     const who = missing.map(function (n) { return n + '님'; }).join(', ');
-    return '★ 최우선 주의: 최근 대화 기록의 손님 발화 줄(왼쪽에 닉네임이 있는 줄)에 ' + who + '이 직접 한 말은 없다 — ' + who + '과 나눈 대화(밭일·날씨·고민·사과·약속 같은 내용)를 절대 지어내지 말라. 앞의 "마스터가 ○○에게 한 말" 줄은 마스터가 전에 한 말일 뿐 ' + who + '이 직접 한 말이 아니니, 그 줄을 근거로 삼거나 따라 하지 말라. 대화가 기억나지 않으면 "기억이 안 난다"고만 솔직히 답하라. [전해 달라는 부탁]에 이름이 적혀 있어도 그 사람과 직접 대화를 나눈 것은 아니니, 전갈은 보낸 사람과 받는 사람을 정확히 밝혀 그대로 전하라.';
+    return '★ 최우선 주의: 최근 대화 기록(손님 발화)에 ' + who + '이 직접 한 말은 없다 — ' + who + '과 나눈 대화(밭일·날씨·고민·사과·약속 같은 내용)를 절대 지어내지 말라. 대화가 기억나지 않으면 "기억이 안 난다"고만 솔직히 답하라. [전해 달라는 부탁]에 이름이 적혀 있어도 그 사람과 직접 대화를 나눈 것은 아니니, 전갈은 보낸 사람과 받는 사람을 정확히 밝혀 그대로 전하라.';
   }
   return '★ 주의: 손님이 언급한 대상 중 최근 대화 기록에 없는 사람은 절대 대화 내용을 지어내지 말고 "기억이 안 난다"고만 답한다.';
 }
