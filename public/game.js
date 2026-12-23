@@ -9115,16 +9115,12 @@
       return cands[0].make();
     }
     if (sceneId === 'sun_garden') {
-      // ☀️ 숨겨진 낙원 — 나가기 · 바람 요정 실피 · 한정 식물 채집 · 🦉 빛 올빼미 먹이 주기 중 가까운 것
+      // ☀️ 숨겨진 낙원 — 나가기 · 한정 식물 채집 · 🦉 빛 올빼미 먹이 주기 중 가까운 것
       const cands = [];
       const exM = nearExit();
       if (exM) {
         cands.push({ d: Math.hypot(exM.x * TILE - self.x, exM.y * TILE - (self.y - 2)),
           make: function () { return { kind: 'exit', label: '나가기', exit: exM }; } });
-      }
-      const sd = silphiDist();
-      if (sd <= SILPHI_RADIUS) {
-        cands.push({ d: sd, make: function () { return { kind: 'silphi', label: '💬 실피와 대화' }; } });
       }
       const g = findNearGather();
       if (g) {
