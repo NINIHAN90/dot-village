@@ -1815,12 +1815,25 @@ export default {
       let pirateRoomCount = 0;
       let pirateUsers = 0;
       let weather = null;
+      // 🩺 진단 호출이 실패해도 /health는 200으로 답하지만, 예전처럼 조용히 삼키지 않고 diagOk·diagErr로 드러냅니다
+      //    (DO가 막 깨어나는 중이거나 일시적으로 응답하지 못한 순간을 바로 알아보기 위해. 오류 문구만 담고 비밀값은 담지 않습니다)
+      let diagOk = false;
+      let diagErr = null;
       try {
         const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
         const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/diag-jazz'));
-        const diag = await r.json();
-        if (diag && diag.ok) { jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; weather = diag.weather || null; }
-      } catch (e) { /* 진단 정보를 못 읽어도 /health는 답합니다 */ }
+        if (!r || !r.ok) {
+          diagErr = 'diag http ' + (r ? r.status : 'none');
+        } else {
+          const diag = await r.json();
+          if (diag && diag.ok) {
+            diagOk = true;
+            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; weather = diag.weather || null;
+          } else {
+            diagErr = 'diag not ok' + (diag && diag.error ? ' · ' + String(diag.error).slice(0, 120) : '');
+          }
+        }
+      } catch (e) { diagErr = String((e && e.message) || e).slice(0, 240); }
       // 🌎 Gemini 대행 DO가 실제로 어느 지역(미국)에서 도는지
       try {
         const id = env.JAZZ_AI.idFromName(JAZZ_PROXY_NAME);
@@ -1830,6 +1843,8 @@ export default {
       return json({
         ok: true,
         room: ROOM_NAME,
+        diagOk: diagOk,
+        diagErr: diagErr,
         jazzProxy: jazzProxy,
         jazzLastErr: jazzLastErr,
         jazzErrLog: jazzErrLog,
@@ -1941,30 +1956,59 @@ export class VillageRoom {
     };
     // 잠들었다 깨어나도 마을에 떨어진 물건과 집 소유권, 집 안 가구, 우편함 편지가 남아 있도록
     this.ready = ctx.blockConcurrencyWhile(async () => {
-      const saved = await ctx.storage.get('items');
+      // ⚡ 기동 경량화(2026-12-23) — DO가 잠들었다 깰 때마다 50여 번의 순차 storage.get 왕복이 생기던 것을
+      //   한 번의 배치 읽기(storage.get(keys[]), 최대 128키)로 모읍니다.
+      //   · 게임 상태 + 대화 열쇠·요청 + 1회성 마이그레이션 완료 플래그를 한꺼번에 읽습니다.
+      //   · 배치 읽기가 실패하면(예외) 예전처럼 키마다 따로 읽는 길로 안전하게 물러섭니다.
+      const BOOT_KEYS = [
+        'items', 'claims', 'houseFurniture', 'houseFurnAdopted', 'houseDecor', 'houseLevels',
+        'farmPlots', 'worldPicks', 'sunSpots', 'mailboxes', 'tag', TRANSFER_KEY,
+        JAZZ_MEMORY_KEY, JAZZ_SHARED_KEY, JAZZ_ROOM_LOG_KEY, JAZZ_ERR_KEY, WEATHER_KEY,
+        PIRATE_MEMORY_KEY, PIRATE_ROOM_LOG_KEY, PIRATE_AFFINITY_KEY, PIRATE_QUESTS_KEY, PIRATE_ACCEPTED_KEY,
+        SILPHI_MEMORY_KEY, SILPHI_ROOM_LOG_KEY, SILPHI_AFFINITY_KEY, 'silphiHiddenTitles',
+        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, SUN_OWL_KEY,
+        HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY,
+        JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
+        'furnDefaultDone',
+        TEST_CLAIM_FLAG, RESET_HOUSE7_FLAG, TEST_CLAIM_FLAG_1219Q, TEST_CLAIM_FLAG_1220B,
+        TEST_CLAIM_FLAG_1220D, TEST_CLAIM_FLAG_1220F, TEST_CLAIM_FLAG_1220G,
+        TEST_CLAIM_FLAG_1221A, TEST_CLAIM_FLAG_1221H,
+        JAZZ_SHARED_SEED_FLAG, JAZZ_SHARED_TEST_CLEAN_FLAG, JAZZ_TEST_CLEAN_FLAG_1220C, JAZZ_TEST_CLEAN_FLAG_1220H,
+        PIRATE_TEST_CLEAN_FLAG_1220Y, WORLD_TEST_CLEAN_FLAG_1220Z, JAZZ_TEST_CLEAN_FLAG_1221G,
+        JAZZ_HALLU_CLEAN_FLAG_1223
+      ];
+      let bootMap = null;
+      try { bootMap = await ctx.storage.get(BOOT_KEYS); } catch (e) { bootMap = null; }
+      const hasBoot = !!(bootMap && typeof bootMap.get === 'function');
+      this._startupFlags = hasBoot ? bootMap : null;
+      const readKey = async (key) => {
+        if (hasBoot) return bootMap.get(key);
+        try { return await ctx.storage.get(key); } catch (e) { return undefined; }
+      };
+      const saved = await readKey('items');
       if (saved && typeof saved === 'object') this.items = saved;
-      const claims = await ctx.storage.get('claims');
+      const claims = await readKey('claims');
       if (claims && typeof claims === 'object') this.claims = claims;
-      const furniture = await ctx.storage.get('houseFurniture');
+      const furniture = await readKey('houseFurniture');
       if (furniture && typeof furniture === 'object') this.furniture = normalizeFurniture(furniture);
-      const adopted = await ctx.storage.get('houseFurnAdopted');
+      const adopted = await readKey('houseFurnAdopted');
       if (adopted) this.furnAdopted = normalizeFurnAdopted(adopted);
-      const decor = await ctx.storage.get('houseDecor');
+      const decor = await readKey('houseDecor');
       if (decor && typeof decor === 'object') this.decor = normalizeDecor(decor);
-      const levels = await ctx.storage.get('houseLevels');
+      const levels = await readKey('houseLevels');
       if (levels && typeof levels === 'object') this.levels = normalizeLevels(levels);
-      const farm = await ctx.storage.get('farmPlots');
+      const farm = await readKey('farmPlots');
       if (farm && typeof farm === 'object') this.farmPlots = normalizeFarm(farm);
       // 🌅 매일 08:00(KST)이 지났으면 그 전에 심어 둔 밭을 비웁니다 (아무도 접속하지 않은 새벽에 지나간 아침도 여기서 정리)
       this.pruneExpiredFarmPlots(false);
-      const picks = await ctx.storage.get('worldPicks');
+      const picks = await readKey('worldPicks');
       if (picks && typeof picks === 'object') {
         this.worldPicks = normalizeWorldPicks(picks);
         // 예전 8곳 고정 시절 한정 식물 기록은 새 랜덤 자리 체계와 섞지 않고 비워 둡니다
         ['sg1','sg2','sg3','sg4','sg5','sg6','sg7','sg8'].forEach((id) => { delete this.worldPicks[id]; });
       }
       // ☀️ 낙원 한정 식물의 지금 자리 — DO가 쉬었다 깨어도 같은 자리를 유지하도록 저장해 둡니다
-      const savedSunSpots = await ctx.storage.get('sunSpots');
+      const savedSunSpots = await readKey('sunSpots');
       if (savedSunSpots && typeof savedSunSpots === 'object') {
         ['sg1', 'sg2'].forEach((id) => {
           const v = savedSunSpots[id];
@@ -1973,24 +2017,24 @@ export class VillageRoom {
         if (this.sunSpots.sg1 != null && this.sunSpots.sg1 === this.sunSpots.sg2) this.sunSpots.sg2 = null;
       }
       this.pruneWorldPicks();
-      const mailboxes = await ctx.storage.get('mailboxes');
+      const mailboxes = await readKey('mailboxes');
       if (mailboxes && typeof mailboxes === 'object') this.mailboxes = mailboxes;
       this.pruneItems(null);
       // 🏃 술래잡기 — 잠들었다 깨어도 진행 중이던 모집·카운트다운·본 경기가 이어지도록 되살립니다
-      const savedTag = await ctx.storage.get('tag');
+      const savedTag = await readKey('tag');
       if (savedTag) this.tag = normalizeTag(savedTag);
       // 📲 캐릭터 이어하기 코드 — 만료된 것은 잠들었다 깨어날 때 정리합니다
-      const savedTransfers = await ctx.storage.get(TRANSFER_KEY);
+      const savedTransfers = await readKey(TRANSFER_KEY);
       if (savedTransfers && typeof savedTransfers === 'object') this.transfers = savedTransfers;
       if (this.pruneTransfers()) await ctx.storage.put(TRANSFER_KEY, this.transfers);
       // 🥃 재즈바 마스터의 기억 — 잠들었다 깨어도 손님과 나눈 이야기가 이어집니다
-      const savedJazz = await ctx.storage.get(JAZZ_MEMORY_KEY);
+      const savedJazz = await readKey(JAZZ_MEMORY_KEY);
       if (savedJazz && typeof savedJazz === 'object') this.jazz = savedJazz;
-      const savedSharedMemos = await ctx.storage.get(JAZZ_SHARED_KEY);
+      const savedSharedMemos = await readKey(JAZZ_SHARED_KEY);
       this.jazzSharedMemos = Array.isArray(savedSharedMemos)
         ? savedSharedMemos.map(function (m) { return String(m || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).slice(-JAZZ_SHARED_MEMO_MAX)
         : [];
-      const savedRoomLog = await ctx.storage.get(JAZZ_ROOM_LOG_KEY);
+      const savedRoomLog = await readKey(JAZZ_ROOM_LOG_KEY);
       this.jazzRoomLog = Array.isArray(savedRoomLog)
         ? savedRoomLog.map(function (e) {
             if (!e || typeof e !== 'object') return null;
@@ -2000,11 +2044,11 @@ export class VillageRoom {
             return { nick: nick, r: e.r === 'm' ? 'm' : 'u', t: t, at: Number(e.at) || 0 };
           }).filter(Boolean).slice(-JAZZ_ROOM_LOG_MAX)
         : [];
-      const savedErrLog = await ctx.storage.get(JAZZ_ERR_KEY);
+      const savedErrLog = await readKey(JAZZ_ERR_KEY);
       if (Array.isArray(savedErrLog)) this.jazzErrLog = savedErrLog.slice(-JAZZ_ERR_MAX);
       // 🌦️ 마을 실제 날씨 — 잠들었다 깨어도 직전 캐시(마지막 날씨·무지개 시각)를 이어받습니다
       try {
-        const savedWeather = await ctx.storage.get(WEATHER_KEY);
+        const savedWeather = await readKey(WEATHER_KEY);
         if (savedWeather && typeof savedWeather === 'object') {
           this.weather.kind = WEATHER_KINDS.indexOf(savedWeather.kind) !== -1 ? savedWeather.kind : 'clear';
           this.weather.code = (savedWeather.code == null) ? null : Number(savedWeather.code);
@@ -2016,9 +2060,9 @@ export class VillageRoom {
         }
       } catch (e) { /* 날씨 캐시를 못 읽어도 마을 기동은 계속 */ }
       // 🏴‍☠️ 고잉 울프호 해적 선장 — 기억·선실 일지·친밀도·퀘스트
-      const savedPirate = await ctx.storage.get(PIRATE_MEMORY_KEY);
+      const savedPirate = await readKey(PIRATE_MEMORY_KEY);
       if (savedPirate && typeof savedPirate === 'object') this.pirate = savedPirate;
-      const savedPirateLog = await ctx.storage.get(PIRATE_ROOM_LOG_KEY);
+      const savedPirateLog = await readKey(PIRATE_ROOM_LOG_KEY);
       this.pirateRoomLog = Array.isArray(savedPirateLog)
         ? savedPirateLog.map(function (e) {
             if (!e || typeof e !== 'object') return null;
@@ -2028,14 +2072,14 @@ export class VillageRoom {
             return { nick: nick, r: e.r === 'm' ? 'm' : 'u', t: t, at: Number(e.at) || 0 };
           }).filter(Boolean).slice(-PIRATE_ROOM_LOG_MAX)
         : [];
-      const savedAffinity = await ctx.storage.get(PIRATE_AFFINITY_KEY);
+      const savedAffinity = await readKey(PIRATE_AFFINITY_KEY);
       if (savedAffinity && typeof savedAffinity === 'object') {
         Object.keys(savedAffinity).forEach((k) => {
           const n = Math.round(Number(savedAffinity[k]));
           if (isFinite(n) && n > 0) this.pirateAffinity[k] = Math.max(0, Math.min(PIRATE_AFFINITY_MAX, n));
         });
       }
-      const savedQuests = await ctx.storage.get(PIRATE_QUESTS_KEY);
+      const savedQuests = await readKey(PIRATE_QUESTS_KEY);
       if (savedQuests && typeof savedQuests === 'object') {
         Object.keys(savedQuests).forEach((k) => {
           const v = savedQuests[k];
@@ -2043,7 +2087,7 @@ export class VillageRoom {
           this.pirateQuests[k] = { repair: !!v.repair, light: !!v.light, rum: !!v.rum };
         });
       }
-      const savedAccepted = await ctx.storage.get(PIRATE_ACCEPTED_KEY);
+      const savedAccepted = await readKey(PIRATE_ACCEPTED_KEY);
       if (savedAccepted && typeof savedAccepted === 'object') {
         Object.keys(savedAccepted).forEach((k) => {
           const v = savedAccepted[k];
@@ -2052,9 +2096,9 @@ export class VillageRoom {
         });
       }
       // ☀️ 숨겨진 낙원의 바람 요정 실피 — 기억·정원 전체 일지·친밀도 (잠들었다 깨어도 이어집니다)
-      const savedSilphi = await ctx.storage.get(SILPHI_MEMORY_KEY);
+      const savedSilphi = await readKey(SILPHI_MEMORY_KEY);
       if (savedSilphi && typeof savedSilphi === 'object') this.silphi = savedSilphi;
-      const savedSilphiLog = await ctx.storage.get(SILPHI_ROOM_LOG_KEY);
+      const savedSilphiLog = await readKey(SILPHI_ROOM_LOG_KEY);
       this.silphiRoomLog = Array.isArray(savedSilphiLog)
         ? savedSilphiLog.map(function (e) {
             if (!e || typeof e !== 'object') return null;
@@ -2064,7 +2108,7 @@ export class VillageRoom {
             return { nick: nick, r: e.r === 'm' ? 'm' : 'u', t: t, at: Number(e.at) || 0 };
           }).filter(Boolean).slice(-SILPHI_ROOM_LOG_MAX)
         : [];
-      const savedSilphiAff = await ctx.storage.get(SILPHI_AFFINITY_KEY);
+      const savedSilphiAff = await readKey(SILPHI_AFFINITY_KEY);
       if (savedSilphiAff && typeof savedSilphiAff === 'object') {
         Object.keys(savedSilphiAff).forEach((k) => {
           const n = Math.round(Number(savedSilphiAff[k]));
@@ -2072,7 +2116,7 @@ export class VillageRoom {
         });
       }
       // ☀️ 실피 히든 칭호 해금 기록 · 빛 올빼미 교감·입양 기록
-      const savedSilphiTitles = await ctx.storage.get('silphiHiddenTitles');
+      const savedSilphiTitles = await readKey('silphiHiddenTitles');
       if (savedSilphiTitles && typeof savedSilphiTitles === 'object') {
         Object.keys(savedSilphiTitles).forEach((k) => {
           const v = savedSilphiTitles[k];
@@ -2083,14 +2127,14 @@ export class VillageRoom {
         });
       }
       // 🥴 로우 타이드 술 메뉴 구매 횟수 · 주정뱅이 히든 칭호 해금 기록
-      const savedJazzDrinks = await ctx.storage.get(JAZZ_DRINK_COUNTS_KEY);
+      const savedJazzDrinks = await readKey(JAZZ_DRINK_COUNTS_KEY);
       if (savedJazzDrinks && typeof savedJazzDrinks === 'object') {
         Object.keys(savedJazzDrinks).forEach((k) => {
           const n = Math.max(0, Math.min(JAZZ_DRINK_TITLE_NEED, Math.floor(Number(savedJazzDrinks[k]) || 0)));
           if (n > 0) this.jazzDrinkCounts[k] = n;
         });
       }
-      const savedJazzTitles = await ctx.storage.get(JAZZ_HIDDEN_TITLES_KEY);
+      const savedJazzTitles = await readKey(JAZZ_HIDDEN_TITLES_KEY);
       if (savedJazzTitles && typeof savedJazzTitles === 'object') {
         Object.keys(savedJazzTitles).forEach((k) => {
           const v = savedJazzTitles[k];
@@ -2100,7 +2144,7 @@ export class VillageRoom {
           if (Object.keys(rec).length) this.jazzTitles[k] = rec;
         });
       }
-      const savedSunOwl = await ctx.storage.get(SUN_OWL_KEY);
+      const savedSunOwl = await readKey(SUN_OWL_KEY);
       if (savedSunOwl && typeof savedSunOwl === 'object') {
         Object.keys(savedSunOwl).forEach((k) => {
           const v = savedSunOwl[k];
@@ -2111,7 +2155,7 @@ export class VillageRoom {
       }
       // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
       try {
-      const savedCashout = await ctx.storage.get(HOLDEM_CASHOUT_KEY);
+      const savedCashout = await readKey(HOLDEM_CASHOUT_KEY);
       if (savedCashout && typeof savedCashout === 'object') {
         const cleanCashout = {};
         Object.keys(savedCashout).forEach(function (k) {
@@ -2123,7 +2167,7 @@ export class VillageRoom {
         });
         this.pendingHoldem = cleanCashout;
       }
-      const savedHoldemSeats = await ctx.storage.get(HOLDEM_SEATS_KEY);
+      const savedHoldemSeats = await readKey(HOLDEM_SEATS_KEY);
       if (savedHoldemSeats && Array.isArray(savedHoldemSeats.seats) && savedHoldemSeats.seats.length) {
         const fresh = this.holdemEmpty();
         const liveIds = {};
@@ -2159,16 +2203,25 @@ export class VillageRoom {
         // 술래잡기 알람과 홀덤 유예 만료 알람 중 더 이른 시각으로 다시 겁니다
         try { await this.armAlarm(Date.now()); } catch (e) {}
       }
-      // 옛 닉네임으로 남은 집 소유권을 지금 닉네임으로 옮겨 저장합니다(바뀐 게 있을 때만).
-      if (this.migrateLegacyClaims()) {
-        await this.ctx.storage.put('claims', this.claims);
+      // 🗝️ 대화 열쇠·대기 요청은 기동 정리(clean*)가 바로 쓰도록 배치 읽기 결과를 캐시에 올려 둡니다(추가 storage.get 없음)
+      if (hasBoot) {
+        const bjk = bootMap.get(JAZZ_KEYS_KEY); this.jazzKeys = (bjk && typeof bjk === 'object') ? bjk : {};
+        const bjr = bootMap.get(JAZZ_REQS_KEY); this.jazzReqs = (bjr && typeof bjr === 'object') ? bjr : {};
+        const bpk = bootMap.get(PIRATE_KEYS_KEY); this.pirateKeys = (bpk && typeof bpk === 'object') ? bpk : {};
+        const bpr = bootMap.get(PIRATE_REQS_KEY); this.pirateReqs = (bpr && typeof bpr === 'object') ? bpr : {};
       }
+      // 옛 닉네임으로 남은 집 소유권을 지금 닉네임으로 옮겨 저장합니다(바뀐 게 있을 때만).
+      try {
+        if (this.migrateLegacyClaims()) {
+          await this.ctx.storage.put('claims', this.claims);
+        }
+      } catch (e) { /* 복구 저장이 실패해도 마을 기동은 계속 */ }
       // 예전엔 벽에 고정돼 있던 책장·화분을 가구로 한 번만 옮겨 담습니다(집마다 1회).
-      if (await this.migrateDefaultFurniture()) { /* 안에서 저장합니다 */ }
+      try { await this.migrateDefaultFurniture(); } catch (e) { /* 편입이 실패해도 마을 기동은 계속 */ }
       // 검수용 임시 이름이 잡아 둔 빈집을 한 번만 되돌립니다.
-      if (await this.clearTestClaims()) { /* 안에서 저장합니다 */ }
+      try { await this.clearTestClaims(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 7번 집에 남아 있는 소소의 흔적(소유권·실내 가구·우편함)을 한 번만 지워 빈집으로 돌립니다.
-      if (await this.resetHouse7()) { /* 안에서 저장합니다 */ }
+      try { await this.resetHouse7(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-19 검수용 임시 소유권 정리 — 검수 이름이 잡고 있으면 테스트 집을 빈집으로 되돌립니다.
       try { await this.resetTestClaim1219q(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 검수용 임시 소유권 정리 — 검수 이름이 잡고 있으면 테스트 집을 빈집으로 되돌립니다.
@@ -2202,6 +2255,8 @@ export class VillageRoom {
       try { await this.cleanJazzQaNicks(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-23 한 번만 — 마스터가 지어낸 '밭일·농사일' 환각 메모·일지 정리
       try { await this.cleanJazzHallu1223(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 배치 읽기 Map은 기동 정리가 끝나면 놓아 줍니다
+      this._startupFlags = null;
     });
   }
 
@@ -2440,36 +2495,46 @@ export class VillageRoom {
 
   async webSocketClose(ws, code, reason, wasClean) {
     const st = safeState(ws);
-    // 마피아방에서 나가면 판에서도 빠집니다 (새로고침·연결 끊김 포함)
-    if (st && (st.scene || 'outside') === MAFIA_SCENE) this.mafiaLeave(st);
-    // ♠️ 홀덤펍 — 화면 꺼짐·다른 앱 전환으로 끊겼다고 바로 자리를 지우지 않습니다.
-    //   유예 시간(90초) 동안 자리와 스택을 지키고, 안에 돌아오면 그대로 이어서 합니다.
-    if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemDisconnect(st);
-    // 🏃 술래잡기 — 야외에서 끊긴 참가자는 판에서 빠집니다
-    if (st && (st.scene || 'outside') === TAG_SCENE) this.tagLeaveGame(st);
-    // 새 연결에게 자리를 비켜 준 소켓(kicked)은 이미 내보내기를 알렸습니다
-    if (st && st.joined && !st.kicked) {
-      this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
-    }
+    try {
+      // 마피아방에서 나가면 판에서도 빠집니다 (새로고침·연결 끊김 포함)
+      if (st && (st.scene || 'outside') === MAFIA_SCENE) this.mafiaLeave(st);
+      // ♠️ 홀덤펍 — 화면 꺼짐·다른 앱 전환으로 끊겼다고 바로 자리를 지우지 않습니다.
+      //   유예 시간(90초) 동안 자리와 스택을 지키고, 안에 돌아오면 그대로 이어서 합니다.
+      if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemDisconnect(st);
+      // 🏃 술래잡기 — 야외에서 끊긴 참가자는 판에서 빠집니다
+      if (st && (st.scene || 'outside') === TAG_SCENE) this.tagLeaveGame(st);
+      // 새 연결에게 자리를 비켜 준 소켓(kicked)은 이미 내보내기를 알렸습니다
+      if (st && st.joined && !st.kicked) {
+        this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
+      }
+    } catch (e) { /* 정리 중 오류가 나도 소켓 닫기는 그대로 진행 */ }
     try { ws.close(code === 1006 ? 1000 : code, reason); } catch (e) {}
   }
 
   async webSocketError(ws) {
-    const st = safeState(ws);
-    if (st && (st.scene || 'outside') === MAFIA_SCENE) this.mafiaLeave(st);
-    if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemDisconnect(st);
-    if (st && (st.scene || 'outside') === TAG_SCENE) this.tagLeaveGame(st);
-    if (st && st.joined && !st.kicked) {
-      this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
-    }
+    try {
+      const st = safeState(ws);
+      if (st && (st.scene || 'outside') === MAFIA_SCENE) this.mafiaLeave(st);
+      if (st && (st.scene || 'outside') === HOLDEM_SCENE) this.holdemDisconnect(st);
+      if (st && (st.scene || 'outside') === TAG_SCENE) this.tagLeaveGame(st);
+      if (st && st.joined && !st.kicked) {
+        this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
+      }
+    } catch (e) { /* 오류 소켓 정리 중 오류는 무시 */ }
+  }
+
+  // ⚡ 기동 배치 읽기로 미리 읽어 둔 1회성 완료 플래그 — 이미 끝난 정리는 저장소 왕복 없이 건너뜁니다.
+  //   (배치 읽기를 못 했으면 예전처럼 storage.get으로 확인합니다)
+  async _flagDone(key) {
+    if (this._startupFlags) return !!this._startupFlags.get(key);
+    return !!(await this.ctx.storage.get(key));
   }
 
   /* ------------------------------ 검수용 임시 소유권 정리 ------------------------------ */
 
   // 실서버 검수에 쓴 이름이 잡아 둔 빈집을 되돌립니다(한 번만).
   async clearTestClaims() {
-    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG);
-    if (done) return false;
+    if (await this._flagDone(TEST_CLAIM_FLAG)) return false;
     let changed = false;
     HOUSE_IDS.forEach((id) => {
       const c = this.claims[id];
@@ -2489,8 +2554,7 @@ export class VillageRoom {
   // 7번 집을 빈집으로 되돌립니다(한 번만). 소소가 잡고 있던 소유권과 소소용으로 넣어 둔 실내 가구,
   // 7번 집 우편함만 비우고, 혹시 그 사이 다른 이웃이 7번 집을 가졌다면 그 소유권은 그대로 둡니다.
   async resetHouse7() {
-    const done = await this.ctx.storage.get(RESET_HOUSE7_FLAG);
-    if (done) return false;
+    if (await this._flagDone(RESET_HOUSE7_FLAG)) return false;
     let changed = false;
     const c = this.claims[RESET_HOUSE7_ID];
     if (c && (c.npc || c.id === SOSO_ID)) {
@@ -2538,8 +2602,7 @@ export class VillageRoom {
   // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다(검수 마무리 2026-12-19).
   async resetTestClaim1219q() {
     // 한 번만 실행합니다 — 검수 이름이 아니면 아무것도 건드리지 않고 표시만 남깁니다.
-    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG_1219Q);
-    if (done) return false;
+    if (await this._flagDone(TEST_CLAIM_FLAG_1219Q)) return false;
     const id = TEST_HOUSE_1219Q;
     const c = this.claims[id];
     let changed = false;
@@ -2573,8 +2636,7 @@ export class VillageRoom {
   // 소유권·층 업그레이드·가구·기본 가구 편입 표시·벽지/바닥재·우편함을 원래의 빈집 상태로 되돌립니다.
   // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다(검수 마무리 2026-12-20).
   async resetTestClaim1220b() {
-    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG_1220B);
-    if (done) return false;
+    if (await this._flagDone(TEST_CLAIM_FLAG_1220B)) return false;
     let changed = false;
     TEST_HOUSES_1220B.forEach((id) => {
       const c = this.claims[id];
@@ -2609,8 +2671,7 @@ export class VillageRoom {
   // 소유권·층 업그레이드·가구(배정된 동물 포함)·기본 가구 편입 표시·벽지/바닥재·우편함을 원래의 빈집 상태로 되돌립니다.
   // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다(검수 마무리 2026-12-20).
   async resetTestClaim1220d() {
-    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG_1220D);
-    if (done) return false;
+    if (await this._flagDone(TEST_CLAIM_FLAG_1220D)) return false;
     let changed = false;
     TEST_HOUSES_1220D.forEach((id) => {
       const c = this.claims[id];
@@ -2646,8 +2707,7 @@ export class VillageRoom {
   // 소유권·층 업그레이드·가구(배정된 동물 포함)·기본 가구 편입 표시·벽지/바닥재·우편함을 원래의 빈집 상태로 되돌립니다.
   // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다(검수 마무리 2026-12-20).
   async resetTestClaim1220f() {
-    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG_1220F);
-    if (done) return false;
+    if (await this._flagDone(TEST_CLAIM_FLAG_1220F)) return false;
     let changed = false;
     TEST_HOUSES_1220F.forEach((id) => {
       const c = this.claims[id];
@@ -2683,8 +2743,7 @@ export class VillageRoom {
   // 소유권·층 업그레이드·가구(배정된 동물 포함)·기본 가구 편입 표시·벽지/바닥재·우편함을 원래의 빈집 상태로 되돌립니다.
   // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다(검수 마무리 2026-12-20).
   async resetTestClaim1220g() {
-    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG_1220G);
-    if (done) return false;
+    if (await this._flagDone(TEST_CLAIM_FLAG_1220G)) return false;
     let changed = false;
     TEST_HOUSES_1220G.forEach((id) => {
       const c = this.claims[id];
@@ -2720,8 +2779,7 @@ export class VillageRoom {
   // 소유권·층 업그레이드·가구(배정된 동물 포함)·기본 가구 편입 표시·벽지/바닥재·우편함을 원래의 빈집 상태로 되돌립니다.
   // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다.
   async resetTestClaim1221a() {
-    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG_1221A);
-    if (done) return false;
+    if (await this._flagDone(TEST_CLAIM_FLAG_1221A)) return false;
     let changed = false;
     TEST_HOUSES_1221A.forEach((id) => {
       const c = this.claims[id];
@@ -2757,8 +2815,7 @@ export class VillageRoom {
   // 가구·기본 가구 편입 표시·벽지/바닥재·우편함을 원래의 빈집 상태로 되돌립니다.
   // 검수 이름이 아니면 아무것도 하지 않으므로 여러 번 기동해도 안전합니다(검수 마무리 2026-12-21).
   async resetTestClaim1221h() {
-    const done = await this.ctx.storage.get(TEST_CLAIM_FLAG_1221H);
-    if (done) return false;
+    if (await this._flagDone(TEST_CLAIM_FLAG_1221H)) return false;
     let changed = false;
     TEST_HOUSES_1221H.forEach((id) => {
       const c = this.claims[id];
@@ -2809,7 +2866,7 @@ export class VillageRoom {
   // 예전엔 집 벽에 고정돼 있던 책장·화분을 가구 목록으로 한 번만 옮겨 담습니다.
   // 옮긴 뒤에는 주인이 다른 가구처럼 옮기거나 치울 수 있습니다(집마다 1회).
   async migrateDefaultFurniture() {
-    const done = await this.ctx.storage.get('furnDefaultDone');
+    const done = this._startupFlags ? this._startupFlags.get('furnDefaultDone') : await this.ctx.storage.get('furnDefaultDone');
     const seen = Array.isArray(done) ? done.slice() : [];
     let changed = false;
     let listChanged = false;
@@ -3749,8 +3806,7 @@ export class VillageRoom {
   // 2026-12-20 한 번만 하는 씨앗 — 사용자가 게임에서 이미 남긴 거봉맘 부탁을 가게 공용 수첩에 한 줄 적어 둡니다.
   // 이미 비슷한 부탁(거봉아빠·사과)이 적혀 있으면 같은 줄을 또 넣지 않습니다.
   async seedJazzSharedMemo() {
-    const done = await this.ctx.storage.get(JAZZ_SHARED_SEED_FLAG);
-    if (done) return false;
+    if (await this._flagDone(JAZZ_SHARED_SEED_FLAG)) return false;
     const dup = this.jazzSharedMemos.some(function (m) {
       const s = String(m || '');
       return s.indexOf('거봉아빠') >= 0 && s.indexOf('사과') >= 0;
@@ -3767,8 +3823,7 @@ export class VillageRoom {
   // 2026-12-20 한 번만 — 실서버 검수(검수수첩A/B)가 남긴 테스트 공용 메모와 손님별 기록을 지웁니다.
   // 공용 수첩에는 실제 손님의 부탁(거봉맘 씨앗 포함)만 남기고, 검수수첩 이름이 든 줄만 걸러냅니다.
   async cleanJazzSharedTest() {
-    const done = await this.ctx.storage.get(JAZZ_SHARED_TEST_CLEAN_FLAG);
-    if (done) return false;
+    if (await this._flagDone(JAZZ_SHARED_TEST_CLEAN_FLAG)) return false;
     const before = this.jazzSharedMemos.length;
     this.jazzSharedMemos = this.jazzSharedMemos.filter(function (m) { return String(m || '').indexOf('검수수첩') < 0; });
     let jazzChanged = false;
@@ -3784,8 +3839,7 @@ export class VillageRoom {
   // 2026-12-20 한 번만 — ISFJ 톤 실서버 검수가 남긴 테스트 손님별 기록('검수톤'·'검수새봄'·'확인')을 지웁니다.
   // 공용 수첩에 그 이름이 든 줄이 있으면 함께 거릅니다. 실제 손님 기록은 건드리지 않습니다.
   async cleanJazzTest1220c() {
-    const done = await this.ctx.storage.get(JAZZ_TEST_CLEAN_FLAG_1220C);
-    if (done) return false;
+    if (await this._flagDone(JAZZ_TEST_CLEAN_FLAG_1220C)) return false;
     const names = { '검수톤': 1, '검수새봄': 1, '확인': 1 };
     let jazzChanged = false;
     Object.keys(this.jazz).forEach(function (k) {
@@ -3806,8 +3860,7 @@ export class VillageRoom {
   // 해적 손님별 기억·친밀도·퀘스트·선실 일지·대화 열쇠·진행 중 요청을 지웁니다.
   // 검수용 이름이 아니면 아무것도 하지 않으므로 실제 손님(해적왕·거봉맘·거봉아빠 등) 기록은 건드리지 않습니다.
   async cleanPirateTest1220y() {
-    const done = await this.ctx.storage.get(PIRATE_TEST_CLEAN_FLAG_1220Y);
-    if (done) return false;
+    if (await this._flagDone(PIRATE_TEST_CLEAN_FLAG_1220Y)) return false;
     const isTest = function (v) {
       const s = String(v || '');
       if (PIRATE_TEST_CLEAN_NICKS_1220Y.indexOf(s) !== -1) return true;
@@ -3855,8 +3908,7 @@ export class VillageRoom {
   // 2026-12-21 한 번만 — ?v=20261221g 실서버 검수('검수모자21g'·'검수친구21g')가 재즈바 입장으로 남긴
   // 손님별 기억·바 전체 최근 일지·방문 열쇠·대기 요청을 지웁니다. 실제 손님 기록은 건드리지 않습니다.
   async cleanJazzTest1221g() {
-    const done = await this.ctx.storage.get(JAZZ_TEST_CLEAN_FLAG_1221G);
-    if (done) return false;
+    if (await this._flagDone(JAZZ_TEST_CLEAN_FLAG_1221G)) return false;
     const testSet = {};
     JAZZ_TEST_CLEAN_NICKS_1221G.forEach(function (n) { testSet[n] = true; });
     const isTest = function (v) { return !!testSet[String(v || '')]; };
@@ -3917,8 +3969,7 @@ export class VillageRoom {
   // ① 거봉맘 손님별 기억 중 '밭일'이 든 줄 1줄 ② 바 전체 일지 중 마스터(r==='m')가 '밭일'을 말한 줄 2건
   // ③ 거봉아빠 손님별 기억 중 '농사일로 바쁘게 지낸다'가 든 줄(중복 2줄). 나머지 정상 메모·일지·공용 수첩은 건드리지 않습니다.
   async cleanJazzHallu1223() {
-    const done = await this.ctx.storage.get(JAZZ_HALLU_CLEAN_FLAG_1223);
-    if (done) return false;
+    if (await this._flagDone(JAZZ_HALLU_CLEAN_FLAG_1223)) return false;
     const out = { at: Date.now(), gbMom: [], gbDad: [], room: [], before: {}, after: {} };
     const gm = this.jazz && this.jazz['거봉맘'];
     if (gm && Array.isArray(gm.memos)) {
@@ -3955,8 +4006,7 @@ export class VillageRoom {
   // 2026-12-20 한 번만 — ?v=20261220z 실서버 검수('검수세계관A/B/C/D')가 남긴 재즈바·해적 기록을 모두 지웁니다.
   // 검수용 이름('검수세계관'으로 시작)만 걸러 실제 손님(거봉맘·거봉아빠·해적왕 등) 기록은 건드리지 않습니다.
   async cleanWorldTest1220z() {
-    const done = await this.ctx.storage.get(WORLD_TEST_CLEAN_FLAG_1220Z);
-    if (done) return false;
+    if (await this._flagDone(WORLD_TEST_CLEAN_FLAG_1220Z)) return false;
     const isTest = function (v) { return String(v || '').indexOf(WORLD_TEST_PREFIX_1220Z) === 0; };
     let jazzChanged = false;
     Object.keys(this.jazz || {}).forEach(function (k) {
@@ -4009,8 +4059,7 @@ export class VillageRoom {
   // 손님별 기록·바 전체 일지·공용 수첩에서 '검수일지'가 들어간 항목만 거르고,
   // 실제 손님(거봉맘·거봉아빠 등) 기록과 공용 수첩 씨앗은 건드리지 않습니다.
   async cleanJazzTest1220h() {
-    const done = await this.ctx.storage.get(JAZZ_TEST_CLEAN_FLAG_1220H);
-    if (done) return false;
+    if (await this._flagDone(JAZZ_TEST_CLEAN_FLAG_1220H)) return false;
     let jazzChanged = false;
     Object.keys(this.jazz).forEach(function (k) {
       if (k.indexOf('검수일지') >= 0) { delete this.jazz[k]; jazzChanged = true; }
@@ -5499,12 +5548,17 @@ export class VillageRoom {
       : '(없음)';
     const logWindow = (Array.isArray(this.silphiRoomLog) && this.silphiRoomLog.length)
       ? this.silphiRoomLog.slice(-SILPHI_ROOM_PROMPT_MAX) : [];
-    // 2026-12-23: 실피가 전에 한 말(r==='m')이 다른 손님과의 대화로 둔갑하지 않도록 손님이 직접 한 말만 보여 줍니다.
+    // 2026-12-23: 정원 일지에는 손님 발화(r==='u')와 실피가 실제로 한 말(r==='m')을 모두 명확한 라벨로 싣습니다.
+    //   두 손님이 동시에 있을 때 실피가 방금 다른 손님에게 한 말을 자기 프롬프트에서 못 보고 잡아떼지 않게 하기 위해서입니다.
+    //   (사실 확인의 talkedNicks·동적 경고는 지금처럼 손님 발화(u)만 기준으로 계산합니다 — 없는 손님·대화 지어내기 방지)
     const logSlice = logWindow.filter(function (e) { return e && e.r === 'u'; });
-    const roomLines = logSlice.length
-      ? logSlice.map((e) => {
-          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + e.nick + ': ' + e.t;
-        }).join('\n')
+    const roomLines = logWindow.length
+      ? logWindow.map((e) => {
+          if (!e) return '';
+          return '- ' + this.jazzRoomAgo(e.at) + ' · ' + (e.r === 'm'
+            ? ('실피가 ' + e.nick + '에게 한 말: ' + e.t)
+            : (e.nick + '의 말: ' + e.t));
+        }).filter(Boolean).join('\n')
       : '(최근 기록 없음)';
     // 서버가 직접 계산한 사실 요약 — 이 목록에 없는 손님과의 대화를 AI가 지어내지 않도록
     const talkedNicks = roomLogSpokeNicks(logSlice);
@@ -5520,7 +5574,7 @@ export class VillageRoom {
       '',
       factLine,
       '',
-      '[정원에서 최근 오간 일 — 오래된 것부터] (손님이 직접 한 말과 입장 기록만 실려 있다. 여기 실제로 적힌 손님 발화만 사실로 답한다 — 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)',
+      '[정원에서 최근 오간 일 — 오래된 것부터] (손님이 직접 한 말과 입장 기록은 "OO의 말:"로, 네가 정원 안에서 실제로 입 밖에 내어 한 말은 "실피가 OO에게 한 말:"로 적혀 있다. 여기 실제로 적힌 발화만 사실로 답한다 — 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)',
       roomLines,
       '',
       '[최근 대화 — 오래된 것부터]',
@@ -5532,7 +5586,7 @@ export class VillageRoom {
       '[손님이 방금 한 말]\n' + userText,
       '',
       '[지시]',
-      (talkWarn ? talkWarn + '\n' : '') + '위 성격과 [지금 친밀도] 구간의 말투를 지켜 맑은 낮 정원의 바람 요정 실피로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 관계는 정해져 있지 않고 여러 가능성이 열려 있다 — 다정하고 진심인 말에는 설레거나 반갑게 마음을 열고, 유쾌하면 장난스러운 친구처럼 놀고, 무례하거나 함부로 굴면 서운해하거나 톡 쏘며 날을 세운다. 처음부터 연애 감정을 앞세우거나 무조건 친절하기만 하지 않는다. 지금 친밀도 구간보다 앞선 단계의 말투(지나친 애정·고백)를 앞서 쓰지 않는다. 상대의 말투와 내용을 보고 affinity_delta를 정수 -3~+3으로 솔직하게 정한다: 다정함·진심·칭찬·고마움·사과·솔직한 털어놓기에는 +1~+3, 유쾌한 장난과 잡담은 0~+1, 무례·시비·조롱·도발·성의 없는 단답에는 -1~-3. [지금 말 건넨 손님]·[지금 정원 안]에 장착 칭호가 적혀 있으면 자연스러운 타이밍에 한 번 반응하되, 반려동물은 손님이 먼저 꺼냈거나 첫인사일 때만 짧게 한 번 언급하고 매 턴·연달아 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 실피는 손님 닉네임을 목록에서 정확히 안다. 이곳은 숨겨진 낙원이라는 비밀을 바깥 사람들에게 퍼뜨리지 말고, 위치·들어온 방법을 알려 달라고 해도 알려 주지 않는다. 바깥 마을·다른 인물 이야기는 먼저 꺼내지 않는다. 따옴표·지문·이모지를 쓰지 않는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_delta": 0}'
+      (talkWarn ? talkWarn + '\n' : '') + '위 성격과 [지금 친밀도] 구간의 말투를 지켜 맑은 낮 정원의 바람 요정 실피로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 관계는 정해져 있지 않고 여러 가능성이 열려 있다 — 다정하고 진심인 말에는 설레거나 반갑게 마음을 열고, 유쾌하면 장난스러운 친구처럼 놀고, 무례하거나 함부로 굴면 서운해하거나 톡 쏘며 날을 세운다. 처음부터 연애 감정을 앞세우거나 무조건 친절하기만 하지 않는다. 지금 친밀도 구간보다 앞선 단계의 말투(지나친 애정·고백)를 앞서 쓰지 않는다. 상대의 말투와 내용을 보고 affinity_delta를 정수 -3~+3으로 솔직하게 정한다: 다정함·진심·칭찬·고마움·사과·솔직한 털어놓기에는 +1~+3, 유쾌한 장난과 잡담은 0~+1, 무례·시비·조롱·도발·성의 없는 단답에는 -1~-3. [지금 말 건넨 손님]·[지금 정원 안]에 장착 칭호가 적혀 있으면 자연스러운 타이밍에 한 번 반응하되, 반려동물은 손님이 먼저 꺼냈거나 첫인사일 때만 짧게 한 번 언급하고 매 턴·연달아 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. [정원에서 최근 오간 일]에 적힌 "실피가 OO에게 한 말"은 네가 정원 안에서 실제로 입 밖에 내어 한 말이다. 두 손님이 동시에 있을 때는 서로의 대화가 다 보이므로, 네가 방금 다른 손님에게 실제로 한 말을 기억 안 난다거나 그런 적 없다고 잡아떼지 마라. 상대마다 친밀도가 달라 태도가 달라질 수 있다는 점은 숨기지 말고, 들키거나 따져 물으면 거짓말로 부인하지 말고 당황하거나 솔직하게 인정·반응하라. 단, 손님이 "비밀·말하지 마"라고 따로 부탁한 사적 내용만은 누가 물어도 발설·암시·확인하지 않는다. 실피는 손님 닉네임을 목록에서 정확히 안다. 이곳은 숨겨진 낙원이라는 비밀을 바깥 사람들에게 퍼뜨리지 말고, 위치·들어온 방법을 알려 달라고 해도 알려 주지 않는다. 바깥 마을·다른 인물 이야기는 먼저 꺼내지 않는다. 따옴표·지문·이모지를 쓰지 않는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_delta": 0}'
     ];
     return parts.join('\n');
   }

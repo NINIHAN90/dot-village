@@ -15602,6 +15602,13 @@
     let downTimer = null;
     let leaving = false;
     let hasState = false;
+    // 💓 하트비트 — 모바일·인앱 브라우저에서 조용히 죽는(좀비) 소켓을 알아채고 스스로 다시 붙기 위해
+    const HEARTBEAT_MS = 25000;      // 25초마다 ping
+    const PONG_TIMEOUT_MS = 15000;   // ping 뒤 15초 동안 아무 메시지(퐁 포함)도 없으면 좀비로 판정
+    const SLOW_RETRY_MS = 15000;     // 빠른 재시도가 끝난 뒤 조용히 계속 시도하는 간격
+    let pingTimer = null;
+    let pongTimer = null;
+    let lastMsgAt = 0;
 
     function url() {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -15623,6 +15630,39 @@
       return narrow ? n + '명' : n + '명 접속';
     }
 
+    function stopHeartbeat() {
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+      if (pongTimer) { clearTimeout(pongTimer); pongTimer = null; }
+    }
+
+    // 잠깐의 핑 하나 — 보낸 뒤 15초 안에 어떤 메시지도(퐁 포함) 안 오면 좀비 소켓으로 보고 닫습니다.
+    // (닫히면 onclose가 이어서 재연결하고, 재연결 join에는 rejoin: true·좌표·방향이 실려 그 자리에서 이어집니다)
+    function sendPing(socket) {
+      if (!socket || ws !== socket || socket.readyState !== 1) return;
+      const sentAt = Date.now();
+      try { socket.send(JSON.stringify({ t: 'ping', t0: sentAt })); } catch (e) { return; }
+      if (pongTimer) clearTimeout(pongTimer);
+      pongTimer = setTimeout(function () {
+        pongTimer = null;
+        if (ws !== socket || socket.readyState !== 1) return;
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;   // 숨긴 탭은 잠시 멈춘 것일 수 있어 단정하지 않습니다
+        if (lastMsgAt >= sentAt) return;   // 그 사이 어떤 메시지든 받았으면 살아 있는 연결
+        try { socket.close(4001, 'stale'); } catch (e) { try { socket.close(); } catch (e2) {} }
+      }, PONG_TIMEOUT_MS);
+    }
+
+    // 연결이 열릴 때 시작 — 화면이 숨겨진 동안에는 핑을 보내지 않아 백그라운드에서 잘못 끊지 않습니다.
+    // 화면이 돌아오면 wake()가 바로 핑을 보내 좀비 여부를 확인합니다.
+    function startHeartbeat(socket) {
+      stopHeartbeat();
+      lastMsgAt = Date.now();
+      pingTimer = setInterval(function () {
+        if (ws !== socket || socket.readyState !== 1) return;
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+        sendPing(socket);
+      }, HEARTBEAT_MS);
+    }
+
     // 서버가 있는지 먼저 물어보고, 없으면 조용히 혼자 모드로 갑니다
     function hasServer() {
       if (typeof fetch !== 'function') return Promise.resolve(false);
@@ -15637,9 +15677,10 @@
       if (ws || S.connected || S.connecting) return;
       if (isPreview()) { goOffline('미리보기'); return; }
       S.connecting = true;
-      setConn('wait', '연결 중…');
+      if (S.tries < 5) setConn('wait', '연결 중…');   // 조용한 배경 재시도 중에는 '혼자 둘러보는 중' 표시를 그대로 둡니다
       hasServer().then(function (ok) {
-        if (!ok) { S.connecting = false; goOffline(); return; }
+        if (leaving || S.superseded) { S.connecting = false; return; }
+        if (!ok) { S.connecting = false; goOffline(); scheduleReconnect(); return; }   // 서버가 잠시 안 되면 조용히 계속 다시 봅니다
         openSocket();
       });
     }
@@ -15663,6 +15704,8 @@
         S.tries = 0;
         S.offline = false;
         S.connected = true;
+        lastMsgAt = Date.now();
+        startHeartbeat(socket);
         setConn('ok', '연결됨');
         // ☀️ 숨겨진 낙원에서 연결이 끊겼다 다시 붙으면 동굴 오른쪽 벽 앞으로 돌아옵니다.
         //    (서버도 새 연결의 숨겨진 낙원 재입장을 막아요 — 다시 [들어가기]를 누르면 됩니다)
@@ -15683,6 +15726,7 @@
       };
 
       socket.onmessage = function (ev) {
+        lastMsgAt = Date.now();   // 퐁(pong) 포함 어떤 메시지든 받으면 살아 있는 연결
         let msg;
         try { msg = JSON.parse(ev.data); } catch (e) { return; }
         handle(msg);
@@ -15692,6 +15736,7 @@
 
       socket.onclose = function (ev) {
         clearTimeout(downTimer);
+        stopHeartbeat();
         const wasConnected = S.connected;
         S.connected = false;
         S.connecting = false;
@@ -15716,6 +15761,7 @@
     // 창을 닫거나 앱이 백그라운드로 갈 때: 서버에 남은 내 연결을 바로 정리합니다
     function leave() {
       leaving = true;
+      stopHeartbeat();
       if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
       if (ws) {
         const sock = ws;
@@ -15742,6 +15788,8 @@
       if (S.connected && ws && ws.readyState === 1) {
         // 살아 있는 연결이면 홀덤 상태를 바로 다시 받아 최신 스택으로 맞춥니다
         if (sceneId === 'holdem') { H.syncAt = 0; send({ t: 'holdem_sync' }); }
+        // 화면이 다시 보일 때 바로 핑을 보내 좀비 소켓인지 확인합니다(응답 없으면 15초 뒤 스스로 닫고 재연결)
+        sendPing(ws);
         return;
       }
       if (ws && ws.readyState === 0) return;   // 이미 연결 중이면 결과를 기다립니다
@@ -15755,15 +15803,27 @@
       connect();
     }
 
+    // 빠른 재시도 다섯 번(0.7 → 1.3 → 2.5 → 4.8 → 8초) 뒤에는 포기하지 않고
+    // 15초 간격으로 조용히 계속 다시 붙어 봅니다 — '혼자 둘러보는 중'으로 두고 기다리다,
+    // 연결이 돌아오거나 online·visibilitychange의 wake()가 불리면 그 자리에서 다시 이어집니다.
     function scheduleReconnect() {
       if (leaving) return;
+      if (S.superseded) return;   // 다른 곳에서 접속한 창은 다시 붙지 않습니다 (4000)
+      if (isPreview()) return;    // 미리보기(file://)에는 붙을 서버가 없습니다
       if (reconnectTimer) return;
-      if (S.tries >= 4) { goOffline(); return; }
-      const delay = Math.min(8000, 700 * Math.pow(1.9, S.tries));
-      S.tries++;
-      setConn(S.tries > 1 ? 'off' : 'wait', S.tries > 1 ? '혼자 둘러보는 중' : '다시 연결 중…');
+      let delay;
+      if (S.tries < 5) {
+        delay = Math.min(8000, 700 * Math.pow(1.9, S.tries));
+        S.tries++;
+        setConn(S.tries > 1 ? 'off' : 'wait', S.tries > 1 ? '혼자 둘러보는 중' : '다시 연결 중…');
+      } else {
+        delay = SLOW_RETRY_MS;
+        S.tries++;
+        setConn('off', '혼자 둘러보는 중');
+      }
       reconnectTimer = setTimeout(function () {
         reconnectTimer = null;
+        if (leaving || S.superseded) return;
         connect();
       }, delay);
     }
