@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261223h';
+  const APP_VERSION = '20261223i';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -4377,8 +4377,8 @@
   });
 
   /* ------------------------------------------------------------------ 채집 (1분 리젠) */
-  function gatherElapsed(id) {
-    return GATHER_REGEN_MS - regenLeftMs(id);
+  function gatherElapsed(id, item) {
+    return (item == null ? GATHER_REGEN_MS : gatherRegenMs(item)) - regenLeftMs(id);
   }
 
   function gatherReady(id) {
@@ -4430,7 +4430,7 @@
     for (let i = 0; i < gatherPlots.length; i++) {
       const p = gatherPlots[i];
       if (gatherReady(p.id)) continue;
-      const left = Math.max(1, Math.ceil((gatherRegenMs(p.item) - gatherElapsed(p.id)) / 1000));
+      const left = Math.max(1, Math.ceil(regenLeftMs(p.id) / 1000));
       const pt = project(p.x * TILE, p.y * TILE - 22);
       if (pt.x < -40 || pt.x > viewW + 40 || pt.y < -30 || pt.y > viewH + 30) continue;
       const label = '🌱 ' + left + '초';
@@ -23580,14 +23580,17 @@
     gatherState: function () {
       return {
         plots: gatherPlots.map(function (p) {
-          return { id: p.id, item: p.item, ready: gatherReady(p.id), leftMs: Math.max(0, GATHER_REGEN_MS - gatherElapsed(p.id)) };
+          return { id: p.id, item: p.item, ready: gatherReady(p.id), leftMs: Math.max(0, gatherRegenMs(p.item) - gatherElapsed(p.id, p.item)) };
         }),
         inv: S.inv,
         regenMs: GATHER_REGEN_MS
       };
     },
     harvestGatherAt: function (i) { return harvestGather(gatherPlots[i]); },
-    setGatherAge: function (id, ms) { setRegenLeft(id, GATHER_REGEN_MS - Math.max(0, Number(ms) || 0)); },
+    setGatherAge: function (id, ms) {
+      const p = gatherPlots.filter(function (q) { return q.id === id; })[0];
+      setRegenLeft(id, gatherRegenMs(p && p.item) - Math.max(0, Number(ms) || 0));
+    },
     fishSpots: function () {
       return scene.objects.filter(function (o) { return o.kind === 'fishspot'; }).map(function (o) {
         return { id: o.id, x: o.x, y: o.y };
