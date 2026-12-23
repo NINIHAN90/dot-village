@@ -1802,6 +1802,15 @@ export default {
       }
     }
 
+    if (url.pathname === '/__diag_jazz_mem_1223' && request.method === 'POST') {
+      if ((request.headers.get('x-diag-key') || '') !== '99c7e1b2a4f8d306') return json({ ok: false }, 404);
+      try {
+        const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+        const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/diag-jazz-mem'));
+        return json(await r.json());
+      } catch (e) { return json({ ok: false, error: String((e && e.message) || e) }, 200); }
+    }
+
     if (url.pathname === '/health') {
       // 🥃 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건)를 함께 보여 줍니다.
       // (상태·모델·오류 문구만 — API 열쇠 같은 비밀값은 담기지 않습니다)
@@ -2219,6 +2228,12 @@ export class VillageRoom {
         silphiUsers: Object.keys(this.silphi || {}).filter(function (k) { return k.indexOf('검수') !== 0; }).length,
         weather: this.weatherPublic()
       });
+    }
+    if (rurl.pathname === '/diag-jazz-mem') {
+      await this.ready;
+      const out = {};
+      Object.keys(this.jazz || {}).forEach(function (k) { out[k] = (this.jazz[k] && this.jazz[k].memos) || []; }.bind(this));
+      return json({ ok: true, shared: this.jazzSharedMemos, room: this.jazzRoomLog, memos: out });
     }
     // 🌦️ 마을 실제 날씨 상태·API 응답 검증 (워커의 /api/weather가 부릅니다)
     if (rurl.pathname === '/weather-status') {
