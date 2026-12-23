@@ -296,6 +296,8 @@ const JAZZ_SHARED_SEED_TEXT = '거봉맘 부탁: 거봉아빠님 오시면 약�
 const JAZZ_SHARED_TEST_CLEAN_FLAG = 'sharedMemoTestCleaned20261220a';   // 1회성: 검수수첩 테스트 메모 정리
 const JAZZ_TEST_CLEAN_FLAG_1220C = 'jazzTestClean20261220c';   // 1회성: 12-20 ISFJ 톤 검수 손님별 기록 정리
 const JAZZ_TEST_CLEAN_FLAG_1220H = 'jazzTestClean20261220hDone';   // 1회성: 12-20 바 전체 최근 일지 검수 정리
+const JAZZ_HALLU_CLEAN_FLAG_1223 = 'jazzHalluClean20261223';   // 1회성: 12-23 마스터 '밭일·농사일' 환각 메모·일지 정리
+const JAZZ_HALLU_CLEAN_LOG_KEY_1223 = 'jazzHalluClean20261223Log';   // 1회성 정리 결과(삭제한 줄·건수) 기록
 const PIRATE_TEST_NICK_PREFIX = '검수해적';                        // 검수 캐릭터 닉네임 앞글자 — 방이 깨어날 때마다 남았는지 확인해 지웁니다
 // 2026-12-20 📒 바 전체 최근 일지 — 다른 손님이 다녀간 입장·대화도 마스터가 기억하도록 바 안의 최근 흐름을 남깁니다(최대 30건)
 const JAZZ_ROOM_LOG_KEY = 'jazzRoomLog';
@@ -2207,6 +2209,8 @@ export class VillageRoom {
       try { await this.cleanJazzTest1221g(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 검수용('검수'로 시작하는 닉네임) 재즈바 흔적은 방이 깨어날 때마다 정리합니다.
       try { await this.cleanJazzQaNicks(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-23 한 번만 — 마스터가 지어낸 '밭일·농사일' 환각 메모·일지 정리
+      try { await this.cleanJazzHallu1223(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
     });
   }
 
@@ -2233,7 +2237,8 @@ export class VillageRoom {
       await this.ready;
       const out = {};
       Object.keys(this.jazz || {}).forEach(function (k) { out[k] = (this.jazz[k] && this.jazz[k].memos) || []; }.bind(this));
-      return json({ ok: true, shared: this.jazzSharedMemos, room: this.jazzRoomLog, memos: out });
+      const clean = await this.ctx.storage.get(JAZZ_HALLU_CLEAN_LOG_KEY_1223);
+      return json({ ok: true, shared: this.jazzSharedMemos, room: this.jazzRoomLog, memos: out, clean: clean || null });
     }
     // 🌦️ 마을 실제 날씨 상태·API 응답 검증 (워커의 /api/weather가 부릅니다)
     if (rurl.pathname === '/weather-status') {
@@ -3922,6 +3927,45 @@ export class VillageRoom {
       if (reqChanged) await this.jazzSaveReqs();
     } catch (e) { /* 열쇠·요청 정리가 실패해도 일지는 정리됨 */ }
     return jazzChanged || this.jazzRoomLog.length !== beforeLog;
+  }
+
+  // 2026-12-23 한 번만 — 마스터가 지어낸 '밭일·농사일' 환각 흔적을 지웁니다.
+  // ① 거봉맘 손님별 기억 중 '밭일'이 든 줄 1줄 ② 바 전체 일지 중 마스터(r==='m')가 '밭일'을 말한 줄 2건
+  // ③ 거봉아빠 손님별 기억 중 '농사일로 바쁘게 지낸다'가 든 줄(중복 2줄). 나머지 정상 메모·일지·공용 수첩은 건드리지 않습니다.
+  async cleanJazzHallu1223() {
+    const done = await this.ctx.storage.get(JAZZ_HALLU_CLEAN_FLAG_1223);
+    if (done) return false;
+    const out = { at: Date.now(), gbMom: [], gbDad: [], room: [], before: {}, after: {} };
+    const gm = this.jazz && this.jazz['거봉맘'];
+    if (gm && Array.isArray(gm.memos)) {
+      out.before.gbMom = gm.memos.length;
+      gm.memos = gm.memos.filter(function (m) {
+        if (String(m || '').indexOf('밭일') >= 0) { out.gbMom.push(String(m)); return false; }
+        return true;
+      });
+      out.after.gbMom = gm.memos.length;
+    }
+    const gd = this.jazz && this.jazz['거봉아빠'];
+    if (gd && Array.isArray(gd.memos)) {
+      out.before.gbDad = gd.memos.length;
+      gd.memos = gd.memos.filter(function (m) {
+        if (String(m || '').indexOf('농사일로 바쁘게 지낸다') >= 0) { out.gbDad.push(String(m)); return false; }
+        return true;
+      });
+      out.after.gbDad = gd.memos.length;
+    }
+    const beforeRoom = (this.jazzRoomLog || []).length;
+    out.before.room = beforeRoom;
+    this.jazzRoomLog = (this.jazzRoomLog || []).filter(function (e) {
+      if (e && e.r === 'm' && String(e.t || '').indexOf('밭일') >= 0) { out.room.push({ nick: e.nick, t: e.t, at: e.at }); return false; }
+      return true;
+    });
+    out.after.room = this.jazzRoomLog.length;
+    if (out.after.gbMom !== out.before.gbMom || out.after.gbDad !== out.before.gbDad) await this.jazzSave();
+    if (out.after.room !== beforeRoom) await this.jazzRoomLogSave();
+    try { await this.ctx.storage.put(JAZZ_HALLU_CLEAN_LOG_KEY_1223, out); } catch (e) {}
+    try { await this.ctx.storage.put(JAZZ_HALLU_CLEAN_FLAG_1223, Date.now()); } catch (e) {}
+    return true;
   }
 
   // 2026-12-20 한 번만 — ?v=20261220z 실서버 검수('검수세계관A/B/C/D')가 남긴 재즈바·해적 기록을 모두 지웁니다.
