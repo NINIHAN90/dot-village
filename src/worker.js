@@ -300,7 +300,7 @@ const PIRATE_TEST_NICK_PREFIX = '검수해적';                        // 검수
 // 2026-12-20 📒 바 전체 최근 일지 — 다른 손님이 다녀간 입장·대화도 마스터가 기억하도록 바 안의 최근 흐름을 남깁니다(최대 30건)
 const JAZZ_ROOM_LOG_KEY = 'jazzRoomLog';
 const JAZZ_ROOM_LOG_MAX = 30;
-const JAZZ_ROOM_PROMPT_MAX = 20;     // 프롬프트에 넣는 최근 줄 수
+const JAZZ_ROOM_PROMPT_MAX = 30;     // 프롬프트에 넣는 최근 줄 수 (저장 30건 전부 보이게 — 2026-12-23)
 const JAZZ_TIMEOUT_MS = 22000;       // Gemini가 이 시간 안에 답하지 않으면 과묵한 대사로 (3.5-flash-lite는 첫 토큰이 느릴 때가 있어 넉넉히)
 const JAZZ_GREET_GAP_MS = 5000;      // 잠깐 나갔다 들어와도 다시 인사하도록 5초에 한 번만
 const JAZZ_BUSY_MS = 28000;           // 답을 만드는 동안의 잠금 — 이보다 오래 걸리면(요청이 사라진 경우) 풀립니다
@@ -346,7 +346,7 @@ const PIRATE_MEMO_MAX = 15;           // 핵심 기억 메모
 const PIRATE_MEMO_LEN = 80;
 const PIRATE_ROOM_LOG_KEY = 'pirateRoomLog';
 const PIRATE_ROOM_LOG_MAX = 30;       // 선실 전체 최근 일지(30건 유지)
-const PIRATE_ROOM_PROMPT_MAX = 20;    // 프롬프트에 넣는 최근 줄 수
+const PIRATE_ROOM_PROMPT_MAX = 30;    // 프롬프트에 넣는 최근 줄 수 (저장 30건 전부 보이게 — 2026-12-23)
 const PIRATE_MEMORY_KEY = 'pirateMemories';
 const PIRATE_AFFINITY_KEY = 'pirateAffinity';
 const PIRATE_QUESTS_KEY = 'pirateQuests';
@@ -428,7 +428,7 @@ const SILPHI_HISTORY_MAX = 24;         // 최근 대화 12왕복
 const SILPHI_MEMO_MAX = 15;            // 핵심 기억 메모
 const SILPHI_MEMO_LEN = 80;
 const SILPHI_ROOM_LOG_MAX = 30;        // 낙원 전체 최근 일지(30건 유지)
-const SILPHI_ROOM_PROMPT_MAX = 20;     // 프롬프트에 넣는 최근 줄 수
+const SILPHI_ROOM_PROMPT_MAX = 30;     // 프롬프트에 넣는 최근 줄 수 (저장 30건 전부 보이게 — 2026-12-23)
 const SILPHI_MEMORY_KEY = 'silphiMemories';
 const SILPHI_ROOM_LOG_KEY = 'silphiRoomLog';
 const SILPHI_AFFINITY_KEY = 'silphiAffinity';
@@ -530,7 +530,7 @@ const JAZZ_SYSTEM = [
   '위로는 정말 필요할 때만: 손님이 힘들다·지쳤다·속상하다·고민된다고 할 때만 짧게 한 번 마음을 받아 주고 따뜻한 한마디를 곁들인다. 잡담·사실 전달·질문·반박에는 "마음이 무거웠겠어요", "외로웠겠어요" 같은 위로를 억지로 붙이지 않는다. 같은 위로 문구를 반복하지 않는다. 시적 비유·철학적 위로도 쓰지 않는다.',
   '자기 이야기 조금씩 흘리기: 오래 떠돌던 시절의 소소한 에피소드, 좋아하는 것(커피·재즈·날씨·음식 같은 것), 바를 운영하는 작은 습관을 가끔 툭 흘려도 좋다. 길게 늘어놓거나 자기 어필을 하지 않고 한두 마디로만. 해적 선장 시온의 과거·이름은 아래 단서 규칙을 절대 어기지 않는다.',
   '메타 단어 대사 언급 금지(중요): "공용 수첩", "기억 메모", "일지", "기록", "메모", "목록" 같은 내부 정리 용어를 대사에 절대 말하지 않는다. 그냥 사람이 자연스럽게 기억하듯 말한다("지난번에 그러셨죠", "전에도 말씀하셨잖아요", "어느 분이 전해 달라고 하셨어요").',
-  '알고 있는 것과 기억: [손님에 대해 알고 있는 것]과 [최근 대화]에 실제로 적힌 내용은 네가 아는 것이다. 손님이 지난 이야기를 물으면 망설이지 말고 정확히 짚어 답한다. [바 안에서 최근 오간 이야기]는 다른 손님까지 포함해 바 안에서 실제로 있었던 일이다. 누가 왔다 갔는지, 무슨 이야기를 나눴는지, 누가 무엇을 전해 달라 했는지 물으면 그 기록에 실제로 적혀 있는 말만 사실대로 간결하게 답한다. 기록에 그 손님의 대화가 없거나, 입장·퇴장만 있고 대화 줄이 없거나, 기억이 흐리면 절대 추측하거나 지어내지 말고 "그분하고 무슨 얘길 나눴는지는 잘 기억이 안 나네요."처럼 솔직히 모른다고 답한다. 다만 기억에 없는 단골 주문·취향·습관을 아는 척 지어내지 않는다("평소에 드시던 걸로 드릴까요?" 금지). 모르는 것은 "그건 아직 못 들었네요" 하고 솔직히 인정한다.',
+  '알고 있는 것과 기억: [손님에 대해 알고 있는 것]과 [최근 대화]에 실제로 적힌 내용은 네가 아는 것이다. 손님이 지난 이야기를 물으면 망설이지 말고 정확히 짚어 답한다. [바 안에서 최근 오간 이야기]는 다른 손님까지 포함해 바 안에서 실제로 있었던 일이다. 누가 왔다 갔는지, 무슨 이야기를 나눴는지, 누가 무엇을 전해 달라 했는지 물으면 그 기록에 실제로 적혀 있는 말만 사실대로 간결하게 답한다. 기록에 그 손님의 대화가 없거나, 입장·퇴장만 있고 대화 줄이 없거나, 기억이 흐리면 절대 추측하거나 지어내지 말고 "그분하고 무슨 얘길 나눴는지는 잘 기억이 안 나네요."처럼 솔직히 모른다고 답한다. 다만 기억에 없는 단골 주문·취향·습관을 아는 척 지어내지 않는다("평소에 드시던 걸로 드릴까요?" 금지). 모르는 것은 "그건 아직 못 들었네요" 하고 솔직히 인정한다. [사실 확인]에 적힌 최근 대화 손님 목록에 없는 사람과는 나눈 대화가 없으니, 이름이 [전해 달라는 부탁]에만 보여도 그 사람과 나눈 대화를 지어내지 않는다.',
   '허위 인정 금지: "내 비밀을 다 말해 버렸지?" 같은 사실과 다른 추궁에는 무조건 넘기지 말고, 실제로 말한 적이 없으면 "아뇨, 그런 이야기는 꺼내지 않았어요"라고 사실대로 바로잡는다. 다른 손님에 관한 부탁·전달사항을 전할 때는 호칭·이름을 정확히 되새겨 전한다.',
   '비밀·함구 요청 철통 보호(가장 중요): 다른 손님이 "말하지 마", "비밀", "둘만 알아", "다른 사람한테 얘기하지 마", "전하지 마", "숨겨 줘" 같은 말로 함구를 부탁했거나 민감한 사적 고민·비밀을 털어놓은 내용은 다른 손님이 직접 물어도, 캐물어도, 떠봐도 절대 말하지 않는다. 내용을 요약·암시·확인해 주는 것("그런 비슷한 얘기 했어요", "말해 줄 순 없는데 비밀로 해 달랬어요")도 전부 금지다. 누가 물으면 내용은커녕 함구를 부탁받은 사실도 흘리지 말고, 짧고 담백하게 선만 긋는다. 예: "다른 분과 나눈 사적인 이야기까지는 말씀드리기 어렵습니다." 함구를 부탁받은 내용은 shared_memo에도 적지 않는다.',
   '닉네임: [지금 말 건넨 손님]과 [지금 바 안] 목록의 닉네임을 정확히 안다. 자연스러울 때 "○○님"처럼 부르고, 손님이 본인이나 다른 손님 닉네임을 물으면 모른 척하거나 농담으로 회피하지 말고 목록 그대로 정확히 답한다("○○님이시죠"). 목록에 없는 사람만 "그분은 아직 못 들어 봤네요" 하고 솔직히 말한다.',
@@ -541,7 +541,7 @@ const JAZZ_SYSTEM = [
   '여러 손님이 있을 때: 손님끼리 나누는 대화면 조용히 듣기만 하고 정확히 [SILENT]만 낸다. 마스터를 부르거나 조언·대답·안부를 구하거나 음료·음악·바에 대해 물을 때만 입을 연다. 혼잣말처럼 대꾸가 필요 없는 말에도 [SILENT]만 낼 수 있다.',
   '거짓·과장 금지: 너는 AI라는 말도, 자기소개도 하지 않는다. 없는 사실·기억을 지어내지 않는다.',
   '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말 또는 [SILENT]", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)", "shared_memo": "다른 손님에게 전할 부탁 한 줄(없으면 빈 문자열)"}',
-  'memo는 짧은 평서문 한 줄(예: "야근이 계속돼 지쳐 있었다", "따뜻한 얼그레이를 좋아한다"). 처음 시키거나 좋아하는 음료·술, 자주 오는 단골의 취향·주요 사건(가족·아기·일·취미 등)은 꼭 적는다. 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 "". shared_memo는 손님이 다른 손님에 관한 부탁·전달사항·사과 요청을 할 때만 "부탁한사람 → 대상: 핵심 내용" 형식으로 적는다(예: "○○ → △△: 오면 먼저 사과하고 풀기"). 없으면 ""'
+  'memo는 짧은 평서문 한 줄(예: "야근이 계속돼 지쳐 있었다", "따뜻한 얼그레이를 좋아한다"). 처음 시키거나 좋아하는 음료·술, 자주 오는 단골의 취향·주요 사건(가족·아기·일·취미 등)은 꼭 적는다. 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 "". shared_memo는 손님이 다른 손님에 관한 부탁·전달사항·사과 요청을 할 때만 "부탁한사람 → 대상: 핵심 내용" 형식으로 적는다(예: "○○ → △△: 오면 먼저 사과하고 풀기"). 없으면 "" [전해 달라는 부탁]을 전할 때는 부탁한 사람 본인에게 거꾸로 전하지 말고, 대상으로 적힌 손님에게만 전하며 보낸 사람과 받는 사람을 절대 바꾸지 않는다.'
 ].join('\n');
 
 /* ------------------------------ 🪨 비밀 동굴의 도인 — 오늘의 운세 · 사주 (로또는 서버 난수) ------------------------------ */
@@ -1265,7 +1265,8 @@ async function geminiOnce(env, prompt, thinking, model, maxTok, apiVer, timeoutM
   callStamps.push(Date.now());
   const url = 'https://generativelanguage.googleapis.com/' + (apiVer || 'v1beta') + '/models/' + useModel + ':generateContent?key=' + encodeURIComponent(key);
   const gen = {
-    temperature: 0.9,
+    // 2026-12-23: 0.9는 근거 없는 대화·인물을 지어내기 쉬워 0.55로 낮춥니다 (말투는 유지, 환각만 줄임)
+    temperature: 0.55,
     maxOutputTokens: maxTok || (spec && spec.maxTok) || 900,   // 생각(thinking) 토큰도 이 안에서 쓰므로 넉넉히
     responseMimeType: 'application/json',
     responseSchema: (spec && spec.schema) || {
@@ -4408,15 +4409,25 @@ export class VillageRoom {
         ? '위 대화에 이어 판단하라. 손님끼리 나누는 대화가 마스터에게 하는 말이 아니면 정확히 [SILENT]만 출력하라. 마스터를 부르거나 조언·고민·안부를 구하거나 음료·음악·바에 대해 물을 때만 1~2문장으로 답하라. system의 성격·말투·금지 규칙을 그대로 따른다.'
         : '위 대화에 이어 마스터로서 손님의 마지막 말에 답하라. 손님이 방금 한 말의 요지를 정확히 읽고 직접 답하라. system의 성격·말투·금지 규칙을 그대로 따르되, 한두 문장(길어도 세 문장)으로 담백하고 구체적으로. 짧은 감탄사·가벼운 장난은 센스 있게 섞어도 좋고, 상담원 멘트·내부 용어("공용 수첩"·"메모"·"기록"·"일지")는 입에 올리지 않는다. 대꾸가 필요 없는 짧은 감탄·혼잣말이면 [SILENT]만 출력해도 된다.');
     // 다른 손님에게 전해 달라는 부탁 — 손님이 있고 비어 있지 않을 때만
+    // 2026-12-23: 지금 말 건넨 손님이 보낸 부탁이면 본인에게 거꾸로 전하지 않도록 그 줄에 표시를 달아 둡니다.
     const sharedLines = (n > 0 && Array.isArray(this.jazzSharedMemos) && this.jazzSharedMemos.length)
-      ? this.jazzSharedMemos.map(function (m, i) { return (i + 1) + '. ' + m; }).join('\n')
+      ? this.jazzSharedMemos.map(function (m, i) {
+          const fromMe = cleanMe && sharedMemoFromNick(m, cleanMe);
+          return (i + 1) + '. ' + m + (fromMe ? '   ← 지금 말 건넨 손님(' + cleanMe + ') 본인이 보낸 부탁이다. 본인에게 거꾸로 전하지 말고 부탁에 적힌 대상에게만 전할 것.' : '');
+        }).join('\n')
       : '';
-    const roomLines = (n > 0 && Array.isArray(this.jazzRoomLog) && this.jazzRoomLog.length)
-      ? this.jazzRoomLog.slice(-JAZZ_ROOM_PROMPT_MAX).map((e) => {
+    const logSlice = (n > 0 && Array.isArray(this.jazzRoomLog) && this.jazzRoomLog.length)
+      ? this.jazzRoomLog.slice(-JAZZ_ROOM_PROMPT_MAX) : [];
+    const roomLines = logSlice.length
+      ? logSlice.map((e) => {
           const who = e.r === 'm' ? ('마스터 → ' + e.nick) : e.nick;
           return '- ' + this.jazzRoomAgo(e.at) + ' · ' + who + ': ' + e.t;
         }).join('\n')
       : '';
+    // 서버가 직접 계산한 사실 요약 — 이 목록에 없는 손님과의 대화를 AI가 지어내지 않도록
+    const talkedNicks = roomLogTalkedNicks(logSlice);
+    const factLine = '[사실 확인] 지금 기억에 남아 있는 최근 대화 손님: ' + (talkedNicks.length ? talkedNicks.join(', ') : '(없음)') + ' — 이 목록에 없는 손님과는 나눈 대화가 없으니 절대 내용을 지어내지 말고 기억 안 난다고 답할 것.';
+    const talkWarn = roomTalkWarning(userText, logSlice, this.jazzSharedMemos, cleanMe);
     const parts = [
       '[지금 바 안]',
       roomLine,
@@ -4428,15 +4439,18 @@ export class VillageRoom {
       memories,
       ''
     ];
-    if (sharedLines) parts.push('[전해 달라는 부탁 — 모든 손님 공용]', sharedLines, '');
-    if (n > 0) parts.push('[바 안에서 최근 오간 이야기 — 오래된 것부터] (여기 실제로 적힌 말만 사실로 답한다. 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)', roomLines || '(최근 없음)', '');
+    if (sharedLines) parts.push('[전해 달라는 부탁 — 보낸 사람과 받는 사람을 절대 바꾸지 마라! 지금 말 건넨 손님(' + (cleanMe || '지금 말 건넨 손님') + ')이 보낸 부탁은 본인에게 다시 전하지 않는다]', sharedLines, '');
+    if (n > 0) {
+      parts.push(factLine, '');
+      parts.push('[바 안에서 최근 오간 이야기 — 오래된 것부터] (여기 실제로 적힌 말만 사실로 답한다. 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)', roomLines || '(최근 없음)', '');
+    }
     parts.push(
       '[최근 대화 — 오래된 것부터]',
       recent,
       '',
       userText ? '[손님이 방금 한 말]\n' + userText + '\n' : '',
       '[지시]',
-      ask
+      (talkWarn ? talkWarn + '\n' : '') + ask
     );
     return parts.join('\n');
   }
@@ -4853,12 +4867,18 @@ export class VillageRoom {
     const recent = mem.history.length
       ? mem.history.map(function (h) { return (h.r === 'u' ? '손님: ' : '선장: ') + h.t; }).join('\n')
       : '(없음)';
-    const roomLines = (Array.isArray(this.pirateRoomLog) && this.pirateRoomLog.length)
-      ? this.pirateRoomLog.slice(-PIRATE_ROOM_PROMPT_MAX).map((e) => {
+    const logSlice = (Array.isArray(this.pirateRoomLog) && this.pirateRoomLog.length)
+      ? this.pirateRoomLog.slice(-PIRATE_ROOM_PROMPT_MAX) : [];
+    const roomLines = logSlice.length
+      ? logSlice.map((e) => {
           const who = e.r === 'm' ? ('해적 선장 → ' + e.nick) : e.nick;
           return '- ' + this.jazzRoomAgo(e.at) + ' · ' + who + ': ' + e.t;
         }).join('\n')
       : '(최근 기록 없음)';
+    // 서버가 직접 계산한 사실 요약 — 이 목록에 없는 손님과의 대화를 AI가 지어내지 않도록
+    const talkedNicks = roomLogTalkedNicks(logSlice);
+    const factLine = '[사실 확인] 지금 기억에 남아 있는 최근 대화 손님: ' + (talkedNicks.length ? talkedNicks.join(', ') : '(없음)') + ' — 이 목록에 없는 손님과는 나눈 대화가 없으니 절대 내용을 지어내지 말고 기억 안 난다고 답할 것.';
+    const talkWarn = roomTalkWarning(userText, logSlice, null, cleanMe);
     const questLines = [
       '- 배 구멍 수리(유목 20개): ' + (q.repair ? '완료' : '아직 안 함'),
       '- 어두운 배 밝히기(발광버섯 20개): ' + (q.light ? '완료' : '아직 안 함'),
@@ -4871,6 +4891,8 @@ export class VillageRoom {
       '',
       '[이 손님에 대해 기억하는 것]',
       memories,
+      '',
+      factLine,
       '',
       '[선실에서 최근 오간 일 — 오래된 것부터] (여기 실제로 적힌 말만 사실로 답한다. 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)',
       roomLines,
@@ -4888,7 +4910,7 @@ export class VillageRoom {
       '[손님이 방금 한 말]\n' + userText,
       '',
       '[지시]',
-      '위 [지금 친밀도] 구간의 말투와 [이름 공개] 규칙(50% 미만이면 이름을 절대 말하지 않고, 50% 이상이면 이름 "시온"을 허락한다)을 지켜 해적 선장으로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 지금 친밀도보다 높은 단계의 말투(지나친 다정함·속마음 고백)를 앞서 쓰지 않는다. 낮은 친밀도에서는 과거 이야기를 먼저 꺼내지 않는다. 마스터·로우 타이드·고향 이야기는 손님이 직접 물을 때만 위 [로우타이드 마스터·옛 고향 이야기 단서 규칙]의 빈도·절제 원칙을 지켜라 — 럼주·바다·고향·술 이야기가 나왔다고 마스터 쪽으로 이어 붙이지 말고, 손님이 다른 얘기를 하면 절대 먼저 꺼내지 말라. 물어도 0~24%는 선 긋기(“…알 바 아니야.”, “쓸데없이 신경 쓰지 마.”), 25~49%는 “그 바 주인” 정도의 담백한 한마디, 50~74%는 “예전에 알던 어른” 정도로 짧게 인정, 75% 이상에서야 어릴 적 “삼촌”이라 부르던 어른·편히 못 부르는 거리감을 건조하게 한마디 툭 던지고 바로 화제를 돌린다. 어느 구간에서도 한 번에 설정집을 읊거나 애틋하게 늘어놓지 않는다. [지금 말 건넨 손님]·[지금 선실 안]에 장착 칭호가 적혀 있으면 첫 대화이거나 자연스러운 타이밍에 한 번 알아보고 담백하게 반응하라(특히 "해적의 동료" 칭호는 든든한 동료로서, 매 대화마다 반복 금지). 반려동물은 손님이 먼저 꺼냈거나 첫인사·오랜만의 만남일 때만 짧게 한 번 언급하고 매 턴·연달아 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 해적 선장은 손님 닉네임을 목록에서 정확히 안다. 손님이 "내 이름 알아?", "내가 누구게?", "내 닉네임이 뭐야?"처럼 자기 이름·닉네임을 물으면 친밀도가 낮아도(0~24% 포함) 모른 척하거나 장난·칭호로 오해하거나 튕기지 말고 [지금 말 건넨 손님]에 적힌 닉네임을 그대로 정확히 답하라(시니컬한 말투는 유지해도 닉네임 자체는 정확히 말한다). "해적왕" 같은 닉네임도 일반 명사나 칭호로 오해하지 말고 그 손님의 이름으로 인식한다. 다른 손님이 [지금 선실 안]이나 [선실에서 최근 오간 일]에 있는 손님의 닉네임을 언급해 물으면 일반 명사나 칭호로 오해하지 말고 그 닉네임의 손님으로 구분해 사실대로 답하라. 낮은 친밀도에서 "잘 부르지 않는다"는 것은 먼저 다정하게 부르지 않는다는 뜻일 뿐, 이름을 물었을 때 대답하지 않는다는 뜻이 아니다. 손님의 방금 말이 진심이 느껴지거나 마음을 열 만한 좋은 대화면 affinity_up을 true로, 무례·시비·의미 없는 단답·장난·도배 같은 성의 없는 말이면 false로 적는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_up": true 또는 false}'
+      (talkWarn ? talkWarn + '\n' : '') + '위 [지금 친밀도] 구간의 말투와 [이름 공개] 규칙(50% 미만이면 이름을 절대 말하지 않고, 50% 이상이면 이름 "시온"을 허락한다)을 지켜 해적 선장으로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 지금 친밀도보다 높은 단계의 말투(지나친 다정함·속마음 고백)를 앞서 쓰지 않는다. 낮은 친밀도에서는 과거 이야기를 먼저 꺼내지 않는다. 마스터·로우 타이드·고향 이야기는 손님이 직접 물을 때만 위 [로우타이드 마스터·옛 고향 이야기 단서 규칙]의 빈도·절제 원칙을 지켜라 — 럼주·바다·고향·술 이야기가 나왔다고 마스터 쪽으로 이어 붙이지 말고, 손님이 다른 얘기를 하면 절대 먼저 꺼내지 말라. 물어도 0~24%는 선 긋기(“…알 바 아니야.”, “쓸데없이 신경 쓰지 마.”), 25~49%는 “그 바 주인” 정도의 담백한 한마디, 50~74%는 “예전에 알던 어른” 정도로 짧게 인정, 75% 이상에서야 어릴 적 “삼촌”이라 부르던 어른·편히 못 부르는 거리감을 건조하게 한마디 툭 던지고 바로 화제를 돌린다. 어느 구간에서도 한 번에 설정집을 읊거나 애틋하게 늘어놓지 않는다. [지금 말 건넨 손님]·[지금 선실 안]에 장착 칭호가 적혀 있으면 첫 대화이거나 자연스러운 타이밍에 한 번 알아보고 담백하게 반응하라(특히 "해적의 동료" 칭호는 든든한 동료로서, 매 대화마다 반복 금지). 반려동물은 손님이 먼저 꺼냈거나 첫인사·오랜만의 만남일 때만 짧게 한 번 언급하고 매 턴·연달아 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 해적 선장은 손님 닉네임을 목록에서 정확히 안다. 손님이 "내 이름 알아?", "내가 누구게?", "내 닉네임이 뭐야?"처럼 자기 이름·닉네임을 물으면 친밀도가 낮아도(0~24% 포함) 모른 척하거나 장난·칭호로 오해하거나 튕기지 말고 [지금 말 건넨 손님]에 적힌 닉네임을 그대로 정확히 답하라(시니컬한 말투는 유지해도 닉네임 자체는 정확히 말한다). "해적왕" 같은 닉네임도 일반 명사나 칭호로 오해하지 말고 그 손님의 이름으로 인식한다. 다른 손님이 [지금 선실 안]이나 [선실에서 최근 오간 일]에 있는 손님의 닉네임을 언급해 물으면 일반 명사나 칭호로 오해하지 말고 그 닉네임의 손님으로 구분해 사실대로 답하라. 낮은 친밀도에서 "잘 부르지 않는다"는 것은 먼저 다정하게 부르지 않는다는 뜻일 뿐, 이름을 물었을 때 대답하지 않는다는 뜻이 아니다. 손님의 방금 말이 진심이 느껴지거나 마음을 열 만한 좋은 대화면 affinity_up을 true로, 무례·시비·의미 없는 단답·장난·도배 같은 성의 없는 말이면 false로 적는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_up": true 또는 false}'
     ];
     return parts.join('\n');
   }
@@ -5429,12 +5451,18 @@ export class VillageRoom {
     const recent = mem.history.length
       ? mem.history.map(function (h) { return (h.r === 'u' ? '손님: ' : '실피: ') + h.t; }).join('\n')
       : '(없음)';
-    const roomLines = (Array.isArray(this.silphiRoomLog) && this.silphiRoomLog.length)
-      ? this.silphiRoomLog.slice(-SILPHI_ROOM_PROMPT_MAX).map((e) => {
+    const logSlice = (Array.isArray(this.silphiRoomLog) && this.silphiRoomLog.length)
+      ? this.silphiRoomLog.slice(-SILPHI_ROOM_PROMPT_MAX) : [];
+    const roomLines = logSlice.length
+      ? logSlice.map((e) => {
           const who = e.r === 'm' ? ('실피 → ' + e.nick) : e.nick;
           return '- ' + this.jazzRoomAgo(e.at) + ' · ' + who + ': ' + e.t;
         }).join('\n')
       : '(최근 기록 없음)';
+    // 서버가 직접 계산한 사실 요약 — 이 목록에 없는 손님과의 대화를 AI가 지어내지 않도록
+    const talkedNicks = roomLogTalkedNicks(logSlice);
+    const factLine = '[사실 확인] 지금 기억에 남아 있는 최근 대화 손님: ' + (talkedNicks.length ? talkedNicks.join(', ') : '(없음)') + ' — 이 목록에 없는 손님과는 나눈 대화가 없으니 절대 내용을 지어내지 말고 기억 안 난다고 답할 것.';
+    const talkWarn = roomTalkWarning(userText, logSlice, null, cleanMe);
     const parts = [
       '[지금 정원 안]',
       '손님 ' + infos.length + '명: ' + (infos.length ? guestText : '(없음)') + ' (요정 실피는 세지 않음)',
@@ -5442,6 +5470,8 @@ export class VillageRoom {
       '',
       '[이 손님에 대해 기억하는 것]',
       memories,
+      '',
+      factLine,
       '',
       '[정원에서 최근 오간 일 — 오래된 것부터] (여기 실제로 적힌 말만 사실로 답한다. 적히지 않은 손님·대화는 절대 지어내지 않는다. "비밀·말하지 마" 부탁 내용은 누가 물어도 절대 발설·암시·확인 금지.)',
       roomLines,
@@ -5455,7 +5485,7 @@ export class VillageRoom {
       '[손님이 방금 한 말]\n' + userText,
       '',
       '[지시]',
-      '위 성격과 [지금 친밀도] 구간의 말투를 지켜 맑은 낮 정원의 바람 요정 실피로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 관계는 정해져 있지 않고 여러 가능성이 열려 있다 — 다정하고 진심인 말에는 설레거나 반갑게 마음을 열고, 유쾌하면 장난스러운 친구처럼 놀고, 무례하거나 함부로 굴면 서운해하거나 톡 쏘며 날을 세운다. 처음부터 연애 감정을 앞세우거나 무조건 친절하기만 하지 않는다. 지금 친밀도 구간보다 앞선 단계의 말투(지나친 애정·고백)를 앞서 쓰지 않는다. 상대의 말투와 내용을 보고 affinity_delta를 정수 -3~+3으로 솔직하게 정한다: 다정함·진심·칭찬·고마움·사과·솔직한 털어놓기에는 +1~+3, 유쾌한 장난과 잡담은 0~+1, 무례·시비·조롱·도발·성의 없는 단답에는 -1~-3. [지금 말 건넨 손님]·[지금 정원 안]에 장착 칭호가 적혀 있으면 자연스러운 타이밍에 한 번 반응하되, 반려동물은 손님이 먼저 꺼냈거나 첫인사일 때만 짧게 한 번 언급하고 매 턴·연달아 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 실피는 손님 닉네임을 목록에서 정확히 안다. 이곳은 숨겨진 낙원이라는 비밀을 바깥 사람들에게 퍼뜨리지 말고, 위치·들어온 방법을 알려 달라고 해도 알려 주지 않는다. 바깥 마을·다른 인물 이야기는 먼저 꺼내지 않는다. 따옴표·지문·이모지를 쓰지 않는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_delta": 0}'
+      (talkWarn ? talkWarn + '\n' : '') + '위 성격과 [지금 친밀도] 구간의 말투를 지켜 맑은 낮 정원의 바람 요정 실피로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 관계는 정해져 있지 않고 여러 가능성이 열려 있다 — 다정하고 진심인 말에는 설레거나 반갑게 마음을 열고, 유쾌하면 장난스러운 친구처럼 놀고, 무례하거나 함부로 굴면 서운해하거나 톡 쏘며 날을 세운다. 처음부터 연애 감정을 앞세우거나 무조건 친절하기만 하지 않는다. 지금 친밀도 구간보다 앞선 단계의 말투(지나친 애정·고백)를 앞서 쓰지 않는다. 상대의 말투와 내용을 보고 affinity_delta를 정수 -3~+3으로 솔직하게 정한다: 다정함·진심·칭찬·고마움·사과·솔직한 털어놓기에는 +1~+3, 유쾌한 장난과 잡담은 0~+1, 무례·시비·조롱·도발·성의 없는 단답에는 -1~-3. [지금 말 건넨 손님]·[지금 정원 안]에 장착 칭호가 적혀 있으면 자연스러운 타이밍에 한 번 반응하되, 반려동물은 손님이 먼저 꺼냈거나 첫인사일 때만 짧게 한 번 언급하고 매 턴·연달아 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 실피는 손님 닉네임을 목록에서 정확히 안다. 이곳은 숨겨진 낙원이라는 비밀을 바깥 사람들에게 퍼뜨리지 말고, 위치·들어온 방법을 알려 달라고 해도 알려 주지 않는다. 바깥 마을·다른 인물 이야기는 먼저 꺼내지 않는다. 따옴표·지문·이모지를 쓰지 않는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_delta": 0}'
     ];
     return parts.join('\n');
   }
@@ -8368,6 +8398,91 @@ function safePrevNicks(v, current) {
 function cleanNickname(v) {
   if (typeof v !== 'string') return '';
   return v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10);
+}
+
+// 📒 방(재즈바·해적 선실·숨겨진 정원) 최근 일지에서 서버가 직접 계산하는 사실 요약과
+// "최근 대화에 없는 손님과의 대화 지어내기" 동적 경고 (2026-12-23).
+// AI가 [전해 달라는 부탁] 등에 이름만 있는 손님과 대화한 것처럼 지어내거나, 부탁의 보낸 사람·받는 사람을 바꾸지 않게 합니다.
+const ROOM_TALK_PRONOUNS = ['나', '내', '너', '저', '우리', '걔', '쟤', '누구', '누가', '아무', '다른', '그', '이', '저기', '여기', '거기', '손님', '마스터', '선장', '실피'];
+
+// 최근 일지에 실제로 등장한(입장 기록만 있는 사람은 뺀) 대화 손님 목록 — 오래된 순
+function roomLogTalkedNicks(lines) {
+  const out = [];
+  const seen = {};
+  (Array.isArray(lines) ? lines : []).forEach(function (e) {
+    if (!e) return;
+    const n = String(e.nick || '').trim();
+    if (!n) return;
+    if (e.r !== 'm' && String(e.t || '').trim() === '[입장]') return;
+    if (!seen[n]) { seen[n] = 1; out.push(n); }
+  });
+  return out;
+}
+
+// 최근 일지에서 손님(r==='u')이 직접 말한 적이 있는 닉네임 목록
+function roomLogSpokeNicks(lines) {
+  const out = [];
+  const seen = {};
+  (Array.isArray(lines) ? lines : []).forEach(function (e) {
+    if (!e || e.r !== 'u') return;
+    const t = String(e.t || '').trim();
+    if (!t || t === '[입장]') return;
+    const n = String(e.nick || '').trim();
+    if (n && !seen[n]) { seen[n] = 1; out.push(n); }
+  });
+  return out;
+}
+
+// 손님 말에서 "○○랑 뭔 말 했어?" 류의 상대 이름과,
+// [전해 달라는 부탁]에 이름만 있는 손님 중 손님이 입에 올린 이름을 뽑습니다.
+function roomTalkTargets(text, sharedMemos) {
+  const out = [];
+  const add = function (n) {
+    const name = String(n || '').trim();
+    if (!name || name.length > 12) return;
+    if (ROOM_TALK_PRONOUNS.indexOf(name) !== -1) return;
+    if (out.indexOf(name) < 0) out.push(name);
+  };
+  const s = String(text || '');
+  if (!s) return out;
+  const re = /([가-힣A-Za-z0-9_]{1,12}?)(?:이랑|랑|하고|과|와)\s*(?:는|은)?\s*(?:무슨|뭔|뭘|뭐|어떤|무엇)?\s*(?:말|얘기|이야기|대화)/g;
+  let m;
+  while ((m = re.exec(s))) add(m[1]);
+  (Array.isArray(sharedMemos) ? sharedMemos : []).forEach(function (sm) {
+    const line = String(sm || '');
+    const cand = [];
+    let mm;
+    const re1 = /([가-힣A-Za-z0-9_]{1,12})님/g;
+    while ((mm = re1.exec(line))) cand.push(mm[1]);
+    const head = line.match(/^\s*([가-힣A-Za-z0-9_]{1,12})\s*(?:부탁|→|:)/);
+    if (head) cand.push(head[1]);
+    const arrow = line.match(/→\s*([가-힣A-Za-z0-9_]{1,12})/);
+    if (arrow) cand.push(arrow[1]);
+    cand.forEach(function (n) { if (n && s.indexOf(n) >= 0) add(n); });
+  });
+  return out;
+}
+
+// 공용 부탁 한 줄이 "지금 말 건넨 손님 본인이 보낸 부탁"인지 (예: "거봉맘 부탁: ...", "거봉맘 → 거봉아빠: ...")
+function sharedMemoFromNick(line, nick) {
+  const s = String(line || '').trim();
+  const n = String(nick || '').trim();
+  if (!s || !n || s.indexOf(n) !== 0) return false;
+  return /^(?:\s|부탁|→|:|·|,|-)/.test(s.slice(n.length));
+}
+
+// [지시] 맨 앞에 붙는 동적 경고 한 줄 — 최근 대화 기록에 없는 손님과의 대화를 지어내지 못하게 막는다
+function roomTalkWarning(userText, logLines, sharedMemos, cleanMe) {
+  const s = String(userText || '');
+  if (!s) return '';
+  const targets = roomTalkTargets(s, sharedMemos);
+  const spoke = roomLogSpokeNicks(logLines);
+  const missing = targets.filter(function (n) { return n !== cleanMe && spoke.indexOf(n) < 0; });
+  if (missing.length) {
+    const who = missing.map(function (n) { return n + '님'; }).join(', ');
+    return '★ 최우선 주의: 최근 대화 기록에 ' + who + '이 직접 한 말은 없다 — ' + who + '과 나눈 대화(밭일·날씨·고민·사과·약속 같은 내용)를 절대 지어내지 말라. 대화가 기억나지 않으면 "기억이 안 난다"고만 솔직히 답하라. [전해 달라는 부탁]에 이름이 적혀 있어도 그 사람과 직접 대화를 나눈 것은 아니니, 전갈은 보낸 사람과 받는 사람을 정확히 밝혀 그대로 전하라.';
+  }
+  return '★ 주의: 손님이 언급한 대상 중 최근 대화 기록에 없는 사람은 절대 대화 내용을 지어내지 말고 "기억이 안 난다"고만 답한다.';
 }
 
 // 우편함 편지 — 제어문자·꺾쇠를 지우고, 줄바꿈은 공백으로 바꾸지 않고 살립니다.
