@@ -15606,6 +15606,7 @@
     const HEARTBEAT_MS = 25000;      // 25초마다 ping
     const PONG_TIMEOUT_MS = 15000;   // ping 뒤 15초 동안 아무 메시지(퐁 포함)도 없으면 좀비로 판정
     const SLOW_RETRY_MS = 15000;     // 빠른 재시도가 끝난 뒤 조용히 계속 시도하는 간격
+    const SOCKET_TIMEOUT_MS = 9000;  // 핸드셰이크 타임아웃 — 모바일 망 전환·지연을 고려해 7~10초
     let pingTimer = null;
     let pongTimer = null;
     let lastMsgAt = 0;
@@ -15663,43 +15664,44 @@
       }, HEARTBEAT_MS);
     }
 
-    // 서버가 있는지 먼저 물어보고, 없으면 조용히 혼자 모드로 갑니다
-    function hasServer() {
-      if (typeof fetch !== 'function') return Promise.resolve(false);
-      return fetch('/health', { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) { return !!(j && j.ok); })
-        .catch(function () { return false; });
-    }
-
+    // 📱 예전에는 접속 전에 19KB짜리 /health를 먼저 기다렸는데 타임아웃이 없어
+    //    한 번만 지연돼도 connecting에 멈췄습니다. 이제 WebSocket을 바로 열고,
+    //    실패하면 onclose/타임아웃이 조용히 다시 붙습니다.
     function connect() {
       if (S.superseded) return;   // 다른 곳에서 접속한 창은 스스로 다시 붙지 않습니다 (새로고침하면 풀립니다)
       if (ws || S.connected || S.connecting) return;
       if (isPreview()) { goOffline('미리보기'); return; }
       S.connecting = true;
       if (S.tries < 5) setConn('wait', '연결 중…');   // 조용한 배경 재시도 중에는 '혼자 둘러보는 중' 표시를 그대로 둡니다
-      hasServer().then(function (ok) {
-        if (leaving || S.superseded) { S.connecting = false; return; }
-        if (!ok) { S.connecting = false; goOffline(); scheduleReconnect(); return; }   // 서버가 잠시 안 되면 조용히 계속 다시 봅니다
-        openSocket();
-      });
+      openSocket();
     }
 
     function openSocket() {
       let socket;
       try {
         socket = new WebSocket(url());
-      } catch (e) { S.connecting = false; goOffline(); return; }
+      } catch (e) { S.connecting = false; ws = null; goOffline(); scheduleReconnect(); return; }
       ws = socket;
-
+      clearTimeout(downTimer);
       downTimer = setTimeout(function () {
-        if (socket.readyState === 0) {
-          try { socket.close(); } catch (e) {}
-        }
-      }, 7000);
+        downTimer = null;
+        if (ws !== socket) return;
+        if (socket.readyState === 1) return;   // 이미 열렸으면 onopen이 이어서 정리합니다
+        // 모바일 망 전환 등으로 핸드셰이크가 끝나지 않을 때 — 어떤 경우에도 connecting 고착을 막고 다시 시도합니다
+        try { socket.close(); } catch (e) {}
+        ws = null;
+        stopHeartbeat();
+        S.connected = false;
+        S.connecting = false;
+        players.clear();
+        if (leaving || S.superseded) return;
+        scheduleReconnect();
+      }, SOCKET_TIMEOUT_MS);
 
       socket.onopen = function () {
+        if (ws !== socket) { try { socket.close(); } catch (e) {} return; }   // 타임아웃으로 버린 옛 소켓
         clearTimeout(downTimer);
+        downTimer = null;
         S.connecting = false;
         S.tries = 0;
         S.offline = false;
@@ -15720,22 +15722,31 @@
           joinMsg.dir = self.dir;
         }
         send(joinMsg);
+        if (dom.whoPop && !dom.whoPop.hidden) send({ t: 'who' });   // 열어 둔 접속자 창이 있으면 바로 다시 채웁니다
         // 요리를 먹은 반짝이가 아직 남아 있으면 새로 접속한 마을에도 알립니다
         const sparkle = sparkleLeftMs();
         if (sparkle > 0) send({ t: 'sparkle', leftMs: sparkle });
       };
 
       socket.onmessage = function (ev) {
+        if (ws !== socket) return;
         lastMsgAt = Date.now();   // 퐁(pong) 포함 어떤 메시지든 받으면 살아 있는 연결
         let msg;
         try { msg = JSON.parse(ev.data); } catch (e) { return; }
         handle(msg);
       };
 
-      socket.onerror = function () { /* onclose가 이어서 처리합니다 */ };
+      socket.onerror = function () {
+        if (ws !== socket) return;
+        // onclose가 이어서 정리하지만, close 이벤트가 늦거나 누락돼도 connecting이 고착되지 않게 합니다
+        S.connecting = false;
+        try { if (socket.readyState !== 3) socket.close(); } catch (e) {}
+      };
 
       socket.onclose = function (ev) {
+        if (ws !== socket) return;   // 이미 다른 소켓으로 갈아탄 뒤 도착한 옛 소켓의 닫힘은 무시합니다
         clearTimeout(downTimer);
+        downTimer = null;
         stopHeartbeat();
         const wasConnected = S.connected;
         S.connected = false;
@@ -15763,6 +15774,7 @@
       leaving = true;
       stopHeartbeat();
       if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      if (downTimer) { clearTimeout(downTimer); downTimer = null; }
       if (ws) {
         const sock = ws;
         ws = null;
@@ -15796,6 +15808,7 @@
       leaving = false;
       if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
       if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+      S.connected = false;
       S.connecting = false;
       S.tries = 0;
       S.offline = false;
@@ -16743,15 +16756,46 @@
     if (dom.whoTitle) dom.whoTitle.textContent = '지금 ' + list.length + '명이 마을에 있어요';
   }
 
+  // 📴 연결이 끊긴 동안의 접속자 창 — '불러오는 중…'에 갇히지 않게 안내와 [지금 다시 연결] 버튼을 보여 줍니다
+  function renderWhoOffline() {
+    if (!dom.whoList || !dom.whoPop || dom.whoPop.hidden) return;
+    const superseded = !!S.superseded;
+    dom.whoList.innerHTML = '';
+    const li = document.createElement('li');
+    li.className = 'who-empty who-offline';
+    const msg = document.createElement('span');
+    msg.className = 'who-offline-text';
+    msg.textContent = superseded ? '다른 창에서 접속 중이에요.' : '연결이 끊겨 있어요.';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'who-retry';
+    btn.textContent = '지금 다시 연결';
+    btn.addEventListener('click', function () {
+      if (S.superseded) { location.reload(); return; }   // 다른 창이 쓰고 있으면 새로고침해야 이 창이 이어갑니다
+      if (dom.whoList) dom.whoList.innerHTML = '<li class="who-empty">다시 연결하는 중…</li>';
+      net.wake();
+    });
+    li.appendChild(msg);
+    li.appendChild(btn);
+    dom.whoList.appendChild(li);
+  }
+
   function openWho() {
     if (!dom.whoPop) return;
     dom.whoPop.hidden = false;
-    if (dom.whoList) dom.whoList.innerHTML = '<li class="who-empty">불러오는 중…</li>';
     if (dom.whoTitle) dom.whoTitle.textContent = '지금 마을에 있어요';
-    net.send({ t: 'who' });
+    if (S.connected) {
+      if (dom.whoList) dom.whoList.innerHTML = '<li class="who-empty">불러오는 중…</li>';
+      net.send({ t: 'who' });
+    } else {
+      renderWhoOffline();
+    }
     if (whoTimer) clearInterval(whoTimer);
-    // 열어 둔 동안에는 몇 초마다 새로 고칩니다 (누가 들어오고 나가는지)
-    whoTimer = setInterval(function () { if (dom.whoPop && !dom.whoPop.hidden) net.send({ t: 'who' }); }, 6000);
+    // 열어 둔 동안에는 몇 초마다 새로 고칩니다 (누가 들어오고 나가는지) — 끊겨 있으면 재연결 안내를 다시 그립니다
+    whoTimer = setInterval(function () {
+      if (!dom.whoPop || dom.whoPop.hidden) return;
+      if (S.connected) net.send({ t: 'who' }); else renderWhoOffline();
+    }, 6000);
   }
 
   function closeWho() {
@@ -16784,7 +16828,11 @@
   // (카톡 인앱 브라우저에서 새로고침하면 이 연결이 남아 분신이 생기던 문제)
   window.addEventListener('pagehide', function () { net.leave(); });
   window.addEventListener('beforeunload', function () { net.leave(); });
-  window.addEventListener('pageshow', function (e) { if (e && e.persisted) net.resume(); });
+  // bfcache 복귀(e.persisted)뿐 아니라, 삼성 인터넷 등 모바일 브라우저가 화면 전환 뒤 pageshow를 다시 보낼 때도
+  // 화면이 보이고 마을에 들어가 있는 상태면 wake()가 leaving을 풀고 다시 붙습니다.
+  window.addEventListener('pageshow', function () {
+    if (!document.hidden && S.joined && !S.superseded) net.wake();
+  });
 
   /* ------------------------------------------------------------------ 채팅 */
   function placeName() {

@@ -175,6 +175,21 @@ html, body {
 .who-list .names .me { color: var(--green-deep); font-weight: 800; }
 .who-empty { color: var(--ink-soft); font-size: 12px; padding: 6px 2px; }
 .who-note { margin: 6px 0 0; font-size: 10.5px; color: var(--ink-soft); }
+.who-list li.who-offline { align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.who-offline-text { color: var(--ink-soft); }
+.who-retry {
+  border: 1px solid rgba(120, 100, 70, .28);
+  background: linear-gradient(180deg, #f2f7e8, #e3efd3);
+  color: var(--green-deep);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.who-retry:hover { background: #e7f2d8; }
+.who-retry:active { transform: scale(.97); }
 .chip.live.ok .dot { background: #4caf62; box-shadow: 0 0 0 3px rgba(76, 175, 98, .18); }
 .chip.live.off .dot { background: #d9a13b; box-shadow: 0 0 0 3px rgba(217, 161, 59, .18); }
 .chip.live.wait .dot { background: #b0a89c; animation: pulse 1.2s ease-in-out infinite; }
