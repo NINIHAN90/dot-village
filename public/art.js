@@ -11103,51 +11103,88 @@ window.ART = (function () {
     }, 0);
   }
 
-  // 과묵한 바텐더 「마스터」 — 시안 A 그대로: 짙은 에스프레소 웨이브 가르마 · 단정하고 굵은 콧수염 ·
-  //    차분한 어두운 눈 · 흰 셔츠 + 버건디 넥타이 + 다크 차콜 조끼(작은 금단추) · 짙은 슬레이트 바지 · 검은 구두.
-  //    다른 NPC와 같은 20×29 체급(발바닥 anchor 4 — 기존 마스터와 같은 화면 키·발 위치)에
-  //    갈색-흑갈색 1px 외곽선과 또렷한 명암으로 직접 찍은 도트입니다.
-  const MASTER_PAL = {
-    O: '#281b17', b: '#54423a', c: '#7d6154', a: '#3b2a24',
-    h: '#3a2a26', s: '#f7c89e', k: '#e2aa80', e: '#33231f',
-    w: '#fbfaf6', g: '#cfcdc9', t: '#701e34', T: '#9a3550', d: '#4d1629',
-    v: '#3f3939', x: '#5c5454', G: '#e0b45a',
-    p: '#3f414d', P: '#5b5f72', z: '#1c1b20', Z: '#403e46'
-  };
-  const MASTER_ROWS = [
-    '....................',
-    '........OOOO........',
-    '......OcccbbbO......',
-    '....ObcccbbbbbaO....',
-    '...ObbcbbbbbbabO....',
-    '...ObcbbbbbbabbO....',
-    '...ObassssssssabO...',
-    '...ObassssssssabO...',
-    '..OsahhhsssshhhasO..',
-    '..OkassssssssssakO..',
-    '..OkasseesseessakO..',
-    '...OassssksssssaO...',
-    '...OasshhhhhhssaO...',
-    '....OsshhsshhssO....',
-    '.....OOssssssOO.....',
-    '...OwwvwwttwwvwwO...',
-    '...OwgvvvtTvvvgwO...',
-    '...OwgxvvddvvxgwO...',
-    '...OwgvvvvGvvvgwO...',
-    '..OssOvvvvvvvvOssO..',
-    '..OskOvvvvGvvvOksO..',
-    '...OOOppppppppOOO...',
-    '.....OpppOOPpppO....',
-    '.....OpPpOOpPpO.....',
-    '....OzZzzOOzzZzO....',
-    '....OzzzzOOzzzzO....',
-  ];
+  // 과묵한 바텐더 「마스터」 — 확정 참고 그림대로: 짙은 흑갈색 웨이브 가르마 · 굵은 콧수염 ·
+  // 흰 셔츠 + 버건디 넥타이 + 어두운 조끼 (다른 NPC와 같은 20×26 비율, 도트로 직접 그립니다)
   function jazzMaster() {
+    // 머리 위 여백 3px을 더 둡니다 — 머리카락 윗선이 그림 가장자리에 딱 붙어 '잘린 것처럼'
+    // 보이던 문제 (2026-12-18 사용자 지적). 발밑 기준(ay)은 그대로라 발 위치는 변하지 않습니다.
     return sprite('jazz-master', 20, 29, function (g) {
+      const skin = '#f6dcc2', skinShade = '#e3c0a2', skinLight = '#fff0dd';
+      const hair = '#4a3f42', hairDark = '#2d2629', hairLight = '#6e5f61';
+      const vest = '#241f22', vestEdge = '#141114';
+      const shirt = '#f7f1e4';
+      const wine = '#6f2333';
       // 발밑 그림자
       ellipse(g, 0, 0.7, 6.2, 2.0, 'rgba(8,12,16,.32)');
-      // 머리부터 구두까지 한 장의 문자 지도로 1px 블록 렌더 (캔버스 0줄 = y -25, 발바닥 25줄 = y 0)
-      pixMap(g, -10, -25, MASTER_ROWS, MASTER_PAL);
+      // 구두 · 바지
+      rect(g, -4, -6, 3, 6, '#232733');
+      rect(g, 1, -6, 3, 6, '#232733');
+      rect(g, -4, -6, 1, 6, '#171a22');
+      rect(g, 3, -6, 1, 6, '#171a22');
+      rect(g, -5, -1, 4, 1, '#101218');
+      rect(g, 1, -1, 4, 1, '#101218');
+      // 흰 셔츠 몸통
+      rect(g, -5, -15, 10, 9, shirt);
+      rect(g, -5, -15, 10, 1, '#fffdf7');
+      rect(g, -5, -7, 10, 1, '#e3dbca');
+      // 어두운 조끼 — 양옆 패널과 놋쇠 단추, 작은 칵테일 배지
+      rect(g, -5, -15, 3, 9, vest);
+      rect(g, 2, -15, 3, 9, vest);
+      rect(g, -5, -15, 1, 9, vestEdge);
+      rect(g, 4, -15, 1, 9, vestEdge);
+      rect(g, -3, -13, 1, 1, '#d8ac4e');
+      rect(g, 2, -13, 1, 1, '#d8ac4e');
+      rect(g, -3, -9, 1, 1, '#b8913c');
+      rect(g, 2, -9, 1, 1, '#b8913c');
+      rect(g, 2, -14, 1, 1, '#e8c470');   // 배지
+      // 셔츠 깃과 버건디 넥타이
+      rect(g, -3, -15, 2, 1, '#fffdf7');
+      rect(g, 1, -15, 2, 1, '#fffdf7');
+      rect(g, -1, -14, 2, 5, wine);
+      rect(g, 0, -14, 1, 5, '#8a3346');
+      rect(g, -1, -9, 2, 1, '#54202a');
+      // 목
+      rect(g, -2, -16, 4, 1, skinShade);
+      // 얼굴 — 밝은 피부, 살짝 넓은 미중년 인상
+      rect(g, -4, -22, 8, 6, skin);
+      rect(g, -3, -16, 6, 1, skinShade);
+      rect(g, -5, -21, 1, 3, skinShade);
+      rect(g, 4, -21, 1, 3, skinShade);
+      rect(g, -4, -22, 3, 1, skinLight);
+      // 눈썹 · 눈매 — 차분하게 내리깐 눈
+      rect(g, -3, -20, 3, 1, hairDark);
+      rect(g, 1, -20, 3, 1, hairDark);
+      rect(g, -3, -19, 2, 1, '#2b2333');
+      rect(g, 1, -19, 2, 1, '#2b2333');
+      rect(g, -3, -19, 1, 1, '#54465c');
+      rect(g, 2, -19, 1, 1, '#54465c');
+      rect(g, -2, -18, 1, 1, 'rgba(227,192,162,.6)');
+      rect(g, 1, -18, 1, 1, 'rgba(227,192,162,.6)');
+      // 코와 굵은 콧수염 — 끝을 살짝 올려 세련되게
+      rect(g, 0, -18, 1, 1, skinShade);
+      rect(g, -2, -17, 5, 1, hairDark);
+      rect(g, -3, -18, 1, 1, hairDark);
+      rect(g, 2, -18, 1, 1, hairDark);
+      rect(g, -2, -16, 4, 1, 'rgba(45,38,41,.55)');
+      // 웨이브 흑갈색 가르마 — 풍성하게, 눈은 가리지 않게
+      // 머리 꼭대기를 살짝 둥글게 — 위쪽 한 줄이 평평하게 잘린 듯 보이지 않게 (2026-12-18)
+      rect(g, -3, -24, 6, 1, hair);
+      rect(g, -4, -23, 8, 1, hair);
+      rect(g, -3, -24, 3, 1, hairLight);
+      rect(g, -5, -22, 10, 2, hair);
+      rect(g, -5, -22, 10, 1, hairLight);
+      rect(g, -6, -21, 1, 4, hair);
+      rect(g, 5, -21, 1, 4, hair);
+      rect(g, -6, -22, 3, 1, hair);
+      rect(g, 3, -22, 3, 1, hair);
+      rect(g, 2, -21, 1, 2, hairDark);    // 가르마 선
+      rect(g, -5, -21, 3, 1, hair);       // 왼쪽으로 내린 웨이브
+      rect(g, -5, -20, 1, 1, hair);
+      rect(g, 4, -21, 1, 2, hair);        // 오른쪽 옆머리
+      rect(g, -3, -22, 2, 1, hairLight);  // 결 · 광택
+      rect(g, 3, -22, 1, 1, hairLight);
+      rect(g, -6, -19, 1, 1, hairDark);
+      rect(g, 5, -18, 1, 1, hairDark);
     }, 4);
   }
 
@@ -13198,17 +13235,17 @@ window.ART = (function () {
     '....OghhfffmmfffhhhO....',
     '......OOfffssfffOO......',
     '........OqWffWqO........',
-    '......OQqWWffWWqQO......',
-    '...OQQCqgbBffWWgqCQQO...',
-    '...OQQCqgWbGWWWgqCQQO...',
-    '...OQQCqgWWGbWWgqCQQO...',
-    '...OQQCqgWWWbGWgqCQQO...',
-    '...OQQCqRRrRRdRRqCQQO...',
-    '...OQQqffRRdRRdffqQQO...',
-    '...OQQqfsRRdRdRsfqQQO...',
-    '...OgQqCqpppPpRqCqQgO...',
-    '...OgQqCqpppPpRqCqQgO...',
-    '...OgQqCOppOOppOCqQgO...',
+    '.......OgqWffWqgO.......',
+    '......OQgbBffWWgQO......',
+    '.....OQqgWbGWWWgqQO.....',
+    '....OQCqgWWGbWWgqCQO....',
+    '....OQCqgWWWbGWgqCQO....',
+    '....OQCqRRrRRdRRqCQO....',
+    '....OQqffRRdRRdffqQO....',
+    '....OQqfsRRdRdRsfqQO....',
+    '....OgQCqpppPpRqCQgO....',
+    '....OgQCqpppPpRqCQgO....',
+    '...OgQCqOppOOppOqCQgO...',
     '........OzGOOGzO........',
     '........OzzOOzzO........',
   ];
