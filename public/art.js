@@ -2749,53 +2749,6 @@ window.ART = (function () {
     ellipse(g, 0, -1, rx, ry, 'rgba(40,64,36,' + (alpha || 0.22) + ')');
   }
 
-  // 문자 지도(픽셀 아트) — rows[r][c]를 팔레트 색 1px 블록으로 찍습니다. (ox, oy)는 지도 (0,0)의 좌표
-  function pixMap(g, ox, oy, rows, pal) {
-    for (let r = 0; r < rows.length; r++) {
-      const row = rows[r];
-      for (let c = 0; c < row.length; c++) {
-        const col = pal[row[c]];
-        if (!col) continue;
-        g.fillStyle = col;
-        g.fillRect(ox + c, oy + r, 1, 1);
-      }
-    }
-  }
-
-  /* ---------------- 🎨 고해상도 PNG 스프라이트 (2026-12-24) ----------------
-     마스터(3안·금테 안경)·시온을 1024px 참고 그림에서 8px 도트 격자로 추출해 만든 PNG(public/sprites/).
-     미리 받아 두고, 다 불러오기 전(첫 1~2프레임)에는 기존 캔버스 도트 그림으로 그려 깜빡임·빈 자리를 막습니다.
-     게임(game.js)은 spr.hd.ready 이면 spr.hd.img 를 dw×dh(발바닥 y=0, 가운데 정렬) 크기로 그립니다. */
-  const HD_SPRITES = {
-    'jazz-master': { src: 'sprites/master.png?v=20261224d', dh: 28, shadow: [6.2, 2.0, 'rgba(8,12,16,.32)'] },
-    'pirate-captain': { src: 'sprites/sion.png?v=20261224d', dh: 33, shadow: [6.6, 2.0, 'rgba(8,10,16,.34)'] }
-  };
-  const hdSpriteCache = {};
-  function hdSprite(key) {
-    let hd = hdSpriteCache[key];
-    if (hd) return hd;
-    const def = HD_SPRITES[key];
-    hd = { img: null, ready: false, dw: def.dh, dh: def.dh, shadow: def.shadow };
-    hdSpriteCache[key] = hd;
-    if (typeof Image !== 'undefined') {
-      const img = new Image();
-      hd.img = img;
-      img.onload = function () {
-        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-          hd.dw = Math.max(1, Math.round(def.dh * img.naturalWidth / img.naturalHeight));
-          hd.dh = def.dh;
-          hd.ready = true;
-        }
-      };
-      img.src = def.src;
-    }
-    return hd;
-  }
-  function withHdSprite(base, key) {
-    base.hd = hdSprite(key);
-    return base;
-  }
-
   /* --- 나무 --- */
   // 나무 몸통·잎 — fruitTree와 tree가 함께 씁니다(원점은 나무 발밑)
   function treeShape(g) {
@@ -11142,8 +11095,7 @@ window.ART = (function () {
   function jazzMaster() {
     // 머리 위 여백 3px을 더 둡니다 — 머리카락 윗선이 그림 가장자리에 딱 붙어 '잘린 것처럼'
     // 보이던 문제 (2026-12-18 사용자 지적). 발밑 기준(ay)은 그대로라 발 위치는 변하지 않습니다.
-    // 🎨 2026-12-24: 마스터 3안(금테 안경) 고해상도 도트 PNG로 덮어 그립니다 (불러오기 전엔 이 캔버스 그림)
-    const base = sprite('jazz-master', 20, 29, function (g) {
+    return sprite('jazz-master', 20, 29, function (g) {
       const skin = '#f6dcc2', skinShade = '#e3c0a2', skinLight = '#fff0dd';
       const hair = '#4a3f42', hairDark = '#2d2629', hairLight = '#6e5f61';
       const vest = '#241f22', vestEdge = '#141114';
@@ -11221,9 +11173,7 @@ window.ART = (function () {
       rect(g, -6, -19, 1, 1, hairDark);
       rect(g, 5, -18, 1, 1, hairDark);
     }, 4);
-    return withHdSprite(base, 'jazz-master');
   }
-
   /* ---------------- 🏬 상가별 실내 소품 (2026-12-17) ---------------- */
   // 상가 안이 책장만 있던 것을 콘셉트별로 채웁니다 — 빵집은 빵 진열대·바구니,
   // 잡화점은 유리병 진열대·걸이 진열·과일 상자, 분양소는 사진·장난감·물그릇,
@@ -13232,68 +13182,74 @@ window.ART = (function () {
     }, 10);
   }
 
-  // 🏴‍☠️ 젊은 해적 선장 「시온」 — 시안 A 그대로: 나른하고 시크한 반감은 눈 + 무표정, 헝클어진 제트블랙 머리,
-  //    왼쪽 붉은 깃털 + 해골 마크 + 금테 검은 삼각 해적모, 금빛 링 귀걸이, 열린 흰 셔츠 + 대각선 갈색 가죽 벨트(금 버클),
-  //    어깨에 걸친 남색 금테 롱코트, 붉은 허리띠(늘어진 리본 끝), 어두운 바지 + 버클 갈색 부츠.
-  //    몸통은 다른 NPC와 같은 체급, 모자·깃털 위쪽 여백을 넉넉히 둔 24×36 캔버스(발바닥 anchor 4 — 기존 시온과 같은 발 위치).
-  const SION_PAL = {
-    O: '#14121c',
-    n: '#232847', N: '#3a4168', k: '#171b33',
-    g: '#d9a63e', G: '#f2cc6e',
-    R: '#b9333d', r: '#dd5a62', d: '#7f1f2a',
-    h: '#1c1b26', H: '#3c3a4f', j: '#111019',
-    f: '#f7d3b4', s: '#dfae8c',
-    e: '#2b2233', v: '#b39ab0', m: '#8a5a52',
-    W: '#f4f0e4', X: '#d3cdbd',
-    b: '#6b4a2e', B: '#8f6542',
-    p: '#262c42', P: '#384060',
-    q: '#232a4a', Q: '#354070', C: '#171c33',
-    z: '#5c3e28', Z: '#855c3a'
-  };
-  const SION_ROWS = [
-    '........................',
-    '........................',
-    '.....rR..gG..Gg.........',
-    '...rRRR.gGnnnnGg........',
-    '.rRRRRRgGnnggnnGg.......',
-    'rRRRRRRrnnnggnnnGg......',
-    'RRdRRrGnNnWWWnnnnGg.....',
-    '..RRrGnNnnWkWnnnnnGg....',
-    '...gGnnnnWWkWWnnnnnGg...',
-    '..gGkkkkkkkkkkkkkkkkGg..',
-    '.gGkkkkkkkkkkkkkkkkkkGg.',
-    '..OkkkkkkkkkkkkkkkkkkO..',
-    '....OhHhhhhhhhhhHhO.....',
-    '...OhHhhjhhhhjhhhHhO....',
-    '...OhhHhhjhffhjhHhhO....',
-    '....OhhjfeeffeefjhhO....',
-    '....OGhjfevffvefjhhO....',
-    '....OghhfffmmfffhhhO....',
-    '......OOfffssfffOO......',
-    '........OqWffWqO........',
-    '.......OgqWffWqgO.......',
-    '......OQgbBffWWgQO......',
-    '.....OQqgWbGWWWgqQO.....',
-    '....OQCqgWWGbWWgqCQO....',
-    '....OQCqgWWWbGWgqCQO....',
-    '....OQCqRRrRRdRRqCQO....',
-    '....OQqffRRdRRdffqQO....',
-    '....OQqfsRRdRdRsfqQO....',
-    '....OgQCqpppPpRqCQgO....',
-    '....OgQCqpppPpRqCQgO....',
-    '...OgQCqOppOOppOqCQgO...',
-    '........OzGOOGzO........',
-    '........OzzOOzzO........',
-  ];
+  // 🏴‍☠️ 젊은 해적 선장 (20×36, 다른 NPC와 같은 20×26 비율의 몸에 해적모·깃털이 조금 더 높습니다)
+  // 착장: 외눈 안대 없음 · 헝클어진 검은 머리 · 붉은 깃털과 해골 마크가 달린 금테 검은 해적모 ·
+  //       오른쪽(화면 왼쪽) 금빛 링 귀걸이 · 금색 장식 남색 롱코트 · 흰 셔츠 · 붉은 허리띠
   function pirateCaptain() {
-    // 🎨 2026-12-24: 시온 고해상도 도트 PNG로 덮어 그립니다 (불러오기 전엔 이 캔버스 그림)
-    const base = sprite('pirate-captain', 24, 36, function (g) {
+    return sprite('pirate-captain', 20, 36, function (g) {
+      const skin = '#f2d7bd', skinShade = '#dcb898', skinLight = '#fbe9d6';
+      const hair = '#1b1a22', hairLt = '#3a3746';
+      const coat = '#1f2947', coatDark = '#161d35', gold = '#d8ac4e', goldLt = '#f0cc72';
+      const shirt = '#f4f0e6', sash = '#a9323a';
       // 발밑 그림자
-      ellipse(g, 0, 0.7, 6.6, 2.0, 'rgba(8,10,16,.34)');
-      // 해적모·깃털부터 부츠까지 한 장의 문자 지도로 1px 블록 렌더 (캔버스 0줄 = y -32, 발바닥 32줄 = y 0)
-      pixMap(g, -12, -32, SION_ROWS, SION_PAL);
+      ellipse(g, 0, 0.7, 6.2, 2.0, 'rgba(8,10,16,.34)');
+      // 부츠 · 짙은 남색 바지
+      rect(g, -4, -6, 3, 6, '#2a211c'); rect(g, 1, -6, 3, 6, '#2a211c');
+      rect(g, -4, -6, 1, 6, '#191310'); rect(g, 3, -6, 1, 6, '#191310');
+      rect(g, -5, -1, 4, 1, '#140f0d'); rect(g, 1, -1, 4, 1, '#140f0d');
+      rect(g, -4, -10, 3, 4, coatDark); rect(g, 1, -10, 3, 4, coatDark);
+      // 롱코트 자락 — 금빛 테두리
+      rect(g, -6, -13, 2, 8, coat); rect(g, 4, -13, 2, 8, coat);
+      rect(g, -6, -13, 1, 8, gold); rect(g, 5, -13, 1, 8, gold);
+      // 코트 몸통
+      rect(g, -5, -19, 10, 7, coat);
+      rect(g, -5, -19, 1, 7, gold); rect(g, 4, -19, 1, 7, gold);
+      rect(g, -5, -18, 2, 2, goldLt); rect(g, 3, -18, 2, 2, goldLt);
+      // 흰 셔츠 (깊게 파인 V)
+      rect(g, -3, -19, 6, 6, shirt);
+      rect(g, -1, -19, 2, 5, '#e6e0d2');
+      rect(g, -3, -15, 6, 1, '#e0d9c8');
+      // 붉은 허리띠와 늘어진 매듭
+      rect(g, -5, -11, 10, 2, sash); rect(g, -5, -11, 10, 1, '#c9464c');
+      rect(g, 2, -10, 2, 4, '#8f2730'); rect(g, 2, -8, 1, 3, sash);
+      // 벨트와 금 버클
+      rect(g, -5, -13, 10, 1, '#3a2a22'); rect(g, -1, -13, 2, 2, gold);
+      // 팔(코트 소매)과 소맷부리 금장
+      rect(g, -7, -18, 2, 6, coat); rect(g, 5, -18, 2, 6, coat);
+      rect(g, -7, -13, 2, 1, goldLt); rect(g, 5, -13, 2, 1, goldLt);
+      // 목
+      rect(g, -2, -20, 4, 1, skinShade);
+      // 얼굴 — 또렷한 청년 선장
+      rect(g, -4, -25, 8, 5, skin);
+      rect(g, -4, -21, 8, 1, skinShade);
+      rect(g, -5, -24, 1, 3, skinShade); rect(g, 4, -24, 1, 3, skinShade);
+      rect(g, -4, -25, 3, 1, skinLight);
+      // 시니컬하게 반쯤 내리뜬 눈 · 살짝 치켜올린 눈썹
+      rect(g, -4, -24, 3, 1, hair); rect(g, 1, -24, 3, 1, hair);
+      rect(g, -3, -23, 2, 1, '#2c2a33'); rect(g, 1, -23, 2, 1, '#2c2a33');
+      rect(g, -3, -23, 1, 1, '#7a6a86'); rect(g, 2, -23, 1, 1, '#7a6a86');
+      rect(g, -3, -22, 2, 1, 'rgba(220,184,152,.55)'); rect(g, 1, -22, 2, 1, 'rgba(220,184,152,.55)');
+      // 코 · 살짝 비뚠 입꼬리
+      rect(g, 0, -22, 1, 1, skinShade);
+      rect(g, -1, -20, 3, 1, '#9c6b62');
+      rect(g, 2, -21, 1, 1, '#9c6b62');
+      // 금빛 링 귀걸이 — 오른쪽 귀(화면 왼쪽)
+      rect(g, -6, -22, 1, 1, goldLt); rect(g, -6, -21, 1, 1, gold); rect(g, -5, -21, 1, 1, goldLt);
+      // 헝클어진 검은 머리 — 삐죽삐죽
+      rect(g, -5, -27, 10, 2, hair);
+      rect(g, -6, -26, 2, 5, hair); rect(g, 4, -26, 2, 5, hair);
+      rect(g, -6, -22, 2, 2, hair); rect(g, 4, -22, 2, 2, hair);
+      rect(g, -4, -25, 2, 1, hair); rect(g, 0, -25, 2, 2, hair); rect(g, 3, -25, 1, 1, hair);
+      rect(g, -1, -26, 1, 1, hairLt); rect(g, 2, -27, 2, 1, hairLt);
+      // 금테 검은 해적모(삼각모) — 챙 · 금테 · 해골 마크 · 붉은 깃털
+      rect(g, -9, -28, 18, 2, '#16151b');
+      rect(g, -9, -27, 18, 1, gold);
+      poly(g, [[-7, -28], [0, -31], [7, -28]], '#1b1a22');
+      rect(g, -4, -30, 8, 2, '#24222d');
+      rect(g, -1, -30, 2, 2, '#f2efe4'); rect(g, -1, -29, 1, 1, '#1b1a22'); rect(g, 1, -29, 1, 1, '#1b1a22');
+      poly(g, [[-5, -28], [-10, -30], [-8, -32], [-4, -29]], '#b8323a');
+      rect(g, -8, -31, 2, 1, '#d9535a');
     }, 4);
-    return withHdSprite(base, 'pirate-captain');
   }
 
   // 🎡 조타 수레바퀴
@@ -13842,100 +13798,112 @@ window.ART = (function () {
     }, 4);
   }
 
-  // 🧚 바람의 요정 「실피(Silphi)」 — 시안 3번 그대로: 피치블론드 반묶음 머리(작은 올림머리 + 양옆 어깨 길이 웨이브) ·
-  //    분홍 들꽃 머리장식(노란 수술) · 뾰족한 요정 귀 · 또렷한 어두운 눈과 볼터치 ·
-  //    파스텔 민트 + 아이보리 플레어 원피스 · 금색 허리띠 · 위쪽 한 쌍(좌 1개 + 우 1개)만 펼친 요정 날개.
-  //    다른 캐릭터와 같은 34×34 체급(발바닥 anchor 4 — 현재 실피와 같은 화면 키·머리 크기·발 위치)에
-  //    갈색·올리브 1px 외곽선과 또렷한 명암으로 직접 찍은 도트입니다. frame 0: 날개 활짝 / frame 1: 살짝 접혀 내려앉음.
-  const SILPHI_PAL = {
-    O: '#46311f', q: '#55785c', t: '#5f8f9c',
-    c: '#cfeede', C: '#b6e4ee', l: '#ffffff',
-    h: '#f6cc98', H: '#fde3bd', d: '#d69f68', D: '#b07a48',
-    s: '#fbdcc0', S: '#ffe8d2', k: '#eab490', b: '#f79a94',
-    e: '#453224', w: '#ffffff', K: '#8a4c3a',
-    p: '#f08fae', P: '#f9bcd0', r: '#c9658a', y: '#ffd34d',
-    m: '#cfeac6', M: '#e6f6da', n: '#a3cca3',
-    i: '#faf8e2', I: '#fffef0',
-    G: '#ffd96a', g: '#e9b23e'
-  };
-  // 몸통·머리 지도 — 34칸 × 31줄(캔버스 0~30줄, 발바닥 줄 = 30)
-  const SILPHI_BODY = [
-    '..................................',
-    '..................................',
-    '..................................',
-    '................OO..prp...........',
-    '...............OHhOrPpPr..........',
-    '...............ODdOppypp..........',
-    '............OHHHhhhhdOPr..........',
-    '...........OHHHhhhhhhdO...........',
-    '..........OHHHhdhhhhhhdO..........',
-    '..........OHHhhdhhdhhhdO..........',
-    '..........OhHdssssssdhdO..........',
-    '........O.OhdssssssssdhO.O........',
-    '........OsOhssewsswesshOsO........',
-    '........OkOhsseesseesshOkO........',
-    '.........OOhbbeesseebbhOO.........',
-    '..........OhssssKKsssshO..........',
-    '..........OhOssssssssOhO..........',
-    '..........OhOOOOOOOOOOhO..........',
-    '..........OhOmmmssmmmOhO..........',
-    '...........OmmmmMMmmmmO...........',
-    '...........OsqGGGGGGqsO...........',
-    '...........OsqggggggqsO...........',
-    '..........OssmmmMMmmmssO..........',
-    '..........OssmnmMMmnmssO..........',
-    '...........mmnmiIIimnmm...........',
-    '..........mmnmiIIIIimnmm..........',
-    '..........qqiqqiqqiqqiqq..........',
-    '.............Osk..ksO.............',
-    '.............Osk..ksO.............',
-    '.............Osk..ksO.............',
-    '.............OOO..OOO.............'
-  ];
-  // 왼쪽 위 날개 한 장(12칸 × 10줄). 오른쪽 날개는 좌우 대칭으로 함께 찍습니다.
-  const SILPHI_WING_OPEN = [
-    '..ttt.......',
-    '.tccct......',
-    '.tcccccct...',
-    '.tclcclccct.',
-    '.tlccclcCCt.',
-    '..tclccCCCt.',
-    '..tcCCcCCCt.',
-    '...tCCCCCCt.',
-    '....tttCCtt.',
-    '.......ttt..'
-  ];
-  const SILPHI_WING_FOLD = [
-    '............',
-    '..ttt.......',
-    '.tccct......',
-    '.tcccccct...',
-    '.tlclclCCt..',
-    '..tcclCCCCt.',
-    '..tCCCCCCCt.',
-    '...tCCCCCCt.',
-    '....ttCCtt..',
-    '......ttt...'
-  ];
+  // 🧚 바람의 요정 「실피(Silphi)」 — 마스터·시온·마을 주민과 같은 아담한 2등신 비율
+  //    머리 8px 폭·몸 10px 안팎, 얼굴·눈 위치·외곽선 두께를 똑같이 맞췄습니다.
+  //    햇살 같은 허니블론드 포니테일·꽃과 잎 머리장식·뾰족한 요정 귀,
+  //    반투명한 연두~하늘빛 요정 날개는 위쪽 한 쌍(좌·우 1개씩)만(frame 0: 활짝 / 1: 살짝 내려앉아 팔랑), 아이보리 원피스와 연두빛 튜닉.
   function silphiSprite(frame) {
     const f = frame ? 1 : 0;
+    const dy = f ? 3 : 0;      // frame 1: 날개 끝이 살짝 내려앉음
+    const dx = f ? 1 : 0;      // frame 1: 날개 폭이 조금 좁아짐
     return sprite('silphi:' + f, 34, 34, function (g) {
-      // 발밑 그림자
-      ellipse(g, 0, 0.6, 7, 1.9, 'rgba(40,84,48,.28)');
-      // ── ① 요정 날개 — 위쪽 한 쌍(좌 1개 + 우 1개)만. frame 1은 한 칸 내려앉아 살짝 접힙니다
-      const wing = f ? SILPHI_WING_FOLD : SILPHI_WING_OPEN;
-      const wr = 9 + f, wc = 2 + f;
-      for (let r = 0; r < wing.length; r++) {
-        for (let c = 0; c < wing[r].length; c++) {
-          const col = SILPHI_PAL[wing[r][c]];
-          if (!col) continue;
-          g.fillStyle = col;
-          g.fillRect(wc + c - 17, wr + r - 30, 1, 1);   // 왼쪽 날개
-          g.fillRect(16 - wc - c, wr + r - 30, 1, 1);   // 오른쪽 날개 (좌우 대칭)
-        }
-      }
-      // ── ② 몸통·머리 — 시안 그대로 1px 블록
-      pixMap(g, -17, -30, SILPHI_BODY, SILPHI_PAL);
+      const skin = '#fbe7da', skinShade = '#eccdbd', skinLight = '#fff3e8';
+      // ── ① 요정 날개 — 위쪽 한 쌍(좌 1개 + 우 1개)만 펼친 반투명 연두~하늘빛 날개, 살짝씩 팔랑거립니다
+      poly(g, [[-3, -19], [-9 - dx, -27 + dy], [-14 - dx, -26 + dy], [-16 - dx, -21 + dy], [-13 - dx, -16 + dy], [-5, -15]], 'rgba(150,232,178,.62)');
+      poly(g, [[-4, -19], [-9 - dx, -24 + dy], [-12 - dx, -22 + dy], [-12 - dx, -18 + dy], [-8, -16], [-5, -17]], 'rgba(130,208,255,.58)');
+      poly(g, [[3, -19], [9 + dx, -27 + dy], [14 + dx, -26 + dy], [16 + dx, -21 + dy], [13 + dx, -16 + dy], [5, -15]], 'rgba(150,232,178,.62)');
+      poly(g, [[4, -19], [9 + dx, -24 + dy], [12 + dx, -22 + dy], [12 + dx, -18 + dy], [8, -16], [5, -17]], 'rgba(130,208,255,.58)');
+      // 날개 테두리·날개맥·반짝임
+      line(g, -13 - dx, -25 + dy, -6, -18, 'rgba(248,255,236,.78)');
+      line(g, -11 - dx, -22 + dy, -5, -18, 'rgba(248,255,236,.5)');
+      line(g, 13 + dx, -25 + dy, 6, -18, 'rgba(248,255,236,.78)');
+      line(g, 11 + dx, -22 + dy, 5, -18, 'rgba(248,255,236,.5)');
+      set(g, -14 - dx, -24 + dy, '#ffffff'); set(g, -12 - dx, -21 + dy, '#e6fff0');
+      set(g, 14 + dx, -24 + dy, '#ffffff'); set(g, 12 + dx, -21 + dy, '#e6fff0');
+
+      // ── ② 발밑 그림자와 작은 초록 슬리퍼 발끝
+      ellipse(g, 0, 0.6, 6.2, 1.9, 'rgba(40,84,48,.28)');
+      rect(g, -3, -2, 2, 2, '#7fca7a'); rect(g, 1, -2, 2, 2, '#7fca7a');
+      set(g, -3, -2, '#a6e39a'); set(g, 1, -2, '#a6e39a');
+
+      // ── ③ 아이보리 원피스 자락과 연두빛 단 (바닥 -2..-6)
+      rect(g, -4, -6, 8, 4, '#fbf8ec');
+      rect(g, -5, -4, 10, 2, '#f5f0df');           // 살랑이는 자락
+      rect(g, -5, -2, 10, 1, '#8fd28c');           // 연두빛 고름 단
+      rect(g, -4, -6, 1, 4, '#ffffff');
+      rect(g, 3, -6, 1, 4, '#e0d9c4');
+      rect(g, 0, -6, 1, 3, 'rgba(190,182,160,.5)');  // 주름 그늘
+
+      // ── ④ 연두빛 튜닉 상의와 허리끈 (나뭇잎 빛깔)
+      rect(g, -3, -15, 6, 9, '#a8d99a');
+      rect(g, -3, -15, 1, 9, '#c9efc0');
+      rect(g, 2, -15, 1, 9, '#83b77c');
+      rect(g, -3, -15, 6, 1, '#fff8e8');           // 아이보리 깃
+      set(g, 0, -14, '#6fc06a'); set(g, 0, -13, '#fff8e8');   // 잎 단추
+      rect(g, -4, -8, 8, 1, '#5fa868');            // 허리끈
+      rect(g, -4, -7, 8, 1, '#7cc47f');
+      rect(g, 2, -6, 1, 3, '#8fd28c');             // 늘어진 리본 끈
+      set(g, 2, -3, '#b6e6ae');
+
+      // ── ⑤ 아이보리 소매와 양옆으로 살짝 뻗은 두 손
+      rect(g, -5, -15, 2, 4, '#fbf8ec');
+      rect(g, 3, -15, 2, 4, '#fbf8ec');
+      rect(g, -5, -12, 2, 1, '#a8d99a'); rect(g, 3, -12, 2, 1, '#a8d99a');
+      rect(g, 4, -15, 1, 3, '#e0d9c4');
+      rect(g, -5, -11, 2, 2, '#fbe7da');           // 왼손
+      rect(g, 3, -11, 2, 2, '#fbe7da');            // 오른손
+      set(g, -5, -11, skinLight); set(g, 3, -11, skinLight);
+
+      // ── ⑥ 얼굴 — 마스터·시온과 같은 8px 폭 아담한 얼굴
+      rect(g, -3, -23, 6, 1, skin);
+      rect(g, -4, -22, 8, 5, skin);
+      rect(g, -3, -17, 6, 1, skin);
+      rect(g, 3, -21, 1, 3, skinShade);
+      rect(g, -4, -21, 1, 2, skinShade);
+      set(g, -4, -23, skinLight); set(g, -3, -23, skinLight);
+      set(g, -3, -19, 'rgba(248,170,175,.6)'); set(g, 2, -19, 'rgba(248,170,175,.6)');   // 발그레
+      // 맑고 호기심 어린 초록빛 눈 — 2×2 에메랄드 눈동자에 반짝임
+      rect(g, -3, -21, 2, 2, '#1f8f7c'); set(g, -3, -21, '#d2fff4'); set(g, -2, -20, '#3fb9a0');
+      rect(g, 1, -21, 2, 2, '#1f8f7c'); set(g, 2, -21, '#d2fff4'); set(g, 1, -20, '#3fb9a0');
+      rect(g, -3, -22, 2, 1, '#c99f58'); rect(g, 1, -22, 2, 1, '#c99f58');   // 연금발 눈썹
+      set(g, 0, -19, '#e0b9a6');                                             // 잔잔한 코
+      rect(g, -1, -18, 2, 1, '#cf8c8c');                                      // 밝은 미소
+
+      // ── ⑦ 허니블론드 머리 — 앞머리·옆머리·오른쪽으로 흐르는 물결 포니테일
+      const hair = '#f7d97a', hairLt = '#ffeead', hairSh = '#d9b257', hairDk = '#c39a45';
+      rect(g, -3, -26, 6, 1, hair);
+      rect(g, -4, -25, 8, 1, hair);
+      rect(g, -2, -26, 3, 1, hairLt);
+      rect(g, -4, -24, 8, 1, hair);                 // 앞머리
+      rect(g, -3, -24, 2, 1, hairLt);
+      set(g, -3, -23, hair); set(g, -3, -22, hair);
+      set(g, 0, -23, hair); set(g, 1, -23, hairLt);
+      set(g, 2, -23, hairSh); set(g, 2, -22, hairSh);
+      rect(g, -5, -24, 1, 5, hair); rect(g, -5, -24, 1, 2, hairLt);   // 왼쪽 옆머리
+      // 물결지는 포니테일 — 오른쪽 위에서 시작해 어깨 뒤로 도는 곡선
+      rect(g, 4, -26, 2, 2, hairSh);
+      ellipse(g, 5.4, -23, 1.7, 2.4, hair);
+      ellipse(g, 6.4, -19, 1.8, 3.0, hairLt);
+      ellipse(g, 7.2, -14.5, 1.9, 3.2, hair);
+      ellipse(g, 6.8, -10, 1.7, 2.8, hairSh);
+      set(g, 5, -25, hairLt); set(g, 6, -21, '#fff6c8'); set(g, 7, -16, hairLt); set(g, 6, -11, hairLt);
+      set(g, 8, -13, hairSh); set(g, 8, -9, hairDk);
+      // 포니테일 묶은 민트빛 리본
+      rect(g, 4, -25, 3, 1, '#66c9a8'); set(g, 3, -26, '#8fe0c0'); set(g, 7, -24, '#4fb593');
+      // 꽃·잎사귀 머리장식 — 왼쪽 관자놀이 (분홍 들꽃 + 하얀 꽃 + 나뭇잎)
+      set(g, -5, -26, '#ffd1e3'); set(g, -6, -25, '#ffb6d2'); set(g, -4, -27, '#fff0a0');
+      set(g, -5, -25, '#ffffff'); set(g, -6, -27, '#6fc06a'); set(g, -7, -24, '#9fe08c');
+      set(g, -3, -27, '#6fc06a'); set(g, -4, -26, '#ffffff');
+
+      // ── ⑧ 뾰족한 요정 귀와 작은 연두 귀걸이
+      poly(g, [[-4, -22], [-8, -24], [-5, -20]], '#f5dccb'); set(g, -6, -22, '#e6c3ae');
+      poly(g, [[4, -22], [8, -24], [5, -20]], '#f5dccb'); set(g, 6, -22, '#e6c3ae');
+      rect(g, 6, -19, 1, 2, '#7fd6b0'); set(g, 6, -17, '#bff0dd');   // 연두 귀걸이
+      set(g, -6, -19, 'rgba(214,255,240,.95)');
+
+      // ── ⑨ 주변 햇살 가루
+      set(g, -1, -28, 'rgba(255,252,220,.9)'); set(g, 2, -27, 'rgba(214,255,236,.8)');
+      set(g, -11, -28, 'rgba(255,246,190,.8)'); set(g, 11, -28, 'rgba(214,246,255,.8)');
     }, 4);
   }
 
@@ -14140,10 +14108,6 @@ window.ART = (function () {
       };
     }).filter(function (b) { return b && b.sprite; });
   }
-
-  // 🎨 고해상도 PNG 스프라이트 미리 불러오기 — 재즈바·해적선에 들어가기 전에 미리 받아 둡니다
-  hdSprite('jazz-master');
-  hdSprite('pirate-captain');
 
   return {
     TILE: TILE,
