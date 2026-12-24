@@ -1393,12 +1393,20 @@ const JAZZ_THIRD_TIMEOUT_MS = 8000;
 const JAZZ_LAST_TIMEOUT_MS = 6000;
 const JAZZ_LAST_HOLD_MS = 700;
 
+// 2026-12-24: `400 User location is not supported for the API use.`(FAILED_PRECONDITION)는
+// 같은 지역에서 다른 모델로 다시 불러도 똑같이 막히므로, 한 번 만에 바로 멈춥니다(연속 4회 재시도 제거).
+function isRegionBlockedOut(out) {
+  if (!out || out.ok || out.status !== 400) return false;
+  return /User location is not supported|FAILED_PRECONDITION/i.test(String(out.body || ''));
+}
+
 async function geminiCall(env, prompt, specArg) {
   const spec = specArg || null;
   const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   const t0 = Date.now();
   // 어떤 모델이 왜 실패했는지 한 마디 안의 모든 시도를 모아 둡니다(폴백 사유 기록용)
   const tries = [];
+  let regionBlocked = null;
   const start = function (model, timeoutMs) {
     return geminiOnce(env, prompt, false, model, (spec && spec.maxTok) || 900, null, timeoutMs, spec).then(function (out) {
       tries.push({
@@ -1406,6 +1414,7 @@ async function geminiCall(env, prompt, specArg) {
         error: (out && out.error) || null, finish: (out && out.finish) || null,
         body: String((out && out.body) || '').slice(0, 160)
       });
+      if (isRegionBlockedOut(out)) regionBlocked = out;
       return out;
     }, function (e) {
       tries.push({ model: model, ok: false, error: 'throw:' + String((e && e.message) || e).slice(0, 80) });
@@ -1424,6 +1433,8 @@ async function geminiCall(env, prompt, specArg) {
   if (early && early.ok) return done(early);
   // 열쇠·권한 문제는 다른 모델도 똑같이 실패하니 그대로 돌려줍니다
   if (early && early.rejected) return done(early);
+  // 지역 차단 400 — 모델을 바꿔도 같은 지역이면 똑같이 400이므로 더 시도하지 않고 곧바로 돌려줍니다
+  if (early && !early.slow && isRegionBlockedOut(early)) return done(early);
   // 429(분당·일일 한도) — 다른 모델도 같은 프로젝트 한도라 함께 막힐 때가 많습니다.
   // 이때 여러 모델로 동시에 뻗으면 한도를 스스로 더 태우므로, 다른 모델 하나로만 한 번 더 시도합니다.
   if (early && !early.slow && early.status === 429) {
@@ -1438,6 +1449,8 @@ async function geminiCall(env, prompt, specArg) {
   const backup = start(JAZZ_MODELS[1], JAZZ_BACKUP_TIMEOUT_MS);
   const best = await firstOk([first, backup]);
   if (best) return done(best);
+  // 첫·예비 호출 중 지역 차단이었으면 세 번째 모델·마지막 재시도도 건너뜁니다
+  if (regionBlocked) return done(regionBlocked);
   // 두 후보가 모두 실패 — 분당 여유가 있으면 세 번째 모델, 그래도 안 되면 주 모델을 한 번 더
   if (callsThisMinute() <= CALL_MAX_PER_MIN - 2) {
     const third = await start(JAZZ_MODELS[2], JAZZ_THIRD_TIMEOUT_MS);
@@ -1458,31 +1471,46 @@ async function geminiCall(env, prompt, specArg) {
 // 그래서 **미국 서부(locationHint 'wnam')에 만든 전용 Durable Object**가 Gemini를 대신 부르게 합니다.
 // DO는 한 곳(미국 서부)에서만 돌기 때문에, 어느 PoP로 들어온 손님이든 호출은 항상 미국에서 나갑니다.
 const JAZZ_PROXY_NAME = 'jazz-us-west-1';
+// 2026-12-24: 미국 서부(wnam) 대행이 한도·혼잡으로 답하지 못하면 미국 동부(enam) 대행으로 한 번 더 시도합니다.
+// 두 DO는 분당 호출 수(callStamps)를 따로 세므로, 몰아서 말할 때 한쪽이 막혀도 다른 쪽이 이어 답합니다.
+const JAZZ_PROXY_TARGETS = [
+  { name: 'jazz-us-west-1', hint: 'wnam', via: 'us-do' },
+  { name: 'jazz-us-east-1', hint: 'enam', via: 'us-do-east' }
+];
+const JAZZ_PROXY_BUDGET_MS = 10000;   // 첫 대행이 이보다 오래 걸렸으면 다른 대행은 건너뜁니다(응답이 너무 길어지지 않게)
 
 async function jazzGenerate(env, prompt, kind) {
   const spec = (kind && HERMIT_SPECS[kind]) ? HERMIT_SPECS[kind] : null;
   let proxyErr = null;
-  // 1) 미국 서부 DO — 지역 제한을 피하는 본선
+  const t0 = Date.now();
+  // 1) 미국 고정 DO 대행 — 지역 제한을 피하는 본선 (서부 → 동부)
   if (env && env.JAZZ_AI) {
-    try {
-      const id = env.JAZZ_AI.idFromName(JAZZ_PROXY_NAME);
-      const stub = env.JAZZ_AI.get(id, { locationHint: 'wnam' });
-      const res = await stub.fetch(new Request('https://do/generate', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
-        body: JSON.stringify({ prompt: prompt, kind: kind || '' })
-      }));
-      const data = await res.json();
-      if (data && data.ok) {
-        data.via = 'us-do';
-        return data;
+    for (let i = 0; i < JAZZ_PROXY_TARGETS.length; i++) {
+      const tgt = JAZZ_PROXY_TARGETS[i];
+      if (i > 0 && Date.now() - t0 > JAZZ_PROXY_BUDGET_MS) break;
+      try {
+        const id = env.JAZZ_AI.idFromName(tgt.name);
+        const stub = env.JAZZ_AI.get(id, { locationHint: tgt.hint });
+        const res = await stub.fetch(new Request('https://do/generate', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
+          body: JSON.stringify({ prompt: prompt, kind: kind || '' })
+        }));
+        const data = await res.json();
+        if (data && data.ok) {
+          data.via = tgt.via;
+          return data;
+        }
+        proxyErr = data ? { via: tgt.name, status: data.status || null, error: data.error || 'proxy-fail', body: String(data.body || '').slice(0, 200) } : { via: tgt.name, error: 'proxy-bad-json' };
+        // 열쇠 문제는 다른 대행도 같은 환경이라 똑같이 실패하므로 더 시도하지 않습니다
+        if (data && (data.error === 'no-key' || data.error === 'empty-prompt')) break;
+      } catch (e) {
+        proxyErr = { via: tgt.name, error: 'proxy:' + String((e && e.message) || e).slice(0, 120) };
       }
-      proxyErr = data ? { status: data.status || null, error: data.error || 'proxy-fail', body: String(data.body || '').slice(0, 200) } : null;
-    } catch (e) {
-      proxyErr = { error: 'proxy:' + String((e && e.message) || e).slice(0, 120) };
     }
   }
   // 2) 예비 — 이 워커가 돌고 있는 PoP에서 직접 (미국 PoP로 들어온 손님이면 여기서도 통과합니다)
+  //    지역 차단 400이면 geminiCall이 곧바로 멈춥니다(연속 재시도 없음)
   const out = await geminiCall(env, prompt, spec);
   if (out && out.ok) { out.via = out.via || 'edge'; return out; }
   if (out && typeof out === 'object' && proxyErr) out.proxyErr = proxyErr;
@@ -1509,7 +1537,7 @@ export class JazzAi {
         loc = m1 ? m1[1].trim() : '';
         colo = m2 ? m2[1].trim() : '';
       } catch (e) { loc = 'err'; }
-      return json({ ok: true, loc: loc, colo: colo, name: JAZZ_PROXY_NAME });
+      return json({ ok: true, loc: loc, colo: colo, name: url.searchParams.get('name') || JAZZ_PROXY_NAME });
     }
     if (url.pathname !== '/generate') return json({ ok: false, error: 'not-found' }, 404);
     let body = null;
@@ -1837,7 +1865,7 @@ export default {
       // 🌎 Gemini 대행 DO가 실제로 어느 지역(미국)에서 도는지
       try {
         const id = env.JAZZ_AI.idFromName(JAZZ_PROXY_NAME);
-        const r = await env.JAZZ_AI.get(id, { locationHint: 'wnam' }).fetch(new Request('https://do/where'));
+        const r = await env.JAZZ_AI.get(id, { locationHint: 'wnam' }).fetch(new Request('https://do/where?name=' + encodeURIComponent(JAZZ_PROXY_NAME)));
         jazzProxy = await r.json();
       } catch (e) { jazzProxy = { ok: false, error: String((e && e.message) || e) }; }
       return json({
@@ -2003,7 +2031,8 @@ export class VillageRoom {
       this.pruneExpiredFarmPlots(false);
       const picks = await readKey('worldPicks');
       if (picks && typeof picks === 'object') {
-        this.worldPicks = normalizeWorldPicks(picks);
+        // 2026-12-24: 저장된 수확물 기록이 어떤 모양이어도 부팅이 통째로 멈추지 않게 감쌉니다
+        try { this.worldPicks = normalizeWorldPicks(picks); } catch (e) { this.worldPicks = {}; }
         // 예전 8곳 고정 시절 한정 식물 기록은 새 랜덤 자리 체계와 섞지 않고 비워 둡니다
         ['sg1','sg2','sg3','sg4','sg5','sg6','sg7','sg8'].forEach((id) => { delete this.worldPicks[id]; });
       }
@@ -2257,6 +2286,9 @@ export class VillageRoom {
       try { await this.cleanJazzHallu1223(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 배치 읽기 Map은 기동 정리가 끝나면 놓아 줍니다
       this._startupFlags = null;
+    }).catch(function (e) {
+      // 2026-12-24: 부팅 중 예외 하나로 방 전체가 막히지 않도록 — 남은 값은 기본값으로 계속 동작합니다
+      try { console.error('boot-ready failed:', String((e && e.stack) || e).slice(0, 400)); } catch (e2) {}
     });
   }
 
@@ -4149,7 +4181,11 @@ export class VillageRoom {
       body: String(info.body || '').slice(0, 160),
       hello: !!info.hello,
       src: info.src === 'pirate' ? 'pirate' : (info.src === 'silphi' ? 'silphi' : ''),
-      tries: Array.isArray(info.tries) ? info.tries.slice(-4) : null
+      tries: Array.isArray(info.tries) ? info.tries.slice(-4) : null,
+      // 2026-12-24: 대행(DO)이 실패한 진짜 사유 — 그동안 빠져 있어 /health에서 볼 수 없었습니다
+      proxyErr: (info.proxyErr && typeof info.proxyErr === 'object')
+        ? { via: info.proxyErr.via || null, status: info.proxyErr.status || null, error: String(info.proxyErr.error || '').slice(0, 80), body: String(info.proxyErr.body || '').slice(0, 140) }
+        : null
     };
     this.jazzErrLog.push(entry);
     if (this.jazzErrLog.length > JAZZ_ERR_MAX) this.jazzErrLog = this.jazzErrLog.slice(-JAZZ_ERR_MAX);
@@ -8674,7 +8710,7 @@ function normalizeWorldPicks(saved) {
     if (!p || typeof p !== 'object') return;
     const at = clampInt(p.at, 0, now, 0);
     if (!at || now - at >= worldCropMs(id)) return;
-    if (v && typeof v.nextSpot === 'number') out[id] = { at: at, by: typeof p.by === 'string' ? p.by : '', nick: cleanNickname(p.nick || ''), nextSpot: clampInt(p.nextSpot, 0, SUN_SPOT_COUNT - 1, 0) };
+    if (p && typeof p.nextSpot === 'number') out[id] = { at: at, by: typeof p.by === 'string' ? p.by : '', nick: cleanNickname(p.nick || ''), nextSpot: clampInt(p.nextSpot, 0, SUN_SPOT_COUNT - 1, 0) };
     else out[id] = { at: at, by: typeof p.by === 'string' ? p.by : '', nick: cleanNickname(p.nick || '') };
   });
   return out;
