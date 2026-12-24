@@ -11400,8 +11400,8 @@
     if (!m) return;
     const now = performance.now();
     // 머리 꼭대기 — 이름표와 말풍선은 그 위로 쌓습니다 (얼굴을 가리지 않게)
-    // 마스터 그림에 위쪽 여백 3px을 더하면서 머리 기준점도 그만큼 올리고, 이름표를 5px 더 띄웁니다
-    const head = project(m.x * TILE, m.y * TILE - 26);
+    // 🎨 2026-12-24: 고해상도 PNG(표시 높이 28px)에 맞춰 머리 기준점을 올립니다
+    const head = project(m.x * TILE, m.y * TILE - 30);
     if (head.x < -120 || head.x > viewW + 120 || head.y < -60 || head.y > viewH + 60) return;
     const talking = jazzTalk && jazzTalk.until > now;
     const near = jazzMasterDist() <= JAZZ_MASTER_RADIUS + 26;
@@ -11528,7 +11528,7 @@
     const m = pirateObj('pirate_captain');
     if (!m) return;
     const now = performance.now();
-    const head = project(m.x * TILE, m.y * TILE - 33);
+    const head = project(m.x * TILE, m.y * TILE - 34);
     if (head.x < -140 || head.x > viewW + 140 || head.y < -80 || head.y > viewH + 80) return;
     const talking = pirateTalk && pirateTalk.until > now;
     const tagY = head.y - 13;
@@ -20440,6 +20440,23 @@
     }
   }
 
+  // 🎨 고해상도 PNG 스프라이트 — spr.hd.ready 이면 PNG(표시 크기 dw×dh, 발바닥 y=0, 가운데 정렬)로,
+  //   불러오기 전에는 기존 캔버스 도트로 그립니다. 발밑 타원 그림자도 PNG 밑에 그대로 깝니다.
+  function drawObjectSprite(spr, bx, by) {
+    const hd = spr.hd;
+    if (!hd || !hd.ready) {
+      ctx.drawImage(spr.canvas, Math.round(bx - spr.ax), Math.round(by - spr.ay));
+      return;
+    }
+    if (hd.shadow) {
+      ctx.fillStyle = hd.shadow[2];
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 0.7, hd.shadow[0], hd.shadow[1], 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.drawImage(hd.img, Math.round(bx - hd.dw / 2), Math.round(by - hd.dh), hd.dw, hd.dh);
+  }
+
   function render(t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -20628,7 +20645,7 @@
         // 🍊 과일나무는 수확 뒤 다시 열리는 단계(풋열매 → 익은 과일)마다 그림이 달라요
         const spr = (b.o.kind === 'tree' && b.o.fruit) ? fruitTreeSprite(b.o) : b.sprite;
         const ox = Math.round(b.x - spr.ax), oy = Math.round(b.y - spr.ay);
-        ctx.drawImage(spr.canvas, ox, oy);
+        drawObjectSprite(spr, b.x, b.y);
         // 🔥 모닥불 — 받침 위에 타닥타닥 흔들리는 도트 불꽃
         if (b.o.kind === 'campfire') drawCampfireFlame(b.o, t);
         // 🏕️ 텐트 안 랜턴 — 은은하게 숨 쉬는 따뜻한 불빛

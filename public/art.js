@@ -2762,6 +2762,40 @@ window.ART = (function () {
     }
   }
 
+  /* ---------------- 🎨 고해상도 PNG 스프라이트 (2026-12-24) ----------------
+     마스터(3안·금테 안경)·시온을 1024px 참고 그림에서 8px 도트 격자로 추출해 만든 PNG(public/sprites/).
+     미리 받아 두고, 다 불러오기 전(첫 1~2프레임)에는 기존 캔버스 도트 그림으로 그려 깜빡임·빈 자리를 막습니다.
+     게임(game.js)은 spr.hd.ready 이면 spr.hd.img 를 dw×dh(발바닥 y=0, 가운데 정렬) 크기로 그립니다. */
+  const HD_SPRITES = {
+    'jazz-master': { src: 'sprites/master.png?v=20261224d', dh: 28, shadow: [6.2, 2.0, 'rgba(8,12,16,.32)'] },
+    'pirate-captain': { src: 'sprites/sion.png?v=20261224d', dh: 33, shadow: [6.6, 2.0, 'rgba(8,10,16,.34)'] }
+  };
+  const hdSpriteCache = {};
+  function hdSprite(key) {
+    let hd = hdSpriteCache[key];
+    if (hd) return hd;
+    const def = HD_SPRITES[key];
+    hd = { img: null, ready: false, dw: def.dh, dh: def.dh, shadow: def.shadow };
+    hdSpriteCache[key] = hd;
+    if (typeof Image !== 'undefined') {
+      const img = new Image();
+      hd.img = img;
+      img.onload = function () {
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+          hd.dw = Math.max(1, Math.round(def.dh * img.naturalWidth / img.naturalHeight));
+          hd.dh = def.dh;
+          hd.ready = true;
+        }
+      };
+      img.src = def.src;
+    }
+    return hd;
+  }
+  function withHdSprite(base, key) {
+    base.hd = hdSprite(key);
+    return base;
+  }
+
   /* --- 나무 --- */
   // 나무 몸통·잎 — fruitTree와 tree가 함께 씁니다(원점은 나무 발밑)
   function treeShape(g) {
@@ -11108,7 +11142,8 @@ window.ART = (function () {
   function jazzMaster() {
     // 머리 위 여백 3px을 더 둡니다 — 머리카락 윗선이 그림 가장자리에 딱 붙어 '잘린 것처럼'
     // 보이던 문제 (2026-12-18 사용자 지적). 발밑 기준(ay)은 그대로라 발 위치는 변하지 않습니다.
-    return sprite('jazz-master', 20, 29, function (g) {
+    // 🎨 2026-12-24: 마스터 3안(금테 안경) 고해상도 도트 PNG로 덮어 그립니다 (불러오기 전엔 이 캔버스 그림)
+    const base = sprite('jazz-master', 20, 29, function (g) {
       const skin = '#f6dcc2', skinShade = '#e3c0a2', skinLight = '#fff0dd';
       const hair = '#4a3f42', hairDark = '#2d2629', hairLight = '#6e5f61';
       const vest = '#241f22', vestEdge = '#141114';
@@ -11186,6 +11221,7 @@ window.ART = (function () {
       rect(g, -6, -19, 1, 1, hairDark);
       rect(g, 5, -18, 1, 1, hairDark);
     }, 4);
+    return withHdSprite(base, 'jazz-master');
   }
 
   /* ---------------- 🏬 상가별 실내 소품 (2026-12-17) ---------------- */
@@ -13250,12 +13286,14 @@ window.ART = (function () {
     '........OzzOOzzO........',
   ];
   function pirateCaptain() {
-    return sprite('pirate-captain', 24, 36, function (g) {
+    // 🎨 2026-12-24: 시온 고해상도 도트 PNG로 덮어 그립니다 (불러오기 전엔 이 캔버스 그림)
+    const base = sprite('pirate-captain', 24, 36, function (g) {
       // 발밑 그림자
       ellipse(g, 0, 0.7, 6.6, 2.0, 'rgba(8,10,16,.34)');
       // 해적모·깃털부터 부츠까지 한 장의 문자 지도로 1px 블록 렌더 (캔버스 0줄 = y -32, 발바닥 32줄 = y 0)
       pixMap(g, -12, -32, SION_ROWS, SION_PAL);
     }, 4);
+    return withHdSprite(base, 'pirate-captain');
   }
 
   // 🎡 조타 수레바퀴
@@ -14102,6 +14140,10 @@ window.ART = (function () {
       };
     }).filter(function (b) { return b && b.sprite; });
   }
+
+  // 🎨 고해상도 PNG 스프라이트 미리 불러오기 — 재즈바·해적선에 들어가기 전에 미리 받아 둡니다
+  hdSprite('jazz-master');
+  hdSprite('pirate-captain');
 
   return {
     TILE: TILE,
