@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261225g';
+  const APP_VERSION = '20261225h';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,17 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-25',
+      title: '12월 25일 업데이트 — 🏡 집은 최대 두 채까지 · 두 번째 집은 100,000코인',
+      summary: '🏡 이제 한 사람이 집을 두 채까지 가질 수 있어요 — 첫 집은 지금처럼 무료이고, 두 번째 집은 100,000코인이에요 · 빈집 표지판에 가격과 모자란 코인 수가 바로 보이고, 두 번째 집은 소유가 확인된 순간에만 코인이 빠져요',
+      items: [
+        { icon: '🏡', title: '집 두 채 소유 — 첫 집 무료, 두 번째 집 100,000코인',
+          body: '빈집 표지판을 누를 때 이미 한 채를 가졌으면 [100,000코인으로 소유하기]로 바뀌어요. 보유 코인이 100,000코인보다 적으면 버튼에 모자란 코인 수가 표시되고 소유할 수 없어요. 이미 두 채를 가지면 표지판에 "이미 두 채를 모두 소유하고 있어요"라고 안내돼요. 두 번째 집은 소유가 확정된 순간에만 100,000코인이 빠지고, 다른 사람이 먼저 가져가 소유에 실패하면 코인은 그대로예요.' },
+        { icon: '🪑', title: '두 채 모두 꾸미기·증축 그대로',
+          body: '두 번째 집도 1·2·3층 증축, 가구 배치, 벽지·바닥재, 보관함, 우편함, 반려동물 집 배정을 첫 집과 똑같이 쓸 수 있어요. 공방의 [집 업그레이드] 칸에서는 두 집 중 어느 집을 올릴지 버튼으로 골라요.' }
+      ]
+    },
     {
       date: '2026-12-25',
       title: '12월 25일 업데이트 — 💇 헤어 4종 다듬기(긴 생머리·웨이브 롱·레이어드 컷·포니테일)',
@@ -621,6 +632,9 @@
   const WHEAT_REGEN_MS = 60 * 1000;   // 밀은 한 번 캐면 60초 뒤 다시 자랍니다
   const WHEAT_GOAL = 10;
   const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9', 'house-10', 'house-11'];
+  // 🏡 집 소유 규칙 — 한 사람 최대 두 채. 첫 집은 무료, 두 번째 집은 100,000코인 (서버 worker.js와 같은 값)
+  const MAX_HOUSES_PER_PLAYER = 2;
+  const SECOND_HOUSE_PRICE = 100000;
 
   /* 🏡 집 업그레이드 — 층별 방 이름 규칙 ---------------------------------- */
   // 'house-3' → 1층, 'house-3-2' → 2층, 'house-3-3' → 3층. 집 밖 장면 id는 그대로 house-3.
@@ -1246,6 +1260,7 @@
         // 내가 가진 집과 예전 닉네임들 — 닉네임을 바꾸거나 기기를 바꿔도
         // 서버가 이 집을 찾아 줄 수 있게 함께 보관합니다(서버 승계용).
         ownedHouse: S.ownedHouse,
+        ownedHouses: S.ownedHouses || [],
         nickHistory: S.nickHistory,
         // 마피아 게임을 끝까지 마친 횟수 (5판이면 🕵️ 마피아 모자)
         mafiaGamesPlayed: S.mafiaGames,
@@ -1654,6 +1669,7 @@
     })),
     outfit: typeof save.outfit === 'string' ? save.outfit : '',
     claims: {},
+    ownedHouses: [],
     selfId: null,
     connected: false,
     offline: false,
@@ -1772,6 +1788,10 @@
     // 🏡 집 업그레이드 단계 — 집별 1·2·3층. 서버(VillageRoom)가 진짜이고 여기는 화면용 사본입니다.
     levels: (save.levels && typeof save.levels === 'object') ? save.levels : {},
     ownedHouse: (typeof save.ownedHouse === 'string' && HOUSE_IDS.indexOf(save.ownedHouse) !== -1) ? save.ownedHouse : '',
+    // 🏡 내가 가진 집 전부(최대 두 채) — 닉네임 변경·재접속 승계용 사본
+    ownedHouses: (Array.isArray(save.ownedHouses) ? save.ownedHouses : []).filter(function (id) {
+      return typeof id === 'string' && HOUSE_IDS.indexOf(id) !== -1;
+    }),
     nickHistory: cleanNickHistory(save.nickHistory),
     // 🕵️ 마피아 퀘스트 — 끝까지 마친 판 수와 모자 지급 여부
     mafiaGames: Number.isFinite(save.mafiaGamesPlayed) ? Math.max(0, Math.floor(save.mafiaGamesPlayed))
@@ -2045,8 +2065,8 @@
 
   // 내 집 목록을 서버에 올립니다(집 주인일 때만 서버가 받아 줍니다)
   function sendOwnDefaults() {
-    const mine = myHouse();
-    if (mine && net.send && S.connected) sendFurniture(mine);
+    if (!net.send || !S.connected) return;
+    myHouses().forEach(function (mine) { sendFurniture(mine); });
   }
 
   // 가진 적 없는 모자를 쓰고 있었다면 벗깁니다. (저장 데이터가 지워졌거나 다른 기기에서 들어온 경우)
@@ -4048,7 +4068,7 @@
       meta.appendChild(el('span', 'price', s.price + '코인'));
       if (s.kind === 'furniture') {
         const n = S.owned[s.id] || 0;
-        const placed = placedFor(myHouse() || '').filter(function (f) { return f.id === s.id; }).length;
+        const placed = myHousesPlacedCount(s.id);
         meta.appendChild(el('span', 'have', ' · 보유 ' + n + '개' + (placed ? ' (놓은 ' + placed + '개)' : '')));
       }
       if (s.kind === 'churu') {
@@ -4223,7 +4243,7 @@
         (s.kind === 'floor' && S.floorOwned.has(s.item));
       if (s.kind === 'furniture') {
         const n = S.owned[s.id] || 0;
-        const placed = housePlacedCount(s.id, myHouse() || '');
+        const placed = myHousesPlacedCount(s.id);
         meta.appendChild(el('span', 'have', ' · 보유 ' + n + '개' + (placed ? ' (놓은 ' + placed + '개)' : '')));
       } else if (ownedDecor) {
         meta.appendChild(el('span', 'have', ' · 보유 중'));
@@ -4239,16 +4259,34 @@
     });
   }
 
+  // 🏡 공방 [집 업그레이드]에서 고른 집 — 두 채를 가졌으면 여기서 어느 집을 올릴지 고릅니다
+  let upgradeHousePick = '';
+
   // 🏡 집 업그레이드 칸 — 지금 층수와 다음 단계, 코인을 보여 줍니다
   function renderUpgradePane() {
     if (!dom.upgradeCard) return;
     const box = dom.upgradeCard;
     box.innerHTML = '';
-    const mine = myHouse();
-    if (mine && S.coins !== undefined) { /* 코인 표시는 위 지갑에 */ }
-    if (!mine) {
+    const mines = myHouses();
+    if (!mines.length) {
       box.appendChild(el('p', 'shop-empty', '아직 내 집이 없어요. 마을에서 빈집 문 옆 표지판을 눌러 집을 먼저 가져오세요.'));
       return;
+    }
+    if (upgradeHousePick && mines.indexOf(upgradeHousePick) === -1) upgradeHousePick = '';
+    const mine = upgradeHousePick || myHouse() || mines[0];
+    if (mines.length > 1) {
+      // 두 채를 가진 사람 — 올릴 집을 고르는 버튼 (지금 층수·이름 표시)
+      const picker = el('div', 'upgrade-houses');
+      picker.appendChild(el('div', 'upgrade-pick-label', '올릴 집을 골라 주세요'));
+      mines.forEach(function (id) {
+        const b = el('button', 'upgrade-house-btn' + (id === mine ? ' active' : ''), houseName(id) + ' · ' + houseLevel(id) + '층');
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(id === mine));
+        b.dataset.house = id;
+        b.addEventListener('click', function () { upgradeHousePick = id; renderUpgradePane(); });
+        picker.appendChild(b);
+      });
+      box.appendChild(picker);
     }
     const lv = houseLevel(mine);
     const head = el('div', 'upgrade-head');
@@ -4269,7 +4307,7 @@
       can ? (info.name + '으로 올리기') : ('코인 ' + (info.price - S.coins).toLocaleString('ko-KR') + '개 부족'));
     b.type = 'button';
     b.disabled = !can;
-    b.addEventListener('click', function () { upgradeHouse(next); });
+    b.addEventListener('click', function () { upgradeHouse(next, mine); });
     card.appendChild(b);
     box.appendChild(card);
     const third = HOUSE_UPGRADE[3];
@@ -4279,8 +4317,8 @@
   }
 
   // 한 층씩 올립니다 — 코인을 먼저 내고, 서버에 알려 모든 접속자 화면에 바로 반영합니다
-  function upgradeHouse(level) {
-    const mine = myHouse();
+  function upgradeHouse(level, houseArg) {
+    const mine = (houseArg && isMyHouse(houseArg)) ? houseArg : myHouse();
     if (!mine) { toast('먼저 마을에서 내 집을 가져와야 해요'); return false; }
     const info = HOUSE_UPGRADE[level];
     if (!info) return false;
@@ -5006,6 +5044,13 @@
     return n;
   }
 
+  // 🏡 내가 가진 집 전부(최대 두 채)의 모든 층에 놓인 같은 가구의 수
+  function myHousesPlacedCount(id) {
+    let n = 0;
+    myHouses().forEach(function (h) { n += housePlacedCount(id, h); });
+    return n;
+  }
+
   function rebuildFurnSolid() {
     furnSolid = new Set();
     furnWallLines = [];
@@ -5035,17 +5080,19 @@
   // 내 집에 이미 놓여 있는 가구는 보유 수량에도 들어 있게 맞춥니다.
   // (예전에 벽에 고정돼 있던 책장·화분처럼 서버가 기본으로 넣어 준 가구도 다시 꺼내 쓸 수 있도록)
   function syncOwnedFromPlaced() {
-    const mine = myHouse();
-    if (!mine) return;
+    const mines = myHouses();
+    if (!mines.length) return;
     const counts = {};
-    // 🏡 층별로 놓은 가구를 모두 셀니다 (1층·2층·3층 합계)
-    for (let f = 1; f <= 3; f++) {
-      const key = f === 1 ? mine : mine + '-' + f;
-      placedFor(key).forEach(function (it) {
-        if (!FURN[it.id]) return;
-        counts[it.id] = (counts[it.id] || 0) + 1;
-      });
-    }
+    // 🏡 내가 가진 모든 집의 층별로 놓은 가구를 모두 셉니다 (1층·2층·3층 합계)
+    mines.forEach(function (mine) {
+      for (let f = 1; f <= 3; f++) {
+        const key = f === 1 ? mine : mine + '-' + f;
+        placedFor(key).forEach(function (it) {
+          if (!FURN[it.id]) return;
+          counts[it.id] = (counts[it.id] || 0) + 1;
+        });
+      }
+    });
     let changed = false;
     Object.keys(counts).forEach(function (id) {
       if ((S.owned[id] || 0) < counts[id]) { S.owned[id] = counts[id]; changed = true; }
@@ -5271,7 +5318,7 @@
     const key = houseArg || sceneId;
     if (!isHouseScene(key)) return false;
     const base = houseBaseOf(key) || key;
-    if (myHouse() !== base) { toast('내 집에서만 벽지·바닥재를 바꿀 수 있어요'); return false; }
+    if (!isMyHouse(base)) { toast('내 집에서만 벽지·바닥재를 바꿀 수 있어요'); return false; }
     const cur = decorOf(key) || {};
     const next = { wall: cur.wall || DEFAULT_WALL, floor: cur.floor || DEFAULT_FLOOR };
     if (kind === 'wall') next.wall = id; else next.floor = id;
@@ -6790,9 +6837,8 @@
   function petStayLocation(pet) {
     if (!pet) return null;
     const key = petKeyOf(pet.sp, pet.c);
-    const mine = myHouse();
     const keys = [];
-    if (mine) { keys.push(mine); for (let fl = 2; fl <= 3; fl++) keys.push(mine + '-' + fl); }
+    myHouses().forEach(function (mine) { keys.push(mine); for (let fl = 2; fl <= 3; fl++) keys.push(mine + '-' + fl); });
     Object.keys(S.placed || {}).forEach(function (h) {
       if (isHouseScene(h) && keys.indexOf(h) === -1) keys.push(h);
     });
@@ -16006,12 +16052,13 @@
             const incoming = {};
             Object.keys(msg.furniture).forEach(function (h) { incoming[h] = normalizePlaced(msg.furniture[h]); });
             S.placed = incoming;
-            // 혼자 모드에서 꾸민 가구가 있으면 서버로 올려 줍니다
-            const mine = myHouse();
-            if (mine && placedFor(mine).length === 0 && Array.isArray(localPlaced[mine]) && localPlaced[mine].length) {
-              S.placed[mine] = localPlaced[mine];
-              sendFurniture(mine);
-            }
+            // 혼자 모드에서 꾸민 가구가 있으면 서버로 올려 줍니다 (가진 집 모두)
+            myHouses().forEach(function (mine) {
+              if (placedFor(mine).length === 0 && Array.isArray(localPlaced[mine]) && localPlaced[mine].length) {
+                S.placed[mine] = localPlaced[mine];
+                sendFurniture(mine);
+              }
+            });
             rebuildFurnSolid();
             persist();
           }
@@ -16525,13 +16572,23 @@
         case 'claim_ok': {
           if (!S.claims) S.claims = {};
           S.claims[msg.houseId] = { nick: msg.nick };
+          // 두 번째 집이면 서버가 claim_ok를 확인해 준 지금 정확히 100,000코인을 냅니다 (경쟁에서 밀려 claim_fail이면 차감 없음)
+          const secondHouse = msg.second === true || msg.count === 2;
           rememberOwnedHouse();
           updateFurnishButton();
           setSignNote('', false);
           renderSignModal();
           refreshMailboxIfOpen();
-          toast('🎉 이제 ' + msg.nick + '님의 집이에요!');
+          if (secondHouse) {
+            addCoins(-SECOND_HOUSE_PRICE);
+            updateWallet();
+            persist();
+            toast('🪙 ' + SECOND_HOUSE_PRICE.toLocaleString('ko-KR') + '코인을 내고 ' + houseName(msg.houseId) + '을(를) 두 번째 집으로 가졌어요!');
+          } else {
+            toast('🎉 이제 ' + msg.nick + '님의 집이에요!');
+          }
           sfx.fanfare();
+          renderWorkshopIfOpen();
           break;
         }
         case 'claim_fail': {
@@ -17793,10 +17850,10 @@
     const n = Math.round(Number(S.levels && S.levels[base]) || 1);
     return Math.max(1, Math.min(3, n));
   }
-  // 지금 장면이 내가 꾸밀 수 있는 층인지 (1층·2층·3층 모두)
+  // 지금 장면이 내가 꾸밀 수 있는 층인지 (1층·2층·3층 모두 · 두 채 중 어느 집이든)
   function myHouseHere() {
     const base = houseBaseOf(sceneId);
-    return base && myHouse() === base ? base : '';
+    return base && isMyHouse(base) ? base : '';
   }
 
   function canUseBoxHere() {
@@ -19695,23 +19752,42 @@
     return f > 1 ? nm + ' ' + f + '층' : nm;
   }
 
-  function myHouse() {
+  // 🏡 내가 가진 집 전부 — 한 사람이 두 채까지 소유할 수 있어요
+  function myHouses() {
     const nick = S.nickname;
+    const out = [];
     for (let i = 0; i < HOUSE_IDS.length; i++) {
       const c = S.claims[HOUSE_IDS[i]];
-      if (c && c.nick === nick) return HOUSE_IDS[i];
+      if (c && c.nick === nick) out.push(HOUSE_IDS[i]);
     }
-    return null;
+    return out;
+  }
+
+  // 대표 집 하나 — 지금 내 집 안에 있으면 그 집, 아니면 기억해 둔 집, 그것도 없으면 첫 번째 집
+  function myHouse() {
+    const list = myHouses();
+    if (!list.length) return null;
+    const here = houseBaseOf(sceneId);
+    if (here && list.indexOf(here) !== -1) return here;
+    if (S.ownedHouse && list.indexOf(S.ownedHouse) !== -1) return S.ownedHouse;
+    return list[0];
   }
 
   // 내가 가진 집을 저장해 둡니다 — 닉네임을 바꾸거나 기기를 바꿔도 서버가 이 집을 찾아 줄 수 있게요.
-  // (집이 바뀌었을 때만 씀)
+  // (집 목록이 바뀌었을 때만 씀)
   function rememberOwnedHouse() {
-    const mine = myHouse();
-    if (mine && S.ownedHouse !== mine) {
-      S.ownedHouse = mine;
-      persist();
+    const list = myHouses();
+    let changed = false;
+    if (list.join('|') !== (S.ownedHouses || []).join('|')) {
+      S.ownedHouses = list.slice();
+      changed = true;
     }
+    const first = list[0] || '';
+    if (first && S.ownedHouse !== first) {
+      S.ownedHouse = first;
+      changed = true;
+    }
+    if (changed) persist();
     return S.ownedHouse;
   }
 
@@ -19745,7 +19821,7 @@
     if (!currentSign) return;
     const house = currentSign.house;
     const claim = S.claims[house];
-    const mine = myHouse();
+    const mines = myHouses();
 
     if (claim && claim.nick) {
       dom.signTitle.textContent = claim.nick + '의 집';
@@ -19756,30 +19832,59 @@
       }
       dom.signClaim.hidden = true;
       dom.signCancel.hidden = true;
-      dom.signNote.hidden = false;
-      dom.signNote.textContent = '소유자는 바뀌지 않아요.';
-      dom.signNote.classList.remove('warn');
+      setSignNote('소유자는 바뀌지 않아요.', false);
       return;
     }
 
     dom.signTitle.textContent = '빈집';
-    dom.signText.textContent = '이 집을 소유하겠습니까? 한번 선택하면 취소할 수 없습니다.';
+    const coins = Number(S.coins) || 0;
+
+    if (mines.length >= MAX_HOUSES_PER_PLAYER) {
+      // 이미 두 채를 모두 가진 경우 — 버튼 없이 안내만
+      dom.signText.textContent = '이미 두 채를 모두 소유하고 있어요.';
+      dom.signClaim.hidden = true;
+      dom.signCancel.hidden = true;
+      if (failReason === 'max' || failReason === 'owned') {
+        setSignNote('집은 최대 두 채까지 가질 수 있어요. 내 집: ' + mines.map(houseName).join(' · '), true);
+      } else {
+        setSignNote('내 집: ' + mines.map(houseName).join(' · ') + ' · 집은 최대 두 채까지 가질 수 있어요.', false);
+      }
+      return;
+    }
+
     dom.signClaim.hidden = false;
-    dom.signCancel.hidden = false;
     dom.signClaim.disabled = false;
-    dom.signClaim.textContent = '소유하기';
+    dom.signCancel.hidden = false;
+
+    if (mines.length === 1) {
+      // 두 번째 집 — 🪙 100,000코인
+      const price = SECOND_HOUSE_PRICE;
+      const short = price - coins;
+      dom.signText.textContent = '두 번째 집으로 소유하겠습니까? 🪙 ' + price.toLocaleString('ko-KR') + '코인이 필요해요. 한번 선택하면 취소할 수 없습니다.';
+      if (short > 0) {
+        dom.signClaim.disabled = true;
+        dom.signClaim.textContent = '코인 ' + short.toLocaleString('ko-KR') + '개 부족';
+        setSignNote('🪙 ' + short.toLocaleString('ko-KR') + '코인이 모자라요. 지금 ' + coins.toLocaleString('ko-KR') + '코인 · 두 번째 집은 ' + price.toLocaleString('ko-KR') + '코인이에요.', true);
+      } else {
+        dom.signClaim.textContent = price.toLocaleString('ko-KR') + '코인으로 소유하기';
+        setSignNote('내 집: ' + houseName(mines[0]) + ' · 소유하면 ' + (coins - price).toLocaleString('ko-KR') + '코인이 남아요.', false);
+      }
+    } else {
+      dom.signText.textContent = '이 집을 소유하겠습니까? 한번 선택하면 취소할 수 없습니다.';
+      dom.signClaim.textContent = '소유하기';
+      setSignNote('', false);
+    }
 
     if (failReason === 'taken') {
       setSignNote((ownerNick || '다른 이웃') + '님이 방금 이 집을 가져갔어요. 다른 빈집을 찾아보세요.', true);
-    } else if (failReason === 'owned') {
-      setSignNote('한 사람은 집 한 채만 가질 수 있어요. 내 집은 ' + houseName(mine || failHouse) + '이에요.', true);
+    } else if (failReason === 'owned' || failReason === 'max') {
+      setSignNote('이미 두 채를 모두 소유하고 있어요. 집은 최대 두 채까지 가질 수 있어요.', true);
+      dom.signClaim.disabled = true;
+    } else if (failReason === 'coins') {
+      setSignNote('🪙 ' + (SECOND_HOUSE_PRICE - coins).toLocaleString('ko-KR') + '코인이 모자라요.', true);
+      dom.signClaim.disabled = true;
     } else if (failReason === 'offline') {
       setSignNote('마을 서버에 연결되면 집을 가질 수 있어요.', true);
-    } else if (mine) {
-      setSignNote('이미 ' + houseName(mine) + '을(를) 가지고 있어요. 한 사람은 집 한 채만 가질 수 있어요.', true);
-      dom.signClaim.disabled = true;
-    } else {
-      setSignNote('', false);
     }
   }
 
@@ -19807,6 +19912,16 @@
   dom.signClaim.addEventListener('click', function () {
     if (!currentSign) return;
     const house = currentSign.house;
+    const claim = S.claims[house];
+    if (claim && claim.nick) return;
+    const mines = myHouses();
+    if (mines.length >= MAX_HOUSES_PER_PLAYER) { renderSignModal('max', '', house); return; }
+    // 두 번째 집은 🪙 100,000코인 — 모자라면 서버에 보내지 않고 안내만 합니다 (코인은 claim_ok를 받은 뒤에 냅니다)
+    if (mines.length === 1 && (Number(S.coins) || 0) < SECOND_HOUSE_PRICE) {
+      renderSignModal('coins', '', house);
+      toast('🪙 코인이 ' + (SECOND_HOUSE_PRICE - (Number(S.coins) || 0)).toLocaleString('ko-KR') + '개 모자라요');
+      return;
+    }
     dom.signClaim.disabled = true;
     dom.signClaim.textContent = '소유하는 중…';
     if (!S.connected) {

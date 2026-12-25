@@ -57,6 +57,9 @@ function weatherKindFromCode(code, precip) {
 }
 
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9', 'house-10', 'house-11'];
+// 🏡 집 소유 규칙 — 한 사람(닉네임 또는 id)당 최대 두 채. 첫 집은 무료, 두 번째 집은 100,000코인(코인 차감은 클라이언트)
+const MAX_HOUSES_PER_PLAYER = 2;
+const SECOND_HOUSE_PRICE = 100000;
 // 🏡 집 업그레이드 — 위층 방은 'house-3-2'처럼 뒤에 층 수를 붙입니다 (1층은 house-3 그대로)
 const HOUSE_FLOOR_RE = /^(house-\d+)-([23])$/;
 function houseBaseId(id) {
@@ -3336,26 +3339,27 @@ export class VillageRoom {
   }
 
   // 닉네임을 바꾼 사람이 보낸 예전 이름들(prevNicks)로 남아 있는 집을 새 닉네임으로 승계합니다.
-  // 한 사람 한 채 규칙은 그대로 — 새 닉네임이 이미 집을 가졌으면 아무것도 바꾸지 않고,
-  // 예전 이름이 여러 집에 남아 있어도 가장 최근에 가진 한 채만 넘겨줍니다.
+  // 최대 두 채(MAX_HOUSES_PER_PLAYER) 규칙은 그대로 — 새 닉네임이 이미 가진 집 수만큼만,
+  // 예전 이름이 여러 집에 남아 있으면 가장 최근에 가진 집부터 넘겨줍니다.
   adoptClaimsByPrevNicks(st, prevNicks) {
     const list = safePrevNicks(prevNicks, st.nickname);
     if (!list.length) return false;
-    const already = HOUSE_IDS.some((id) => {
+    const room = MAX_HOUSES_PER_PLAYER - HOUSE_IDS.filter((id) => {
       const c = this.claims[id];
       return !!c && (c.id === st.id || c.nick === st.nickname);
-    });
-    if (already) return false;
-    let target = '';
-    HOUSE_IDS.forEach((id) => {
+    }).length;
+    if (room <= 0) return false;
+    const targets = HOUSE_IDS.filter((id) => {
       const c = this.claims[id];
-      if (!c || !c.nick || c.nick === st.nickname) return;
-      if (list.indexOf(c.nick) === -1) return;
-      if (!target || (c.at || 0) > (this.claims[target].at || 0)) target = id;
+      if (!c || !c.nick || c.nick === st.nickname) return false;
+      return list.indexOf(c.nick) !== -1;
     });
-    if (!target) return false;
-    this.claims[target].nick = st.nickname;
-    this.claims[target].id = st.id;
+    if (!targets.length) return false;
+    targets.sort((a, b) => (this.claims[b].at || 0) - (this.claims[a].at || 0));
+    targets.slice(0, room).forEach((id) => {
+      this.claims[id].nick = st.nickname;
+      this.claims[id].id = st.id;
+    });
     return true;
   }
 
@@ -5691,7 +5695,8 @@ export class VillageRoom {
     if (prev === HOLDEM_SCENE) this.holdemFlushPending(ws, st);
   }
 
-  // 빈집 소유권 — 한 사람(닉네임)당 한 채만
+  // 빈집 소유권 — 한 사람(닉네임 또는 id)당 최대 두 채. 첫 집은 무료, 두 번째 집은 100,000코인
+  // (코인 차감은 클라이언트가 claim_ok의 second를 보고 이 응답을 받았을 때만 정확히 한 번 합니다)
   async onClaim(ws, st, msg) {
     if (!st.joined) return;
     const houseId = String(msg.house || msg.houseId || '');
@@ -5703,20 +5708,36 @@ export class VillageRoom {
       return;
     }
     const claims = this.claims;
-    const mine = HOUSE_IDS.filter(function (id) {
+    const mineList = HOUSE_IDS.filter(function (id) {
       const c = claims[id];
       return c && (c.id === st.id || c.nick === st.nickname);
-    })[0];
-    if (mine) {
-      try { ws.send(JSON.stringify({ t: 'claim_fail', houseId: houseId, reason: 'owned', owner: this.claims[mine].nick })); } catch (e) {}
+    });
+    if (mineList.length >= MAX_HOUSES_PER_PLAYER) {
+      try {
+        ws.send(JSON.stringify({
+          t: 'claim_fail', houseId: houseId, reason: 'max',
+          owner: (claims[mineList[0]] && claims[mineList[0]].nick) || st.nickname,
+          count: mineList.length
+        }));
+      } catch (e) {}
       return;
     }
 
-    this.claims[houseId] = { nick: st.nickname, id: st.id, at: Date.now() };
+    const second = mineList.length === 1;
+    this.claims[houseId] = { nick: st.nickname, id: st.id, at: Date.now(), paid: second ? SECOND_HOUSE_PRICE : 0 };
     await this.ctx.storage.put('claims', this.claims);
-    try { ws.send(JSON.stringify({ t: 'claim_ok', houseId: houseId, nick: st.nickname })); } catch (e) {}
+    try {
+      ws.send(JSON.stringify({
+        t: 'claim_ok', houseId: houseId, nick: st.nickname,
+        count: mineList.length + 1, second: second,
+        price: second ? SECOND_HOUSE_PRICE : 0
+      }));
+    } catch (e) {}
     this.broadcastAll({ t: 'house_claimed', houseId: houseId, nick: st.nickname, by: st.id });
-    this.broadcastScene({ t: 'system', text: st.nickname + '님이 ' + houseName(houseId) + '을(를) 가지게 되었어요' }, st.scene);
+    this.broadcastScene({
+      t: 'system',
+      text: st.nickname + '님이 ' + houseName(houseId) + '을(를) ' + (second ? '두 번째 집으로 ' : '') + '가지게 되었어요'
+    }, st.scene);
   }
 
   // 🛋️ 집 주인이 그 방(1·2·3층)에 처음 들어오면 world.js에 기본으로 놓여 있던 바닥 가구를
