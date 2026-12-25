@@ -213,7 +213,20 @@ const JAZZ_ALCOHOL_DRINKS = ['bluelagoon', 'oldfashioned', 'gingerhighball'];
 const JAZZ_DRINK_COUNTS_KEY = 'jazzDrinkCounts';
 const JAZZ_HIDDEN_TITLES_KEY = 'jazzHiddenTitles';
 const JAZZ_HIDDEN_TITLE_IDS = [JAZZ_DRUNK_TITLE_ID];
-const HIDDEN_TITLE_IDS = ['pirate_ally'].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS);
+// 🐋 고래가 나타났다! 특별 이벤트 — 남쪽 바다의 거대한 고래에게 마을 사람들이 힘을 합쳐 물고기 500마리를 먹이는 공용 협동 이벤트.
+//   전 마을 공용 상태는 ctx.storage('whaleEvent')에 저장합니다.
+//   · contributions: 닉네임(플레이어 키) -> 먹인 물고기 누적 수 · claimed: 닉네임 -> 용연향 선물 수령 여부
+//   · 500마리 달성(departedAt 기록) 뒤 기여자에게 기여 수만큼 용연향(특별 이벤트 아이템 · 가방 칸 제한 없음) + 히든 칭호 '고래의 은인'
+//   · 보상(용연향·칭호)은 500마리 달성 전에는 절대 알리지 않습니다 (깜짝 공개)
+const WHALE_EVENT_KEY = 'whaleEvent';
+const WHALE_GOAL = 500;
+const WHALE_SAVIOR_TITLE_ID = 'whale_savior';
+const WHALE_SAVIOR_NEED = 50;        // '고래의 은인' 칭호는 물고기 50마리 이상 준 기여자에게만
+const WHALE_FEED_MAX = 999;          // 한 번에 받는 최대 마리 수
+// 이벤트 기간 — 한국 시간(Asia/Seoul) 2026-12-26 00:00:00 ~ 2026-12-28 23:59:59 (12월 26일 ~ 12월 28일)
+const WHALE_OPENS_AT = Date.parse('2026-12-25T15:00:00.000Z');   // 2026-12-26 00:00 KST
+const WHALE_ENDS_AT = Date.parse('2026-12-28T15:00:00.000Z');    // 2026-12-29 00:00 KST (이 시각부터 종료)
+const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
 const SILPHI_HIDDEN_TITLE_RULES = [
   { id: 'silphi_love', test: function (aff) { return aff >= 90; } },      // 🌷 바람의 사랑 (90 이상)
@@ -239,7 +252,9 @@ const TITLE_NAMES = {
   // ☀️ 실피 히든 칭호 3종 (바람 표현이라 안전)
   silphi_love: '바람의 사랑', silphi_friend: '바람의 벗', silphi_outcast: '바람이 등진 자',
   // 🥴 로우 타이드 술 메뉴 50회 → 주정뱅이
-  jazz_drunk: '주정뱅이'
+  jazz_drunk: '주정뱅이',
+  // 🐋 고래가 나타났다! — 물고기 500마리를 모아 고래를 보내 준 기여자 모두에게 주는 히든 칭호
+  whale_savior: '고래의 은인'
 };
 // 🐾 데리고 다니는 반려동물(종류 + 색) → 사람이 읽는 이름 (shop-data.js의 PET_SPECIES와 같은 동물)
 const PET_DISPLAY = {
@@ -1847,6 +1862,7 @@ export default {
       let jazzRoomCount = 0;
       let pirateRoomCount = 0;
       let pirateUsers = 0;
+      let whale = null;
       let weather = null;
       // 🩺 진단 호출이 실패해도 /health는 200으로 답하지만, 예전처럼 조용히 삼키지 않고 diagOk·diagErr로 드러냅니다
       //    (DO가 막 깨어나는 중이거나 일시적으로 응답하지 못한 순간을 바로 알아보기 위해. 오류 문구만 담고 비밀값은 담지 않습니다)
@@ -1861,7 +1877,7 @@ export default {
           const diag = await r.json();
           if (diag && diag.ok) {
             diagOk = true;
-            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; weather = diag.weather || null;
+            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; whale = diag.whale || null; weather = diag.weather || null;
           } else {
             diagErr = 'diag not ok' + (diag && diag.error ? ' · ' + String(diag.error).slice(0, 120) : '');
           }
@@ -1885,6 +1901,7 @@ export default {
         jazzRoomCount: jazzRoomCount,
         pirateRoomCount: pirateRoomCount,
         pirateUsers: pirateUsers,
+        whale: whale,
         weather: weather,
         scenes: SCENES.filter(function (s) { return s !== HIDDEN_SCENE; }),
         houses: HOUSE_IDS,
@@ -1977,6 +1994,8 @@ export class VillageRoom {
     this.jazzDrinkCounts = {};  // 🥴 닉네임 -> 로우 타이드 술 메뉴 구매 횟수 (0~50) — 50회에 주정뱅이 해금
     this.jazzTitles = {};        // 🥴 닉네임 -> { jazz_drunk } 한 번 해금하면 계속 유지
     this.sunOwl = {};            // 닉네임 -> { fed: 0~100, adopted: bool } 빛 올빼미 교감·입양.
+    // 🐋 고래가 나타났다! 특별 이벤트 — 전 마을 공용 상태 (ctx.storage('whaleEvent'))
+    this.whaleEvent = whaleEventEmpty();
     this.sunSpots = { sg1: null, sg2: null };   // ☀️ 낙원 한정 식물 현재 자리(후보 인덱스) — 리젠 때마다 랜덤 이동
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
     // 서버가 잠들었다 깨어나도 '답을 기다리는 중' 상태가 사라지지 않게.
@@ -1999,7 +2018,7 @@ export class VillageRoom {
         JAZZ_MEMORY_KEY, JAZZ_SHARED_KEY, JAZZ_ROOM_LOG_KEY, JAZZ_ERR_KEY, WEATHER_KEY,
         PIRATE_MEMORY_KEY, PIRATE_ROOM_LOG_KEY, PIRATE_AFFINITY_KEY, PIRATE_QUESTS_KEY, PIRATE_ACCEPTED_KEY,
         SILPHI_MEMORY_KEY, SILPHI_ROOM_LOG_KEY, SILPHI_AFFINITY_KEY, 'silphiHiddenTitles',
-        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, SUN_OWL_KEY,
+        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY,
         HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY,
         JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
         'furnDefaultDone',
@@ -2187,6 +2206,11 @@ export class VillageRoom {
           this.sunOwl[k] = { fed: fed, adopted: !!v.adopted || fed >= SUN_OWL_MAX };
         });
       }
+      // 🐋 고래가 나타났다! — 먹인 물고기 누적·기여자별 기여도·수령 여부·떠난 시각 (잠들었다 깨어도 이어집니다)
+      try {
+        const savedWhale = await readKey(WHALE_EVENT_KEY);
+        if (savedWhale && typeof savedWhale === 'object') this.whaleEvent = normalizeWhaleEvent(savedWhale);
+      } catch (e) { /* 고래 기록을 못 읽어도 마을 기동은 계속 */ }
       // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
       try {
       const savedCashout = await readKey(HOLDEM_CASHOUT_KEY);
@@ -2313,6 +2337,7 @@ export class VillageRoom {
         pirateUsers: Object.keys(this.pirate || {}).length,
         silphiRoomCount: Array.isArray(this.silphiRoomLog) ? this.silphiRoomLog.length : 0,
         silphiUsers: Object.keys(this.silphi || {}).filter(function (k) { return k.indexOf('검수') !== 0; }).length,
+        whale: this.whalePublic(),
         weather: this.weatherPublic()
       });
     }
@@ -2514,6 +2539,10 @@ export class VillageRoom {
       case 'silphi_hello': return this.silphiIssueKey(ws, st, true);
       case 'silphi_key': return this.silphiIssueKey(ws, st, false);
       case 'sun_owl_feed': return this.onSunOwlFeed(ws, st, msg);
+      // 🐋 고래가 나타났다! 특별 이벤트 — 물고기 먹이기 · 용연향 선물 받기 · 상태 동기화
+      case 'whale_feed': return this.onWhaleFeed(ws, st, msg);
+      case 'whale_claim': return this.onWhaleClaim(ws, st, msg);
+      case 'whale_sync': return this.whaleSendState(ws, st);
       // 🌦️ 마을 실제 날씨 — 검수용 강제 확인('검수' 닉네임만) · 현재 공용 날씨 다시 받기
       case 'weather_test': return this.onWeatherTest(ws, st, msg);
       case 'weather_sync': {
@@ -3547,7 +3576,9 @@ export class VillageRoom {
         mailboxes: this.mailboxes,
         // 🌦️ 마을 실제 날씨 — 접속한 모두에게 같은 날씨·무지개 시각을 내려 줍니다
         weather: this.weatherEffectiveKind(wnow),
-        rainbowUntil: this.weather.rainbowUntil > wnow ? this.weather.rainbowUntil : 0
+        rainbowUntil: this.weather.rainbowUntil > wnow ? this.weather.rainbowUntil : 0,
+        // 🐋 고래가 나타났다! — 전 마을 공용 진행률 + 내 기여도·수령 여부
+        whale: this.whaleStateFor(nickname)
       }));
     } catch (e) { return; }
 
@@ -3736,6 +3767,8 @@ export class VillageRoom {
     if (v === 'pirate_ally' && this.pirateAffinityFor(nick) >= PIRATE_AFFINITY_MAX) return 'pirate_ally';
     if (SILPHI_HIDDEN_TITLE_IDS.indexOf(v) !== -1 && this.silphiHiddenTitleUnlocked(nick, v)) return v;
     if (JAZZ_HIDDEN_TITLE_IDS.indexOf(v) !== -1 && this.jazzHiddenTitleUnlocked(nick, v)) return v;
+    // 🐋 고래를 도와준(기여 1마리 이상) 사람만 — 고래가 떠난 뒤에만 '고래의 은인'을 달 수 있습니다
+    if (v === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(nick)) return v;
     return '';
   }
 
@@ -4573,6 +4606,8 @@ export class VillageRoom {
       '',
       zionRuleFinal,
       '',
+      this.whalePromptLine(),
+      '',
       '[손님에 대해 알고 있는 것]',
       memories,
       ''
@@ -5042,6 +5077,8 @@ export class VillageRoom {
       '[지금 친밀도] ' + aff + '% — ' + stage.name,
       stage.rule,
       nameLine,
+      '',
+      this.whalePromptLine(),
       '',
       '[해적 퀘스트 진행] 지금 배 상태: ' + (ship.repaired ? '수리되어 구멍이 막힘' : '선체에 구멍이 남아 있음') + ' · ' + (ship.lit ? '발광버섯 불빛으로 밝음' : '어둡고 칙칙함'),
       questLines,
@@ -5542,6 +5579,167 @@ export class VillageRoom {
       }
     });
     return { ok: true, sent: !!raw, affinity: aff, openedTitles: openedTitles, next: next };
+  }
+
+  /* ------------------------------ 🐋 고래가 나타났다! 특별 이벤트 ------------------------------ */
+  //  · 남쪽 바다의 거대한 고래에게 마을 사람들이 힘을 합쳐 물고기 500마리를 먹이면 고래가 떠납니다 (전 마을 공용 · storage 저장).
+  //  · 이벤트 기간: 한국 시간 2026-12-26 00:00 ~ 2026-12-28 23:59 (WHALE_OPENS_AT ~ WHALE_ENDS_AT). 기간 밖에는 먹이기를 받지 않습니다.
+  //  · 성공(500마리 달성 · 기간 안): 떠난 뒤 기여한 사람은 기여 수만큼 용연향(특별 이벤트 아이템 · 가방 칸 제한 없음),
+  //    50마리 이상 기여한 사람에게 히든 칭호 '고래의 은인'.
+  //  · 실패(기간 종료 뒤에도 fedTotal < 500): 고래는 바다로 사라지고 보상(용연향·칭호)은 지급하지 않습니다.
+  //  · 보상은 500마리 달성 전에는 절대 알리지 않습니다 (진행 중 팝업·마스터·선장 대사 모두).
+  whaleKeyFor(nick) {
+    return cleanNickname(nick || '').slice(0, 10);
+  }
+  whaleEventRef() {
+    if (!this.whaleEvent || typeof this.whaleEvent !== 'object') this.whaleEvent = whaleEventEmpty();
+    const ev = this.whaleEvent;
+    if (!ev.contributions || typeof ev.contributions !== 'object') ev.contributions = {};
+    if (!ev.claimed || typeof ev.claimed !== 'object') ev.claimed = {};
+    ev.goal = WHALE_GOAL;
+    ev.fedTotal = Math.max(0, Math.min(WHALE_GOAL, Math.floor(Number(ev.fedTotal) || 0)));
+    return ev;
+  }
+  whalePublic(now) {
+    const ev = this.whaleEventRef();
+    const t = (typeof now === 'number') ? now : Date.now();
+    const phase = t < WHALE_OPENS_AT ? 'before' : (t >= WHALE_ENDS_AT ? 'ended' : 'open');
+    const departed = !!ev.departedAt || ev.fedTotal >= WHALE_GOAL;
+    const failed = phase === 'ended' && !departed;    // 기간 종료 실패 — 고래는 바다로 사라지고 보상 없음
+    return {
+      goal: WHALE_GOAL, fedTotal: ev.fedTotal, departedAt: ev.departedAt || null,
+      departed: departed, failed: failed,
+      // 고래가 바다에 없는 상태: 성공적으로 떠났거나(departed) 기간 종료로 사라졌거나(failed)
+      closed: departed || failed,
+      // 보상은 500마리 달성 성공(departed)했을 때만
+      rewardReady: departed,
+      phase: phase, opensAt: WHALE_OPENS_AT, endsAt: WHALE_ENDS_AT
+    };
+  }
+  whaleMineFor(nick) {
+    const key = this.whaleKeyFor(nick);
+    const ev = this.whaleEventRef();
+    const count = Math.max(0, Math.floor(Number(ev.contributions[key]) || 0));
+    const pub = this.whalePublic();
+    return {
+      count: count,
+      claimed: !!ev.claimed[key],
+      canClaim: pub.rewardReady && count > 0 && !ev.claimed[key],
+      title: pub.rewardReady && count >= WHALE_SAVIOR_NEED
+    };
+  }
+  whaleHasSavior(nick) {
+    const key = this.whaleKeyFor(nick);
+    const ev = this.whaleEventRef();
+    const pub = this.whalePublic();
+    return !!(key && pub.rewardReady && (Math.floor(Number(ev.contributions[key]) || 0) >= WHALE_SAVIOR_NEED));
+  }
+  whaleStateFor(nick) {
+    return Object.assign(this.whalePublic(), { mine: this.whaleMineFor(nick) });
+  }
+  whaleSendState(ws, st) {
+    this.sendTo(ws, Object.assign({ t: 'whale_state' }, this.whalePublic(), { you: this.whaleMineFor(st.nickname) }));
+  }
+  async whaleSave() {
+    try { await this.ctx.storage.put(WHALE_EVENT_KEY, this.whaleEventRef()); } catch (e) { /* 저장 실패해도 응답은 계속 */ }
+  }
+  // 🥃 마스터 · 🏴‍☠️ 선장 프롬프트에 넣는 고래 소식 한 줄 — 진행 중에는 보상(용연향·칭호)을 절대 말하지 않습니다.
+  whalePromptLine() {
+    const ev = this.whaleEventRef();
+    const pub = this.whalePublic();
+    if (pub.departed) {
+      return '[남쪽 바다 고래 소식] 마을 사람들이 물고기 500마리를 모아 먹여서 남쪽 바다의 거대한 고래가 힘을 되찾아 감사 인사를 남기고 넓은 바다로 떠났다. 손님이 고래 이야기를 꺼내거나 대화가 그쪽으로 흐르면 자연스럽게 안도하고 회상하며 이어 가라. (고래가 남긴 선물·칭호 같은 보상 이야기는 손님이 먼저 꺼내지 않는 한 먼저 말하지 마라.)';
+    }
+    if (pub.failed) {
+      return '[남쪽 바다 고래 소식] 결국 물고기 500마리를 다 채우지 못해 12월 28일 밤이 지나자 남쪽 바다의 거대한 고래가 힘을 잃고 넓은 바다로 사라져 버렸다 (이벤트 기간 종료 · ' + ev.fedTotal + '/500마리에서 멈춤). 손님이 고래 이야기를 꺼내거나 대화가 그쪽으로 흐르면 자연스럽게 아쉬워하고 마음 아파하며 이어 가라. 보상·선물 이야기는 하지 마라.';
+    }
+    if (pub.phase === 'before') {
+      return '[남쪽 바다 고래 소식] 아직 남쪽 바다에 고래가 나타나지 않았다. 고래 이야기는 먼저 꺼내지 마라.';
+    }
+    return '[남쪽 바다 고래 소식] 지금 마을 남쪽 바다에 거대한 고래가 배고프고 지친 채 떠날 수 없는 상태로 나타났다. 마을 사람들이 힘을 합쳐 물고기 총 500마리를 먹여야 고래가 바다로 떠날 수 있고, 지금까지 ' + ev.fedTotal + '/500마리가 모였다. 대화가 이 이야기로 흐르면 자연스럽게 아는 척하고 걱정하거나 응원하며 이어 가라. 단, 아직 보상이 무엇인지(용연향·칭호 등)는 절대 말하지 마라 — 고래가 떠날 때 깜짝 공개된다.';
+  }
+  // 물고기 먹이기 — [{ id, n }] 목록을 받아 남은 필요량(500 - fedTotal)까지만 받습니다. 받은 만큼만 기여도에 반영.
+  async onWhaleFeed(ws, st, msg) {
+    if (!st.joined) return;
+    const nick = this.whaleKeyFor(st.nickname);
+    if (!nick) return;
+    const ev = this.whaleEventRef();
+    const pub = this.whalePublic();
+    if (pub.departed || pub.failed || ev.fedTotal >= WHALE_GOAL) {
+      this.sendTo(ws, { t: 'whale_feed_fail', reason: pub.failed ? 'failed' : 'departed', goal: WHALE_GOAL, fedTotal: ev.fedTotal, departedAt: ev.departedAt || null });
+      return;
+    }
+    if (pub.phase !== 'open') {
+      this.sendTo(ws, { t: 'whale_feed_fail', reason: 'closed', goal: WHALE_GOAL, fedTotal: ev.fedTotal, departedAt: ev.departedAt || null });
+      return;
+    }
+    let remaining = WHALE_GOAL - ev.fedTotal;
+    const taken = {};
+    let give = 0;
+    let asked = 0;
+    const list = Array.isArray(msg && msg.fish) ? msg.fish : [];
+    for (let i = 0; i < list.length && remaining > 0; i++) {
+      const f = list[i];
+      if (!f || typeof f.id !== 'string' || !FISH[f.id]) continue;
+      const want = Math.max(0, Math.min(WHALE_FEED_MAX, Math.floor(Number(f.n) || 0)));
+      if (!want) continue;
+      asked += want;
+      const use = Math.min(want, remaining);
+      if (use <= 0) break;
+      taken[f.id] = (taken[f.id] || 0) + use;
+      give += use;
+      remaining -= use;
+    }
+    if (give <= 0) {
+      this.sendTo(ws, { t: 'whale_feed_fail', reason: 'no-fish', goal: WHALE_GOAL, fedTotal: ev.fedTotal, departedAt: ev.departedAt || null });
+      return;
+    }
+    const now = Date.now();
+    ev.fedTotal = Math.min(WHALE_GOAL, ev.fedTotal + give);
+    ev.contributions[nick] = Math.floor(Number(ev.contributions[nick]) || 0) + give;
+    let justDeparted = false;
+    if (ev.fedTotal >= WHALE_GOAL) {
+      ev.fedTotal = WHALE_GOAL;
+      if (!ev.departedAt) { ev.departedAt = now; justDeparted = true; }
+    }
+    await this.whaleSave();
+    this.sendTo(ws, {
+      t: 'whale_feed_ok', fed: give, asked: asked, capped: give < asked, taken: taken,
+      goal: WHALE_GOAL, fedTotal: ev.fedTotal, departedAt: ev.departedAt || null, departed: !!ev.departedAt,
+      closed: !!ev.departedAt || ev.fedTotal >= WHALE_GOAL, justDeparted: justDeparted, myTotal: ev.contributions[nick]
+    });
+    this.broadcastAll({
+      t: 'whale_state', goal: WHALE_GOAL, fedTotal: ev.fedTotal, departedAt: ev.departedAt || null,
+      departed: !!ev.departedAt, failed: false, rewardReady: !!ev.departedAt,
+      feedBy: st.nickname || '', byId: st.id || '', feedCount: give, justDeparted: justDeparted,
+      text: justDeparted
+        ? '🐋 고래가 힘을 되찾아 감사 인사를 남기고 넓은 바다로 떠났습니다! 마음을 나눠 준 이웃들에게 고래의 감사가 전해질 거예요!'
+        : ((st.nickname || '이웃') + '님이 고래에게 물고기 ' + give + '마리를 먹였어요! (' + ev.fedTotal + ' / 500마리)')
+    });
+  }
+  // 성공적으로 떠난 뒤 기여자에게 용연향 선물 수령 확인 — 서버가 claimed를 기록해 두 번 받지 못하게 합니다.
+  //   · 용연향: 기여 1마리 이상 모두 · '고래의 은인' 칭호: 기여 50마리 이상만 · 실패 종료(pub.failed)에는 보상 없음
+  async onWhaleClaim(ws, st, msg) {
+    if (!st.joined) return;
+    const nick = this.whaleKeyFor(st.nickname);
+    if (!nick) return;
+    const ev = this.whaleEventRef();
+    const pub = this.whalePublic();
+    if (!pub.rewardReady) {
+      this.sendTo(ws, { t: 'whale_claim_fail', reason: pub.failed ? 'failed' : 'not-yet', goal: WHALE_GOAL, fedTotal: ev.fedTotal });
+      return;
+    }
+    const reward = Math.max(0, Math.floor(Number(ev.contributions[nick]) || 0));
+    if (reward <= 0) {
+      this.sendTo(ws, { t: 'whale_claim_fail', reason: 'none', goal: WHALE_GOAL, fedTotal: ev.fedTotal, departed: true });
+      return;
+    }
+    const already = !!ev.claimed[nick];
+    if (!already) {
+      ev.claimed[nick] = true;
+      await this.whaleSave();
+    }
+    this.sendTo(ws, { t: 'whale_claim_ok', reward: reward, item: 'whale_amber', title: reward >= WHALE_SAVIOR_NEED, titleId: WHALE_SAVIOR_TITLE_ID, already: already });
   }
 
   // 🦉 빛 올빼미에게 낙원 한정 식물을 먹이기 — 교감 +1, 100회에 입양 해금 (실제 가방 소모는 화면이 맡음)
@@ -8386,6 +8584,36 @@ export class VillageRoom {
 }
 
 /* ------------------------------ 순수 함수 ------------------------------ */
+
+// 🐋 고래가 나타났다! 특별 이벤트 — 빈 상태와 저장본 정리 (ctx.storage('whaleEvent'))
+function whaleEventEmpty() {
+  return { goal: WHALE_GOAL, fedTotal: 0, contributions: {}, claimed: {}, departedAt: null };
+}
+function normalizeWhaleEvent(v) {
+  const out = whaleEventEmpty();
+  if (!v || typeof v !== 'object') return out;
+  out.fedTotal = Math.max(0, Math.min(WHALE_GOAL, Math.floor(Number(v.fedTotal) || 0)));
+  if (v.contributions && typeof v.contributions === 'object') {
+    Object.keys(v.contributions).forEach(function (k) {
+      const key = cleanNickname(k || '').slice(0, 10);
+      const n = Math.max(0, Math.floor(Number(v.contributions[k]) || 0));
+      if (key && n > 0) out.contributions[key] = (out.contributions[key] || 0) + n;
+    });
+  }
+  if (v.claimed && typeof v.claimed === 'object') {
+    Object.keys(v.claimed).forEach(function (k) {
+      const key = cleanNickname(k || '').slice(0, 10);
+      if (key && v.claimed[k]) out.claimed[key] = true;
+    });
+  }
+  if (out.fedTotal >= WHALE_GOAL) {
+    out.fedTotal = WHALE_GOAL;
+    out.departedAt = (Number(v.departedAt) > 0) ? Number(v.departedAt) : 1;
+  } else {
+    out.departedAt = null;
+  }
+  return out;
+}
 
 // 🏃 바통터치 술래잡이의 빈 상태 — 서버 메모리와 ctx.storage('tag')에 같은 모양으로 저장합니다.
 function tagEmpty() {

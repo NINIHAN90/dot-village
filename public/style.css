@@ -3822,3 +3822,62 @@ button.hermit-q-go {
 .pirate-quest.ask { background: linear-gradient(180deg, #f7f1e6, #efe5d2); border-style: dashed; }
 .pirate-quest-ask { margin: 0; font-size: 12px; font-weight: 800; line-height: 1.5; color: #3a2b1c; word-break: keep-all; }
 
+
+/* ============================================================ 🐋 고래가 나타났다! 특별 이벤트 */
+.chip.whale-btn { position: relative; border-color: #a9d1e6; background: linear-gradient(180deg, #f4fbff, #e2f3fb); }
+.chip.whale-btn.active { box-shadow: 0 0 0 1px rgba(90, 150, 190, .25) inset; }
+.chip.whale-btn.reward { border-color: #f0c46a; background: linear-gradient(180deg, #fff8e6, #ffe9b8); }
+.chip.whale-btn .whale-dot {
+  position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%;
+  background: #e8654f; border: 1.5px solid #fffaf1; box-shadow: 0 0 0 1px rgba(176, 73, 47, .28); pointer-events: none;
+}
+.chip.whale-btn .whale-dot[hidden] { display: none; }
+.whale-panel {
+  max-width: 440px;
+  background: linear-gradient(180deg, #f6fcff 0%, #fffaf0 46%, #fffaf1 100%);
+  border: 1px solid rgba(150, 200, 226, .6);
+}
+.whale-panel .panel-head h2 { word-break: keep-all; line-height: 1.3; }
+.whale-panel .eyebrow { color: #3d7699; }
+.whale-body { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 14px; }
+.whale-story { margin: 0; font-size: 14px; line-height: 1.62; color: #33434f; word-break: keep-all; }
+.whale-sub { margin: 0; font-size: 13px; font-weight: 800; color: #2f6485; }
+.whale-sub.reveal { color: #a06a1c; }
+.whale-progress { background: #eef8fd; border: 1px solid #cbe6f4; border-radius: 16px; padding: 11px 13px 12px; display: flex; flex-direction: column; gap: 7px; }
+.whale-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.whale-progress-label { font-size: 12px; font-weight: 700; color: #56809a; }
+.whale-progress-num { font-size: 16px; font-weight: 900; color: #255c80; letter-spacing: -.01em; }
+.whale-bar { height: 13px; border-radius: 999px; background: #d9edf7; overflow: hidden; box-shadow: inset 0 1px 2px rgba(40, 96, 130, .16); }
+.whale-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #9fd8ee 0%, #58a6cf 60%, #3f86b5 100%); transition: width .35s ease; }
+.whale-mine { display: flex; align-items: center; gap: 7px; background: #fff; border: 1px dashed #b9d9ea; border-radius: 12px; padding: 8px 11px; font-size: 13px; font-weight: 800; color: #2b5875; }
+.whale-mine-ico { font-size: 15px; }
+.whale-hint { margin: 0; font-size: 12px; line-height: 1.55; color: #6d8090; word-break: keep-all; }
+.whale-actions { flex-wrap: wrap; }
+.whale-actions button { flex: 1 1 40%; min-width: 110px; }
+.whale-actions .whale-x { display: none; }
+.whale-reward-card {
+  display: flex; align-items: center; gap: 12px; padding: 12px 13px; border-radius: 16px;
+  background: linear-gradient(135deg, #fff7e0 0%, #eef9ff 100%); border: 1px solid #ecd59a;
+  box-shadow: 0 3px 10px rgba(150, 120, 50, .1);
+}
+.whale-reward-icon { flex: 0 0 auto; width: 58px; height: 58px; border-radius: 14px; background: #fffdf6; border: 1px solid #ecdcb0; display: flex; align-items: center; justify-content: center; }
+.whale-reward-icon canvas { image-rendering: pixelated; }
+.whale-reward-card .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.whale-reward-name { font-size: 15px; font-weight: 900; color: #7a5312; letter-spacing: -.01em; }
+.whale-reward-meta { font-size: 11.5px; line-height: 1.45; color: #6e6450; word-break: keep-all; }
+.whale-title-badge {
+  display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 16px;
+  background: linear-gradient(135deg, #e9f6fd 0%, #f4fbff 100%); border: 1px solid #a9d1e6;
+}
+.whale-title-ico { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; background: #2f6b8e; color: #f4fbff; font-size: 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(40, 96, 130, .25); }
+.whale-title-badge .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.whale-title-name { font-size: 14px; font-weight: 900; color: #1f5478; letter-spacing: -.01em; }
+.whale-title-meta { font-size: 11.5px; line-height: 1.45; color: #5e7686; word-break: keep-all; }
+.whale-feed-panel { max-width: 440px; }
+.whale-feed-all { background: #f1faff; border-radius: 12px; }
+.shop-row.event-item { background: linear-gradient(135deg, #fff8e6, #f2faff); border-radius: 12px; }
+@media (max-width: 480px) {
+  .whale-panel, .whale-feed-panel { padding: 20px 16px 16px; }
+  .whale-panel h2 { font-size: 17.5px; }
+  .whale-actions button { flex: 1 1 100%; }
+}

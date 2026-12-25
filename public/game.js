@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261226a';
+  const APP_VERSION = '20261226b';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1308,6 +1308,9 @@
         silphiTitles: S.silphiTitles || [],
         // 🥴 로우 타이드 주정뱅이 히든 칭호 해금 목록
         jazzTitles: S.jazzTitles || [],
+        // 🐋 고래의 은인 히든 칭호 해금 목록 · 용연향 선물 수령 여부
+        whaleTitles: S.whaleTitles || [],
+        whaleRewardClaimed: !!S.whaleRewardClaimed,
         owlFed: S.owlFed || 0,
         owlAdopted: !!S.owlAdopted,
         sunSpots: S.sunSpots || {},
@@ -1445,6 +1448,11 @@
     updateModal: $('#updateModal'), updateClose: $('#updateClose'), updateOk: $('#updateOk'),
     updateList: $('#updateList'), updateVersion: $('#updateVersion'), updateTitle: $('#updateTitle'),
     updateBtn: $('#updateBtn'), updateMore: $('#updateMore'), updateTip: $('#updateTip'), updateSummaryNote: $('#updateSummaryNote'),
+    // 🐋 고래가 나타났다! 특별 이벤트 (업데이트 공지와 별도 이벤트 창 · 먹이기 창 · 상단 버튼)
+    btnWhale: $('#btnWhale'), btnWhaleDot: $('#btnWhaleDot'),
+    whaleModal: $('#whaleModal'), whaleClose: $('#whaleClose'), whaleEyebrow: $('#whaleEyebrow'), whaleTitle: $('#whaleTitle'),
+    whaleBody: $('#whaleBody'), whaleActions: $('#whaleActions'),
+    whaleFeedModal: $('#whaleFeedModal'), whaleFeedClose: $('#whaleFeedClose'), whaleFeedNote: $('#whaleFeedNote'), whaleFeedList: $('#whaleFeedList'),
     // 📲 캐릭터 이어하기 · 💬 카톡 탈출 안내 · 바탕화면 앱 추가
     kakaoBar: $('#kakaoBar'), kakaoClose: $('#kakaoClose'), kakaoCopy: $('#kakaoCopy'), kakaoOpen: $('#kakaoOpen'),
     kakaoIosNote: $('#kakaoIosNote'), kakaoBarNote: $('#kakaoBarNote'),
@@ -1570,7 +1578,9 @@
     // ☀️ 실피 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     silphi: { key: 'silphiAffinity', icon: '🌿', name: '낙원', unit: '% 친밀도', short: '%', badge: '#3f7a52', bar: 'linear-gradient(90deg, #a8e6a0, #58b17a)' },
     // 🥴 로우 타이드 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
-    jazz: { key: 'jazzDrinkCount', icon: '🥃', name: '로우 타이드', unit: '잔', short: '잔', badge: '#7a4a2e', bar: 'linear-gradient(90deg, #f0c58b, #c97b3c)' }
+    jazz: { key: 'jazzDrinkCount', icon: '🥃', name: '로우 타이드', unit: '잔', short: '잔', badge: '#7a4a2e', bar: 'linear-gradient(90deg, #f0c58b, #c97b3c)' },
+    // 🐋 고래의 은인 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
+    whale: { key: 'whaleTitles', icon: '🐋', name: '고래', unit: '마리', short: '마리', badge: '#2f6b8e', bar: 'linear-gradient(90deg, #a6d6ee, #4b86b0)' }
   };
   const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook'];
   const TITLES = [
@@ -1614,11 +1624,14 @@
     { id: 'silphi_love', kind: 'silphi', emoji: '🌷', name: '바람의 사랑' },
     { id: 'silphi_friend', kind: 'silphi', emoji: '🍃', name: '바람의 벗' },
     { id: 'silphi_outcast', kind: 'silphi', emoji: '🌪️', name: '바람이 등진 자' },
-    { id: 'jazz_drunk', kind: 'jazz', emoji: '🥴', name: '주정뱅이' }
+    { id: 'jazz_drunk', kind: 'jazz', emoji: '🥴', name: '주정뱅이' },
+    // 🐋 고래가 나타났다! — 물고기 50마리 이상을 모아 고래를 보내 준 은인에게만 (따기 전에는 목록·개수 어디에도 안 보임)
+    { id: 'whale_savior', kind: 'whale', emoji: '🐋', name: '고래의 은인' }
   ];
   HIDDEN_TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
   function isSilphiHiddenTitle(id) { return id === 'silphi_love' || id === 'silphi_friend' || id === 'silphi_outcast'; }
   function isJazzHiddenTitle(id) { return id === 'jazz_drunk'; }
+  function isWhaleHiddenTitle(id) { return id === 'whale_savior'; }
 
   // 🍽️ 저장된 직접 만든 요리 먹인 횟수를 먼저 읽어 둡니다 — 1,000번 이상이면 불러올 때도 입양 마리 수 제한이 없습니다
   const savedPetCookFedCount = Number.isFinite(save.petCookFedCount) ? Math.max(0, Math.min(999999, Math.floor(Number(save.petCookFedCount)))) : 0;
@@ -1862,6 +1875,12 @@
       const arr = Array.isArray(save.jazzTitles) ? save.jazzTitles : [];
       return arr.filter(function (id, i) { return isJazzHiddenTitle(id) && arr.indexOf(id) === i; });
     })(),
+    // 🐋 고래가 나타났다! — 고래의 은인 히든 칭호 해금 목록 · 용연향 선물 수령 여부 (서버가 진짜)
+    whaleTitles: (function () {
+      const arr = Array.isArray(save.whaleTitles) ? save.whaleTitles : [];
+      return arr.filter(function (id, i) { return isWhaleHiddenTitle(id) && arr.indexOf(id) === i; });
+    })(),
+    whaleRewardClaimed: !!save.whaleRewardClaimed,
     // 🦉 빛 올빼미 교감 횟수(0~100)와 입양 여부 (서버 저장이 진짜, 화면은 사본)
     owlFed: Number.isFinite(save.owlFed) ? Math.max(0, Math.min(100, Math.floor(Number(save.owlFed)))) : 0,
     owlAdopted: !!save.owlAdopted,
@@ -3598,7 +3617,8 @@
 
   function bagTotal() {
     let n = 0;
-    GATHER_ITEMS_IDS.forEach(function (id) { n += gatherCount(id); });
+    // 🐋 특별 이벤트 아이템(용연향)은 가방 칸을 쓰지 않아요
+    GATHER_ITEMS_IDS.forEach(function (id) { if (!(GATHER_ITEMS[id] && GATHER_ITEMS[id].event)) n += gatherCount(id); });
     FISH.forEach(function (f) { n += fishBagCount(f.id); });
     n += breadCount();
     return n;
@@ -3683,6 +3703,7 @@
     let total = 0, n = 0;
     GATHER_ITEMS_IDS.forEach(function (id) {
       if (isQuestItem(id)) return;
+      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].event) return;   // 🐋 특별 이벤트 아이템은 '전부 팔기'에서 빼요 (한 줄에서 따로 팔기)
       const c = gatherCount(id);
       if (!c) return;
       total += sellPrice('gather', id) * c;
@@ -3949,6 +3970,7 @@
       meta.appendChild(el('span', 'price', price + '코인'));
       if (r.id === hot) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
       if (r.kind === 'bread') meta.appendChild(el('span', 'desc', ' · 고정가'));
+      if (r.kind === 'gather' && GATHER_ITEMS[r.id] && GATHER_ITEMS[r.id].event) meta.appendChild(el('span', 'desc', ' · 특별 이벤트 아이템'));
       meta.appendChild(el('span', 'have', ' · 가방 ' + r.count + '개'));
       info.appendChild(meta);
       const act = el('div', 'act');
@@ -3984,6 +4006,7 @@
     const hot = hotItemId();
     GATHER_ITEMS_IDS.forEach(function (id) {
       if (isQuestItem(id) || GATHER_ITEMS[id].secret) return;
+      if (GATHER_ITEMS[id].event && !(typeof W !== 'undefined' && W.departed)) return;   // 🐋 고래가 떠나기 전에는 보상 아이템을 시세표에 미리 올리지 않아요
       root.appendChild(priceCell(GATHER_ITEMS[id].name, GATHER_ITEMS[id].price, id === hot));
     });
     FISH.forEach(function (f) {
@@ -4839,6 +4862,8 @@
     if (isSilphiHiddenTitle(id)) return Array.isArray(S.silphiTitles) && S.silphiTitles.indexOf(id) !== -1;
     // 🥴 로우 타이드 주정뱅이 — 술 메뉴 50회 구매로 서버가 해금해 저장한 사람만
     if (isJazzHiddenTitle(id)) return Array.isArray(S.jazzTitles) && S.jazzTitles.indexOf(id) !== -1;
+    // 🐋 고래의 은인 — 고래가 떠난 뒤 물고기 50마리 이상 기여자에게 받은 히든 칭호
+    if (isWhaleHiddenTitle(id)) return Array.isArray(S.whaleTitles) && S.whaleTitles.indexOf(id) !== -1;
     const t = TITLE_BY_ID[id];
     return !!t && titleCountOf(t.kind) >= t.need;
   }
@@ -4964,7 +4989,7 @@
       });
     });
     // 🏴‍☠️ ☀️ 히든 칭호 — 해금된 뒤에만 목록에 나타납니다 (달성 전에는 존재 자체를 보여 주지 않음)
-    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }, { kind: 'jazz', label: '🥃 로우 타이드 칭호' }].forEach(function (hk) {
+    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }, { kind: 'jazz', label: '🥃 로우 타이드 칭호' }, { kind: 'whale', label: '🐋 고래 칭호' }].forEach(function (hk) {
       const got = HIDDEN_TITLES.filter(function (t) { return t.kind === hk.kind && titleUnlocked(t.id); });
       if (!got.length) return;
       dom.titleList.appendChild(el('p', 'title-group', hk.label));
@@ -9012,6 +9037,8 @@
       //    (낚시터 sf3은 부두 왼쪽 옆 물가로 옮겨져 왼쪽 가장자리에서 낚시할 때는 서로 겹치지 않아요)
       const merryDr = nearDoor();
       if (merryDr && merryDr.kind === 'going_merry') return { kind: 'door', label: '🏴‍☠️ 고잉 울프호 타기', door: merryDr };
+      // 🐋 고래가 나타났다! — 남쪽 바다 고래 머리 앞에서 [🐟 물고기 먹이기]
+      if (nearWhaleHead()) return { kind: 'whaleFeed', label: '🐟 물고기 먹이기' };
       const g = findNearGather();
       if (g) return { kind: 'gather', label: gatherReady(g.id) ? '채집하기' : '🌱 자라는 중', plot: g };
       const ft = findNearFruitTree();
@@ -9373,6 +9400,7 @@
       case 'hiddenDoor': enterHiddenGarden(); break;
       case 'silphi': openChat(); break;
       case 'sunOwl': feedSunOwl(); break;
+      case 'whaleFeed': openWhaleFeed(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -16071,6 +16099,11 @@
           setConn('ok', connLabel(S.playerCount));
           // 🌦️ 서버가 내려준 실제 날씨(접속 공용) — 첫 동기화라 조용히 맞춥니다
           if (msg.weather) applyServerWeather({ weather: msg.weather, rainbowUntil: msg.rainbowUntil }, true);
+          // 🐋 고래가 나타났다! — 전 마을 공용 진행률 + 내 기여도·수령 여부 (업데이트 공지와 별도로 이벤트 창을 띄움)
+          if (msg.whale && typeof msg.whale === 'object') {
+            applyWhaleState(msg.whale, msg.whale.mine, { noSplash: true });
+            setTimeout(function () { maybeAutoWhalePopup(); }, 420);
+          }
           // 🎣 다시 연결됐을 때 낚시 중이었다면 내 낚시 모습을 다시 알립니다
           if (fishing) sendFishState();
           break;
@@ -16274,6 +16307,12 @@
           else { sfx.feed(); toast('🦉 빛 올빼미 · 교감 ' + ofed + ' / 100'); }
           break;
         }
+        // 🐋 고래가 나타났다! 특별 이벤트
+        case 'whale_state': { onWhaleStateMsg(msg); break; }
+        case 'whale_feed_ok': { onWhaleFeedOk(msg); break; }
+        case 'whale_feed_fail': { onWhaleFeedFail(msg); break; }
+        case 'whale_claim_ok': { onWhaleClaimOk(msg); break; }
+        case 'whale_claim_fail': { onWhaleClaimFail(msg); break; }
         case 'world_sync': {
           if (msg.world && typeof msg.world === 'object') applyServerWorld(msg.world);
           break;
@@ -17109,6 +17148,7 @@
 
     const rows = [];
     GATHER_ITEMS_IDS.forEach(function (id) {
+      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].event) return;   // 🐋 특별 이벤트 아이템은 아래 전용 칸에 따로
       const c = gatherCount(id);
       if (c > 0) rows.push({ id: id, kind: 'gather', count: c });
     });
@@ -17161,6 +17201,25 @@
         act.appendChild(eat);
         row.appendChild(act);
       }
+      dom.bagItemList.appendChild(row);
+    });
+    // 🐋 특별 이벤트 아이템 — 가방 칸을 쓰지 않아요 (용연향)
+    GATHER_ITEMS_IDS.forEach(function (id) {
+      const def = GATHER_ITEMS[id];
+      if (!def || !def.event) return;
+      const c = gatherCount(id);
+      if (c <= 0) return;
+      const row = el('div', 'shop-row event-item');
+      row.dataset.eventItem = id;
+      row.appendChild(iconWrapFor(id, 30));
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', '✨ ' + def.name));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'have', c + '개'));
+      meta.appendChild(el('span', 'desc', ' · 특별 이벤트 아이템 · 가방 칸을 쓰지 않아요'));
+      meta.appendChild(el('span', 'price', ' · 개당 ' + sellPrice('gather', id) + '코인'));
+      info.appendChild(meta);
+      row.appendChild(info);
       dom.bagItemList.appendChild(row);
     });
 
@@ -17258,6 +17317,7 @@
   function bagRowsList() {
     const rows = [];
     GATHER_ITEMS_IDS.forEach(function (id) {
+      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].event) return;   // 🐋 특별 이벤트 아이템은 보관함·선물 목록에서 제외
       const n = gatherCount(id);
       if (n > 0) rows.push({ kind: 'gather', id: id, n: n });
     });
@@ -21309,6 +21369,7 @@
       ctx.drawImage(TIME.snowy ? snowGround() : GFX.ground, 0, 0);
       if (!TIME.snowy) drawGrassSway(t);   // 눈이 쌓인 동안엔 잔디가 흔들리지 않습니다
       drawWaterSparkles(t);
+      drawWhaleEvent(t);   // 🐋 남쪽 바다의 거대한 고래 (머리 앞부분+눈 한쪽, 멀리 꼬리 일부만 수면 위로)
     }
 
     // 바닥에 깔리는 것(러그)은 먼저
@@ -21588,6 +21649,7 @@
     drawPetLabels(t);
     drawStayPetLabels(t);
     if (sceneId === 'outside') drawCatBubble(t);
+    if (sceneId === 'outside') drawWhaleBubble(t);   // 🐋 고래 이름표·먹이 감사 말풍선
     if (sceneId === 'jazzbar') drawJazzMaster();
     if (sceneId === 'going_merry') drawPirateCaptain();
     if (sceneId === 'sun_garden') { drawSilphiBubble(); drawSunOwlLabel(); }
@@ -22920,6 +22982,797 @@
     requestAnimationFrame(frame);
   }
 
+  /* ------------------------------------------------------------------ 🐋 고래가 나타났다! 특별 이벤트 */
+  //  · 남쪽 바다의 거대한 고래에게 마을 사람들이 힘을 합쳐 물고기 500마리를 먹이는 공용 협동 이벤트 (서버가 진짜).
+  //  · 기간: 한국 시간 2026-12-26 00:00 ~ 2026-12-28 23:59 (12월 26일(토) ~ 12월 28일(월)). 서버가 phase·endsAt을 내려 줍니다.
+  //  · 진행 중 팝업에는 보상(용연향 · 개당 100코인 · 칭호)을 절대 미리 쓰지 않습니다 (깜짝 공개).
+  //  · 500마리 달성 성공으로 고래가 떠난 뒤: 1마리 이상 기여자에게 기여 수만큼 용연향(가방 칸 제한 없음 · 상점 개당 100코인),
+  //    50마리 이상 기여자에게 히든 칭호 🐋 고래의 은인.
+  //  · 기간 종료 실패(500 미달): 고래는 바다로 사라지고 보상 없음.
+  const WHALE_GOAL = 500;
+  const WHALE_SAVIOR_NEED = 50;
+  const WHALE_AMBER_ID = 'whale_amber';
+  const WHALE_NOSHOW_KEY = 'dotvillage.whaleNoShow';
+  const WHALE_OPENS_AT = Date.parse('2026-12-25T15:00:00.000Z');   // 2026-12-26 00:00 KST
+  const WHALE_ENDS_AT = Date.parse('2026-12-28T15:00:00.000Z');    // 2026-12-29 00:00 KST
+  const WHALE_PERIOD_TEXT = '12월 26일(토) ~ 12월 28일(월)';
+  // 🐋 남쪽 바다 고래 머리 영역 (월드 px) — 머리 혹은 바다 수면 위로 솟은 앞머리 + 눈 한쪽. 몸통은 바다 아래로 잠겨 있습니다.
+  const WHALE_HEAD_RECT = { x0: 146, y0: 820, x1: 478, y1: 936 };
+  const WHALE_EYE = { x: 402, y: 872 };
+  const WHALE_TALK_LINES = ['고마워… 🐟', '기운이 조금씩 나…', '배가 든든해졌어…', '정말 고마워!'];
+  // 이 화면이 아는 고래 이벤트 상태 — 서버가 보내 주는 값이 진짜입니다
+  const W = {
+    goal: WHALE_GOAL, fedTotal: 0, departedAt: 0, departed: false, failed: false, closed: false, rewardReady: false,
+    phase: 'open', opensAt: WHALE_OPENS_AT, endsAt: WHALE_ENDS_AT,
+    mine: 0, claimed: false, canClaim: false, title: false, loaded: false,
+    talk: null, splashUntil: 0, splashStart: 0, feedFxAt: 0, feedSentAt: 0,
+    pendingAuto: false, rewardPrompted: false, autoShown: false
+  };
+
+  function whaleKstDateStr(ms) {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms || Date.now()));
+    } catch (e) {
+      const d = new Date((ms || Date.now()) + 9 * 3600 * 1000);
+      return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+    }
+  }
+  function whaleNoShowToday() {
+    try { return localStorage.getItem(WHALE_NOSHOW_KEY) === whaleKstDateStr(); } catch (e) { return false; }
+  }
+  function whaleHideToday() {
+    try { localStorage.setItem(WHALE_NOSHOW_KEY, whaleKstDateStr()); } catch (e) {}
+  }
+  function whalePhaseNow() {
+    const n = Date.now();
+    if (W.loaded) return W.phase;
+    return n < WHALE_OPENS_AT ? 'before' : (n >= WHALE_ENDS_AT ? 'ended' : 'open');
+  }
+  function whaleGone() {
+    if (W.closed) return true;
+    if (!W.loaded) { const ph = whalePhaseNow(); return ph === 'ended'; }
+    return false;
+  }
+  function whaleIsOpenPhase() { return whalePhaseNow() === 'open' && !W.closed; }
+
+  function applyWhaleMine(m) {
+    if (!m || typeof m !== 'object') return;
+    if (typeof m.count === 'number') W.mine = Math.max(0, Math.floor(m.count));
+    if (typeof m.claimed === 'boolean') W.claimed = m.claimed;
+    if (typeof m.canClaim === 'boolean') W.canClaim = m.canClaim;
+    if (typeof m.title === 'boolean') W.title = m.title;
+  }
+  // 서버의 고래 상태 반영 — src: 공용 상태, mineObj: 내 기여도({count, claimed, canClaim, title})
+  function applyWhaleState(src, mineObj, opts) {
+    if (!src || typeof src !== 'object') return;
+    const wasGone = whaleGone();
+    if (typeof src.goal === 'number' && src.goal > 0) W.goal = Math.floor(src.goal);
+    if (typeof src.fedTotal === 'number') W.fedTotal = Math.max(0, Math.min(WHALE_GOAL, Math.floor(src.fedTotal)));
+    if (typeof src.phase === 'string') W.phase = src.phase;
+    if (typeof src.opensAt === 'number' && src.opensAt > 0) W.opensAt = src.opensAt;
+    if (typeof src.endsAt === 'number' && src.endsAt > 0) W.endsAt = src.endsAt;
+    if (src.departedAt) W.departedAt = Number(src.departedAt) || W.departedAt || 1;
+    W.departed = !!src.departed || !!src.departedAt || W.fedTotal >= WHALE_GOAL;
+    W.failed = (typeof src.failed === 'boolean') ? src.failed : (W.phase === 'ended' && !W.departed);
+    W.closed = W.departed || W.failed;
+    W.rewardReady = W.departed;
+    W.loaded = true;
+    if (mineObj && typeof mineObj === 'object') applyWhaleMine(mineObj);
+    if (W.closed && !wasGone && !(opts && opts.noSplash)) {
+      W.splashStart = performance.now();
+      W.splashUntil = W.splashStart + 5200;   // 고래가 물보라를 남기고 사라지는 연출
+    }
+    updateWhaleHud();
+    if (isWhaleEventOpen()) renderWhaleEvent();
+    if (isWhaleFeedOpen()) renderWhaleFeed();
+  }
+
+  function updateWhaleHud() {
+    if (!dom.btnWhale) return;
+    const claimable = W.departed && W.mine > 0 && !(W.claimed && S.whaleRewardClaimed);
+    dom.btnWhale.classList.toggle('active', !W.closed && whaleIsOpenPhase());
+    dom.btnWhale.classList.toggle('reward', claimable);
+    if (dom.btnWhaleDot) dom.btnWhaleDot.hidden = !claimable;
+    const lbl = dom.btnWhale.querySelector('.lbl');
+    if (lbl) lbl.textContent = claimable ? '선물' : (W.departed ? '고래' : '고래');
+    dom.btnWhale.title = claimable ? '🐋 고래의 선물이 도착했어요!'
+      : (W.closed ? '🐋 고래 이벤트' : '🐋 고래가 나타났다! (' + W.fedTotal + ' / ' + WHALE_GOAL + '마리)');
+  }
+
+  function isWhaleEventOpen() { return !!(dom.whaleModal && !dom.whaleModal.hidden); }
+  function isWhaleFeedOpen() { return !!(dom.whaleFeedModal && !dom.whaleFeedModal.hidden); }
+
+  // 게임에 들어오면(업데이트 공지와 별도로) 자동으로 띄울지
+  function whaleShouldAutoOpen() {
+    if (!S.joined || !W.loaded) return false;
+    if (W.closed) {
+      // 미수령 보상이 있는 기여자에게만 보상 알림
+      return !!(W.rewardReady && W.mine > 0 && !(W.claimed && S.whaleRewardClaimed));
+    }
+    if (whalePhaseNow() !== 'open') return false;
+    return !whaleNoShowToday();
+  }
+  function maybeAutoWhalePopup() {
+    if (!whaleShouldAutoOpen()) return false;
+    if (W.closed && W.rewardPrompted) return false;
+    if (isUpdateOpen()) { W.pendingAuto = true; return false; }   // 업데이트 공지를 닫으면 이어서 뜸
+    if (isWhaleEventOpen()) return false;
+    if (W.closed) W.rewardPrompted = true;
+    openWhaleEvent({ auto: true });
+    return true;
+  }
+
+  function openWhaleEvent() {
+    if (!dom.whaleModal) return;
+    W.autoShown = true;
+    renderWhaleEvent();
+    dom.whaleModal.hidden = false;
+    if (!W.loaded && net && net.send) net.send({ t: 'whale_sync' });
+  }
+  function closeWhaleEvent() {
+    if (!dom.whaleModal) return;
+    dom.whaleModal.hidden = true;
+  }
+  function openWhaleFeed() {
+    if (!dom.whaleFeedModal) return;
+    if (W.closed || whalePhaseNow() !== 'open') { toast('🐋 지금은 고래에게 먹이를 줄 수 없어요'); return; }
+    if (isWhaleEventOpen()) closeWhaleEvent();
+    renderWhaleFeed();
+    dom.whaleFeedModal.hidden = false;
+  }
+  function closeWhaleFeed() {
+    if (!dom.whaleFeedModal) return;
+    dom.whaleFeedModal.hidden = true;
+  }
+
+  // 🐋 이벤트 창 본문 — 진행 중에는 용연향·칭호·가격 같은 보상 이야기를 절대 쓰지 않습니다.
+  function renderWhaleEvent() {
+    if (!dom.whaleBody || !dom.whaleActions) return;
+    const body = dom.whaleBody, acts = dom.whaleActions;
+    while (body.firstChild) body.removeChild(body.firstChild);
+    while (acts.firstChild) acts.removeChild(acts.firstChild);
+    const phase = whalePhaseNow();
+    const addBtn = function (label, cls, fn) {
+      const b = el('button', cls || '', label);
+      b.type = 'button';
+      b.addEventListener('click', fn);
+      acts.appendChild(b);
+      return b;
+    };
+    if (W.closed && W.departed) {
+      // ── 성공: 고래가 힘을 되찾아 떠남 — 보상 공개 ──
+      if (dom.whaleEyebrow) dom.whaleEyebrow.textContent = '🐋 고래가 떠났어요';
+      if (dom.whaleTitle) dom.whaleTitle.textContent = '🐋 고래가 넓은 바다로 떠났어요!';
+      body.appendChild(el('p', 'whale-story', '힘을 되찾은 거대한 고래가 넓은 바다로 돌아갔어요. 도와주신 분들께 고래가 감사의 마음을 남기고 갔어요!'));
+      if (W.mine > 0) {
+        const reward = Math.max(W.reward || 0, W.mine);
+        const gotTitle = reward >= WHALE_SAVIOR_NEED;
+        const received = !!(S.whaleRewardClaimed || W.claimed);
+        if (received) {
+          body.appendChild(el('p', 'whale-sub', '🎁 고래의 감사 선물을 받았어요'));
+        } else {
+          body.appendChild(el('p', 'whale-sub reveal', '🎁 고래가 감사의 선물로 용연향을 남겼어요!'));
+        }
+        const card = el('div', 'whale-reward-card');
+        const ico = el('div', 'whale-reward-icon');
+        ico.appendChild(iconCanvas(WHALE_AMBER_ID, 52));
+        card.appendChild(ico);
+        const info = el('div', 'info');
+        info.appendChild(el('div', 'whale-reward-name', '용연향 × ' + reward + '개'));
+        info.appendChild(el('div', 'whale-reward-meta', '내가 준 물고기 ' + W.mine + '마리만큼 · 특별 이벤트 아이템이라 가방 용량 제한 없이 받아요'));
+        info.appendChild(el('div', 'whale-reward-meta', '잡화점에서 개당 100코인에 팔 수 있어요'));
+        card.appendChild(info);
+        body.appendChild(card);
+        if (gotTitle) {
+          const tb = el('div', 'whale-title-badge');
+          tb.appendChild(el('span', 'whale-title-ico', '🐋'));
+          const ti = el('div', 'info');
+          ti.appendChild(el('div', 'whale-title-name', '칭호 「고래의 은인」 획득!'));
+          ti.appendChild(el('div', 'whale-title-meta', '물고기 50마리 이상을 나눠 준 고마운 은인에게 주는 칭호예요 · [🏷️ 칭호]에서 달 수 있어요'));
+          tb.appendChild(ti);
+          body.appendChild(tb);
+        }
+        if (received) {
+          addBtn('확인', 'primary', closeWhaleEvent);
+        } else {
+          addBtn('🎁 선물 받기', 'primary', function () { claimWhaleReward(); });
+          addBtn('나중에', 'ghost', closeWhaleEvent);
+        }
+      } else {
+        body.appendChild(el('p', 'whale-story', '이번 이벤트에는 물고기를 먹이지 못했어요. 다음에는 함께 도와주세요!'));
+        addBtn('확인', 'primary', closeWhaleEvent);
+      }
+      addBtn('닫기', 'ghost whale-x', closeWhaleEvent).hidden = true;
+      return;
+    }
+    if (W.closed && W.failed) {
+      // ── 기간 종료 실패: 고래는 바다로 사라지고 보상 없음 ──
+      if (dom.whaleEyebrow) dom.whaleEyebrow.textContent = '🐋 고래 이벤트 종료';
+      if (dom.whaleTitle) dom.whaleTitle.textContent = '🐋 고래는 바다로 사라졌어요';
+      body.appendChild(el('p', 'whale-story', '이벤트 기간(' + WHALE_PERIOD_TEXT + ') 안에 물고기 500마리를 모으지 못해, 고래는 결국 넓은 바다로 떠나가 버렸어요.'));
+      body.appendChild(el('p', 'whale-sub', '함께 모은 물고기 · ' + W.fedTotal + ' / ' + WHALE_GOAL + '마리 · 내가 준 물고기 ' + W.mine + '마리'));
+      addBtn('확인', 'primary', closeWhaleEvent);
+      return;
+    }
+    // ── 진행 중: 먹여야 하는 이야기만 (보상·칭호·가격 언급 금지!) ──
+    if (phase === 'before') {
+      if (dom.whaleEyebrow) dom.whaleEyebrow.textContent = '🐋 특별 이벤트 예고';
+      if (dom.whaleTitle) dom.whaleTitle.textContent = '🐋 고래가 나타났다!';
+      body.appendChild(el('p', 'whale-story', '남쪽 바다에 곧 거대한 고래가 나타날 거예요. 이벤트 기간은 ' + WHALE_PERIOD_TEXT + '이에요.'));
+      addBtn('확인', 'primary', closeWhaleEvent);
+      return;
+    }
+    if (dom.whaleEyebrow) dom.whaleEyebrow.textContent = '🐋 특별 이벤트 · ' + WHALE_PERIOD_TEXT;
+    if (dom.whaleTitle) dom.whaleTitle.textContent = '🐋 고래가 나타났다!';
+    body.appendChild(el('p', 'whale-story', '배가 고프고 지쳐서 바다로 떠나갈 수 없는 거대한 고래가 마을 남쪽 바다에 나타났어요. 마을 사람들이 힘을 합쳐 물고기 총 500마리를 먹이면 고래가 바다로 떠날 수 있어요!'));
+    const prog = el('div', 'whale-progress');
+    const head = el('div', 'whale-progress-head');
+    head.appendChild(el('span', 'whale-progress-label', '지금까지 모인 물고기'));
+    head.appendChild(el('b', 'whale-progress-num', W.fedTotal + ' / ' + WHALE_GOAL + '마리'));
+    prog.appendChild(head);
+    const bar = el('div', 'whale-bar');
+    const fill = el('i');
+    fill.style.width = Math.round(Math.max(0, Math.min(1, W.fedTotal / WHALE_GOAL)) * 100) + '%';
+    bar.appendChild(fill);
+    prog.appendChild(bar);
+    body.appendChild(prog);
+    const mineRow = el('div', 'whale-mine');
+    mineRow.appendChild(el('span', 'whale-mine-ico', '🐟'));
+    mineRow.appendChild(el('span', 'whale-mine-text', '내가 준 물고기 ' + W.mine + '마리'));
+    body.appendChild(mineRow);
+    body.appendChild(el('p', 'whale-hint', '남쪽 해변 바다에 보이는 고래 머리 앞에서 [🐟 물고기 먹이기]를 눌러요 · 어망에 있는 물고기라면 민물·바다 모두 먹일 수 있어요'));
+    addBtn('🐟 물고기 먹이기', 'primary', function () { openWhaleFeed(); });
+    addBtn('오늘 하루 안 보기', 'ghost', function () { whaleHideToday(); closeWhaleEvent(); });
+    addBtn('닫기', 'ghost', closeWhaleEvent);
+  }
+
+  function renderWhaleFeed() {
+    if (!dom.whaleFeedList || !dom.whaleFeedNote) return;
+    const remaining = Math.max(0, WHALE_GOAL - W.fedTotal);
+    const totalFish = whaleBagFishTotal();
+    dom.whaleFeedNote.textContent = '남은 필요량 ' + remaining + '마리 · 내 어망의 물고기 ' + totalFish + '마리 · 1마리 / 5마리 / 전부 한 번에 먹일 수 있어요.';
+    dom.whaleFeedList.innerHTML = '';
+    if (remaining <= 0 || W.closed) {
+      dom.whaleFeedList.appendChild(el('p', 'shop-empty', '지금은 고래에게 먹이를 줄 수 없어요.'));
+      return;
+    }
+    if (!totalFish) {
+      dom.whaleFeedList.appendChild(el('p', 'shop-empty', '어망이 비어 있어요 · 남쪽 해변 낚시터와 연못에서 물고기를 낚아 와요!'));
+      return;
+    }
+    // 가진 물고기 전부 먹이기
+    const allRow = el('div', 'shop-row whale-feed-all');
+    const allIco = el('div', 'icon-wrap emoji'); allIco.textContent = '🐟';
+    allRow.appendChild(allIco);
+    const allInfo = el('div', 'info');
+    allInfo.appendChild(el('div', 'name', '가진 물고기 전부 먹이기'));
+    allInfo.appendChild(el('div', 'meta', el('span', 'have', totalFish + '마리' + (totalFish > remaining ? ' (' + remaining + '마리만 먹여요)' : ''))));
+    allRow.appendChild(allInfo);
+    const allAct = el('div', 'act');
+    const allBtn = el('button', 'mini accent', '전부 주기');
+    allBtn.type = 'button';
+    allBtn.addEventListener('click', function () { feedWhaleFish('', 'all'); });
+    allAct.appendChild(allBtn);
+    allRow.appendChild(allAct);
+    dom.whaleFeedList.appendChild(allRow);
+    FISH.forEach(function (f) {
+      const c = fishBagCount(f.id);
+      if (!c) return;
+      const row = el('div', 'shop-row');
+      row.dataset.fish = f.id;
+      row.appendChild(iconWrapFor(f.id, 30));
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', f.name));
+      const meta = el('div', 'meta');
+      meta.appendChild(el('span', 'have', c + '마리'));
+      info.appendChild(meta);
+      row.appendChild(info);
+      const act = el('div', 'act');
+      [['1마리', 1], ['5마리', 5], ['전부', c]].forEach(function (pair) {
+        const n = Math.min(pair[1], c);
+        if (pair[1] === 5 && c < 5) return;
+        if (pair[1] === c && c <= 1) return;
+        const b = el('button', 'mini' + (pair[1] === c ? ' accent' : ''), pair[0]);
+        b.type = 'button';
+        b.addEventListener('click', function () { feedWhaleFish(f.id, n); });
+        act.appendChild(b);
+      });
+      row.appendChild(act);
+      dom.whaleFeedList.appendChild(row);
+    });
+  }
+  function whaleBagFishTotal() {
+    let n = 0;
+    FISH.forEach(function (f) { n += fishBagCount(f.id); });
+    return n;
+  }
+  // 물고기 먹이기 — fishId '' + mode 'all'이면 가진 물고기 전부, 아니면 그 물고기를 n마리 (서버가 남은 필요량까지만 받아요)
+  function feedWhaleFish(fishId, n) {
+    if (!W.loaded) { net.send({ t: 'whale_sync' }); }
+    if (W.closed) { toast('🐋 고래는 이미 바다를 떠났어요'); return false; }
+    if (whalePhaseNow() !== 'open') { toast('🐋 이벤트 기간이 아니에요 (' + WHALE_PERIOD_TEXT + ')'); return false; }
+    const remaining = Math.max(0, WHALE_GOAL - W.fedTotal);
+    if (remaining <= 0) { toast('🐋 고래가 이미 배불러요!'); return false; }
+    const payload = [];
+    if (fishId) {
+      const have = fishBagCount(fishId);
+      const use = Math.min(have, Math.max(0, Math.floor(Number(n) || 0)), remaining);
+      if (use <= 0) { toast('가방에 없는 물고기예요'); return false; }
+      payload.push({ id: fishId, n: use });
+    } else {
+      let left = remaining;
+      const order = FISH.slice().sort(function (a, b) { return fishBagCount(b.id) - fishBagCount(a.id); });
+      order.forEach(function (f) {
+        const have = fishBagCount(f.id);
+        if (!have || left <= 0) return;
+        const use = Math.min(have, left);
+        payload.push({ id: f.id, n: use });
+        left -= use;
+      });
+      if (!payload.length) { toast('먹일 물고기가 없어요 · 남쪽 해변 낚시터에서 낚아 와요!'); return false; }
+    }
+    const now = performance.now();
+    if (now - W.feedSentAt < 300) return false;
+    W.feedSentAt = now;
+    if (!net.send({ t: 'whale_feed', fish: payload })) {
+      toast('서버에 연결되어 있지 않아요 · 잠시 뒤 다시 시도해 주세요');
+      return false;
+    }
+    return true;
+  }
+  function claimWhaleReward() {
+    if (!W.loaded) net.send({ t: 'whale_sync' });
+    if (!net.send({ t: 'whale_claim' })) { toast('서버에 연결되어 있지 않아요 · 잠시 뒤 다시 시도해 주세요'); return false; }
+    return true;
+  }
+  // 보상 지급(한 번만) — 용연향(기여 수만큼 · 가방 칸 제한 없음) + 50마리 이상이면 칭호 '고래의 은인'
+  function grantWhaleReward(msg) {
+    const reward = Math.max(0, Math.floor(Number(msg && msg.reward) || 0));
+    const titleEarned = !!((msg && msg.title) || reward >= WHALE_SAVIOR_NEED);
+    if (reward > 0 && !S.whaleRewardClaimed) {
+      S.inv[WHALE_AMBER_ID] = gatherCount(WHALE_AMBER_ID) + reward;
+      S.whaleRewardClaimed = true;
+      if (titleEarned) {
+        if (!Array.isArray(S.whaleTitles)) S.whaleTitles = [];
+        if (S.whaleTitles.indexOf('whale_savior') === -1) S.whaleTitles.push('whale_savior');
+      }
+      persist();
+      updateBag();
+      renderShopIfOpen();
+      updateWhaleHud();
+      if (titleEarned) {
+        updateTitleChip();
+        if (S.titleOpen) renderTitlePanel();
+        if (!S.title) equipTitle('whale_savior');
+        sfx.fanfare();
+        toast('🐋 고래의 선물 · 용연향 ' + reward + '개와 칭호 「고래의 은인」을 받았어요!');
+      } else {
+        sfx.fanfare();
+        toast('🐋 고래의 선물 · 용연향 ' + reward + '개를 받았어요!');
+      }
+    }
+    W.claimed = true;
+    W.canClaim = false;
+    if (reward > 0) {
+      W.reward = Math.max(W.reward || 0, reward);
+      W.mine = Math.max(W.mine, reward);
+      W.title = titleEarned || W.title;
+    }
+    updateWhaleHud();
+  }
+
+  /* ----- 🐋 남쪽 바다의 거대한 고래 도트 그리기 ----- */
+  //  · 크기가 너무 커서 바다 수면 위로는 머리 앞부분 + 지친 큰 눈 한쪽, 그리고 멀리 옆쪽에 꼬리지느러미 일부만 보입니다.
+  //  · 1px 어두운 외곽선(#15293a) + 짙은 청회색 몸(#45657f) + 밝은 배(#b9d6e3) + 잔잔한 물결·물보라·지친 숨결.
+  let whaleSprites = null;
+  function whaleHexRgb(h) {
+    const s = String(h || '').replace('#', '');
+    if (s.length !== 6) return [69, 101, 127];
+    return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+  }
+  function buildWhaleSprites() {
+    if (whaleSprites) return whaleSprites;
+    function makeSprite(w, h, ox, oy, insideFn, colorFn) {
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const g = cv.getContext('2d');
+      const img = g.createImageData(w, h); const d = img.data;
+      const ins = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (insideFn(ox + x, oy + y)) ins[y * w + x] = 1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          if (!ins[i]) continue;
+          const edge = !(x > 0 && ins[i - 1]) || !(x < w - 1 && ins[i + 1]) || !(y > 0 && ins[i - w]) || !(y < h - 1 && ins[i + w]);
+          const col = edge ? '#15293a' : colorFn(ox + x, oy + y);
+          if (!col) continue;
+          const rgb = whaleHexRgb(col); const p = i * 4;
+          d[p] = rgb[0]; d[p + 1] = rgb[1]; d[p + 2] = rgb[2]; d[p + 3] = 255;
+        }
+      }
+      g.putImageData(img, 0, 0);
+      return { canvas: cv, ox: ox, oy: oy, w: w, h: h };
+    }
+    // 머리 — 큰 타원(몸통이 바다 아래로 잠김) + 오른쪽으로 불룩한 앞머리(코끝)
+    const headInside = function (X, Y) {
+      if (Y > 959) return false;
+      const a = Math.pow((X - 312) / 172, 2) + Math.pow((Y - 1008) / 186, 2);
+      if (a <= 1) return true;
+      return Math.pow((X - 420) / 58, 2) + Math.pow((Y - 936) / 64, 2) <= 1;
+    };
+    // 미리 찍어 둘 고정 픽셀 (콧구멍·입매·덩이들·상처)
+    const headPix = {};
+    const putPix = function (x, y, c) { headPix[x + ',' + y] = c; };
+    const linePix = function (x0, y0, x1, y1, c) {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+      for (let k = 0; k <= n; k++) putPix(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), c);
+    };
+    // 숨구멍 두 구멍 (머리 꼭대기 왼쪽)
+    linePix(292, 846, 301, 845, '#15293a');
+    linePix(305, 845, 314, 846, '#15293a');
+    // 지친 듯 살짝 처진 입매 (눈 아래 오른쪽)
+    linePix(446, 929, 459, 935, '#1c3345');
+    linePix(459, 935, 468, 944, '#1c3345');
+    linePix(468, 944, 470, 952, '#1c3345');
+    linePix(470, 952, 466, 958, '#1c3345');
+    // 몸 위 바다 덩이(딱지) 무리
+    [[212, 868, 3], [219, 872, 2], [205, 876, 2], [266, 896, 3], [273, 900, 2], [258, 902, 2], [336, 834, 2], [343, 837, 2], [300, 880, 2]].forEach(function (b) {
+      putPix(b[0], b[1], '#adc2ce'); putPix(b[0] + 1, b[1], '#9cb3c1'); putPix(b[0], b[1] + 1, '#8aa4b4');
+      if (b[2] >= 3) { putPix(b[0] + 2, b[1], '#adc2ce'); putPix(b[0] + 1, b[1] + 1, '#7c97a9'); }
+    });
+    // 작은 상처 자국
+    linePix(248, 922, 262, 928, '#35506a');
+    linePix(352, 858, 366, 862, '#35506a');
+    const headCol = function (X, Y) {
+      const k = X + ',' + Y;
+      if (headPix[k]) return headPix[k];
+      // 물가에 닿은 밝은 배(아래쪽 가장자리 안쪽 띠)
+      if (Y > 914) {
+        if (!headInside(X, Y + 12)) return '#b9d6e3';
+        if (!headInside(X, Y + 26)) return '#a2c5d6';
+      }
+      // 꼭대기의 밝은 청회색 하이라이트
+      if (!headInside(X, Y - 9)) return '#5d84a2';
+      // 몸 통색 — 살짝 물결치는 가로 띠로 음영
+      const band = ((X * 3 + Y * 5) % 23);
+      if (band === 0) return '#3d5c77';
+      return '#45657f';
+    };
+    const head = makeSprite(340, 142, 144, 820, headInside, headCol);
+
+    // 꼬리 — 물속 줄기 + 좌우로 벌어진 큰 꼬리지느러미 두 갈래 (가운데 V 홈)
+    const rotIn = function (X, Y, cx, cy, rx, ry, deg) {
+      const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      const dx = X - cx, dy = Y - cy;
+      const u = dx * c + dy * s, v = -dx * s + dy * c;
+      return Math.pow(u / rx, 2) + Math.pow(v / ry, 2) <= 1;
+    };
+    const tailInside = function (X, Y) {
+      if (Y > 959) return false;
+      const ins = (Math.pow((X - 1146) / 46, 2) + Math.pow((Y - 1040) / 170, 2) <= 1) ||
+        rotIn(X, Y, 1078, 876, 78, 25, 15) || rotIn(X, Y, 1216, 882, 80, 26, -15);
+      if (!ins) return false;
+      if (Y < 896 && Math.abs(X - 1146) < (896 - Y) * 0.30) return false;   // 가운데 V 홈 (꼬리 두 갈래가 가운데서 이어짐)
+      return true;
+    };
+    const tailCol = function (X, Y) {
+      if (Y < 918 && !tailInside(X, Y + 9)) return '#b3d0dd';   // 지느러미 아래 밝은 면
+      if (!tailInside(X, Y - 6)) return '#5d83a1';              // 윗면 하이라이트
+      if (((X * 5 + Y * 3) % 29) === 0) return '#3d5c77';
+      return '#476883';
+    };
+    const tail = makeSprite(320, 140, 990, 822, tailInside, tailCol);
+    // 눈 — 동그랗고 지친 듯 반쯤 감긴 큰 눈 (뜬 눈 · 깜빡 감은 눈)
+    const buildEye = function (closed) {
+      const EW = 40, EH = 40, cx = 20, cy = 20;
+      const cv = document.createElement('canvas'); cv.width = EW; cv.height = EH;
+      const g = cv.getContext('2d');
+      const inside = function (dx, dy) { return Math.pow(dx / 15, 2) + Math.pow(dy / 14, 2) <= 1; };
+      if (closed) {
+        for (let dx = -13; dx <= 13; dx++) {
+          const dy = Math.round(3 - (dx * dx) / 26);
+          g.fillStyle = '#12222f'; g.fillRect(cx + dx, cy + dy, 1, 2);
+          g.fillStyle = '#15293a'; g.fillRect(cx + dx, cy + dy + 2, 1, 1);
+        }
+        g.fillStyle = '#15293a'; g.fillRect(cx + 13, cy + 2, 2, 2); g.fillRect(cx - 15, cy + 2, 2, 2);
+        return cv;
+      }
+      for (let dy = -14; dy <= 14; dy++) {
+        for (let dx = -15; dx <= 15; dx++) {
+          if (!inside(dx, dy)) continue;
+          const edge = !inside(dx - 1, dy) || !inside(dx + 1, dy) || !inside(dx, dy - 1) || !inside(dx, dy + 1);
+          let c;
+          if (edge) c = '#15293a';
+          else {
+            const lidEdge = -4 + Math.round(dx * 0.18);
+            if (dy < lidEdge) c = '#45657f';
+            else if (dy <= lidEdge + 1) c = '#15293a';
+            else {
+              c = '#eef5f7';
+              const dIris = Math.hypot(dx - 1.5, dy - 3);
+              if (dIris <= 8.4) c = '#24425a';
+              if (dIris <= 4.6) c = '#0d1a24';
+              if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1) c = '#ffffff';
+              if (dx >= 4 && dx <= 5 && dy >= 6 && dy <= 7) c = 'rgba(255,255,255,.75)';
+            }
+          }
+          g.fillStyle = c; g.fillRect(cx + dx, cy + dy, 1, 1);
+        }
+      }
+      g.fillStyle = '#2e4a62';
+      for (let dx = -8; dx <= 9; dx++) {
+        const dy = 16 + Math.round((dx * dx) / 80);
+        if (inside(dx, dy - 1)) g.fillRect(cx + dx, cy + dy, 1, 1);
+      }
+      return cv;
+    };
+    whaleSprites = { head: head, tail: tail, eyeOpen: buildEye(false), eyeBlink: buildEye(true) };
+    return whaleSprites;
+  }
+
+  // 지친 듯 반쯤 감긴 큰 눈 한쪽 — 가끔 천천히 깜빡입니다
+  function drawWhaleEye(t, dy) {
+    const sp = whaleSprites || (whaleSprites = buildWhaleSprites());
+    const cycle = (t % 6.4);
+    const blink = cycle > 6.1;
+    ctx.drawImage(blink ? sp.eyeBlink : sp.eyeOpen, WHALE_EYE.x - 20, WHALE_EYE.y - 20 + (dy || 0));
+  }
+  function drawWhaleBreath(t, dy) {
+    const phase = ((t % 4.4) / 4.4);
+    const bx = 302, by = 845 + (dy || 0);
+    for (let i = 0; i < 3; i++) {
+      const p = phase - i * 0.13;
+      if (p < 0 || p > 0.82) continue;
+      const yy = by - 5 - p * 42 - i * 2;
+      const xx = bx + Math.sin(p * 5 + i * 1.3) * 9;
+      const a = Math.max(0, 0.55 * (1 - p / 0.82));
+      ctx.fillStyle = 'rgba(230,245,250,' + a.toFixed(3) + ')';
+      const s = 3 + Math.round(p * 5);
+      ctx.fillRect(Math.round(xx - s / 2), Math.round(yy - s / 2), s, s);
+    }
+  }
+  function drawWhaleRipples(t) {
+    // 머리 좌우 물가 잔물결
+    for (let i = 0; i < 9; i++) {
+      const ph = (t * 0.55 + i * 0.37) % 1;
+      const left = i % 2 === 0;
+      const xx = left ? 158 + (i % 5) * 5 + Math.sin(t + i) * 3 : 470 - (i % 5) * 4 + Math.cos(t * 1.1 + i) * 3;
+      const yy = 936 + (i % 5) * 4;
+      ctx.fillStyle = 'rgba(232,249,255,' + (0.72 * (1 - ph)).toFixed(3) + ')';
+      ctx.fillRect(Math.round(xx), Math.round(yy), 9 + Math.round(ph * 10), 1);
+    }
+    // 꼬리 줄기 둘레 잔물결
+    for (let i = 0; i < 6; i++) {
+      const ph = (t * 0.5 + i * 0.29) % 1;
+      const xx = 1074 + i * 25 + Math.sin(t * 1.2 + i) * 4;
+      ctx.fillStyle = 'rgba(232,249,255,' + (0.66 * (1 - ph)).toFixed(3) + ')';
+      ctx.fillRect(Math.round(xx), 944 + (i % 3) * 4, 13, 1);
+    }
+    // 꼬리 끝·머리에서 떨어지는 물방울
+    for (let i = 0; i < 2; i++) {
+      const ph = (t * 0.8 + i * 0.5) % 1;
+      const tx = i ? 1288 : 1006, ty0 = i ? 848 : 842;
+      ctx.fillStyle = 'rgba(226,246,252,' + (0.85 * (1 - ph)).toFixed(2) + ')';
+      ctx.fillRect(tx, Math.round(ty0 + ph * 46), 2, 4);
+    }
+  }
+  // 물보라 — 먹이 줄 때의 작은 물보라(feedFxAt)와 고래가 떠날 때의 큰 물보라(splashStart)
+  function whaleSplashDraw(big) {
+    const now = performance.now();
+    const start = big ? W.splashStart : W.feedFxAt;
+    const dur = big ? 5200 : 900;
+    if (!start || now < start || now > start + dur) return;
+    const p = (now - start) / dur;
+    const N = big ? 46 : 16;
+    for (let i = 0; i < N; i++) {
+      const r = ART.hash2(i, 7, 23);
+      const r2 = ART.hash2(i, 11, 41);
+      const isTail = big && i % 3 === 0;
+      const cx = isTail ? 1146 : 360;
+      const spread = isTail ? 150 : 170;
+      const x = cx + (r * 2 - 1) * spread;
+      const vx = (r * 2 - 1) * 46;
+      const peak = (isTail ? 70 : 92) * (0.6 + r2 * 0.7) * (big ? 1 : 0.6);
+      const tt = p * (big ? 2.2 : 1.1);
+      const yy = 930 - peak * tt + 150 * tt * tt * 0.9;
+      if (yy > 964) continue;
+      const a = Math.max(0, 1 - p) * 0.95;
+      const s = 2 + Math.round(r2 * 3);
+      ctx.fillStyle = 'rgba(240,251,255,' + a.toFixed(3) + ')';
+      ctx.fillRect(Math.round(x + vx * tt * 0.4), Math.round(yy), s, s);
+    }
+    const rr = (big ? 40 : 16) + p * (big ? 150 : 46);
+    ctx.strokeStyle = 'rgba(236,250,255,' + (0.7 * (1 - p)).toFixed(3) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(360, 938, rr, rr * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+    if (big) { ctx.beginPath(); ctx.ellipse(1146, 940, rr * 0.8, rr * 0.24, 0, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  function drawWhaleEvent(t) {
+    if (sceneId !== 'outside') return;
+    if (whalePhaseNow() === 'before') return;
+    if (!whaleGone()) {
+      const sp = whaleSprites || (whaleSprites = buildWhaleSprites());
+      const bobH = Math.round(Math.sin(t * 0.9) * 2);
+      const bobT = Math.round(Math.sin(t * 0.9 + 1.7) * 2.5);
+      drawWhaleRipples(t);
+      ctx.drawImage(sp.head.canvas, sp.head.ox, sp.head.oy + bobH);
+      ctx.drawImage(sp.tail.canvas, sp.tail.ox, sp.tail.oy + bobT);
+      drawWhaleEye(t, bobH);
+      drawWhaleBreath(t, bobH);
+      whaleSplashDraw(false);
+    } else {
+      whaleSplashDraw(true);
+    }
+  }
+  // 고래 머리 위 말풍선(먹이 감사 인사)과 '🐋 고래' 이름표 — 화면 좌표
+  function drawWhaleBubble(t) {
+    if (sceneId !== 'outside') return;
+    if (whalePhaseNow() === 'before' || whaleGone()) return;
+    const anchor = project(360, 808);
+    if (anchor.x < -140 || anchor.x > viewW + 140 || anchor.y < -90 || anchor.y > viewH + 90) return;
+    // 이름표
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = FONT_11B;
+    const lx = project(360, 800);
+    const label = '🐋 고래';
+    const lw = ctx.measureText(label).width + 18;
+    ctx.fillStyle = 'rgba(20,42,62,.72)';
+    roundRect(lx.x - lw / 2, lx.y - 19, lw, 20, 10);
+    ctx.fill();
+    ctx.fillStyle = '#f2fbff';
+    ctx.fillText(label, lx.x, lx.y - 9);
+    const now = performance.now();
+    if (!W.talk || W.talk.until <= now) return;
+    const text = W.talk.text;
+    ctx.font = FONT_115;
+    const w = ctx.measureText(text).width + 20, h = 26;
+    const bx = anchor.x - w / 2, by = anchor.y - 24 - h;
+    ctx.fillStyle = 'rgba(255,252,244,.97)';
+    ctx.strokeStyle = 'rgba(28,70,104,.28)';
+    ctx.lineWidth = 1;
+    roundRect(bx, by, w, h, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(anchor.x - 5, by + h);
+    ctx.lineTo(anchor.x, by + h + 6);
+    ctx.lineTo(anchor.x + 5, by + h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#1d3a54';
+    ctx.font = FONT_11B;
+    ctx.fillText(text, anchor.x, by + h / 2 + 1);
+  }
+  // 🐋 고래 머리 앞에 섰는지 — 머리 영역(WHALE_HEAD_RECT)까지의 거리
+  function whaleHeadRectDist() {
+    if (sceneId !== 'outside') return 1e9;
+    const px = self.x, py = self.y - 2;
+    const cx = Math.max(WHALE_HEAD_RECT.x0, Math.min(px, WHALE_HEAD_RECT.x1));
+    const cy = Math.max(WHALE_HEAD_RECT.y0, Math.min(py, WHALE_HEAD_RECT.y1));
+    return Math.hypot(px - cx, py - cy);
+  }
+  function nearWhaleHead() {
+    if (whaleGone() || whalePhaseNow() !== 'open') return false;
+    return whaleHeadRectDist() <= 60;
+  }
+
+  // 🐋 서버 메시지 — 실시간 진행률·먹이기 응답·보상 수령 응답
+  function onWhaleFeedOk(msg) {
+    const taken = (msg && msg.taken && typeof msg.taken === 'object') ? msg.taken : {};
+    Object.keys(taken).forEach(function (id) {
+      const n = Math.max(0, Math.floor(Number(taken[id]) || 0));
+      if (!n) return;
+      const left = Math.max(0, fishBagCount(id) - n);
+      if (left) S.fishBag[id] = left; else delete S.fishBag[id];
+    });
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    const fed = Math.max(0, Math.floor(Number(msg.fed) || 0));
+    W.fedTotal = Math.max(0, Math.min(WHALE_GOAL, Number(msg.fedTotal) || (W.fedTotal + fed)));
+    if (typeof msg.myTotal === 'number') W.mine = Math.max(W.mine, Math.floor(msg.myTotal));
+    if (msg.departedAt) W.departedAt = Number(msg.departedAt) || W.departedAt || 1;
+    W.departed = !!msg.departed || W.fedTotal >= WHALE_GOAL;
+    W.closed = W.departed;
+    W.rewardReady = W.departed;
+    W.loaded = true;
+    if (W.departed && W.mine > 0 && !W.claimed) W.canClaim = true;
+    if (W.departed && W.mine >= WHALE_SAVIOR_NEED) W.title = true;
+    W.feedFxAt = performance.now();
+    W.talk = { text: WHALE_TALK_LINES[Math.floor(Math.random() * WHALE_TALK_LINES.length)], until: performance.now() + 2800 };
+    if (msg.justDeparted) {
+      W.splashStart = performance.now();
+      W.splashUntil = W.splashStart + 5200;
+      sfx.fanfare();
+      toast('🐋 고래가 힘을 되찾아 넓은 바다로 떠났어요!');
+      if (isWhaleFeedOpen()) closeWhaleFeed();
+      updateWhaleHud();
+      W.rewardPrompted = true;
+      openWhaleEvent();
+    } else {
+      sfx.feed();
+      const extra = msg.capped ? ' (남은 필요량까지만 받았어요)' : '';
+      toast('🐋 고래에게 물고기 ' + fed + '마리를 먹였어요 · ' + W.fedTotal + ' / ' + WHALE_GOAL + '마리' + extra);
+      updateWhaleHud();
+      if (isWhaleEventOpen()) renderWhaleEvent();
+      if (isWhaleFeedOpen()) renderWhaleFeed();
+    }
+  }
+  function onWhaleStateMsg(msg) {
+    const justDeparted = !!msg.justDeparted;
+    const prevClosed = W.closed;
+    const mineObj = (msg.you && typeof msg.you === 'object') ? msg.you : null;
+    applyWhaleState(msg, mineObj, { noSplash: justDeparted && prevClosed });
+    if (msg.byId && msg.byId === S.selfId) return;   // 내가 먹인 것은 whale_feed_ok에서 이미 알림
+    if (msg.feedCount) {
+      W.feedFxAt = performance.now();
+      W.talk = { text: WHALE_TALK_LINES[Math.floor(Math.random() * WHALE_TALK_LINES.length)], until: performance.now() + 2800 };
+      if (msg.text) toast(msg.text);
+    }
+    if (justDeparted) {
+      sfx.fanfare();
+      if (!msg.text) toast('🐋 고래가 힘을 되찾아 넓은 바다로 떠났어요!');
+      if (isWhaleFeedOpen()) closeWhaleFeed();
+      if (W.mine > 0 && !(W.claimed && S.whaleRewardClaimed) && !W.rewardPrompted) {
+        W.rewardPrompted = true;
+        openWhaleEvent();
+      }
+    }
+  }
+  function onWhaleFeedFail(msg) {
+    const r = String((msg && msg.reason) || '');
+    if (r === 'departed') { W.closed = true; W.departed = true; W.rewardReady = true; toast('🐋 고래는 이미 바다를 떠났어요'); }
+    else if (r === 'failed') { W.closed = true; W.failed = true; toast('🐋 고래는 바다로 사라졌어요'); }
+    else if (r === 'closed') { toast('🐋 지금은 이벤트 기간이 아니에요 (' + WHALE_PERIOD_TEXT + ')'); }
+    else if (r === 'no-fish') { toast('가방에 없는 물고기예요'); }
+    net.send({ t: 'whale_sync' });
+    updateWhaleHud();
+    if (isWhaleFeedOpen()) renderWhaleFeed();
+    if (isWhaleEventOpen()) renderWhaleEvent();
+  }
+  function onWhaleClaimOk(msg) {
+    grantWhaleReward(msg);
+    if (isWhaleFeedOpen()) closeWhaleFeed();
+    if (isWhaleEventOpen()) renderWhaleEvent();
+  }
+  function onWhaleClaimFail(msg) {
+    const r = String((msg && msg.reason) || '');
+    if (r === 'failed') { W.failed = true; W.closed = true; toast('🐋 이번 고래 이벤트는 아쉽게 끝났어요'); }
+    else if (r === 'not-yet') toast('🐋 아직 고래가 떠나지 않았어요');
+    else if (r === 'none') toast('🐋 이번 이벤트에는 함께하지 않았어요');
+    net.send({ t: 'whale_sync' });
+    if (isWhaleEventOpen()) renderWhaleEvent();
+  }
+  function whaleEventView() {
+    if (!dom.whaleModal) return null;
+    const btn = function (b) { return { label: (b.textContent || '').trim(), hidden: !!b.hidden, disabled: !!b.disabled }; };
+    return {
+      open: isWhaleEventOpen(),
+      title: dom.whaleTitle ? dom.whaleTitle.textContent : '',
+      eyebrow: dom.whaleEyebrow ? dom.whaleEyebrow.textContent : '',
+      text: dom.whaleBody ? (dom.whaleBody.textContent || '').replace(/\s+/g, ' ').trim() : '',
+      buttons: dom.whaleActions ? Array.prototype.map.call(dom.whaleActions.querySelectorAll('button'), btn) : []
+    };
+  }
+  function whaleFeedView() {
+    if (!dom.whaleFeedModal) return null;
+    return {
+      open: isWhaleFeedOpen(),
+      note: dom.whaleFeedNote ? dom.whaleFeedNote.textContent : '',
+      rows: dom.whaleFeedList ? Array.prototype.map.call(dom.whaleFeedList.querySelectorAll('.shop-row'), function (r) {
+        const nm = r.querySelector('.name');
+        return { fish: r.dataset.fish || '', name: (nm ? nm.textContent : '').trim(), buttons: Array.prototype.map.call(r.querySelectorAll('button'), function (b) { return (b.textContent || '').trim(); }) };
+      }) : []
+    };
+  }
+
+  if (dom.btnWhale) dom.btnWhale.addEventListener('click', function () { openWhaleEvent(); });
+  if (dom.whaleClose) dom.whaleClose.addEventListener('click', closeWhaleEvent);
+  if (dom.whaleModal) dom.whaleModal.addEventListener('click', function (e) { if (e.target === dom.whaleModal) closeWhaleEvent(); });
+  if (dom.whaleFeedClose) dom.whaleFeedClose.addEventListener('click', closeWhaleFeed);
+  if (dom.whaleFeedModal) dom.whaleFeedModal.addEventListener('click', function (e) { if (e.target === dom.whaleFeedModal) closeWhaleFeed(); });
+
   /* ------------------------------------------------------------------ 📢 업데이트 소식 */
   // 마지막으로 알림창을 확인한 버전 — 이 값이 APP_VERSION과 다르면 한 번 띄웁니다.
   function seenVersion() {
@@ -23043,6 +23896,11 @@
     if (!dom.updateModal) return;
     dom.updateModal.hidden = true;
     rememberSeenVersion();
+    // 🐋 업데이트 공지를 닫으면 기다리던 고래 이벤트 창을 이어서 띄웁니다 (겹치지 않게 순차로)
+    if (W.pendingAuto) {
+      W.pendingAuto = false;
+      setTimeout(function () { maybeAutoWhalePopup(); }, 220);
+    }
   }
   if (dom.updateOk) dom.updateOk.addEventListener('click', closeUpdate);
   if (dom.updateClose) dom.updateClose.addEventListener('click', closeUpdate);
@@ -23491,6 +24349,7 @@
       (dom.shopModal && !dom.shopModal.hidden) || (dom.workshopModal && !dom.workshopModal.hidden) ||
       !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden ||
       !dom.updateModal.hidden ||
+      (dom.whaleModal && !dom.whaleModal.hidden) || (dom.whaleFeedModal && !dom.whaleFeedModal.hidden) ||
       (dom.boxModal && !dom.boxModal.hidden) ||
       (dom.giftModal && !dom.giftModal.hidden) ||
       (dom.cookModal && !dom.cookModal.hidden) ||
@@ -23682,6 +24541,18 @@
         mail: { open: !dom.mailboxModal.hidden, house: S.mailHouse, unread: S.mailHouse ? unreadLetters(S.mailHouse) : 0 },
         connectedMail: S.mailboxes,
         actionLabel: dom.actionKey ? dom.actionKey.textContent : null,
+        // 🐋 고래가 나타났다! 특별 이벤트 (검수용)
+        whale: {
+          loaded: W.loaded, phase: whalePhaseNow(), fedTotal: W.fedTotal, goal: WHALE_GOAL,
+          departed: W.departed, failed: W.failed, closed: W.closed, rewardReady: W.rewardReady,
+          mine: W.mine, claimed: W.claimed, canClaim: W.canClaim, title: W.title,
+          modalOpen: isWhaleEventOpen(), feedOpen: isWhaleFeedOpen(),
+          near: nearWhaleHead(), headDist: Math.round(whaleHeadRectDist()),
+          rewardClaimed: !!S.whaleRewardClaimed, whaleTitles: (S.whaleTitles || []).slice(),
+          amber: gatherCount(WHALE_AMBER_ID), bagTotal: bagTotal(), bagMax: bagMax(),
+          talk: W.talk && W.talk.until > performance.now() ? W.talk.text : null,
+          noShow: whaleNoShowToday()
+        },
         appVersion: APP_VERSION,
         seenVersion: seenVersion(),
         updateOpen: isUpdateOpen(),
@@ -25598,6 +26469,20 @@
     silphiAsk: function (text) { appendSilphiLine('me', text); silphiEngageUntil = Date.now() + 8000; silphiAsk(text); return true; },
     silphiInput: function (text) { if (dom.chatInput) dom.chatInput.value = String(text || ''); return true; },
     submitSilphi: function (text) { if (text != null && dom.chatInput) dom.chatInput.value = String(text); sendChat(); return true; },
-    silphiPathAt: function (ms) { return silphiPathAt(ms == null ? (Date.now() - silphiTimeOffset) : ms); }
+    silphiPathAt: function (ms) { return silphiPathAt(ms == null ? (Date.now() - silphiTimeOffset) : ms); },
+    // 🐋 고래가 나타났다! 특별 이벤트 검수용
+    openWhaleEvent: function () { openWhaleEvent(); return isWhaleEventOpen(); },
+    closeWhaleEvent: function () { closeWhaleEvent(); return !isWhaleEventOpen(); },
+    whaleEventView: whaleEventView,
+    openWhaleFeed: function () { openWhaleFeed(); return isWhaleFeedOpen(); },
+    closeWhaleFeed: function () { closeWhaleFeed(); return !isWhaleFeedOpen(); },
+    whaleFeedView: whaleFeedView,
+    feedWhale: function (fishId, n) { return feedWhaleFish(fishId, n); },
+    claimWhale: function () { return claimWhaleReward(); },
+    applyWhale: function (m) { applyWhaleState(m, m && m.mine); return { fedTotal: W.fedTotal, mine: W.mine, departed: W.departed, failed: W.failed, closed: W.closed }; },
+    whaleNear: function () { return { near: nearWhaleHead(), dist: Math.round(whaleHeadRectDist()), rect: WHALE_HEAD_RECT }; },
+    whaleRewardCard: function () {
+      return { amber: gatherCount(WHALE_AMBER_ID), claimed: !!S.whaleRewardClaimed, whaleTitles: (S.whaleTitles || []).slice(), titleEquipped: S.title || '', titleUnlocked: titleUnlocked('whale_savior') };
+    }
   };
 })();

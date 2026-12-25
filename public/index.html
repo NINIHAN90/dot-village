@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261226a">
+<link rel="stylesheet" href="./style.css?v=20261226b">
 </head>
 <body>
 <div id="app">
@@ -44,6 +44,7 @@
       <button id="bag" class="chip btn bag" type="button" aria-label="내 가방 열기" title="내 가방 열기">🎒 <b id="bagCount">0</b><span class="slash" id="bagMax">/30</span></button>
       <button id="btnFish" class="chip btn" aria-label="물고기 도감 열기">🐟 <b id="fishHudCount">0</b><span class="slash">/20</span></button>
       <button id="btnTitle" class="chip btn title-chip" type="button" aria-label="누적 기록과 칭호 열기" aria-pressed="false" title="아직 단 칭호가 없어요"><span class="t-ico">🏷️</span><span class="lbl">칭호</span></button>
+      <button id="btnWhale" class="chip btn whale-btn" type="button" aria-label="고래 이벤트 열기" title="🐋 고래가 나타났다!"><span class="ico">🐋</span><span class="lbl">고래</span><i id="btnWhaleDot" class="whale-dot" hidden aria-hidden="true"></i></button>
       <button id="btnBook" class="chip btn" aria-label="도감 열기"><span class="ico">📖</span><span class="lbl">도감</span></button>
       <button id="btnMap" class="chip btn" aria-label="마을 지도 열기"><span class="ico">🗺️</span><span class="lbl">지도</span></button>
       <button id="btnTag" class="chip btn tag-btn" type="button" aria-label="바통터치 술래잡기 시작·모집" title="바통터치 술래잡기" hidden><span class="lbl">🏃 술래잡기</span></button>
@@ -403,6 +404,36 @@
         <button id="updateOk" class="primary">확인</button>
       </div>
       <p id="updateTip" class="update-tip">날짜를 누르면 그날 바뀐 내용이 펼쳐져요.</p>
+    </div>
+  </div>
+
+  <!-- 🐋 고래가 나타났다! 특별 이벤트 — 업데이트 공지와 별도로 게임에 들어오면 뜨는 이벤트 창 (진행 중에는 보상 스포일러 없음) -->
+  <div id="whaleModal" class="overlay" hidden>
+    <div class="panel whale-panel" role="dialog" aria-modal="true" aria-labelledby="whaleTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow" id="whaleEyebrow">🐋 특별 이벤트</p>
+          <h2 id="whaleTitle">🐋 고래가 나타났다!</h2>
+        </div>
+        <button class="close" id="whaleClose" aria-label="고래 이벤트 창 닫기">✕</button>
+      </div>
+      <div id="whaleBody" class="whale-body"></div>
+      <div id="whaleActions" class="modal-actions whale-actions"></div>
+    </div>
+  </div>
+
+  <!-- 🐟 고래에게 물고기 먹이기 — 어망에 있는 물고기를 1마리 / 5마리 / 전부 먹여요 -->
+  <div id="whaleFeedModal" class="overlay" hidden>
+    <div class="panel whale-feed-panel" role="dialog" aria-modal="true" aria-labelledby="whaleFeedTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">🐋 고래에게 먹이 주기</p>
+          <h2 id="whaleFeedTitle">🐟 무엇을 먹일까요?</h2>
+        </div>
+        <button class="close" id="whaleFeedClose" aria-label="먹이기 창 닫기">✕</button>
+      </div>
+      <p id="whaleFeedNote" class="shop-tip"></p>
+      <div id="whaleFeedList" class="shop-list"></div>
     </div>
   </div>
 
@@ -1251,12 +1282,12 @@
 
 </div>
 
-<script src="./art.js?v=20261226a"></script>
-<script src="./avatars.js?v=20261226a"></script>
-<script src="./hats.js?v=20261226a"></script>
-<script src="./world.js?v=20261226a"></script>
-<script src="./items.js?v=20261226a"></script>
-<script src="./shop-data.js?v=20261226a"></script>
-<script src="./game.js?v=20261226a"></script>
+<script src="./art.js?v=20261226b"></script>
+<script src="./avatars.js?v=20261226b"></script>
+<script src="./hats.js?v=20261226b"></script>
+<script src="./world.js?v=20261226b"></script>
+<script src="./items.js?v=20261226b"></script>
+<script src="./shop-data.js?v=20261226b"></script>
+<script src="./game.js?v=20261226b"></script>
 </body>
 </html>
