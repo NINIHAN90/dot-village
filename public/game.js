@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261225h';
+  const APP_VERSION = '20261226a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -12798,8 +12798,8 @@
     }
 
     /* ----- 🎄 크리스마스 캐롤 BGM (public/bgm/xmas-carol.mp3) -----
-       · 2026-12-18 사용자 예약: 한국 시간 12월 24·25·26일 사흘 동안 마을 BGM을 캐롤로.
-       · 12월 27일 0시(서울)가 지나면 원래 마을 BGM으로 자동으로 돌아옵니다.
+       · 2026-12-18 사용자 예약: 한국 시간 12월 24·25일 이틀 동안 마을 BGM을 캐롤로.
+       · 12월 26일 0시(서울)가 지나면 원래 마을 BGM으로 자동으로 돌아옵니다.
        · 홀덤펍·로우 타이드 재즈바·마피아방 실내 테마나 술래잡기 추격전으로 바뀌면 조용히 잠기고,
          마을(야외)로 돌아오면 다시 캐롤이 이어집니다. 🔊 소리 버튼·탭 가림도 다른 BGM과 똑같이 따릅니다. */
     const XMAS_BGM_URL = './bgm/xmas-carol.mp3?v=20261218zl';
@@ -12815,9 +12815,9 @@
       startedAt: 0
     };
 
-    // 🎄 한국 시간(서울 달력) 12월 24·25·26일인지 — 검수용 ?testDate= 가 있으면 그 날짜로 봅니다
+    // 🎄 한국 시간(서울 달력) 12월 24·25일인지 — 검수용 ?testDate= 가 있으면 그 날짜로 봅니다
     function xmasBgmWanted() {
-      return TIME.month === 12 && TIME.day >= 24 && TIME.day <= 26;
+      return TIME.month === 12 && TIME.day >= 24 && TIME.day <= 25;
     }
     function xmasBusNode(a) {
       if (!xmasBgm.gain) {
