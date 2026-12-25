@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261226e';
+  const APP_VERSION = '20261226f';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -23255,7 +23255,9 @@
     allRow.appendChild(allIco);
     const allInfo = el('div', 'info');
     allInfo.appendChild(el('div', 'name', '가진 물고기 전부 먹이기'));
-    allInfo.appendChild(el('div', 'meta', el('span', 'have', totalFish + '마리' + (totalFish > remaining ? ' (' + remaining + '마리만 먹여요)' : ''))));
+    const allMeta = el('div', 'meta');
+    allMeta.appendChild(el('span', 'have', totalFish + '마리' + (totalFish > remaining ? ' (' + remaining + '마리만 먹여요)' : '')));
+    allInfo.appendChild(allMeta);
     allRow.appendChild(allInfo);
     const allAct = el('div', 'act');
     const allBtn = el('button', 'mini accent', '전부 주기');
@@ -23280,7 +23282,7 @@
       [['1마리', 1], ['5마리', 5], ['전부', c]].forEach(function (pair) {
         const n = Math.min(pair[1], c);
         if (pair[1] === 5 && c < 5) return;
-        if (pair[1] === c && c <= 1) return;
+        if (pair[0] === '전부' && c <= 1) return;
         const b = el('button', 'mini' + (pair[1] === c ? ' accent' : ''), pair[0]);
         b.type = 'button';
         b.addEventListener('click', function () { feedWhaleFish(f.id, n); });
@@ -23380,7 +23382,7 @@
   const WHALE_DRAW_W = 500;
   const WHALE_DRAW_H = Math.round(WHALE_DRAW_W * WHALE_SPR_H / WHALE_SPR_W);   // 164
   const WHALE_SUBMERGE = 0.56;      // 위에서부터 56%까지는 수면 위, 그 아래(약 44%)는 물에 반쯤 잠김
-  const WHALE_IMG_SRC = './whale-humpback.png?v=20261226e';
+  const WHALE_IMG_SRC = './whale-humpback.png?v=20261226f';
   let whaleImageObj = null;
   let whaleArt = { ready: false };
   function ensureWhaleArt() {
