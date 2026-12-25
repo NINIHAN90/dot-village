@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261226b';
+  const APP_VERSION = '20261226c';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -22997,8 +22997,14 @@
   const WHALE_ENDS_AT = Date.parse('2026-12-28T15:00:00.000Z');    // 2026-12-29 00:00 KST
   const WHALE_PERIOD_TEXT = '12월 26일(토) ~ 12월 28일(월)';
   // 🐋 남쪽 바다 고래 머리 영역 (월드 px) — 머리 혹은 바다 수면 위로 솟은 앞머리 + 눈 한쪽. 몸통은 바다 아래로 잠겨 있습니다.
-  const WHALE_HEAD_RECT = { x0: 146, y0: 820, x1: 478, y1: 936 };
-  const WHALE_EYE = { x: 402, y: 872 };
+  // 🐋 고래 위치 — 사용자 지정: 머리는 남쪽 바다 '바다' 표지 아래(x 39.5~60.4타일), 꼬리는 캠핑장 아래 동쪽 바다(x 64.5~73.2타일)
+  const WHALE_HEAD_X = 632, WHALE_HEAD_Y = 820;      // 머리 스프라이트 좌상단(머리 돔 중심 x=800 = 50타일)
+  const WHALE_TAIL_X = 1021, WHALE_TAIL_Y = 832;    // 꼬리 스프라이트 좌상단(꼬리 중심 x=1096 = 68.5타일 · 밑동 y=931)
+  const WHALE_TAIL_CX = 1096;                        // 꼬리자루 중심 x (타일 68.5)
+  const WHALE_TOP_X = 800;                           // 머리 위 이름표·진행 pill 기준 x (타일 50)
+  const WHALE_HEAD_RECT = { x0: 634, y0: 820, x1: 966, y1: 936 };
+  const WHALE_EYE = { x: 890, y: 872 };              // 눈 중심(머리 로컬 258, 52)
+  const WHALE_PILL_FONT = '900 13px ' + FONT_STACK;  // 머리 위 🐟 000/500 진행 pill 글씨
   const WHALE_TALK_LINES = ['고마워… 🐟', '기운이 조금씩 나…', '배가 든든해졌어…', '정말 고마워!'];
   // 이 화면이 아는 고래 이벤트 상태 — 서버가 보내 주는 값이 진짜입니다
   const W = {
@@ -23220,8 +23226,12 @@
     mineRow.appendChild(el('span', 'whale-mine-ico', '🐟'));
     mineRow.appendChild(el('span', 'whale-mine-text', '내가 준 물고기 ' + W.mine + '마리'));
     body.appendChild(mineRow);
-    body.appendChild(el('p', 'whale-hint', '남쪽 해변 바다에 보이는 고래 머리 앞에서 [🐟 물고기 먹이기]를 눌러요 · 어망에 있는 물고기라면 민물·바다 모두 먹일 수 있어요'));
-    addBtn('🐟 물고기 먹이기', 'primary', function () { openWhaleFeed(); });
+    body.appendChild(el('p', 'whale-hint', '남쪽 해변 바다에 보이는 고래 머리 위 🐟 000/500 · 고래 머리 앞으로 직접 걸어가면 [🐟 물고기 먹이기]가 떠나요 · 어망에 있는 물고기라면 민물·바다 모두 먹일 수 있어요'));
+    // 🐟 이벤트 창에서는 원격으로 먹이지 않고, 직접 남쪽 해변 고래 머리 앞으로 걸어가서 먹일 수 있어요
+    addBtn('🏖️ 남쪽 해변으로 가 봐요', 'primary', function () {
+      closeWhaleEvent();
+      toast('🐋 남쪽 해변 바다의 고래 머리 앞으로 걸어가 [🐟 물고기 먹이기]를 눌러요!');
+    });
     addBtn('오늘 하루 안 보기', 'ghost', function () { whaleHideToday(); closeWhaleEvent(); });
     addBtn('닫기', 'ghost', closeWhaleEvent);
   }
@@ -23362,12 +23372,14 @@
   }
 
   /* ----- 🐋 남쪽 바다의 거대한 고래 도트 그리기 ----- */
-  //  · 크기가 너무 커서 바다 수면 위로는 머리 앞부분 + 지친 큰 눈 한쪽, 그리고 멀리 옆쪽에 꼬리지느러미 일부만 보입니다.
-  //  · 1px 어두운 외곽선(#15293a) + 짙은 청회색 몸(#45657f) + 밝은 배(#b9d6e3) + 잔잔한 물결·물보라·지친 숨결.
+  //  · 참고 사진처럼 짙은 남청/청회색 피부(#16273b~#4e7396), 작고 깊은 아몬드형 눈, 굵은 수염고래 목주름,
+  //    이마의 옅은 물빛 하이라이트와 긁힘 자국, 눈 위 작은 따개비 점들 — 저해상도 도트가 기준입니다.
+  //  · 머리는 남쪽 바다 '바다' 표지 아래(x 39.5~60.4타일 · 머리 중심 x=800), 꼬리는 캠핑장 아래 동쪽 바다
+  //    (x 64.5~73.2타일 · 중심 x=1096 · y 832~931)에 수면 위로 가느다란 꼬리자루와 둥근 V자 혹등고래 꼬리지느러미만 살짝 보입니다.
   let whaleSprites = null;
   function whaleHexRgb(h) {
     const s = String(h || '').replace('#', '');
-    if (s.length !== 6) return [69, 101, 127];
+    if (s.length !== 6) return [42, 68, 95];
     return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
   }
   function buildWhaleSprites() {
@@ -23384,7 +23396,7 @@
           const i = y * w + x;
           if (!ins[i]) continue;
           const edge = !(x > 0 && ins[i - 1]) || !(x < w - 1 && ins[i + 1]) || !(y > 0 && ins[i - w]) || !(y < h - 1 && ins[i + w]);
-          const col = edge ? '#15293a' : colorFn(ox + x, oy + y);
+          const col = edge ? '#132334' : colorFn(ox + x, oy + y);
           if (!col) continue;
           const rgb = whaleHexRgb(col); const p = i * 4;
           d[p] = rgb[0]; d[p + 1] = rgb[1]; d[p + 2] = rgb[2]; d[p + 3] = 255;
@@ -23393,133 +23405,312 @@
       g.putImageData(img, 0, 0);
       return { canvas: cv, ox: ox, oy: oy, w: w, h: h };
     }
-    // 머리 — 큰 타원(몸통이 바다 아래로 잠김) + 오른쪽으로 불룩한 앞머리(코끝)
+
+    // ---------- 머리 (로컬 좌표 0..339 × 0..141 → 월드 632..971 × 820..961) ----------
+    const HX = WHALE_HEAD_X, HY = WHALE_HEAD_Y;
+    // 머리: 큰 타원(몸통이 바다 아래로 잠김) + 오른쪽으로 불룩한 앞머리(코끝)
     const headInside = function (X, Y) {
-      if (Y > 959) return false;
-      const a = Math.pow((X - 312) / 172, 2) + Math.pow((Y - 1008) / 186, 2);
-      if (a <= 1) return true;
-      return Math.pow((X - 420) / 58, 2) + Math.pow((Y - 936) / 64, 2) <= 1;
+      const lx = X - HX, ly = Y - HY;
+      if (ly > 139) return false;                      // 바다 수면 아래(y 959)는 잘림
+      if (Math.pow((lx - 168) / 172, 2) + Math.pow((ly - 188) / 186, 2) <= 1) return true;
+      return Math.pow((lx - 276) / 58, 2) + Math.pow((ly - 116) / 64, 2) <= 1;
     };
-    // 미리 찍어 둘 고정 픽셀 (콧구멍·입매·덩이들·상처)
+    // 기둥별 가장 위쪽 픽셀 — 위 가장자리에서 아래로 갈수록 깊어지는 띠 음영에 씁니다
+    const headTop = new Int16Array(340);
+    for (let lx = 0; lx < 340; lx++) {
+      headTop[lx] = 142;
+      for (let ly = 0; ly < 142; ly++) {
+        if (headInside(HX + lx, HY + ly)) { headTop[lx] = ly; break; }
+      }
+    }
+    // 미리 찍어 둘 고정 픽셀 (목주름·숨구멍·입매·따개비·상처)
     const headPix = {};
-    const putPix = function (x, y, c) { headPix[x + ',' + y] = c; };
+    const putPix = function (x, y, c) {
+      if (x < 0 || x >= 340 || y < 0 || y >= 142) return;
+      headPix[Math.round(x) + ',' + Math.round(y)] = c;
+    };
     const linePix = function (x0, y0, x1, y1, c) {
       const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-      for (let k = 0; k <= n; k++) putPix(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), c);
+      for (let k = 0; k <= n; k++) putPix(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, c);
     };
-    // 숨구멍 두 구멍 (머리 꼭대기 왼쪽)
-    linePix(292, 846, 301, 845, '#15293a');
-    linePix(305, 845, 314, 846, '#15293a');
-    // 지친 듯 살짝 처진 입매 (눈 아래 오른쪽)
-    linePix(446, 929, 459, 935, '#1c3345');
-    linePix(459, 935, 468, 944, '#1c3345');
-    linePix(468, 944, 470, 952, '#1c3345');
-    linePix(470, 952, 466, 958, '#1c3345');
-    // 몸 위 바다 덩이(딱지) 무리
-    [[212, 868, 3], [219, 872, 2], [205, 876, 2], [266, 896, 3], [273, 900, 2], [258, 902, 2], [336, 834, 2], [343, 837, 2], [300, 880, 2]].forEach(function (b) {
-      putPix(b[0], b[1], '#adc2ce'); putPix(b[0] + 1, b[1], '#9cb3c1'); putPix(b[0], b[1] + 1, '#8aa4b4');
-      if (b[2] >= 3) { putPix(b[0] + 2, b[1], '#adc2ce'); putPix(b[0] + 1, b[1] + 1, '#7c97a9'); }
-    });
-    // 작은 상처 자국
-    linePix(248, 922, 262, 928, '#35506a');
-    linePix(352, 858, 366, 862, '#35506a');
-    const headCol = function (X, Y) {
-      const k = X + ',' + Y;
-      if (headPix[k]) return headPix[k];
-      // 물가에 닿은 밝은 배(아래쪽 가장자리 안쪽 띠)
-      if (Y > 914) {
-        if (!headInside(X, Y + 12)) return '#b9d6e3';
-        if (!headInside(X, Y + 26)) return '#a2c5d6';
+    // 굵은 수염고래 목주름 — 눈 아래·왼쪽으로 쓸어 내려가는 동심원 호(참고 사진의 배주름)
+    //  · 눈(258, 52)을 중심으로 감싸며 왼쪽 아래로 흐르고, 위쪽은 밝은 능선(#4e7396) 아래쪽은 깊은 골(#16273b)
+    [288, 270, 252, 234, 216, 198, 180, 162, 144, 128, 114].forEach(function (R) {
+      for (let a = 176; a >= 96; a -= 0.14) {
+        const rad = a * Math.PI / 180;
+        const gx = Math.round(322 + R * Math.cos(rad));
+        const gy = Math.round(36 + R * Math.sin(rad));
+        if (gy < 42 || gy > 140) continue;
+        if (Math.hypot(gx - 258, gy - 52) < 36) continue;   // 눈 주변은 깨끗하게 비워 둡니다
+        putPix(gx, gy - 2, '#355675');     // 주름 능선
+        putPix(gx, gy - 1, '#4e7396');
+        putPix(gx, gy, '#16273b');         // 깊은 골
+        putPix(gx, gy + 1, '#122030');
       }
-      // 꼭대기의 밝은 청회색 하이라이트
-      if (!headInside(X, Y - 9)) return '#5d84a2';
-      // 몸 통색 — 살짝 물결치는 가로 띠로 음영
-      const band = ((X * 3 + Y * 5) % 23);
-      if (band === 0) return '#3d5c77';
-      return '#45657f';
+    });
+    // 숨구멍 두 구멍 (머리 꼭대기 가운데)
+    linePix(146, 28, 157, 26, '#16273b');
+    linePix(146, 29, 157, 27, '#16273b');
+    linePix(161, 26, 172, 28, '#16273b');
+    linePix(161, 27, 172, 29, '#16273b');
+    linePix(144, 24, 157, 22, '#6f96b8');    // 콧등 옅은 물빛 반사
+    linePix(161, 22, 174, 24, '#6f96b8');
+    // 지친 듯 살짝 처진 입매 (눈 아래 오른쪽 앞머리)
+    linePix(298, 104, 314, 112, '#16273b');
+    linePix(314, 112, 324, 124, '#16273b');
+    linePix(324, 124, 326, 136, '#16273b');
+    linePix(298, 105, 313, 113, '#2c4967');
+    linePix(301, 101, 315, 108, '#4e7396');   // 윗입술 옅은 반사
+    // 이마의 바다 긁힘 자국 2줄
+    linePix(176, 15, 213, 43, '#6f96b8');
+    linePix(179, 14, 204, 32, '#6f96b8');
+    linePix(190, 12, 224, 33, '#557c9e');
+    // 몸 위 작은 따개비 점들 (연회색·흰 점 + 아래 살짝 그림자)
+    [[64, 84, '#cad8df'], [70, 88, '#a9bfcc'], [58, 90, '#8ea6b8'],
+     [112, 112, '#cad8df'], [120, 116, '#a9bfcc'], [104, 118, '#8ea6b8'],
+     [214, 108, '#cad8df'], [222, 112, '#a9bfcc'],
+     [38, 108, '#cad8df'], [46, 112, '#8ea6b8'],
+     [196, 58, '#a9bfcc'], [202, 62, '#cad8df']].forEach(function (p) {
+      putPix(p[0], p[1], p[2]); putPix(p[0] + 1, p[1] + 1, '#16273b');
+    });
+    const headCol = function (X, Y) {
+      const lx = X - HX, ly = Y - HY;
+      const k = lx + ',' + ly;
+      if (headPix[k]) return headPix[k];
+      // 바다와 닿는 아래 가장자리 — 옅은 물빛 반사 띠
+      if (ly >= 130) {
+        if (!headInside(X, Y + 3)) return '#8fb3cc';
+        if (!headInside(X, Y + 6)) return '#6f96b8';
+      }
+      // 이마의 옅은 물빛 하이라이트 (빛 받은 부분)
+      const shx = (lx - 148) / 58, shy = (ly - 23) / 8;
+      const sh = shx * shx + shy * shy;
+      if (sh <= 1) return sh <= 0.42 ? '#6f96b8' : '#4e7396';
+      // 위 가장자리에서 아래로 갈수록 깊어지는 청회색 피부 — 물결치는 띠(디더 없이 또렷한 도트 계단)
+      const d = ly - headTop[lx] + Math.round(Math.sin(lx * 0.052) * 2.2 + Math.sin(lx * 0.11 + 0.8) * 1.3);
+      if (d <= 2) return '#6f96b8';
+      if (d <= 5) return '#5881a4';
+      if (d <= 9) return '#4e7396';
+      if (d <= 14) return '#416585';
+      if (d <= 21) return '#355675';
+      if (d <= 30) return '#2f4c69';
+      if (d <= 42) return '#2a445f';
+      if (d <= 56) return '#263e59';
+      if (d <= 74) return '#20364e';
+      if (d <= 96) return '#1b2e44';
+      return '#16273b';
     };
-    const head = makeSprite(340, 142, 144, 820, headInside, headCol);
+    const head = makeSprite(340, 142, HX, HY, headInside, headCol);
 
-    // 꼬리 — 물속 줄기 + 좌우로 벌어진 큰 꼬리지느러미 두 갈래 (가운데 V 홈)
-    const rotIn = function (X, Y, cx, cy, rx, ry, deg) {
-      const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-      const dx = X - cx, dy = Y - cy;
-      const u = dx * c + dy * s, v = -dx * s + dy * c;
-      return Math.pow(u / rx, 2) + Math.pow(v / ry, 2) <= 1;
+    // ---------- 꼬리 (로컬 0..149 × 0..111 → 월드 1021..1170 × 830..941) ----------
+    //  · 참고 사진의 혹등고래 꼬리: 물 위로 솟은 가느다란 꼬리자루 + 양옆으로 크고 우아하게 펼쳐진 V자 노치 지느러미
+    const TW = 150, TH = 100, TCX = 75;
+    const tailMask = new Uint8Array(TW * TH);
+    const tSet = function (lx, ly) { if (lx >= 0 && lx < TW && ly >= 0 && ly < TH) tailMask[ly * TW + lx] = 1; };
+    const tGet = function (lx, ly) { return (lx >= 0 && lx < TW && ly >= 0 && ly < TH) ? tailMask[ly * TW + lx] : 0; };
+    const tailInsideW = function (X, Y) { return tGet(X - WHALE_TAIL_X, Y - WHALE_TAIL_Y) === 1; };
+    const bez = function (a, b, c, u) { const v = 1 - u; return v * v * a + 2 * v * u * b + u * u * c; };
+    const polyIn = function (pts, x, y) {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      return inside;
     };
-    const tailInside = function (X, Y) {
-      if (Y > 959) return false;
-      const ins = (Math.pow((X - 1146) / 46, 2) + Math.pow((Y - 1040) / 170, 2) <= 1) ||
-        rotIn(X, Y, 1078, 876, 78, 25, 15) || rotIn(X, Y, 1216, 882, 80, 26, -15);
-      if (!ins) return false;
-      if (Y < 896 && Math.abs(X - 1146) < (896 - Y) * 0.30) return false;   // 가운데 V 홈 (꼬리 두 갈래가 가운데서 이어짐)
-      return true;
-    };
+    // 오른쪽 갈래: 끝(138,10) → 가운데 노치(76,42) 윗 가장자리 / 아래 가장자리는 끝에서 꼬리자루(74,64)로
+    const rPoly = [];
+    for (let u = 0; u <= 1.0001; u += 0.02) rPoly.push([bez(138, 102, 76, u), bez(10, 14, 42, u)]);
+    for (let u = 1; u >= -0.0001; u -= 0.02) rPoly.push([bez(138, 110, 74, u), bez(10, 48, 64, u)]);
+    for (let ly = 0; ly < 80; ly++) {
+      for (let lx = TCX; lx < TW; lx++) {
+        if (!polyIn(rPoly, lx + 0.5, ly + 0.5)) continue;
+        tSet(lx, ly); tSet(TW - 1 - lx, ly);
+      }
+    }
+    // 꼬리 끝 둥글게 (작은 콕)
+    for (let ly = 0; ly < 80; ly++) {
+      for (let lx = TCX; lx < TW; lx++) {
+        if (Math.hypot(lx - 136, ly - 12) <= 3.6 || Math.hypot(TW - 1 - lx - 136, ly - 12) <= 3.6) { tSet(lx, ly); tSet(TW - 1 - lx, ly); }
+      }
+    }
+    // 가느다란 꼬리자루 — 물 위로 올라오며 위가 좁고 물가에서 살짝 퍼짐
+    for (let ly = 54; ly < TH; ly++) {
+      const off = Math.sin((ly - 54) * 0.055) * 1.5;
+      const hw = 5.0 + Math.max(0, ly - 56) * 0.42;
+      for (let lx = Math.floor(TCX + off - hw - 1); lx <= Math.ceil(TCX + off + hw + 1); lx++) {
+        if (Math.abs(lx - (TCX + off)) <= hw) tSet(lx, ly);
+      }
+    }
+    // 가운데 V 노치 — 두 갈래 사이 작은 V 홈
+    for (let ly = 36; ly < 52; ly++) {
+      const gap = Math.max(0, (52 - ly) * 0.42);
+      for (let lx = Math.floor(TCX - gap); lx <= Math.ceil(TCX + gap); lx++) {
+        if (lx >= 0 && lx < TW && ly >= 0 && ly < TH) tailMask[ly * TW + lx] = 0;
+      }
+    }
+    const tailPix = {};
+    const putTail = function (lx, ly, c) { if (lx >= 0 && lx < TW && ly >= 0 && ly < TH) tailPix[lx + ',' + ly] = c; };
+    // 꼬리 끝·가장자리 따개비/물빛 반사 점들
+    [[20, 20, '#cad8df'], [24, 24, '#a9bfcc'], [30, 18, '#8ea6b8'], [16, 26, '#cad8df'],
+     [129, 20, '#cad8df'], [125, 24, '#a9bfcc'], [119, 18, '#8ea6b8'], [133, 26, '#cad8df'],
+     [50, 40, '#8ea6b8'], [99, 40, '#8ea6b8'], [44, 48, '#cad8df'], [105, 48, '#cad8df']].forEach(function (p) { putTail(p[0], p[1], p[2]); });
+    // 꼬리자루 세로 결 (밝은 물빛 줄 + 그늘)
+    for (let ly = 60; ly < 97; ly++) {
+      const off = Math.round(Math.sin((ly - 54) * 0.055) * 1.5);
+      putTail(TCX + off - 3, ly, '#4e7396');
+      putTail(TCX + off - 2, ly, '#5881a4');
+      putTail(TCX + off + 3, ly, '#223a53');
+    }
+    // 긁힌 자국 1줄 (왼쪽 갈래)
+    for (let k = 0; k < 12; k++) putTail(36 + k, 34 + Math.round(k * 0.5), '#557c9e');
     const tailCol = function (X, Y) {
-      if (Y < 918 && !tailInside(X, Y + 9)) return '#b3d0dd';   // 지느러미 아래 밝은 면
-      if (!tailInside(X, Y - 6)) return '#5d83a1';              // 윗면 하이라이트
-      if (((X * 5 + Y * 3) % 29) === 0) return '#3d5c77';
-      return '#476883';
+      const lx = X - WHALE_TAIL_X, ly = Y - WHALE_TAIL_Y;
+      const k = tailPix[lx + ',' + ly];
+      if (k) return k;
+      // 윗 가장자리 물빛 반사 띠
+      if (!tGet(lx, ly - 3)) return '#5881a4';
+      if (!tGet(lx, ly - 2)) return '#6f96b8';
+      // 옆 가장자리 — 왼쪽은 물빛, 오른쪽은 그늘
+      if (!tGet(lx - 2, ly)) return '#4e7396';
+      if (!tGet(lx + 2, ly)) return '#355675';
+      // 가로 물결 결 (또렷한 도트 띠)
+      const wave = Math.round(Math.sin(lx * 0.08 + ly * 0.03) * 2);
+      if (((ly + wave) % 10) === 0) return '#223a53';
+      if (ly > 86) return '#1f354d';
+      return '#2a445f';
     };
-    const tail = makeSprite(320, 140, 990, 822, tailInside, tailCol);
-    // 눈 — 동그랗고 지친 듯 반쯤 감긴 큰 눈 (뜬 눈 · 깜빡 감은 눈)
-    const buildEye = function (closed) {
-      const EW = 40, EH = 40, cx = 20, cy = 20;
+    const tail = makeSprite(TW, TH, WHALE_TAIL_X, WHALE_TAIL_Y, tailInsideW, tailCol);
+
+    // ---------- 눈 (로컬 64×44 · 중심 월드 WHALE_EYE) ----------
+    //  · 참고 사진처럼 작고 깊은 아몬드형 눈: 두꺼운 눈꺼풀 주름 + 어두운 눈동자 + 아래쪽 얇은 은청색 반사 + 위쪽 따개비 점들.
+    const EW = 64, EH = 44, ECX = 32, ECY = 22;
+    const buildEye = function (state) {   // 0 = 뜬 눈, 1 = 반쯤 감김, 2 = 감은 눈
       const cv = document.createElement('canvas'); cv.width = EW; cv.height = EH;
       const g = cv.getContext('2d');
-      const inside = function (dx, dy) { return Math.pow(dx / 15, 2) + Math.pow(dy / 14, 2) <= 1; };
-      if (closed) {
-        for (let dx = -13; dx <= 13; dx++) {
-          const dy = Math.round(3 - (dx * dx) / 26);
-          g.fillStyle = '#12222f'; g.fillRect(cx + dx, cy + dy, 1, 2);
-          g.fillStyle = '#15293a'; g.fillRect(cx + dx, cy + dy + 2, 1, 1);
+      const put = function (dx, dy, c) {
+        if (dx < -ECX || dx > 31 || dy < -ECY || dy > 21) return;
+        g.fillStyle = c; g.fillRect(ECX + dx, ECY + dy, 1, 1);
+      };
+      const browDots = [[-13, -18], [-11, -17], [-8, -18], [-9, -16], [3, -19], [6, -18], [9, -17], [12, -16], [1, -16], [14, -15]];
+      const dotCols = ['#cad8df', '#a9bfcc', '#8ea6b8'];
+      if (state === 2) {
+        // 감은 눈 — 두꺼운 눈꺼풀이 내려앉아 잔잔한 곡선 하나
+        for (let dx = -24; dx <= 24; dx++) {
+          const lid = 2 + Math.round((dx * dx) / 95);
+          put(dx, lid - 5, '#4e7396');
+          put(dx, lid - 4, '#3d6182');
+          put(dx, lid - 3, '#2c4967');
+          put(dx, lid - 2, '#1b2f45');
+          put(dx, lid - 1, '#16273b');
+          put(dx, lid, '#0d1a28');
+          put(dx, lid + 1, '#16273b');
+          put(dx, lid + 2, '#3d6182');
+          put(dx, lid + 3, '#6f96b8');
+          put(dx, lid + 4, '#2c4967');
         }
-        g.fillStyle = '#15293a'; g.fillRect(cx + 13, cy + 2, 2, 2); g.fillRect(cx - 15, cy + 2, 2, 2);
+        for (let k = 1; k <= 5; k++) {
+          put(24 + k, 2 - Math.round(k * 0.5), '#16273b');
+          put(-24 - k, 2 - Math.round(k * 0.5), '#16273b');
+        }
+        for (let dx = -18; dx <= 18; dx++) {
+          const cr = -10 + Math.round((dx * dx) / 110);
+          put(dx, cr, '#16273b');
+          put(dx, cr - 1, '#3d6182');
+        }
+        browDots.forEach(function (p, i) { put(p[0], p[1], dotCols[i % 3]); put(p[0], p[1] + 1, '#16273b'); });
         return cv;
       }
-      for (let dy = -14; dy <= 14; dy++) {
-        for (let dx = -15; dx <= 15; dx++) {
-          if (!inside(dx, dy)) continue;
-          const edge = !inside(dx - 1, dy) || !inside(dx + 1, dy) || !inside(dx, dy - 1) || !inside(dx, dy + 1);
-          let c;
-          if (edge) c = '#15293a';
-          else {
-            const lidEdge = -4 + Math.round(dx * 0.18);
-            if (dy < lidEdge) c = '#45657f';
-            else if (dy <= lidEdge + 1) c = '#15293a';
-            else {
-              c = '#eef5f7';
-              const dIris = Math.hypot(dx - 1.5, dy - 3);
-              if (dIris <= 8.4) c = '#24425a';
-              if (dIris <= 4.6) c = '#0d1a24';
-              if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1) c = '#ffffff';
-              if (dx >= 4 && dx <= 5 && dy >= 6 && dy <= 7) c = 'rgba(255,255,255,.75)';
-            }
-          }
-          g.fillStyle = c; g.fillRect(cx + dx, cy + dy, 1, 1);
+      const cover = state === 1 ? 5 : 0;
+      const ot = function (dx) { return -4 + cover + (dx * dx) / 85; };   // 눈동자 열린 위 경계
+      const ob = function (dx) { return 8 - (dx * dx) / 80; };            // 아래 경계
+      // 1) 눈두덩 주변 어두운 기운 (머리 피부와 자연스럽게 이어짐)
+      for (let dy = -14; dy <= 16; dy++) {
+        for (let dx = -30; dx <= 30; dx++) {
+          const e1 = (dx * dx) / (30 * 30) + ((dy - 2) * (dy - 2)) / (15 * 15);
+          if (e1 <= 1) put(dx, dy, e1 > 0.82 ? '#16273b' : '#1b2f45');
         }
       }
-      g.fillStyle = '#2e4a62';
-      for (let dx = -8; dx <= 9; dx++) {
-        const dy = 16 + Math.round((dx * dx) / 80);
-        if (inside(dx, dy - 1)) g.fillRect(cx + dx, cy + dy, 1, 1);
+      // 2) 두꺼운 눈꺼풀 · 아래 눈꺼풀 · 눈동자
+      for (let dx = -26; dx <= 26; dx++) {
+        const t = ot(dx), b = ob(dx);
+        const top = Math.round(t), bot = Math.round(b);
+        for (let k = 1; k <= 8; k++) {
+          const dy = top - k;
+          let c;
+          if (k === 1) c = '#0b1622';        // 속눈썹 라인
+          else if (k <= 3) c = '#233c56';
+          else if (k <= 5) c = '#3d6182';
+          else if (k === 6) c = '#5881a4';    // 눈꺼풀 위쪽 옅은 물빛 반사
+          else c = '#16273b';                 // 눈꺼풀 주름 골
+          put(dx, dy, c);
+        }
+        // 위 눈꺼풀 주름(겹꺼풀)
+        const brow = top - 10 - Math.round(1 - Math.abs(dx) / 26);
+        put(dx, brow, '#16273b');
+        put(dx, brow - 1, '#3d6182');
+        if (Math.abs(dx) < 14) put(dx, brow - 2, '#4e7396');
+        // 아래 눈꺼풀
+        for (let k = 1; k <= 5; k++) {
+          const dy = bot + k;
+          let c;
+          if (k === 1) c = '#6f96b8';         // 젖은 아래 눈꺼풀의 은청색 테두리
+          else if (k === 2) c = '#46708f';
+          else if (k === 3) c = '#16273b';    // 아래 주름 골
+          else c = '#1b2f45';
+          put(dx, dy, c);
+        }
+        // 3) 눈동자 (열린 부분)
+        if (bot > top + 1) {
+          for (let dy = top + 1; dy <= bot - 1; dy++) {
+            let c = '#0d1b2a';                // 짙은 남청색 눈동자 바탕
+            if (dy <= top + 2) c = '#060e18';   // 윗눈꺼풀 그늘
+            const ix = dx - 1, iy = dy - 2.5;
+            const dI = Math.hypot(ix, iy);
+            if (dI <= 7.4) {
+              c = '#1f3c58';                  // 홍채 바깥 테두리
+              if (dI <= 5.4) c = '#152a40';
+              if (dI <= 3.4) c = '#040b13';   // 깊은 동공
+              // 아래쪽 얇은 은청색 반사
+              if (dI > 4.2 && dI <= 7.2 && dy >= 5.5 && dx >= -4 && dx <= 5) c = (dI > 5.4 ? '#4e79a0' : '#6f96b8');
+              // 반짝이는 눈빛
+              if (dx >= -3 && dx <= -2 && dy >= 0 && dy <= 1) c = '#e8f3f9';
+              if (dx === -1 && dy === 1) c = '#a9c8dd';
+              if (dx === 3 && dy === 5) c = '#89b0cc';
+            } else if (dI <= 8.1) c = '#07111d';
+            put(dx, dy, c);
+          }
+        }
       }
+      // 4) 눈꼬리 잔주름 (양쪽 끝)
+      for (let k = 1; k <= 5; k++) {
+        put(23 + k, 2 - Math.round(k * 0.5), '#16273b');
+        put(23 + k, 4 + Math.round(k * 0.4), '#16273b');
+        put(22 + k, 7 + Math.round(k * 0.3), '#16273b');
+        put(-23 - k, 2 - Math.round(k * 0.5), '#16273b');
+        put(-23 - k, 4 + Math.round(k * 0.4), '#2c4967');
+      }
+      // 5) 눈 위 작은 따개비 점들
+      browDots.forEach(function (p, i) { put(p[0], p[1], dotCols[i % 3]); put(p[0], p[1] + 1, '#16273b'); });
       return cv;
     };
-    whaleSprites = { head: head, tail: tail, eyeOpen: buildEye(false), eyeBlink: buildEye(true) };
+    whaleSprites = { head: head, tail: tail, eyeOpen: buildEye(0), eyeHalf: buildEye(1), eyeBlink: buildEye(2) };
     return whaleSprites;
   }
 
-  // 지친 듯 반쯤 감긴 큰 눈 한쪽 — 가끔 천천히 깜빡입니다
+  // 작고 깊은 아몬드형 눈 — 천천히 감기고 천천히 떠지는 잔잔한 깜빡임
   function drawWhaleEye(t, dy) {
     const sp = whaleSprites || (whaleSprites = buildWhaleSprites());
-    const cycle = (t % 6.4);
-    const blink = cycle > 6.1;
-    ctx.drawImage(blink ? sp.eyeBlink : sp.eyeOpen, WHALE_EYE.x - 20, WHALE_EYE.y - 20 + (dy || 0));
+    const cycle = t % 7.2;
+    let img = sp.eyeOpen;
+    if (cycle > 6.35 && cycle <= 6.55) img = sp.eyeHalf;
+    else if (cycle > 6.55 && cycle <= 6.90) img = sp.eyeBlink;
+    else if (cycle > 6.90 && cycle <= 7.10) img = sp.eyeHalf;
+    ctx.drawImage(img, WHALE_EYE.x - 32, WHALE_EYE.y - 22 + (dy || 0));
   }
   function drawWhaleBreath(t, dy) {
     const phase = ((t % 4.4) / 4.4);
-    const bx = 302, by = 845 + (dy || 0);
+    const bx = WHALE_HEAD_X + 158, by = WHALE_HEAD_Y + 25 + (dy || 0);
     for (let i = 0; i < 3; i++) {
       const p = phase - i * 0.13;
       if (p < 0 || p > 0.82) continue;
@@ -23532,29 +23723,50 @@
     }
   }
   function drawWhaleRipples(t) {
-    // 머리 좌우 물가 잔물결
-    for (let i = 0; i < 9; i++) {
+    // 머리 좌우 물가 잔물결 (머리 돔 물가 x 644..960, y 938..956)
+    for (let i = 0; i < 10; i++) {
       const ph = (t * 0.55 + i * 0.37) % 1;
       const left = i % 2 === 0;
-      const xx = left ? 158 + (i % 5) * 5 + Math.sin(t + i) * 3 : 470 - (i % 5) * 4 + Math.cos(t * 1.1 + i) * 3;
-      const yy = 936 + (i % 5) * 4;
-      ctx.fillStyle = 'rgba(232,249,255,' + (0.72 * (1 - ph)).toFixed(3) + ')';
+      const xx = left ? WHALE_HEAD_X + 12 + (i % 5) * 7 + Math.sin(t + i) * 3 : WHALE_HEAD_X + 308 - (i % 5) * 7 + Math.cos(t * 1.1 + i) * 3;
+      const yy = 938 + (i % 5) * 4;
+      ctx.fillStyle = 'rgba(236,250,255,' + (0.72 * (1 - ph)).toFixed(3) + ')';
       ctx.fillRect(Math.round(xx), Math.round(yy), 9 + Math.round(ph * 10), 1);
     }
-    // 꼬리 줄기 둘레 잔물결
-    for (let i = 0; i < 6; i++) {
+    // 꼬리자루 둘레 잔물결·거품 (물가 y 926~932)
+    for (let i = 0; i < 8; i++) {
       const ph = (t * 0.5 + i * 0.29) % 1;
-      const xx = 1074 + i * 25 + Math.sin(t * 1.2 + i) * 4;
-      ctx.fillStyle = 'rgba(232,249,255,' + (0.66 * (1 - ph)).toFixed(3) + ')';
-      ctx.fillRect(Math.round(xx), 944 + (i % 3) * 4, 13, 1);
+      const dir = i % 2 === 0 ? -1 : 1;
+      const xx = WHALE_TAIL_CX + dir * (10 + (i * 5) % 24 + ph * 9) + Math.sin(t * 1.2 + i) * 2;
+      ctx.fillStyle = 'rgba(240,252,255,' + (0.8 * (1 - ph)).toFixed(3) + ')';
+      ctx.fillRect(Math.round(xx), 929 + (i % 3) * 2, 8, 1);
     }
-    // 꼬리 끝·머리에서 떨어지는 물방울
+    // 꼬리자루 양옆 잔물결
+    for (let i = 0; i < 4; i++) {
+      const ph = (t * 0.7 + i * 0.33) % 1;
+      const xx = WHALE_TAIL_CX - 30 + i * 16 + Math.sin(t * 1.3 + i) * 2;
+      ctx.fillStyle = 'rgba(240,252,255,' + (0.85 * (1 - ph)).toFixed(3) + ')';
+      ctx.fillRect(Math.round(xx), 933 + (i % 2) * 3, 7, 1);
+    }
+    // 꼬리·머리에서 떨어지는 물방울
     for (let i = 0; i < 2; i++) {
       const ph = (t * 0.8 + i * 0.5) % 1;
-      const tx = i ? 1288 : 1006, ty0 = i ? 848 : 842;
+      const tx = i ? WHALE_TAIL_X + 8 : WHALE_HEAD_X + 16, ty0 = i ? WHALE_TAIL_Y + 22 : WHALE_HEAD_Y + 22;
       ctx.fillStyle = 'rgba(226,246,252,' + (0.85 * (1 - ph)).toFixed(2) + ')';
       ctx.fillRect(tx, Math.round(ty0 + ph * 46), 2, 4);
     }
+  }
+  // 꼬리자루가 물을 가르며 생기는 흰 거품 (1px 도트 줄무늬 — 살짝 출렁임)
+  function drawWhaleTailFoam(t) {
+    const cx = WHALE_TAIL_CX, y = WHALE_TAIL_Y + 94;
+    const wav = Math.round(Math.sin(t * 1.2) * 1.5);
+    ctx.fillStyle = 'rgba(240,252,255,.92)';
+    ctx.fillRect(cx - 32, y + wav, 15, 2);
+    ctx.fillRect(cx + 17, y + 1 - wav, 16, 2);
+    ctx.fillStyle = 'rgba(220,244,252,.78)';
+    ctx.fillRect(cx - 46, y + 3, 13, 1);
+    ctx.fillRect(cx + 34, y + 3, 13, 1);
+    ctx.fillRect(cx - 15, y + 4 + wav, 12, 1);
+    ctx.fillRect(cx + 4, y + 4 - wav, 12, 1);
   }
   // 물보라 — 먹이 줄 때의 작은 물보라(feedFxAt)와 고래가 떠날 때의 큰 물보라(splashStart)
   function whaleSplashDraw(big) {
@@ -23568,11 +23780,11 @@
       const r = ART.hash2(i, 7, 23);
       const r2 = ART.hash2(i, 11, 41);
       const isTail = big && i % 3 === 0;
-      const cx = isTail ? 1146 : 360;
-      const spread = isTail ? 150 : 170;
+      const cx = isTail ? WHALE_TAIL_CX : WHALE_TOP_X;
+      const spread = isTail ? 70 : 170;
       const x = cx + (r * 2 - 1) * spread;
       const vx = (r * 2 - 1) * 46;
-      const peak = (isTail ? 70 : 92) * (0.6 + r2 * 0.7) * (big ? 1 : 0.6);
+      const peak = (isTail ? 60 : 92) * (0.6 + r2 * 0.7) * (big ? 1 : 0.6);
       const tt = p * (big ? 2.2 : 1.1);
       const yy = 930 - peak * tt + 150 * tt * tt * 0.9;
       if (yy > 964) continue;
@@ -23584,8 +23796,8 @@
     const rr = (big ? 40 : 16) + p * (big ? 150 : 46);
     ctx.strokeStyle = 'rgba(236,250,255,' + (0.7 * (1 - p)).toFixed(3) + ')';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(360, 938, rr, rr * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
-    if (big) { ctx.beginPath(); ctx.ellipse(1146, 940, rr * 0.8, rr * 0.24, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(WHALE_TOP_X, 938, rr, rr * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+    if (big) { ctx.beginPath(); ctx.ellipse(WHALE_TAIL_CX, 928, rr * 0.6, rr * 0.24, 0, 0, Math.PI * 2); ctx.stroke(); }
   }
   function drawWhaleEvent(t) {
     if (sceneId !== 'outside') return;
@@ -23593,10 +23805,12 @@
     if (!whaleGone()) {
       const sp = whaleSprites || (whaleSprites = buildWhaleSprites());
       const bobH = Math.round(Math.sin(t * 0.9) * 2);
-      const bobT = Math.round(Math.sin(t * 0.9 + 1.7) * 2.5);
+      const bobT = Math.round(Math.sin(t * 0.9 + 1.7) * 2);
+      const swayT = Math.round(Math.sin(t * 0.72 + 0.6) * 1.5);
       drawWhaleRipples(t);
-      ctx.drawImage(sp.head.canvas, sp.head.ox, sp.head.oy + bobH);
-      ctx.drawImage(sp.tail.canvas, sp.tail.ox, sp.tail.oy + bobT);
+      ctx.drawImage(sp.tail.canvas, WHALE_TAIL_X + swayT, WHALE_TAIL_Y + bobT);
+      drawWhaleTailFoam(t);
+      ctx.drawImage(sp.head.canvas, WHALE_HEAD_X, WHALE_HEAD_Y + bobH);
       drawWhaleEye(t, bobH);
       drawWhaleBreath(t, bobH);
       whaleSplashDraw(false);
@@ -23604,30 +23818,63 @@
       whaleSplashDraw(true);
     }
   }
-  // 고래 머리 위 말풍선(먹이 감사 인사)과 '🐋 고래' 이름표 — 화면 좌표
+  // 고래 머리 위 — '🐋 고래' 이름표, 진행 pill(🐟 000/500), 먹이 감사 말풍선 — 화면 좌표
   function drawWhaleBubble(t) {
     if (sceneId !== 'outside') return;
     if (whalePhaseNow() === 'before' || whaleGone()) return;
-    const anchor = project(360, 808);
-    if (anchor.x < -140 || anchor.x > viewW + 140 || anchor.y < -90 || anchor.y > viewH + 90) return;
-    // 이름표
+    const progActive = whalePhaseNow() === 'open' && !W.closed;
+    const pillAt = project(WHALE_TOP_X, 808);
+    if (pillAt.x < -180 || pillAt.x > viewW + 180 || pillAt.y < -140 || pillAt.y > viewH + 140) return;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = FONT_11B;
-    const lx = project(360, 800);
-    const label = '🐋 고래';
-    const lw = ctx.measureText(label).width + 18;
-    ctx.fillStyle = 'rgba(20,42,62,.72)';
-    roundRect(lx.x - lw / 2, lx.y - 19, lw, 20, 10);
-    ctx.fill();
-    ctx.fillStyle = '#f2fbff';
-    ctx.fillText(label, lx.x, lx.y - 9);
+    // 진행 pill — 🐟 000/500 (진행 중이면 늘 떠 있고, 먹일 때마다 숫자가 바로 바뀝니다)
+    if (progActive) {
+      const n = Math.max(0, Math.min(W.goal || WHALE_GOAL, Math.floor(W.fedTotal)));
+      const total = W.goal || WHALE_GOAL;
+      const now = performance.now();
+      const flash = W.feedFxAt ? Math.max(0, 1 - (now - W.feedFxAt) / 800) : 0;
+      ctx.font = WHALE_PILL_FONT;
+      const partFish = '🐟 ';
+      const partNum = String(n).padStart(3, '0');
+      const partMax = '/' + total;
+      const wFish = ctx.measureText(partFish).width;
+      const wNum = ctx.measureText(partNum).width;
+      const wMax = ctx.measureText(partMax).width;
+      const pulse = Math.round(flash * 2.5);
+      const pw = Math.ceil(wFish + wNum + wMax + 22) + pulse * 2;
+      const ph = 24 + pulse * 2;
+      const bx = Math.round(pillAt.x - pw / 2), by = Math.round(pillAt.y - ph / 2);
+      ctx.fillStyle = 'rgba(8,24,40,.32)';
+      roundRect(bx, by + 2, pw, ph, ph / 2); ctx.fill();
+      ctx.fillStyle = flash > 0
+        ? 'rgba(' + Math.round(18 + 70 * flash) + ',' + Math.round(46 + 95 * flash) + ',' + Math.round(72 + 100 * flash) + ',.9)'
+        : 'rgba(16,36,56,.82)';
+      roundRect(bx, by, pw, ph, ph / 2); ctx.fill();
+      ctx.strokeStyle = flash > 0 ? 'rgba(255,255,255,' + (0.65 + 0.35 * flash).toFixed(2) + ')' : 'rgba(170,214,240,.75)';
+      ctx.lineWidth = 1.5;
+      roundRect(bx + 0.75, by + 0.75, pw - 1.5, ph - 1.5, (ph - 1.5) / 2); ctx.stroke();
+      const tx = bx + 11 + pulse, ty = by + ph / 2 + 1;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#dff3ff'; ctx.fillText(partFish, tx, ty);
+      ctx.fillStyle = flash > 0 ? '#ffffff' : '#f5fcff'; ctx.fillText(partNum, tx + wFish, ty);
+      ctx.fillStyle = '#9ccbe6'; ctx.fillText(partMax, tx + wFish + wNum, ty);
+      ctx.textAlign = 'center';
+      // 먹이기 성공 순간 — pill 둘레 반짝임
+      if (flash > 0.04) {
+        ctx.fillStyle = 'rgba(235,250,255,' + (flash * 0.95).toFixed(2) + ')';
+        const r0 = pw / 2 + 4 + (1 - flash) * 9;
+        [[-0.78, -0.6], [0.8, -0.55], [-0.62, 0.62], [0.68, 0.6]].forEach(function (p) {
+          ctx.fillRect(Math.round(pillAt.x + p[0] * r0), Math.round(pillAt.y + p[1] * (ph / 2 + 5 + (1 - flash) * 6)), 2, 2);
+        });
+      }
+    }
     const now = performance.now();
     if (!W.talk || W.talk.until <= now) return;
     const text = W.talk.text;
+    const anchor = project(WHALE_TOP_X, 790);
     ctx.font = FONT_115;
     const w = ctx.measureText(text).width + 20, h = 26;
-    const bx = anchor.x - w / 2, by = anchor.y - 24 - h;
+    const bx = anchor.x - w / 2, by = anchor.y - 4 - h;
     ctx.fillStyle = 'rgba(255,252,244,.97)';
     ctx.strokeStyle = 'rgba(28,70,104,.28)';
     ctx.lineWidth = 1;
