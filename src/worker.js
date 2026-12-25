@@ -9,7 +9,7 @@
  * 집 소유권은 SQLite 기반 storage에 남겨 두어 잠들었다 깨어나도 이어집니다.
  * (Workers 무료 플랜에서 Durable Object는 new_sqlite_classes만 무료입니다.)
  *
- * 장면(scene): outside(마을) · bakery(빵집) · shop(잡화점) · shelter(분양소) · salon(미용실) · mafia(마피아방) · holdem(홀덤펍) · tent(캠핑장 텐트 안) · house-1~house-9(집 안).
+ * 장면(scene): outside(마을) · bakery(빵집) · shop(잡화점) · shelter(분양소) · salon(미용실) · mafia(마피아방) · holdem(홀덤펍) · tent(캠핑장 텐트 안) · house-1~house-11(집 안).
  * 이동·채팅·입장 알림은 같은 장면에 있는 사람에게만 전달됩니다.
  * 마피아방(mafia)은 따로 상태 머신을 돌립니다 — 아래 VillageRoom의 마피아 절을 보세요.
  */
@@ -56,9 +56,9 @@ function weatherKindFromCode(code, precip) {
   return 'clear';
 }
 
-const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9'];
+const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9', 'house-10', 'house-11'];
 // 🏡 집 업그레이드 — 위층 방은 'house-3-2'처럼 뒤에 층 수를 붙입니다 (1층은 house-3 그대로)
-const HOUSE_FLOOR_RE = /^(house-\d)-([23])$/;
+const HOUSE_FLOOR_RE = /^(house-\d+)-([23])$/;
 function houseBaseId(id) {
   const s = String(id || '');
   const m = HOUSE_FLOOR_RE.exec(s);
@@ -1122,7 +1122,8 @@ const HOUSE_DEFAULT_FURN = (function () {
   const lamp1F = {
     'house-1': { x: 12.2, y: 7.6 }, 'house-2': { x: 3.0, y: 7.8 },
     'house-6': { x: 12.2, y: 7.6 }, 'house-7': { x: 3.0, y: 7.8 },
-    'house-8': { x: 12.2, y: 7.6 }, 'house-9': { x: 12.2, y: 7.6 }
+    'house-8': { x: 12.2, y: 7.6 }, 'house-9': { x: 12.2, y: 7.6 },
+    'house-10': { x: 12.2, y: 7.6 }, 'house-11': { x: 12.2, y: 7.6 }
   };
   const upper2 = [
     { id: 'lamp_floor', x: 3.0, y: 3.8, rot: 0 },
@@ -5724,7 +5725,7 @@ export class VillageRoom {
     const key = String(houseKey || '');
     const base = houseBaseId(key);
     if (!base) return false;
-    if (key !== base && !/^house-\d-[23]$/.test(key)) return false;
+    if (key !== base && !/^house-\d+-[23]$/.test(key)) return false;
     if (this.furnAdopted[key]) return false;     // 이미 편입한 방이면 그대로 둡니다
     const floor = houseFloorNum(key);
     const lv = clampInt(this.levels[base], 1, MAX_HOUSE_LEVEL, 1);
@@ -8516,7 +8517,8 @@ function houseName(id) {
     'house-1': '크림색 집', 'house-2': '버터색 집', 'house-3': '민트색 집',
     'house-4': '살구색 집', 'house-5': '라일락색 집',
     'house-6': '하늘색 집', 'house-7': '보랏빛 집',
-    'house-8': '복숭아색 집', 'house-9': '세이지색 집'
+    'house-8': '복숭아색 집', 'house-9': '세이지색 집',
+    'house-10': '아이보리색 집', 'house-11': '구름색 집'
   }[id] || '집';
 }
 
@@ -8669,7 +8671,7 @@ function normalizeFurnAdopted(saved) {
     if (typeof k !== 'string') return;
     const base = houseBaseId(k);
     if (!base) return;
-    if (k !== base && !/^house-\d-[23]$/.test(k)) return;
+    if (k !== base && !/^house-\d+-[23]$/.test(k)) return;
     out[k] = true;
   });
   return out;

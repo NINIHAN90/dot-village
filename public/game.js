@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261223i';
+  const APP_VERSION = '20261225a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,17 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-25',
+      title: '12월 25일 업데이트 — 🏡 새 집 두 채(10·11번)와 아기자기해진 마을 지도',
+      summary: '🏡 4·5번 집 사이 해변 길 아래에 아이보리색 집(10번), 9번 집 아래 오른쪽에 구름색 집(11번)이 새로 섰어요 — 두 집 모두 빈집이라 먼저 표지판을 누르는 사람이 주인이 되어 1·2·3층 업그레이드와 꾸미기를 똑같이 할 수 있어요 · 🗺️ 마을 지도가 초롱초롱한 도트 미니 건물과 겹치지 않는 이름표로 새단장했어요',
+      items: [
+        { icon: '🏡', title: '새 빈집 두 채 — 아이보리색 집(10번) · 구름색 집(11번)',
+          body: '해변 길(37행) 바로 아래 4번 집과 5번 집 사이 풀밭에 바다빛 지붕의 아이보리색 집(10번), 9번 집 아래~오른쪽 캠핑장 위 풀밭에 베리빛 지붕의 구름색 집(11번)이 새로 들어왔어요. 두 집 모두 빈집이고 표지판·우편함·문 앞 오솔길(10번 집은 44행 해변 길과 이어지는 앞길), 밤 창문 불빛, 집 안(1·2·3층 업그레이드·가꾸기·보관함·벽지·바닥재)까지 기존 집들과 똑같이 쓸 수 있어요.' },
+        { icon: '🗺️', title: '마을 지도가 도트 미니 건물로 이쁘게 바뀌었어요',
+          body: '지도를 열면 집마다 실제 벽·지붕 색을 살린 처마·굴뚝·문·창문 도트 미니 하우스가 보여요. 빵집은 식빵 간판과 어닝, 잡화점은 초록 스트라이프 차양, 공방은 나무널 지붕과 망치 간판, 분양소는 발바닥 간판, 홀덤펍·마피아방은 밤 거리 조명, 미용실은 파스텔 어닝과 삼색 막대, 바닷가 재즈바는 평지붕과 호박색 창문, 캠핑장은 A자 텐트와 모닥불, 광장에는 분수 물결이 들어갔어요. 건물 이름표도 서로 겹치지 않게 정돈했어요.' }
+      ]
+    },
     {
       date: '2026-12-22',
       title: '12월 22일 업데이트 — 🧱 인테리어 가벽 높이·입체감 조정 (가로·세로)',
@@ -570,11 +581,11 @@
   const BUBBLE_MS = 5000;
   const WHEAT_REGEN_MS = 60 * 1000;   // 밀은 한 번 캐면 60초 뒤 다시 자랍니다
   const WHEAT_GOAL = 10;
-  const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9'];
+  const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9', 'house-10', 'house-11'];
 
   /* 🏡 집 업그레이드 — 층별 방 이름 규칙 ---------------------------------- */
   // 'house-3' → 1층, 'house-3-2' → 2층, 'house-3-3' → 3층. 집 밖 장면 id는 그대로 house-3.
-  const FLOOR_SCENE_RE = /^(house-\d)-([23])$/;
+  const FLOOR_SCENE_RE = /^(house-\d+)-([23])$/;
   function houseBaseOf(id) {
     const s = String(id || '');
     const m = FLOOR_SCENE_RE.exec(s);
@@ -18066,10 +18077,18 @@
     '.': '#8fca7c', '#': '#c9a97a', '=': '#d2cab6', '~': '#93cbe9', 'b': '#b58a5a',
     ':': '#e9daa9', 'v': '#a87f4f', 'V': '#e2c766'
   };
-  const MAP_WALL = { cream: '#f6e9cf', butter: '#f7e3b4', mint: '#d5e8d3', rose: '#f3dcd6', sky: '#dbe7f2', lilac: '#e8dcee' };
-  const MAP_ROOF = { terracotta: '#d4785c', slate: '#8b98a6', moss: '#9cbb85', plum: '#9b6a86' };
+  const MAP_WALL = {
+    cream: '#f6e9cf', butter: '#f7e3b4', mint: '#d5e8d3', rose: '#f3dcd6', sky: '#dbe7f2', lilac: '#e8dcee',
+    peach: '#f7dfc8', sage: '#dfe6d0', ivory: '#fbf1dc', cloud: '#eef1f5'
+  };
+  const MAP_ROOF = {
+    terracotta: '#d4785c', slate: '#8b98a6', moss: '#9cbb85', plum: '#9b6a86',
+    ocean: '#6fa7bb', berry: '#c97a90'
+  };
+  const MAP_OUTLINE = '#3f342b';
   let mapOpen = false;
   let mapRaf = 0;
+  let mapStaticCache = null;   // { sig, canvas } — 땅·건물·이름표까지 그린 정적 지도 층
 
   function mapRR(g, x, y, w, h, r) {
     const rr = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -18095,7 +18114,7 @@
     const c = S.claims[o.id];
     // 지도 라벨은 좁아서 괄호가 붙은 이름은 앞부분만 씁니다
     const owner = (c && c.nick) ? String(c.nick).replace(/\s*\([^)]*\)\s*/g, ' ').trim().slice(0, 6) : '빈집';
-    return '집' + n + ' · ' + owner;
+    return '집' + n + '·' + owner;
   }
 
   function mapIndoorAnchor(id) {
@@ -18140,6 +18159,755 @@
     return '현재 위치: ' + (sc && sc.name ? sc.name : '건물') + ' 안';
   }
 
+  /* ------------------------------------------------ 🗺️ 지도 도트 스프라이트 */
+  // 작은 도트 그림을 오프셋 캔버스에 픽셀 단위로 그려 두고, 지도에는
+  // imageSmoothingEnabled=false 로 확대해 그립니다(아기자기한 픽셀 느낌).
+  const MAP_SPR = {};
+  function mapPx(key, cw, ch, paint, noOutline) {
+    if (MAP_SPR[key]) return MAP_SPR[key];
+    const c = document.createElement('canvas');
+    c.width = cw; c.height = ch;
+    const g = c.getContext('2d');
+    const p = function (x, y, w, h, col) {
+      if (w <= 0 || h <= 0 || !col) return;
+      g.fillStyle = col;
+      g.fillRect(x, y, w, h);
+    };
+    paint(p, g, cw, ch);
+    if (!noOutline) {
+      // 실루엣 둘레 1px 따뜻한 윤곽선 — 지도 위에서 건물이 또렷하게 보입니다
+      const img = g.getImageData(0, 0, cw, ch);
+      const d = img.data, n = cw * ch;
+      const alpha = new Uint8Array(n);
+      for (let i = 0; i < n; i++) alpha[i] = d[i * 4 + 3] > 24 ? 1 : 0;
+      const or = 0x3f, og = 0x34, ob = 0x2b;
+      for (let y = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++) {
+          const i = y * cw + x;
+          if (alpha[i]) continue;
+          if ((x > 0 && alpha[i - 1]) || (x < cw - 1 && alpha[i + 1]) ||
+              (y > 0 && alpha[i - cw]) || (y < ch - 1 && alpha[i + cw])) {
+            d[i * 4] = or; d[i * 4 + 1] = og; d[i * 4 + 2] = ob; d[i * 4 + 3] = 238;
+          }
+        }
+      }
+      g.putImageData(img, 0, 0);
+    }
+    MAP_SPR[key] = c;
+    return c;
+  }
+
+  function mapSparkleDots(rows, pal) {
+    return function (p) {
+      for (let y = 0; y < rows.length; y++) {
+        for (let x = 0; x < rows[y].length; x++) {
+          const col = pal[rows[y][x]];
+          if (col) p(x, y, 1, 1, col);
+        }
+      }
+    };
+  }
+
+  function mapTreeSprite(kind) {
+    const small = [
+      '....LGG....',
+      '..LLGGGD...',
+      '.LGGGGGGD..',
+      '.GGGGGGGD..',
+      'LGGGGGGGDD.',
+      'GGGGGGGGDD.',
+      '.GGGGGGDD..',
+      '..GGGGDD...',
+      '....tT.....',
+      '....tT.....',
+      '...ttTT....'
+    ];
+    const big = [
+      '......LLGG.....',
+      '....LLLGGGD....',
+      '...LLGGGGGGD...',
+      '..LGGGGGGGGDD..',
+      '.LGGGGGGGGGGD..',
+      '.GGGGGGGGGGDD..',
+      'LGGGGGGGGGGGDD.',
+      'GGGGGGGGGGGGDD.',
+      'GGGGGGGGGGGDDD.',
+      '.GGGGGGGGGGDD..',
+      '..GGGGGGGGDD...',
+      '...GGGGGGDD....',
+      '.....GGDD......',
+      '......tT.......',
+      '.....ttTT......'
+    ];
+    const pal = kind === 'cherry'
+      ? { L: '#f6c6d4', G: '#e6a8bd', D: '#d08fa5', t: '#8a5f43', T: '#6f4a34' }
+      : kind === 'big'
+        ? { L: '#8fc77f', G: '#5f9a56', D: '#4a7f44', t: '#8a5f43', T: '#6f4a34' }
+        : { L: '#a4d694', G: '#6fae62', D: '#5a9350', t: '#8a5f43', T: '#6f4a34' };
+    const rows = kind === 'big' ? big : small;
+    return mapPx('mtree:' + kind, rows[0].length, rows.length, mapSparkleDots(rows, pal), true);
+  }
+
+  function mapGable(p, cx, y0, y1, half0, half1, cMain, cDark, cLight, style) {
+    for (let y = y0; y <= y1; y++) {
+      const t = (y - y0) / Math.max(1, y1 - y0);
+      const half = Math.max(1, Math.round(half0 + (half1 - half0) * t));
+      const x0 = cx - half, x1 = cx + half - 1, w = half * 2;
+      p(x0, y, w, 1, cMain);
+      if (y === y0) p(x0, y, w, 1, cLight);
+      else {
+        p(x0, y, Math.min(2, w), 1, cLight);
+        p(x1 - 2, y, 3, 1, cDark);
+      }
+      if (style === 'tile' && y > y0 + 1 && y < y1 && ((y - y0) % 2 === 0)) {
+        for (let x = x0 + 3; x < x1 - 2; x += 5) p(x, y, 2, 1, cDark);
+      } else if (style === 'plank' && y > y0 && y < y1) {
+        for (let x = x0 + 2 + (y % 2 ? 0 : 3); x < x1 - 2; x += 6) p(x, y, 1, 1, cDark);
+      }
+      if (y === y1) p(x0, y, w, 1, cDark);       // 처마 끝단
+    }
+  }
+
+  // 🏡 일반 집 — 벽·지붕 색을 그대로 반영한 아기자기한 픽셀 미니 하우스 (28×26)
+  function mapHouseSprite(wallKey, roofKey) {
+    const key = 'mhouse:' + wallKey + ':' + roofKey;
+    return mapPx(key, 28, 26, function (p) {
+      const wm = MAP_WALL[wallKey] || MAP_WALL.cream;
+      const rm = MAP_ROOF[roofKey] || MAP_ROOF.terracotta;
+      const wMain = wm, wShade = ART.shade(wm, -0.10), wLight = ART.shade(wm, 0.05);
+      const rMain = rm, rDark = ART.shade(rm, -0.18), rLight = ART.shade(rm, 0.14);
+      const frame = '#8a6a4c', glass = '#ffe7a2', glass2 = '#f3cd7c', shine = '#fff6cf';
+      // 굴뚝 (지붕 뒤) — 가만한 벽돌빛 작은 굴뚝
+      p(19, 2, 3, 6, '#c07a66'); p(20, 2, 1, 6, '#9c5d49'); p(18, 2, 5, 2, '#d6927c'); p(21, 3, 2, 1, '#9c5d49');
+      // 기와 지붕 — 처마가 살짝 나온 지붕 (4행 ~ 15행)
+      mapGable(p, 14, 4, 15, 2, 13, rMain, rDark, rLight, 'tile');
+      // 용마루 꼭지
+      p(13, 3, 2, 1, rLight); p(12, 4, 4, 1, rLight);
+      p(1, 15, 26, 1, ART.shade(rm, -0.26));
+      // 벽 (16~22행)
+      p(5, 16, 18, 7, wMain);
+      p(21, 16, 2, 7, wShade);
+      p(5, 22, 18, 1, wShade);
+      p(5, 16, 1, 7, wLight);
+      p(5, 16, 18, 1, '#b08a62');       // 벽 상단 나무 띠
+      // 창문 두 개 (5×5 틀 + 3×3 창유리)
+      [6, 17].forEach(function (wx) {
+        p(wx, 17, 5, 5, frame);
+        p(wx + 1, 18, 3, 3, glass);
+        p(wx + 1, 20, 3, 1, glass2);
+        p(wx + 2, 18, 1, 3, frame);
+        p(wx + 1, 19, 3, 1, frame);
+        p(wx + 1, 18, 1, 1, shine);
+      });
+      // 왼쪽 창가 꽃상자
+      p(6, 22, 5, 1, '#7a5a3e');
+      p(6, 22, 1, 1, '#e88aa2'); p(8, 22, 1, 1, '#7cc47a'); p(10, 22, 1, 1, '#f3d26a');
+      // 문 (가운데, 윗모서리 둥근 아치)
+      p(13, 18, 3, 1, frame);
+      p(12, 19, 5, 4, frame);
+      p(13, 19, 3, 4, '#a97a52');
+      p(14, 19, 1, 4, '#8f6542');
+      p(15, 21, 1, 1, '#f2d27c');
+      // 기단
+      p(4, 23, 20, 1, '#d3c8b2'); p(5, 24, 18, 1, '#b8ab93');
+      p(7, 23, 1, 1, '#bfb39c'); p(12, 23, 1, 1, '#bfb39c'); p(17, 23, 1, 1, '#bfb39c');
+      p(12, 23, 5, 1, '#cbbba0');     // 현관 매트
+    });
+  }
+
+  /* --- 🏪 가게·상점 건물 (30×29 공통 골격) --- */
+  function mapBigPal(wallHex, roofHex) {
+    return {
+      w: wallHex, ws: ART.shade(wallHex, -0.11), wl: ART.shade(wallHex, 0.06),
+      r: roofHex, rd: ART.shade(roofHex, -0.20), rl: ART.shade(roofHex, 0.15),
+      frame: '#7a5a3e', glass: '#ffe7a2', glass2: '#f3cd7c', shine: '#fff6cf',
+      door: '#a97a52', doorD: '#8f6542', knob: '#f2d27c',
+      base: '#d3c8b2', baseD: '#b8ab93', beam: '#b08a62'
+    };
+  }
+
+  function mapBigShell(p, pal, opts) {
+    opts = opts || {};
+    if (!opts.noChimney) {
+      p(20, 2, 3, 5, '#c07a66'); p(21, 2, 1, 5, '#9c5d49'); p(19, 2, 5, 2, '#d6927c'); p(22, 3, 2, 1, '#9c5d49');
+    }
+    mapGable(p, 15, 5, 15, 2, 12, pal.r, pal.rd, pal.rl, opts.roofStyle || 'tile');
+    // 벽 (16~25행)
+    p(6, 16, 18, 10, pal.w);
+    p(22, 16, 2, 10, pal.ws);
+    p(6, 25, 18, 1, pal.ws);
+    p(6, 16, 1, 10, pal.wl);
+    p(6, 16, 18, 1, opts.beam || pal.beam);
+    if (!opts.noWin) {
+      [8, 17].forEach(function (wx) {
+        p(wx, 20, 5, 5, pal.frame);
+        p(wx + 1, 21, 3, 3, pal.glass);
+        p(wx + 1, 23, 3, 1, pal.glass2);
+        p(wx + 2, 21, 1, 3, pal.frame);
+        p(wx + 1, 22, 3, 1, pal.frame);
+        p(wx + 1, 21, 1, 1, pal.shine);
+      });
+    }
+    if (!opts.noDoor) mapBigDoor(p, pal, 20);
+    // 기단
+    p(5, 26, 20, 1, pal.base);
+    p(6, 27, 18, 1, pal.baseD);
+    for (let x = 8; x <= 21; x += 4) p(x, 26, 1, 1, ART.shade(pal.base, -0.1));
+  }
+
+  function mapBigDoor(p, pal, dy, wide) {
+    const w = wide ? 6 : 5, x0 = wide ? 12 : 13;
+    if (wide) {
+      p(x0, dy, w, 1, pal.frame);
+      p(x0, dy + 1, w, 26 - dy - 1, pal.frame);
+      p(x0 + 1, dy + 1, w - 2, 25 - dy - 1, pal.door);
+      p(x0 + w / 2, dy + 1, 1, 25 - dy - 1, pal.frame);
+      p(x0 + 2, dy + 3, 1, 1, pal.knob); p(x0 + w - 3, dy + 3, 1, 1, pal.knob);
+    } else {
+      p(x0 + 1, dy, 3, 1, pal.frame);
+      p(x0, dy + 1, w, 25 - dy, pal.frame);
+      p(x0 + 1, dy + 1, w - 2, 24 - dy, pal.door);
+      p(x0 + 2, dy + 1, 1, 24 - dy, pal.doorD);
+      p(x0 + 3, dy + 4, 1, 1, pal.knob);
+    }
+  }
+
+  function mapSignBoard(p, x, y, w, h, frame, panel) {
+    p(x + 2, y + h, 1, 3, frame); p(x + w - 3, y + h, 1, 3, frame);
+    p(x, y, w, h, frame);
+    p(x + 1, y + 1, w - 2, h - 2, panel);
+  }
+
+  function mapBigSprite(kind) {
+    if (kind === 'bakery') {
+      return mapPx('mbakery', 30, 29, function (p) {
+        const pal = mapBigPal('#f8ecd4', '#d4785c');
+        mapBigShell(p, pal);
+        // 빵집 어닝 — 따뜻한 빨강·크림 줄무늬
+        for (let x = 6, i = 0; x < 24; x += 3, i++) {
+          p(x, 16, 3, 3, i % 2 ? '#fbf3e2' : '#e8836b');
+          p(x + 1, 19, 2, 1, i % 2 ? '#e8836b' : '#fbf3e2');
+        }
+        // 지붕 위 식빵 간판
+        mapSignBoard(p, 9, 1, 12, 6, pal.frame, '#fff3d6');
+        p(11, 2, 8, 1, '#f2b55e'); p(10, 3, 10, 2, '#f2b55e');
+        p(11, 5, 8, 1, '#d98a3c'); p(12, 3, 1, 2, '#ffe1a0'); p(16, 3, 1, 2, '#e8a24c'); p(18, 4, 1, 1, '#c97a34');
+      });
+    }
+    if (kind === 'shop') {
+      return mapPx('mshop', 30, 29, function (p) {
+        const pal = mapBigPal('#f7e3b4', '#9cbb85');
+        mapBigShell(p, pal);
+        // 초록·크림 스트라이프 차양
+        for (let x = 4, i = 0; x < 26; x += 3, i++) {
+          p(x, 16, 3, 3, i % 2 ? '#f6f1df' : '#5f9e83');
+          p(x + 1, 19, 2, 1, i % 2 ? '#5f9e83' : '#f6f1df');
+        }
+        // 장바구니 간판
+        mapSignBoard(p, 9, 1, 12, 6, pal.frame, '#f6f2e0');
+        p(11, 3, 8, 1, '#a3744d'); p(11, 4, 8, 2, '#c99a6b');
+        p(12, 2, 1, 1, '#e05a56'); p(13, 3, 2, 2, '#e86f61'); p(16, 3, 2, 2, '#5f9e5a'); p(18, 2, 1, 1, '#e8a24c');
+      });
+    }
+    if (kind === 'workshop') {
+      return mapPx('mworkshop', 30, 29, function (p) {
+        const pal = mapBigPal('#d8b98e', '#7d5334');
+        pal.beam = '#8a6444';
+        mapBigShell(p, pal, { roofStyle: 'plank', noDoor: true, beam: '#8a6444' });
+        // 세로 나무널 벽결
+        for (let x = 8; x < 22; x += 3) p(x, 17, 1, 8, 'rgba(120,88,56,.24)');
+        // 큰 두 짝 문
+        mapBigDoor(p, pal, 20, true);
+        // 톱·망치 간판
+        mapSignBoard(p, 9, 1, 12, 6, pal.frame, '#f0dfbc');
+        p(13, 2, 1, 4, '#8a5f3f'); p(12, 2, 3, 2, '#8f989b'); p(14, 2, 2, 1, '#6b6f72'); p(16, 4, 1, 1, '#c9a469'); p(11, 5, 1, 1, '#c9a469');
+        // 창 아래 나무 상자
+        p(7, 24, 4, 1, '#8a6444'); p(7, 23, 4, 1, '#b98a60');
+      });
+    }
+    if (kind === 'shelter') {
+      return mapPx('mshelter', 30, 29, function (p) {
+        const pal = mapBigPal('#f4e6cd', '#5f9887');
+        mapBigShell(p, pal);
+        // 발바닥 간판 (크림 판 + 갈색 발도장)
+        mapSignBoard(p, 9, 1, 12, 6, pal.frame, '#fff6e4');
+        p(12, 2, 1, 1, '#8a5f3f'); p(14, 2, 1, 1, '#8a5f3f'); p(16, 2, 1, 1, '#8a5f3f'); p(18, 2, 1, 1, '#8a5f3f');
+        p(13, 3, 4, 2, '#8a5f3f'); p(12, 4, 6, 1, '#8a5f3f');
+        // 지붕 위 작은 발도장 장식
+        p(22, 8, 2, 1, '#fff6e4'); p(21, 9, 4, 1, '#fff6e4');
+        // 창가 앞 작은 하트
+        p(7, 24, 4, 1, '#e3b98f');
+      });
+    }
+    if (kind === 'mafia_hall') {
+      return mapPx('mmafia', 30, 29, function (p) {
+        const pal = mapBigPal('#443c4d', '#8c3034');
+        pal.beam = '#2a2430'; pal.frame = '#241f29'; pal.glass = '#ffd27a'; pal.glass2 = '#e6a84e';
+        pal.door = '#3a303f'; pal.doorD = '#2c2433'; pal.knob = '#e8b64c'; pal.base = '#5a5464'; pal.baseD = '#474150';
+        mapBigShell(p, pal, { noChimney: true, beam: '#2a2430' });
+        // 붉은 네온 띠 + 금색 모서리
+        p(7, 17, 16, 1, '#c8443e');
+        p(9, 17, 1, 1, '#ff9a7a'); p(14, 17, 1, 1, '#ff9a7a'); p(19, 17, 1, 1, '#ff9a7a');
+        p(6, 17, 1, 2, '#e8b64c'); p(22, 17, 1, 2, '#e8b64c');
+        // 금색 엠블럼 간판 (다이아몬드)
+        mapSignBoard(p, 10, 1, 10, 6, '#e8b64c', '#2a2430');
+        p(14, 2, 2, 1, '#ffe9a8'); p(13, 3, 4, 1, '#e8b64c'); p(14, 4, 2, 1, '#ffe9a8'); p(14, 5, 2, 1, '#b8892c');
+      });
+    }
+    if (kind === 'holdem_pub') {
+      return mapPx('mholdem', 30, 29, function (p) {
+        const pal = mapBigPal('#5a4034', '#2f4a3a');
+        pal.beam = '#3e2d25'; pal.frame = '#2c211b'; pal.door = '#6d4a34'; pal.doorD = '#543626';
+        pal.glass = '#ffd58a'; pal.glass2 = '#e9b05c'; pal.base = '#6b6156'; pal.baseD = '#544c43';
+        mapBigShell(p, pal, { beam: '#3e2d25' });
+        // 처마 전구 줄
+        p(7, 16, 16, 1, '#3e2d25');
+        for (let x = 8; x <= 22; x += 3) p(x, 16, 1, 1, '#ffe28a');
+        // 네온 스페이드 간판
+        mapSignBoard(p, 9, 1, 12, 6, '#e8b64c', '#261c18');
+        p(14, 2, 2, 1, '#ff86b0'); p(13, 3, 4, 1, '#ff86b0'); p(12, 4, 6, 1, '#ff86b0'); p(14, 5, 2, 1, '#ff86b0');
+        // 작은 조명 두 점
+        p(10, 2, 1, 1, '#ffe28a'); p(19, 2, 1, 1, '#ffe28a');
+      });
+    }
+    if (kind === 'salon') {
+      return mapPx('msalon', 30, 29, function (p) {
+        const pal = mapBigPal('#fbeade', '#f0aab2');
+        pal.beam = '#e3c9bd'; pal.frame = '#b98a8a'; pal.door = '#c99090'; pal.doorD = '#b07979'; pal.knob = '#fff0b0';
+        mapBigShell(p, pal, { noChimney: true, beam: '#e3c9bd' });
+        // 파스텔 어닝 (분홍·흰색)
+        for (let x = 4, i = 0; x < 26; x += 3, i++) {
+          p(x, 16, 3, 3, i % 2 ? '#fff6f4' : '#f2a9b4');
+          p(x + 1, 19, 2, 1, i % 2 ? '#f2a9b4' : '#fff6f4');
+        }
+        // 이발소 삼색 막대
+        p(6, 20, 2, 5, '#f6f2f0'); p(6, 20, 2, 1, '#e05a5a'); p(6, 22, 2, 1, '#e05a5a');
+        p(6, 21, 2, 1, '#5a8fd0'); p(6, 23, 2, 1, '#5a8fd0'); p(6, 24, 2, 1, '#e05a5a');
+        // 리본 간판
+        mapSignBoard(p, 9, 1, 12, 6, pal.frame, '#fff6f4');
+        p(13, 3, 2, 2, '#f2788e'); p(16, 3, 2, 2, '#f2788e'); p(15, 3, 1, 2, '#d95a74'); p(13, 2, 2, 1, '#ffd3dc');
+      });
+    }
+    if (kind === 'jazzbar') {
+      return mapPx('mjazz', 30, 29, function (p) {
+        // 평지붕 벽돌 바 — 어두운 벽 + 호박색 창문 + 지붕 위 간판
+        p(6, 9, 18, 17, '#4b3a32');
+        p(22, 9, 2, 17, '#3f302a');
+        for (let y = 12; y < 25; y += 3) p(6, y, 18, 1, '#3a2c26');
+        for (let x = 9; x < 23; x += 5) p(x, 12, 1, 2, '#3a2c26');
+        // 평지붕 파라펫
+        p(4, 4, 22, 4, '#333c40'); p(4, 4, 22, 1, '#4c5a61'); p(4, 7, 22, 1, '#242c30');
+        p(6, 8, 18, 1, '#2b3034');
+        // 옥상 간판 — LOW TIDE (호박색 글자 느낌)
+        p(9, 1, 12, 3, '#2b2420');
+        p(10, 1, 3, 1, '#ffce7a'); p(14, 1, 2, 1, '#ffce7a'); p(17, 1, 3, 1, '#ffce7a');
+        p(10, 2, 1, 1, '#ffb45a'); p(15, 2, 1, 1, '#ffb45a'); p(18, 2, 1, 1, '#ffb45a');
+        // 호박색 창문 두 개
+        [8, 17].forEach(function (wx) {
+          p(wx, 13, 5, 6, '#2b2019');
+          p(wx + 1, 14, 3, 4, '#ffcf82');
+          p(wx + 1, 17, 3, 1, '#e39a52');
+          p(wx + 2, 14, 1, 4, '#2b2019');
+          p(wx + 1, 16, 3, 1, '#2b2019');
+          p(wx + 1, 14, 1, 1, '#fff0c0');
+        });
+        // 문
+        p(14, 19, 3, 1, '#2b2019'); p(13, 20, 5, 6, '#2b2019');
+        p(14, 20, 3, 5, '#6d4a38'); p(15, 20, 1, 5, '#543828'); p(16, 23, 1, 1, '#ffce7a');
+        // 기단
+        p(5, 26, 20, 1, '#5b5048'); p(6, 27, 18, 1, '#463d37');
+        // 지붕 위 작은 환기구
+        p(19, 2, 3, 2, '#5c6a70'); p(18, 1, 5, 1, '#7d8c92');
+      });
+    }
+    return null;
+  }
+
+  function mapTentSprite() {
+    return mapPx('mtent', 24, 19, function (p) {
+      // 아기자기한 A자 텐트 — 주황 천 + 크림 테두리 + 깃발
+      p(11, 1, 1, 3, '#7a5a3e');
+      p(12, 1, 3, 1, '#ffd36a');
+      for (let y = 3; y <= 15; y++) {
+        const half = Math.max(1, Math.round((y - 2) * 0.77));
+        const x0 = 12 - half, x1 = 12 + half - 1;
+        p(x0, y, half, 1, '#e8814f');
+        p(12, y, half, 1, '#cf6c3e');
+        p(x0, y, 1, 1, '#ffe3bd');
+        if (y >= 9) {
+          const dw = Math.min(3, y - 9 + 1);
+          p(12 - dw, y, dw * 2, 1, y <= 10 ? '#5b3a2b' : '#4a2f24');
+        }
+      }
+      p(2, 15, 20, 1, '#b35834');
+      p(3, 16, 18, 1, '#8f4629');
+    });
+  }
+
+  function mapCampfireSprite() {
+    return mapPx('mcampfire', 14, 14, function (p) {
+      p(3, 10, 8, 2, '#6b4a32');
+      p(4, 9, 2, 4, '#8a5f3f'); p(8, 9, 2, 4, '#7a5236');
+      p(6, 3, 2, 2, '#ffd166'); p(5, 5, 4, 2, '#ff9a2e'); p(6, 7, 2, 3, '#e8652a');
+      p(6, 4, 1, 2, '#fff0a8'); p(7, 6, 1, 2, '#ffd166');
+      p(4, 2, 1, 1, '#ffd166'); p(9, 4, 1, 1, '#ffb347');
+    });
+  }
+
+  function mapVendingSprite() {
+    return mapPx('mvending', 10, 15, function (p) {
+      p(1, 1, 8, 13, '#d94b45'); p(2, 2, 6, 4, '#ffe9b4'); p(3, 6, 1, 1, '#f6c85c'); p(5, 6, 1, 1, '#f6c85c'); p(7, 6, 1, 1, '#f6c85c');
+      p(2, 8, 6, 3, '#a8342f'); p(3, 11, 4, 2, '#f2c14e'); p(1, 13, 8, 1, '#7a2b26');
+    });
+  }
+
+  function mapFountainSprite() {
+    return mapPx('mfountain', 18, 15, function (p) {
+      // 작은 돌 분수 — 둥근 수반 + 물결 + 꼭지
+      p(5, 2, 2, 3, '#cfc9bc'); p(4, 2, 4, 1, '#e6e1d6');
+      p(6, 1, 1, 1, '#8fc9ea');
+      p(6, 4, 6, 1, '#d9d3c6'); p(4, 5, 10, 1, '#cfc9bc');
+      p(3, 6, 12, 2, '#bdb6a8');
+      p(5, 6, 8, 1, '#8fc9ea'); p(6, 6, 3, 1, '#c7e8f8'); p(11, 7, 2, 1, '#6fb0d8');
+      p(6, 7, 6, 1, '#7fb8de');
+      p(4, 8, 10, 2, '#a7a092'); p(3, 10, 12, 1, '#8d8679');
+      p(6, 11, 6, 1, '#9c9587');
+    });
+  }
+
+  function mapCowSprite() {
+    return mapPx('mcow', 10, 8, function (p) {
+      p(2, 2, 5, 3, '#f6f2ea'); p(4, 2, 2, 2, '#6b4a34'); p(1, 2, 1, 2, '#f6f2ea'); p(7, 2, 1, 2, '#6b4a34');
+      p(2, 5, 1, 2, '#6b4a34'); p(5, 5, 1, 2, '#6b4a34'); p(7, 4, 1, 1, '#3a2f28');
+    });
+  }
+  function mapHenSprite() {
+    return mapPx('mhen', 7, 7, function (p) {
+      p(1, 2, 4, 3, '#fff8ec'); p(4, 1, 2, 2, '#fff8ec'); p(5, 1, 1, 1, '#d94b45'); p(2, 5, 1, 1, '#e8a24c'); p(4, 5, 1, 1, '#e8a24c');
+    });
+  }
+
+  // 정적 지도 층(땅·건물·이름표)을 한 장에 그려 두고, 매 프레임엔 그 위에
+  // 내 위치 마커와 반짝임만 올립니다(모바일에서도 가볍고 또렷하게).
+  function mapStaticSig() {
+    let s = '';
+    const cl = S.claims || {};
+    for (let i = 0; i < HOUSE_IDS.length; i++) {
+      const c = cl[HOUSE_IDS[i]];
+      s += (c && c.nick ? c.nick : '') + '/' + houseLevel(HOUSE_IDS[i]) + ';';
+    }
+    return s + '|' + (S.nickname || '');
+  }
+
+  function mapRig(ratio) {
+    return function (v) { return Math.round(v * ratio) / ratio; };
+  }
+
+  function paintMapStatic(sg, cssW, cssH, ratio) {
+    const sc = Math.min(cssW / MAP_W, cssH / MAP_H);
+    const ox = (cssW - MAP_W * sc) / 2, oy = (cssH - MAP_H * sc) / 2;
+    const outside = SCENES.outside;
+    const rig = mapRig(ratio);
+    sg.setTransform(ratio, 0, 0, ratio, 0, 0);
+    sg.clearRect(0, 0, cssW, cssH);
+    sg.imageSmoothingEnabled = false;
+
+    sg.fillStyle = '#7bb56c';
+    sg.fillRect(0, 0, cssW, cssH);
+
+    // ---- 땅 — 길·광장·연못·밭을 타일 그대로 옮깁니다 ----
+    for (let y = 0; y < MAP_H; y++) {
+      const row = outside.map[y] || '';
+      for (let x = 0; x < MAP_W; x++) {
+        const ch = row[x] || '.';
+        sg.fillStyle = MAP_TILE_COLOR[ch] || MAP_TILE_COLOR['.'];
+        sg.fillRect(ox + x * sc - 0.35, oy + y * sc - 0.35, sc + 0.7, sc + 0.7);
+      }
+    }
+    // 은은한 도트 가필 — 풀결·모래·흙길·광장 돌·물결
+    const stepMax = Math.max(1, Math.floor(sc - 1));
+    for (let y = 0; y < MAP_H; y++) {
+      const row = outside.map[y] || '';
+      for (let x = 0; x < MAP_W; x++) {
+        const ch = row[x] || '.';
+        const h = ART.hash2(x, y, 7);
+        const tx = ox + x * sc, ty = oy + y * sc;
+        if (ch === '.') {
+          if (h < 0.10) {
+            sg.fillStyle = 'rgba(98,156,86,.6)';
+            sg.fillRect(rig(tx + (Math.floor(h * 977) % stepMax) + 0.5), rig(ty + (Math.floor(h * 613) % stepMax) + 0.5), 1, 1);
+          } else if (h > 0.95) {
+            sg.fillStyle = 'rgba(182,224,154,.6)';
+            sg.fillRect(rig(tx + (Math.floor(h * 541) % stepMax) + 0.5), rig(ty + (Math.floor(h * 811) % stepMax) + 0.5), 1, 1);
+          }
+        } else if (ch === '=') {
+          if ((x + y) % 2 === 0) {
+            sg.fillStyle = 'rgba(255,252,240,.18)';
+            sg.fillRect(tx, ty, sc, sc);
+          }
+          sg.fillStyle = 'rgba(150,142,122,.20)';
+          sg.fillRect(tx, ty, sc, Math.max(1, rig(sc * 0.1)));
+          sg.fillRect(tx, ty, Math.max(1, rig(sc * 0.1)), sc);
+        } else if (ch === '~') {
+          if (h < 0.14) {
+            sg.fillStyle = 'rgba(255,255,255,.45)';
+            sg.fillRect(rig(tx + sc * 0.2), rig(ty + sc * 0.32), Math.max(1.6, sc * 0.34), Math.max(1, 1));
+          } else if (h > 0.9) {
+            sg.fillStyle = 'rgba(74,140,196,.32)';
+            sg.fillRect(rig(tx + sc * 0.46), rig(ty + sc * 0.64), Math.max(1.4, sc * 0.3), 1);
+          }
+        } else if (ch === '#') {
+          if (h < 0.22) {
+            sg.fillStyle = 'rgba(148,108,62,.4)';
+            sg.fillRect(rig(tx + (Math.floor(h * 733) % stepMax) + 0.5), rig(ty + (Math.floor(h * 389) % stepMax) + 0.5), 1, 1);
+          }
+        } else if (ch === ':') {
+          if (h < 0.13) {
+            sg.fillStyle = 'rgba(198,168,108,.55)';
+            sg.fillRect(rig(tx + (Math.floor(h * 811) % stepMax) + 0.5), rig(ty + (Math.floor(h * 577) % stepMax) + 0.5), 1, 1);
+          }
+        }
+      }
+    }
+
+    // ---- 나무·벚꽃나무 (도트 나무) ----
+    outside.objects.forEach(function (o) {
+      if (o.kind !== 'tree' && o.kind !== 'cherry') return;
+      const spr = mapTreeSprite(o.kind === 'cherry' ? 'cherry' : (o.size === 'big' ? 'big' : 'small'));
+      const wt = (o.size === 'big' ? 2.6 : 1.9) * sc;
+      const ht = wt * spr.height / spr.width;
+      sg.drawImage(spr, Math.round(ox + o.x * sc - wt / 2), Math.round(oy + (o.y + 0.15) * sc - ht), Math.round(wt), Math.round(ht));
+    });
+
+    // ---- 광장 분수 (우물 자리) · 목장 울타리와 동물들 ----
+    outside.objects.forEach(function (o) {
+      if (o.kind === 'well') {
+        const spr = mapFountainSprite();
+        const wt = 3.1 * sc, ht = wt * spr.height / spr.width;
+        sg.fillStyle = 'rgba(40,32,22,.16)';
+        sg.beginPath(); sg.ellipse(ox + o.x * sc, oy + (o.y + 0.1) * sc, wt * 0.46, Math.max(1.4, sc * 0.7), 0, 0, Math.PI * 2); sg.fill();
+        sg.drawImage(spr, Math.round(ox + o.x * sc - wt / 2), Math.round(oy + (o.y + 0.15) * sc - ht), Math.round(wt), Math.round(ht));
+      }
+    });
+    // 🐄 목장 — 울타리 우리 + 작은 소·닭
+    const rx0 = ox + 21 * sc, ry0 = oy + 36 * sc, rw = 8 * sc, rh = 5 * sc;
+    sg.fillStyle = 'rgba(246,226,186,.5)';
+    sg.fillRect(rx0, ry0, rw, rh);
+    sg.strokeStyle = '#a87f4f';
+    sg.lineWidth = Math.max(1, sc * 0.4);
+    sg.strokeRect(rx0, ry0, rw, rh);
+    sg.fillStyle = '#7d5a36';
+    for (let k = 0; k <= 8; k++) {
+      sg.fillRect(rig(rx0 + (rw / 8) * k - 0.5), rig(ry0 - 1.5), 1, 2.5);
+      sg.fillRect(rig(rx0 + (rw / 8) * k - 0.5), rig(ry0 + rh - 1), 1, 2.5);
+    }
+    const cowS = mapCowSprite(), henS = mapHenSprite();
+    outside.objects.forEach(function (o) {
+      if (o.kind === 'cow') {
+        const wt = 1.9 * sc, ht = wt * cowS.height / cowS.width;
+        sg.drawImage(cowS, Math.round(ox + o.x * sc - wt / 2), Math.round(oy + o.y * sc - ht), Math.round(wt), Math.round(ht));
+      } else if (o.kind === 'chicken') {
+        const wt = 0.95 * sc, ht = wt * henS.height / henS.width;
+        sg.drawImage(henS, Math.round(ox + o.x * sc - wt / 2), Math.round(oy + o.y * sc - ht), Math.round(wt), Math.round(ht));
+      }
+    });
+
+    // ---- ⛺ 캠핑장 — 전구 가랜드·통나무 의자·모닥불·자판기·텐트 ----
+    outside.objects.forEach(function (o) {
+      if (o.kind !== 'garland') return;
+      // 가랜드 하나가 기둥 두 개(±46px)를 잇는 처진 전구 줄 — 두 개가 가운데 기둥을 함께 씁니다
+      const xl = ox + (o.x - 2.875) * sc, xr = ox + (o.x + 2.875) * sc;
+      const yt = oy + (o.y - 2.05) * sc;          // 기둥 꼭대기
+      const yb = oy + (o.y - 1.35) * sc;          // 가운데 처짐
+      const cxm = (xl + xr) / 2, cym = 2 * yb - yt;
+      sg.strokeStyle = 'rgba(96,76,52,.7)';
+      sg.lineWidth = 1;
+      sg.beginPath();
+      sg.moveTo(xl, yt);
+      sg.quadraticCurveTo(cxm, cym, xr, yt);
+      sg.stroke();
+      for (let k = 0; k < 5; k++) {
+        const t = (k + 1) / 6;
+        const bx = (1 - t) * (1 - t) * xl + 2 * (1 - t) * t * cxm + t * t * xr;
+        const by = (1 - t) * (1 - t) * yt + 2 * (1 - t) * t * cym + t * t * yt;
+        sg.fillStyle = k % 2 ? '#ffe28a' : '#ffbe62';
+        sg.fillRect(rig(bx) - 0.5, rig(by), 1.5, 1.5);
+      }
+      sg.fillStyle = '#8a5f3f';
+      sg.fillRect(rig(xl) - 0.5, rig(yt), 1.6, Math.max(2, sc * 0.8));
+      sg.fillRect(rig(xr) - 0.5, rig(yt), 1.6, Math.max(2, sc * 0.8));
+    });
+    const tentS = mapTentSprite(), fireS = mapCampfireSprite(), vendS = mapVendingSprite();
+    outside.objects.forEach(function (o) {
+      if (o.kind === 'tent') {
+        const wt = 3.6 * sc, ht = wt * tentS.height / tentS.width;
+        sg.fillStyle = 'rgba(40,32,22,.16)';
+        sg.beginPath(); sg.ellipse(ox + o.x * sc, oy + (o.y + 0.05) * sc, wt * 0.42, Math.max(1.4, sc * 0.6), 0, 0, Math.PI * 2); sg.fill();
+        sg.drawImage(tentS, Math.round(ox + o.x * sc - wt / 2), Math.round(oy + (o.y + 0.2) * sc - ht), Math.round(wt), Math.round(ht));
+      } else if (o.kind === 'campfire') {
+        const wt = 1.75 * sc, ht = wt * fireS.height / fireS.width;
+        sg.drawImage(fireS, Math.round(ox + o.x * sc - wt / 2), Math.round(oy + (o.y + 0.1) * sc - ht), Math.round(wt), Math.round(ht));
+      } else if (o.kind === 'logseat') {
+        sg.fillStyle = '#9a6e41';
+        sg.fillRect(rig(ox + o.x * sc - sc * 0.55), rig(oy + (o.y - 0.1) * sc), Math.max(2, sc * 1.1), Math.max(1.6, sc * 0.36));
+        sg.fillStyle = '#7d5732';
+        sg.fillRect(rig(ox + o.x * sc - sc * 0.55), rig(oy + (o.y + 0.2) * sc), Math.max(2, sc * 1.1), 1);
+      } else if (o.kind === 'vending') {
+        const wt = 1.25 * sc, ht = wt * vendS.height / vendS.width;
+        sg.drawImage(vendS, Math.round(ox + o.x * sc - wt / 2), Math.round(oy + o.y * sc - ht), Math.round(wt), Math.round(ht));
+      }
+    });
+
+    // ---- 🪨 비밀 동굴 (기존 노출 그대로) ----
+    outside.objects.forEach(function (o) {
+      if (o.kind !== 'cave') return;
+      const cx = ox + o.x * sc, cy = oy + (o.y - 0.5) * sc;
+      sg.fillStyle = '#5a596a';
+      sg.beginPath();
+      sg.moveTo(cx - sc * 4.4, cy + sc * 0.9);
+      sg.lineTo(cx - sc * 2.9, cy - sc * 2.4);
+      sg.lineTo(cx - sc * 0.5, cy - sc * 3.5);
+      sg.lineTo(cx + sc * 2.1, cy - sc * 3.0);
+      sg.lineTo(cx + sc * 4.0, cy - sc * 0.8);
+      sg.lineTo(cx + sc * 4.5, cy + sc * 0.9);
+      sg.closePath();
+      sg.fill();
+      sg.fillStyle = '#7e7d95';
+      sg.beginPath();
+      sg.moveTo(cx - sc * 2.9, cy - sc * 2.4);
+      sg.lineTo(cx - sc * 0.5, cy - sc * 3.5);
+      sg.lineTo(cx + sc * 0.4, cy - sc * 2.7);
+      sg.lineTo(cx - sc * 1.9, cy - sc * 1.7);
+      sg.closePath();
+      sg.fill();
+      sg.fillStyle = '#0a0c14';
+      sg.beginPath();
+      sg.arc(cx, cy - sc * 0.35, sc * 1.05, Math.PI, 0);
+      sg.lineTo(cx + sc * 1.05, cy + sc * 0.9);
+      sg.lineTo(cx - sc * 1.05, cy + sc * 0.9);
+      sg.closePath();
+      sg.fill();
+      sg.fillStyle = 'rgba(210,186,130,.9)';
+      for (let k = 0; k < 3; k++) sg.fillRect(rig(cx - sc * 0.3), rig(cy + sc * (1.5 + k * 1.1)), Math.max(1, sc * 0.6), Math.max(1, sc * 0.6));
+    });
+
+    // ---- 건물 — 도트 픽셀 미니 건물 ----
+    const labels = [];
+    const BUILD_W = {
+      house: 6.1, bakery: 8.2, shop: 8.2, workshop: 8.2, shelter: 8.2,
+      mafia_hall: 8.6, holdem_pub: 8.2, salon: 7.8, jazzbar: 8.2
+    };
+    outside.objects.forEach(function (o) {
+      const isHouse = o.kind === 'house';
+      if (!isHouse && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'workshop' && o.kind !== 'mafia_hall' &&
+          o.kind !== 'holdem_pub' && o.kind !== 'shelter' && o.kind !== 'salon' && o.kind !== 'jazzbar') return;
+      const cx = ox + o.x * sc, by = oy + o.y * sc;
+      const spr = isHouse ? mapHouseSprite(o.wall || 'cream', o.roof || 'terracotta') : mapBigSprite(o.kind);
+      if (!spr) return;
+      const wt = (BUILD_W[o.kind] || 7.4) * sc;
+      const ht = wt * spr.height / spr.width;
+      // 바닥 그림자
+      sg.fillStyle = 'rgba(40,32,22,.20)';
+      sg.beginPath();
+      sg.ellipse(cx, by + sc * 0.1, wt * 0.46, Math.max(1.5, sc * 0.8), 0, 0, Math.PI * 2);
+      sg.fill();
+      sg.drawImage(spr, Math.round(cx - wt / 2), Math.round(by + sc * 0.22 - ht), Math.round(wt), Math.round(ht));
+      const owner = (S.claims[o.id] || {});
+      labels.push({
+        x: o.x,
+        y: o.y + (o.kind === 'holdem_pub' ? 2.9 : isHouse ? (o.id === 'house-10' ? 3.2 : 1.55) : 1.75),
+        text: mapBuildingText(o),
+        kind: o.kind,
+        mine: isHouse && !!owner.nick && owner.nick === S.nickname
+      });
+    });
+
+    // ---- 밀밭·밭·연못·해변·바다·목장·캠핑장·비밀 동굴 이름표 ----
+    labels.push({ x: 26.6, y: 29.6, text: '밀밭', kind: 'field' });
+    labels.push({ x: 16.8, y: 19.4, text: '🌱 밭', kind: 'plot' });
+    labels.push({ x: 9.8, y: 35.2, text: '연못·낚시터', kind: 'pond' });
+    labels.push({ x: 15.0, y: 47.4, text: '🏖️ 해변', kind: 'beach' });
+    labels.push({ x: 48.0, y: 53.0, text: '🌊 바다', kind: 'sea' });
+    labels.push({ x: 33.4, y: 38.9, text: '🐄 목장', kind: 'ranch' });
+    labels.push({ x: 78.4, y: 41.2, text: '⛺ 캠핑장', kind: 'camp' });
+    labels.push({ x: 77.4, y: 9.2, text: '🪨 비밀 동굴', kind: 'cave' });
+
+    // ---- 이름표 — 겹치지 않게 자리를 비켜 앉히고, 비킨 것만 가는 선으로 이어 줍니다 ----
+    const fs = Math.max(7.2, Math.min(10, Math.round(sc * 1.85 * 10) / 10));
+    const ph = fs + 4.2;
+    sg.font = '800 ' + fs + 'px ' + FONT_STACK;
+    sg.textAlign = 'center';
+    sg.textBaseline = 'middle';
+    const cands = [
+      [0, 0], [0, 1.05], [0, -1.05], [0, 2.1], [0, -2.1],
+      [-1.8, 0], [1.8, 0], [0, 3.15], [0, -3.15],
+      [-3.0, 1.05], [3.0, 1.05], [-3.0, -1.05], [3.0, -1.05],
+      [-1.8, 2.1], [1.8, 2.1], [-1.8, -2.1], [1.8, -2.1],
+      [0, 4.2], [0, -4.2], [-4.4, 0], [4.4, 0]
+    ];
+    const placed = [];
+    const out = [];
+    labels.forEach(function (lb) {
+      const tw = sg.measureText(lb.text).width;
+      const pw = tw + fs * 0.72;
+      let pick = null;
+      for (let k = 0; k < cands.length && !pick; k++) {
+        const dx = cands[k][0], dy = cands[k][1];
+        const cx = ox + (lb.x + dx) * sc, cy = oy + (lb.y + dy) * sc;
+        if (cx - pw / 2 < 0.5 || cx + pw / 2 > cssW - 0.5) continue;
+        if (cy - ph / 2 < 0.5 || cy + ph / 2 > cssH - 0.5) continue;
+        const r = { x0: cx - pw / 2 - 1.4, y0: cy - ph / 2 - 1.4, x1: cx + pw / 2 + 1.4, y1: cy + ph / 2 + 1.4 };
+        let hit = false;
+        for (let j = 0; j < placed.length; j++) {
+          const q = placed[j];
+          if (!(r.x1 < q.x0 || r.x0 > q.x1 || r.y1 < q.y0 || r.y0 > q.y1)) { hit = true; break; }
+        }
+        if (!hit) pick = { dx: dx, dy: dy, cx: cx, cy: cy, r: r };
+      }
+      if (!pick) {
+        // 자리가 모자라면 가장 덜 겹치는 자리라도
+        for (let k = 0; k < cands.length; k++) {
+          const dx = cands[k][0], dy = cands[k][1];
+          const cx = ox + (lb.x + dx) * sc, cy = oy + (lb.y + dy) * sc;
+          const r = { x0: cx - pw / 2 - 1.4, y0: cy - ph / 2 - 1.4, x1: cx + pw / 2 + 1.4, y1: cy + ph / 2 + 1.4 };
+          let ov = 0;
+          for (let j = 0; j < placed.length; j++) {
+            const q = placed[j];
+            if (!(r.x1 < q.x0 || r.x0 > q.x1 || r.y1 < q.y0 || r.y0 > q.y1)) ov++;
+          }
+          if (!pick || ov < pick.ov) pick = { dx: dx, dy: dy, cx: cx, cy: cy, r: r, ov: ov };
+        }
+      }
+      placed.push(pick.r);
+      out.push({ lb: lb, cx: pick.cx, cy: pick.cy, pw: pw, ph: ph, ax: ox + lb.x * sc, ay: oy + lb.y * sc, moved: pick.dx !== 0 || pick.dy !== 0 });
+    });
+    // 자리를 비켜 앉은 이름표 — 건물 자리와 이름표를 잇는 가는 점선
+    sg.strokeStyle = 'rgba(86,70,48,.5)';
+    sg.lineWidth = 1;
+    sg.setLineDash([2, 2]);
+    out.forEach(function (q) {
+      if (!q.moved) return;
+      sg.beginPath();
+      sg.moveTo(q.ax, q.ay);
+      sg.lineTo(q.cx, q.cy);
+      sg.stroke();
+    });
+    sg.setLineDash([]);
+    out.forEach(function (q) {
+      const lb = q.lb;
+      sg.fillStyle = lb.mine ? 'rgba(255,243,207,.97)' : 'rgba(255,250,241,.94)';
+      mapRR(sg, q.cx - q.pw / 2, q.cy - q.ph / 2, q.pw, q.ph, q.ph / 2);
+      sg.fill();
+      if (lb.mine) {
+        sg.strokeStyle = 'rgba(214,150,72,.85)';
+        sg.lineWidth = 1;
+        sg.stroke();
+      }
+      sg.fillStyle = lb.mine ? '#a05a1e' : '#4a4034';
+      sg.fillText(lb.text, q.cx, q.cy + 0.4);
+    });
+  }
+
   function drawMapFrame() {
     const cv = dom.mapCanvas;
     if (!cv || !mapOpen) return;
@@ -18151,182 +18919,41 @@
     if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.clearRect(0, 0, cssW, cssH);
+    g.imageSmoothingEnabled = false;
 
     const sc = Math.min(cssW / MAP_W, cssH / MAP_H);
     const ox = (cssW - MAP_W * sc) / 2, oy = (cssH - MAP_H * sc) / 2;
-    const outside = SCENES.outside;
 
-    g.fillStyle = '#7bb56c';
-    g.fillRect(0, 0, cssW, cssH);
+    // 정적 지도 층 (크기·소유자·집 단계가 바뀌면 다시 그림)
+    const sig = Math.round(cssW * 100) + 'x' + Math.round(cssH * 100) + '@' + ratio + '|' + mapStaticSig();
+    if (!mapStaticCache || mapStaticCache.sig !== sig) {
+      const c = document.createElement('canvas');
+      c.width = bw; c.height = bh;
+      paintMapStatic(c.getContext('2d'), cssW, cssH, ratio);
+      mapStaticCache = { sig: sig, canvas: c };
+    }
+    g.drawImage(mapStaticCache.canvas, 0, 0, cssW, cssH);
 
-    // 땅 — 길·광장·연못·밭을 타일 그대로 옮깁니다
-    for (let y = 0; y < MAP_H; y++) {
-      const row = outside.map[y] || '';
-      for (let x = 0; x < MAP_W; x++) {
-        const ch = row[x] || '.';
-        g.fillStyle = MAP_TILE_COLOR[ch] || MAP_TILE_COLOR['.'];
-        g.fillRect(ox + x * sc - 0.35, oy + y * sc - 0.35, sc + 0.7, sc + 0.7);
+    // 물결 반짝임 · 분수 물방울 (가볍게 숨쉬듯)
+    const tm = performance.now() / 1000;
+    const shimmer = [[8.4, 34.7], [12.2, 36.6], [5.6, 37.5], [17.5, 38.6], [9.0, 31.6], [24, 52], [35, 55], [50, 51.6], [68, 54.2], [79, 52.6], [76, 49.8], [43, 57.5], [60, 56]];
+    shimmer.forEach(function (p, i) {
+      const a = 0.18 + 0.32 * (0.5 + 0.5 * Math.sin(tm * 1.8 + i * 1.7));
+      g.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')';
+      const x = Math.round((ox + p[0] * sc) * ratio) / ratio, y = Math.round((oy + p[1] * sc) * ratio) / ratio;
+      g.fillRect(x, y, 2, 1);
+    });
+    // 분수 꼭지 물방울
+    const wl = SCENES.outside.objects.filter(function (o) { return o.kind === 'well'; })[0];
+    if (wl) {
+      for (let k = 0; k < 2; k++) {
+        const tt = (tm * 0.9 + k * 0.5) % 1;
+        const fx = ox + wl.x * sc + Math.round(Math.sin(tt * 6.28 + k) * 2);
+        const fy = oy + (wl.y - 1.25 - tt * 0.55) * sc;
+        g.fillStyle = 'rgba(214,240,255,' + (0.75 * (1 - tt)).toFixed(2) + ')';
+        g.fillRect(Math.round(fx * ratio) / ratio, Math.round(fy * ratio) / ratio, 1, 1);
       }
     }
-
-    // 나무·벚꽃나무는 작은 점으로
-    outside.objects.forEach(function (o) {
-      if (o.kind !== 'tree' && o.kind !== 'cherry') return;
-      const cx = ox + o.x * sc, cy = oy + (o.y - 0.5) * sc;
-      g.fillStyle = o.kind === 'cherry' ? '#e6a8bd' : (o.size === 'big' ? '#5f9a56' : '#6fae62');
-      g.beginPath();
-      g.arc(cx, cy, Math.max(1.3, sc * (o.size === 'big' ? 0.95 : 0.68)), 0, Math.PI * 2);
-      g.fill();
-    });
-
-    // 우물·우체통
-    outside.objects.forEach(function (o) {
-      if (o.kind === 'well') {
-        g.fillStyle = '#b9b3a6';
-        g.beginPath(); g.arc(ox + o.x * sc, oy + (o.y - 0.3) * sc, Math.max(1.6, sc * 0.8), 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#7fb3d4';
-        g.beginPath(); g.arc(ox + o.x * sc, oy + (o.y - 0.3) * sc, Math.max(0.9, sc * 0.45), 0, Math.PI * 2); g.fill();
-      } else if (o.kind === 'postbox') {
-        g.fillStyle = '#d4544a';
-        g.fillRect(ox + o.x * sc - Math.max(1, sc * 0.4), oy + (o.y - 1) * sc, Math.max(2, sc * 0.8), Math.max(2, sc * 0.8));
-      }
-    });
-
-    const labels = [];
-    // 건물 — 지붕·벽·문을 작게 그립니다
-    outside.objects.forEach(function (o) {
-      if (o.kind !== 'house' && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'workshop' && o.kind !== 'mafia_hall' && o.kind !== 'holdem_pub' && o.kind !== 'shelter' && o.kind !== 'salon' && o.kind !== 'jazzbar') return;
-      const big = o.kind !== 'house';
-      const w = big ? 7.6 : 6.2;
-      const h = big ? 4.6 : 3.8;
-      const x0 = ox + (o.x - w / 2) * sc, y0 = oy + (o.y - h) * sc;
-      const ww = w * sc, hh = h * sc;
-      g.fillStyle = 'rgba(40,32,22,.18)';
-      mapRR(g, x0 + 1, y0 + 1.6, ww, hh, Math.max(2, sc * 0.55));
-      g.fill();
-      g.fillStyle = o.kind === 'mafia_hall' ? '#4a4254' : (o.kind === 'holdem_pub' ? '#6d4034' : (o.kind === 'jazzbar' ? '#4b3a32' : (o.kind === 'shelter' ? '#f4e6cd' : (o.kind === 'salon' ? '#fbeade' : (o.kind === 'workshop' ? '#d8b98e' : (MAP_WALL[o.wall] || '#f6e9cf'))))));
-      mapRR(g, x0, y0, ww, hh, Math.max(2, sc * 0.55));
-      g.fill();
-      if (o.kind === 'jazzbar') {
-        // 평지붕 네모 건물 — 뾰족한 지붕 없이 지붕선만 얇은 네모 띠로 (2026-12-17)
-        g.fillStyle = '#333c40';
-        g.fillRect(x0 - sc * 0.3, y0 - sc * 0.5, ww + sc * 0.6, Math.max(1.6, sc * 0.7));
-        g.fillStyle = '#ffce7a';
-        g.fillRect(x0 + ww * 0.22, y0 + hh * 0.42, sc * 0.9, sc * 0.7);
-        labels.push({ x: o.x, y: o.y + 1.5, text: mapBuildingText(o), kind: 'jazzbar' });
-        return;
-      }
-      g.fillStyle = o.kind === 'bakery' ? '#d4785c'
-        : o.kind === 'mafia_hall' ? '#8c3034'
-        : o.kind === 'holdem_pub' ? '#2f4a3a'
-        : o.kind === 'shelter' ? '#5f9887'
-        : o.kind === 'salon' ? '#f0aab2'
-        : o.kind === 'workshop' ? '#7d5334'
-        : (MAP_ROOF[o.roof] || '#d4785c');
-      g.beginPath();
-      g.moveTo(x0 - sc * 0.5, y0 + hh * 0.44);
-      g.lineTo(x0 + ww / 2, y0 - sc * 0.7);
-      g.lineTo(x0 + ww + sc * 0.5, y0 + hh * 0.44);
-      g.closePath();
-      g.fill();
-      g.fillStyle = '#8a6a48';
-      g.fillRect(x0 + ww / 2 - sc * 0.45, y0 + hh - sc * 1.25, sc * 0.9, sc * 1.25);
-      labels.push({ x: o.x, y: o.y + (o.kind === 'holdem_pub' ? 2.9 : big ? 1.6 : 1.35), text: mapBuildingText(o), mine: !!S.claims[o.id] && S.claims[o.id].nick === S.nickname });
-    });
-
-    // 밀밭·서쪽 밭·목장·연못 라벨
-    labels.push({ x: 26.6, y: 29.6, text: '밀밭', kind: 'field' });
-    labels.push({ x: 16.8, y: 19.4, text: '🌱 밭', kind: 'plot' });
-    labels.push({ x: 9.8, y: 35.2, text: '연못 · 낚시터', kind: 'pond' });
-    // 🏖️ 남쪽 해변과 바다
-    labels.push({ x: 15.0, y: 47.4, text: '🏖️ 해변', kind: 'beach' });
-    labels.push({ x: 48.0, y: 53.0, text: '🌊 바다', kind: 'sea' });
-    // 🐄 목장 — 울타리 우리를 작게 그리고 이름표를 붙입니다
-    const rx0 = ox + 21 * sc, ry0 = oy + 36 * sc, rw = 8 * sc, rh = 5 * sc;
-    g.fillStyle = 'rgba(246,226,186,.75)';
-    g.fillRect(rx0, ry0, rw, rh);
-    g.strokeStyle = '#a87f4f';
-    g.lineWidth = Math.max(1, sc * 0.35);
-    g.strokeRect(rx0, ry0, rw, rh);
-    labels.push({ x: 33.4, y: 38.9, text: '🐄 목장', kind: 'ranch' });
-
-    // ⛺ 동쪽 캠핑장 — 작은 텐트·모닥불 표시와 이름표 (2026-12-18)
-    outside.objects.forEach(function (o) {
-      if (o.kind === 'tent') {
-        const tx = ox + o.x * sc, ty = oy + (o.y - 0.3) * sc;
-        g.fillStyle = '#e8814f';
-        g.beginPath();
-        g.moveTo(tx - sc * 1.6, ty + sc * 1.2);
-        g.lineTo(tx, ty - sc * 1.5);
-        g.lineTo(tx + sc * 1.6, ty + sc * 1.2);
-        g.closePath();
-        g.fill();
-        g.fillStyle = '#4a3628';
-        g.beginPath();
-        g.moveTo(tx - sc * 0.55, ty + sc * 1.2);
-        g.lineTo(tx, ty - sc * 0.1);
-        g.lineTo(tx + sc * 0.55, ty + sc * 1.2);
-        g.closePath();
-        g.fill();
-      } else if (o.kind === 'campfire') {
-        const fx = ox + o.x * sc, fy = oy + (o.y - 0.4) * sc;
-        g.fillStyle = '#ff9a2e';
-        g.beginPath(); g.arc(fx, fy, Math.max(1.5, sc * 0.72), 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#ffe08a';
-        g.beginPath(); g.arc(fx, fy, Math.max(0.7, sc * 0.32), 0, Math.PI * 2); g.fill();
-      }
-    });
-    labels.push({ x: 72.0, y: 41.0, text: '⛺ 캠핑장', kind: 'camp' });
-
-    // 🪨 비밀 동굴 — 바위 절벽과 뻥 뚫린 검은 아치 입구, 이름표 (2026-12-19)
-    outside.objects.forEach(function (o) {
-      if (o.kind !== 'cave') return;
-      const cx = ox + o.x * sc, cy = oy + (o.y - 0.5) * sc;
-      g.fillStyle = '#5a596a';
-      g.beginPath();
-      g.moveTo(cx - sc * 4.4, cy + sc * 0.9);
-      g.lineTo(cx - sc * 2.9, cy - sc * 2.4);
-      g.lineTo(cx - sc * 0.5, cy - sc * 3.5);
-      g.lineTo(cx + sc * 2.1, cy - sc * 3.0);
-      g.lineTo(cx + sc * 4.0, cy - sc * 0.8);
-      g.lineTo(cx + sc * 4.5, cy + sc * 0.9);
-      g.closePath();
-      g.fill();
-      g.fillStyle = '#7e7d95';
-      g.beginPath();
-      g.moveTo(cx - sc * 2.9, cy - sc * 2.4);
-      g.lineTo(cx - sc * 0.5, cy - sc * 3.5);
-      g.lineTo(cx + sc * 0.4, cy - sc * 2.7);
-      g.lineTo(cx - sc * 1.9, cy - sc * 1.7);
-      g.closePath();
-      g.fill();
-      g.fillStyle = '#0a0c14';
-      g.beginPath();
-      g.arc(cx, cy - sc * 0.35, sc * 1.05, Math.PI, 0);
-      g.lineTo(cx + sc * 1.05, cy + sc * 0.9);
-      g.lineTo(cx - sc * 1.05, cy + sc * 0.9);
-      g.closePath();
-      g.fill();
-      // 입구 앞으로 이어지는 오솔길 표시(작은 점선)
-      g.fillStyle = 'rgba(210,186,130,.9)';
-      for (let k = 0; k < 3; k++) g.fillRect(cx - sc * 0.3, cy + sc * (1.5 + k * 1.1), Math.max(1, sc * 0.6), Math.max(1, sc * 0.6));
-    });
-    labels.push({ x: 77.4, y: 9.2, text: '🪨 비밀 동굴', kind: 'cave' });
-
-    const fs = Math.max(8, Math.min(10.5, Math.round(sc * 1.6)));
-    g.font = '800 ' + fs + 'px ' + FONT_STACK;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    labels.forEach(function (lb) {
-      const cx = ox + lb.x * sc, cy = oy + lb.y * sc;
-      const tw = g.measureText(lb.text).width;
-      const pw = tw + fs * 0.9, ph = fs + 5;
-      g.fillStyle = lb.mine ? 'rgba(255,244,214,.96)' : 'rgba(255,250,241,.92)';
-      mapRR(g, cx - pw / 2, cy - ph / 2, pw, ph, ph / 2);
-      g.fill();
-      g.fillStyle = lb.mine ? '#a05a1e' : '#4a4034';
-      g.fillText(lb.text, cx, cy + 0.5);
-    });
 
     // 🏃 술래잡기 — 참가자 위치를 점으로 (술래는 붉은 점 · 도망자는 주황 점)
     const tagDots = tagMapDots();
@@ -18340,10 +18967,11 @@
       });
       // 이름표는 점 위에 작은 글씨로 — 겹치면 뒤엣것은 생략합니다
       const placedLabels = [];
+      const fsTag = Math.max(7.5, Math.min(10, Math.round(sc * 1.6 * 10) / 10));
       tagDots.forEach(function (d) {
         const cx = ox + d.x * sc, cy = oy + d.y * sc;
         const text = (d.tagger ? '👹 ' : '') + (d.nick || '이웃');
-        g.font = '800 9px ' + FONT_STACK;
+        g.font = '800 ' + fsTag + 'px ' + FONT_STACK;
         const tw = g.measureText(text).width + 6;
         const lx = cx, ly = cy - Math.max(8, sc * 1.6) - 4;
         if (placedLabels.some(function (q) { return Math.abs(q.x - lx) < (q.w + tw) / 2 && Math.abs(q.y - ly) < 10; })) return;
@@ -18380,10 +19008,11 @@
     g.lineWidth = Math.max(1, sc * 0.28);
     g.beginPath(); g.arc(mx, my, Math.max(2.2, sc * 0.8), 0, Math.PI * 2); g.fill(); g.stroke();
     const lbl = '나';
-    g.font = '900 ' + fs + 'px ' + FONT_STACK;
+    const fsMe = Math.max(7.5, Math.min(10, Math.round(sc * 1.6 * 10) / 10));
+    g.font = '900 ' + fsMe + 'px ' + FONT_STACK;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const nw = g.measureText(lbl).width + fs * 0.9, nh = fs + 5;
+    const nw = g.measureText(lbl).width + fsMe * 0.9, nh = fsMe + 5;
     // 야외면 점 위에, 실내면 점 오른쪽에 "나"를 붙여 건물 라벨과 겹치지 않게 합니다.
     const nx = mk.inside ? mx + sc * 1.6 + nw / 2 : mx;
     const ny = mk.inside ? my - sc * 0.1 : my - sc * 2.6 - nh / 2;
@@ -18993,7 +19622,8 @@
     'house-1': '크림색 집', 'house-2': '버터색 집', 'house-3': '민트색 집',
     'house-4': '살구색 집', 'house-5': '라일락색 집',
     'house-6': '하늘색 집', 'house-7': '보랏빛 집',
-    'house-8': '복숭아색 집', 'house-9': '세이지색 집'
+    'house-8': '복숭아색 집', 'house-9': '세이지색 집',
+    'house-10': '아이보리색 집', 'house-11': '구름색 집'
   };
   function houseName(id) {
     const base = houseBaseOf(id) || id;

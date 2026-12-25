@@ -3103,13 +3103,19 @@ window.ART = (function () {
     lilac: ['#e8dcee', '#d7c7de'],
     // 🏡 8·9번 집(동쪽 주거 구역, 2026-12-18)
     peach: ['#f7dfc8', '#eec7a9'],
-    sage: ['#dfe6d0', '#c9d5b7']
+    sage: ['#dfe6d0', '#c9d5b7'],
+    // 🏡 10·11번 집(2026-12-25) — 아이보리색 집 · 구름색 집
+    ivory: ['#fbf1dc', '#ecdfc2'],
+    cloud: ['#eef1f5', '#dce2e9']
   };
   const ROOFS = {
     terracotta: ['#d4785c', '#b45f47', '#e69476'],
     slate: ['#8b98a6', '#71808f', '#a7b3bf'],
     moss: ['#9cbb85', '#7f9d6b', '#b3d09b'],
-    plum: ['#9b6a86', '#83546e', '#b98aa2']
+    plum: ['#9b6a86', '#83546e', '#b98aa2'],
+    // 🌊 바다빛 지붕(10번 집) · 🍓 베리빛 지붕(11번 집) — 2026-12-25
+    ocean: ['#6fa7bb', '#55899d', '#8ec2d3'],
+    berry: ['#c97a90', '#aa5e75', '#e09aae']
   };
 
   function house(o) {

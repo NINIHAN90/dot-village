@@ -80,7 +80,7 @@
       '.........:bb:::.................##..................................................',
       '................................##..................................................',
       '................................##..................................................',
-      '..........................::::###################...................................',
+      '..........................::::######################................................',
       '....................::::::::::::##::::::::::........................................',
       '...............:::::::::::::::::##:::::::::::::::...................................',
       '..........::::::::::::::::::::::##::::::::::::::::::::..................::::::::::::',
@@ -95,7 +95,7 @@
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~'
     ],
     objects: [
       { kind: 'bakery', x: 18.2, y: 13.2, scene: 'bakery', doorAt: { x: 18.9, y: 14.1 } },
@@ -144,6 +144,16 @@
       // 67열 세로길이 37행 해변 길과 이어집니다. (원래 자리 79.2, 17.6은 숲과 동굴 진입로 여백으로 정리)
       { kind: 'house', id: 'house-9', x: 65.6, y: 28.6, roof: 'terracotta', wall: 'sage',
         scene: 'house-9', doorAt: { x: 66.2, y: 29.5 } },
+      // 🏡 10번 집(아이보리색 집) — 2026-12-25 사용자 요청: 해변 길(37행) 바로 아래, 4번 집(루미)과 5번 집(피루기) 사이 풀밭.
+      // 등은 해변 길을 지나고 문은 남쪽(바다 쪽)을 향합니다. 44행 해변 길을 51열까지 이어 문 앞까지 닿게 했습니다.
+      // 지붕이 37행 해변 길을 가리지 않도록 지붕 꼭대기가 길 바로 아래(38행)에서 시작합니다.
+      // 기존 나무·덤불은 좌우·남쪽으로 비켜 심었습니다.
+      { kind: 'house', id: 'house-10', x: 50.0, y: 43.4, roof: 'ocean', wall: 'ivory',
+        scene: 'house-10', doorAt: { x: 50.6, y: 44.5 } },
+      // 🏡 11번 집(구름색 집) — 2026-12-25 사용자 요청: 9번 집(정) 아래~오른쪽, 캠핑장 위쪽 빈 풀밭.
+      // 문은 남쪽 37행 해변 길을 향하고, 왼쪽 67열 세로길과 지붕이 살짝 떨어지게 두었습니다. 뒤쪽 체리나무(ft9)와 채집물은 비켜 옮겼습니다.
+      { kind: 'house', id: 'house-11', x: 72.0, y: 36.4, roof: 'berry', wall: 'cloud',
+        scene: 'house-11', doorAt: { x: 72.6, y: 37.5 } },
       // 💇 동네 미용실 — 부두로 내려가는 세로 길(32~33열) 바로 오른쪽, 4번 집 왼쪽 아래 잔디.
       // 문은 남쪽 해변 길(44행)을 향하고, 지붕이 그 길과 4번 집 문 앞 통행을 가리지 않게 붙였습니다.
       // 2026-12-16 사용자 요청으로 피루기 집(5번) 아래에서 이 자리로 옮겼습니다.
@@ -177,6 +187,8 @@
       { kind: 'sign', house: 'house-5', x: 60.8, y: 37.0 },
       { kind: 'sign', house: 'house-8', x: 72.6, y: 18.2 },
       { kind: 'sign', house: 'house-9', x: 68.4, y: 29.2 },
+      { kind: 'sign', house: 'house-10', x: 52.8, y: 44.0 },
+      { kind: 'sign', house: 'house-11', x: 74.8, y: 37.0 },
 
       // 집 앞 작은 우편함 — 푯말 반대쪽(집 왼쪽 앞), 푯말과 같은 높이·같은 앞쪽 간격
       // [들어가기]와 [편지함]이 서로 겹치지 않게 두었습니다. (칸 한가운데에 세워 둡니다)
@@ -189,6 +201,8 @@
       { kind: 'mailbox', house: 'house-5', tint: 'lilac', x: 55.6, y: 37.0 },
       { kind: 'mailbox', house: 'house-8', tint: 'butter', x: 67.4, y: 18.2 },
       { kind: 'mailbox', house: 'house-9', tint: 'mint', x: 63.2, y: 29.2 },
+      { kind: 'mailbox', house: 'house-10', tint: 'butter', x: 47.6, y: 44.0 },
+      { kind: 'mailbox', house: 'house-11', tint: 'lilac', x: 69.6, y: 37.0 },
 
       // 밀밭 — 가로 4 × 세로 3 = 열두 포기 (1분마다 다시 자랍니다)
       // 흙 밭(V)은 x23~30 · y27~32. 밀 이삭이 밭 밖으로 나가지 않도록 포기마다 여백을 두었습니다.
@@ -359,7 +373,7 @@
       // 🍊 동쪽 곳곳에 흩어 심은 과일나무 5그루 (2026-12-19 재배치) — 위(북쪽 공터)·8·9번 집 아래·중부·남동 공원
       { kind: 'tree', id: 'ft7', x: 71.8, y: 4.6, size: 'big', fruit: 'apple' },      // 북쪽 숲(비밀 동굴 왼쪽)
       { kind: 'tree', id: 'ft8', x: 80.2, y: 28.2, size: 'big', fruit: 'peach' },      // 동쪽 중부 공원
-      { kind: 'tree', id: 'ft9', x: 72.2, y: 32.6, size: 'big', fruit: 'cherry' },     // 중부 공원 한가운데
+      { kind: 'tree', id: 'ft9', x: 78.6, y: 33.2, size: 'big', fruit: 'cherry' },     // 중부 공원 동쪽(11번 집 자리를 비켜 2026-12-25 이동)
       { kind: 'tree', id: 'ft10', x: 77.2, y: 17.8, size: 'big', fruit: 'tangerine' }, // 옛 9번 집 터(비밀 동굴 남쪽 숲) — 2026-12-19 이동
       { kind: 'tree', id: 'ft11', x: 77.4, y: 36.6, size: 'big', fruit: 'pear' },      // 남동쪽 공원(캠핑장 위)
       // 🌿 동쪽 곳곳에 흩어 둔 채집 식물 (허브·버섯) — 8·9번 집 옆·집 아래·중부·남동 공원
@@ -367,11 +381,11 @@
       { kind: 'gather', id: 'g8', item: 'mushroom', x: 70.8, y: 21.0 },
       { kind: 'gather', id: 'g9', item: 'herb', x: 78.8, y: 29.6 },
       { kind: 'gather', id: 'g10', item: 'mushroom', x: 68.0, y: 32.4 },
-      { kind: 'gather', id: 'g11', item: 'herb', x: 72.8, y: 33.8 },
+      { kind: 'gather', id: 'g11', item: 'herb', x: 74.6, y: 26.6 },
       // 🥕🥬🍄 마을 서쪽·북쪽·중앙·동쪽 풀밭에 고루 흩어 심은 당근·양배추·야생 버섯 (2026-12-19)
       { kind: 'gather', id: 'g12', item: 'carrot', x: 17.2, y: 25.6 },
       { kind: 'gather', id: 'g13', item: 'carrot', x: 37.2, y: 3.4 },
-      { kind: 'gather', id: 'g14', item: 'carrot', x: 75.4, y: 32.0 },
+      { kind: 'gather', id: 'g14', item: 'carrot', x: 76.2, y: 30.4 },
       { kind: 'gather', id: 'g15', item: 'cabbage', x: 5.6, y: 28.8 },
       { kind: 'gather', id: 'g16', item: 'cabbage', x: 21.8, y: 3.2 },
       { kind: 'gather', id: 'g17', item: 'cabbage', x: 78.8, y: 36.4 },
@@ -379,14 +393,14 @@
       // 공원 꽃밭
       { kind: 'flower', x: 72.0, y: 27.4, tint: 'pink' },
       { kind: 'flower', x: 76.4, y: 28.6, tint: 'white' },
-      { kind: 'flower', x: 75.6, y: 36.4, tint: 'yellow' },
+      { kind: 'flower', x: 77.2, y: 39.0, tint: 'yellow' },
       { kind: 'flower', x: 67.0, y: 34.8, tint: 'red' },
       { kind: 'flower', x: 81.2, y: 33.8, tint: 'yellow' },
       { kind: 'bush', x: 68.8, y: 24.6 },
       { kind: 'bush', x: 74.0, y: 24.8 },
       { kind: 'bush', x: 79.8, y: 24.6 },
       { kind: 'bush', x: 66.0, y: 32.6 },
-      { kind: 'bush', x: 52.2, y: 42.8 },
+      { kind: 'bush', x: 52.6, y: 46.0 },
       { kind: 'bush', x: 79.4, y: 40.4 },
       { kind: 'bush', x: 82.2, y: 36.0 },
       { kind: 'rock', x: 76.3, y: 33.6 },
@@ -590,10 +604,11 @@
       { kind: 'tree', x: 62.3, y: 45.2, size: 'big' },
       { kind: 'tree', x: 60.2, y: 46.6, size: 'small' },
       // 미용실 자리에 있던 나무 2그루는 동쪽 빈 잔디로 비켜 두었습니다 (2026-12-16)
-      { kind: 'tree', x: 47.2, y: 45.4, size: 'small' },
+      { kind: 'tree', x: 45.6, y: 45.6, size: 'small' },
       { kind: 'tree', x: 42.8, y: 43.8, size: 'small' },
       // 옛 캠핑장 자리(루미·피루기 집 사이 풀밭) — 새 캠핑장 자리에서 비켜 온 작은 나무 두 그루 (2026-12-19)
-      { kind: 'tree', x: 53.6, y: 40.8, size: 'small' },
+      // 2026-12-25 10번 집 자리를 비켜 53.6,40.8 → 55.6,41.4로 옮김
+      { kind: 'tree', x: 55.6, y: 41.4, size: 'small' },
       { kind: 'tree', x: 54.8, y: 43.6, size: 'small' },
       { kind: 'tree', x: 22, y: 43.7, size: 'small' },
       { kind: 'tree', id: 'ft6', x: 43.9, y: 40.8, size: 'big', fruit: 'pear' },
@@ -635,7 +650,7 @@
       { kind: 'tree', x: 19, y: 41.6, size: 'small' },
       { kind: 'tree', x: 58.8, y: 12.2, size: 'big' },
       { kind: 'tree', x: 25.2, y: 44.8, size: 'small' },
-      { kind: 'tree', x: 46, y: 42, size: 'small' },
+      { kind: 'tree', x: 45.2, y: 42.4, size: 'small' },
       { kind: 'bush', x: 22.5, y: 30.9 },
       // 연못 동쪽 모래톱으로 걸어 들어갈 수 있게 덤불을 연못 북쪽 잔디로 비켜 두었습니다 (2026-12-17)
       { kind: 'bush', x: 18.6, y: 30.4 },
@@ -770,6 +785,29 @@
         { kind: 'window', x: 3.6, y: 2.0 }, { kind: 'window', x: 10.2, y: 2.0 },
         { kind: 'wall_clock', x: 6.9, y: 2.05 }, { kind: 'wall_frame', x: 8.7, y: 2.0 },
         { kind: 'wall_shelf', x: 12.6, y: 2.0 },
+        { kind: 'lamp_floor', x: 12.2, y: 7.6 },
+        { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
+      ]
+    },
+    // 🏡 10번 집(아이보리색 집) · 11번 집(구름색 집) — 2026-12-25 새로 지은 빈집 두 채
+    'house-10': {
+      name: '아이보리색 집',
+      theme: { wall: '#fbf0da', wall2: '#eddfc1', trim: '#927d5e', floor: 'wood', floorBase: '#c99d70', wallStyle: 'stripe', floorStyle: 'plank' },
+      objects: [
+        { kind: 'window', x: 4.0, y: 2.0 }, { kind: 'window', x: 9.4, y: 2.0 },
+        { kind: 'wall_shelf', x: 2.0, y: 1.55 }, { kind: 'wall_clock', x: 6.7, y: 2.05 },
+        { kind: 'wall_frame', x: 11.9, y: 2.0 },
+        { kind: 'lamp_floor', x: 12.2, y: 7.6 },
+        { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
+      ]
+    },
+    'house-11': {
+      name: '구름색 집',
+      theme: { wall: '#eef1f5', wall2: '#dfe3ea', trim: '#7f8494', floor: 'wood', floorBase: '#c79a6d', wallStyle: 'stripe', floorStyle: 'plank' },
+      objects: [
+        { kind: 'window', x: 4.2, y: 2.0 }, { kind: 'window', x: 9.8, y: 2.0 },
+        { kind: 'wall_clock', x: 6.9, y: 2.05 }, { kind: 'wall_frame', x: 8.6, y: 1.6 },
+        { kind: 'wall_shelf', x: 12.4, y: 2.0 },
         { kind: 'lamp_floor', x: 12.2, y: 7.6 },
         { kind: 'exitmat', flat: true, x: 7.0, y: 9.5 }
       ]
