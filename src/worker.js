@@ -187,7 +187,7 @@ const HAIR_COLOR_IDS = [
   'redwine', 'rosepink', 'lavender', 'skyblue', 'mint'
 ];
 
-// 🏷️ game.js의 TITLES와 같은 칭호 id — 서버는 이 24종(농사 4 · 낚시 4 · 제빵 4 · 게임 4 · 홀덤 4 · 반려동물 요리 4)만 통과시킵니다.
+// 🏷️ game.js의 TITLES와 같은 칭호 id — 서버는 이 25종(농사 4 · 낚시 4 · 제빵 4 · 게임 4 · 홀덤 4 · 반려동물 요리 5)만 통과시킵니다.
 //   기준 횟수는 game.js에서 세고, 서버는 달고 있는 칭호 id만 검증해 다른 사람 화면에 전해 줍니다.
 const TITLE_IDS = [
   'farm_30', 'farm_100', 'farm_300', 'farm_500',
@@ -195,7 +195,7 @@ const TITLE_IDS = [
   'bake_10', 'bake_30', 'bake_70', 'bake_150',
   'game_10', 'game_30', 'game_60', 'game_100',
   'holdem_30', 'holdem_100', 'holdem_500', 'holdem_1000',
-  'petcook_10', 'petcook_25', 'petcook_50', 'petcook_100'
+  'petcook_10', 'petcook_25', 'petcook_50', 'petcook_100', 'petcook_1000'
 ];
 // 🏴‍☠️ 히든 칭호 — 친밀도 100%(해적의 진심을 얻은 사람)만 달 수 있습니다.
 // 화면의 일반 칭호 목록/도감(TITLES)에는 넣지 않고, 서버도 친밀도 100%를 확인된 경우에만 통과시킵니다.
@@ -229,8 +229,8 @@ const TITLE_NAMES = {
   bake_10: '꼬마 제빵사', bake_30: '동네 빵집 주인', bake_70: '황금 오븐 장인', bake_150: '전설의 파티시에',
   game_10: '동네 게임 루키', game_30: '승부사', game_60: '마을 게임 고수', game_100: '전설의 올라운더',
   holdem_30: '홀덤 루키', holdem_100: '포커 페이스', holdem_500: '하이롤러', holdem_1000: '전설의 타짜',
-  // 🍽️ 반려동물에게 부엌에서 직접 만든 요리 먹이기 칭호 4종 (2026-12-21)
-  petcook_10: '정성 가득 집사', petcook_25: '수제 간식 셰프', petcook_50: '대가족 집사', petcook_100: '마을 강형욱',
+  // 🍽️ 반려동물에게 부엌에서 직접 만든 요리 먹이기 칭호 5종 (2026-12-21 · 1,000번 애니멀호더는 2026-12-25)
+  petcook_10: '정성 가득 집사', petcook_25: '수제 간식 셰프', petcook_50: '대가족 집사', petcook_100: '마을 강형욱', petcook_1000: '애니멀호더',
   pirate_ally: '해적의 동료',
   // ☀️ 실피 히든 칭호 3종 (바람 표현이라 안전)
   silphi_love: '바람의 사랑', silphi_friend: '바람의 벗', silphi_outcast: '바람이 등진 자',
@@ -3721,7 +3721,7 @@ export class VillageRoom {
     this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene, ws);
   }
 
-  // 🏷️ 칭호 검증 — 일반 24종은 누구나, 히든 칭호 '해적의 동료'(pirate_ally)는 해적 친밀도 100%인 사람만,
+  // 🏷️ 칭호 검증 — 일반 25종은 누구나, 히든 칭호 '해적의 동료'(pirate_ally)는 해적 친밀도 100%인 사람만,
   //    실피 히든 칭호 3종은 한 번 해금해 저장된 사람만 달 수 있습니다.
   validTitleFor(nick, v) {
     const t = validTitle(v);

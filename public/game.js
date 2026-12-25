@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261225a';
+  const APP_VERSION = '20261225c';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,17 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-25',
+      title: '12월 25일 업데이트 — 🏡 애니멀호더 · 직접 만든 요리 1,000번이면 반려동물 입양 무제한',
+      summary: '🍽️ 집 부엌에서 직접 만든 요리를 반려동물에게 1,000번 먹이면 🏡 애니멀호더 칭호가 열리고, 분양소에서 반려동물을 마리 수 제한 없이 계속 데려올 수 있어요 · 기본 최대 8마리와 동행 최대 4마리는 그대로예요',
+      items: [
+        { icon: '🏡', title: '직접 만든 요리 1,000번 → 🏡 애니멀호더 칭호',
+          body: '집 부엌에서 직접 만든 요리를 반려동물에게 먹인 횟수가 1,000번에 닿으면 [🏷️ 칭호]의 반려동물 요리 목록에 🏡 애니멀호더 칭호가 열려요. 10번 🥣 정성 가득 집사, 25번 🍲 수제 간식 셰프, 50번 🐾 대가족 집사, 100번 👑 마을 강형욱에 이어 다섯 번째 칭호예요.' },
+        { icon: '🐾', title: '1,000번을 넘기면 분양소 입양 마리 수 제한 없음',
+          body: '애니멀호더가 열리면 분양소에서 반려동물을 8마리 제한 없이 계속 분양받을 수 있어요. 분양소 위쪽은 입양한 동물 수 옆에 무제한이라고 표시돼요. 한 번에 따라다니는 동물은 예전처럼 최대 4마리까지예요.' }
+      ]
+    },
     {
       date: '2026-12-25',
       title: '12월 25일 업데이트 — 🏡 새 집 두 채(10·11번)와 아기자기해진 마을 지도',
@@ -793,6 +804,16 @@
     const n = Math.max(0, Math.floor(Number(count) || 0));
     return n >= 100 ? 4 : n >= 50 ? 3 : n >= 25 ? 2 : 1;
   }
+  // 🏡 직접 만든 요리 1,000번 먹이기 → 일반 칭호 '애니멀호더' + 분양소 입양 마리 수 제한 없음 (2026-12-25)
+  //   · 기본 최대 입양 수 PET_MAX(8)는 그대로이고, 1,000번을 넘기면 입양 제한만 풀립니다
+  //   · 따라오는 동물 수(PET_FOLLOW_MAX = 4)는 그대로입니다
+  const PET_ADOPT_UNLIMITED_NEED = 1000;
+  function petAdoptUnlimitedFor(count) {
+    return Math.max(0, Math.floor(Number(count) || 0)) >= PET_ADOPT_UNLIMITED_NEED;
+  }
+  function petAdoptMaxFor(count) { return petAdoptUnlimitedFor(count) ? Infinity : PET_MAX; }
+  function petAdoptUnlimited() { return petAdoptUnlimitedFor(S.petCookFedCount || 0); }
+  function petAdoptMax() { return petAdoptMaxFor(S.petCookFedCount || 0); }
   // 💗 반려동물 친밀도 — 밥을 줄 때마다 4씩, 100이면 최고의 친구
   const PET_BOND_MAX = 100;
   const PET_BOND_UP = 4;
@@ -1534,7 +1555,9 @@
     { id: 'petcook_10',  kind: 'petcook', need: 10,  emoji: '🥣', name: '정성 가득 집사' },
     { id: 'petcook_25',  kind: 'petcook', need: 25,  emoji: '🍲', name: '수제 간식 셰프' },
     { id: 'petcook_50',  kind: 'petcook', need: 50,  emoji: '🐾', name: '대가족 집사' },
-    { id: 'petcook_100', kind: 'petcook', need: 100, emoji: '👑', name: '마을 강형욱' }
+    { id: 'petcook_100', kind: 'petcook', need: 100, emoji: '👑', name: '마을 강형욱' },
+    // 🏡 1,000번 — 히든이 아닌 일반 칭호. 이 칭호가 열리면 분양소에서 반려동물을 마리 수 제한 없이 데려올 수 있어요 (2026-12-25)
+    { id: 'petcook_1000', kind: 'petcook', need: 1000, emoji: '🏡', name: '애니멀호더' }
   ];
   const TITLE_BY_ID = {};
   TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
@@ -1553,6 +1576,10 @@
   HIDDEN_TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
   function isSilphiHiddenTitle(id) { return id === 'silphi_love' || id === 'silphi_friend' || id === 'silphi_outcast'; }
   function isJazzHiddenTitle(id) { return id === 'jazz_drunk'; }
+
+  // 🍽️ 저장된 직접 만든 요리 먹인 횟수를 먼저 읽어 둡니다 — 1,000번 이상이면 불러올 때도 입양 마리 수 제한이 없습니다
+  const savedPetCookFedCount = Number.isFinite(save.petCookFedCount) ? Math.max(0, Math.min(999999, Math.floor(Number(save.petCookFedCount)))) : 0;
+  const savedPetAdoptMax = petAdoptMaxFor(savedPetCookFedCount);
 
   const S = {
     joined: false,
@@ -1747,7 +1774,7 @@
           // 🍖 동물마다 따로 먹이를 먹은 시각(ms) — 0이면 예전 저장본이라 아래에서 채웁니다
           fedAt: (Number.isFinite(Number(p.fedAt)) && Number(p.fedAt) > 0) ? Math.max(0, Number(p.fedAt)) : 0 });
       });
-      return out.slice(0, PET_MAX);
+      return out.slice(0, savedPetAdoptMax);
     })(),
     // 🐾 동행 중인 반려동물 인덱스 목록 — 기본 1마리, 직접 만든 요리 먹이기 25·50·100번에 2·3·4마리 (2026-12-21)
     petFollow: (function () {
@@ -1756,15 +1783,15 @@
         : (Number.isFinite(save.petIdx) && save.petIdx >= 0 ? [save.petIdx] : []);
       src.forEach(function (v) {
         const i = Math.floor(Number(v));
-        if (!isFinite(i) || i < 0 || i >= PET_MAX) return;
+        if (!isFinite(i) || i < 0 || i >= savedPetAdoptMax) return;
         if (arr.indexOf(i) !== -1) return;
         arr.push(i);
       });
       return arr.slice(0, 4);
     })(),
-    petIdx: Number.isFinite(save.petIdx) ? Math.max(-1, Math.min(PET_MAX - 1, Math.floor(save.petIdx))) : -1,
-    // 🍽️ 부엌에서 직접 만든 요리를 반려동물에게 먹인 누적 횟수 — 칭호 4종과 동행 마리 수 해금
-    petCookFedCount: Number.isFinite(save.petCookFedCount) ? Math.max(0, Math.min(999999, Math.floor(Number(save.petCookFedCount)))) : 0,
+    petIdx: Number.isFinite(save.petIdx) ? Math.max(-1, Math.min(savedPetAdoptMax - 1, Math.floor(save.petIdx))) : -1,
+    // 🍽️ 부엌에서 직접 만든 요리를 반려동물에게 먹인 누적 횟수 — 칭호 5종(1,000번 애니멀호더 포함)·동행 마리 수·입양 무제한 해금
+    petCookFedCount: savedPetCookFedCount,
     petFedAt: Number.isFinite(save.petFedAt) ? Math.max(0, Number(save.petFedAt)) : 0,
     petFood: (function () {
       const src = (save.petFood && typeof save.petFood === 'object') ? save.petFood : {};
@@ -6175,7 +6202,7 @@
     if (!dom.shelterModal || dom.shelterModal.hidden) return;
     if (dom.shelterCoins) dom.shelterCoins.textContent = '🪙 ' + S.coins.toLocaleString();
     if (dom.shelterPetCount) dom.shelterPetCount.textContent = S.pets.length;
-    if (dom.shelterPetMax) dom.shelterPetMax.textContent = PET_MAX;
+    if (dom.shelterPetMax) dom.shelterPetMax.textContent = petAdoptUnlimited() ? '마리 · 무제한' : ('/' + PET_MAX);
 
     // 종류 탭
     if (dom.shelterCats) {
@@ -6211,7 +6238,7 @@
           const act = el('div', 'act');
           const b = el('button', owned ? 'mini' : 'mini accent', owned ? '보유 중' : '분양');
           b.type = 'button';
-          b.disabled = owned || S.pets.length >= PET_MAX;
+          b.disabled = owned || S.pets.length >= petAdoptMax();
           b.addEventListener('click', function () {
             adoptPet(sp.id, cd.id, dom.shelterName ? dom.shelterName.value : '');
           });
@@ -6221,9 +6248,11 @@
         });
       }
       if (dom.shelterNameNote) {
-        dom.shelterNameNote.textContent = S.pets.length >= PET_MAX
+        dom.shelterNameNote.textContent = S.pets.length >= petAdoptMax()
           ? '분양소가 좁아요 · 한 사람이 ' + PET_MAX + '마리까지 데려갈 수 있어요'
-          : '이름은 나중에 [내 동물]에서 바꿀 수 있어요.';
+          : (petAdoptUnlimited()
+            ? '🏡 입양 제한 없음 · 이름은 나중에 [내 동물]에서 바꿀 수 있어요.'
+            : '이름은 나중에 [내 동물]에서 바꿀 수 있어요.');
       }
     }
 
@@ -6292,7 +6321,7 @@
       toast('이미 ' + cd.name + josa(cd.name, '을', '를') + ' 분양받았어요');
       return { ok: false, reason: 'owned' };
     }
-    if (S.pets.length >= PET_MAX) {
+    if (S.pets.length >= petAdoptMax()) {
       toast('한 사람이 데려갈 수 있는 동물은 ' + PET_MAX + '마리까지예요');
       return { ok: false, reason: 'max' };
     }
@@ -6587,7 +6616,9 @@
     return rows;
   }
   function petCookFedText() {
-    return '🍽️ 직접 만든 요리 ' + (S.petCookFedCount || 0) + ' / 100번 · 동행 ' + activePets().length + ' / ' + maxFollowPets() + '마리';
+    const n = S.petCookFedCount || 0;
+    return '🍽️ 직접 만든 요리 ' + (n < 100 ? n + ' / 100번' : n + '번') + (petAdoptUnlimited() ? ' · 🏡 입양 무제한' : '') +
+      ' · 동행 ' + activePets().length + ' / ' + maxFollowPets() + '마리';
   }
   // 직접 만든 요리(부엌 10종)를 먹인 횟수를 올리고, 10·25·50·100번에서 칭호·동행 해금을 알려 줍니다
   // 칭호·동행 해금 알림 — 먹인 토스트 다음에 뜨도록 따로 떼어 둡니다 (2026-12-21)
@@ -6596,7 +6627,8 @@
     if (info.opened && info.opened.length) {
       const names = info.opened.map(function (id) { const t = TITLE_BY_ID[id]; return t ? (t.emoji + ' ' + t.name) : id; }).join(' · ');
       toast('🏷️ 새 칭호 해금! ' + names + (info.equipped ? ' · 바로 달았어요' : ' · [🏷️ 칭호]에서 바꿀 수 있어요') +
-        (info.afterMax > info.beforeMax ? ' · 🐾 이제 동행 최대 ' + info.afterMax + '마리!' : ''));
+        (info.afterMax > info.beforeMax ? ' · 🐾 이제 동행 최대 ' + info.afterMax + '마리!' : '') +
+        (info.adoptUnlocked ? ' · 🏡 이제 분양소 입양 마리 수 제한이 없어요!' : ''));
       sfx.fanfare();
     } else if (info.afterMax > info.beforeMax) {
       toast('🐾 직접 만든 요리 ' + info.count + '번째! 이제 반려동물을 최대 ' + info.afterMax + '마리까지 데리고 다닐 수 있어요');
@@ -6608,13 +6640,14 @@
     const after = Math.min(999999, before + 1);
     S.petCookFedCount = after;
     const beforeMax = petFollowMaxFor(before), afterMax = petFollowMaxFor(after);
+    const adoptUnlocked = !petAdoptUnlimitedFor(before) && petAdoptUnlimitedFor(after);
     const opened = TITLES.filter(function (t) { return t.kind === 'petcook' && before < t.need && after >= t.need; });
     let equipped = false;
     if (opened.length && !S.title) { S.title = opened[opened.length - 1].id; equipped = true; }
     persist();
     if (equipped) syncTitle(); else updateTitleChip();
     if (S.titleOpen) renderTitlePanel();
-    const info = { count: after, opened: opened.map(function (t) { return t.id; }), beforeMax: beforeMax, afterMax: afterMax, equipped: equipped };
+    const info = { count: after, opened: opened.map(function (t) { return t.id; }), beforeMax: beforeMax, afterMax: afterMax, equipped: equipped, adoptUnlocked: adoptUnlocked };
     if (!silent) petCookUnlockToast(info);
     return info;
   }
@@ -25129,6 +25162,7 @@
         follow: follow,
         maxFollow: maxFollowPets(),
         petCookFedCount: S.petCookFedCount || 0,
+        adoptUnlimited: petAdoptUnlimited(), adoptMax: petAdoptUnlimited() ? 'unlimited' : PET_MAX,
         active: pet ? { sp: pet.sp, c: pet.c, n: pet.n, bond: petBondInfo(pet).pts, hungry: petHungry(pet) } : null,
         activeList: activePets().map(function (p) { return { sp: p.sp, c: p.c, n: p.n, key: petKeyOf(p.sp, p.c) }; }),
         food: S.petFood,
@@ -25183,8 +25217,9 @@
       persist();
       updateTitleChip();
       if (S.titleOpen) renderTitlePanel();
-      renderPetManageIfOpen(); renderPetSnackIfOpen(); updatePetFeedBtn();
+      renderPetManageIfOpen(); renderPetSnackIfOpen(); renderShelterIfOpen(); updatePetFeedBtn();
       return { before: before, count: S.petCookFedCount, maxFollow: maxFollowPets(),
+        adoptUnlimited: petAdoptUnlimited(), adoptMax: petAdoptUnlimited() ? 'unlimited' : PET_MAX,
         unlocked: TITLES.filter(function (t) { return t.kind === 'petcook' && titleUnlocked(t.id); }).map(function (t) { return t.id; }) };
     },
     // 🐾 검수용 — 동물 집 가구 배정 상태와 창
