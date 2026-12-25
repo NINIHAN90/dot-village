@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261225c';
+  const APP_VERSION = '20261225d';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,19 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-25',
+      title: '12월 25일 업데이트 — 💇 미용실 헤어스타일 23종(새 8종) · 👥 접속자 목록 중복 수정',
+      summary: '💇 미용실에 애즈펌·시스루 댄디컷·슬릭 백·로우번·반묶음 리본·양갈래 만두·헤이아치 컷·모히칸 8종이 새로 들어와 헤어스타일이 23종이 됐어요 — 가르마 펌·투블럭 숏컷도 둥근 두상으로 다듬었어요 · 👥 새로고침 직후 접속자 목록에 같은 이름이 둘로 보이던 문제를 고쳤어요',
+      items: [
+        { icon: '💇', title: '새 헤어스타일 8종 — 남자 3 · 여자 3 · 개성 2',
+          body: '애즈펌(부드러운 6:4 가르마), 시스루 댄디컷(눈썹 위 가벼운 일자 뱅), 슬릭 백(이마를 드러내고 깔끔하게 넘긴 올백), 로우번(매끈한 옆선과 목 뒤 낮은 번), 반묶음 리본(앞·옆·뒤 같은 높이의 납작한 클래식 왕리본), 양갈래 만두(금색 머리끈 머리 양옆 만두 2개), 헤이아치 컷(반짝이는 민머리와 불꽃 날개 2개), 모히칸(은은한 옆머리 밀림 톤에 가운데 스트립)이 미용실에 새로 생겼어요. 머리색 11가지 모두 그대로 바꿔 낄 수 있어요.' },
+        { icon: '✂️', title: '가르마 펌·투블럭 숏컷을 둥근 두상으로 다듬었어요',
+          body: '옆·뒤로 튀어나오던 뾰족한 삼각 형태를 없애고 앞·옆·뒤 모두 같은 둥근 두상으로 맞췄어요. 투블럭 숏컷은 떠 보이던 윗머리를 눌러 앉히고 양옆을 짙은 페이드로 정리했어요.' },
+        { icon: '👥', title: '접속자 목록 중복 표시 수정 · 분양소 안내 문구',
+          body: '새로고침이나 카톡 인앱 재접속 직후 왼쪽 위 접속자 목록에 같은 이름이 둘로 보이던 문제를 고쳤어요. 분양소 안내 문구도 실제처럼 "최대 4마리까지 데리고 다니고"로 바로잡았어요.' }
+      ]
+    },
     {
       date: '2026-12-25',
       title: '12월 25일 업데이트 — 🏡 애니멀호더 · 직접 만든 요리 1,000번이면 반려동물 입양 무제한',
@@ -644,7 +657,7 @@
   function isGrillFish(id) { return !!(CAMP_GRILL[id] && CAMP_GRILL[id].fish); }
   // 👕 의상(코디) — avatars.js의 OUTFITS, 잡화점 STOCK의 kind 'outfit'
   const OUTFITS = window.OUTFITS || [];
-  // 💇 미용실 머리 모양 15종 · 머리색 10색 (avatars.js)
+  // 💇 미용실 머리 모양 23종 · 머리색 10색 (avatars.js)
   const HAIR_STYLES = window.HAIR_STYLES || [];
   const HAIR_COLORS = window.HAIR_COLORS || [];
   const HAIR_STYLE_BY_ID = {};
@@ -1450,7 +1463,7 @@
     // 🐾 동물 집 가구 배정 창
     petHouseModal: $('#petHouseModal'), petHouseClose: $('#petHouseClose'),
     petHouseTitle: $('#petHouseTitle'), petHouseNote: $('#petHouseNote'), petHouseList: $('#petHouseList'),
-    // 💇 동네 미용실 — 머리 모양 15종 · 머리색 10색
+    // 💇 동네 미용실 — 머리 모양 23종 · 머리색 10색
     salonModal: $('#salonModal'), salonClose: $('#salonClose'), salonPreview: $('#salonPreview'),
     salonStyleName: $('#salonStyleName'), salonStyleList: $('#salonStyleList'),
     salonColorList: $('#salonColorList'), salonNote: $('#salonNote'), salonCoins: $('#salonCoins'),
@@ -19389,7 +19402,7 @@
   }
 
   /* ------------------------------------------------------------------ 💇 동네 미용실
-   * 머리 모양 15종(기본 6 + 새 6 + 남자 머리 3)과 머리색 10색을 미리보기로 보며 바로 바꿉니다.
+   * 머리 모양 23종(기본 6 + 새 6 + 남자 머리 3 + 12-25 새 8)과 머리색 10색을 미리보기로 보며 바로 바꿉니다.
    * 바꾼 모습은 localStorage에 남고, 서버로도 알려 같은 마을 사람 화면에 바로 보입니다.
    * 시술비는 SALON_PRICE(=0) — 지금은 오픈 기념 무료, 값을 올리면 잔액 부족 안내가 함께 동작합니다.
    */
@@ -19454,7 +19467,7 @@
     }
     renderSalonPreview();
 
-    // 머리 모양 15종 — 지금 색으로 그린 작은 미리보기
+    // 머리 모양 23종 — 지금 색으로 그린 작은 미리보기
     if (dom.salonStyleList) {
       dom.salonStyleList.innerHTML = '';
       HAIR_STYLES.forEach(function (st) {

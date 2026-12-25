@@ -180,7 +180,8 @@ const OUTFIT_IDS = [
 const HAIR_STYLE_IDS = [
   'spike', 'calm', 'buzz', 'pony', 'bun', 'long',
   'highpony', 'wave', 'wolf', 'twin', 'part', 'bob',
-  'pompadour', 'comma', 'twoblock'
+  'pompadour', 'comma', 'twoblock',
+  'asperm', 'dandy', 'slickback', 'lowbun', 'halfup', 'doublebun', 'heihachi', 'mohawk'
 ];
 const HAIR_COLOR_IDS = [
   'black', 'darkbrown', 'milkbrown', 'blonde', 'ashgrey',
@@ -3165,7 +3166,9 @@ export class VillageRoom {
     const list = [];
     this.ctx.getWebSockets().forEach((w) => {
       const s = safeState(w);
-      if (!s || !s.joined) return;
+      // 새 연결에게 자리를 비켜 준 소켓(kicked)은 close가 끝날 때까지 잠깐 남아 있을 수 있어
+      // 접속자 목록에 같은 닉네임이 둘로 보이지 않게 뺍니다 (2026-12-25)
+      if (!s || !s.joined || s.kicked) return;
       const isHidden = (s.scene || 'outside') === HIDDEN_SCENE;
       // 🌙 숨겨진 낙원 — 바깥 사람에게는 보이지 않고, 안에 있는 사람은 함께 들어온 사람만 봅니다.
       if (isHidden && !myHidden) return;
@@ -8296,7 +8299,7 @@ export class VillageRoom {
   joinedSockets() {
     return this.ctx.getWebSockets().filter(function (w) {
       const s = safeState(w);
-      return s && s.joined;
+      return s && s.joined && !s.kicked;
     });
   }
 
