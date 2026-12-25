@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261226c';
+  const APP_VERSION = '20261226d';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -23528,12 +23528,6 @@
         tSet(lx, ly); tSet(TW - 1 - lx, ly);
       }
     }
-    // 꼬리 끝 둥글게 (작은 콕)
-    for (let ly = 0; ly < 80; ly++) {
-      for (let lx = TCX; lx < TW; lx++) {
-        if (Math.hypot(lx - 136, ly - 12) <= 3.6 || Math.hypot(TW - 1 - lx - 136, ly - 12) <= 3.6) { tSet(lx, ly); tSet(TW - 1 - lx, ly); }
-      }
-    }
     // 가느다란 꼬리자루 — 물 위로 올라오며 위가 좁고 물가에서 살짝 퍼짐
     for (let ly = 54; ly < TH; ly++) {
       const off = Math.sin((ly - 54) * 0.055) * 1.5;
@@ -23583,8 +23577,10 @@
     const tail = makeSprite(TW, TH, WHALE_TAIL_X, WHALE_TAIL_Y, tailInsideW, tailCol);
 
     // ---------- 눈 (로컬 64×44 · 중심 월드 WHALE_EYE) ----------
-    //  · 참고 사진처럼 작고 깊은 아몬드형 눈: 두꺼운 눈꺼풀 주름 + 어두운 눈동자 + 아래쪽 얇은 은청색 반사 + 위쪽 따개비 점들.
+    //  · 순하고 온화하며 지친 실제 고래 눈 — 흰자위 없는 둥글고 짙은 남흑색 눈동자(#101b28~#1b2d42)에
+    //    작고 맑은 물빛 하이라이트만 살짝. 눈매는 살짝 처지고 둥글게, 주름·따개비는 한 톤 부드럽게.
     const EW = 64, EH = 44, ECX = 32, ECY = 22;
+    const EYE_RX = 18, EYE_RY = 7.5, EYE_CY = 3;
     const buildEye = function (state) {   // 0 = 뜬 눈, 1 = 반쯤 감김, 2 = 감은 눈
       const cv = document.createElement('canvas'); cv.width = EW; cv.height = EH;
       const g = cv.getContext('2d');
@@ -23592,106 +23588,117 @@
         if (dx < -ECX || dx > 31 || dy < -ECY || dy > 21) return;
         g.fillStyle = c; g.fillRect(ECX + dx, ECY + dy, 1, 1);
       };
-      const browDots = [[-13, -18], [-11, -17], [-8, -18], [-9, -16], [3, -19], [6, -18], [9, -17], [12, -16], [1, -16], [14, -15]];
-      const dotCols = ['#cad8df', '#a9bfcc', '#8ea6b8'];
+      // 눈 위 작은 따개비 점들 — 연회색으로 한 톤 부드럽게
+      const browDots = [[-12, -15], [-9, -16], [4, -17], [8, -16], [11, -14], [0, -14]];
+      const dotCols = ['#b9c9d3', '#9db3c1', '#839aab'];
       if (state === 2) {
-        // 감은 눈 — 두꺼운 눈꺼풀이 내려앉아 잔잔한 곡선 하나
-        for (let dx = -24; dx <= 24; dx++) {
-          const lid = 2 + Math.round((dx * dx) / 95);
-          put(dx, lid - 5, '#4e7396');
-          put(dx, lid - 4, '#3d6182');
-          put(dx, lid - 3, '#2c4967');
-          put(dx, lid - 2, '#1b2f45');
+        // 감은 눈 — 살짝 처진 둥근 눈꺼풀이 잔잔히 내려앉은 곡선
+        for (let dx = -23; dx <= 23; dx++) {
+          const lid = 3 + Math.round(dx * 0.10 + (dx * dx) / 120);
+          put(dx, lid - 5, '#3d6182');
+          put(dx, lid - 4, '#355675');
+          put(dx, lid - 3, '#2a445f');
+          put(dx, lid - 2, '#1f354d');
           put(dx, lid - 1, '#16273b');
-          put(dx, lid, '#0d1a28');
-          put(dx, lid + 1, '#16273b');
-          put(dx, lid + 2, '#3d6182');
-          put(dx, lid + 3, '#6f96b8');
-          put(dx, lid + 4, '#2c4967');
+          put(dx, lid, '#122234');
+          put(dx, lid + 1, '#1b2f45');
+          put(dx, lid + 2, '#2f4c69');
+          put(dx, lid + 3, '#4e7396');
+          put(dx, lid + 4, '#355675');
         }
-        for (let k = 1; k <= 5; k++) {
-          put(24 + k, 2 - Math.round(k * 0.5), '#16273b');
-          put(-24 - k, 2 - Math.round(k * 0.5), '#16273b');
+        for (let k = 1; k <= 3; k++) {
+          put(23 + k, 4 - Math.round(k * 0.4), '#1e344c');
+          put(-23 - k, 4 - Math.round(k * 0.4), '#1e344c');
         }
-        for (let dx = -18; dx <= 18; dx++) {
-          const cr = -10 + Math.round((dx * dx) / 110);
-          put(dx, cr, '#16273b');
-          put(dx, cr - 1, '#3d6182');
+        for (let dx = -17; dx <= 17; dx++) {
+          const cr = -7 + Math.round(dx * 0.08 + (dx * dx) / 120);
+          put(dx, cr, '#1e344c');
+          put(dx, cr - 1, '#3a5d7d');
         }
-        browDots.forEach(function (p, i) { put(p[0], p[1], dotCols[i % 3]); put(p[0], p[1] + 1, '#16273b'); });
+        browDots.forEach(function (p, i) { put(p[0], p[1], dotCols[i % 3]); put(p[0], p[1] + 1, '#1e344c'); });
         return cv;
       }
-      const cover = state === 1 ? 5 : 0;
-      const ot = function (dx) { return -4 + cover + (dx * dx) / 85; };   // 눈동자 열린 위 경계
-      const ob = function (dx) { return 8 - (dx * dx) / 80; };            // 아래 경계
-      // 1) 눈두덩 주변 어두운 기운 (머리 피부와 자연스럽게 이어짐)
-      for (let dy = -14; dy <= 16; dy++) {
-        for (let dx = -30; dx <= 30; dx++) {
-          const e1 = (dx * dx) / (30 * 30) + ((dy - 2) * (dy - 2)) / (15 * 15);
-          if (e1 <= 1) put(dx, dy, e1 > 0.82 ? '#16273b' : '#1b2f45');
+      const cover = state === 1 ? 4 : 0;
+      // 둥글고 살짝 처진 눈매 — 타원형 눈 오라기(흰자위 없이 눈동자가 가득 참)
+      const halfAt = function (dx) {
+        const u = dx / EYE_RX;
+        if (Math.abs(u) >= 1) return 0;
+        return EYE_RY * Math.sqrt(1 - u * u);
+      };
+      const droop = function (dx) { return Math.round(dx * 0.10); };
+      const ot = function (dx) { return EYE_CY + droop(dx) - halfAt(dx) + cover; };
+      const ob = function (dx) { return EYE_CY + droop(dx) + halfAt(dx); };
+      // 1) 눈두덩 주변 부드러운 어두운 기운 (머리 피부와 자연스럽게 이어짐)
+      for (let dy = -13; dy <= 16; dy++) {
+        for (let dx = -28; dx <= 28; dx++) {
+          const e1 = (dx * dx) / (28 * 28) + ((dy - 2.5) * (dy - 2.5)) / (14 * 14);
+          if (e1 <= 1) put(dx, dy, e1 > 0.8 ? '#243c56' : '#20364e');
         }
       }
-      // 2) 두꺼운 눈꺼풀 · 아래 눈꺼풀 · 눈동자
-      for (let dx = -26; dx <= 26; dx++) {
+      // 2) 눈꺼풀 · 눈동자
+      for (let dx = -24; dx <= 24; dx++) {
+        const h = halfAt(dx);
+        if (h <= 0.4) continue;
         const t = ot(dx), b = ob(dx);
         const top = Math.round(t), bot = Math.round(b);
-        for (let k = 1; k <= 8; k++) {
+        // 위 눈꺼풀 — 처지고 두툼하지만 대비는 부드럽게
+        for (let k = 1; k <= 9; k++) {
           const dy = top - k;
           let c;
-          if (k === 1) c = '#0b1622';        // 속눈썹 라인
-          else if (k <= 3) c = '#233c56';
-          else if (k <= 5) c = '#3d6182';
-          else if (k === 6) c = '#5881a4';    // 눈꺼풀 위쪽 옅은 물빛 반사
-          else c = '#16273b';                 // 눈꺼풀 주름 골
+          if (k === 1) c = '#15273a';
+          else if (k <= 3) c = '#27425d';
+          else if (k <= 5) c = '#355675';
+          else if (k === 6) c = '#4e7396';
+          else if (k === 7) c = '#355675';
+          else c = '#1e344c';
           put(dx, dy, c);
         }
-        // 위 눈꺼풀 주름(겹꺼풀)
-        const brow = top - 10 - Math.round(1 - Math.abs(dx) / 26);
-        put(dx, brow, '#16273b');
-        put(dx, brow - 1, '#3d6182');
-        if (Math.abs(dx) < 14) put(dx, brow - 2, '#4e7396');
+        // 겹꺼풀 주름 한 줄 (부드럽게)
+        const brow = top - 11;
+        put(dx, brow, '#1e344c');
+        put(dx, brow - 1, '#3a5d7d');
         // 아래 눈꺼풀
-        for (let k = 1; k <= 5; k++) {
+        for (let k = 1; k <= 4; k++) {
           const dy = bot + k;
           let c;
-          if (k === 1) c = '#6f96b8';         // 젖은 아래 눈꺼풀의 은청색 테두리
-          else if (k === 2) c = '#46708f';
-          else if (k === 3) c = '#16273b';    // 아래 주름 골
+          if (k === 1) c = '#4e7396';      // 젖은 아래 눈꺼풀의 은청색 테두리 (옅게)
+          else if (k === 2) c = '#355675';
+          else if (k === 3) c = '#1e344c';
           else c = '#1b2f45';
           put(dx, dy, c);
         }
-        // 3) 눈동자 (열린 부분)
+        // 3) 눈동자 — 흰자위 없이 짙은 남흑색(#101b28~#1b2d42)이 가득 찬 둥근 고래 눈
         if (bot > top + 1) {
           for (let dy = top + 1; dy <= bot - 1; dy++) {
-            let c = '#0d1b2a';                // 짙은 남청색 눈동자 바탕
-            if (dy <= top + 2) c = '#060e18';   // 윗눈꺼풀 그늘
-            const ix = dx - 1, iy = dy - 2.5;
+            const vu = dx / EYE_RX, vv = (dy - EYE_CY - droop(dx)) / EYE_RY;
+            const edge = Math.sqrt(vu * vu + vv * vv);
+            let c = '#101b28';               // 짙은 남흑색 눈동자 바탕
+            if (edge > 0.86) c = '#0d1622';   // 가장자리 어두운 테두리 (흰자위 아님)
+            if (dy <= top + 2) c = '#0b1420';   // 윗눈꺼풀 그늘
+            const ix = dx - 0.5, iy = dy - (EYE_CY + 0.8);
             const dI = Math.hypot(ix, iy);
-            if (dI <= 7.4) {
-              c = '#1f3c58';                  // 홍채 바깥 테두리
-              if (dI <= 5.4) c = '#152a40';
-              if (dI <= 3.4) c = '#040b13';   // 깊은 동공
-              // 아래쪽 얇은 은청색 반사
-              if (dI > 4.2 && dI <= 7.2 && dy >= 5.5 && dx >= -4 && dx <= 5) c = (dI > 5.4 ? '#4e79a0' : '#6f96b8');
-              // 반짝이는 눈빛
-              if (dx >= -3 && dx <= -2 && dy >= 0 && dy <= 1) c = '#e8f3f9';
-              if (dx === -1 && dy === 1) c = '#a9c8dd';
-              if (dx === 3 && dy === 5) c = '#89b0cc';
-            } else if (dI <= 8.1) c = '#07111d';
+            if (dI <= 8.2) {
+              c = '#1b2d42';                 // 짙은 남흑 홍채
+              if (dI <= 5.8) c = '#152539';
+              if (dI <= 3.6) c = '#0c1624';   // 깊고 고요한 동공
+              // 아래쪽 아주 옅은 물빛 반사 (한 톤 낮게)
+              if (dI > 4.6 && dI <= 7.4 && dy >= EYE_CY + 3 && dx >= -5 && dx <= 5) c = '#3a6488';
+              // 작고 맑은 물빛 하이라이트 1~2픽셀
+              if (dx >= -3 && dx <= -2 && dy >= 0 && dy <= 1) c = '#c6e7f5';
+              if (dx === -1 && dy === 1) c = '#7fb2d2';
+            }
             put(dx, dy, c);
           }
         }
       }
-      // 4) 눈꼬리 잔주름 (양쪽 끝)
-      for (let k = 1; k <= 5; k++) {
-        put(23 + k, 2 - Math.round(k * 0.5), '#16273b');
-        put(23 + k, 4 + Math.round(k * 0.4), '#16273b');
-        put(22 + k, 7 + Math.round(k * 0.3), '#16273b');
-        put(-23 - k, 2 - Math.round(k * 0.5), '#16273b');
-        put(-23 - k, 4 + Math.round(k * 0.4), '#2c4967');
+      // 4) 눈꼬리 잔주름 — 두 줄만 옅게
+      for (let k = 1; k <= 3; k++) {
+        put(20 + k, 5 - Math.round(k * 0.4), '#1e344c');
+        put(20 + k, 8 + Math.round(k * 0.3), '#1e344c');
+        put(-20 - k, 5 - Math.round(k * 0.4), '#1e344c');
       }
       // 5) 눈 위 작은 따개비 점들
-      browDots.forEach(function (p, i) { put(p[0], p[1], dotCols[i % 3]); put(p[0], p[1] + 1, '#16273b'); });
+      browDots.forEach(function (p, i) { put(p[0], p[1], dotCols[i % 3]); put(p[0], p[1] + 1, '#1e344c'); });
       return cv;
     };
     whaleSprites = { head: head, tail: tail, eyeOpen: buildEye(0), eyeHalf: buildEye(1), eyeBlink: buildEye(2) };
