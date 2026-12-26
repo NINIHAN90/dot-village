@@ -266,7 +266,7 @@ const WHALE_FEED_MAX = 999;          // 한 번에 받는 최대 마리 수
 // 이벤트 기간 — 한국 시간(Asia/Seoul) 2026-12-26 00:00:00 ~ 2026-12-28 23:59:59 (12월 26일 ~ 12월 28일)
 const WHALE_OPENS_AT = Date.parse('2026-12-25T15:00:00.000Z');   // 2026-12-26 00:00 KST
 const WHALE_ENDS_AT = Date.parse('2026-12-28T15:00:00.000Z');    // 2026-12-29 00:00 KST (이 시각부터 종료)
-// 📋 우물 옆 마을 게시판 — 최근 3일(72시간) 마을 소식(하고 있는/했던 이벤트 · 칭호 획득 · 희귀/전설 물고기)을 남기는 공용 저장소.
+// 📋 우물 옆 마을 게시판 — 최근 3일(72시간) 마을 소식(하고 있는/했던 이벤트 · 칭호 획득 · 전설 물고기)을 남기는 공용 저장소.
 //   · ctx.storage('boardNews')에 저장해 서버가 잠들었다 깨어도 이어지고, 72시간이 지난 소식은 저절로 내려갑니다.
 //   · 고래 이벤트가 진행 중(open && !departed)이면 게시판에도 보상(용연향·고래의 은인)을 절대 쓰지 않습니다.
 const BOARD_NEWS_KEY = 'boardNews';
@@ -274,7 +274,8 @@ const BOARD_TTL_MS = 3 * 24 * 60 * 60 * 1000;   // 3일(72시간)
 const BOARD_MAX = 100;                          // 최신 순 최대 보관 건수
 const WHALE_EVENT_ID = 'whale-20261226';
 const WHALE_EVENT_PERIOD = '12/26 ~ 12/28';
-const BOARD_RARE_RARITIES = { rare: true, legend: true };   // 게시판에 올리는 물고기 등급 (희귀·전설만)
+const BOARD_RARE_RARITIES = { legend: true };                // 게시판에 올리는 물고기 등급 — 2026-12-26부터 전설(legend)만 (희귀는 도배 방지로 제외)
+const BOARD_FISH_RARITIES = { rare: true, legend: true };    // 저장돼 있던 옛 소식 검증용 — 기존 '희귀' 소식은 임의로 지우지 않고 72시간 지나 저절로 내려갑니다
 const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
 const SILPHI_HIDDEN_TITLE_RULES = [
@@ -5892,7 +5893,7 @@ export class VillageRoom {
   }
 
   /* ------------------------------ 📋 우물 옆 마을 게시판 ------------------------------ */
-  //  · 최근 3일(72시간) 마을 소식 — 하고 있는/했던 이벤트 · 칭호 획득 · 희귀·전설 물고기 낚시 (ctx.storage('boardNews')).
+  //  · 최근 3일(72시간) 마을 소식 — 하고 있는/했던 이벤트 · 칭호 획득 · 전설 물고기 낚시 (ctx.storage('boardNews')).
   //  · 조회·추가·브로드캐스트마다 72시간 지난 소식을 정리하고, 최신 순 최대 BOARD_MAX건만 유지합니다.
   //  · 고래 이벤트가 진행 중(open && !departed)이면 게시판에도 보상(용연향·고래의 은인)을 절대 쓰지 않습니다.
   boardListRef() {
@@ -5990,7 +5991,7 @@ export class VillageRoom {
     this.broadcastAll({ t: 'board_add', item: item });
     return item;
   }
-  // 희귀(rare)·전설(legend) 물고기 낚시 소식 — 일반·고급 물고기는 올리지 않습니다
+  // 전설(legend) 물고기 낚시 소식 — 일반·고급·희귀 물고기는 올리지 않습니다 (2026-12-26부터 황금잉어·황새치만)
   async boardAddFish(nick, fishId, now) {
     const t = (typeof now === 'number') ? now : Date.now();
     const key = boardCleanNick(nick);
@@ -6445,8 +6446,8 @@ export class VillageRoom {
     try { await this.boardAddHouse({ nick: st.nickname, houseId: houseId, level: want, second: false }, Date.now()); } catch (e) { /* 게시판 기록 실패해도 증축은 계속 */ }
   }
 
-  // 희귀·전설 물고기를 낚으면 마을 게시판에 소식을 남깁니다
-  //  · 전설(legend)은 기존처럼 같은 공간 축하 채팅도 그대로, 희귀(rare)는 게시판 기록 위주로 둡니다 (채팅 도배 방지)
+  // 전설(legend) 물고기를 낚으면 마을 게시판에 소식을 남기고 같은 공간 축하 채팅도 보냅니다
+  //  · 2026-12-26 — 게시판에는 전설(황금잉어·황새치)만 올립니다. 희귀(rare)는 게시판·축하 채팅 없이 화면 알림음만 (도배 방지)
   //  · 너무 잦은 신고는 2초 간격으로 막습니다 (가방·물고기 종류는 서버 FISH 표로 확인)
   async onRareFish(ws, st, msg) {
     if (!st.joined) return;
@@ -6458,7 +6459,6 @@ export class VillageRoom {
     st.lastRare = now;
     try { ws.serializeAttachment(st); } catch (e) {}
     try { await this.boardAddFish(st.nickname, fishId, now); } catch (e) { /* 게시판 기록 실패해도 축하 채팅은 계속 */ }
-    if (fish.rarity !== 'legend') return;
     this.broadcastScene({
       t: 'system',
       text: st.nickname + '님이 전설의 ' + fish.name + josa(fish.name, '을', '를') + ' 낚았어요! 🎣'
@@ -8967,7 +8967,7 @@ export class VillageRoom {
 
 // 📋 마을 게시판 소식 — 저장본 검증·정리 (ctx.storage('boardNews'))
 //   · title:   { id:'t:닉:칭호id', kind:'title', at, nick, titleId, titleName } — 같은 (닉, 칭호)는 한 번만
-//   · fish:    { id:'f:닉:물고기id:시각', kind:'fish', at, nick, fishId, fishName, rarity } — 희귀(rare)·전설(legend)만
+//   · fish:    { id:'f:닉:물고기id:시각', kind:'fish', at, nick, fishId, fishName, rarity } — 새로 올리는 건 전설(legend)만, 옛 희귀(rare) 저장본은 72시간 동안 그대로 표시
 //   · event:   { id:'e:이벤트id:구분', kind:'event', at, eventId, title, text }
 //   · house:   { id:'hs:집id:lv단계', kind:'house', at, nick, houseId, houseName, level, second, text } — 집 장만(1층)·2/3층 증축
 //   · holdem:  { id:'hd:핸드id', kind:'holdem', at, nick, pot, hand, text } — HOLDEM_BIG_POT 이상을 딴 사람 우승자만
@@ -8991,7 +8991,7 @@ function normalizeBoardNewsItem(v) {
     const nick = boardCleanNick(v.nick);
     const fishId = String(v.fishId || '').slice(0, 24);
     const fish = FISH[fishId];
-    if (!nick || !fish || !BOARD_RARE_RARITIES[fish.rarity]) return null;
+    if (!nick || !fish || !BOARD_FISH_RARITIES[fish.rarity]) return null;
     return { id: 'f:' + nick + ':' + fishId + ':' + at, kind: 'fish', at: at, nick: nick, fishId: fishId, fishName: fish.name, rarity: fish.rarity };
   }
   if (kind === 'event') {

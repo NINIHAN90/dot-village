@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261226i';
+  const APP_VERSION = '20261226j';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1453,7 +1453,7 @@
     whaleModal: $('#whaleModal'), whaleClose: $('#whaleClose'), whaleEyebrow: $('#whaleEyebrow'), whaleTitle: $('#whaleTitle'),
     whaleBody: $('#whaleBody'), whaleActions: $('#whaleActions'),
     whaleFeedModal: $('#whaleFeedModal'), whaleFeedClose: $('#whaleFeedClose'), whaleFeedNote: $('#whaleFeedNote'), whaleFeedList: $('#whaleFeedList'),
-    // 📋 우물 옆 마을 게시판 — 최근 3일 마을 소식(이벤트·칭호·희귀 물고기)
+    // 📋 우물 옆 마을 게시판 — 최근 3일 마을 소식(이벤트·칭호·전설 물고기)
     boardModal: $('#boardModal'), boardClose: $('#boardClose'), boardBody: $('#boardBody'), boardFoot: $('#boardFoot'),
     // 📲 캐릭터 이어하기 · 💬 카톡 탈출 안내 · 바탕화면 앱 추가
     kakaoBar: $('#kakaoBar'), kakaoClose: $('#kakaoClose'), kakaoCopy: $('#kakaoCopy'), kakaoOpen: $('#kakaoOpen'),
@@ -4868,8 +4868,8 @@
       net.send({ t: 'rare_fish', fishId: f.id });   // 📋 마을 게시판 소식 + 같은 공간 축하 채팅은 서버가 보냅니다
       if (!S.connected) appendChat({ system: true, text: self.nickname + '님이 전설의 ' + f.name + josa(f.name, '을', '를') + ' 낚았어요! 🎣' });
     } else if (f.rarity === 'rare') {
+      // 🎣 2026-12-26 — 게시판에는 전설만 올립니다 (희귀는 알림음만, 서버로 보내지 않음)
       sfx.fanfare();
-      net.send({ t: 'rare_fish', fishId: f.id });   // 📋 희귀 물고기도 마을 게시판에 올라갑니다 (채팅 도배는 없음)
     } else {
       sfx.pickup();
     }
@@ -4952,6 +4952,7 @@
     net.send({ t: 'title', title: S.title });
     updateTitleChip();
     if (S.titleOpen) renderTitlePanel();
+    ensurePetCookTitleOnBoard();
   }
 
   function updateTitleChip() {
@@ -6775,6 +6776,10 @@
     const adoptUnlocked = !petAdoptUnlimitedFor(before) && petAdoptUnlimitedFor(after);
     const opened = TITLES.filter(function (t) { return t.kind === 'petcook' && before < t.need && after >= t.need; });
     let equipped = false;
+    if (opened.length) {
+      // 📋 새로 열린 칭호는 마을 게시판에도 올라갑니다 — bumpTitleCount와 같은 전송 (2026-12-26 빠져 있던 것 추가)
+      opened.forEach(function (t) { net.send({ t: 'title_unlock', titleId: t.id, titleName: t.name }); });
+    }
     if (opened.length && !S.title) { S.title = opened[opened.length - 1].id; equipped = true; }
     persist();
     if (equipped) syncTitle(); else updateTitleChip();
@@ -15897,6 +15902,7 @@
         if (hasState && sceneId === 'sun_garden') {
           enterScene('cave', { x: 38.05, y: 12.8 }, { fade: false, notice: '🌿 숨겨진 낙원에서 나와 동굴 벽 앞으로 돌아왔어요' });
         }
+        titleNewsBackfillWaiting = false;   // 다시 붙을 때 게시판 확인을 못 받았으면 새로 요청
         const joinMsg = { t: 'join', nickname: S.nickname, avatar: S.avatar, hair: S.hair, hairColor: S.hairColor, hat: S.hat, outfit: S.outfit, title: S.title, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID, pet: syncSelfPet(), pets: self.pets };
         if (hasState) {
           joinMsg.rejoin = true;
@@ -16146,6 +16152,7 @@
           }
           // 🎣 다시 연결됐을 때 낚시 중이었다면 내 낚시 모습을 다시 알립니다
           if (fishing) sendFishState();
+          ensurePetCookTitleOnBoard();
           break;
         }
         // 🌦️ 실제 날씨가 바뀌면 서버가 접속 중인 모두에게 같은 날씨를 보내 줍니다
@@ -23542,7 +23549,7 @@
   const WHALE_DRAW_W = 500;
   const WHALE_DRAW_H = Math.round(WHALE_DRAW_W * WHALE_SPR_H / WHALE_SPR_W);   // 164
   const WHALE_SUBMERGE = 0.56;      // 위에서부터 56%까지는 수면 위, 그 아래(약 44%)는 물에 반쯤 잠김
-  const WHALE_IMG_SRC = './whale-humpback.png?v=20261226i';
+  const WHALE_IMG_SRC = './whale-humpback.png?v=20261226j';
   let whaleImageObj = null;
   let whaleArt = { ready: false };
   function ensureWhaleArt() {
@@ -23879,7 +23886,7 @@
   if (dom.whaleFeedModal) dom.whaleFeedModal.addEventListener('click', function (e) { if (e.target === dom.whaleFeedModal) closeWhaleFeed(); });
 
   /* ------------------------------------------------------------------ 📋 우물 옆 마을 게시판 */
-  //  · 최근 3일(72시간) 마을 소식 — 하고 있는/했던 이벤트(+기여 랭킹) · 칭호 획득 · 희귀/전설 물고기 낚시.
+  //  · 최근 3일(72시간) 마을 소식 — 하고 있는/했던 이벤트(+기여 랭킹) · 칭호 획득 · 전설 물고기 낚시.
   //  · 서버(ctx.storage('boardNews'))가 진짜이고, 게시판을 열 때마다 board_open → board_state로 새로 받습니다.
   //  · 새 소식이 생기면 서버가 보내는 board_add가 열려 있는 게시판에 바로 반영됩니다.
   //  · 고래 이벤트가 진행 중이면 보상(용연향·고래의 은인) 이야기는 절대 띄우지 않습니다 — 성공적으로 떠난 뒤에만 노출.
@@ -24073,6 +24080,7 @@
     }) : [];
     BD.news = pruneBoardNews(Array.isArray(msg.news) ? msg.news : [], Date.now() + BD.skew);
     BD.today = normalizeBoardToday(msg.today);
+    ensurePetCookTitleOnBoard();
     if (isBoardOpen()) renderBoard();
   }
   function onBoardAddMsg(msg) {
@@ -24101,6 +24109,49 @@
   function requestBoardState() {
     if (net && net.send) net.send({ t: 'board_open' });
     BD.requestAt = Date.now();
+  }
+  // 🏷️ 2026-12-26 — 반려동물 요리 칭호(petcook_*)를 해금할 때 게시판에 소식이 안 올라가던 버그를 고친 뒤 1회 보정.
+  //  · 이미 칭호를 땄는데 게시판에 소식이 없는 사람(예: '마을 강형욱'을 달고 있는데 없는 경우)을 위해,
+  //    지금 달고 있는 칭호가 petcook_100 / petcook_1000이고 boardNews에 아직 없을 때만 한 번 보냅니다.
+  //  · 기기마다 (닉, 칭호) 1회만 확인·전송하도록 localStorage에 기록 — 72시간 지난 뒤 다시 도배되지 않습니다.
+  const TITLE_NEWS_BACKFILL_KEY = 'dotvillage.titleNewsBackfill.v1';
+  const TITLE_NEWS_BACKFILL_IDS = { petcook_100: true, petcook_1000: true };
+  let titleNewsBackfillWaiting = false;   // 게시판 소식(board_state)을 기다리는 중
+  let titleNewsBackfillChecked = false;   // 이번 접속에서 확인 끝
+  function titleNewsBackfillList() {
+    try {
+      const list = JSON.parse(localStorage.getItem(TITLE_NEWS_BACKFILL_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+  function titleNewsBackfillMark(key) {
+    try {
+      const list = titleNewsBackfillList();
+      if (list.indexOf(key) === -1) list.push(key);
+      localStorage.setItem(TITLE_NEWS_BACKFILL_KEY, JSON.stringify(list.slice(-20)));
+    } catch (e) { /* 저장을 못 해도 게시판 확인은 계속 */ }
+  }
+  function myBoardNick() {
+    return String(S.nickname || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10);
+  }
+  function ensurePetCookTitleOnBoard() {
+    if (titleNewsBackfillChecked || !S.connected) return;
+    const id = S.title;
+    const t = TITLE_BY_ID[id];
+    if (!t || !TITLE_NEWS_BACKFILL_IDS[id] || !titleUnlocked(id)) return;
+    const nick = myBoardNick();
+    if (!nick) return;
+    const key = nick + ':' + id;
+    if (titleNewsBackfillList().indexOf(key) !== -1) { titleNewsBackfillChecked = true; return; }
+    if (!BD.loaded) {
+      if (!titleNewsBackfillWaiting) { titleNewsBackfillWaiting = true; requestBoardState(); }
+      return;
+    }
+    titleNewsBackfillWaiting = false;
+    titleNewsBackfillChecked = true;
+    const onBoard = BD.news.some(function (it) { return it.kind === 'title' && it.titleId === id && it.nick === nick; });
+    titleNewsBackfillMark(key);
+    if (!onBoard) net.send({ t: 'title_unlock', titleId: id, titleName: t.name });
   }
   function startBoardTimers() {
     if (BD.tickTimer) clearInterval(BD.tickTimer);
