@@ -3892,6 +3892,62 @@ button.hermit-q-go {
 .whale-rank-count { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: #2f6b8e; font-variant-numeric: tabular-nums; }
 .whale-rank-row.me .whale-rank-count { color: #8a5a10; }
 .whale-rank-more { text-align: center; font-size: 11px; line-height: 1; color: #9db2c2; letter-spacing: 2px; }
+/* 📋 우물 옆 마을 게시판 — 따뜻한 종이·나무 톤의 깔끔한 모달 (고래 순위표 .whale-rank 스타일 재사용) */
+.board-panel {
+  max-width: 460px;
+  background: linear-gradient(180deg, #fffdf7 0%, #fbf5e6 48%, #fffaf1 100%);
+  border: 1px solid rgba(206, 178, 128, .55);
+}
+.board-panel .eyebrow { color: #8a6431; }
+.board-panel .panel-head h2 { word-break: keep-all; line-height: 1.3; }
+.board-body { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 10px; }
+.board-loading, .board-empty { margin: 0; padding: 14px 4px; text-align: center; font-size: 12.5px; line-height: 1.5; color: #857a66; word-break: keep-all; }
+.board-sec-head { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.board-sec-head:first-child { margin-top: 0; }
+.board-sec-title { font-size: 13px; font-weight: 900; color: #6d4f22; letter-spacing: -.01em; }
+.board-event {
+  background: #fff; border: 1px solid #e6d7b8; border-radius: 16px; padding: 12px 13px;
+  display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 8px rgba(140, 110, 60, .07);
+}
+.board-event.status-open { border-color: #b9d9ea; background: linear-gradient(180deg, #f7fcff 0%, #fffdf8 70%); }
+.board-ev-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.board-ev-title { font-size: 14.5px; font-weight: 900; color: #2b4b61; letter-spacing: -.01em; word-break: keep-all; }
+.board-badge { flex: 0 0 auto; font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px; border: 1px solid transparent; }
+.board-badge.open { color: #1f6288; background: #e4f4fc; border-color: #a9d1e6; }
+.board-badge.success { color: #5d6f2a; background: #eef6dc; border-color: #c2d992; }
+.board-badge.failed { color: #7a6a58; background: #f3ede2; border-color: #d8cbb4; }
+.board-ev-period { font-size: 11.5px; font-weight: 800; color: #8a7450; }
+.board-ev-story { margin: 0; font-size: 13px; line-height: 1.6; color: #3c4a54; word-break: keep-all; }
+.board-ev-progress { padding: 9px 11px 10px; }
+.board-ev-progress .whale-progress-num { font-size: 15px; }
+.board-ev-reward { margin: 0; font-size: 12px; font-weight: 800; color: #8a5a10; background: #fff6dc; border: 1px solid #f0d58f; border-radius: 10px; padding: 7px 10px; word-break: keep-all; }
+.board-rank { padding: 9px 10px; }
+.board-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.board-tab {
+  font: inherit; font-size: 12px; font-weight: 800; color: #7a6a52; background: #fff8ea;
+  border: 1px solid #e4d6bb; border-radius: 999px; padding: 6px 11px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.board-tab.active { color: #fff; background: #8a6a3a; border-color: #8a6a3a; }
+.board-news-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.board-news-item {
+  display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 12px;
+  background: #fff; border: 1px solid #eadfc9;
+}
+.board-news-ico { flex: 0 0 auto; font-size: 14px; line-height: 1.35; }
+.board-news-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.board-news-text { margin: 0; font-size: 12.5px; line-height: 1.5; color: #3a3a36; word-break: keep-all; }
+.board-news-evtitle { font-weight: 800; color: #5d4a26; }
+.board-news-sub { margin: 0; font-size: 11.5px; line-height: 1.45; color: #7a7263; word-break: keep-all; }
+.board-news-time { font-size: 11px; font-weight: 700; color: #a09680; }
+.board-rarity { display: inline-block; font-size: 10.5px; font-weight: 900; padding: 1px 6px; border-radius: 999px; vertical-align: 1px; }
+.board-rarity.rare { color: #1f6288; background: #e4f4fc; border: 1px solid #a9d1e6; }
+.board-rarity.legend { color: #8a5a10; background: #fff2cf; border: 1px solid #eac979; }
+.board-foot { margin: 4px 0 0; text-align: center; font-size: 11px; line-height: 1.5; color: #958a73; }
+@media (max-width: 480px) {
+  .board-panel { padding: 20px 16px 16px; }
+  .board-panel h2 { font-size: 17.5px; }
+}
 .shop-row.event-item { background: linear-gradient(135deg, #fff8e6, #f2faff); border-radius: 12px; }
 @media (max-width: 480px) {
   .whale-panel, .whale-feed-panel { padding: 20px 16px 16px; }

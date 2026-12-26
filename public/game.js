@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261226g';
+  const APP_VERSION = '20261226h';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1453,6 +1453,8 @@
     whaleModal: $('#whaleModal'), whaleClose: $('#whaleClose'), whaleEyebrow: $('#whaleEyebrow'), whaleTitle: $('#whaleTitle'),
     whaleBody: $('#whaleBody'), whaleActions: $('#whaleActions'),
     whaleFeedModal: $('#whaleFeedModal'), whaleFeedClose: $('#whaleFeedClose'), whaleFeedNote: $('#whaleFeedNote'), whaleFeedList: $('#whaleFeedList'),
+    // 📋 우물 옆 마을 게시판 — 최근 3일 마을 소식(이벤트·칭호·희귀 물고기)
+    boardModal: $('#boardModal'), boardClose: $('#boardClose'), boardBody: $('#boardBody'), boardFoot: $('#boardFoot'),
     // 📲 캐릭터 이어하기 · 💬 카톡 탈출 안내 · 바탕화면 앱 추가
     kakaoBar: $('#kakaoBar'), kakaoClose: $('#kakaoClose'), kakaoCopy: $('#kakaoCopy'), kakaoOpen: $('#kakaoOpen'),
     kakaoIosNote: $('#kakaoIosNote'), kakaoBarNote: $('#kakaoBarNote'),
@@ -2139,6 +2141,7 @@
   let interaction = null;         // 지금 할 수 있는 행동 (줍기/들어가기/수확/표지판/대화/나가기)
   let pendingSign = null;         // 표지판까지 걸어가면 열어 줄 표지판
   let pendingMail = null;         // 우편함까지 걸어가면 열어 줄 우편함
+  let pendingBoard = null;        // 📋 마을 게시판까지 걸어가면 열어 줄 게시판
   let catWalk = false;            // 고양이까지 걸어가면 고양이 창을 열어 줍니다
 
   const items = ITEMS.map(function (def, i) {
@@ -2279,6 +2282,8 @@
       case 'merchant': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
       // 우물 — 돌 테두리(가로 40px)만 땅을 덮습니다. 기둥·지붕은 위쪽이라 뺍니다
       case 'well': return { x0: x - 20, x1: x + 20, y0: y - 12, y1: y };
+      // 📋 우물 옆 마을 게시판 — 기둥 밑동만 얇게 막아 앞·옆으로 지나가기 편하게
+      case 'board': return { x0: x - 12, x1: x + 12, y0: y - 7, y1: y };
       case 'bench': return { x0: x - 14, x1: x + 14, y0: y - 8, y1: y };
       case 'lamp': return { x0: x - 4, x1: x + 4, y0: y - 3, y1: y };
       case 'lamp_floor': return { x0: x - 5, x1: x + 5, y0: y - 4, y1: y };
@@ -2839,6 +2844,7 @@
     walkMark = null;
     pendingSign = null;
     pendingMail = null;
+    pendingBoard = null;
     pendingGift = null;
     catWalk = false;
     // 다른 공간으로 옻기면 앉기·눕기 자세는 풀립니다
@@ -2987,6 +2993,7 @@
       if (dom.salonModal && !dom.salonModal.hidden) { closeSalon(); return; }
       if (dom.jazzModal && !dom.jazzModal.hidden) { closeJazzDrinks(); return; }
       if (dom.pirateModal && !dom.pirateModal.hidden) { closePirateQuest(); return; }
+      if (isBoardOpen()) { closeBoard(); return; }
       if (dom.hermitModal && !dom.hermitModal.hidden) { closeHermit(); return; }
     }
     if (anyOverlayOpen()) return;
@@ -3179,6 +3186,22 @@
       return;
     }
 
+    // 📋 우물 옆 마을 게시판을 누르면 다가가서 바로 열어 줍니다
+    const bdHit = boardAtPoint(wx, wy);
+    if (bdHit) {
+      if (nearBoard()) { openBoard(); return; }
+      const p = boardFront(bdHit);
+      const path = findPath(self.x, self.y, p.x, p.y);
+      if (path && path.length) {
+        walkPath = path;
+        pendingBoard = bdHit;
+        walkMark = { x: p.x, y: p.y, until: performance.now() + 900 };
+      } else {
+        openBoard();
+      }
+      return;
+    }
+
     // 우편함을 누르면 앞까지 걸어가 바로 열어 줍니다
     const mb = mailboxAtPoint(wx, wy);
     if (mb) {
@@ -3282,6 +3305,7 @@
       walkPath = null;
       pendingSign = null;
       pendingMail = null;
+      pendingBoard = null;
       pendingGift = null;
       catWalk = false;
       const len = Math.hypot(dx, dy) || 1;
@@ -3336,6 +3360,11 @@
     if (pendingSign && (!walkPath || !walkPath.length)) {
       if (distToSign(pendingSign) < SIGN_RADIUS) openSign(pendingSign);
       pendingSign = null;
+    }
+    // 📋 게시판 앞까지 걸어오면 마을 게시판을 열어 줍니다
+    if (pendingBoard && (!walkPath || !walkPath.length)) {
+      if (distToBoard(pendingBoard) <= 52) openBoard();
+      pendingBoard = null;
     }
     // 우편함 앞까지 걸어오면 편지함을 열어 줍니다
     if (pendingMail && (!walkPath || !walkPath.length)) {
@@ -4836,10 +4865,11 @@
     toast('🎣 ' + f.name + josa(f.name, '을', '를') + ' 낚았어요! · ' + f.price + '코인');
     if (f.rarity === 'legend') {
       sfx.fanfare();
-      net.send({ t: 'rare_fish', fishId: f.id });
+      net.send({ t: 'rare_fish', fishId: f.id });   // 📋 마을 게시판 소식 + 같은 공간 축하 채팅은 서버가 보냅니다
       if (!S.connected) appendChat({ system: true, text: self.nickname + '님이 전설의 ' + f.name + josa(f.name, '을', '를') + ' 낚았어요! 🎣' });
     } else if (f.rarity === 'rare') {
       sfx.fanfare();
+      net.send({ t: 'rare_fish', fishId: f.id });   // 📋 희귀 물고기도 마을 게시판에 올라갑니다 (채팅 도배는 없음)
     } else {
       sfx.pickup();
     }
@@ -4888,6 +4918,8 @@
     });
     let equipped = false;
     if (opened.length) {
+      // 📋 새로 열린 칭호는 마을 게시판에도 올라갑니다 (서버가 문자열·id를 검증해 기록)
+      opened.forEach(function (t) { net.send({ t: 'title_unlock', titleId: t.id, titleName: t.name }); });
       if (!S.title) { S.title = opened[opened.length - 1].id; equipped = true; }
       const names = opened.map(function (t) { return t.emoji + ' ' + t.name; }).join(' · ');
       toast('🏷️ 새 칭호 해금! ' + names + (equipped
@@ -9022,6 +9054,9 @@
       // 고양이·밭·목장 동물 바로 앞(아주 가까이)에 서 있으면 그쪽 행동이 먼저예요 ( 옆에 떨어진 물건보다 )
       const catClose = nearCat();
       if (catClose && catDist() <= 22) return { kind: 'cat', label: '🐱 쓰다듬기', cat: catClose };
+      // 📋 우물 옆 마을 게시판 — 바로 앞에 서면 [마을 게시판 보기] (우물가 고양이 바로 앞이 아닐 때)
+      const boardNear = nearBoard();
+      if (boardNear) return { kind: 'board', label: '📋 마을 게시판 보기', board: boardNear };
       const animalClose = findNearAnimal(ANIMAL_CLOSE);
       if (animalClose) return { kind: 'animal', label: animalFeedText(animalClose), animal: animalClose };
       const it = findNearItem();
@@ -9401,6 +9436,7 @@
       case 'silphi': openChat(); break;
       case 'sunOwl': feedSunOwl(); break;
       case 'whaleFeed': openWhaleFeed(); break;
+      case 'board': openBoard(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -9916,6 +9952,7 @@
     if (S.pirateTitleGiven) return;
     S.pirateTitleGiven = true;
     persist();
+    net.send({ t: 'title_unlock', titleId: 'pirate_ally', titleName: '해적의 동료' });   // 📋 마을 게시판에도 올라갑니다
     sfx.fanfare();
     toast('🏴‍☠️ 히든 칭호 해금! 해적의 동료');
     if (!S.title) { S.title = 'pirate_ally'; syncTitle(); }
@@ -16316,6 +16353,9 @@
         case 'whale_feed_fail': { onWhaleFeedFail(msg); break; }
         case 'whale_claim_ok': { onWhaleClaimOk(msg); break; }
         case 'whale_claim_fail': { onWhaleClaimFail(msg); break; }
+        // 📋 우물 옆 마을 게시판 — 열었을 때 최근 3일 소식·이벤트 랭킹을 받고, 새 소식은 board_add로 받습니다
+        case 'board_state': { onBoardStateMsg(msg); break; }
+        case 'board_add': { onBoardAddMsg(msg); break; }
         case 'world_sync': {
           if (msg.world && typeof msg.world === 'object') applyServerWorld(msg.world);
           break;
@@ -23502,7 +23542,7 @@
   const WHALE_DRAW_W = 500;
   const WHALE_DRAW_H = Math.round(WHALE_DRAW_W * WHALE_SPR_H / WHALE_SPR_W);   // 164
   const WHALE_SUBMERGE = 0.56;      // 위에서부터 56%까지는 수면 위, 그 아래(약 44%)는 물에 반쯤 잠김
-  const WHALE_IMG_SRC = './whale-humpback.png?v=20261226g';
+  const WHALE_IMG_SRC = './whale-humpback.png?v=20261226h';
   let whaleImageObj = null;
   let whaleArt = { ready: false };
   function ensureWhaleArt() {
@@ -23837,6 +23877,287 @@
   if (dom.whaleModal) dom.whaleModal.addEventListener('click', function (e) { if (e.target === dom.whaleModal) closeWhaleEvent(); });
   if (dom.whaleFeedClose) dom.whaleFeedClose.addEventListener('click', closeWhaleFeed);
   if (dom.whaleFeedModal) dom.whaleFeedModal.addEventListener('click', function (e) { if (e.target === dom.whaleFeedModal) closeWhaleFeed(); });
+
+  /* ------------------------------------------------------------------ 📋 우물 옆 마을 게시판 */
+  //  · 최근 3일(72시간) 마을 소식 — 하고 있는/했던 이벤트(+기여 랭킹) · 칭호 획득 · 희귀/전설 물고기 낚시.
+  //  · 서버(ctx.storage('boardNews'))가 진짜이고, 게시판을 열 때마다 board_open → board_state로 새로 받습니다.
+  //  · 새 소식이 생기면 서버가 보내는 board_add가 열려 있는 게시판에 바로 반영됩니다.
+  //  · 고래 이벤트가 진행 중이면 보상(용연향·고래의 은인) 이야기는 절대 띄우지 않습니다 — 성공적으로 떠난 뒤에만 노출.
+  const BOARD_NEWS_TTL = 3 * 24 * 60 * 60 * 1000;
+  const BOARD_NEWS_MAX = 100;
+  const BOARD_TABS = [
+    { id: 'all', label: '전체' },
+    { id: 'event', label: '이벤트' },
+    { id: 'title', label: '칭호' },
+    { id: 'fish', label: '희귀물고기' }
+  ];
+  const BD = { loaded: false, events: [], news: [], tab: 'all', skew: 0, requestAt: 0, tickTimer: 0 };
+
+  function isBoardOpen() { return !!(dom.boardModal && !dom.boardModal.hidden); }
+
+  function boardObject() {
+    if (sceneId !== 'outside') return null;
+    const list = SCENES.outside.objects;
+    for (let i = 0; i < list.length; i++) if (list[i].kind === 'board') return list[i];
+    return null;
+  }
+  function boardFront(o) { return { x: o.x * TILE, y: (o.y + 1.0) * TILE }; }
+  function distToBoard(o) {
+    if (!o) return 1e9;
+    return Math.hypot(o.x * TILE - self.x, (o.y - 0.45) * TILE - (self.y - 2));
+  }
+  function nearBoard() {
+    if (sceneId !== 'outside') return null;
+    const o = boardObject();
+    if (!o) return null;
+    return distToBoard(o) <= 46 ? o : null;
+  }
+  // 게시판 그림을 톡 누르면 — 판넬·지붕까지 넉넉히 잡습니다
+  function boardAtPoint(wx, wy) {
+    if (sceneId !== 'outside') return null;
+    const list = SCENES.outside.objects;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o.kind !== 'board') continue;
+      const x = o.x * TILE, y = o.y * TILE;
+      if (wx > x - 28 && wx < x + 28 && wy > y - 64 && wy < y + 8) return o;
+    }
+    return null;
+  }
+
+  function boardRelTime(at) {
+    const now = Date.now() + BD.skew;
+    const diff = Math.max(0, now - (Number(at) || 0));
+    if (diff < 60 * 1000) return '방금 전';
+    if (diff < 60 * 60 * 1000) return Math.floor(diff / 60000) + '분 전';
+    if (diff < 24 * 60 * 60 * 1000) return Math.floor(diff / 3600000) + '시간 전';
+    return Math.floor(diff / 86400000) + '일 전';
+  }
+  function normalizeBoardNewsItem(v) {
+    if (!v || typeof v !== 'object') return null;
+    const id = String(v.id || '');
+    const kind = String(v.kind || '');
+    const at = Math.floor(Number(v.at) || 0);
+    if (!id || !(at > 0)) return null;
+    if (kind === 'title') {
+      return { id: id, kind: 'title', at: at, nick: String(v.nick || ''), titleId: String(v.titleId || ''), titleName: String(v.titleName || '') };
+    }
+    if (kind === 'fish') {
+      return { id: id, kind: 'fish', at: at, nick: String(v.nick || ''), fishId: String(v.fishId || ''), fishName: String(v.fishName || ''), rarity: (v.rarity === 'legend') ? 'legend' : 'rare' };
+    }
+    if (kind === 'event') {
+      return { id: id, kind: 'event', at: at, eventId: String(v.eventId || ''), title: String(v.title || ''), text: String(v.text || '') };
+    }
+    return null;
+  }
+  // 최근 3일(72시간) 안의 소식만 · 중복 id 제거 · 최신 순 · 최대 100건
+  function pruneBoardNews(list, now) {
+    const cutoff = now - BOARD_NEWS_TTL;
+    const seen = {};
+    const out = [];
+    (list || []).map(normalizeBoardNewsItem).filter(Boolean)
+      .sort(function (a, b) { return (b.at - a.at) || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)); })
+      .forEach(function (it) {
+        if (!(it.at > cutoff) || seen[it.id]) return;
+        seen[it.id] = true;
+        if (out.length < BOARD_NEWS_MAX) out.push(it);
+      });
+    return out;
+  }
+  function onBoardStateMsg(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (typeof msg.now === 'number' && msg.now > 0) BD.skew = msg.now - Date.now();
+    BD.loaded = true;
+    BD.requestAt = Date.now();
+    BD.events = Array.isArray(msg.events) ? msg.events.filter(function (e) { return e && typeof e === 'object' && e.id && e.title; }).map(function (e) {
+      return {
+        id: String(e.id), kind: String(e.kind || 'whale'), emoji: String(e.emoji || '🐋'), title: String(e.title || ''),
+        period: String(e.period || ''), status: (e.status === 'success' || e.status === 'failed') ? e.status : 'open',
+        fedTotal: Math.max(0, Math.floor(Number(e.fedTotal) || 0)), goal: Math.max(1, Math.floor(Number(e.goal) || 500)),
+        top: Array.isArray(e.top) ? e.top.map(function (t) { return { name: String((t && t.name) || ''), count: Math.max(0, Math.floor(Number(t && t.count) || 0)) }; }).filter(function (t) { return !!t.name && t.count > 0; }) : [],
+        endedAt: Number(e.endedAt) || 0, rewardRevealed: !!e.rewardRevealed
+      };
+    }) : [];
+    BD.news = pruneBoardNews(Array.isArray(msg.news) ? msg.news : [], Date.now() + BD.skew);
+    if (isBoardOpen()) renderBoard();
+  }
+  function onBoardAddMsg(msg) {
+    const it = normalizeBoardNewsItem(msg && msg.item);
+    if (!it) return;
+    if (BD.news.some(function (x) { return x.id === it.id; })) return;
+    BD.news = pruneBoardNews(BD.news.concat([it]), Date.now() + BD.skew);
+    if (isBoardOpen()) renderBoard();
+  }
+  function requestBoardState() {
+    if (net && net.send) net.send({ t: 'board_open' });
+    BD.requestAt = Date.now();
+  }
+  function startBoardTimers() {
+    if (BD.tickTimer) clearInterval(BD.tickTimer);
+    // 상대 시간("3분 전" → "5분 전")을 30초마다 다시 그리고, 60초마다 서버 소식을 새로 받습니다
+    BD.tickTimer = setInterval(function () {
+      if (!isBoardOpen()) { if (BD.tickTimer) clearInterval(BD.tickTimer); BD.tickTimer = 0; return; }
+      renderBoard();
+      if (Date.now() - BD.requestAt >= 60000) requestBoardState();
+    }, 30000);
+  }
+  function openBoard() {
+    if (!dom.boardModal) return;
+    if (isWhaleEventOpen()) closeWhaleEvent();
+    walkPath = null;
+    dom.boardModal.hidden = false;
+    renderBoard();
+    requestBoardState();
+    startBoardTimers();
+  }
+  function closeBoard() {
+    if (!dom.boardModal) return;
+    dom.boardModal.hidden = true;
+    if (BD.tickTimer) { clearInterval(BD.tickTimer); BD.tickTimer = 0; }
+  }
+
+  // 🏅 기여 랭킹 — 기존 고래 이벤트 창의 순위표와 같은 모양(.whale-rank)을 그대로 씁니다
+  function buildBoardRankList(ev) {
+    const box = el('div', 'whale-rank board-rank');
+    const head = el('div', 'whale-rank-head');
+    head.appendChild(el('span', 'whale-rank-title', '🏅 기여 랭킹'));
+    const me = whaleMyKey();
+    const top = Array.isArray(ev.top) ? ev.top : [];
+    let myIdx = -1;
+    for (let i = 0; i < top.length; i++) { if (me && top[i].name === me) { myIdx = i; break; } }
+    if (myIdx !== -1) head.appendChild(el('span', 'whale-rank-mine', '내 순위 ' + (myIdx + 1) + '위 · ' + top[myIdx].count + '마리'));
+    else if (ev.status === 'open' && W.loaded && W.mine > 0 && W.rank > 0) head.appendChild(el('span', 'whale-rank-mine', '내 순위 ' + W.rank + '위 · ' + W.mine + '마리'));
+    box.appendChild(head);
+    if (!top.length) {
+      box.appendChild(el('p', 'whale-rank-empty', ev.status === 'open' ? '아직 물고기를 나눠 준 이웃이 없어요 · 첫 번째 기여자가 되어 보세요!' : '아직 기여한 이웃이 없어요'));
+      return box;
+    }
+    const list = el('ol', 'whale-rank-list');
+    top.forEach(function (t, i) {
+      const isMe = !!me && t.name === me;
+      const row = el('li', 'whale-rank-row' + (isMe ? ' me' : ''));
+      row.appendChild(el('span', 'whale-rank-no' + (i < 3 ? ' medal' : ''), i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : String(i + 1)))));
+      row.appendChild(el('span', 'whale-rank-name', t.name + (isMe ? ' (나)' : '')));
+      row.appendChild(el('span', 'whale-rank-count', t.count + '마리'));
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    if (ev.status === 'open' && myIdx === -1 && W.loaded && W.mine > 0) {
+      box.appendChild(el('div', 'whale-rank-more', '⋯'));
+      const row = el('div', 'whale-rank-row me');
+      row.appendChild(el('span', 'whale-rank-no', W.rank > 0 ? String(W.rank) : '-'));
+      row.appendChild(el('span', 'whale-rank-name', (me || '나') + ' (나)'));
+      row.appendChild(el('span', 'whale-rank-count', W.mine + '마리'));
+      box.appendChild(row);
+    }
+    return box;
+  }
+
+  function buildBoardEventCard(ev) {
+    const card = el('div', 'board-event status-' + ev.status);
+    const head = el('div', 'board-ev-head');
+    head.appendChild(el('b', 'board-ev-title', ev.emoji + ' ' + ev.title));
+    head.appendChild(el('span', 'board-badge ' + ev.status, ev.status === 'open' ? '진행 중' : (ev.status === 'success' ? '완료' : '종료')));
+    card.appendChild(head);
+    if (ev.period) card.appendChild(el('div', 'board-ev-period', '📅 ' + ev.period));
+    const story = ev.status === 'open'
+      ? '배가 고프고 지쳐서 바다로 떠나갈 수 없는 거대한 고래가 마을 남쪽 바다에 나타났어요. 마을 사람들이 힘을 합쳐 물고기 총 ' + ev.goal + '마리를 먹이면 고래가 바다로 떠날 수 있어요!'
+      : (ev.status === 'success'
+        ? '힘을 되찾은 거대한 고래가 넓은 바다로 떠났어요. 함께 물고기를 나눠 준 마을 사람들 덕분이에요!'
+        : '아쉽게도 물고기 ' + ev.goal + '마리를 다 모으지 못해 고래가 다시 넓은 바다로 사라졌어요.');
+    card.appendChild(el('p', 'board-ev-story', story));
+    const prog = el('div', 'whale-progress board-ev-progress');
+    const phead = el('div', 'whale-progress-head');
+    phead.appendChild(el('span', 'whale-progress-label', ev.status === 'open' ? '지금까지 모인 물고기' : '함께 모은 물고기'));
+    phead.appendChild(el('b', 'whale-progress-num', ev.fedTotal + ' / ' + ev.goal + '마리'));
+    prog.appendChild(phead);
+    const bar = el('div', 'whale-bar');
+    const fill = el('i');
+    fill.style.width = Math.round(Math.max(0, Math.min(1, ev.fedTotal / ev.goal)) * 100) + '%';
+    bar.appendChild(fill);
+    prog.appendChild(bar);
+    card.appendChild(prog);
+    // 🎁 보상 안내는 성공적으로 떠난 뒤에만 (진행 중·실패에는 스포일러 금지)
+    if (ev.status === 'success' && ev.rewardRevealed) {
+      card.appendChild(el('p', 'board-ev-reward', '🎁 함께 도와준 이웃들에게 고래의 감사 선물이 전해졌어요!'));
+    }
+    card.appendChild(buildBoardRankList(ev));
+    return card;
+  }
+
+  function buildBoardNewsItem(it) {
+    const li = el('li', 'board-news-item kind-' + it.kind);
+    li.appendChild(el('span', 'board-news-ico', it.kind === 'title' ? '🏷️' : (it.kind === 'fish' ? '🎣' : '📣')));
+    const main = el('div', 'board-news-main');
+    if (it.kind === 'title') {
+      const p = el('p', 'board-news-text');
+      p.appendChild(document.createTextNode(it.nick + '님이 「' + it.titleName + '」 칭호를 얻었어요!'));
+      main.appendChild(p);
+    } else if (it.kind === 'fish') {
+      const p = el('p', 'board-news-text');
+      p.appendChild(document.createTextNode(it.nick + '님이 '));
+      p.appendChild(el('span', 'board-rarity ' + it.rarity, it.rarity === 'legend' ? '전설' : '희귀'));
+      p.appendChild(document.createTextNode(' ' + it.fishName + josa(it.fishName, '을', '를') + ' 낚았어요!'));
+      main.appendChild(p);
+    } else {
+      main.appendChild(el('p', 'board-news-text board-news-evtitle', it.title));
+      if (it.text) main.appendChild(el('p', 'board-news-sub', it.text));
+    }
+    main.appendChild(el('span', 'board-news-time', boardRelTime(it.at)));
+    li.appendChild(main);
+    return li;
+  }
+
+  function renderBoard() {
+    if (!dom.boardBody) return;
+    const body = dom.boardBody;
+    while (body.firstChild) body.removeChild(body.firstChild);
+    if (!BD.loaded) {
+      body.appendChild(el('p', 'board-loading', '📋 마을 게시판을 펼치는 중…'));
+      return;
+    }
+    // ── 이벤트 섹션: 하고 있는 / 최근에 했던 이벤트 (끝난 뒤 3일까지) ──
+    const evHead = el('div', 'board-sec-head');
+    evHead.appendChild(el('span', 'board-sec-title', '🎉 이벤트'));
+    body.appendChild(evHead);
+    if (!BD.events.length) {
+      body.appendChild(el('p', 'board-empty', '지금은 진행 중이거나 최근에 끝난 이벤트가 없어요.'));
+    } else {
+      BD.events.forEach(function (ev) { body.appendChild(buildBoardEventCard(ev)); });
+    }
+    // ── 최근 3일 마을 소식 ──
+    const newsHead = el('div', 'board-sec-head');
+    newsHead.appendChild(el('span', 'board-sec-title', '📰 최근 3일 마을 소식'));
+    body.appendChild(newsHead);
+    const tabs = el('div', 'board-tabs');
+    tabs.setAttribute('role', 'tablist');
+    BOARD_TABS.forEach(function (t) {
+      const b = el('button', 'board-tab' + (BD.tab === t.id ? ' active' : ''), t.label);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', BD.tab === t.id ? 'true' : 'false');
+      b.dataset.tab = t.id;
+      b.addEventListener('click', function () {
+        if (BD.tab === t.id) return;
+        BD.tab = t.id;
+        renderBoard();
+      });
+      tabs.appendChild(b);
+    });
+    body.appendChild(tabs);
+    const shown = BD.news.filter(function (it) { return BD.tab === 'all' || it.kind === BD.tab; });
+    if (!shown.length) {
+      body.appendChild(el('p', 'board-empty', BD.tab === 'all' ? '아직 올라온 소식이 없어요.' : '이 종류의 소식은 아직 없어요.'));
+      return;
+    }
+    const ul = el('ul', 'board-news-list');
+    shown.forEach(function (it) { ul.appendChild(buildBoardNewsItem(it)); });
+    body.appendChild(ul);
+  }
+
+  if (dom.boardClose) dom.boardClose.addEventListener('click', closeBoard);
+  if (dom.boardModal) dom.boardModal.addEventListener('click', function (e) { if (e.target === dom.boardModal) closeBoard(); });
+
 
   /* ------------------------------------------------------------------ 📢 업데이트 소식 */
   // 마지막으로 알림창을 확인한 버전 — 이 값이 APP_VERSION과 다르면 한 번 띄웁니다.
@@ -24415,6 +24736,7 @@
       !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden ||
       !dom.updateModal.hidden ||
       (dom.whaleModal && !dom.whaleModal.hidden) || (dom.whaleFeedModal && !dom.whaleFeedModal.hidden) ||
+      (dom.boardModal && !dom.boardModal.hidden) ||
       (dom.boxModal && !dom.boxModal.hidden) ||
       (dom.giftModal && !dom.giftModal.hidden) ||
       (dom.cookModal && !dom.cookModal.hidden) ||
@@ -24620,6 +24942,13 @@
           amber: gatherCount(WHALE_AMBER_ID), bagTotal: bagTotal(), bagMax: bagMax(),
           talk: W.talk && W.talk.until > performance.now() ? W.talk.text : null,
           noShow: whaleNoShowToday()
+        },
+        // 📋 우물 옆 마을 게시판 (검수용)
+        board: {
+          open: isBoardOpen(), loaded: BD.loaded, tab: BD.tab,
+          events: BD.events.length, news: BD.news.length,
+          eventStatus: BD.events[0] ? BD.events[0].status : '',
+          near: !!nearBoard(), boardObject: !!boardObject()
         },
         appVersion: APP_VERSION,
         seenVersion: seenVersion(),
@@ -26542,6 +26871,48 @@
     openWhaleEvent: function () { openWhaleEvent(); return isWhaleEventOpen(); },
     closeWhaleEvent: function () { closeWhaleEvent(); return !isWhaleEventOpen(); },
     whaleEventView: whaleEventView,
+    // 📋 우물 옆 마을 게시판 (검수용)
+    openBoard: function () { openBoard(); return isBoardOpen(); },
+    closeBoard: function () { closeBoard(); return !isBoardOpen(); },
+    boardTab: function (t) { if (BOARD_TABS.some(function (x) { return x.id === t; })) { BD.tab = t; renderBoard(); } return BD.tab; },
+    boardNews: function () { return { events: BD.events, news: BD.news, loaded: BD.loaded, skew: BD.skew }; },
+    boardView: function () {
+      if (!dom.boardModal) return null;
+      const body = dom.boardBody;
+      const cards = Array.prototype.map.call(body ? body.querySelectorAll('.board-event') : [], function (c) {
+        const rows = Array.prototype.map.call(c.querySelectorAll('.whale-rank-row'), function (r) {
+          const g = function (s) { const n = r.querySelector(s); return n ? n.textContent.trim() : ''; };
+          return { tag: r.tagName, cls: r.className, no: g('.whale-rank-no'), name: g('.whale-rank-name'), count: g('.whale-rank-count') };
+        });
+        const q = function (s) { const n = c.querySelector(s); return n ? n.textContent.trim() : ''; };
+        const bar = c.querySelector('.whale-bar i');
+        return {
+          cls: c.className, title: q('.board-ev-title'), badge: q('.board-badge'), period: q('.board-ev-period'),
+          story: q('.board-ev-story'), progress: q('.whale-progress-num'), barWidth: bar ? bar.style.width : '',
+          reward: q('.board-ev-reward'), rankTitle: q('.whale-rank-title'), rankMine: q('.whale-rank-mine'), rankEmpty: q('.whale-rank-empty'), rows: rows
+        };
+      });
+      const tabs = Array.prototype.map.call(body ? body.querySelectorAll('.board-tab') : [], function (b) {
+        return { label: b.textContent.trim(), active: b.classList.contains('active') };
+      });
+      const items = Array.prototype.map.call(body ? body.querySelectorAll('.board-news-item') : [], function (li) {
+        return {
+          cls: li.className,
+          text: (li.querySelector('.board-news-text') || {}).textContent || '',
+          sub: (li.querySelector('.board-news-sub') || {}).textContent || '',
+          rarity: (li.querySelector('.board-rarity') || {}).textContent || '',
+          rarityCls: (li.querySelector('.board-rarity') || {}).className || '',
+          time: (li.querySelector('.board-news-time') || {}).textContent || ''
+        };
+      });
+      const emptyEl = body ? body.querySelector('.board-empty') : null;
+      return {
+        open: isBoardOpen(), loaded: BD.loaded, tab: BD.tab,
+        text: (body ? (body.textContent || '') : '').replace(/\s+/g, ' ').trim(),
+        foot: dom.boardFoot ? dom.boardFoot.textContent.trim() : '',
+        cards: cards, tabs: tabs, items: items, empty: emptyEl ? emptyEl.textContent.trim() : ''
+      };
+    },
     openWhaleFeed: function () { openWhaleFeed(); return isWhaleFeedOpen(); },
     closeWhaleFeed: function () { closeWhaleFeed(); return !isWhaleFeedOpen(); },
     whaleFeedView: whaleFeedView,

@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261226g">
+<link rel="stylesheet" href="./style.css?v=20261226h">
 </head>
 <body>
 <div id="app">
@@ -419,6 +419,21 @@
       </div>
       <div id="whaleBody" class="whale-body"></div>
       <div id="whaleActions" class="modal-actions whale-actions"></div>
+    </div>
+  </div>
+
+  <!-- 📋 우물 옆 마을 게시판 — 하고 있는/했던 이벤트(+기여 랭킹)와 최근 3일 마을 소식 -->
+  <div id="boardModal" class="overlay" hidden>
+    <div class="panel board-panel" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow" id="boardEyebrow">📋 우물 옆 마을 게시판</p>
+          <h2 id="boardTitle">📋 마을 게시판</h2>
+        </div>
+        <button class="close" id="boardClose" aria-label="마을 게시판 닫기">✕</button>
+      </div>
+      <div id="boardBody" class="board-body"></div>
+      <p id="boardFoot" class="board-foot">최근 3일간의 소식만 표시되며 자동으로 갱신됩니다.</p>
     </div>
   </div>
 
@@ -1282,12 +1297,12 @@
 
 </div>
 
-<script src="./art.js?v=20261226g"></script>
-<script src="./avatars.js?v=20261226g"></script>
-<script src="./hats.js?v=20261226g"></script>
-<script src="./world.js?v=20261226g"></script>
-<script src="./items.js?v=20261226g"></script>
-<script src="./shop-data.js?v=20261226g"></script>
-<script src="./game.js?v=20261226g"></script>
+<script src="./art.js?v=20261226h"></script>
+<script src="./avatars.js?v=20261226h"></script>
+<script src="./hats.js?v=20261226h"></script>
+<script src="./world.js?v=20261226h"></script>
+<script src="./items.js?v=20261226h"></script>
+<script src="./shop-data.js?v=20261226h"></script>
+<script src="./game.js?v=20261226h"></script>
 </body>
 </html>

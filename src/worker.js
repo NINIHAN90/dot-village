@@ -226,6 +226,15 @@ const WHALE_FEED_MAX = 999;          // 한 번에 받는 최대 마리 수
 // 이벤트 기간 — 한국 시간(Asia/Seoul) 2026-12-26 00:00:00 ~ 2026-12-28 23:59:59 (12월 26일 ~ 12월 28일)
 const WHALE_OPENS_AT = Date.parse('2026-12-25T15:00:00.000Z');   // 2026-12-26 00:00 KST
 const WHALE_ENDS_AT = Date.parse('2026-12-28T15:00:00.000Z');    // 2026-12-29 00:00 KST (이 시각부터 종료)
+// 📋 우물 옆 마을 게시판 — 최근 3일(72시간) 마을 소식(하고 있는/했던 이벤트 · 칭호 획득 · 희귀/전설 물고기)을 남기는 공용 저장소.
+//   · ctx.storage('boardNews')에 저장해 서버가 잠들었다 깨어도 이어지고, 72시간이 지난 소식은 저절로 내려갑니다.
+//   · 고래 이벤트가 진행 중(open && !departed)이면 게시판에도 보상(용연향·고래의 은인)을 절대 쓰지 않습니다.
+const BOARD_NEWS_KEY = 'boardNews';
+const BOARD_TTL_MS = 3 * 24 * 60 * 60 * 1000;   // 3일(72시간)
+const BOARD_MAX = 100;                          // 최신 순 최대 보관 건수
+const WHALE_EVENT_ID = 'whale-20261226';
+const WHALE_EVENT_PERIOD = '12/26 ~ 12/28';
+const BOARD_RARE_RARITIES = { rare: true, legend: true };   // 게시판에 올리는 물고기 등급 (희귀·전설만)
 const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
 const SILPHI_HIDDEN_TITLE_RULES = [
@@ -1864,6 +1873,7 @@ export default {
       let pirateUsers = 0;
       let whale = null;
       let weather = null;
+      let boardCount = 0;
       // 🩺 진단 호출이 실패해도 /health는 200으로 답하지만, 예전처럼 조용히 삼키지 않고 diagOk·diagErr로 드러냅니다
       //    (DO가 막 깨어나는 중이거나 일시적으로 응답하지 못한 순간을 바로 알아보기 위해. 오류 문구만 담고 비밀값은 담지 않습니다)
       let diagOk = false;
@@ -1877,7 +1887,7 @@ export default {
           const diag = await r.json();
           if (diag && diag.ok) {
             diagOk = true;
-            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; whale = diag.whale || null; weather = diag.weather || null;
+            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; whale = diag.whale || null; weather = diag.weather || null; boardCount = Number(diag.boardCount) || 0;
           } else {
             diagErr = 'diag not ok' + (diag && diag.error ? ' · ' + String(diag.error).slice(0, 120) : '');
           }
@@ -1902,6 +1912,7 @@ export default {
         pirateRoomCount: pirateRoomCount,
         pirateUsers: pirateUsers,
         whale: whale,
+        boardCount: boardCount,
         weather: weather,
         scenes: SCENES.filter(function (s) { return s !== HIDDEN_SCENE; }),
         houses: HOUSE_IDS,
@@ -1996,6 +2007,8 @@ export class VillageRoom {
     this.sunOwl = {};            // 닉네임 -> { fed: 0~100, adopted: bool } 빛 올빼미 교감·입양.
     // 🐋 고래가 나타났다! 특별 이벤트 — 전 마을 공용 상태 (ctx.storage('whaleEvent'))
     this.whaleEvent = whaleEventEmpty();
+    // 📋 우물 옆 마을 게시판 — 최근 3일 소식 (ctx.storage('boardNews'))
+    this.boardNews = [];
     this.sunSpots = { sg1: null, sg2: null };   // ☀️ 낙원 한정 식물 현재 자리(후보 인덱스) — 리젠 때마다 랜덤 이동
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
     // 서버가 잠들었다 깨어나도 '답을 기다리는 중' 상태가 사라지지 않게.
@@ -2018,7 +2031,7 @@ export class VillageRoom {
         JAZZ_MEMORY_KEY, JAZZ_SHARED_KEY, JAZZ_ROOM_LOG_KEY, JAZZ_ERR_KEY, WEATHER_KEY,
         PIRATE_MEMORY_KEY, PIRATE_ROOM_LOG_KEY, PIRATE_AFFINITY_KEY, PIRATE_QUESTS_KEY, PIRATE_ACCEPTED_KEY,
         SILPHI_MEMORY_KEY, SILPHI_ROOM_LOG_KEY, SILPHI_AFFINITY_KEY, 'silphiHiddenTitles',
-        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY,
+        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
         HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY,
         JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
         'furnDefaultDone',
@@ -2211,6 +2224,11 @@ export class VillageRoom {
         const savedWhale = await readKey(WHALE_EVENT_KEY);
         if (savedWhale && typeof savedWhale === 'object') this.whaleEvent = normalizeWhaleEvent(savedWhale);
       } catch (e) { /* 고래 기록을 못 읽어도 마을 기동은 계속 */ }
+      // 📋 마을 게시판 — 최근 3일 소식 (잠들었다 깨어도 이어지고, 72시간 지난 소식은 불러올 때 정리합니다)
+      try {
+        const savedBoard = await readKey(BOARD_NEWS_KEY);
+        if (Array.isArray(savedBoard)) this.boardNews = normalizeBoardNews(savedBoard, Date.now());
+      } catch (e) { /* 게시판 기록을 못 읽어도 마을 기동은 계속 */ }
       // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
       try {
       const savedCashout = await readKey(HOLDEM_CASHOUT_KEY);
@@ -2338,6 +2356,7 @@ export class VillageRoom {
         silphiRoomCount: Array.isArray(this.silphiRoomLog) ? this.silphiRoomLog.length : 0,
         silphiUsers: Object.keys(this.silphi || {}).filter(function (k) { return k.indexOf('검수') !== 0; }).length,
         whale: this.whalePublic(),
+        boardCount: Array.isArray(this.boardNews) ? this.boardNews.length : 0,
         weather: this.weatherPublic()
       });
     }
@@ -2543,6 +2562,9 @@ export class VillageRoom {
       case 'whale_feed': return this.onWhaleFeed(ws, st, msg);
       case 'whale_claim': return this.onWhaleClaim(ws, st, msg);
       case 'whale_sync': return this.whaleSendState(ws, st);
+      // 📋 우물 옆 마을 게시판 — 열기(최근 3일 소식·이벤트 랭킹) · 칭호 획득 소식
+      case 'board_open': return this.onBoardOpen(ws, st);
+      case 'title_unlock': return this.onTitleUnlock(ws, st, msg);
       // 🌦️ 마을 실제 날씨 — 검수용 강제 확인('검수' 닉네임만) · 현재 공용 날씨 다시 받기
       case 'weather_test': return this.onWeatherTest(ws, st, msg);
       case 'weather_sync': {
@@ -5285,7 +5307,11 @@ export class VillageRoom {
       if (!rec[JAZZ_DRUNK_TITLE_ID]) { rec[JAZZ_DRUNK_TITLE_ID] = true; opened.push(JAZZ_DRUNK_TITLE_ID); await this.jazzSaveTitles(); }
     }
     this.sendTo(ws, { t: 'jazz_drink_ok', id: id, count: count, unlocked: opened.length > 0 || this.jazzHiddenTitleUnlocked(key, JAZZ_DRUNK_TITLE_ID) });
-    if (opened.length) this.sendTo(ws, { t: 'jazz_title_unlock', titles: opened });
+    if (opened.length) {
+      this.sendTo(ws, { t: 'jazz_title_unlock', titles: opened });
+      // 📋 서버가 직접 열어 준 히든 칭호 — 마을 게시판에도 바로 기록합니다
+      for (let i = 0; i < opened.length; i++) await this.boardAddTitle(key, opened[i], now);
+    }
   }
 
   // 🦉 빛 올빼미 교감(먹이 주기)·입양 상태 — 교감 횟수는 100에서 멈추고, 입양은 한 번 하면 계속 유지됩니다
@@ -5578,6 +5604,10 @@ export class VillageRoom {
         this.silphiSendState(w, st.nickname);
       }
     });
+    // 📋 서버가 직접 열어 준 히든 칭호 — 마을 게시판에도 바로 기록합니다
+    if (openedTitles.length) {
+      for (let i = 0; i < openedTitles.length; i++) await this.boardAddTitle(req.nick, openedTitles[i], now);
+    }
     return { ok: true, sent: !!raw, affinity: aff, openedTitles: openedTitles, next: next };
   }
 
@@ -5727,6 +5757,8 @@ export class VillageRoom {
       if (!ev.departedAt) { ev.departedAt = now; justDeparted = true; }
     }
     await this.whaleSave();
+    // 📋 마을 게시판 — 이벤트 시작·종료(떠남) 소식을 남기고 지난 소식을 정리합니다
+    try { await this.boardSync(now); } catch (e) { /* 게시판 기록 실패는 먹이기 응답을 막지 않습니다 */ }
     this.sendTo(ws, {
       t: 'whale_feed_ok', fed: give, asked: asked, capped: give < asked, taken: taken,
       goal: WHALE_GOAL, fedTotal: ev.fedTotal, departedAt: ev.departedAt || null, departed: !!ev.departedAt,
@@ -5766,6 +5798,154 @@ export class VillageRoom {
       await this.whaleSave();
     }
     this.sendTo(ws, { t: 'whale_claim_ok', reward: reward, item: 'whale_amber', title: reward >= WHALE_SAVIOR_NEED, titleId: WHALE_SAVIOR_TITLE_ID, already: already });
+    // 🐋 고래의 은인 칭호를 받은 기여자라면 마을 게시판에도 칭호 소식을 남깁니다 (성공적으로 떠난 뒤에만 나오는 칭호)
+    if (reward >= WHALE_SAVIOR_NEED) await this.boardAddTitle(nick, WHALE_SAVIOR_TITLE_ID, Date.now());
+  }
+
+  /* ------------------------------ 📋 우물 옆 마을 게시판 ------------------------------ */
+  //  · 최근 3일(72시간) 마을 소식 — 하고 있는/했던 이벤트 · 칭호 획득 · 희귀·전설 물고기 낚시 (ctx.storage('boardNews')).
+  //  · 조회·추가·브로드캐스트마다 72시간 지난 소식을 정리하고, 최신 순 최대 BOARD_MAX건만 유지합니다.
+  //  · 고래 이벤트가 진행 중(open && !departed)이면 게시판에도 보상(용연향·고래의 은인)을 절대 쓰지 않습니다.
+  boardListRef() {
+    if (!Array.isArray(this.boardNews)) this.boardNews = [];
+    return this.boardNews;
+  }
+  // 72시간 지난 소식 제거 · 중복 id 정리 · 최신 순 · 최대 BOARD_MAX건. 목록이 바뀌었으면 true
+  boardPrune(now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    const list = this.boardListRef();
+    const before = JSON.stringify(list);
+    const after = normalizeBoardNews(list, t);
+    const changed = JSON.stringify(after) !== before;
+    this.boardNews = after;
+    return changed;
+  }
+  async boardSave() {
+    try { await this.ctx.storage.put(BOARD_NEWS_KEY, this.boardListRef()); } catch (e) { /* 저장 실패해도 응답은 계속 */ }
+  }
+  // 이벤트 시작·종료 소식을 게시판에 남기고(없을 때만 · 72시간이 지났으면 안 남김) 지난 소식을 정리합니다.
+  // 새로 남긴 소식은 board_add로 모두에게 알립니다.
+  async boardSync(now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    const list = this.boardListRef();
+    const created = [];
+    const hasId = function (id) { return list.some(function (x) { return x && x.id === id; }); };
+    const add = function (item) {
+      const clean = normalizeBoardNewsItem(item);
+      if (!clean || hasId(clean.id)) return;
+      if (!(clean.at > t - BOARD_TTL_MS)) return;   // 72시간이 지난 소식은 다시 올리지 않습니다
+      list.push(clean);
+      created.push(clean);
+    };
+    const ev = this.whaleEventRef();
+    const pub = this.whalePublic(t);
+    if (t >= WHALE_OPENS_AT) {
+      add({
+        id: 'e:' + WHALE_EVENT_ID + ':start', kind: 'event', at: WHALE_OPENS_AT, eventId: WHALE_EVENT_ID,
+        title: '🐋 고래가 나타났다!', text: '남쪽 바다에 거대한 고래가 나타났어요. 마을 사람들이 힘을 합쳐 물고기 500마리를 모아 먹여요.'
+      });
+    }
+    if (pub.departed && ev.departedAt) {
+      add({
+        id: 'e:' + WHALE_EVENT_ID + ':end', kind: 'event', at: Math.max(WHALE_OPENS_AT, Math.floor(Number(ev.departedAt) || WHALE_OPENS_AT)), eventId: WHALE_EVENT_ID,
+        title: '🐋 고래가 넓은 바다로 떠났어요!', text: '마을 사람들이 힘을 합쳐 물고기 500마리를 모아 먹여 고래가 넓은 바다로 돌아갔어요.'
+      });
+    } else if (pub.failed) {
+      add({
+        id: 'e:' + WHALE_EVENT_ID + ':fail', kind: 'event', at: WHALE_ENDS_AT, eventId: WHALE_EVENT_ID,
+        title: '🐋 고래 이벤트가 끝났어요', text: '아쉽게도 물고기 ' + ev.fedTotal + '/500마리에서 멈춰 고래가 바다로 사라졌어요.'
+      });
+    }
+    const pruned = this.boardPrune(t);
+    if (pruned || created.length) await this.boardSave();
+    created.forEach(function (item) { this.broadcastAll({ t: 'board_add', item: item }); }.bind(this));
+    return created;
+  }
+  // 칭호 획득 소식 — 같은 (닉, 칭호 id)는 한 번만
+  async boardAddTitle(nick, titleId, now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    const key = boardCleanNick(nick);
+    const id = String(titleId || '');
+    if (!key || !TITLE_NAMES[id]) return null;
+    const list = this.boardListRef();
+    const itemId = 't:' + key + ':' + id;
+    if (list.some(function (x) { return x && x.id === itemId; })) return null;
+    const item = normalizeBoardNewsItem({ id: itemId, kind: 'title', at: t, nick: key, titleId: id, titleName: TITLE_NAMES[id] });
+    if (!item) return null;
+    list.push(item);
+    this.boardPrune(t);
+    await this.boardSave();
+    this.broadcastAll({ t: 'board_add', item: item });
+    return item;
+  }
+  // 희귀(rare)·전설(legend) 물고기 낚시 소식 — 일반·고급 물고기는 올리지 않습니다
+  async boardAddFish(nick, fishId, now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    const key = boardCleanNick(nick);
+    const fid = String(fishId || '');
+    const fish = FISH[fid];
+    if (!key || !fish || !BOARD_RARE_RARITIES[fish.rarity]) return null;
+    const item = normalizeBoardNewsItem({ id: 'f:' + key + ':' + fid + ':' + t, kind: 'fish', at: t, nick: key, fishId: fid, fishName: fish.name, rarity: fish.rarity });
+    if (!item) return null;
+    const list = this.boardListRef();
+    list.push(item);
+    this.boardPrune(t);
+    await this.boardSave();
+    this.broadcastAll({ t: 'board_add', item: item });
+    return item;
+  }
+  // 게시판에 보여 줄 이벤트 카드 — 진행 중이거나, 끝난 뒤(성공 departedAt · 실패 WHALE_ENDS_AT) 3일(72시간) 안이면 보여 줍니다
+  boardState(now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    const ev = this.whaleEventRef();
+    const pub = this.whalePublic(t);
+    const events = [];
+    if (t >= WHALE_OPENS_AT) {
+      const success = !!pub.departed;
+      const failed = !success && !!pub.failed;
+      const endedAt = success ? Math.max(WHALE_OPENS_AT, Math.floor(Number(ev.departedAt) || WHALE_OPENS_AT)) : (failed ? WHALE_ENDS_AT : 0);
+      const visible = (success || failed) ? (t < endedAt + BOARD_TTL_MS) : (t < WHALE_ENDS_AT);
+      if (visible) {
+        events.push({
+          id: WHALE_EVENT_ID, kind: 'whale', emoji: '🐋', title: '고래가 나타났다!',
+          period: WHALE_EVENT_PERIOD, periodStart: WHALE_OPENS_AT, periodEnd: WHALE_ENDS_AT,
+          status: success ? 'success' : (failed ? 'failed' : 'open'),
+          phase: pub.phase,
+          fedTotal: ev.fedTotal, goal: WHALE_GOAL,
+          // 🏅 기여 랭킹 — 기존 ev.contributions를 그대로 읽는 whaleTopList
+          top: this.whaleTopList(10),
+          startedAt: WHALE_OPENS_AT,
+          endedAt: endedAt || null,
+          expiresAt: endedAt ? (endedAt + BOARD_TTL_MS) : null,
+          // 보상 안내는 성공적으로 떠난 뒤에만 — 진행 중·실패에는 절대로 노출하지 않습니다
+          rewardRevealed: success
+        });
+      }
+    }
+    return { t: 'board_state', now: t, ttlMs: BOARD_TTL_MS, events: events, news: this.boardListRef().slice() };
+  }
+  async onBoardOpen(ws, st) {
+    if (!st.joined) return;
+    const t = Date.now();
+    try { await this.boardSync(t); } catch (e) { /* 정리에 실패해도 지금 목록은 보여 줍니다 */ }
+    this.sendTo(ws, this.boardState(t));
+  }
+  // 클라이언트가 "새 칭호가 열렸다"고 알려 주면 게시판에 남깁니다 — 문자열·id 검증 + 스팸 방지(5초에 최대 10건)
+  async onTitleUnlock(ws, st, msg) {
+    if (!st.joined) return;
+    const nick = boardCleanNick(st.nickname);
+    if (!nick) return;
+    const titleId = String((msg && msg.titleId) || '').slice(0, 32);
+    if (!TITLE_NAMES[titleId]) return;
+    // 서버가 직접 해금하는 칭호(실피·주정뱅이)는 여기서 받지 않고, 서버 내부에서 바로 기록합니다.
+    const allowed = TITLE_IDS.indexOf(titleId) !== -1 || titleId === 'pirate_ally' || (titleId === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(st.nickname));
+    if (!allowed) return;
+    const now = Date.now();
+    if (!(now - (st.titleNewsAt || 0) < 5000)) { st.titleNewsAt = now; st.titleNewsCount = 0; }
+    if ((st.titleNewsCount || 0) >= 10) return;
+    st.titleNewsCount = (st.titleNewsCount || 0) + 1;
+    try { ws.serializeAttachment(st); } catch (e) {}
+    await this.boardAddTitle(nick, titleId, now);
   }
 
   // 🦉 빛 올빼미에게 낙원 한정 식물을 먹이기 — 교감 +1, 100회에 입양 해금 (실제 가방 소모는 화면이 맡음)
@@ -6109,15 +6289,20 @@ export class VillageRoom {
     }, st.scene);
   }
 
-  // 전설의 물고기를 낚으면 같은 공간에 축하 소식이 퍼집니다
-  onRareFish(ws, st, msg) {
+  // 희귀·전설 물고기를 낚으면 마을 게시판에 소식을 남깁니다
+  //  · 전설(legend)은 기존처럼 같은 공간 축하 채팅도 그대로, 희귀(rare)는 게시판 기록 위주로 둡니다 (채팅 도배 방지)
+  //  · 너무 잦은 신고는 2초 간격으로 막습니다 (가방·물고기 종류는 서버 FISH 표로 확인)
+  async onRareFish(ws, st, msg) {
     if (!st.joined) return;
-    const fish = FISH[String(msg.fishId || '')];
-    if (!fish || fish.rarity !== 'legend') return;
+    const fishId = String((msg && msg.fishId) || '');
+    const fish = FISH[fishId];
+    if (!fish || !BOARD_RARE_RARITIES[fish.rarity]) return;
     const now = Date.now();
-    if (now - (st.lastRare || 0) < 5000) return;
+    if (now - (st.lastRare || 0) < 2000) return;
     st.lastRare = now;
-    ws.serializeAttachment(st);
+    try { ws.serializeAttachment(st); } catch (e) {}
+    try { await this.boardAddFish(st.nickname, fishId, now); } catch (e) { /* 게시판 기록 실패해도 축하 채팅은 계속 */ }
+    if (fish.rarity !== 'legend') return;
     this.broadcastScene({
       t: 'system',
       text: st.nickname + '님이 전설의 ' + fish.name + josa(fish.name, '을', '를') + ' 낚았어요! 🎣'
@@ -8610,6 +8795,58 @@ export class VillageRoom {
 }
 
 /* ------------------------------ 순수 함수 ------------------------------ */
+
+// 📋 마을 게시판 소식 — 저장본 검증·정리 (ctx.storage('boardNews'))
+//   · title: { id:'t:닉:칭호id', kind:'title', at, nick, titleId, titleName } — 같은 (닉, 칭호)는 한 번만
+//   · fish:  { id:'f:닉:물고기id:시각', kind:'fish', at, nick, fishId, fishName, rarity } — 희귀(rare)·전설(legend)만
+//   · event: { id:'e:이벤트id:구분', kind:'event', at, eventId, title, text }
+function boardCleanNick(v) {
+  return cleanNickname(v || '').slice(0, 10);
+}
+function normalizeBoardNewsItem(v) {
+  if (!v || typeof v !== 'object') return null;
+  const at = Math.floor(Number(v.at) || 0);
+  if (!(at > 0)) return null;
+  const kind = String(v.kind || '');
+  if (kind === 'title') {
+    const nick = boardCleanNick(v.nick);
+    const titleId = String(v.titleId || '').slice(0, 32);
+    const titleName = TITLE_NAMES[titleId] || '';
+    if (!nick || !titleName) return null;
+    return { id: 't:' + nick + ':' + titleId, kind: 'title', at: at, nick: nick, titleId: titleId, titleName: titleName };
+  }
+  if (kind === 'fish') {
+    const nick = boardCleanNick(v.nick);
+    const fishId = String(v.fishId || '').slice(0, 24);
+    const fish = FISH[fishId];
+    if (!nick || !fish || !BOARD_RARE_RARITIES[fish.rarity]) return null;
+    return { id: 'f:' + nick + ':' + fishId + ':' + at, kind: 'fish', at: at, nick: nick, fishId: fishId, fishName: fish.name, rarity: fish.rarity };
+  }
+  if (kind === 'event') {
+    const id = String(v.id || '').slice(0, 64);
+    const title = String(v.title || '').replace(/[<>]/g, '').trim().slice(0, 40);
+    const text = String(v.text || '').replace(/[<>]/g, '').trim().slice(0, 120);
+    const eventId = String(v.eventId || '').slice(0, 40);
+    if (!id || !title) return null;
+    return { id: id, kind: 'event', at: at, eventId: eventId, title: title, text: text };
+  }
+  return null;
+}
+function normalizeBoardNews(list, now) {
+  if (!Array.isArray(list)) return [];
+  const t = (typeof now === 'number') ? now : Date.now();
+  const cutoff = t - BOARD_TTL_MS;
+  const seen = Object.create(null);
+  const out = [];
+  list.forEach(function (v) {
+    const it = normalizeBoardNewsItem(v);
+    if (!it || !(it.at > cutoff) || seen[it.id]) return;
+    seen[it.id] = true;
+    out.push(it);
+  });
+  out.sort(function (a, b) { return (b.at - a.at) || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)); });
+  return out.slice(0, BOARD_MAX);
+}
 
 // 🐋 고래가 나타났다! 특별 이벤트 — 빈 상태와 저장본 정리 (ctx.storage('whaleEvent'))
 function whaleEventEmpty() {

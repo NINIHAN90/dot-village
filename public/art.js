@@ -4158,6 +4158,74 @@ window.ART = (function () {
     });
   }
 
+  /* --- 📋 우물 옆 마을 게시판 --- */
+  // 나무 기둥·작은 지붕(우물 지붕과 같은 기와 빛)·코르크/나무 판넬·핀으로 꽂힌 종이 메모 몇 장과
+  // 파란 고래 전단지 한 장. 1px 또렷한 도트로만 그립니다 (우물·벤치·가로등과 같은 톤).
+  function townBoard() {
+    return sprite('board', 50, 66, function (g) {
+      shadow(g, 17, 4, 0.22);
+      // 나무 기둥 두 개와 발디딤 돌
+      rect(g, -16, -30, 4, 30, '#8a5f3f');
+      rect(g, -16, -30, 1, 30, '#a3744d');
+      rect(g, 12, -30, 4, 30, '#8a5f3f');
+      rect(g, 12, -30, 1, 30, '#a3744d');
+      rect(g, -18, -3, 7, 3, '#b3a891');
+      rect(g, -17, -3, 5, 1, '#cfc4ad');
+      rect(g, 11, -3, 7, 3, '#b3a891');
+      rect(g, 12, -3, 5, 1, '#cfc4ad');
+      // 판넬 틀과 나무 판
+      rect(g, -20, -47, 40, 24, '#7a5138');
+      rect(g, -18, -45, 36, 20, '#d9b27c');
+      rect(g, -18, -45, 36, 1, '#e5c492');
+      rect(g, -18, -38, 36, 1, '#c9a06a');
+      rect(g, -18, -31, 36, 1, '#c9a06a');
+      // 작은 지붕 — 우물 지붕과 같은 기와 빛
+      poly(g, [[-24, -47], [24, -47], [15, -59], [-15, -59]], '#b45f47');
+      poly(g, [[-21, -48], [21, -48], [14, -57], [-14, -57]], '#d4785c');
+      rect(g, -17, -60, 34, 2, '#8f5245');
+      rect(g, -9, -54, 18, 1, 'rgba(0,0,0,.12)');
+      rect(g, -24, -47, 2, 2, '#8f5245');
+      rect(g, 22, -47, 2, 2, '#8f5245');
+      // 메모 1 — 왼쪽 크림색 종이 (빨간 핀)
+      rect(g, -16, -43, 11, 10, '#fff6e6');
+      rect(g, -16, -35, 11, 1, '#d9cbb5');
+      rect(g, -14, -40, 6, 1, '#b9a98c');
+      rect(g, -14, -38, 7, 1, '#c9b99c');
+      rect(g, -14, -36, 4, 1, '#c9b99c');
+      rect(g, -12, -44, 2, 2, '#d94b45');
+      rect(g, -12, -44, 1, 1, '#ef7d70');
+      // 메모 2 — 가운데 노란 종이 (파란 핀)
+      rect(g, -3, -42, 9, 9, '#f4e6b8');
+      rect(g, -3, -34, 9, 1, '#d9c68f');
+      rect(g, -1, -39, 5, 1, '#b9a06c');
+      rect(g, -1, -37, 6, 1, '#c7b17f');
+      rect(g, -1, -35, 4, 1, '#c7b17f');
+      rect(g, 0, -43, 2, 2, '#4f9dbb');
+      rect(g, 0, -43, 1, 1, '#7fc3dd');
+      // 파란 고래 전단지 — 오른쪽 (금색 핀)
+      rect(g, 8, -44, 9, 12, '#6fb9dc');
+      rect(g, 8, -44, 9, 1, '#8fcbe7');
+      rect(g, 8, -33, 9, 1, '#4f9dc4');
+      rect(g, 9, -41, 7, 1, '#eaf6fc');
+      rect(g, 9, -39, 5, 1, '#cfeaf7');
+      rect(g, 10, -36, 5, 3, '#2f6b8e');
+      rect(g, 11, -37, 2, 1, '#2f6b8e');
+      rect(g, 15, -37, 1, 2, '#2f6b8e');
+      rect(g, 11, -35, 1, 1, '#eaf6fc');
+      rect(g, 11, -45, 2, 2, '#ffd76b');
+      // 아래쪽 작은 메모 — 낱말 한 줄
+      rect(g, -8, -32, 10, 6, '#fff1cf');
+      rect(g, -8, -27, 10, 1, '#dcc99b');
+      rect(g, -6, -30, 6, 1, '#c7b17f');
+      rect(g, -6, -28, 4, 1, '#c7b17f');
+      rect(g, 8, -31, 9, 5, '#fff6e6');
+      rect(g, 8, -27, 9, 1, '#d9cbb5');
+      rect(g, 10, -29, 5, 1, '#c9b99c');
+      rect(g, -5, -33, 2, 1, '#d94b45');
+      rect(g, 11, -32, 2, 1, '#4f9dbb');
+    });
+  }
+
   /* --- 벤치 --- */
   function bench(flip) {
     return sprite('bench:' + (flip ? 1 : 0), 36, 24, function (g) {
@@ -14033,6 +14101,7 @@ window.ART = (function () {
       case 'fishspot': return fishingSpot();
       case 'gather': return gatherPlant(o.item, o.stage);
       case 'well': return well();
+      case 'board': return townBoard();
       case 'bench': return bench(o.facing === 'left');
       case 'lamp': return lamp();
       case 'postbox': return postbox();
