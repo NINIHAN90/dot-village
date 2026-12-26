@@ -96,6 +96,142 @@ function boardCommaNum(n) {
   return String(Math.max(0, Math.floor(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+/* ------------------------------ 🕒 AI NPC 공통 시간·계절·날씨·경과 시간 ------------------------------ */
+// 2026-12-26 — 마스터·시온(해적 선장)·실피·도사가 지금 한국 시각·요일·시간대·계절·마을 날씨,
+// 그리고 이 손님과 마지막으로 대화한 뒤 지난 시간을 자연스럽게 알고 답하도록 모든 AI 프롬프트에 같은 맥락을 넣습니다.
+//  · 한국 시간(KST, UTC+9) 고정 — 서머타임 없음.
+//  · 없는 값은 지어내지 않습니다: 실제 날씨 값이 없으면 날씨 줄을 빼고, lastAt을 아예 넘기지 않으면(undefined) 경과 시간 줄을 뺍니다.
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const NPC_WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+function npcKstParts(now) {
+  const ms = (typeof now === 'number' && isFinite(now) && now > 0) ? now : Date.now();
+  const d = new Date(ms + KST_OFFSET_MS);
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, day: d.getUTCDate(), dow: d.getUTCDay(), h: d.getUTCHours(), min: d.getUTCMinutes() };
+}
+
+// 00~04 심야 · 05~06 이른 새벽 · 07~10 아침 · 11~13 점심 · 14~16 오후 · 17~20 저녁 · 21~23 밤
+function npcDaypart(hour) {
+  const h = Math.max(0, Math.min(23, Math.floor(Number(hour) || 0)));
+  if (h <= 4) return '심야';
+  if (h <= 6) return '이른 새벽';
+  if (h <= 10) return '아침';
+  if (h <= 13) return '점심';
+  if (h <= 16) return '오후';
+  if (h <= 20) return '저녁';
+  return '밤';
+}
+
+// 12시간제 시각 — 예: '오후 6시 25분', '오전 8시'
+function npcClockText(hour, min) {
+  const h = Math.max(0, Math.min(23, Math.floor(Number(hour) || 0)));
+  const mm = Math.max(0, Math.min(59, Math.floor(Number(min) || 0)));
+  const h12 = (h % 12) || 12;
+  return (h < 12 ? '오전 ' : '오후 ') + h12 + '시' + (mm ? ' ' + mm + '분' : '');
+}
+
+// 계절 — 12~2 겨울 · 3~5 봄 · 6~8 여름 · 9~11 가을
+function npcSeasonOf(month) {
+  const m = Math.max(1, Math.min(12, Math.floor(Number(month) || 1)));
+  if (m === 12 || m <= 2) return '겨울';
+  if (m <= 5) return '봄';
+  if (m <= 8) return '여름';
+  return '가을';
+}
+// 달에 어울리는 자연 맥락 한 마디 (특정 날짜·기념일·이벤트 언급은 넣지 않음)
+function npcSeasonNote(month) {
+  const m = Math.max(1, Math.min(12, Math.floor(Number(month) || 1)));
+  return ({
+    12: '연말, 한 해의 끝자락', 1: '새해 시작, 한겨울', 2: '겨울 끝자락', 3: '초봄', 4: '봄 한복판', 5: '늦봄',
+    6: '초여름', 7: '한여름', 8: '늦여름', 9: '초가을', 10: '가을 한복판', 11: '늦가을'
+  })[m] || '';
+}
+
+// 실제 날씨 종류만 뽑기 — weatherToday()·weatherPublic() 모양 둘 다 받습니다 (실제 값이 없으면 '')
+function npcWeatherKind(weather) {
+  if (!weather || typeof weather !== 'object') return '';
+  if (weather.valid === false || weather.ok === false) return '';
+  if (weather.fetchedAt !== undefined && !(Number(weather.fetchedAt) > 0)) return '';
+  if (WEATHER_KINDS.indexOf(weather.weather) !== -1) return weather.weather;
+  if (WEATHER_KINDS.indexOf(weather.kind) !== -1) return weather.kind;
+  return '';
+}
+// 마을 날씨 한 줄 — 예: '지금 마을 날씨: 비 (2°C)' · '지금 마을 날씨: 흐림'. 정보가 없으면 '' (지어내지 않음)
+function npcWeatherLine(weather) {
+  const kind = npcWeatherKind(weather);
+  if (!kind) return '';
+  const label = WEATHER_KIND_LABEL[kind] || '';
+  if (!label) return '';
+  const temp = weatherBoardNum(weather.temp);
+  return '지금 마을 날씨: ' + label + (temp !== null ? ' (' + temp + '°C)' : '');
+}
+
+// 마지막 대화 후 지난 시간 — 1분 미만 '방금 전' · 1시간 미만 '약 N분 전' · 24시간 미만 '약 N시간 전' · '어제' · '약 N일 전'
+function npcElapsedText(lastAt, now) {
+  const n = (typeof now === 'number' && isFinite(now) && now > 0) ? now : Date.now();
+  const a = Number(lastAt);
+  if (!(a > 0)) return '처음 만남';
+  const diff = Math.max(0, n - a);
+  if (diff < 60 * 1000) return '방금 전';
+  if (diff < 60 * 60 * 1000) return '약 ' + Math.floor(diff / (60 * 1000)) + '분 전';
+  if (diff < 24 * 60 * 60 * 1000) return '약 ' + Math.floor(diff / (60 * 60 * 1000)) + '시간 전';
+  const day = 24 * 60 * 60 * 1000;
+  const dayDiff = Math.floor((n + KST_OFFSET_MS) / day) - Math.floor((a + KST_OFFSET_MS) / day);
+  if (dayDiff <= 1) return '어제';
+  return '약 ' + dayDiff + '일 전';
+}
+
+// 모든 AI NPC 프롬프트에 들어가는 시간 맥락 블록(지침 제외). lastAt을 아예 넘기지 않으면(undefined) 경과 시간 줄을 뺍니다.
+function npcTimeContext(now, weather, lastAt) {
+  const ms = (typeof now === 'number' && isFinite(now) && now > 0) ? now : Date.now();
+  const p = npcKstParts(ms);
+  const lines = [];
+  lines.push('[지금 시간·계절·날씨 — 한국 시간 기준 실제 사실]');
+  lines.push('날짜: ' + p.y + '년 ' + p.m + '월 ' + p.day + '일 (' + NPC_WEEKDAYS[p.dow] + ')');
+  lines.push('지금 시각: ' + npcClockText(p.h, p.min) + ' (' + npcDaypart(p.h) + ')');
+  const note = npcSeasonNote(p.m);
+  lines.push('계절: ' + npcSeasonOf(p.m) + (note ? ' — ' + note : ''));
+  const wl = npcWeatherLine(weather);
+  if (wl) lines.push(wl);
+  if (lastAt !== undefined) lines.push('이 손님과 마지막으로 이야기한 때: ' + npcElapsedText(lastAt, ms));
+  return lines.join('\n');
+}
+
+const NPC_TIME_GUIDE = [
+  '[시간·계절·날씨 활용 지침]',
+  '- 위 날짜·시각·계절·날씨는 지금 실제 사실이다. 매 대사마다 날짜·시각·날씨를 기계적으로 읊지 말고, 인사·분위기·권유(따뜻한 차·술·안부·잠자리·식사 등)에 자연스럽게 스며들게만 하라.',
+  '- 방금 전 대화했는데 "오랜만이야", 밤·새벽인데 "좋은 아침", 겨울·비 오는 날인데 "화창한 봄날"처럼 시간·계절·날씨와 어긋나는 말은 절대 하지 마라. 위에 적히지 않은 날씨·시간을 지어내지도 마라.',
+  '- 기존의 캐릭터·비밀 보호·기억과 사실 대조·환각 금지·말투·길이·절제 규칙은 이 맥락보다 우선하며 조금도 약해지지 않는다.'
+].join('\n');
+
+// NPC별 한 줄 안내 — 각자의 공간 설정(바 안·선실·항상 낮인 정원·동굴)과 시간 맥락이 부딪히지 않게
+const NPC_TIME_VARIANT = {
+  master: '- 재즈바 바 안은 시각·날씨가 잘 보이지 않지만, 위 시각·날씨는 바깥 마을의 실제 흐름이다. 손님이 마을 날씨·시간 이야기를 꺼내면 자연스럽게 받아 주고, 먼저 들이대지는 않는다.',
+  pirate: '- 선실 안은 바깥이 잘 보이지 않지만, 위 시각·계절·날씨는 바깥 마을과 바다의 실제 흐름이다. 파도·바람·항해 이야기나 손님의 하루를 헤아릴 때만 가볍게 스며들게 하라.',
+  silphi: '- 숨겨진 낙원 안은 늘 맑은 낮처럼 보이지만, 위 시각·계절·날씨는 바깥 마을의 실제 흐름이다. 정원이 밤이 됐다거나 정원 안에 비·눈이 온다고 말하지 말고, 손님의 하루(아침·밤·새벽·계절)를 헤아리거나 바깥 이야기를 할 때만 자연스럽게 반영하라.',
+  hermit: '- 동굴 안은 늘 어둡고 물소리만 들리지만, 위 시각·계절·날씨는 동굴 밖 마을의 실제 흐름이다. 인사·덕담에서 가볍게만 스며들게 하고, 날씨·시간을 지어내지 마라.'
+};
+
+// NPC 프롬프트에 붙이는 완성 블록 — 맥락 + 지침(+ NPC별 한 줄)
+function npcTimeBlock(now, weather, lastAt, variant) {
+  const parts = [npcTimeContext(now, weather, lastAt), NPC_TIME_GUIDE];
+  const v = variant && NPC_TIME_VARIANT[variant];
+  if (v) parts.push(v);
+  return parts.join('\n');
+}
+
+// 입장 인사(로컬 한마디)용 분위기 — 시간대·계절·날씨·방금 재방문 여부만 가볍게 고릅니다
+function npcGreetMood(now, weather, lastAt) {
+  const ms = (typeof now === 'number' && isFinite(now) && now > 0) ? now : Date.now();
+  const p = npcKstParts(ms);
+  const a = Number(lastAt);
+  return {
+    daypart: npcDaypart(p.h), hour: p.h, season: npcSeasonOf(p.m),
+    weather: npcWeatherKind(weather),
+    justNow: a > 0 && (ms - a) >= 0 && (ms - a) < 10 * 60 * 1000
+  };
+}
+
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9', 'house-10', 'house-11'];
 // 🏡 집 소유 규칙 — 한 사람(닉네임 또는 id)당 최대 두 채. 첫 집은 무료, 두 번째 집은 100,000코인(코인 차감은 클라이언트)
 const MAX_HOUSES_PER_PLAYER = 2;
@@ -551,7 +687,8 @@ function silphiToneStage(aff) {
 }
 
 // 들어설 때 실피가 건네는 한마디 — 지금 친밀도 구간에 맞는 말투로 (AI 호출 없이 바로)
-function silphiGreetLine(aff) {
+//  · mood: 바깥 마을의 시간대·날씨·방금 재방문 분위기(있을 때만) — 정원 안은 늘 맑은 낮이므로 정원이 밤·비·눈이라고는 말하지 않습니다
+function silphiGreetLine(aff, mood) {
   const a = Math.max(0, Math.min(SILPHI_AFFINITY_MAX, Math.round(Number(aff) || SILPHI_AFFINITY_START)));
   const lines = a <= 24 ? ['…뭐야, 또 왔어?', '…할 말 있으면 빨리 해.', '…또 너야? 별일은 아니겠지.']
     : a <= 39 ? ['…왔어? 별일 없었지.', '음, 또 왔네. 뭐 할 거야?', '…왔으면 인사는 해야지.']
@@ -559,6 +696,14 @@ function silphiGreetLine(aff) {
     : a <= 74 ? ['또 왔구나! 반가워~', '어서 와! 네 얼굴 보니까 기분 좋아졌어.', '왔어? 마침 네 얘기 하고 있었는데!']
     : a <= 89 ? ['또 왔어! 보고 싶었는데 잘 왔어.', '어서 와~ 오늘도 네가 오길 기다렸어.', '왔구나! 바람이 네 편이었나 봐.']
     : ['왔어? 오늘도 내 옆에 있어 줄 거지?', '어서 와, 내가 제일 좋아하는 사람!', '왔구나… 오늘 바람도 네 냄새가 나는 것 같아.'];
+  if (mood && a >= 40) {
+    let extra = null;
+    if (mood.weather === 'rain') extra = ['어서 와! 바깥에는 비 오지? 여긴 늘 맑은데, 좀 젖었어?', '비 맞고 왔어? 여기선 잠깐 말려 가~'];
+    else if (mood.weather === 'snow') extra = ['어서 와! 바깥에 눈 와? 정원까진 안 들어오는데, 손이 차겠다.', '눈 오는 날에 여기까지 왔어? 추웠겠다.'];
+    else if (mood.justNow) extra = ['어? 금방 갔다가 또 왔네! 뭐 잊었어?', '또 왔어? 바람 따라 금방 돌아왔네~'];
+    else if (mood.daypart === '심야' || mood.daypart === '밤' || mood.daypart === '이른 새벽') extra = ['어서 와! 바깥은 한밤중인데, 여긴 늘 낮처럼 환하지?', '이 시간에 안 자고 왔어? 여긴 밤낮이 없어~'];
+    if (extra) return extra[Math.floor(Math.random() * extra.length)];
+  }
   return lines[Math.floor(Math.random() * lines.length)];
 }
 
@@ -764,9 +909,10 @@ function hermitNickLine(nick) {
   return n ? '손님 닉네임: ' + n + ' — 도인 말투로 자연스러울 때 "○○님"처럼 닉네임을 불러도 좋지만, 매 대답마다 억지로 부르지는 않는다.' : '';
 }
 
-function hermitFortunePrompt(today, nick) {
+function hermitFortunePrompt(today, nick, timeCtx) {
   return [
     '오늘은 ' + today.text + ' (한국 시간)이다.',
+    timeCtx || '',
     '폭포 아래 동굴에서 명상하던 도인에게 한 사람이 오늘의 운세를 물으러 왔다.',
     hermitNickLine(nick),
     '이 손님의 오늘 하루 운세를 도인 말투로 지어 주세요. JSON 필드는 intro·total·luck·careful·lucky 이다.',
@@ -783,10 +929,11 @@ function hermitBirthText(y, m, d, hour) {
   return '양력 생년월일: ' + y + '년 ' + m + '월 ' + d + '일, 태어난 시간: ' + hermitBirthHourText(hour) + '.';
 }
 
-function hermitSajuPrompt(y, m, d, hour, nick) {
+function hermitSajuPrompt(y, m, d, hour, nick, timeCtx) {
   const today = hermitKSTToday();
   return [
     '오늘은 ' + today.text + ' (한국 시간)이다.',
+    timeCtx || '',
     '손님이 사주를 보러 왔다. ' + hermitBirthText(y, m, d, hour),
     hermitNickLine(nick),
     '이 생년월일과 태어난 시간으로 손님의 사주를 도인 말투로 깊이 있고 알차게 풀어 주세요. 500코인을 내고 들으러 온 만큼 구체적이고 읽기 좋게 쓴다. JSON 필드는 intro·oheang·flow·work·love·advice·lucky 이다.',
@@ -797,7 +944,7 @@ function hermitSajuPrompt(y, m, d, hour, nick) {
     'advice: 도인의 조언(2~3문장, 150~210자). 요즘 조심할 점 한 가지와 지금 바로 해 볼 수 있는 작고 실천 가능한 조언을 담는다.',
     'lucky: 행운 포인트 한 줄(예: 행운의 색: 쪽빛 · 행운의 숫자: 4 · 행운의 것: 따뜻한 차 한 잔).',
     '다섯 갈래가 서로 겹치지 않게 알차게 채우고 총 1,000자 안팎으로 쓴다. 무섭게 예언하거나 겁주지 않고 따뜻하고 유쾌하게 쓴다. 로또 번호는 적지도 언급하지도 않는다.'
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 // 🔮 사주 꼬리질문 — 클라이언트가 모달 세션 동안만 들고 있는 직전 대화(history)를 프롬프트에 이어 붙입니다.
@@ -813,11 +960,12 @@ function hermitHistoryText(history) {
   return rows.join('\n').slice(0, 9000);
 }
 
-function hermitFollowupPrompt(y, m, d, hour, question, history, nick) {
+function hermitFollowupPrompt(y, m, d, hour, question, history, nick, timeCtx) {
   const today = hermitKSTToday();
   const hist = hermitHistoryText(history);
   return [
     '오늘은 ' + today.text + ' (한국 시간)이다.',
+    timeCtx || '',
     '손님이 방금 도인에게 사주를 보았다. ' + hermitBirthText(y, m, d, hour),
     hermitNickLine(nick),
     '아래 [방금 본 사주 풀이와 나눈 대화]를 그대로 이어받아, [손님의 새 질문] 하나에 도인 말투로 답하세요. JSON 필드는 answer 하나다.',
@@ -831,7 +979,7 @@ function hermitFollowupPrompt(y, m, d, hour, question, history, nick) {
     '[지시]',
     '새 질문 주제에 맞는 오행·기질·시기 흐름을 사주 맥락과 연결해 3~5문장, 280~420자 안팎으로 구체적으로 답한다.',
     '질문에 직접 답하고 이미 한 말을 되풀이하지 않는다. 막연한 위로나 뜬구름만 늘어놓지 않는다. 무서운 예언·단정은 하지 않고 따뜻하고 유쾌하게 쓴다. 로또 번호는 적지도 언급하지도 않는다.'
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 // 생년월일·시간 입력 검증 — y/m/d/hour 또는 birthDate(YYYY-MM-DD)·birthTime 둘 다 받습니다 (값은 이 요청에만 쓰고 저장하지 않음)
@@ -1867,9 +2015,19 @@ export default {
           // 🎱 로또 번호만 — AI 호출도, 생년월일도 필요 없습니다. 서버 난수 6개 + 덕담 한 줄.
           return json({ ok: true, mode: 'lotto', fallback: false, data: { line: hermitLottoLine() }, lotto: hermitLotto(), cost: HERMIT_LOTTO_COST, model: null }, 200);
         }
+        // 🕒 도사 프롬프트에도 지금 한국 시각·요일·시간대·계절·마을 날씨 맥락을 넣습니다.
+        //    실제 날씨는 방(DO)의 직전 캐시만 읽고(네트워크 조회 없음), 아직 받아온 날씨가 없으면 날씨 줄을 뺍니다.
+        let hermitWeather = null;
+        try {
+          const wid = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+          const wr = await env.VILLAGE_ROOM.get(wid).fetch(new Request('https://do/weather-peek'));
+          const wd = await wr.json();
+          hermitWeather = (wd && wd.ok) ? wd.weather : null;
+        } catch (e) { hermitWeather = null; }
+        const hermitTimeCtx = npcTimeBlock(Date.now(), hermitWeather, undefined, 'hermit');
         if (mode === 'fortune') {
           const today = hermitKSTToday();
-          const out = await jazzGenerate(env, hermitFortunePrompt(today, hermitNick), 'hermit_fortune');
+          const out = await jazzGenerate(env, hermitFortunePrompt(today, hermitNick, hermitTimeCtx), 'hermit_fortune');
           const pick = hermitFromOut(out, 'fortune');
           return json({ ok: true, mode: 'fortune', fallback: !!pick.fallback, data: pick.data, cost: HERMIT_FORTUNE_COST, model: (out && out.model) || null }, 200);
         }
@@ -1882,11 +2040,11 @@ export default {
           const question = String(body.question == null ? '' : body.question).replace(/\s+/g, ' ').trim().slice(0, 200);
           if (!question) return json({ ok: false, error: 'bad-question', message: '궁금한 것을 한 줄 적어 주세요' }, 400);
           const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
-          const outF = await jazzGenerate(env, hermitFollowupPrompt(birth.y, birth.m, birth.d, birth.hour, question, history, hermitNick), 'hermit_saju_followup');
+          const outF = await jazzGenerate(env, hermitFollowupPrompt(birth.y, birth.m, birth.d, birth.hour, question, history, hermitNick, hermitTimeCtx), 'hermit_saju_followup');
           const pickF = hermitFromOut(outF, 'followup');
           return json({ ok: true, mode: 'saju_followup', fallback: !!pickF.fallback, data: pickF.data, cost: 0, model: (outF && outF.model) || null }, 200);
         }
-        const out = await jazzGenerate(env, hermitSajuPrompt(birth.y, birth.m, birth.d, birth.hour, hermitNick), 'hermit_saju');
+        const out = await jazzGenerate(env, hermitSajuPrompt(birth.y, birth.m, birth.d, birth.hour, hermitNick, hermitTimeCtx), 'hermit_saju');
         const pick = hermitFromOut(out, 'saju');
         return json({ ok: true, mode: 'saju', fallback: !!pick.fallback, data: pick.data, cost: HERMIT_SAJU_COST, model: (out && out.model) || null }, 200);
       } catch (e) {
@@ -2418,6 +2576,11 @@ export class VillageRoom {
       const force = rurl.searchParams.get('refresh') === '1';
       try { await this.weatherEnsure({ force: force }); } catch (e) { /* 조회 실패는 캐시로 */ }
       return json({ ok: true, api: WEATHER_API, weather: this.weatherPublic() });
+    }
+    // 🕒 도사 프롬프트용 — 네트워크 조회 없이 직전 날씨 캐시만 돌려줍니다 (한 번도 받아오지 않았으면 fetchedAt 0)
+    if (rurl.pathname === '/weather-peek') {
+      await this.ready;
+      return json({ ok: true, weather: this.weatherPublic() });
     }
     // 워커가 예외를 잡았을 때 그 사유를 기록해 둡니다 (마스터가 먹통이 된 이유 확인용)
     if (rurl.pathname === '/jazz-log-err') {
@@ -3724,6 +3887,22 @@ export class VillageRoom {
     };
   }
 
+  // 🕒 AI NPC 프롬프트용 시간·계절·날씨·경과 시간 블록 — 실제 날씨 캐시가 있을 때만 날씨 줄이 들어갑니다
+  npcTimeBlockFor(lastAt, variant) {
+    const now = Date.now();
+    let w = null;
+    try { w = this.weatherToday(now); } catch (e) { w = null; }
+    return npcTimeBlock(now, w, lastAt, variant);
+  }
+
+  // 입장 인사(로컬 한마디)용 분위기 — 시간대·계절·날씨·방금 재방문 여부
+  npcGreetMoodFor(lastAt) {
+    const now = Date.now();
+    let w = null;
+    try { w = this.weatherToday(now); } catch (e) { w = null; }
+    return npcGreetMood(now, w, lastAt);
+  }
+
   weatherMessage(now) {
     const pub = this.weatherPublic(now);
     return { t: 'weather', weather: pub.kind, rainbowUntil: pub.rainbowUntil, ts: now || Date.now(), test: !!pub.override };
@@ -4419,18 +4598,44 @@ export class VillageRoom {
 
   // 🥃 재즈바 입장 인사 — 처음 온 손님, 그리고 가끔(3번째 방문마다) 다시 온 손님에게는 AI 없이 짧게 한마디 합니다.
   // 3번째 방문에도 해적 선장 쪽은 먼저 꺼내지 않고, 평범하고 차분한 바텐더 인사만 건넵니다.
-  jazzGreetLine(mem) {
+  jazzGreetLine(mem, lastAt) {
     const visits = Number(mem && mem.visits) || 0;
-    if (visits > 1 && visits % 3 === 0) {
-      const again = [
-        '어서 오세요. 오늘 바깥 공기가 꽤 차죠?',
-        '어서 오시죠. 오늘은 바람이 좀 부네요. 앉으세요.',
-        '앉으시죠. 따뜻한 차 한 잔 말아드릴까요?'
-      ];
-      return again[Math.floor(Math.random() * again.length)];
+    const mood = this.npcGreetMoodFor(lastAt);
+    const pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+    // 🕒 시간대·계절·날씨·방금 재방문에 맞춘 입장 한마디 (AI 없이 바로)
+    if (mood.justNow) {
+      return pick(['어, 금방 다시 오셨네요. 앉으세요.', '어서 또 오셨네요. 잃으신 거 있으세요?', '금방 나가셨다가 다시 오셨네요. 자리 편한 데로 앉으세요.']);
     }
-    const lines = ['어서 오세요. 오늘 바깥 공기가 꽤 차죠?', '어서 오시죠. 오늘은 바람이 좀 부네요. 앉으세요.', '앉으시죠. 따뜻한 차 한 잔 말아드릴까요?'];
-    return lines[Math.floor(Math.random() * lines.length)];
+    if (mood.weather === 'rain') {
+      return pick(['어서 오세요. 비 맞으셨어요? 따뜻한 차 한 잔 말아드릴까요?', '어서 오시지요. 비 오는 날엔 따뜻한 차가 좋지요. 앉으세요.', '비가 꽤 오네요. 들어오셔서 좀 말리세요.']);
+    }
+    if (mood.weather === 'snow') {
+      return pick(['어서 오세요. 눈길 조심하셨어요? 따뜻한 차 한 잔 드릴까요?', '눈이 많이 오네요. 안으로 앉으시지요.', '어서 오세요. 눈 맞으셨네요. 잠시 녹이고 가세요.']);
+    }
+    if (mood.daypart === '심야') {
+      return pick(['어서 오세요. 이 시간에 아직 안 주무시고 계셨네요. 따뜻한 차 한 잔 드릴까요?', '어서 오시지요. 깊은 밤엔 바가 조용하지요. 앉으세요.']);
+    }
+    if (mood.daypart === '이른 새벽') {
+      return pick(['어서 오세요. 새벽 공기가 꽤 차지요? 따뜻한 차 한 잔 말아드릴까요?', '이른 시간에 오셨네요. 앉으시지요.']);
+    }
+    if (mood.daypart === '아침') {
+      return pick(['어서 오세요. 아침 공기가 꽤 서늘하지요? 앉으세요.', '좋은 아침이에요. 아침엔 따뜻한 차 한 잔이 좋지요.']);
+    }
+    if (mood.daypart === '저녁' || mood.daypart === '밤') {
+      return pick(['어서 오세요. 밤바람이 꽤 차네요. 안으로 드세요.', '어서 오시지요. 오늘 하루 수고하셨어요. 앉으세요.', '바깥 공기가 차지요? 따뜻한 차 한 잔 드릴까요?']);
+    }
+    const again = mood.season === '겨울'
+      ? ['어서 오세요. 오늘 바깥 공기가 꽤 차죠?', '어서 오시죠. 오늘은 바람이 좀 부네요. 앉으세요.', '앉으시죠. 따뜻한 차 한 잔 말아드릴까요?']
+      : mood.season === '여름'
+        ? ['어서 오세요. 바깥이 꽤 따뜻하죠? 시원한 차 한 잔 드릴까요?', '어서 오시죠. 오늘 햇살이 좋네요. 앉으세요.', '앉으시죠. 시원한 차 한 잔 말아드릴까요?']
+        : ['어서 오세요. 오늘 바깥 공기가 좋죠? 앉으세요.', '어서 오시죠. 오늘은 바람이 산뜻하네요. 앉으세요.', '앉으시죠. 따뜻한 차 한 잔 말아드릴까요?'];
+    if (visits > 1 && visits % 3 === 0) {
+      const againLines = mood.season === '겨울'
+        ? ['어서 오세요. 오늘 바깥 공기가 꽤 차죠?', '어서 오시죠. 오늘은 바람이 좀 부네요. 앉으세요.', '앉으시죠. 따뜻한 차 한 잔 말아드릴까요?']
+        : again;
+      return pick(againLines);
+    }
+    return pick(again);
   }
 
   // 🥃 해적 선장 이야기 단서 단계 — 손님이 부두·배·해적 선장·시온·럼주·고향 이야기를 이어서 캐물을 때마다
@@ -4515,6 +4720,8 @@ export class VillageRoom {
     if (!ws) return { ok: false, error: 'left' };
     const mem = this.jazzMem(ent.nick);
     if (!mem) return { ok: false, error: 'no-mem' };
+    // 🕒 이번 대화 시각으로 덮어쓰기 전의 마지막 대화 시각 — 프롬프트의 '마지막으로 이야기한 때' 기준
+    const prevLastAt = Number(mem.lastAt) || 0;
     const hello = !!body.hello;
     let text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, JAZZ_TEXT_MAX);
     if (hello) {
@@ -4526,7 +4733,7 @@ export class VillageRoom {
       this.jazzRoomLogAdd(ent.nick, 'u', '[입장]', now);
       // 처음 온 손님, 그리고 가끔(3번째 방문마다) 다시 온 손님에게는 AI를 부르지 않고 짧게만
       if ((!mem.memos.length && !mem.history.length) || (mem.visits % 3 === 0)) {
-        const line = this.jazzGreetLine(mem);
+        const line = this.jazzGreetLine(mem, prevLastAt);
         mem.history.push({ r: 'm', t: line, at: now });
         this.jazzTrim(mem);
         this.jazzRoomLogAdd(ent.nick, 'm', line, now);
@@ -4564,7 +4771,7 @@ export class VillageRoom {
     const reqId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     reqs[reqId] = { nick: ent.nick, at: now, hello: hello };
     await this.jazzSaveReqs();
-    const prompt = this.jazzPrompt(mem, hello ? '' : text, hello ? 'greet' : 'talk', this.jazzGuestCount(), ent.nick, this.sceneGuestInfo(JAZZ_SCENE));
+    const prompt = this.jazzPrompt(mem, hello ? '' : text, hello ? 'greet' : 'talk', this.jazzGuestCount(), ent.nick, this.sceneGuestInfo(JAZZ_SCENE), prevLastAt);
     return { ok: true, reqId: reqId, prompt: prompt };
   }
 
@@ -4606,6 +4813,7 @@ export class VillageRoom {
     const nextText = this.jazzTakePending(mem, now);
     let next = null;
     if (nextText) {
+      const prevLastAt2 = Number(mem.lastAt) || 0;
       mem.talkAt = now;
       mem.lastAt = now;
       mem.history.push({ r: 'u', t: nextText, at: now });
@@ -4618,7 +4826,7 @@ export class VillageRoom {
       const reqId2 = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       reqs2[reqId2] = { nick: req.nick, at: now, hello: false };
       await this.jazzSaveReqs();
-      next = { reqId: reqId2, prompt: this.jazzPrompt(mem, nextText, 'talk', this.jazzGuestCount(), req.nick, this.sceneGuestInfo(JAZZ_SCENE)) };
+      next = { reqId: reqId2, prompt: this.jazzPrompt(mem, nextText, 'talk', this.jazzGuestCount(), req.nick, this.sceneGuestInfo(JAZZ_SCENE), prevLastAt2) };
     }
     if (roomChanged) await this.jazzRoomLogSave();
     await this.jazzSave();
@@ -4638,7 +4846,8 @@ export class VillageRoom {
   }
 
   // 마스터에게 보낼 프롬프트 — 지난 기억과 최근 대화를 그대로 넣습니다
-  jazzPrompt(mem, userText, mode, guests, nick, guestInfos) {
+  //  · lastAt: 이번 말을 보내기 전의 마지막 대화 시각(ms) — '마지막으로 이야기한 때' 경과 시간을 계산합니다 (생략하면 그 줄을 뺍니다)
+  jazzPrompt(mem, userText, mode, guests, nick, guestInfos, lastAt) {
     const n = typeof guests === 'number' ? guests : 1;
     const cleanMe = cleanNickname(nick || '');
     const infos = [];
@@ -4715,6 +4924,8 @@ export class VillageRoom {
       '[지금 바 안]',
       roomLine,
       meLine,
+      '',
+      this.npcTimeBlockFor(lastAt, 'master'),
       '',
       zionRuleFinal,
       '',
@@ -4912,14 +5123,45 @@ export class VillageRoom {
 
   // 선실에 들어설 때 선장의 한마디 — 친밀도 구간에 따라 달라집니다(AI 호출 없이 바로).
   // 로우 타이드·럼주·옛 향 이야기는 먼저 꺼내지 않고, 배·바다·날씨·왔냐 같은 담백한 말만 건넵니다.
-  pirateGreetLine(aff) {
+  pirateGreetLine(aff, lastAt) {
     const a = Math.max(0, Math.min(PIRATE_AFFINITY_MAX, Number(aff) || 0));
+    const pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+    const mood = this.npcGreetMoodFor(lastAt);
+    // 🕒 바깥 마을의 시간대·날씨·방금 재방문에 맞춘 한마디 — 친밀도 구간의 말투는 그대로 지킵니다
+    let moodLines = null;
+    if (mood.justNow) {
+      moodLines = a >= 75 ? ['어, 금방 다시 왔나. 잃은 거 있어?', '또 왔네. 무슨 일이야?']
+        : a >= 50 ? ['어, 금방 다시 왔네? 앉든가.', '또 왔나. 뭐 잃은 거 있어?']
+        : a >= 25 ? ['…뭐야, 또 왔어?', '…그렇게 금방 돌아올 줄은 몰랐군.']
+        : ['…뭐야, 또 누구야. 볼일 없으면 비켜.', '…금방 갔다가 왜 또 왔어.'];
+    } else if (mood.weather === 'rain') {
+      moodLines = a >= 75 ? ['…비 맞고 왔나. 들어와, 몸 좀 녹여.', '비 오는 바다도 나쁘진 않지. 들어와 앉아.']
+        : a >= 50 ? ['…비 오는 날엔 배 위도 축축하지. 들어와 앉든가.', '비 맞았나? 들어와서 좀 말려.']
+        : a >= 25 ? ['…비 맞았나 보군. 들어와 앉든가.', '…비 오는데 웬일이야. 들어와.']
+        : ['…비 맞고 좋을 것 없으면 들어오지 마.'];
+    } else if (mood.weather === 'snow') {
+      moodLines = a >= 75 ? ['…눈이 오나. 눈길 조심해. 들어와 앉아.', '눈 오는 날의 바다도 꽤 볼만하지. 들어와.']
+        : a >= 50 ? ['…눈 오는데 웬일이야. 들어와 앉든가.']
+        : a >= 25 ? ['…눈길 조심해. 들어와 앉든가.']
+        : ['…눈길이나 조심해. 볼일 없으면 비켜.'];
+    } else if (mood.daypart === '심야' || mood.daypart === '밤') {
+      moodLines = a >= 75 ? ['왔나. 밤바다 바람은 차니 안으로 들어와.', '…이 시간엔 바다가 조용하지. 들어와 앉아.']
+        : a >= 50 ? ['…이 시간에 아직 안 자나? 뭐, 들어와 앉든가.', '밤바다 바람은 차지? 들어와 앉든가.']
+        : a >= 25 ? ['…이 시간에 웬일이야. 들어와 앉든가.']
+        : ['…이 시간에 볼일이 뭐야.'];
+    } else if (mood.daypart === '아침' || mood.daypart === '이른 새벽') {
+      moodLines = a >= 75 ? ['왔어? 아침 안개가 곱더군. 들어와.', '아침 바다는 조용하지. 들어와 앉아.']
+        : a >= 50 ? ['어, 아침부터 일찍 왔네? 앉아.', '아침 바람은 아직 차지. 들어와 앉든가.']
+        : a >= 25 ? ['…아침부터 웬일이야. 들어와 앉든가.']
+        : ['…아침부터 누구야.'];
+    }
+    if (moodLines && moodLines.length) return pick(moodLines);
     const lines = a >= 100 ? ['왔구나, 동료. 오늘 바다는 어땠어?', '어서 와. 네가 오면 이 배가 좀 더 집처럼 느껴져.', '…왔나, 동료. 오늘 바람은 좀 어땠어? 들어와 앉아.']
       : a >= 75 ? ['왔어? 네 소식이 궁금했는데.', '어서 와. 바다가 잔잔해졌어.', '…왔나. 오늘은 파도가 잔잔하더군. 들어와 앉아.']
       : a >= 50 ? ['어, 왔어? 오늘 바람이 괜찮더라.', '왔구나. 마침 좀 쉬던 참이었어.', '…또 왔네. 오늘 날씨는 괜찮았어? …뭐, 들어와 앉든가.']
       : a >= 25 ? ['…또 왔어? 발밑 조심해.', '…뭐, 왔으면 들어와 앉든가.', '…오늘 바람은 좀 불더군. …들어와 앉든가.']
       : ['…뭐야, 또 누구야. 볼일 없으면 비켜.', '…이 배에 함부로 발 들이지 마.', '…뭘 그렇게 쳐다봐.', '…갑판에 어슬렁거릴 거면 다른 데로 가. 여긴 볼일 없으면 비켜.'];
-    return lines[Math.floor(Math.random() * lines.length)];
+    return pick(lines);
   }
 
   pirateSay(text, opts) {
@@ -4994,10 +5236,11 @@ export class VillageRoom {
     if (hello) {
       const mem = this.pirateMem(st.nickname);
       if (mem && now - (mem.greetAt || 0) >= PIRATE_GREET_GAP_MS) {
+        const prevLastAt = Number(mem.lastAt) || 0;
         mem.greetAt = now;
         mem.visits = (mem.visits || 0) + 1;
         mem.lastAt = now;
-        const line = this.pirateGreetLine(this.pirateAffinityFor(st.nickname));
+        const line = this.pirateGreetLine(this.pirateAffinityFor(st.nickname), prevLastAt);
         mem.history.push({ r: 'm', t: line, at: now });
         this.pirateTrim(mem);
         this.pirateRoomLogAdd(st.nickname, 'u', '[입장]', now);
@@ -5028,6 +5271,8 @@ export class VillageRoom {
     if (!ws) return { ok: false, error: 'left' };
     const mem = this.pirateMem(ent.nick);
     if (!mem) return { ok: false, error: 'no-mem' };
+    // 🕒 이번 대화 시각으로 덮어쓰기 전의 마지막 대화 시각 — 프롬프트의 '마지막으로 이야기한 때' 기준
+    const prevLastAt = Number(mem.lastAt) || 0;
     let text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, PIRATE_TEXT_MAX);
     if (!text) return { ok: false, error: 'empty' };
     const busyAt = mem.busyAt || 0;
@@ -5049,7 +5294,7 @@ export class VillageRoom {
     const reqId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     reqs[reqId] = { nick: ent.nick, at: now };
     await this.pirateSaveReqs();
-    const prompt = this.piratePrompt(mem, text, ent.nick);
+    const prompt = this.piratePrompt(mem, text, ent.nick, prevLastAt);
     return { ok: true, reqId: reqId, prompt: prompt };
   }
 
@@ -5092,6 +5337,7 @@ export class VillageRoom {
     const nextText = this.pirateTakePending(mem, now);
     let next = null;
     if (nextText) {
+      const prevLastAt2 = Number(mem.lastAt) || 0;
       mem.talkAt = now;
       mem.lastAt = now;
       mem.history.push({ r: 'u', t: nextText, at: now });
@@ -5102,7 +5348,7 @@ export class VillageRoom {
       const reqId2 = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       reqs2[reqId2] = { nick: req.nick, at: now };
       await this.pirateSaveReqs();
-      next = { reqId: reqId2, prompt: this.piratePrompt(mem, nextText, req.nick) };
+      next = { reqId: reqId2, prompt: this.piratePrompt(mem, nextText, req.nick, prevLastAt2) };
     }
     if (roomChanged) await this.pirateRoomLogSave();
     await this.pirateSave();
@@ -5123,7 +5369,8 @@ export class VillageRoom {
   }
 
   // 🏴‍☠️ 선장에게 보낼 프롬프트 — 기억·친밀도 구간·퀘스트 진행·선실 최근 일지를 그대로 넣습니다
-  piratePrompt(mem, userText, nick) {
+  //  · lastAt: 이번 말을 보내기 전의 마지막 대화 시각(ms) — '마지막으로 이야기한 때' 경과 시간을 계산합니다 (생략하면 그 줄을 뺍니다)
+  piratePrompt(mem, userText, nick, lastAt) {
     const cleanMe = cleanNickname(nick || '');
     const infos = this.sceneGuestInfo(PIRATE_SCENE);
     if (cleanMe && !infos.some(function (g) { return g.nick === cleanMe; })) infos.unshift({ nick: cleanMe, title: '', pet: '' });
@@ -5174,6 +5421,8 @@ export class VillageRoom {
       '[지금 선실 안]',
       '손님 ' + infos.length + '명: ' + (infos.length ? guestText : '(없음)') + ' (해적 선장은 세지 않음)',
       meLine,
+      '',
+      this.npcTimeBlockFor(lastAt, 'pirate'),
       '',
       '[이 손님에 대해 기억하는 것]',
       memories,
@@ -5556,10 +5805,11 @@ export class VillageRoom {
     if (hello) {
       const mem = this.silphiMem(st.nickname);
       if (mem && now - (mem.greetAt || 0) >= SILPHI_GREET_GAP_MS) {
+        const prevLastAt = Number(mem.lastAt) || 0;
         mem.greetAt = now;
         mem.visits = (mem.visits || 0) + 1;
         mem.lastAt = now;
-        const line = silphiGreetLine(this.silphiAffinityFor(st.nickname));
+        const line = silphiGreetLine(this.silphiAffinityFor(st.nickname), this.npcGreetMoodFor(prevLastAt));
         mem.history.push({ r: 'm', t: line, at: now });
         this.silphiTrim(mem);
         this.silphiRoomLogAdd(st.nickname, 'u', '[입장]', now);
@@ -5590,6 +5840,8 @@ export class VillageRoom {
     if (!ws) return { ok: false, error: 'left' };
     const mem = this.silphiMem(ent.nick);
     if (!mem) return { ok: false, error: 'no-mem' };
+    // 🕒 이번 대화 시각으로 덮어쓰기 전의 마지막 대화 시각 — 프롬프트의 '마지막으로 이야기한 때' 기준
+    const prevLastAt = Number(mem.lastAt) || 0;
     let text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, SILPHI_TEXT_MAX);
     if (!text) return { ok: false, error: 'empty' };
     const busyAt = mem.busyAt || 0;
@@ -5611,7 +5863,7 @@ export class VillageRoom {
     const reqId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     reqs[reqId] = { nick: ent.nick, at: now };
     await this.silphiSaveReqs();
-    const prompt = this.silphiPrompt(mem, text, ent.nick);
+    const prompt = this.silphiPrompt(mem, text, ent.nick, prevLastAt);
     return { ok: true, reqId: reqId, prompt: prompt };
   }
 
@@ -5661,6 +5913,7 @@ export class VillageRoom {
     const nextText = this.silphiTakePending(mem, now);
     let next = null;
     if (nextText) {
+      const prevLastAt2 = Number(mem.lastAt) || 0;
       mem.talkAt = now;
       mem.lastAt = now;
       mem.history.push({ r: 'u', t: nextText, at: now });
@@ -5671,7 +5924,7 @@ export class VillageRoom {
       const reqId2 = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       reqs2[reqId2] = { nick: req.nick, at: now };
       await this.silphiSaveReqs();
-      next = { reqId: reqId2, prompt: this.silphiPrompt(mem, nextText, req.nick) };
+      next = { reqId: reqId2, prompt: this.silphiPrompt(mem, nextText, req.nick, prevLastAt2) };
     }
     if (roomChanged) await this.silphiRoomLogSave();
     await this.silphiSave();
@@ -6124,7 +6377,8 @@ export class VillageRoom {
   }
 
   // ☀️ 실피에게 보낼 프롬프트 — 기억·친밀도 구간·정원 최근 일지·최근 대화를 그대로 넣습니다
-  silphiPrompt(mem, userText, nick) {
+  //  · lastAt: 이번 말을 보내기 전의 마지막 대화 시각(ms) — '마지막으로 이야기한 때' 경과 시간을 계산합니다 (생략하면 그 줄을 뺍니다)
+  silphiPrompt(mem, userText, nick, lastAt) {
     const cleanMe = cleanNickname(nick || '');
     const infos = this.sceneGuestInfo(SILPHI_SCENE);
     if (cleanMe && !infos.some(function (g) { return g.nick === cleanMe; })) infos.unshift({ nick: cleanMe, title: '', pet: '' });
@@ -6169,6 +6423,8 @@ export class VillageRoom {
       '[지금 정원 안]',
       '손님 ' + infos.length + '명: ' + (infos.length ? guestText : '(없음)') + ' (요정 실피는 세지 않음)',
       meLine,
+      '',
+      this.npcTimeBlockFor(lastAt, 'silphi'),
       '',
       '[이 손님에 대해 기억하는 것]',
       memories,
