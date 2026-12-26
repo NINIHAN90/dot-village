@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261226f';
+  const APP_VERSION = '20261226g';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -15899,6 +15899,9 @@
         S.connecting = false;
         ws = null;
         players.clear();
+        // 🐋 연결이 끊겨 보상 자동 요청 응답을 못 받았을 수 있으니, 다시 붙었을 때 재시도할 수 있게 풀어 둡니다
+        W.autoClaimSent = false;
+        W.autoClaimAt = 0;
         // 창을 닫거나 다른 화면으로 갈 때 스스로 닫은 연결
         if (leaving) return;
         // 4000: 같은 사람이 다른 곳(새로고침·새 탭)에서 다시 들어와 이 연결을 비켜 준 경우
@@ -23010,6 +23013,8 @@
     goal: WHALE_GOAL, fedTotal: 0, departedAt: 0, departed: false, failed: false, closed: false, rewardReady: false,
     phase: 'open', opensAt: WHALE_OPENS_AT, endsAt: WHALE_ENDS_AT,
     mine: 0, claimed: false, canClaim: false, title: false, loaded: false,
+    rank: 0, top: [], reward: 0,
+    celebrate: null, autoClaimSent: false, autoClaimAt: 0,
     talk: null, splashUntil: 0, splashStart: 0, feedFxAt: 0, feedSentAt: 0,
     pendingAuto: false, rewardPrompted: false, autoShown: false
   };
@@ -23046,8 +23051,9 @@
     if (typeof m.claimed === 'boolean') W.claimed = m.claimed;
     if (typeof m.canClaim === 'boolean') W.canClaim = m.canClaim;
     if (typeof m.title === 'boolean') W.title = m.title;
+    if (typeof m.rank === 'number') W.rank = Math.max(0, Math.floor(m.rank));
   }
-  // 서버의 고래 상태 반영 — src: 공용 상태, mineObj: 내 기여도({count, claimed, canClaim, title})
+  // 서버의 고래 상태 반영 — src: 공용 상태, mineObj: 내 기여도({count, claimed, canClaim, title, rank})
   function applyWhaleState(src, mineObj, opts) {
     if (!src || typeof src !== 'object') return;
     const wasGone = whaleGone();
@@ -23061,6 +23067,12 @@
     W.failed = (typeof src.failed === 'boolean') ? src.failed : (W.phase === 'ended' && !W.departed);
     W.closed = W.departed || W.failed;
     W.rewardReady = W.departed;
+    // 🏅 고래 밥 기여 순위 (서버가 내려 준 [{ name, count }] 그대로 표시)
+    if (Array.isArray(src.top)) {
+      W.top = src.top.map(function (t) {
+        return { name: String((t && t.name) || ''), count: Math.max(0, Math.floor(Number(t && t.count) || 0)) };
+      }).filter(function (t) { return !!t.name && t.count > 0; }).slice(0, 20);
+    }
     W.loaded = true;
     if (mineObj && typeof mineObj === 'object') applyWhaleMine(mineObj);
     if (W.closed && !wasGone && !(opts && opts.noSplash)) {
@@ -23070,6 +23082,7 @@
     updateWhaleHud();
     if (isWhaleEventOpen()) renderWhaleEvent();
     if (isWhaleFeedOpen()) renderWhaleFeed();
+    maybeAutoClaimWhaleReward();
   }
 
   function updateWhaleHud() {
@@ -23110,12 +23123,14 @@
   function openWhaleEvent() {
     if (!dom.whaleModal) return;
     W.autoShown = true;
+    maybeAutoClaimWhaleReward(true);   // 보상이 아직 안 받아졌으면 창을 열 때도 한 번 더 시도
     renderWhaleEvent();
     dom.whaleModal.hidden = false;
     if (!W.loaded && net && net.send) net.send({ t: 'whale_sync' });
   }
   function closeWhaleEvent() {
     if (!dom.whaleModal) return;
+    W.celebrate = null;
     dom.whaleModal.hidden = true;
   }
   function openWhaleFeed() {
@@ -23128,6 +23143,83 @@
   function closeWhaleFeed() {
     if (!dom.whaleFeedModal) return;
     dom.whaleFeedModal.hidden = true;
+  }
+
+  // 🐋 닉네임 정리 — 서버 whaleKeyFor(cleanNickname(nick).slice(0,10))와 같은 규칙 (기여 순위 내 이름 강조용)
+  function whaleKeyName(v) {
+    return String(v || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10);
+  }
+  function whaleMyKey() {
+    return whaleKeyName((self && self.nickname) || S.nickname || '');
+  }
+  // 🏅 고래 밥 기여 순위 리스트 — 진행 중·완료 창 안에 작고 깔끔하게 (1위~상위 · 내 순위 강조)
+  function buildWhaleRankList() {
+    const box = el('div', 'whale-rank');
+    const head = el('div', 'whale-rank-head');
+    head.appendChild(el('span', 'whale-rank-title', '🏅 고래 밥 기여 순위'));
+    if (W.mine > 0 && W.rank > 0) head.appendChild(el('span', 'whale-rank-mine', '내 순위 ' + W.rank + '위 · ' + W.mine + '마리'));
+    box.appendChild(head);
+    const top = Array.isArray(W.top) ? W.top : [];
+    const me = whaleMyKey();
+    if (!top.length) {
+      box.appendChild(el('p', 'whale-rank-empty', '아직 물고기를 나눠 준 이웃이 없어요' + (whaleIsOpenPhase() ? ' · 첫 번째 기여자가 되어 보세요!' : '')));
+      return box;
+    }
+    const list = el('ol', 'whale-rank-list');
+    let myIdx = -1;
+    top.forEach(function (t, i) {
+      const isMe = !!me && t.name === me;
+      if (isMe) myIdx = i;
+      const row = el('li', 'whale-rank-row' + (isMe ? ' me' : ''));
+      row.appendChild(el('span', 'whale-rank-no' + (i < 3 ? ' medal' : ''), i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : String(i + 1)))));
+      row.appendChild(el('span', 'whale-rank-name', t.name + (isMe ? ' (나)' : '')));
+      row.appendChild(el('span', 'whale-rank-count', t.count + '마리'));
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    // 상위 목록 밖에 있으면 내 순위 한 줄을 아래따로 강조해 붙입니다
+    if (myIdx === -1 && W.mine > 0) {
+      box.appendChild(el('div', 'whale-rank-more', '⋯'));
+      const row = el('div', 'whale-rank-row me');
+      row.appendChild(el('span', 'whale-rank-no', W.rank > 0 ? String(W.rank) : '-'));
+      row.appendChild(el('span', 'whale-rank-name', (me || '나') + ' (나)'));
+      row.appendChild(el('span', 'whale-rank-count', W.mine + '마리'));
+      box.appendChild(row);
+    }
+    return box;
+  }
+  // 🎁 보상 축하 알림창 — 자동/수동 수령 직후 한 번 보여 줍니다 (받은 용연향 개수 · 칭호 획득 여부 · 상점 개당 100코인 안내)
+  function renderWhaleCelebration(addBtn) {
+    const body = dom.whaleBody;
+    const cel = W.celebrate || {};
+    const reward = Math.max(0, Math.floor(Number(cel.reward) || 0));
+    const gotTitle = !!cel.title;
+    if (dom.whaleEyebrow) dom.whaleEyebrow.textContent = '🐋 고래의 감사 선물';
+    if (dom.whaleTitle) dom.whaleTitle.textContent = '🎁 고래의 선물이 도착했어요!';
+    body.appendChild(el('p', 'whale-story', '힘을 되찾은 거대한 고래가 넓은 바다로 떠나며, 함께 물고기를 나눠 준 고마운 마음을 선물로 남겼어요!'));
+    body.appendChild(el('p', 'whale-sub reveal', '🎁 고래의 감사 선물을 받았어요!'));
+    const card = el('div', 'whale-reward-card');
+    const ico = el('div', 'whale-reward-icon');
+    ico.appendChild(iconCanvas(WHALE_AMBER_ID, 52));
+    card.appendChild(ico);
+    const info = el('div', 'info');
+    info.appendChild(el('div', 'whale-reward-name', '용연향 × ' + reward + '개'));
+    info.appendChild(el('div', 'whale-reward-meta', '내가 준 물고기 ' + W.mine + '마리만큼 · 특별 이벤트 아이템이라 가방 용량 제한 없이 받아요'));
+    info.appendChild(el('div', 'whale-reward-meta', '잡화점에서 개당 100코인에 팔 수 있어요'));
+    card.appendChild(info);
+    body.appendChild(card);
+    if (gotTitle) {
+      const tb = el('div', 'whale-title-badge');
+      tb.appendChild(el('span', 'whale-title-ico', '🐋'));
+      const ti = el('div', 'info');
+      ti.appendChild(el('div', 'whale-title-name', '칭호 「고래의 은인」 획득!'));
+      ti.appendChild(el('div', 'whale-title-meta', '물고기 50마리 이상을 나눠 준 고마운 은인에게 주는 칭호예요 · [🏷️ 칭호]에서 달 수 있어요'));
+      tb.appendChild(ti);
+      body.appendChild(tb);
+    } else {
+      body.appendChild(el('p', 'whale-title-miss', '칭호 「고래의 은인」은 물고기 50마리 이상 기여한 분께 드려요 · 이번 내 기여 ' + W.mine + '마리'));
+    }
+    addBtn('확인', 'primary', closeWhaleEvent);
   }
 
   // 🐋 이벤트 창 본문 — 진행 중에는 용연향·칭호·가격 같은 보상 이야기를 절대 쓰지 않습니다.
@@ -23144,6 +23236,11 @@
       acts.appendChild(b);
       return b;
     };
+    // ── 자동 지급(또는 수동 수령) 직후 한 번 띄우는 보상 축하 알림창 ──
+    if (W.celebrate) {
+      renderWhaleCelebration(addBtn);
+      return;
+    }
     if (W.closed && W.departed) {
       // ── 성공: 고래가 힘을 되찾아 떠남 — 보상 공개 ──
       if (dom.whaleEyebrow) dom.whaleEyebrow.textContent = '🐋 고래가 떠났어요';
@@ -23187,6 +23284,7 @@
         body.appendChild(el('p', 'whale-story', '이번 이벤트에는 물고기를 먹이지 못했어요. 다음에는 함께 도와주세요!'));
         addBtn('확인', 'primary', closeWhaleEvent);
       }
+      body.appendChild(buildWhaleRankList());
       addBtn('닫기', 'ghost whale-x', closeWhaleEvent).hidden = true;
       return;
     }
@@ -23196,6 +23294,7 @@
       if (dom.whaleTitle) dom.whaleTitle.textContent = '🐋 고래는 바다로 사라졌어요';
       body.appendChild(el('p', 'whale-story', '이벤트 기간(' + WHALE_PERIOD_TEXT + ') 안에 물고기 500마리를 모으지 못해, 고래는 결국 넓은 바다로 떠나가 버렸어요.'));
       body.appendChild(el('p', 'whale-sub', '함께 모은 물고기 · ' + W.fedTotal + ' / ' + WHALE_GOAL + '마리 · 내가 준 물고기 ' + W.mine + '마리'));
+      body.appendChild(buildWhaleRankList());
       addBtn('확인', 'primary', closeWhaleEvent);
       return;
     }
@@ -23225,6 +23324,7 @@
     mineRow.appendChild(el('span', 'whale-mine-ico', '🐟'));
     mineRow.appendChild(el('span', 'whale-mine-text', '내가 준 물고기 ' + W.mine + '마리'));
     body.appendChild(mineRow);
+    body.appendChild(buildWhaleRankList());
     body.appendChild(el('p', 'whale-hint', '남쪽 해변 바다에 보이는 고래 머리 위 🐟 000/500 · 고래 머리 앞으로 직접 걸어가면 [🐟 물고기 먹이기]가 떠나요 · 어망에 있는 물고기라면 민물·바다 모두 먹일 수 있어요'));
     // 🐟 이벤트 창에서는 원격으로 먹이지 않고, 직접 남쪽 해변 고래 머리 앞으로 걸어가서 먹일 수 있어요
     addBtn('🏖️ 남쪽 해변으로 가 봐요', 'primary', function () {
@@ -23334,6 +23434,26 @@
   function claimWhaleReward() {
     if (!W.loaded) net.send({ t: 'whale_sync' });
     if (!net.send({ t: 'whale_claim' })) { toast('서버에 연결되어 있지 않아요 · 잠시 뒤 다시 시도해 주세요'); return false; }
+    W.autoClaimSent = true;
+    W.autoClaimAt = Date.now();
+    return true;
+  }
+  // 🎁 자동 지급 조건 — 고래가 성공적으로 떠났고(rewardReady · failed 아님), 내 기여가 있고, 아직 안 받았을 때
+  function whaleRewardPending() {
+    return !!(W.loaded && W.rewardReady && !W.failed && W.mine > 0 && !S.whaleRewardClaimed && !W.claimed);
+  }
+  // 🎁 [🎁 선물 받기] 버튼을 누르지 않아도 보상을 자동으로 1회 요청합니다.
+  //    · 짧은 간격의 whale_state가 여러 번 와도 중복 요청하지 않습니다 (autoClaimSent + 8초 쿨다운).
+  //    · 통신 실패·끊김이나 이벤트 창을 다시 열 때(force)는 더 짧은 쿨다운 뒤 다시 시도합니다.
+  function maybeAutoClaimWhaleReward(force) {
+    if (!whaleRewardPending()) return false;
+    if (!net || !net.send) return false;
+    const now = Date.now();
+    const wait = force ? 1500 : 8000;
+    if (W.autoClaimSent && (now - W.autoClaimAt) < wait) return false;
+    W.autoClaimSent = true;
+    W.autoClaimAt = now;
+    if (!net.send({ t: 'whale_claim' })) { W.autoClaimSent = false; return false; }
     return true;
   }
   // 보상 지급(한 번만) — 용연향(기여 수만큼 · 가방 칸 제한 없음) + 50마리 이상이면 칭호 '고래의 은인'
@@ -23382,7 +23502,7 @@
   const WHALE_DRAW_W = 500;
   const WHALE_DRAW_H = Math.round(WHALE_DRAW_W * WHALE_SPR_H / WHALE_SPR_W);   // 164
   const WHALE_SUBMERGE = 0.56;      // 위에서부터 56%까지는 수면 위, 그 아래(약 44%)는 물에 반쯤 잠김
-  const WHALE_IMG_SRC = './whale-humpback.png?v=20261226f';
+  const WHALE_IMG_SRC = './whale-humpback.png?v=20261226g';
   let whaleImageObj = null;
   let whaleArt = { ready: false };
   function ensureWhaleArt() {
@@ -23645,6 +23765,7 @@
       sfx.fanfare();
       if (!msg.text) toast('🐋 고래가 힘을 되찾아 넓은 바다로 떠났어요!');
       if (isWhaleFeedOpen()) closeWhaleFeed();
+      if (!S.whaleRewardClaimed) net.send({ t: 'whale_sync' });   // 모두에게 같은 방송이라 내 기여·순위를 따로 받아 자동 지급·순위 강조에 씁니다
       if (W.mine > 0 && !(W.claimed && S.whaleRewardClaimed) && !W.rewardPrompted) {
         W.rewardPrompted = true;
         openWhaleEvent();
@@ -23663,12 +23784,25 @@
     if (isWhaleEventOpen()) renderWhaleEvent();
   }
   function onWhaleClaimOk(msg) {
+    const hadLocal = !!S.whaleRewardClaimed;
     grantWhaleReward(msg);
+    W.autoClaimSent = false;
+    W.autoClaimAt = 0;
+    const grantedNow = !hadLocal && !!S.whaleRewardClaimed;
     if (isWhaleFeedOpen()) closeWhaleFeed();
-    if (isWhaleEventOpen()) renderWhaleEvent();
+    if (grantedNow) {
+      // 🎁 받은 순간 보상 축하 알림창을 띄웁니다 (버튼 클릭 없이 자동 지급된 경우에도 바로 보임)
+      W.celebrate = { reward: Math.max(0, Math.floor(Number(msg && msg.reward) || W.reward || 0)), title: !!(msg && msg.title) || (W.reward || 0) >= WHALE_SAVIOR_NEED };
+      W.rewardPrompted = true;
+      openWhaleEvent();
+    } else if (isWhaleEventOpen()) {
+      renderWhaleEvent();
+    }
   }
   function onWhaleClaimFail(msg) {
     const r = String((msg && msg.reason) || '');
+    W.autoClaimSent = false;
+    W.autoClaimAt = 0;
     if (r === 'failed') { W.failed = true; W.closed = true; toast('🐋 이번 고래 이벤트는 아쉽게 끝났어요'); }
     else if (r === 'not-yet') toast('🐋 아직 고래가 떠나지 않았어요');
     else if (r === 'none') toast('🐋 이번 이벤트에는 함께하지 않았어요');
@@ -24477,6 +24611,9 @@
           loaded: W.loaded, phase: whalePhaseNow(), fedTotal: W.fedTotal, goal: WHALE_GOAL,
           departed: W.departed, failed: W.failed, closed: W.closed, rewardReady: W.rewardReady,
           mine: W.mine, claimed: W.claimed, canClaim: W.canClaim, title: W.title,
+          rank: W.rank, top: W.top.map(function (t) { return { name: t.name, count: t.count }; }),
+          celebrate: W.celebrate ? { reward: W.celebrate.reward, title: !!W.celebrate.title } : null,
+          autoClaimSent: !!W.autoClaimSent, reward: W.reward || 0,
           modalOpen: isWhaleEventOpen(), feedOpen: isWhaleFeedOpen(),
           near: nearWhaleHead(), headDist: Math.round(whaleHeadRectDist()),
           rewardClaimed: !!S.whaleRewardClaimed, whaleTitles: (S.whaleTitles || []).slice(),

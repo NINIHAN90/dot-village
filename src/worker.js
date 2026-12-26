@@ -5600,6 +5600,19 @@ export class VillageRoom {
     ev.fedTotal = Math.max(0, Math.min(WHALE_GOAL, Math.floor(Number(ev.fedTotal) || 0)));
     return ev;
   }
+  // 🏅 고래 밥 기여 순위 — ev.contributions(닉네임 키 → 먹인 마리 수)를 내림차순으로 읽기만 합니다 (원본 구조·값은 그대로).
+  whaleTopList(limit) {
+    const ev = this.whaleEventRef();
+    const max = Math.max(1, Math.min(20, Math.floor(Number(limit) || 10)));
+    const list = [];
+    Object.keys(ev.contributions).forEach(function (name) {
+      const key = cleanNickname(name || '').slice(0, 10);
+      const count = Math.max(0, Math.floor(Number(ev.contributions[name]) || 0));
+      if (key && count > 0) list.push({ name: key, count: count });
+    });
+    list.sort(function (a, b) { return b.count - a.count || (a.name < b.name ? -1 : (a.name > b.name ? 1 : 0)); });
+    return list.slice(0, max);
+  }
   whalePublic(now) {
     const ev = this.whaleEventRef();
     const t = (typeof now === 'number') ? now : Date.now();
@@ -5613,7 +5626,9 @@ export class VillageRoom {
       closed: departed || failed,
       // 보상은 500마리 달성 성공(departed)했을 때만
       rewardReady: departed,
-      phase: phase, opensAt: WHALE_OPENS_AT, endsAt: WHALE_ENDS_AT
+      phase: phase, opensAt: WHALE_OPENS_AT, endsAt: WHALE_ENDS_AT,
+      // 🏅 고래 밥 기여 순위 (상위 10명 · 이름과 먹인 마리 수)
+      top: this.whaleTopList(10)
     };
   }
   whaleMineFor(nick) {
@@ -5621,11 +5636,20 @@ export class VillageRoom {
     const ev = this.whaleEventRef();
     const count = Math.max(0, Math.floor(Number(ev.contributions[key]) || 0));
     const pub = this.whalePublic();
+    let rank = 0;
+    if (count > 0) {
+      let ahead = 0;
+      Object.keys(ev.contributions).forEach(function (k) {
+        if (Math.max(0, Math.floor(Number(ev.contributions[k]) || 0)) > count) ahead++;
+      });
+      rank = ahead + 1;
+    }
     return {
       count: count,
       claimed: !!ev.claimed[key],
       canClaim: pub.rewardReady && count > 0 && !ev.claimed[key],
-      title: pub.rewardReady && count >= WHALE_SAVIOR_NEED
+      title: pub.rewardReady && count >= WHALE_SAVIOR_NEED,
+      rank: rank
     };
   }
   whaleHasSavior(nick) {
@@ -5708,9 +5732,11 @@ export class VillageRoom {
       goal: WHALE_GOAL, fedTotal: ev.fedTotal, departedAt: ev.departedAt || null, departed: !!ev.departedAt,
       closed: !!ev.departedAt || ev.fedTotal >= WHALE_GOAL, justDeparted: justDeparted, myTotal: ev.contributions[nick]
     });
+    const pubAfter = this.whalePublic();
     this.broadcastAll({
       t: 'whale_state', goal: WHALE_GOAL, fedTotal: ev.fedTotal, departedAt: ev.departedAt || null,
       departed: !!ev.departedAt, failed: false, rewardReady: !!ev.departedAt,
+      phase: pubAfter.phase, closed: pubAfter.closed, top: pubAfter.top, opensAt: WHALE_OPENS_AT, endsAt: WHALE_ENDS_AT,
       feedBy: st.nickname || '', byId: st.id || '', feedCount: give, justDeparted: justDeparted,
       text: justDeparted
         ? '🐋 고래가 힘을 되찾아 감사 인사를 남기고 넓은 바다로 떠났습니다! 마음을 나눠 준 이웃들에게 고래의 감사가 전해질 거예요!'

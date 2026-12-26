@@ -3875,6 +3875,23 @@ button.hermit-q-go {
 .whale-title-meta { font-size: 11.5px; line-height: 1.45; color: #5e7686; word-break: keep-all; }
 .whale-feed-panel { max-width: 440px; }
 .whale-feed-all { background: #f1faff; border-radius: 12px; }
+.whale-title-miss { margin: 0; font-size: 11.5px; line-height: 1.5; color: #6d8090; word-break: keep-all; }
+/* 🏅 고래 밥 기여 순위 — 진행 중·완료 창 안의 작고 깔끔한 순위표 */
+.whale-rank { background: #fff; border: 1px solid #d7e9f4; border-radius: 14px; padding: 10px 12px 11px; display: flex; flex-direction: column; gap: 6px; }
+.whale-rank-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.whale-rank-title { font-size: 12.5px; font-weight: 900; color: #2f6485; letter-spacing: -.01em; }
+.whale-rank-mine { font-size: 11.5px; font-weight: 800; color: #a06a1c; white-space: nowrap; }
+.whale-rank-empty { margin: 0; font-size: 12px; line-height: 1.5; color: #7a8b98; word-break: keep-all; }
+.whale-rank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.whale-rank-row { display: flex; align-items: center; gap: 8px; padding: 4px 7px; border-radius: 9px; font-size: 12.5px; color: #34495a; }
+.whale-rank-row.me { background: #fff6dc; box-shadow: inset 0 0 0 1px #f0d58f; color: #6d4c12; font-weight: 900; }
+.whale-rank-no { flex: 0 0 24px; text-align: center; font-size: 12px; font-weight: 900; color: #6b8496; font-variant-numeric: tabular-nums; }
+.whale-rank-no.medal { font-size: 14px; }
+.whale-rank-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #2c4a5e; }
+.whale-rank-row.me .whale-rank-name { color: #6d4c12; }
+.whale-rank-count { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: #2f6b8e; font-variant-numeric: tabular-nums; }
+.whale-rank-row.me .whale-rank-count { color: #8a5a10; }
+.whale-rank-more { text-align: center; font-size: 11px; line-height: 1; color: #9db2c2; letter-spacing: 2px; }
 .shop-row.event-item { background: linear-gradient(135deg, #fff8e6, #f2faff); border-radius: 12px; }
 @media (max-width: 480px) {
   .whale-panel, .whale-feed-panel { padding: 20px 16px 16px; }
