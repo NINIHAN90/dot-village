@@ -36,7 +36,8 @@ const GIFT_MAX_ITEMS = 99;
 //  · 직전이 비('rain')였다가 맑음('clear')·흐림('cloudy')으로 바뀌면 rainbowUntil 동안 모두 함께 무지개가 떠요.
 const WEATHER_LAT = 33.4996;
 const WEATHER_LON = 126.5312;
-const WEATHER_API = 'https://api.open-meteo.com/v1/forecast?latitude=' + WEATHER_LAT + '&longitude=' + WEATHER_LON + '&current=weather_code,precipitation&timezone=Asia%2FSeoul';
+// 2026-12-26 게시판 '오늘의 날씨' — 같은 Open-Meteo 요청에 현재 기온과 오늘 최저·최고 기온만 덧붙입니다(요청 1회 그대로).
+const WEATHER_API = 'https://api.open-meteo.com/v1/forecast?latitude=' + WEATHER_LAT + '&longitude=' + WEATHER_LON + '&current=weather_code,precipitation,temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=Asia%2FSeoul';
 const WEATHER_TTL_MS = 10 * 60 * 1000;        // 10분 캐시
 const WEATHER_FETCH_TIMEOUT_MS = 4000;        // 조회 타임아웃
 const WEATHER_RAINBOW_MS = 90 * 1000;         // 비 그친 뒤 무지개 지속(1~2분)
@@ -54,6 +55,45 @@ function weatherKindFromCode(code, precip) {
   if (c === 2 || c === 3 || c === 45 || c === 48) return 'cloudy';
   if (c === 0 || c === 1) return 'clear';
   return 'clear';
+}
+// 한국 시간(KST, UTC+9) 날짜 문자열 'YYYY-MM-DD' — 게시판 '오늘의 날씨'가 날짜마다 하루 1건이 되도록 셉니다.
+function kstDayStr(ms) {
+  const t = Number(ms) || 0;
+  if (!(t > 0)) return '';
+  return new Date(t + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+// 날씨 한 줄 요약 — 실제 Open-Meteo에서 받은 값만 씁니다 (없는 값은 억지로 채우지 않음)
+//  예: '맑음 · 현재 3°C (최저 -1° / 최고 6°)' · '비 0.1mm · 현재 4°C (최저 2° / 최고 7°)'
+const WEATHER_KIND_LABEL = { clear: '맑음', cloudy: '흐림', rain: '비', snow: '눈' };
+function weatherBoardNum(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return isFinite(n) ? Math.round(n) : null;
+}
+function weatherSummaryText(v) {
+  const w = (v && WEATHER_KINDS.indexOf(v.weather) !== -1) ? v.weather : 'clear';
+  let head = WEATHER_KIND_LABEL[w] || '맑음';
+  const precip = Number(v && v.precip);
+  if (isFinite(precip) && precip > 0 && (w === 'rain' || w === 'snow')) {
+    const mm = Math.round(precip * 10) / 10;
+    head += ' ' + (mm >= 0.1 ? String(mm) : '<0.1') + 'mm';
+  }
+  const temp = weatherBoardNum(v && v.temp);
+  const tmax = weatherBoardNum(v && v.tmax);
+  const tmin = weatherBoardNum(v && v.tmin);
+  const parts = [head];
+  if (temp !== null) parts.push('현재 ' + temp + '°C');
+  if (tmin !== null || tmax !== null) {
+    const range = [];
+    if (tmin !== null) range.push('최저 ' + tmin + '°');
+    if (tmax !== null) range.push('최고 ' + tmax + '°');
+    if (temp !== null) parts[parts.length - 1] += ' (' + range.join(' / ') + ')';
+    else parts.push(range.join(' / '));
+  }
+  return parts.join(' · ');
+}
+function boardCommaNum(n) {
+  return String(Math.max(0, Math.floor(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 const HOUSE_IDS = ['house-1', 'house-2', 'house-3', 'house-4', 'house-5', 'house-6', 'house-7', 'house-8', 'house-9', 'house-10', 'house-11'];
@@ -934,6 +974,10 @@ const HOLDEM_GRACE_MS = 90 * 1000;
 const HOLDEM_CASHOUT_KEY = 'holdemCashout';  // 유저별 미정산 칩 (서버 storage — 잠들어도 안전)
 const HOLDEM_SEATS_KEY = 'holdemSeats';      // 유예 중인 자리·스택 스냅샷 (서버 storage — 잠들어도 안전)
 const HOLDEM_BOT_STACK = 500;         // 봇이 앉을 때 칩
+// ♠️ 게시판 '홀덤 큰 판' 기준 — 우승자가 한 판에 500코인 이상을 따면 기록합니다.
+//   · 블라인드 10/20(빅 블라인드 20코인)이라 보통 판은 40~120코인 → 500코인은 25BB(2.5×최소 바이인 200·봇 한 명 전액)로
+//     여러 번 레이즈하거나 올인을 걸어야 나오는 크기입니다(도배 방지 + 진짜 큰 판 느낌).
+const HOLDEM_BIG_POT = 500;
 const HOLDEM_BOT_NAMES = [
   { nick: '타짜 냥이', avatar: 1 },
   { nick: '신사 곰돌이', avatar: 0 },
@@ -945,6 +989,7 @@ const HOLDEM_HAND_NAME = {
   9: '스트레이트 플러시', 8: '포카드', 7: '풀하우스', 6: '플러시',
   5: '스트레이트', 4: '트리플', 3: '투페어', 2: '원페어', 1: '하이카드'
 };
+const HOLDEM_HAND_NAMES = Object.keys(HOLDEM_HAND_NAME).map(function (k) { return HOLDEM_HAND_NAME[k]; });
 
 // 52장 덱과 족보 계산은 순수 함수로 — 마피아처럼 서버가 판을 진행합니다.
 function holdemNewDeck() {
@@ -1982,6 +2027,8 @@ export class VillageRoom {
     //  kind: 실제 날씨 · override: 검수용 강제값(''|clear|cloudy|rain|snow, overrideUntil까지) · rainbowUntil: epoch ms
     this.weather = {
       kind: 'clear', code: null, precip: 0,
+      // 🌤️ 게시판 '오늘의 날씨'용 — 현재 기온 · 오늘 최저/최고 기온 · 오늘의 날씨 코드 (실제 응답이 있을 때만 숫자)
+      temp: null, tmax: null, tmin: null, dayCode: null,
       at: 0,             // 마지막 조회 시도 시각(실패 포함) — 10분 캐시 기준
       fetchedAt: 0,      // 마지막 성공 시각
       rainbowUntil: 0,
@@ -2119,6 +2166,10 @@ export class VillageRoom {
           this.weather.kind = WEATHER_KINDS.indexOf(savedWeather.kind) !== -1 ? savedWeather.kind : 'clear';
           this.weather.code = (savedWeather.code == null) ? null : Number(savedWeather.code);
           this.weather.precip = Number(savedWeather.precip) || 0;
+          this.weather.temp = weatherBoardNum(savedWeather.temp);
+          this.weather.tmax = weatherBoardNum(savedWeather.tmax);
+          this.weather.tmin = weatherBoardNum(savedWeather.tmin);
+          this.weather.dayCode = weatherBoardNum(savedWeather.dayCode);
           this.weather.at = Number(savedWeather.at) || 0;
           this.weather.fetchedAt = Number(savedWeather.fetchedAt) || 0;
           this.weather.rainbowUntil = Number(savedWeather.rainbowUntil) || 0;
@@ -3642,10 +3693,33 @@ export class VillageRoom {
       kind: kind, weather: kind,
       rainbowUntil: rb, rainbowLeftMs: Math.max(0, rb - t),
       code: this.weather.code, precipitation: this.weather.precip,
+      temp: this.weather.temp, tmax: this.weather.tmax, tmin: this.weather.tmin,
       at: this.weather.at, fetchedAt: this.weather.fetchedAt,
       nextFetchAt: this.weather.at ? this.weather.at + WEATHER_TTL_MS : 0,
       source: this.weather.source, error: this.weather.error || null,
       override: ov, overrideUntil: (ov ? this.weather.overrideUntil : 0)
+    };
+  }
+
+  // 🌤️ 게시판 '오늘의 날씨' 카드·소식용 — 실제 Open-Meteo에서 받아 온 값만 돌려줍니다.
+  //  · 한 번도 성공하지 못했으면 null (없는 숫자를 지어내지 않습니다)
+  //  · 새벽 0시 직후처럼 마지막 성공이 어제라면 fresh=false — 오늘 날짜 소식은 새 조회가 성공한 뒤에만 남깁니다
+  weatherToday(now) {
+    const t = now || Date.now();
+    const w = this.weather;
+    if (!w.fetchedAt) return null;
+    const dataDay = kstDayStr(w.fetchedAt);
+    if (!dataDay) return null;
+    const pub = this.weatherPublic(t);
+    const kind = WEATHER_KINDS.indexOf(w.kind) !== -1 ? w.kind : 'clear';
+    return {
+      day: dataDay, today: kstDayStr(t), fresh: dataDay === kstDayStr(t),
+      weather: kind, code: (w.code == null) ? null : Number(w.code),
+      temp: weatherBoardNum(w.temp), tmax: weatherBoardNum(w.tmax), tmin: weatherBoardNum(w.tmin),
+      precip: Number(w.precip) || 0,
+      text: weatherSummaryText({ weather: kind, temp: w.temp, tmax: w.tmax, tmin: w.tmin, precip: w.precip }),
+      updatedAt: w.fetchedAt, source: w.source, stale: w.source !== 'open-meteo',
+      rainbow: pub.rainbowUntil > t
     };
   }
 
@@ -3662,6 +3736,7 @@ export class VillageRoom {
     try {
       await this.ctx.storage.put(WEATHER_KEY, {
         kind: this.weather.kind, code: this.weather.code, precip: this.weather.precip,
+        temp: this.weather.temp, tmax: this.weather.tmax, tmin: this.weather.tmin, dayCode: this.weather.dayCode,
         at: this.weather.at, fetchedAt: this.weather.fetchedAt,
         rainbowUntil: this.weather.rainbowUntil, source: this.weather.source
       });
@@ -3706,10 +3781,22 @@ export class VillageRoom {
         if (!isFinite(code)) throw new Error('no-code');
         const precip = (cur && cur.precipitation != null) ? Number(cur.precipitation) : 0;
         const kind = weatherKindFromCode(code, precip);
+        // 🌤️ 현재 기온 · 오늘 최저/최고 기온 · 오늘의 날씨 코드 (daily는 하루 1칸 배열)
+        const daily = (data && data.daily && typeof data.daily === 'object') ? data.daily : null;
+        const pick0 = function (arr) { return (daily && Array.isArray(arr) && arr[0] != null) ? arr[0] : null; };
+        const curTemp = weatherBoardNum(cur ? cur.temperature_2m : null);
+        const dayMax = weatherBoardNum(pick0(daily && daily.temperature_2m_max));
+        const dayMin = weatherBoardNum(pick0(daily && daily.temperature_2m_min));
+        const dayCodeNum = pick0(daily && daily.weather_code);
+        const dayCode = dayCodeNum == null ? code : (isFinite(Number(dayCodeNum)) ? Number(dayCodeNum) : code);
         const prev = WEATHER_KINDS.indexOf(self.weather.kind) !== -1 ? self.weather.kind : 'clear';
         self.weather.kind = kind;
         self.weather.code = code;
         self.weather.precip = isFinite(precip) ? precip : 0;
+        self.weather.temp = curTemp;
+        self.weather.tmax = dayMax;
+        self.weather.tmin = dayMin;
+        self.weather.dayCode = dayCode;
         self.weather.at = t;
         self.weather.fetchedAt = t;
         self.weather.source = 'open-meteo';
@@ -3721,6 +3808,8 @@ export class VillageRoom {
         }
         await self.weatherSave();
         self.weatherBroadcast(t);
+        // 🌤️ 게시판 '오늘의 날씨' 소식(w:YYYY-MM-DD) — 날짜가 바뀌었거나 오늘 날씨가 크게 바뀌면 갱신
+        try { await self.boardSync(t); } catch (e) { /* 게시판 갱신 실패해도 날씨는 계속 */ }
       } catch (e) {
         // 실패·타임아웃 — 직전 캐시(없으면 clear)를 유지하고 다음 10분 뒤 다시 시도합니다
         self.weather.error = String((e && (e.name === 'AbortError' ? 'timeout' : e.message)) || e).slice(0, 120);
@@ -5856,9 +5945,32 @@ export class VillageRoom {
         title: '🐋 고래 이벤트가 끝났어요', text: '아쉽게도 물고기 ' + ev.fedTotal + '/500마리에서 멈춰 고래가 바다로 사라졌어요.'
       });
     }
+    // 🌤️ 오늘의 날씨 — KST 날짜마다 1건(w:YYYY-MM-DD). 실제 Open-Meteo 조회가 성공한 날의 값만 남깁니다.
+    //  · 같은 날 안에 날씨·기온·강수 요약이 바뀌면 같은 id의 내용을 새로 갈아 끼우고 board_add로 다시 알립니다.
+    const updated = [];
+    const todayW = this.weatherToday(t);
+    if (todayW && todayW.fresh) {
+      const wid = 'w:' + todayW.day;
+      const prevW = list.find(function (x) { return x && x.id === wid; });
+      const draft = normalizeBoardNewsItem({
+        id: wid, kind: 'weather', at: prevW ? prevW.at : t, day: todayW.day, weather: todayW.weather, code: todayW.code,
+        temp: todayW.temp, tmax: todayW.tmax, tmin: todayW.tmin, precip: todayW.precip
+      });
+      if (draft && !prevW) {
+        draft.at = t;
+        list.push(draft);
+        created.push(draft);
+      } else if (draft && prevW && (prevW.text !== draft.text || prevW.weather !== draft.weather || prevW.temp !== draft.temp || prevW.tmax !== draft.tmax || prevW.tmin !== draft.tmin || prevW.precip !== draft.precip)) {
+        draft.at = t;   // 날씨가 바뀐 시각으로 올립니다
+        const wi = list.indexOf(prevW);
+        if (wi >= 0) list[wi] = draft;
+        updated.push(draft);
+      }
+    }
     const pruned = this.boardPrune(t);
-    if (pruned || created.length) await this.boardSave();
+    if (pruned || created.length || updated.length) await this.boardSave();
     created.forEach(function (item) { this.broadcastAll({ t: 'board_add', item: item }); }.bind(this));
+    updated.forEach(function (item) { this.broadcastAll({ t: 'board_add', item: item }); }.bind(this));
     return created;
   }
   // 칭호 획득 소식 — 같은 (닉, 칭호 id)는 한 번만
@@ -5894,6 +6006,46 @@ export class VillageRoom {
     this.broadcastAll({ t: 'board_add', item: item });
     return item;
   }
+  // 🏡 집 장만 · 2·3층 증축 소식 — 같은 집·같은 단계는 한 번만
+  async boardAddHouse(info, now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    const key = boardCleanNick(info && info.nick);
+    const houseId = String((info && info.houseId) || '');
+    const level = clampInt(info && info.level, 1, MAX_HOUSE_LEVEL, 0);
+    if (!key || HOUSE_IDS.indexOf(houseId) === -1 || !level) return null;
+    const itemId = 'hs:' + houseId + ':lv' + level;
+    const list = this.boardListRef();
+    if (list.some(function (x) { return x && x.id === itemId; })) return null;
+    const item = normalizeBoardNewsItem({
+      id: itemId, kind: 'house', at: t, nick: key, houseId: houseId, level: level,
+      second: level === 1 && !!(info && info.second)
+    });
+    if (!item) return null;
+    list.push(item);
+    this.boardPrune(t);
+    await this.boardSave();
+    this.broadcastAll({ t: 'board_add', item: item });
+    return item;
+  }
+  // ♠️ 홀덤 큰 판 우승 소식 — 한 판(handId)당 한 번, HOLDEM_BIG_POT 이상을 딴 사람 우승자만
+  async boardAddHoldemWin(win, result, now) {
+    const handId = String((result && result.handId) || '').slice(0, 40);
+    const t = (typeof now === 'number') ? now : (Number(result && result.at) || Date.now());
+    const key = boardCleanNick(win && win.nick);
+    const pot = Math.floor(Number(win && win.amount) || 0);
+    if (!key || !handId || pot < HOLDEM_BIG_POT) return null;
+    const itemId = 'hd:' + handId;
+    const list = this.boardListRef();
+    if (list.some(function (x) { return x && x.id === itemId; })) return null;
+    const hand = (result && result.fold) ? '' : String(win.hand || '');
+    const item = normalizeBoardNewsItem({ id: itemId, kind: 'holdem', at: t, nick: key, pot: pot, hand: hand });
+    if (!item) return null;
+    list.push(item);
+    this.boardPrune(t);
+    await this.boardSave();
+    this.broadcastAll({ t: 'board_add', item: item });
+    return item;
+  }
   // 게시판에 보여 줄 이벤트 카드 — 진행 중이거나, 끝난 뒤(성공 departedAt · 실패 WHALE_ENDS_AT) 3일(72시간) 안이면 보여 줍니다
   boardState(now) {
     const t = (typeof now === 'number') ? now : Date.now();
@@ -5922,7 +6074,7 @@ export class VillageRoom {
         });
       }
     }
-    return { t: 'board_state', now: t, ttlMs: BOARD_TTL_MS, events: events, news: this.boardListRef().slice() };
+    return { t: 'board_state', now: t, ttlMs: BOARD_TTL_MS, events: events, news: this.boardListRef().slice(), today: this.weatherToday(t) };
   }
   async onBoardOpen(ws, st) {
     if (!st.joined) return;
@@ -6142,6 +6294,8 @@ export class VillageRoom {
       t: 'system',
       text: st.nickname + '님이 ' + houseName(houseId) + '을(를) ' + (second ? '두 번째 집으로 ' : '') + '가지게 되었어요'
     }, st.scene);
+    // 🏡 마을 게시판 — 집 장만 소식 (claim_ok를 보낸 뒤 · 실패해도 소유는 계속)
+    try { await this.boardAddHouse({ nick: st.nickname, houseId: houseId, level: 1, second: second }, claims[houseId].at); } catch (e) { /* 게시판 기록 실패해도 집 소유는 계속 */ }
   }
 
   // 🛋️ 집 주인이 그 방(1·2·3층)에 처음 들어오면 world.js에 기본으로 놓여 있던 바닥 가구를
@@ -6287,6 +6441,8 @@ export class VillageRoom {
       t: 'system',
       text: st.nickname + '님의 ' + houseName(houseId) + '이 ' + want + '층집이 되었어요 🏡'
     }, st.scene);
+    // 🏡 마을 게시판 — 2·3층 증축 소식 (실패해도 증축은 계속)
+    try { await this.boardAddHouse({ nick: st.nickname, houseId: houseId, level: want, second: false }, Date.now()); } catch (e) { /* 게시판 기록 실패해도 증축은 계속 */ }
   }
 
   // 희귀·전설 물고기를 낚으면 마을 게시판에 소식을 남깁니다
@@ -8551,6 +8707,10 @@ export class VillageRoom {
     };
     g.pot = 0;
     this.holdemSys('♠️ ' + (seat ? seat.nick : '이웃') + '님이 팟 ' + amount + '코인을 가져갔어요');
+    // ♠️ 마을 게시판 — 사람 우승자가 한 판에 HOLDEM_BIG_POT 이상을 땄으면 '홀덤 큰 판' 소식 (봇 우승은 기록 안 함)
+    if (seat && !seat.bot && amount >= HOLDEM_BIG_POT) {
+      try { this.boardAddHoldemWin(g.result.winners[0], g.result, at).catch(function () {}); } catch (e) { /* 게시판 기록 실패해도 판은 계속 */ }
+    }
     this.holdemAfterHand();
   }
 
@@ -8618,6 +8778,15 @@ export class VillageRoom {
     winnerList.forEach(function (w) {
       this.holdemSys('♠️ ' + w.nick + '님이 팟 ' + w.amount + '코인을 가져갔어요' + (w.hand ? ' · ' + w.hand : ''));
     }, this);
+    // ♠️ 마을 게시판 — 사람 우승자 중 한 명이라도 HOLDEM_BIG_POT 이상을 땄으면 '홀덤 큰 판' 소식 (한 판 1건 · 봇 우승은 기록 안 함)
+    const bigWin = winnerList.find(function (w) {
+      const wi = this.holdemSeatIndex(w.id);
+      const ws = wi >= 0 ? g.seats[wi] : null;
+      return !!(ws && !ws.bot && (Number(w.amount) || 0) >= HOLDEM_BIG_POT);
+    }, this);
+    if (bigWin) {
+      try { this.boardAddHoldemWin(bigWin, g.result, g.result.at).catch(function () {}); } catch (e) { /* 게시판 기록 실패해도 판은 계속 */ }
+    }
     this.holdemAfterHand();
   }
 
@@ -8797,9 +8966,12 @@ export class VillageRoom {
 /* ------------------------------ 순수 함수 ------------------------------ */
 
 // 📋 마을 게시판 소식 — 저장본 검증·정리 (ctx.storage('boardNews'))
-//   · title: { id:'t:닉:칭호id', kind:'title', at, nick, titleId, titleName } — 같은 (닉, 칭호)는 한 번만
-//   · fish:  { id:'f:닉:물고기id:시각', kind:'fish', at, nick, fishId, fishName, rarity } — 희귀(rare)·전설(legend)만
-//   · event: { id:'e:이벤트id:구분', kind:'event', at, eventId, title, text }
+//   · title:   { id:'t:닉:칭호id', kind:'title', at, nick, titleId, titleName } — 같은 (닉, 칭호)는 한 번만
+//   · fish:    { id:'f:닉:물고기id:시각', kind:'fish', at, nick, fishId, fishName, rarity } — 희귀(rare)·전설(legend)만
+//   · event:   { id:'e:이벤트id:구분', kind:'event', at, eventId, title, text }
+//   · house:   { id:'hs:집id:lv단계', kind:'house', at, nick, houseId, houseName, level, second, text } — 집 장만(1층)·2/3층 증축
+//   · holdem:  { id:'hd:핸드id', kind:'holdem', at, nick, pot, hand, text } — HOLDEM_BIG_POT 이상을 딴 사람 우승자만
+//   · weather: { id:'w:YYYY-MM-DD', kind:'weather', at, day, weather, code, temp, tmax, tmin, precip, text } — KST 날짜당 1건
 function boardCleanNick(v) {
   return cleanNickname(v || '').slice(0, 10);
 }
@@ -8829,6 +9001,41 @@ function normalizeBoardNewsItem(v) {
     const eventId = String(v.eventId || '').slice(0, 40);
     if (!id || !title) return null;
     return { id: id, kind: 'event', at: at, eventId: eventId, title: title, text: text };
+  }
+  if (kind === 'house') {
+    const nick = boardCleanNick(v.nick);
+    const houseId = String(v.houseId || '').slice(0, 16);
+    const num = HOUSE_IDS.indexOf(houseId) + 1;
+    const level = clampInt(v.level, 1, MAX_HOUSE_LEVEL, 0);
+    if (!nick || num <= 0 || !level) return null;
+    const second = level === 1 && !!v.second;
+    const label = num + '번 집';
+    const text = level === 1
+      ? (second ? nick + '님이 두 번째 집(' + label + ')을 장만했어요!' : nick + '님이 ' + label + '을 장만했어요!')
+      : nick + '님의 ' + label + '이 ' + level + '층집이 되었어요!';
+    const id = String(v.id || '').slice(0, 64) || ('hs:' + houseId + ':lv' + level);
+    return { id: id, kind: 'house', at: at, nick: nick, houseId: houseId, houseName: houseName(houseId), level: level, second: second, text: text };
+  }
+  if (kind === 'holdem') {
+    const nick = boardCleanNick(v.nick);
+    const pot = Math.floor(Number(v.pot) || 0);
+    const id = String(v.id || '').slice(0, 72);
+    const rawHand = String(v.hand || '').replace(/[<>]/g, '').trim().slice(0, 24);
+    const hand = HOLDEM_HAND_NAMES.indexOf(rawHand) !== -1 ? rawHand : '';
+    if (!nick || !id || pot < HOLDEM_BIG_POT) return null;
+    const text = nick + '님이 홀덤에서 ' + boardCommaNum(pot) + '코인 빅팟을 땄어요!' + (hand ? ' · ' + hand : '');
+    return { id: id, kind: 'holdem', at: at, nick: nick, pot: pot, hand: hand, text: text };
+  }
+  if (kind === 'weather') {
+    const day = String(v.day || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+    const wkind = WEATHER_KINDS.indexOf(v.weather) !== -1 ? v.weather : 'clear';
+    const temp = weatherBoardNum(v.temp), tmax = weatherBoardNum(v.tmax), tmin = weatherBoardNum(v.tmin);
+    const precipRaw = Number(v.precip);
+    const precip = (v.precip === null || v.precip === undefined || !isFinite(precipRaw) || precipRaw < 0) ? 0 : Math.round(precipRaw * 100) / 100;
+    const codeRaw = weatherBoardNum(v.code);
+    const text = weatherSummaryText({ weather: wkind, temp: temp, tmax: tmax, tmin: tmin, precip: precip });
+    return { id: 'w:' + day, kind: 'weather', at: at, day: day, weather: wkind, code: codeRaw, temp: temp, tmax: tmax, tmin: tmin, precip: precip, text: text };
   }
   return null;
 }

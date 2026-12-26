@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261226h';
+  const APP_VERSION = '20261226i';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -23542,7 +23542,7 @@
   const WHALE_DRAW_W = 500;
   const WHALE_DRAW_H = Math.round(WHALE_DRAW_W * WHALE_SPR_H / WHALE_SPR_W);   // 164
   const WHALE_SUBMERGE = 0.56;      // 위에서부터 56%까지는 수면 위, 그 아래(약 44%)는 물에 반쯤 잠김
-  const WHALE_IMG_SRC = './whale-humpback.png?v=20261226h';
+  const WHALE_IMG_SRC = './whale-humpback.png?v=20261226i';
   let whaleImageObj = null;
   let whaleArt = { ready: false };
   function ensureWhaleArt() {
@@ -23885,13 +23885,74 @@
   //  · 고래 이벤트가 진행 중이면 보상(용연향·고래의 은인) 이야기는 절대 띄우지 않습니다 — 성공적으로 떠난 뒤에만 노출.
   const BOARD_NEWS_TTL = 3 * 24 * 60 * 60 * 1000;
   const BOARD_NEWS_MAX = 100;
+  // 2026-12-26 — 집 장만·증축 · 홀덤 큰 판 · 오늘의 날씨 추가 (탭이 모바일에서 넘치지 않게 가로 스크롤)
   const BOARD_TABS = [
     { id: 'all', label: '전체' },
     { id: 'event', label: '이벤트' },
+    { id: 'house', label: '집' },
+    { id: 'holdem', label: '홀덤' },
     { id: 'title', label: '칭호' },
-    { id: 'fish', label: '희귀물고기' }
+    { id: 'fish', label: '물고기' }
   ];
-  const BD = { loaded: false, events: [], news: [], tab: 'all', skew: 0, requestAt: 0, tickTimer: 0 };
+  const BOARD_WEATHER_ICON = { clear: '☀️', cloudy: '☁️', rain: '🌧️', snow: '❄️' };
+  const BD = { loaded: false, events: [], news: [], today: null, tab: 'all', skew: 0, requestAt: 0, tickTimer: 0 };
+
+  function boardWeatherIco(w) { return BOARD_WEATHER_ICON[w] || '🌤️'; }
+  // 'YYYY-MM-DD' → '12/26'
+  function boardDayLabel(day) {
+    const p = String(day || '').split('-');
+    if (p.length < 3) return '';
+    return Number(p[1]) + '/' + Number(p[2]);
+  }
+  function boardWeatherNum(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return isFinite(n) ? Math.round(n) : null;
+  }
+  // 서버가 보낸 요약(text)이 비었을 때만 같은 규칙으로 만듭니다 (실제 값만 표시)
+  function boardWeatherSummary(w) {
+    const kind = (w && BOARD_WEATHER_ICON[w.weather]) ? w.weather : 'clear';
+    const labels = { clear: '맑음', cloudy: '흐림', rain: '비', snow: '눈' };
+    let head = labels[kind] || '맑음';
+    const precip = Number(w && w.precip);
+    if (isFinite(precip) && precip > 0 && (kind === 'rain' || kind === 'snow')) {
+      const mm = Math.round(precip * 10) / 10;
+      head += ' ' + (mm >= 0.1 ? String(mm) : '<0.1') + 'mm';
+    }
+    const temp = boardWeatherNum(w && w.temp), tmax = boardWeatherNum(w && w.tmax), tmin = boardWeatherNum(w && w.tmin);
+    const parts = [head];
+    if (temp !== null) parts.push('현재 ' + temp + '°C');
+    if (tmin !== null || tmax !== null) {
+      const range = [];
+      if (tmin !== null) range.push('최저 ' + tmin + '°');
+      if (tmax !== null) range.push('최고 ' + tmax + '°');
+      if (temp !== null) parts[parts.length - 1] += ' (' + range.join(' / ') + ')';
+      else parts.push(range.join(' / '));
+    }
+    return parts.join(' · ');
+  }
+  // 게시판 '오늘의 날씨' 카드 — 서버(board_state.today)의 실제 Open-Meteo 값만 보여 줍니다
+  function normalizeBoardToday(v) {
+    if (!v || typeof v !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(String(v.day || ''))) return null;
+    const weather = BOARD_WEATHER_ICON[v.weather] ? String(v.weather) : 'clear';
+    const td = {
+      day: String(v.day), weather: weather, code: boardWeatherNum(v.code),
+      temp: boardWeatherNum(v.temp), tmax: boardWeatherNum(v.tmax), tmin: boardWeatherNum(v.tmin),
+      precip: Math.max(0, Number(v.precip) || 0), text: String(v.text || ''),
+      updatedAt: Number(v.updatedAt) || 0, fresh: !!v.fresh, rainbow: !!v.rainbow
+    };
+    if (!td.text) td.text = boardWeatherSummary(td);
+    return td;
+  }
+  // 날씨 값 → 12/26 (월/일) · 시각(HH:MM, KST)
+  function boardWeatherClock(at) {
+    const t = Number(at) || 0;
+    if (!(t > 0)) return '';
+    const d = new Date(t + 9 * 60 * 60 * 1000);
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    return hh + ':' + mm;
+  }
 
   function isBoardOpen() { return !!(dom.boardModal && !dom.boardModal.hidden); }
 
@@ -23948,6 +24009,38 @@
     if (kind === 'event') {
       return { id: id, kind: 'event', at: at, eventId: String(v.eventId || ''), title: String(v.title || ''), text: String(v.text || '') };
     }
+    if (kind === 'house') {
+      const nick = String(v.nick || '');
+      const houseId = String(v.houseId || '');
+      const level = Math.max(1, Math.min(3, Math.floor(Number(v.level) || 1)));
+      const second = !!v.second;
+      const num = Number(String(houseId).replace('house-', '')) || 0;
+      const text = String(v.text || (num ? (level === 1
+        ? (second ? nick + '님이 두 번째 집(' + num + '번 집)을 장만했어요!' : nick + '님이 ' + num + '번 집을 장만했어요!')
+        : nick + '님의 ' + num + '번 집이 ' + level + '층집이 되었어요!') : ''));
+      if (!nick || !text) return null;
+      return { id: id, kind: 'house', at: at, nick: nick, houseId: houseId, houseName: String(v.houseName || ''), level: level, second: second, text: text };
+    }
+    if (kind === 'holdem') {
+      const nick = String(v.nick || '');
+      const pot = Math.max(0, Math.floor(Number(v.pot) || 0));
+      const hand = String(v.hand || '');
+      const text = String(v.text || (nick && pot ? nick + '님이 홀덤에서 ' + pot.toLocaleString('en-US') + '코인 빅팟을 땄어요!' + (hand ? ' · ' + hand : '') : ''));
+      if (!nick || !text) return null;
+      return { id: id, kind: 'holdem', at: at, nick: nick, pot: pot, hand: hand, text: text };
+    }
+    if (kind === 'weather') {
+      const day = String(v.day || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+      const weather = BOARD_WEATHER_ICON[v.weather] ? String(v.weather) : 'clear';
+      const w = {
+        day: day, weather: weather, code: boardWeatherNum(v.code),
+        temp: boardWeatherNum(v.temp), tmax: boardWeatherNum(v.tmax), tmin: boardWeatherNum(v.tmin),
+        precip: Math.max(0, Number(v.precip) || 0)
+      };
+      const text = String(v.text || boardWeatherSummary(w));
+      return { id: id, kind: 'weather', at: at, day: day, weather: weather, code: w.code, temp: w.temp, tmax: w.tmax, tmin: w.tmin, precip: w.precip, text: text };
+    }
     return null;
   }
   // 최근 3일(72시간) 안의 소식만 · 중복 id 제거 · 최신 순 · 최대 100건
@@ -23979,13 +24072,30 @@
       };
     }) : [];
     BD.news = pruneBoardNews(Array.isArray(msg.news) ? msg.news : [], Date.now() + BD.skew);
+    BD.today = normalizeBoardToday(msg.today);
     if (isBoardOpen()) renderBoard();
   }
   function onBoardAddMsg(msg) {
     const it = normalizeBoardNewsItem(msg && msg.item);
     if (!it) return;
-    if (BD.news.some(function (x) { return x.id === it.id; })) return;
-    BD.news = pruneBoardNews(BD.news.concat([it]), Date.now() + BD.skew);
+    const oldIdx = BD.news.findIndex(function (x) { return x.id === it.id; });
+    if (oldIdx >= 0) {
+      // 같은 id — 내용이 그대로면 무시하고, 날씨 소식처럼 내용이 바뀌었으면 새로 추가하지 않고 자리만 바꿉니다
+      if (BD.news[oldIdx].text === it.text && BD.news[oldIdx].at === it.at) return;
+      const arr = BD.news.slice();
+      arr[oldIdx] = it;
+      BD.news = pruneBoardNews(arr, Date.now() + BD.skew);
+    } else {
+      BD.news = pruneBoardNews(BD.news.concat([it]), Date.now() + BD.skew);
+    }
+    // 오늘 날씨 카드도 같은 날 소식이 바뀌면 함께 새로 그립니다
+    if (it.kind === 'weather' && (!BD.today || BD.today.day === it.day)) {
+      BD.today = normalizeBoardToday(Object.assign({}, BD.today || {}, {
+        day: it.day, weather: it.weather, code: it.code, temp: it.temp, tmax: it.tmax, tmin: it.tmin,
+        precip: it.precip, text: it.text, updatedAt: it.at,
+        fresh: BD.today ? BD.today.fresh : true, rainbow: BD.today ? BD.today.rainbow : false
+      }));
+    }
     if (isBoardOpen()) renderBoard();
   }
   function requestBoardState() {
@@ -24085,9 +24195,39 @@
     return card;
   }
 
+  // 종류별 아이콘 — 집 🏡 · 홀덤 ♠️ · 날씨(맑음 ☀️ / 흐림 ☁️ / 비 🌧️ / 눈 ❄️)
+  function boardNewsIcon(it) {
+    if (it.kind === 'title') return '🏷️';
+    if (it.kind === 'fish') return '🎣';
+    if (it.kind === 'house') return '🏡';
+    if (it.kind === 'holdem') return '♠️';
+    if (it.kind === 'weather') return boardWeatherIco(it.weather);
+    return '📣';
+  }
+
+  // 🌤️ 오늘의 날씨 카드 — 게시판 맨 위에 항상 고정 표시 (서버가 준 실제 Open-Meteo 값만)
+  function buildBoardTodayCard(td) {
+    const card = el('div', 'board-today' + (td ? '' : ' is-empty'));
+    const head = el('div', 'board-today-head');
+    head.appendChild(el('span', 'board-today-ico', td ? boardWeatherIco(td.weather) : '🌤️'));
+    head.appendChild(el('span', 'board-today-title', '오늘의 날씨'));
+    if (td && td.day) head.appendChild(el('span', 'board-today-date', '(' + boardDayLabel(td.day) + ')'));
+    head.appendChild(el('span', 'board-today-badge', '매일 업데이트'));
+    card.appendChild(head);
+    if (!td) {
+      card.appendChild(el('p', 'board-today-text', '날씨 정보를 아직 불러오지 못했어요.'));
+      return card;
+    }
+    card.appendChild(el('p', 'board-today-text', td.text));
+    if (td.rainbow) card.appendChild(el('span', 'board-today-rainbow', '🌈 비가 그쳐 무지개가 떠 있어요'));
+    const clock = boardWeatherClock(td.updatedAt);
+    card.appendChild(el('p', 'board-today-sub', '마을의 실제 날씨 · 매일 자동으로 새로 고쳐져요' + (clock ? ' · ' + clock + ' 기준' : '')));
+    return card;
+  }
+
   function buildBoardNewsItem(it) {
     const li = el('li', 'board-news-item kind-' + it.kind);
-    li.appendChild(el('span', 'board-news-ico', it.kind === 'title' ? '🏷️' : (it.kind === 'fish' ? '🎣' : '📣')));
+    li.appendChild(el('span', 'board-news-ico', boardNewsIcon(it)));
     const main = el('div', 'board-news-main');
     if (it.kind === 'title') {
       const p = el('p', 'board-news-text');
@@ -24099,6 +24239,10 @@
       p.appendChild(el('span', 'board-rarity ' + it.rarity, it.rarity === 'legend' ? '전설' : '희귀'));
       p.appendChild(document.createTextNode(' ' + it.fishName + josa(it.fishName, '을', '를') + ' 낚았어요!'));
       main.appendChild(p);
+    } else if (it.kind === 'house' || it.kind === 'holdem') {
+      main.appendChild(el('p', 'board-news-text', it.text));
+    } else if (it.kind === 'weather') {
+      main.appendChild(el('p', 'board-news-text', boardDayLabel(it.day) + ' 날씨 · ' + it.text));
     } else {
       main.appendChild(el('p', 'board-news-text board-news-evtitle', it.title));
       if (it.text) main.appendChild(el('p', 'board-news-sub', it.text));
@@ -24116,6 +24260,8 @@
       body.appendChild(el('p', 'board-loading', '📋 마을 게시판을 펼치는 중…'));
       return;
     }
+    // ── 🌤️ 오늘의 날씨 — 게시판 맨 위 고정 카드 (매일 KST 날짜 기준 자동 갱신) ──
+    body.appendChild(buildBoardTodayCard(BD.today));
     // ── 이벤트 섹션: 하고 있는 / 최근에 했던 이벤트 (끝난 뒤 3일까지) ──
     const evHead = el('div', 'board-sec-head');
     evHead.appendChild(el('span', 'board-sec-title', '🎉 이벤트'));
@@ -24145,7 +24291,12 @@
       tabs.appendChild(b);
     });
     body.appendChild(tabs);
-    const shown = BD.news.filter(function (it) { return BD.tab === 'all' || it.kind === BD.tab; });
+    const shown = BD.news.filter(function (it) {
+      if (BD.tab !== 'all') return it.kind === BD.tab;
+      // 오늘의 날씨는 맨 위 카드에 있으니 전체 목록에서는 지난 날짜의 날씨만 보여 줍니다
+      if (it.kind === 'weather' && BD.today && it.day === BD.today.day) return false;
+      return true;
+    });
     if (!shown.length) {
       body.appendChild(el('p', 'board-empty', BD.tab === 'all' ? '아직 올라온 소식이 없어요.' : '이 종류의 소식은 아직 없어요.'));
       return;
@@ -26875,7 +27026,7 @@
     openBoard: function () { openBoard(); return isBoardOpen(); },
     closeBoard: function () { closeBoard(); return !isBoardOpen(); },
     boardTab: function (t) { if (BOARD_TABS.some(function (x) { return x.id === t; })) { BD.tab = t; renderBoard(); } return BD.tab; },
-    boardNews: function () { return { events: BD.events, news: BD.news, loaded: BD.loaded, skew: BD.skew }; },
+    boardNews: function () { return { events: BD.events, news: BD.news, today: BD.today, loaded: BD.loaded, skew: BD.skew }; },
     boardView: function () {
       if (!dom.boardModal) return null;
       const body = dom.boardBody;
@@ -26898,6 +27049,7 @@
       const items = Array.prototype.map.call(body ? body.querySelectorAll('.board-news-item') : [], function (li) {
         return {
           cls: li.className,
+          ico: (li.querySelector('.board-news-ico') || {}).textContent || '',
           text: (li.querySelector('.board-news-text') || {}).textContent || '',
           sub: (li.querySelector('.board-news-sub') || {}).textContent || '',
           rarity: (li.querySelector('.board-rarity') || {}).textContent || '',
@@ -26905,11 +27057,23 @@
           time: (li.querySelector('.board-news-time') || {}).textContent || ''
         };
       });
+      const todayEl = body ? body.querySelector('.board-today') : null;
+      const todayView = todayEl ? {
+        ico: (todayEl.querySelector('.board-today-ico') || {}).textContent || '',
+        title: (todayEl.querySelector('.board-today-title') || {}).textContent || '',
+        date: (todayEl.querySelector('.board-today-date') || {}).textContent || '',
+        badge: (todayEl.querySelector('.board-today-badge') || {}).textContent || '',
+        text: (todayEl.querySelector('.board-today-text') || {}).textContent || '',
+        sub: (todayEl.querySelector('.board-today-sub') || {}).textContent || '',
+        rainbow: (todayEl.querySelector('.board-today-rainbow') || {}).textContent || '',
+        cls: todayEl.className
+      } : null;
       const emptyEl = body ? body.querySelector('.board-empty') : null;
       return {
         open: isBoardOpen(), loaded: BD.loaded, tab: BD.tab,
         text: (body ? (body.textContent || '') : '').replace(/\s+/g, ' ').trim(),
         foot: dom.boardFoot ? dom.boardFoot.textContent.trim() : '',
+        today: todayView, todayData: BD.today,
         cards: cards, tabs: tabs, items: items, empty: emptyEl ? emptyEl.textContent.trim() : ''
       };
     },

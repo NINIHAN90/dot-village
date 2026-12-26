@@ -3922,12 +3922,34 @@ button.hermit-q-go {
 .board-ev-progress .whale-progress-num { font-size: 15px; }
 .board-ev-reward { margin: 0; font-size: 12px; font-weight: 800; color: #8a5a10; background: #fff6dc; border: 1px solid #f0d58f; border-radius: 10px; padding: 7px 10px; word-break: keep-all; }
 .board-rank { padding: 9px 10px; }
-.board-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.board-tabs { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+.board-tabs::-webkit-scrollbar { display: none; }
 .board-tab {
+  flex: 0 0 auto; white-space: nowrap;
   font: inherit; font-size: 12px; font-weight: 800; color: #7a6a52; background: #fff8ea;
   border: 1px solid #e4d6bb; border-radius: 999px; padding: 6px 11px; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* 🌤️ 게시판 맨 위 고정 — 오늘의 날씨 카드 (실제 Open-Meteo 값) */
+.board-today {
+  background: linear-gradient(135deg, #f2f9ff 0%, #fffaf0 100%);
+  border: 1px solid #cfe2ee; border-radius: 16px; padding: 11px 13px;
+  display: flex; flex-direction: column; gap: 4px;
+  box-shadow: 0 2px 8px rgba(80, 120, 150, .07);
+}
+.board-today.is-empty { background: #fbf8f1; border-color: #e6d7b8; }
+.board-today-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.board-today-ico { font-size: 16px; line-height: 1; }
+.board-today-title { font-size: 13.5px; font-weight: 900; color: #2b4b61; letter-spacing: -.01em; }
+.board-today-date { font-size: 12px; font-weight: 800; color: #6f8797; }
+.board-today-badge { margin-left: auto; font-size: 10.5px; font-weight: 800; color: #1f6288; background: #e4f4fc; border: 1px solid #a9d1e6; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.board-today-text { margin: 0; font-size: 14.5px; font-weight: 900; color: #243b4a; letter-spacing: -.01em; word-break: keep-all; line-height: 1.4; }
+.board-today.is-empty .board-today-text { font-size: 12.5px; font-weight: 700; color: #857a66; }
+.board-today-rainbow { align-self: flex-start; font-size: 11px; font-weight: 800; color: #8a5a10; background: #fff6dc; border: 1px solid #f0d58f; border-radius: 999px; padding: 2px 8px; }
+.board-today-sub { margin: 0; font-size: 11px; line-height: 1.4; color: #8a9aa5; word-break: keep-all; }
+.board-news-item.kind-house { border-color: #d9e6c9; background: linear-gradient(180deg, #fbfff6 0%, #fff 100%); }
+.board-news-item.kind-holdem { border-color: #d9d5ef; background: linear-gradient(180deg, #faf9ff 0%, #fff 100%); }
+.board-news-item.kind-weather { border-color: #cfe2ee; background: linear-gradient(180deg, #f6fbff 0%, #fff 100%); }
 .board-tab.active { color: #fff; background: #8a6a3a; border-color: #8a6a3a; }
 .board-news-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .board-news-item {
