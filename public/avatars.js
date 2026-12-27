@@ -281,6 +281,15 @@ window.OUTFITS = [
     desc: '붉은 양의 해를 맞아 새해 선물로 받은 포근한 붉은양 후드 코스튬. 시나몬롤 금색 뿔과 처진 양귀, 크림색 배와 리본까지 한 벌로 입어요.',
     cut: 'pants', collar: 'onesie',
     art: 'sheep'
+  },
+  // 🐑 2027 새해 — 2027-01-01 00:00:00 KST(서버 시각)부터 잡화점 의상 탭에서 300코인 상시 판매하는 흰양(크림양) 코스튬
+  //    · releaseAt(2026-12-31T15:00:00Z = 2027-01-01 00:00 KST) 전에는 잡화점 목록에 보이지 않습니다 — game.js가 서버 시각으로 판정합니다.
+  {
+    id: 'cream_sheep_suit', name: '흰양 코스튬', price: 300,
+    releaseAt: Date.parse('2026-12-31T15:00:00.000Z'),
+    desc: '포근한 크림빛 양털 후드 코스튬. 시나몬롤 금색 뿔과 처진 양귀, 새하얀 배와 빨간 리본까지 한 벌로 입어요.',
+    cut: 'pants', collar: 'onesie',
+    art: 'sheep_cream'
   }
 ];
 
@@ -384,6 +393,40 @@ window.HAIR_COLORS = [
     '......255552255552......',
     '......211112211112......',
     '......215112211512......',
+    '.......2222..2222.......'
+  ];
+  // 🐑 흰양(크림양) 코스튬 전용 스프라이트(24×28) — 확정 도트(cream-sheep-chibi-final.png)를 픽셀 그대로 옮겼습니다.
+  //    붉은양과 같은 24×28 격자·문자 팔레트를 쓰고, 몸통이 크림색(#fff6e8)·털 하이라이트가 #fffffc·리본이 빨강(#d65258/#a8343a)
+  //    이라 '6'(털 하이라이트) 색만 바꿔 씁니다.
+  const CREAM_SHEEP_PAL = Object.assign({}, SHEEP_PAL, { '6': '#fffffc' });
+  const CREAM_SHEEP_ROWS = [
+    '........................',
+    '........................',
+    '.........22..22.........',
+    '....2222266226622222....',
+    '...27cc7666666667cc72...',
+    '...279774444444477972...',
+    '...299974249942479992...',
+    '....2444444bb4444442....',
+    '....2444888888884442....',
+    '...244488333333884442...',
+    '..24244f33333333f44242..',
+    '.24g2443333333333442g42.',
+    '.2bb24433d3333d33442bb2.',
+    '..22b4433d3333d3344b22..',
+    '....244ee33hh33ee442....',
+    '.....2b3333333333b2.....',
+    '.....2bbaaaaaaaabb2.....',
+    '.....22411155111422.....',
+    '....2444111551114442....',
+    '....2444444444444442....',
+    '....2444444444444442....',
+    '....2444444444444442....',
+    '....2334444444444332....',
+    '.....22444bbbb44422.....',
+    '......2bbbb22bbbb2......',
+    '......244442244442......',
+    '......24b442244b42......',
     '.......2222..2222.......'
   ];
   const OUTFIT_BY_ID = {};
@@ -2672,26 +2715,30 @@ window.HAIR_COLORS = [
 
   const cache = new Map();
 
-  /* ---------------------------------------------------------- 🐑 붉은양 스프라이트
+  /* ---------------------------------------------------------- 🐑 양 코스튬 스프라이트 (붉은양 · 흰양)
    * 확정 도트를 24×28 캔버스에 픽셀 그대로 찍습니다(머리·후드·얼굴·우주복 일체형이라
    * 기본 아바타의 머리·헤어·얼굴은 그리지 않고 이 그림 하나로 대신합니다).
    * 앞모습 한 장이 확정본이라 모든 방향·걷기 프레임에 같은 그림을 쓰고, 왼쪽만 좌우로 뒤집습니다. */
   function isSheepOutfit(oid) {
     const o = oid ? OUTFIT_BY_ID[oid] : null;
-    return !!(o && o.art === 'sheep');
+    return !!(o && (o.art === 'sheep' || o.art === 'sheep_cream'));
   }
-  let sheepPlain = null, sheepFlipped = null;
-  function buildSheepCanvas(flipX) {
+  // 양 코스튬 종류별 그림 묶음 — 붉은양(art 'sheep') · 흰양(art 'sheep_cream')
+  const SHEEP_ART = {
+    sheep: { pal: SHEEP_PAL, rows: SHEEP_ROWS, plain: null, flipped: null },
+    sheep_cream: { pal: CREAM_SHEEP_PAL, rows: CREAM_SHEEP_ROWS, plain: null, flipped: null }
+  };
+  function buildSheepCanvas(sp, flipX) {
     const c = document.createElement('canvas');
     c.width = SHEEP_W; c.height = SHEEP_H;
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
     for (let y = 0; y < SHEEP_H; y++) {
-      const row = SHEEP_ROWS[y] || '';
+      const row = sp.rows[y] || '';
       for (let x = 0; x < SHEEP_W; x++) {
         const ch = row.charAt(x);
         if (!ch || ch === '.') continue;
-        const col = SHEEP_PAL[ch];
+        const col = sp.pal[ch];
         if (!col) continue;
         g.fillStyle = col;
         g.fillRect(flipX ? (SHEEP_W - 1 - x) : x, y, 1, 1);
@@ -2699,9 +2746,10 @@ window.HAIR_COLORS = [
     }
     return c;
   }
-  function sheepCanvas(flipX) {
-    if (flipX) return sheepFlipped || (sheepFlipped = buildSheepCanvas(true));
-    return sheepPlain || (sheepPlain = buildSheepCanvas(false));
+  function sheepCanvas(flipX, art) {
+    const sp = SHEEP_ART[art] || SHEEP_ART.sheep;
+    if (flipX) return sp.flipped || (sp.flipped = buildSheepCanvas(sp, true));
+    return sp.plain || (sp.plain = buildSheepCanvas(sp, false));
   }
 
   // 기본 팔레트(아바타)에 의상 팔레트를 덮어쓰고 cut·collar 를 의상 것으로 바꿉니다.
@@ -2739,8 +2787,8 @@ window.HAIR_COLORS = [
     const f = frame === 1 || frame === 2 ? frame : 0;
     const d = dir === 'left' || dir === 'right' || dir === 'up' ? dir : 'down';
     const oid = (typeof outfitId === 'string' && OUTFIT_BY_ID[outfitId]) ? outfitId : '';
-    // 🐑 붉은양 코스튬은 24×28 전용 스프라이트 한 장(모든 방향·프레임 동일, 왼쪽은 좌우 반전)
-    if (isSheepOutfit(oid)) return sheepCanvas(d === 'left');
+    // 🐑 양 코스튬(붉은양·흰양)은 24×28 전용 스프라이트 한 장(모든 방향·프레임 동일, 왼쪽은 좌우 반전)
+    if (isSheepOutfit(oid)) return sheepCanvas(d === 'left', OUTFIT_BY_ID[oid].art);
     const hs = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : '';
     const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
     const key = i + ':' + oid + ':' + hs + ':' + hc + ':' + d + ':' + f;
@@ -2756,7 +2804,7 @@ window.HAIR_COLORS = [
     width: W,
     height: H,
     canvas: avatarCanvas,
-    // 🐑 의상별 스프라이트 기준 — 붉은양 코스튬만 24×28(발밑 줄 footY 26, 일체형 후드라 모자 숨김)
+    // 🐑 의상별 스프라이트 기준 — 양 코스튬(붉은양·흰양)은 24×28(발밑 줄 footY 26, 일체형 후드라 모자 숨김)
     //    기본 의상은 20×26(신발 줄 22)·모자 표시. game.js가 그림을 놓을 때 이 기준을 씁니다.
     frame: function (outfitId) {
       if (isSheepOutfit(outfitId)) return { width: SHEEP_W, height: SHEEP_H, footY: SHEEP_FOOT_Y, hat: false };

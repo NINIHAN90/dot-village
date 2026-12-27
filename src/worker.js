@@ -353,7 +353,9 @@ const OUTFIT_IDS = [
   'rudolph_cape', 'dino_onesie', 'detective_coat', 'snowman_knit', 'pirate_coat',
   'squid_suit', 'crab_suit', 'panda_suit', 'elephant_suit', 'arsenal_uniform',
   // 🐑 2027 정미년 새해 한정 — 1월 1일·2일 접속 선물로만 받는 붉은양 코스튬(잡화점 판매 목록에는 없음)
-  'red_sheep_suit'
+  'red_sheep_suit',
+  // 🐑 흰양 코스튬 — 2027-01-01 00:00 KST부터 잡화점 의상 탭에서 300코인 상시 판매
+  'cream_sheep_suit'
 ];
 
 // 💇 avatars.js의 HAIR_STYLES·HAIR_COLORS와 같은 id — 미용실에서 고른 머리 모양·색도
@@ -413,6 +415,14 @@ const SHEEP_GIFT_ENDS_AT = Date.parse('2027-01-02T15:00:00.000Z');     // 2027-0
 function sheepGiftOpenAt(t) {
   const now = (typeof t === 'number' && isFinite(t)) ? t : Date.now();
   return now >= SHEEP_GIFT_OPENS_AT && now < SHEEP_GIFT_ENDS_AT;
+}
+// 🐑 흰양 코스튬 — 한국 시간 2027-01-01 00:00:00부터 잡화점 의상 탭에서 300코인 상시 판매(끝 시각 없음)
+//   · 판매 여부는 기기 시계가 아니라 서버 시각(Date.now()) 기준입니다 — 내려 주는 now와 함께 클라이언트가 이 시각으로 판정합니다.
+const CREAM_SHEEP_OPENS_AT = Date.parse('2026-12-31T15:00:00.000Z');    // 2027-01-01 00:00:00 KST
+const CREAM_SHEEP_ID = 'cream_sheep_suit';
+function creamSheepOnSaleAt(t) {
+  const now = (typeof t === 'number' && isFinite(t)) ? t : Date.now();
+  return now >= CREAM_SHEEP_OPENS_AT;
 }
 // 📋 우물 옆 마을 게시판 — 최근 3일(72시간) 마을 소식(하고 있는/했던 이벤트 · 칭호 획득 · 전설 물고기)을 남기는 공용 저장소.
 //   · ctx.storage('boardNews')에 저장해 서버가 잠들었다 깨어도 이어지고, 72시간이 지난 소식은 저절로 내려갑니다.
@@ -3830,7 +3840,9 @@ export class VillageRoom {
         whale: this.whaleStateFor(nickname),
         // 🐑 서버 시각(ms) — 기기 시계가 틀려도 새해 붉은양 코스튬 지급 기간을 서버 시각 기준으로 판단하게 합니다
         now: wnow,
-        sheepGift: sheepGiftOpenAt(wnow)
+        sheepGift: sheepGiftOpenAt(wnow),
+        // 🐑 흰양 코스튬 판매 여부 — 2027-01-01 00:00 KST 이상이면 잡화점 의상 탭에서 300코인 상시 판매
+        creamSheep: creamSheepOnSaleAt(wnow)
       }));
     } catch (e) { return; }
 
@@ -9892,7 +9904,10 @@ function validHat(v) {
 }
 
 function validOutfit(v) {
-  return typeof v === 'string' && OUTFIT_IDS.indexOf(v) !== -1 ? v : '';
+  if (typeof v !== 'string' || OUTFIT_IDS.indexOf(v) === -1) return '';
+  // 🐑 흰양 코스튬은 판매 시작(2027-01-01 00:00 KST) 전에는 서버도 받지 않습니다 — 기기 시계 조작 방어(서버 시각 기준)
+  if (v === CREAM_SHEEP_ID && !creamSheepOnSaleAt(Date.now())) return '';
+  return v;
 }
 
 // 🏷️ 칭호 — 허용된 20종(농사 4 · 낚시 4 · 제빵 4 · 게임 4 · 홀덤 4) id만 통과시키고 나머지는 없음('')으로

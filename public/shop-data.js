@@ -598,10 +598,12 @@
 
   // 👕 의상(코디)은 avatars.js의 OUTFITS에서 그대로 가져옵니다(그림도 avatars.js).
   //    giftOnly(새해 접속 선물로만 받는 붉은양 코스튬)는 잡화점에서 팔지 않습니다.
+  //    releaseAt이 있는 의상(흰양 코스튬 — 2027-01-01 00:00 KST부터)은 game.js가 서버 시각으로 판매 시작을 판정해
+  //    그 전에는 목록에 보이지 않습니다.
   var OUTFIT_STOCK = (window.OUTFITS || []).filter(function (o) {
     return !o.giftOnly && !o.noShop;
   }).map(function (o) {
-    return { id: o.id, kind: 'outfit', cat: 'outfit', name: o.name, price: o.price, icon: '👕', desc: o.desc };
+    return { id: o.id, kind: 'outfit', cat: 'outfit', name: o.name, price: o.price, icon: '👕', desc: o.desc, releaseAt: o.releaseAt || 0 };
   });
 
   // 🧱 벽지·바닥재 — 기본 벽지·바닥은 이미 가지고 있으니 잡화점에서 팔지 않습니다.

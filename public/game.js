@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261227a';
+  const APP_VERSION = '20261227b';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -3785,6 +3785,11 @@
   function buyStock(id) {
     const row = STOCK.concat(WORKSHOP_STOCK).filter(function (s) { return s.id === id; })[0];
     if (!row) return false;
+    // 🐑 흰양 코스튬처럼 releaseAt(판매 시작 시각)이 있는 상품은 서버 시각이 그 시각 이상일 때만 살 수 있습니다
+    if (!shopRowOnSale(row)) {
+      toast('아직 판매 전이에요 · ' + row.name + '은 ' + releaseDateText(row.releaseAt) + '부터 살 수 있어요');
+      return false;
+    }
     if (row.kind === 'rod' && S.rod) { toast('낚시대는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hoe' && S.hoe) { toast('호미는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hat' && S.hats.has(row.id)) { toast('이미 가지고 있는 모자예요'); return false; }
@@ -4098,7 +4103,8 @@
       dom.buyCatNote.textContent = catDef.desc || '';
     }
 
-    const rows = STOCK.filter(function (s) { return (s.cat || 'goods') === shopCat; });
+    // 🐑 releaseAt이 있는 상품(흰양 코스튬)은 서버 시각이 판매 시작 시각(KST) 이상일 때만 목록에 보입니다
+    const rows = STOCK.filter(function (s) { return (s.cat || 'goods') === shopCat && shopRowOnSale(s); });
     if (!rows.length) {
       dom.buyList.appendChild(el('p', 'shop-empty', '지금은 이 칸에 파는 물건이 없어요.'));
       return;
@@ -4106,6 +4112,7 @@
 
     rows.forEach(function (s) {
       const row = el('div', 'shop-row');
+      row.dataset.stockId = s.id;
       const wrap = el('div', 'icon-wrap');
       const ownedHat = s.kind === 'hat' && S.hats.has(s.id);
       const ownedOutfit = s.kind === 'outfit' && S.outfits.has(s.id);
@@ -24424,6 +24431,32 @@
   function inSheepGiftWindow(ms) { return ms >= SHEEP_GIFT_FROM && ms < SHEEP_GIFT_UNTIL; }
   function isSheepGiftOpen() { return !!(dom.sheepGiftModal && !dom.sheepGiftModal.hidden); }
 
+  /* ------------------------------------------------------------------ 🐑 흰양 코스튬 — 잡화점 판매 시작
+   * 2027-01-01 00:00:00 KST(서버 시각)부터 잡화점 👕 의상 탭에서 300코인으로 상시 판매합니다(이후 영구 판매).
+   *  · 기기 시계가 1월 1일로 틀려 있어도 서버 시각(known · skew 보정)이 기준이라 그 전에는 목록에 보이지 않고 살 수도 없습니다.
+   *  · 판매 시작 시각은 avatars.js OUTFITS의 releaseAt → shop-data.js STOCK의 releaseAt으로 실려 옵니다. */
+  const CREAM_SHEEP_ID = 'cream_sheep_suit';
+  const CREAM_SHEEP_FROM = Date.parse('2026-12-31T15:00:00.000Z');   // 2027-01-01 00:00:00 KST
+  function shopRowOnSale(s) {
+    if (!s || !s.releaseAt) return true;
+    return SERVER_CLOCK.known && serverNowMs() >= s.releaseAt;
+  }
+  // 판매 시작 시각을 한국 시간(KST) 기준 'YYYY년 M월 D일'로 적습니다
+  function releaseDateText(ms) {
+    const d = new Date(ms + 9 * 3600 * 1000);
+    return d.getUTCFullYear() + '년 ' + (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일';
+  }
+  // 잡화점을 열어 둔 채 1월 1일 0시(KST)를 넘기면 흰양 코스튬 줄이 저절로 나타나게 합니다
+  const CREAM_SHOP_WATCH = { onSale: null };
+  setInterval(function () {
+    const on = SERVER_CLOCK.known && serverNowMs() >= CREAM_SHEEP_FROM;
+    if (CREAM_SHOP_WATCH.onSale === null) { CREAM_SHOP_WATCH.onSale = on; return; }
+    if (on !== CREAM_SHOP_WATCH.onSale) {
+      CREAM_SHOP_WATCH.onSale = on;
+      if (S.shopOpen) renderShop();
+    }
+  }, 15000);
+
   function renderSheepGift() {
     if (!dom.sheepGiftBody || !dom.sheepGiftActions) return;
     const body = dom.sheepGiftBody, acts = dom.sheepGiftActions;
@@ -25323,6 +25356,13 @@
           known: SERVER_CLOCK.known, skew: SERVER_CLOCK.skew, serverNow: serverNowMs(),
           from: SHEEP_GIFT_FROM, until: SHEEP_GIFT_UNTIL
         },
+        // 🐑 흰양 코스튬 — 2027-01-01 00:00 KST(서버 시각)부터 잡화점 상시 판매 (검수용)
+        creamSheep: {
+          onSale: SERVER_CLOCK.known && serverNowMs() >= CREAM_SHEEP_FROM,
+          owned: S.outfits.has(CREAM_SHEEP_ID),
+          inShopList: !!(dom.shopModal && !dom.shopModal.hidden) && Array.prototype.some.call(dom.buyList.querySelectorAll('.shop-row'), function (r) { return r.dataset.stockId === CREAM_SHEEP_ID; }),
+          known: SERVER_CLOCK.known, skew: SERVER_CLOCK.skew, serverNow: serverNowMs(), from: CREAM_SHEEP_FROM
+        },
         appVersion: APP_VERSION,
         seenVersion: seenVersion(),
         updateOpen: isUpdateOpen(),
@@ -26127,7 +26167,7 @@
       };
     },
     stock: function () {
-      return STOCK.map(function (s) { return { id: s.id, kind: s.kind, name: s.name, price: s.price }; });
+      return STOCK.map(function (s) { return { id: s.id, kind: s.kind, name: s.name, price: s.price, releaseAt: s.releaseAt || 0, onSale: shopRowOnSale(s) }; });
     },
     openShop: openShop,
     closeShop: closeShop,
