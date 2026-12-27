@@ -1647,42 +1647,56 @@
     solidTiles: '~W',
     map: room(24, 16, 'w', 4),
     objects: [
-      // 위쪽 벽 — 금색 MUSEUM 현판(가운데)과 아치형 전시관 문 4개
-      { kind: 'museum_banner', x: 12, y: 3.35 },
+      // 위쪽 벽 — 아치형 전시관 문 4개 (2026-12-28 컨셉 리뉴얼 ?v=20261228a)
       { kind: 'museum_arch', v: 'plant', to: 'museum_plant', x: 2.7, y: 4.2 },
       { kind: 'museum_arch', v: 'fish', to: 'museum_fish', x: 6.9, y: 4.2 },
       { kind: 'museum_arch', v: 'bug', to: 'museum_bug', x: 17.1, y: 4.2 },
       { kind: 'museum_arch', v: 'mine', x: 21.3, y: 4.2 },   // 나무 판자 바리케이드로 막힌 광산존 문 (공사 중)
-      // 가운데 안내 데스크와 큐레이터
-      // 큐레이터는 안내 데스크(상판 앞쪽 끝 y=6.5*16-24=80px) 바로 뒤에 서서 얼굴·상반신·양팔이 데스크 위로 다 보이게
+      // 가운데 안내 데스크와 큐레이터 — 큐레이터 얼굴·상반신이 데스크 위로 다 보이게
       { kind: 'museum_curator', x: 12, y: 5.1 },
       { kind: 'museum_desk', x: 12, y: 6.5 },
-      { kind: 'museum_plaque', v: 'lobby', x: 17.0, y: 8.7 },
+      // 🏛️ 기증 현황판 — 바닥 입간판을 큐레이터 뒤쪽 중앙 벽면 금테 현판(액자)으로 올려 동선을 튼다 (얼굴·머리 위, 몰딩 위)
+      { kind: 'museum_plaque', v: 'lobby', st: 'board', x: 12, y: 3.2 },
       // 붉은 벨벳 카펫 — 입구에서 데스크까지
       { kind: 'museum_carpet', flat: true, x: 12, y: 10.9 },
-      // 석조 기둥 네 기둥 · 조각상 두 점 · 화분
+      // 💂 금장 벨벳 스탠션 3쌍 — 카펫 양옆 라인 (줄은 drawMuseumBack이 그림)
+      { kind: 'museum_stanchion', x: 10.35, y: 7.9 },
+      { kind: 'museum_stanchion', x: 10.35, y: 10.1 },
+      { kind: 'museum_stanchion', x: 10.35, y: 12.3 },
+      { kind: 'museum_stanchion', x: 13.65, y: 7.9 },
+      { kind: 'museum_stanchion', x: 13.65, y: 10.1 },
+      { kind: 'museum_stanchion', x: 13.65, y: 12.3 },
+      // 🕯️ 대리석·황동 플로어 램프 2개 — 좌우에서 따뜻한 빛 번짐
+      { kind: 'museum_lamp', x: 4.2, y: 9.4 },
+      { kind: 'museum_lamp', x: 19.8, y: 9.4 },
+      // 석조 기둥 네 기둥 · 대리석 흉상 두 점
       { kind: 'museum_column', x: 1.2, y: 7.6 },
       { kind: 'museum_column', x: 22.8, y: 7.6 },
       { kind: 'museum_column', x: 1.2, y: 12.8 },
       { kind: 'museum_column', x: 22.8, y: 12.8 },
-      { kind: 'museum_statue', x: 3.4, y: 13.6 },
-      { kind: 'museum_statue', x: 20.6, y: 13.6 },
-      { kind: 'museum_plantpot', x: 4.2, y: 9.4 },
-      { kind: 'museum_plantpot', x: 19.8, y: 9.4 },
-      { kind: 'pot', x: 1.4, y: 14.8 },
-      { kind: 'pot', x: 22.6, y: 14.8 },
+      { kind: 'museum_statue', x: 5.3, y: 12.2 },
+      { kind: 'museum_statue', x: 18.7, y: 12.2 },
       // 남쪽 하단 출입구 — 밖으로 나가기
       { kind: 'exitmat', flat: true, x: 12, y: 14.15 }
     ],
     exit: { x: 12, y: 14.15, scene: 'outside' }
   };
 
-  // 🌿 식물 온실 — 유리 지붕 아래 햇살 드는 밝은 온실. 전시대 20칸(2줄 × 10칸)에 식물 20종.
+  // 🌿 식물 온실 — 유리 지붕 아래 햇살 드는 밝은 온실. 중앙 석조 분수 + 3구역 테마 화단(과일·작물 8 / 버섯·희귀 식물 5 / 산호·조개 7) = 20종.
   scenes.museum_plant = (function () {
-    const stands = [];
-    for (let r = 0; r < 2; r++) {
-      for (let c = 0; c < 10; c++) stands.push({ kind: 'museum_stand', slot: r * 10 + c, x: 2.1 + c * 2.2, y: r === 0 ? 7.9 : 11.5 });
-    }
+    // 전시 자리 20칸 — slot 번호 = MUSEUM_PLANT_IDS 순서 (0 apple … 19 driftwood)
+    //   아이콘 중심은 o.y*16 - 28px (game.js museumDisplayEntries가 x=o.x*16, y=o.y*16-30로 읽음)
+    const slots = [
+      // 🍎 과일·작물 원목 화단 (왼쪽 · 4칸 × 2줄) — apple peach tangerine pear / cherry carrot cabbage herb
+      { slot: 0, x: 2.375, y: 9.0 }, { slot: 1, x: 3.9375, y: 9.0 }, { slot: 2, x: 5.5, y: 9.0 }, { slot: 3, x: 7.0625, y: 9.0 },
+      { slot: 4, x: 2.375, y: 10.875 }, { slot: 5, x: 3.9375, y: 10.875 }, { slot: 6, x: 5.5, y: 10.875 }, { slot: 7, x: 7.0625, y: 10.875 },
+      // 🍄 버섯·희귀 식물 이끼/돌 화단 (오른쪽 위 · 3칸 + 2칸) — mushroom glow_mushroom stalagmite / sun_bloom dew_berry
+      { slot: 8, x: 17.3125, y: 8.5 }, { slot: 9, x: 19.375, y: 8.5 }, { slot: 10, x: 21.4375, y: 8.5 },
+      { slot: 11, x: 18.34375, y: 10.125 }, { slot: 12, x: 20.40625, y: 10.125 },
+      // 🪸 산호·조개 모래 수반 (오른쪽 아래 · 4칸 + 3칸) — shell starfish coral conch / urchin pearl driftwood
+      { slot: 13, x: 16.8125, y: 13.125 }, { slot: 14, x: 18.5, y: 13.125 }, { slot: 15, x: 20.1875, y: 13.125 }, { slot: 16, x: 21.875, y: 13.125 },
+      { slot: 17, x: 17.65625, y: 14.875 }, { slot: 18, x: 19.34375, y: 14.875 }, { slot: 19, x: 21.03125, y: 14.875 }
+    ].map(function (s) { return { kind: 'museum_stand', slot: s.slot, x: s.x, y: s.y }; });
     return {
       id: 'museum_plant',
       name: '식물 온실',
@@ -1699,24 +1713,28 @@
       solidTiles: '~W',
       map: room(24, 15, 'w', 4),
       objects: [
-        // 🌿 식물 온실 현판 — 유리벽 위쪽(한가운데~상단)에 시원하게 / 진행률 표지판은 전시대·이름표와 겹치지 않게 오른쪽 위로
-        { kind: 'museum_roomtitle', v: 'plant', x: 12, y: 2.1 },
-        { kind: 'museum_plaque', v: 'plant', x: 20.4, y: 4.2 },
-        { kind: 'museum_plantpot', x: 1.2, y: 5.2 },
-        { kind: 'museum_plantpot', x: 22.8, y: 5.2 },
-        { kind: 'pot', x: 8.4, y: 5.2 },
-        { kind: 'pot', x: 15.6, y: 5.2 }
-      ].concat(stands).concat([
-        { kind: 'museum_bench', x: 4.4, y: 13.5, dir: 'down' },
-        { kind: 'museum_bench', x: 19.6, y: 13.5, dir: 'down' },
-        { kind: 'museum_wateringcan', x: 12.9, y: 13.1 },
+        // 유리벽 상단 — 행잉 덩굴 화분 4개(테라코타+늘어진 덩굴) + 가운데 금테 현판(식물 온실 X/20종)
+        { kind: 'museum_hangpot', x: 3.3, y: 3.5 },
+        { kind: 'museum_hangpot', x: 6.3, y: 3.55 },
+        { kind: 'museum_hangpot', x: 17.7, y: 3.55 },
+        { kind: 'museum_hangpot', x: 20.7, y: 3.5 },
+        { kind: 'museum_plaque', v: 'plant', st: 'wall', x: 12, y: 3.25 },
+        // 3구역 테마 화단 — 과일·작물(왼쪽) · 버섯·희귀 식물(오른쪽 위) · 산호·조개(오른쪽 아래)
+        { kind: 'museum_bed', v: 'crop', x: 4.625, y: 10.0 },
+        { kind: 'museum_bed', v: 'moss', x: 19.375, y: 9.5 },
+        { kind: 'museum_bed', v: 'sand', x: 19.375, y: 14.375 },
+        // ⛲ 중앙 석조 분수 (파문·물방울·반짝임은 drawMuseumGreenhouseFX)
+        { kind: 'museum_fountain', x: 12, y: 9.9 },
+        // 왼쪽 아래 구석 — 작은 원목 가드닝 선반 (물뿌리개·테라코타 화분·모종삽)
+        { kind: 'museum_gardenshelf', x: 2.9, y: 13.9 },
+        // 남쪽 하단 출입구 — 로비로 돌아가기
         { kind: 'exitmat', flat: true, x: 12, y: 14.15 }
-      ]),
+      ].concat(slots),
       exit: { x: 12, y: 14.15, scene: 'museum', at: { x: 2.7, y: 5.75 } }
     };
   })();
 
-  // 🐟 대형 수족관 — 어두운 남청색 딥씨 무드. 유리벽 대형 수조 안에서 기증된 물고기 20종이 헤엄칩니다.
+  // 🐟 대형 수족관 — 어두운 남청색 딥씨 무드. 천장 고래·상어 모빌 · 해파리 펜던트 조명 4개 · 아래 대형 수조(물고기 20종 유영).
   scenes.museum_fish = {
     id: 'museum_fish',
     name: '대형 수족관',
@@ -1733,18 +1751,27 @@
     solidTiles: '~W',
     map: room(24, 15, 'w', 4),
     objects: [
-      { kind: 'museum_bigtank', x: 12, y: 8.6 },
-      { kind: 'museum_plaque', v: 'fish', x: 20.4, y: 10.2 },
-      { kind: 'museum_bench', x: 6.4, y: 12.2, dir: 'up' },
-      { kind: 'museum_bench', x: 17.6, y: 12.2, dir: 'up' },
-      { kind: 'museum_plantpot', x: 1.2, y: 9.9 },
-      { kind: 'museum_plantpot', x: 22.8, y: 9.9 },
+      // 천장 위쪽 — 가운데 금테 현판(대형 수족관 X/20종)·고래·상어 모빌, 좌우 해파리 펜던트 조명 4개 (모빌·해파리는 drawMuseumAquariumFX가 매 프레임 그림)
+      { kind: 'museum_plaque', v: 'fish', st: 'wall', x: 12, y: 1.8 },
+      { kind: 'museum_mobile', x: 12, y: 3.6 },
+      { kind: 'museum_jelly', x: 2.2, y: 3.55 },
+      { kind: 'museum_jelly', x: 4.6, y: 3.62 },
+      { kind: 'museum_jelly', x: 19.4, y: 3.62 },
+      { kind: 'museum_jelly', x: 21.8, y: 3.55 },
+      // 대형 수조 — 천장 소품 아래(벽 아래 끝 58.8px)에 걸쳐 시야를 가리지 않게
+      { kind: 'museum_bigtank', x: 12, y: 11.3 },
+      // 관람 벤치 2개
+      { kind: 'museum_bench', x: 6.0, y: 13.4, dir: 'up' },
+      { kind: 'museum_bench', x: 18.0, y: 13.4, dir: 'up' },
+      // 바닥 좌우 코너 — 기존 화분 대신 산호·해수 유리 램프 2개
+      { kind: 'museum_corallamp', x: 1.6, y: 13.1 },
+      { kind: 'museum_corallamp', x: 22.4, y: 13.1 },
       { kind: 'exitmat', flat: true, x: 12, y: 14.15 }
     ],
     exit: { x: 12, y: 14.15, scene: 'museum', at: { x: 6.9, y: 5.75 } }
   };
 
-  // 🦋 곤충관 — 따뜻한 나무와 보태니컬 유리 전시실. 15칸 유리 표본관 + 통나무 디오라마.
+  // 🦋 곤충관 — 원목 표본·숲속 연구실 무드. 상단 벽면 나비 표본 액자 2개 · 중앙 5×3 유리 표본관 · 아래쪽 통나무 서식지·탐구 책상·원목 스탠드 조명.
   scenes.museum_bug = {
     id: 'museum_bug',
     name: '곤충관',
@@ -1761,16 +1788,18 @@
     solidTiles: '~W',
     map: room(24, 15, 'w', 4),
     objects: [
-      { kind: 'museum_roomtitle', v: 'bug', x: 12, y: 2.7 },
-      { kind: 'museum_plaque', v: 'bug', x: 20.4, y: 5.6 },
-      { kind: 'museum_bugcase', x: 12, y: 9.2 },
-      { kind: 'museum_log', x: 3.8, y: 12.0 },
-      { kind: 'museum_log', x: 20.2, y: 12.0 },
-      { kind: 'museum_plantpot', x: 1.2, y: 5.2 },
-      { kind: 'museum_plantpot', x: 22.8, y: 5.2 },
-      { kind: 'pot', x: 5.8, y: 6.4 },
-      { kind: 'pot', x: 18.2, y: 6.4 },
-      { kind: 'museum_bench', x: 12, y: 11.2, dir: 'up' },
+      // 상단 좌우 벽면 — 원목 나비 표본 액자 2개 · 가운데 금테 현판(곤충관 X/15종)
+      { kind: 'museum_butterflyframe', x: 3.3, y: 3.3 },
+      { kind: 'museum_butterflyframe', x: 20.7, y: 3.3 },
+      { kind: 'museum_plaque', v: 'bug', st: 'wall', x: 12, y: 2.4 },
+      // 중앙 5×3 균일 격자 유리 표본관
+      { kind: 'museum_bugcase', x: 12, y: 9.6 },
+      // 아래쪽 — 좌우 통나무 서식지 2개 · 가운데 원목 탐구 책상(돋보기+관찰 노트) · 좌우 구석 원목 스탠드 조명 2개
+      { kind: 'museum_log', x: 4.2, y: 12.75 },
+      { kind: 'museum_log', x: 19.8, y: 12.75 },
+      { kind: 'museum_studydesk', x: 12, y: 12.6 },
+      { kind: 'museum_woodlamp', x: 1.35, y: 12.9 },
+      { kind: 'museum_woodlamp', x: 22.65, y: 12.9 },
       { kind: 'exitmat', flat: true, x: 12, y: 14.15 }
     ],
     exit: { x: 12, y: 14.15, scene: 'museum', at: { x: 17.1, y: 5.75 } }

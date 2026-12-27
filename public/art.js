@@ -14787,6 +14787,429 @@ window.ART = (function () {
     }, 4);
   }
 
+  /* ------------------------------------------------------------ 🏛️ 박물관 4관 컨셉 리뉴얼 소품 (2026-12-28 ?v=20261228a) */
+  //  · 로비: 금테 기증 현황판(MUSEUM 헤더+진행 막대)·금장 스탠션·대리석/황동 플로어 램프
+  //  · 식물 온실: 행잉 덩굴 화분·과일/작물 원목 화단·버섯/희귀 이끼 돌 화단·산호/조개 모래 수반·석조 분수·가드닝 선반
+  //  · 수족관: 해수 유리 램프·나비 표본 액자·원목 탐구 책상·원목 스탠드 조명 (해파리 조명·고래/상어 모빌은 game.js가 동적 그림)
+  function museumStatusBoard() {
+    // 🏛️ 로비 중앙 벽면 기증 현황판 (100×54 · 아래 끝 +4) — MUSEUM 헤더·구분선·진행 막대 홈까지, 한글 글씨는 game.js가 그림
+    return sprite('museum_statusboard', 100, 54, function (g) {
+      // 바깥 나무 액자 테두리
+      rect(g, -50, -50, 100, 48, '#5b3f2a');
+      rect(g, -50, -50, 100, 2, '#8a6444');
+      rect(g, -50, -4, 100, 2, '#3c281a');
+      rect(g, -50, -50, 2, 48, '#7a5638');
+      rect(g, 48, -50, 2, 48, '#3c281a');
+      // 금 테두리
+      rect(g, -48, -47, 96, 1, '#e2c067');
+      rect(g, -48, -5, 96, 1, '#e2c067');
+      rect(g, -48, -47, 1, 42, '#e2c067');
+      rect(g, 47, -47, 1, 42, '#e2c067');
+      // 짙은 청록 판
+      rect(g, -47, -46, 94, 40, '#123c40');
+      rect(g, -47, -46, 94, 1, '#2b6a6c');
+      rect(g, -47, -7, 94, 1, 'rgba(10,36,39,.8)');
+      // 꼭짓점 금장 못
+      rect(g, -49, -49, 2, 2, '#f2d27c'); rect(g, 47, -49, 2, 2, '#f2d27c');
+      rect(g, -49, -3, 2, 2, '#f2d27c'); rect(g, 47, -3, 2, 2, '#f2d27c');
+      // MUSEUM 픽셀 글씨 + 양옆 점 장식
+      pixelText(g, 'MUSEUM', -22, -44, 2, '#f2d27c');
+      rect(g, -32, -40, 2, 2, '#e2c067'); rect(g, 30, -40, 2, 2, '#e2c067');
+      // 구분선
+      rect(g, -40, -34, 80, 1, 'rgba(226,192,103,.55)');
+      // 진행 막대 홈 (금빛 채움은 game.js가 그림)
+      rect(g, -40, -10, 80, 3, '#0a2427');
+      rect(g, -40, -10, 80, 1, 'rgba(226,192,103,.35)');
+    }, 4);
+  }
+
+  function museumWallPlaque() {
+    // 전시관 상단 벽면에 붙는 작은 금테 현판 (92×28) — 「식물 온실 9/20종」 글씨는 game.js가 그림
+    return sprite('museum_wallplaque', 92, 28, function (g) {
+      rect(g, -44, -24, 88, 20, '#5b3f2a');
+      rect(g, -44, -24, 88, 1, '#8a6444');
+      rect(g, -44, -5, 88, 1, '#3c281a');
+      rect(g, -42, -22, 84, 16, '#123c40');
+      rect(g, -43, -23, 86, 1, '#e2c067');
+      rect(g, -43, -6, 86, 1, '#e2c067');
+      rect(g, -43, -23, 1, 18, '#e2c067');
+      rect(g, 42, -23, 1, 18, '#e2c067');
+      rect(g, -45, -23, 2, 2, '#f2d27c'); rect(g, 43, -23, 2, 2, '#f2d27c');
+      rect(g, -45, -5, 2, 2, '#f2d27c'); rect(g, 43, -5, 2, 2, '#f2d27c');
+      // 아래쪽 나무 받침 + 금장 고리
+      rect(g, -14, -4, 28, 3, '#5b3f2a'); rect(g, -14, -4, 28, 1, '#8a6444');
+      rect(g, -2, -1, 4, 3, '#e2c067');
+    }, 4);
+  }
+
+  function museumStanchion() {
+    // 💂 금장 벨벳 스탠션 기둥 (12×30) — 황동 원판 밑동·기둥·꼭대기 금구슬 (벨벳 줄은 game.js가 그림)
+    return sprite('museum_stanchion', 12, 30, function (g) {
+      ellipse(g, 0, -0.5, 5.2, 2.0, 'rgba(40,36,28,.26)');
+      ellipse(g, 0, -2, 4.6, 1.8, '#a97a2a');
+      ellipse(g, 0, -3, 4.2, 1.5, '#e2c067');
+      rect(g, -1.5, -4, 3, 2, '#c9a230');
+      rect(g, -1, -22, 2, 18, '#c9a230');
+      rect(g, -1, -22, 1, 18, '#f2d27c');
+      rect(g, 0.5, -22, 0.5, 18, '#8a6a2a');
+      ellipse(g, 0, -24, 2.6, 2.6, '#c9a230');
+      ellipse(g, -0.6, -25, 1.8, 1.6, '#f2d27c');
+      rect(g, -2.4, -22, 4.8, 1, '#a97a2a');
+    }, 4);
+  }
+
+  function museumFloorLamp() {
+    // 🕯️ 로비 대리석·황동 플로어 램프 (28×58) — 따뜻한 빛 번짐은 game.js drawMuseumLampGlows
+    return sprite('museum_floorlamp', 28, 58, function (g) {
+      ellipse(g, 0, -0.5, 10, 3.2, 'rgba(40,36,28,.26)');
+      // 대리석 받침 (아이보리 + 회색 결)
+      rect(g, -8, -10, 16, 10, '#e6e0d2');
+      rect(g, -8, -10, 16, 2, '#f5f1e6');
+      rect(g, -8, -2, 16, 2, '#c9c2b2');
+      rect(g, 3, -10, 5, 10, '#d3ccbc');
+      line(g, -6, -7, -2, -4, 'rgba(150,150,150,.55)');
+      line(g, 1, -6, 4, -3, 'rgba(150,150,150,.4)');
+      // 황동 기둥
+      rect(g, -1.5, -34, 3, 24, '#b88a2e');
+      rect(g, -1.5, -34, 1.2, 24, '#f2d27c');
+      rect(g, -3, -14, 6, 4, '#c9a230');
+      rect(g, -3, -14, 6, 1, '#f2d27c');
+      // 크림빛 갓 (원뿔대) + 금 띠
+      poly(g, [[-11, -34], [11, -34], [8, -50], [-8, -50]], '#f5e6b8');
+      poly(g, [[-11, -34], [0, -34], [0, -50], [-8, -50]], '#fbf0cd');
+      rect(g, -12, -35, 24, 2, '#d8b566');
+      rect(g, -9, -51, 18, 2, '#c9a230');
+      rect(g, -9, -51, 18, 1, '#f2d27c');
+      // 갓 안쪽 전구 빛
+      rect(g, -4, -41, 8, 5, 'rgba(255,236,170,.78)');
+      rect(g, -2, -39, 4, 4, 'rgba(255,250,220,.92)');
+      rect(g, 0, -54, 2, 3, '#c9a230');
+    }, 4);
+  }
+
+  function museumWoodLamp() {
+    // 🪵 곤충관 원목 스탠드 조명 (22×34) — 원목 받침·기둥·크림 천 갓
+    return sprite('museum_woodlamp', 22, 34, function (g) {
+      ellipse(g, 0, -0.5, 8, 2.6, 'rgba(40,30,20,.26)');
+      rect(g, -7, -6, 14, 6, '#8a5f3a');
+      rect(g, -7, -6, 14, 2, '#b07d4f');
+      rect(g, -7, -1, 14, 1, '#5f3f26');
+      rect(g, -1.5, -19, 3, 13, '#a9794f');
+      rect(g, -1.5, -19, 1.2, 13, '#caa070');
+      poly(g, [[-8, -19], [8, -19], [6, -31], [-6, -31]], '#f2e2b2');
+      poly(g, [[-8, -19], [0, -19], [0, -31], [-6, -31]], '#fbf0cd');
+      rect(g, -9, -20, 18, 2, '#8a5f3a');
+      rect(g, -7, -32, 14, 1, '#8a5f3a');
+      rect(g, -3, -25, 6, 4, 'rgba(255,232,160,.8)');
+      rect(g, -1, -24, 2, 3, 'rgba(255,248,214,.95)');
+    }, 4);
+  }
+
+  function museumHangingPot() {
+    // 🌿 유리벽 천장에 매달린 행잉 덩굴 화분 (26×48) — 테라코타 화분 + 늘어진 덩굴
+    return sprite('museum_hangpot', 26, 48, function (g) {
+      rect(g, -0.5, -44, 1, 14, '#8a6a48');
+      rect(g, -4, -30, 8, 1, '#8a6a48');
+      rect(g, -4, -30, 1, 3, '#8a6a48'); rect(g, 3, -30, 1, 3, '#8a6a48');
+      // 테라코타 화분
+      poly(g, [[-8, -27], [8, -27], [6, -15], [-6, -15]], '#c98a5c');
+      rect(g, 3, -27, 5, 12, '#ad734a');
+      rect(g, -9, -30, 18, 4, '#e0a878');
+      rect(g, -9, -30, 18, 1, '#f2c79c');
+      rect(g, -6, -16, 12, 1, '#9c6540');
+      // 화분 속 잎
+      ellipse(g, -3, -32, 4, 2.6, '#5fa85c'); ellipse(g, 3, -32, 4, 2.6, '#77bd68'); ellipse(g, 0, -34, 3, 2, '#8ad07a');
+      // 늘어진 덩굴 3줄
+      for (let i = 0; i < 3; i++) {
+        const vx = -6 + i * 6, len = 14 + (i % 2) * 5;
+        for (let k = 0; k < len; k++) {
+          const sx = vx + Math.round(Math.sin(k * 0.55 + i * 1.7) * 1.8);
+          rect(g, sx, -16 + k, 1, 1, k % 3 ? '#4f9c58' : '#77c477');
+          if (k % 4 === 1) rect(g, sx + 1, -16 + k, 2, 1, '#6cbb6e');
+          if (k % 5 === 3) rect(g, sx - 2, -16 + k, 2, 1, '#5aa862');
+        }
+      }
+      // 작은 꽃 한 점
+      rect(g, -7, -8, 2, 2, '#f7e9a0'); rect(g, 5, -5, 2, 2, '#f7a8b8');
+    }, 4);
+  }
+
+  function museumBedCrop() {
+    // 🍎 과일·작물 원목 화단 (124×76) — 둥근 원목 테두리 + 흙
+    return sprite('museum_bed:crop', 124, 76, function (g) {
+      ellipse(g, 0, 1, 58, 4.6, 'rgba(40,64,36,.22)');
+      // 원목 테두리 (계단식 둥근 모서리)
+      rect(g, -58, -71, 116, 71, '#8a5f3a');
+      rect(g, -60, -67, 120, 63, '#8a5f3a');
+      rect(g, -56, -72, 112, 72, '#8a5f3a');
+      rect(g, 54, -67, 6, 63, '#6b4a30');
+      rect(g, -58, -3, 116, 3, '#6b4a30');
+      rect(g, -56, -72, 112, 2, '#b9885c');
+      rect(g, -60, -67, 120, 2, '#b9885c');
+      rect(g, -60, -67, 2, 63, '#a97c55');
+      // 안쪽 짙은 테두리
+      rect(g, -53, -68, 106, 62, '#5f3f26');
+      rect(g, -55, -64, 110, 54, '#5f3f26');
+      // 흙
+      rect(g, -51, -65, 102, 59, '#6b4f37');
+      rect(g, -53, -61, 106, 51, '#6b4f37');
+      rect(g, -49, -65, 98, 2, '#856648');
+      rect(g, -49, -9, 98, 3, '#5a4029');
+      for (let i = 0; i < 44; i++) {
+        const px = -46 + Math.floor(hash2(i, 1, 9) * 92), py = -60 + Math.floor(hash2(i, 2, 9) * 48);
+        rect(g, px, py, 1 + (i % 3 === 0 ? 1 : 0), 1, i % 2 ? '#7c5c40' : '#5a402b');
+      }
+      // 흙 속 작은 새싹·조약돌
+      [[-34, -56], [22, -40], [44, -14], [-10, -12]].forEach(function (p, i) {
+        rect(g, p[0], p[1], 2, 2, '#7fb86c'); rect(g, p[0] + 1, p[1] - 2, 1, 2, '#5fa85c');
+      });
+      [[-42, -20], [36, -58], [-2, -62]].forEach(function (p) { ellipse(g, p[0], p[1], 2.4, 1.4, '#8a7a66'); });
+      // 모서리 금장 못
+      rect(g, -56, -70, 2, 2, '#e2c067'); rect(g, 54, -70, 2, 2, '#e2c067');
+      rect(g, -56, -4, 2, 2, '#e2c067'); rect(g, 54, -4, 2, 2, '#e2c067');
+    }, 4);
+  }
+
+  function museumBedMoss() {
+    // 🍄 버섯·희귀 식물 이끼/돌 화단 (128×72) — 젖은 짙은 돌 테두리 + 초록 이끼
+    return sprite('museum_bed:moss', 128, 72, function (g) {
+      ellipse(g, 0, 1, 60, 4.6, 'rgba(30,44,30,.26)');
+      rect(g, -58, -67, 116, 67, '#5d6259');
+      rect(g, -62, -63, 124, 59, '#5d6259');
+      rect(g, -60, -65, 120, 63, '#5d6259');
+      rect(g, 58, -63, 4, 59, '#43473f');
+      rect(g, -58, -3, 116, 3, '#43473f');
+      rect(g, -58, -68, 116, 2, '#7f857a');
+      rect(g, -62, -63, 124, 2, '#7f857a');
+      rect(g, -62, -63, 2, 59, '#6f756b');
+      // 안쪽 어두운 홈
+      rect(g, -54, -64, 108, 58, '#33362f');
+      rect(g, -57, -60, 114, 50, '#33362f');
+      // 이끼
+      rect(g, -52, -61, 104, 53, '#4d6b47');
+      rect(g, -55, -57, 110, 45, '#4d6b47');
+      rect(g, -50, -61, 100, 2, '#64825a');
+      rect(g, -50, -11, 100, 3, '#3c5638');
+      for (let i = 0; i < 16; i++) {
+        const px = -46 + hash2(i, 3, 11) * 92, py = -56 + hash2(i, 4, 11) * 42;
+        ellipse(g, px, py, 6 + (i % 3) * 2, 2.6 + (i % 2), i % 3 === 0 ? '#587750' : (i % 3 === 1 ? '#44603f' : '#5f8054'));
+      }
+      // 작은 양치·버섯·발광 점
+      [[-36, -50], [30, -44], [46, -18], [-16, -14], [8, -52]].forEach(function (p, i) {
+        rect(g, p[0], p[1], 1, 4, '#3c5638'); rect(g, p[0] - 1, p[1], 3, 1, '#7fb86c'); rect(g, p[0] - 2, p[1] + 1, 5, 1, '#5f8f5a');
+      });
+      [[-24, -24], [18, -30], [40, -52], [-44, -40]].forEach(function (p, i) {
+        rect(g, p[0], p[1], 1, 2, '#e6dcc2'); ellipse(g, p[0], p[1] - 1, 2, 1.2, i % 2 ? '#d97a5a' : '#e2a070');
+      });
+      for (let i = 0; i < 7; i++) {
+        rect(g, Math.round(-44 + hash2(i, 5, 13) * 88), Math.round(-56 + hash2(i, 6, 13) * 40), 1, 1, 'rgba(196,240,160,.75)');
+      }
+      // 돌멩이
+      [[-46, -58], [50, -34], [2, -24]].forEach(function (p) { ellipse(g, p[0], p[1], 3, 2, '#7a7f76'); ellipse(g, p[0] - 1, p[1] - 1, 1.6, 1, '#989e93'); });
+      // 모서리 금장 못
+      rect(g, -60, -66, 2, 2, '#e2c067'); rect(g, 58, -66, 2, 2, '#e2c067');
+      rect(g, -60, -4, 2, 2, '#e2c067'); rect(g, 58, -4, 2, 2, '#e2c067');
+    }, 4);
+  }
+
+  function museumBedSand() {
+    // 🪸 산호·조개 모래 수반 (128×76) — 모래빛 돌 테두리 + 얕은 물
+    return sprite('museum_bed:sand', 128, 76, function (g) {
+      ellipse(g, 0, 1, 60, 4.6, 'rgba(30,40,30,.24)');
+      rect(g, -58, -71, 116, 71, '#c9b892');
+      rect(g, -62, -67, 124, 63, '#c9b892');
+      rect(g, -60, -69, 120, 67, '#c9b892');
+      rect(g, 58, -67, 4, 63, '#a99a76');
+      rect(g, -58, -3, 116, 3, '#a99a76');
+      rect(g, -58, -72, 116, 2, '#e6d8b4');
+      rect(g, -62, -67, 124, 2, '#e6d8b4');
+      rect(g, -62, -67, 2, 63, '#d8caa6');
+      // 안쪽 홈
+      rect(g, -54, -68, 108, 62, '#9c8c6a');
+      rect(g, -57, -64, 114, 54, '#9c8c6a');
+      // 얕은 물 (연한 하늘빛)
+      rect(g, -52, -65, 104, 57, '#9ed9ea');
+      rect(g, -55, -61, 110, 49, '#9ed9ea');
+      rect(g, -50, -65, 100, 3, '#c4ecf6');
+      rect(g, -50, -26, 100, 6, '#7cc3dc');
+      // 물속 모래 바닥이 비치는 자리
+      rect(g, -50, -22, 100, 10, '#e6d5a4');
+      rect(g, -50, -22, 100, 2, '#f2e6c0');
+      for (let i = 0; i < 14; i++) rect(g, -46 + i * 7 + (i % 2) * 2, -18 + (i % 2), 2, 1, i % 3 ? '#c9b384' : '#f2e8cc');
+      // 잔물결
+      for (let i = 0; i < 7; i++) rect(g, -44 + i * 13 + (i % 2) * 3, -50 + (i % 3) * 5, 5, 1, 'rgba(255,255,255,.45)');
+      // 물가 가장자리 반짝 선
+      rect(g, -50, -13, 100, 1, 'rgba(255,255,255,.55)');
+      // 작은 조약돌
+      [[-48, -12], [46, -11], [-46, -64]].forEach(function (p) { ellipse(g, p[0], p[1], 2.6, 1.6, '#8f8a7c'); ellipse(g, p[0] - 1, p[1] - 1, 1.4, 1, '#b0aa9a'); });
+      // 모서리 금장 못
+      rect(g, -60, -70, 2, 2, '#e2c067'); rect(g, 58, -70, 2, 2, '#e2c067');
+      rect(g, -60, -4, 2, 2, '#e2c067'); rect(g, 58, -4, 2, 2, '#e2c067');
+    }, 4);
+  }
+
+  function museumFountain() {
+    // ⛲ 중앙 석조 분수 (60×46) — 둥근 돌 수반 물·가운데 돌 기둥·위 물그릇 (파문·물방울은 game.js가 그림)
+    return sprite('museum_fountain', 60, 46, function (g) {
+      ellipse(g, 0, 1, 28, 5, 'rgba(30,40,30,.26)');
+      ellipse(g, 0, -4, 24, 7, '#b6ad99');
+      rect(g, -20, -8, 40, 5, '#b6ad99');
+      ellipse(g, 0, -12, 28, 12, '#a49b86');
+      ellipse(g, 0, -18, 29, 12, '#dcd4c2');
+      ellipse(g, 0, -18, 26, 10, '#c2b89f');
+      ellipse(g, 0, -17, 24, 8.6, '#8fd0e4');
+      ellipse(g, 0, -18, 21, 6.6, '#a9e0f0');
+      ellipse(g, -6, -20, 8, 2.4, 'rgba(255,255,255,.45)');
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const rx = Math.round(Math.cos(a) * 26), ry = Math.round(-18 + Math.sin(a) * 10);
+        rect(g, rx - 1, ry - 1, 2, 1, i % 2 ? '#f0e9d8' : '#a99f8a');
+      }
+      // 가운데 돌 기둥 + 작은 위 물그릇
+      rect(g, -4, -30, 8, 13, '#c9c0ad'); rect(g, -4, -30, 2, 13, '#e6dfcf'); rect(g, 2, -30, 2, 13, '#a69c88');
+      rect(g, -6, -31, 12, 3, '#b6ad99');
+      ellipse(g, 0, -32, 9, 4.4, '#dcd4c2');
+      ellipse(g, 0, -33, 7, 3.0, '#a9e0f0');
+      ellipse(g, -1.5, -33.5, 3, 1.2, 'rgba(255,255,255,.6)');
+      rect(g, -1, -37, 2, 4, '#c9c0ad');
+      rect(g, -2, -38, 4, 2, '#e6dfcf');
+    }, 4);
+  }
+
+  function museumGardenShelf() {
+    // 🪴 식물 온실 구석 작은 원목 가드닝 선반 (84×38) — 테라코타 화분·물뿌리개·모종삽
+    return sprite('museum_gardenshelf', 84, 38, function (g) {
+      ellipse(g, 0, 0.5, 38, 4, 'rgba(40,36,28,.24)');
+      rect(g, -38, -10, 76, 4, '#d9b98c'); rect(g, -38, -10, 76, 1, '#eed3ab'); rect(g, -38, -7, 76, 1, '#a9794f');
+      rect(g, -36, -6, 4, 6, '#8a6444'); rect(g, 32, -6, 4, 6, '#8a6444');
+      rect(g, -34, -3, 68, 2, '#a9794f');
+      // 테라코타 화분 3개
+      [[-24, 7], [-10, 9], [4, 7]].forEach(function (p, i) {
+        const px = p[0], ph = p[1];
+        poly(g, [[px - 5, -10 - ph], [px + 5, -10 - ph], [px + 4, -10], [px - 4, -10]], '#c98a5c');
+        rect(g, px - 6, -12 - ph, 12, 2, '#e0a878');
+        if (i !== 1) { ellipse(g, px, -14 - ph, 4, 3, '#5fa85c'); ellipse(g, px + 2, -16 - ph, 3, 2, '#77bd68'); rect(g, px, -19 - ph, 2, 5, '#4f9c58'); }
+        else { ellipse(g, px, -20, 3.6, 2.6, '#77c477'); rect(g, px - 1, -25, 2, 6, '#4f9c58'); }
+      });
+      // 물뿌리개
+      rect(g, 16, -22, 12, 9, '#7fa8b2'); rect(g, 16, -22, 12, 2, '#a9cdd4'); rect(g, 16, -14, 12, 1, '#5f858f');
+      rect(g, 19, -26, 5, 4, '#7fa8b2'); rect(g, 19, -26, 5, 1, '#a9cdd4');
+      rect(g, 28, -20, 6, 2, '#7fa8b2'); ellipse(g, 35, -21, 2, 3, '#5f858f');
+      rect(g, 14, -20, 2, 6, '#5f858f');
+      // 모종삽
+      rect(g, 28, -13, 8, 2, '#c9a070'); rect(g, 34, -15, 5, 5, '#b8b8c0');
+      rect(g, -30, -14, 2, 4, '#8a6444'); rect(g, -33, -19, 8, 5, '#6f9a5a');
+    }, 4);
+  }
+
+  function museumCoralLamp() {
+    // 🪸 산호·해수 유리 램프 (30×44) — 산호 바위 받침 위 둥근 해수 유리 돔 (빛무리는 game.js)
+    return sprite('museum_corallamp', 30, 44, function (g) {
+      ellipse(g, 0, 1, 13, 3.2, 'rgba(8,20,30,.4)');
+      ellipse(g, 0, -3, 11, 5, '#3f5568'); ellipse(g, -2, -5, 8, 3.6, '#56708a');
+      [[-8, -10, -9, -20, '#f08fa6'], [-5, -8, -6, -17, '#f6b26b'], [7, -9, 8, -19, '#f08fa6'], [4, -7, 5, -15, '#f6b26b']].forEach(function (c, i) {
+        line(g, c[0], c[1], c[2], c[3], c[4]);
+        rect(g, c[2] - 1, c[3] - 1, 3, 2, c[4]);
+        rect(g, c[2] + (i % 2 ? -3 : 1), c[3] + 3, 3, 2, c[4]);
+      });
+      // 해수 유리 돔 램프
+      ellipse(g, 0, -22, 10, 10, '#1f4f66');
+      ellipse(g, 0, -22, 8.4, 8.4, 'rgba(140,230,246,.85)');
+      ellipse(g, 0, -22, 5.2, 5.2, 'rgba(214,248,255,.9)');
+      ellipse(g, -3, -26, 2.6, 2, 'rgba(255,255,255,.75)');
+      rect(g, -7, -13, 14, 3, '#c9a230'); rect(g, -7, -13, 14, 1, '#f2d27c');
+      rect(g, -2, -34, 4, 3, '#c9a230'); rect(g, -1, -36, 2, 2, '#f2d27c');
+    }, 4);
+  }
+
+  function museumButterflyFrame() {
+    // 🦋 곤충관 벽면 원목 나비 표본 액자 (48×38) — 크림 마운트 판 위 나비 표본 2마리
+    return sprite('museum_butterflyframe', 48, 38, function (g) {
+      rect(g, -22, -34, 44, 34, '#5f432c');
+      rect(g, -22, -34, 44, 2, '#8a6444');
+      rect(g, -22, -2, 44, 2, '#3c281a');
+      rect(g, -22, -34, 2, 34, '#7a5638');
+      rect(g, 20, -34, 2, 34, '#3c281a');
+      rect(g, -18, -30, 36, 25, '#f7efd9');
+      rect(g, -18, -30, 36, 1, '#fffaf0');
+      rect(g, -18, -6, 36, 1, '#d8c8a4');
+      rect(g, -8, -8, 16, 3, '#e2d3b3');
+      function pinButterfly(cx, cy, wing, spot) {
+        rect(g, cx - 0.5, cy - 3, 1, 7, '#3a2c22');
+        ellipse(g, cx - 4, cy - 2, 3.6, 2.8, wing);
+        ellipse(g, cx + 4, cy - 2, 3.6, 2.8, wing);
+        ellipse(g, cx - 3, cy + 2, 2.6, 2.2, wing);
+        ellipse(g, cx + 3, cy + 2, 2.6, 2.2, wing);
+        rect(g, cx - 5, cy - 2, 1, 1, spot); rect(g, cx + 4, cy - 2, 1, 1, spot);
+        rect(g, cx - 4, cy + 2, 1, 1, spot); rect(g, cx + 3, cy + 2, 1, 1, spot);
+        rect(g, cx - 2, cy - 5, 1, 2, '#3a2c22'); rect(g, cx + 1, cy - 5, 1, 2, '#3a2c22');
+      }
+      pinButterfly(-8, -19, '#ee9a3a', '#5a3416');
+      pinButterfly(8, -19, '#6fb8e8', '#2f5f8a');
+      rect(g, -17, -29, 2, 10, 'rgba(255,255,255,.35)');
+    }, 4);
+  }
+
+  function museumStudyDesk() {
+    // 🔍 곤충관 원목 탐구 책상 (68×32) — 관찰 노트·돋보기·표본병
+    return sprite('museum_studydesk', 68, 32, function (g) {
+      ellipse(g, 0, 0.5, 31, 3.6, 'rgba(40,30,20,.26)');
+      rect(g, -32, -18, 64, 4, '#b98a5c'); rect(g, -32, -18, 64, 1, '#d9b98c'); rect(g, -32, -15, 64, 1, '#8a6444');
+      rect(g, -29, -14, 58, 12, '#a9794f'); rect(g, -29, -14, 58, 2, '#bd9166');
+      rect(g, -29, -3, 58, 3, '#7a5638');
+      [-22, 0, 22].forEach(function (cx) { rect(g, cx - 9, -12, 18, 7, '#96693f'); rect(g, cx - 9, -12, 18, 1, '#b98a5c'); rect(g, cx - 2, -9, 4, 1, '#e2c067'); });
+      // 관찰 노트 (펼친 공책)
+      rect(g, -26, -24, 20, 8, '#fdf6e6'); rect(g, -26, -24, 10, 8, '#fffbf2');
+      rect(g, -16, -24, 1, 8, '#b9a98a');
+      for (let i = 0; i < 3; i++) { rect(g, -24, -22 + i * 2, 7, 1, '#c9b592'); rect(g, -14, -22 + i * 2, 6, 1, '#c9b592'); }
+      // 돋보기
+      ellipse(g, 8, -24, 6.2, 5.2, '#c9a230');
+      ellipse(g, 8, -24, 4.4, 3.8, '#cfe9f4');
+      ellipse(g, 6.5, -25.5, 1.8, 1.2, 'rgba(255,255,255,.85)');
+      line(g, 12, -20, 17, -14, '#8a5f3a'); line(g, 13, -20, 18, -14, '#5f3f26');
+      // 표본병·핀셋
+      rect(g, 20, -27, 3, 9, '#bcd7dc'); rect(g, 20, -27, 3, 2, '#8fb2b8'); rect(g, 21, -30, 1, 3, '#c9a230');
+      rect(g, 24, -22, 6, 2, '#8a6444');
+    }, 4);
+  }
+
+  function museumMobileShape(v) {
+    // 🐋 고래·상어 모빌 실루엣 — 위쪽(0)에 와이어를 매다는 기준점을 둡니다 (anchorY = 높이)
+    if (v === 'shark') {
+      return sprite('museum_mobile:shark', 34, 15, function (g) {
+        poly(g, [[-17, 8], [-10, 5], [-3, 4], [5, 5], [8, 7], [8, 9], [4, 11], [-4, 11], [-10, 10]], '#8da6bf');
+        ellipse(g, -3, 8, 10, 3.6, '#8da6bf');
+        poly(g, [[-2, 4], [1, 1], [4, 4]], '#7a93ad');
+        poly(g, [[1, 1], [3, 4], [4, 4]], '#9db6cf');
+        poly(g, [[-5, 10], [-9, 14], [-2, 11]], '#7a93ad');
+        poly(g, [[4, 10], [6, 13], [1, 11]], '#7a93ad');
+        poly(g, [[8, 8], [14, 2], [12, 7]], '#7a93ad');
+        poly(g, [[8, 8], [15, 13], [12, 9]], '#7a93ad');
+        rect(g, -12, 10, 17, 1, 'rgba(230,244,252,.6)');
+        rect(g, -13, 7, 1, 1, '#22303f');
+        rect(g, -9, 7, 1, 3, 'rgba(60,84,110,.55)');
+        rect(g, -8, 7, 1, 3, 'rgba(60,84,110,.4)');
+      }, 15);
+    }
+    return sprite('museum_mobile:whale', 40, 17, function (g) {
+      // 혹등고래 — 둥근 머리(왼쪽)·긴 가슴지느러미·꼬리 (오른쪽)
+      ellipse(g, -3, 9, 14, 5.2, '#4f8fb8');
+      ellipse(g, -1, 8.2, 11, 3.2, '#63a4cc');
+      ellipse(g, -13, 9.4, 4.6, 4.4, '#4f8fb8');
+      poly(g, [[9, 8], [16, 5], [14, 8], [17, 12], [10, 10]], '#4f8fb8');
+      poly(g, [[15, 4], [18, 2], [16, 7]], '#63a4cc');
+      poly(g, [[16, 12], [19, 14], [15, 10]], '#3f7da4');
+      poly(g, [[3, 4], [5, 1.5], [7, 5]], '#3f7da4');
+      poly(g, [[-6, 12], [-11, 16.5], [-1, 13]], '#3f7da4');
+      poly(g, [[-8, 13], [-10, 16], [-4, 13]], '#6fb0d6');
+      rect(g, -14, 12, 20, 1.6, 'rgba(210,236,248,.65)');
+      for (let i = 0; i < 4; i++) rect(g, -12 + i * 5, 12, 1, 2, 'rgba(90,140,170,.55)');
+      rect(g, -14, 8, 1.4, 1.4, '#1f3548');
+      rect(g, -16, 2, 1.4, 1.4, 'rgba(200,238,252,.8)');
+      rect(g, -18, 4, 1.2, 1.2, 'rgba(200,238,252,.55)');
+    }, 17);
+  }
+
   function objectSprite(o) {
     switch (o.kind) {
       case 'sun_balustrade': return sunBalustrade();
@@ -14973,7 +15396,7 @@ window.ART = (function () {
       case 'museum_statue': return museumStatue();
       case 'museum_arch': return museumArch(o.v || 'lobby');
       case 'museum_roomtitle': return museumRoomTitle();
-      case 'museum_plaque': return museumPlaque();
+      case 'museum_plaque': return o.st === 'board' ? museumStatusBoard() : (o.st === 'wall' ? museumWallPlaque() : museumPlaque());
       case 'museum_bigtank': return museumBigTank();
       case 'museum_log': return museumLog();
       case 'museum_plantpot': return museumPlantPot();
@@ -14982,12 +15405,26 @@ window.ART = (function () {
       case 'museum_banner': return museumBanner();
       case 'museum_carpet': return museumCarpet();
       case 'museum_zone': return museumZone(o.v || 'plant');
-      case 'museum_stand': return museumStand();
+      case 'museum_stand': return null;   // 🌿 온실 화단·수반 안 전시 자리 — 알맹이(식물 아이콘·미기증)는 game.js drawMuseumContents가 그림
       case 'museum_tank': return museumTank();
       case 'museum_bugcase': return museumBugcase();
       case 'museum_mine': return museumMine();
       case 'museum_desk': return museumDesk();
       case 'museum_curator': return museumCurator();
+      // 🏛️ 4관 컨셉 리뉴얼 (?v=20261228a)
+      case 'museum_stanchion': return museumStanchion();
+      case 'museum_lamp': return museumFloorLamp();
+      case 'museum_woodlamp': return museumWoodLamp();
+      case 'museum_hangpot': return museumHangingPot();
+      case 'museum_bed': return o.v === 'moss' ? museumBedMoss() : (o.v === 'sand' ? museumBedSand() : museumBedCrop());
+      case 'museum_fountain': return museumFountain();
+      case 'museum_gardenshelf': return museumGardenShelf();
+      case 'museum_corallamp': return museumCoralLamp();
+      case 'museum_butterflyframe': return museumButterflyFrame();
+      case 'museum_studydesk': return museumStudyDesk();
+      // 해파리 펜던트 조명·고래/상어 모빌은 흔들림이 있어 game.js drawMuseumContents가 매 프레임 직접 그립니다
+      case 'museum_jelly': return null;
+      case 'museum_mobile': return null;
       case 'museum': return museumBuilding(o);
       default: return null;
     }
@@ -15031,6 +15468,7 @@ window.ART = (function () {
     windowGeom: windowGeom,
     itemCanvas: itemCanvas,
     museumPlantIcon: museumPlantIcon,
+    museumMobileShape: museumMobileShape,
     drawGrillFish: drawGrillFish,
     furnitureSprite: furnitureSprite,
     catSprite: catSprite,
