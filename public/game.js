@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261227b';
+  const APP_VERSION = '20261227c';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -3921,7 +3921,7 @@
   function outfitIconCanvas(id, px, avatarIndex, hairStyle, hairColor) {
     const src = SPR.lookPreview(avatarIndex | 0, id, hairStyle || '', hairColor || '', 'down');
     if (!src) return null;
-    const hs = (S.hat && HAT_SPRITES && spriteFrame(id).hat) ? HAT_SPRITES.canvas(S.hat, 'down') : null;
+    const hs = (S.hat && HAT_SPRITES && spriteFrame(id).hat) ? HAT_SPRITES.canvas(S.hat, 'down', hairStyle || '', hairColor || '', avatarIndex | 0, 0) : null;
     const pad = hs ? HAT_TOP_PAD : 0;
     const cv = document.createElement('canvas');
     cv.width = src.width; cv.height = Math.max(src.height + pad, hs ? hs.height : 0);
@@ -18189,7 +18189,7 @@
     ctx.fillRect(Math.round(p.x - 8), Math.round(p.y - 2), 16, 3);
     ctx.drawImage(sp, ox, oy);
     if (p.hat && HAT_SPRITES && pf.hat) {
-      const hs = HAT_SPRITES.canvas(p.hat, p.dir);
+      const hs = HAT_SPRITES.canvas(p.hat, p.dir, p.hair || '', p.hairColor || '', p.avatar | 0, 0);
       if (hs) ctx.drawImage(hs, ox, oy - HAT_TOP_PAD);
     }
   }
@@ -18217,7 +18217,7 @@
   function drawLying(p, t) {
     const sp = SPR.canvas(p.avatar | 0, 'down', 0, p.outfit || '', p.hair || '', p.hairColor || '');
     const pf = spriteFrame(p.outfit || '');
-    const hs = (p.hat && HAT_SPRITES && pf.hat) ? HAT_SPRITES.canvas(p.hat, 'down') : null;
+    const hs = (p.hat && HAT_SPRITES && pf.hat) ? HAT_SPRITES.canvas(p.hat, 'down', p.hair || '', p.hairColor || '', p.avatar | 0, 0) : null;
     // 침대 길이 방향으로, 머리는 베개 쪽에 두고 눕습니다
     const rot = bedRotAt(p.x, p.y);
     const angle = rot === 2 ? Math.PI : rot === 1 ? Math.PI / 2 : rot === 3 ? -Math.PI / 2 : 0;
@@ -19584,7 +19584,7 @@
       const src = SPR.lookPreview(S.avatar, o.id, S.hair, S.hairColor, 'down');
       // 지금 쓴 모자까지 함께 보여 줍니다 — 모자 캔버스 위 여유(TOP_PAD)만큼 캔버스를 늘려 잘리지 않게
       // 🐑 붉은양 코스튬은 일체형 후드라 모자를 숨기고 24×28 그림 크기 그대로 보여 줍니다
-      const hs = (S.hat && HAT_SPRITES && spriteFrame(o.id).hat) ? HAT_SPRITES.canvas(S.hat, 'down') : null;
+      const hs = (S.hat && HAT_SPRITES && spriteFrame(o.id).hat) ? HAT_SPRITES.canvas(S.hat, 'down', S.hair || '', S.hairColor || '', S.avatar | 0, 0) : null;
       const pad = hs ? HAT_TOP_PAD : 0;
       cv.width = src ? src.width : 20;
       cv.height = (src ? src.height : 26) + pad;
@@ -19648,7 +19648,7 @@
   // 지금(또는 고른) 머리·옷·모자까지 그대로 그린 내 캐릭터 캔버스
   function lookCanvas(styleId, colorId, dir, frame, px) {
     const src = SPR.lookPreview(S.avatar, S.outfit, styleId || '', colorId || '', dir || 'down', frame || 0);
-    const hs = (S.hat && HAT_SPRITES && spriteFrame(S.outfit).hat) ? HAT_SPRITES.canvas(S.hat, dir || 'down') : null;
+    const hs = (S.hat && HAT_SPRITES && spriteFrame(S.outfit).hat) ? HAT_SPRITES.canvas(S.hat, dir || 'down', styleId || '', colorId || '', S.avatar | 0, frame || 0) : null;
     const pad = hs ? HAT_TOP_PAD : 0;
     const cv = document.createElement('canvas');
     cv.width = src.width; cv.height = Math.max(src.height + pad, hs ? hs.height : 0);
@@ -21164,7 +21164,7 @@
     // 🐑 붉은양 코스튬은 후드가 머리까지 덮는 일체형이라 모자를 얹지 않습니다
     let hs = null;
     if (p.hat && HAT_SPRITES && pf.hat) {
-      hs = HAT_SPRITES.canvas(p.hat, p.dir);
+      hs = HAT_SPRITES.canvas(p.hat, p.dir, p.hair || '', p.hairColor || '', p.avatar | 0, playerFrame(p));
       if (hs) ctx.drawImage(hs, ox, oy - HAT_TOP_PAD);
     }
     // 🏠 건물 뒤 실루엣 판정 재료 — 이번 프레임에 그린 자리와 그림을 기억해 둡니다
@@ -25560,7 +25560,7 @@
         if (!p || p.ghost || p.pose === 'sit' || p.pose === 'lie') return { nick: p ? p.nickname : '', hidden: false, covered: 0, total: 0, x: p ? Math.round(p.x) : 0, y: p ? Math.round(p.y) : 0, pets: [] };
         const pf = spriteFrame(p.outfit || '');
         const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
-        const hs = (p.hat && HAT_SPRITES && pf.hat) ? HAT_SPRITES.canvas(p.hat, p.dir) : null;
+        const hs = (p.hat && HAT_SPRITES && pf.hat) ? HAT_SPRITES.canvas(p.hat, p.dir, p.hair || '', p.hairColor || '', p.avatar | 0, playerFrame(p)) : null;
         const pad = hs ? HAT_TOP_PAD : 0;
         const ox = Math.round(p.x - pf.width / 2), oy = Math.round(p.y) - pf.footY - pad;
         const c = cov(ox, oy, pf.width, pf.height + pad, p.y + seatSortBoost(p), sp, hs);

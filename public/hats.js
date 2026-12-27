@@ -116,9 +116,44 @@ window.HATS = [
 
   const LINE = 'rgba(45,34,28,.92)';
 
+  /* 🎀 하이 포니테일(highpony) + 모자 옆모습 — 2026-12-27 (?v=20261227c)
+   * 하이 포니테일은 정수리 뒤에 묶은 꼬리가 뒤통수를 따라 내려가는데(hairBack), 모자를 쓰면 그 꼬리가
+   * 모자에 통째로 가려져 옆모습이 숏컷처럼 보입니다. 그래서 뒤통수·정수리를 덮는 모자의 옆모습 그림에만
+   * 모자 뒤·아래로 흘러내리는 꼬리를 덧그립니다(같은 하이라이트·그늘·외곽선 규칙).
+   *   · 모자가 이미 칸을 차지한 자리는 비워 두어 꼬리가 모자 "뒤에서" 나온 것처럼 보입니다
+   *   · 꼬리 색은 입고 있는 머리색(hairColor) 그대로, 없으면 아바타 원래 머리색
+   *   · 뒤통수를 덮지 않는 액세서리(sunglasses·star_pin·earmuffs·crab_headband)와
+   *     머리 전체를 감싸는 후드형(squid_hat·panda_hood·cat_hat)은 원래 그림 그대로 둡니다(꼬리를 덮음)
+   *   · 걷기 프레임 1에서 꼬리 끝이 살랑 흔들립니다(frame 2·0은 제자리) */
+  const PONY_TAIL_HATS = {
+    cap_red: 1, cap_blue: 1, straw_hat: 1, beanie: 1, beret: 1, crown: 1, flower_crown: 1, bunny_ears: 1,
+    santa_hat: 1, chef_hat: 1, backcap: 1, rudolph_antler: 1, frog_hat: 1, detective_cap: 1, pirate_hat: 1,
+    elephant_hat: 1, mafia_hat: 1
+  };
+  // [x, y, 흔들림?, 키] — 캐릭터 격자 좌표(y=0은 머리 위 가장 높은 줄). x1~3 세 칸 꼬리가 뒤통수 왼쪽으로
+  // 흘러나와 어깨 높이(y16)에서 뾰족하게 끝납니다. 꼬리 둘레 1px 외곽선은 outline()이 마저 그립니다(아바타와 같은 #3a2a24 계열).
+  const PONY_TAIL_ROWS = [
+    [3, 6, 0, 'B'], [2, 7, 0, 'B'], [3, 7, 0, 'D'],
+    [1, 8, 0, 'B'], [2, 8, 0, 'B'], [3, 8, 0, 'D'],
+    [1, 9, 0, 'L'], [2, 9, 0, 'B'], [3, 9, 0, 'D'],
+    [1, 10, 0, 'B'], [2, 10, 0, 'B'], [3, 10, 0, 'D'],
+    [1, 11, 0, 'B'], [2, 11, 0, 'B'], [3, 11, 0, 'D'],
+    [1, 12, 0, 'B'], [2, 12, 0, 'B'], [3, 12, 0, 'D'],
+    [1, 13, 0, 'B'], [2, 13, 0, 'B'], [3, 13, 0, 'D'],
+    [2, 14, 1, 'B'], [3, 14, 1, 'D'],
+    [2, 15, 1, 'B'], [3, 15, 1, 'D'],
+    [3, 16, 1, 'D']
+  ];
+  function ponyTailFor(hairColor, avatarIndex, frame) {
+    const pal = (window.AVATAR_SPRITES && window.AVATAR_SPRITES.hairPalette)
+      ? window.AVATAR_SPRITES.hairPalette(avatarIndex | 0, hairColor || '') : null;
+    if (!pal) return null;
+    return { B: pal.base, D: pal.dark, L: pal.light, sway: (frame === 1 ? 1 : 0) };
+  }
+
   // 모자 하나를 view(down·up·side)에 맞춰 20x(26+TOP_PAD) 격자에 그립니다.
   // 그림 좌표(y=0은 캐릭터 머리 위 가장 높은 자리)는 그대로이고, 실제 칸은 y+TOP_PAD에 찍힙니다.
-  function paint(id, view) {
+  function paint(id, view, tail) {
     const cells = makeGrid();
     const set = function (x, y, c) {
       x = Math.round(x); y = Math.round(y) + TOP_PAD;
@@ -991,19 +1026,33 @@ window.HATS = [
         return null;
     }
 
+    // 🎀 하이 포니테일 꼬리 — 모자가 차지하지 않은 칸에만 덧그립니다(모자 뒤에서 나온 꼬리)
+    if (tail && view === 'side' && PONY_TAIL_HATS[id]) {
+      for (let i = 0; i < PONY_TAIL_ROWS.length; i++) {
+        const r = PONY_TAIL_ROWS[i];
+        const x = r[0] + (r[2] ? tail.sway : 0), y = r[1] + TOP_PAD;
+        if (x < 0 || x >= W || y < 0 || y >= GH) continue;
+        if (cells[y][x]) continue;
+        cells[y][x] = tail[r[3]];
+      }
+    }
+
     outline(cells, LINE);
     return toCanvas(cells);
   }
 
   const cache = new Map();
 
-  function hatCanvas(id, dir) {
+  function hatCanvas(id, dir, hairStyle, hairColor, avatarIndex, frame) {
     const view = dir === 'left' || dir === 'right' ? 'side' : dir;
+    // 🎀 하이 포니테일 + 뒤통수를 덮는 모자 옆모습 — 머리색·아바타·걷기 프레임까지 캐시 키에 넣습니다
+    const pony = (view === 'side' && hairStyle === 'highpony' && PONY_TAIL_HATS[id]) ? 1 : 0;
     // 왼쪽은 오른쪽 그림을 뒤집어 씁니다 — 캐시 키에 방향을 넣지 않으면
     // 먼저 만든 쪽(보통 right)을 left가 그대로 받아 모자가 뒤통수로 갑니다.
-    const key = id + ':' + view + (dir === 'left' ? ':left' : '');
+    const key = id + ':' + view + (dir === 'left' ? ':left' : '') +
+      (pony ? ':pony:' + (avatarIndex | 0) + ':' + (hairColor || '') + ':' + (frame === 1 ? 1 : 0) : '');
     if (cache.has(key)) return cache.get(key);
-    const c = paint(id, view);
+    const c = paint(id, view, pony ? ponyTailFor(hairColor, avatarIndex, frame) : null);
     if (!c) return null;
     if (dir === 'left') {
       const m = document.createElement('canvas');
@@ -1037,7 +1086,7 @@ window.HATS = [
       g.imageSmoothingEnabled = false;
       // 캐릭터는 위 여유(TOP_PAD)만큼 내려 그리고, 모자 캔버스는 (0,0)에 그대로 얹습니다
       if (av) g.drawImage(av, 0, TOP_PAD);
-      const hat = (hatId && showHat) ? hatCanvas(hatId, dir || 'down') : null;
+      const hat = (hatId && showHat) ? hatCanvas(hatId, dir || 'down', hairStyle || '', hairColor || '', avatarIndex | 0, 0) : null;
       if (hat) g.drawImage(hat, 0, 0);
       return c;
     }

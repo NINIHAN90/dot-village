@@ -2804,6 +2804,14 @@ window.HAIR_COLORS = [
     width: W,
     height: H,
     canvas: avatarCanvas,
+    // 🎀 모자 위에 하이 포니테일 꼬리를 덧그릴 때 쓰는 머리색 — 고른 머리색(hairColor)이 있으면 그것, 없으면 아바타 원래 머리색
+    hairPalette: function (index, hairColor) {
+      const i = Math.max(0, Math.min(window.AVATARS.length - 1, index | 0));
+      const base = window.AVATARS[i];
+      const hc = (typeof hairColor === 'string' && hairColor) ? HAIR_COLOR_BY_ID[hairColor] : null;
+      if (hc && hc.base) return { base: hc.base, dark: hc.dark || hc.base, light: hc.light || hc.base };
+      return { base: base.pal.hair, dark: base.pal.hairDark, light: base.pal.hairLight };
+    },
     // 🐑 의상별 스프라이트 기준 — 양 코스튬(붉은양·흰양)은 24×28(발밑 줄 footY 26, 일체형 후드라 모자 숨김)
     //    기본 의상은 20×26(신발 줄 22)·모자 표시. game.js가 그림을 놓을 때 이 기준을 씁니다.
     frame: function (outfitId) {
