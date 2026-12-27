@@ -351,7 +351,9 @@ const OUTFIT_IDS = [
   'rain_coat', 'bear_pajama', 'santa_coat', 'trench_coat', 'black_suit',
   'hanbok', 'blouse_skirt', 'track_suit',
   'rudolph_cape', 'dino_onesie', 'detective_coat', 'snowman_knit', 'pirate_coat',
-  'squid_suit', 'crab_suit', 'panda_suit', 'elephant_suit', 'arsenal_uniform'
+  'squid_suit', 'crab_suit', 'panda_suit', 'elephant_suit', 'arsenal_uniform',
+  // 🐑 2027 정미년 새해 한정 — 1월 1일·2일 접속 선물로만 받는 붉은양 코스튬(잡화점 판매 목록에는 없음)
+  'red_sheep_suit'
 ];
 
 // 💇 avatars.js의 HAIR_STYLES·HAIR_COLORS와 같은 id — 미용실에서 고른 머리 모양·색도
@@ -402,6 +404,16 @@ const WHALE_FEED_MAX = 999;          // 한 번에 받는 최대 마리 수
 // 이벤트 기간 — 한국 시간(Asia/Seoul) 2026-12-26 00:00:00 ~ 2026-12-28 23:59:59 (12월 26일 ~ 12월 28일)
 const WHALE_OPENS_AT = Date.parse('2026-12-25T15:00:00.000Z');   // 2026-12-26 00:00 KST
 const WHALE_ENDS_AT = Date.parse('2026-12-28T15:00:00.000Z');    // 2026-12-29 00:00 KST (이 시각부터 종료)
+// 🐑 2027 정미년(붉은 양의 해) 새해 한정 「붉은양 코스튬」 지급 기간 — 한국 시간 2027-01-01 00:00 ~ 2027-01-03 00:00
+//   · 1월 1일·2일 이틀 내내 접속한 사람에게 지급, 2026-12-31 23:59:59 이전과 2027-01-03 00:00 이후에는 지급하지 않습니다.
+//   · 지급 판정은 기기 시계가 아니라 서버 시각(Date.now()) 기준입니다 — 클라이언트에 now·sheepGift를 내려 줍니다.
+const SHEEP_GIFT_ID = 'red_sheep_suit';
+const SHEEP_GIFT_OPENS_AT = Date.parse('2026-12-31T15:00:00.000Z');    // 2027-01-01 00:00:00 KST
+const SHEEP_GIFT_ENDS_AT = Date.parse('2027-01-02T15:00:00.000Z');     // 2027-01-03 00:00:00 KST (이 시각부터 지급 안 함)
+function sheepGiftOpenAt(t) {
+  const now = (typeof t === 'number' && isFinite(t)) ? t : Date.now();
+  return now >= SHEEP_GIFT_OPENS_AT && now < SHEEP_GIFT_ENDS_AT;
+}
 // 📋 우물 옆 마을 게시판 — 최근 3일(72시간) 마을 소식(하고 있는/했던 이벤트 · 칭호 획득 · 전설 물고기)을 남기는 공용 저장소.
 //   · ctx.storage('boardNews')에 저장해 서버가 잠들었다 깨어도 이어지고, 72시간이 지난 소식은 저절로 내려갑니다.
 //   · 고래 이벤트가 진행 중(open && !departed)이면 게시판에도 보상(용연향·고래의 은인)을 절대 쓰지 않습니다.
@@ -2789,7 +2801,7 @@ export class VillageRoom {
       // 👥 지금 마을에 있는 사람과 그 자리 — 왼쪽 위 'N명 접속'을 누르면 보여 줍니다
       case 'who': return this.sendWho(ws);
       case 'ping': {
-        try { ws.send(JSON.stringify({ t: 'pong', t0: msg.t0 || 0 })); } catch (e) {}
+        try { ws.send(JSON.stringify({ t: 'pong', t0: msg.t0 || 0, now: Date.now() })); } catch (e) {}
         return;
       }
       default: return;
@@ -3815,7 +3827,10 @@ export class VillageRoom {
         weather: this.weatherEffectiveKind(wnow),
         rainbowUntil: this.weather.rainbowUntil > wnow ? this.weather.rainbowUntil : 0,
         // 🐋 고래가 나타났다! — 전 마을 공용 진행률 + 내 기여도·수령 여부
-        whale: this.whaleStateFor(nickname)
+        whale: this.whaleStateFor(nickname),
+        // 🐑 서버 시각(ms) — 기기 시계가 틀려도 새해 붉은양 코스튬 지급 기간을 서버 시각 기준으로 판단하게 합니다
+        now: wnow,
+        sheepGift: sheepGiftOpenAt(wnow)
       }));
     } catch (e) { return; }
 

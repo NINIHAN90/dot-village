@@ -1024,15 +1024,20 @@ window.HATS = [
     topPad: TOP_PAD,
     canvas: hatCanvas,
     // 캐릭터 그림 위에 모자를 얹은 미리보기 캔버스 (outfitId·머리 모양·머리색을 주면 그 모습 그대로)
+    // 🐑 붉은양 코스튬처럼 후드가 머리까지 덮는 일체형 의상(frame().hat === false)은 모자를 얹지 않고,
+    //    24×28 스프라이트가 잘리지 않도록 캔버스 크기를 그림에 맞춥니다.
     worn: function (hatId, avatarIndex, dir, outfitId, hairStyle, hairColor) {
       const av = (window.AVATAR_SPRITES ? window.AVATAR_SPRITES.canvas(avatarIndex | 0, dir || 'down', 0, outfitId || '', hairStyle || '', hairColor || '') : null);
+      const fr = (window.AVATAR_SPRITES && window.AVATAR_SPRITES.frame) ? window.AVATAR_SPRITES.frame(outfitId || '') : null;
+      const showHat = !fr || fr.hat !== false;
       const c = document.createElement('canvas');
-      c.width = W; c.height = GH;
+      c.width = Math.max(W, av ? av.width : W);
+      c.height = Math.max(GH, (av ? av.height : H) + TOP_PAD);
       const g = c.getContext('2d');
       g.imageSmoothingEnabled = false;
       // 캐릭터는 위 여유(TOP_PAD)만큼 내려 그리고, 모자 캔버스는 (0,0)에 그대로 얹습니다
       if (av) g.drawImage(av, 0, TOP_PAD);
-      const hat = hatId ? hatCanvas(hatId, dir || 'down') : null;
+      const hat = (hatId && showHat) ? hatCanvas(hatId, dir || 'down') : null;
       if (hat) g.drawImage(hat, 0, 0);
       return c;
     }

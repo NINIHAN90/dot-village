@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261226k';
+  const APP_VERSION = '20261227a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,17 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-27',
+      title: '12월 27일 업데이트 — 🐑 2027 정미년 새해 한정 「붉은양 코스튬」 · 🥖 빵집 창이 저절로 닫히지 않아요',
+      summary: '🐑 새해 1월 1일·2일(KST)에 마을에 접속하면 붉은양 코스튬을 옷장에 한 벌 드려요 · 접속할 때 새해 인사 알림창이 한 번 뜨고, 옷장(코디)에서 언제든 입고 벗을 수 있어요 · 잡화점에서는 팔지 않아요 · 🥖 빵집에서 빵을 구워도 창이 저절로 닫히지 않아 원할 때까지 연속으로 구울 수 있어요',
+      items: [
+        { icon: '🐑', title: '새해 1월 1일·2일 접속하면 「붉은양 코스튬」 자동 지급',
+          body: '2027년 정미년, 붉은 양의 해를 맞아 1월 1일·2일 기간에 마을에 접속하면 붉은양 코스튬을 옷장에 한 벌 자동으로 드려요. 그동안 안 받았으면 접속할 때 새해 인사 알림창이 한 번 뜨고, 한 번 받은 뒤에는 새로고침해도 다시 뜨지 않아요. [내 캐릭터] 창의 옷장(코디)에서 언제든 자유롭게 입고 벗을 수 있고, 다른 마을 사람 화면에도 똑같이 보여요. 새해 접속 선물이라 잡화점 판매 목록에는 들어가지 않아요.' },
+        { icon: '🥖', title: '빵집 — 빵을 구워도 창이 저절로 닫히지 않고 원할 때까지 연속으로 구워요',
+          body: '빵집 제빵사에게 바게트·소금빵을 구워 달라고 해도 이제 창이 저절로 닫히지 않아요. 구운 직후 남은 밀과 가방에 든 빵 개수가 바로바로 바뀌고, 밀이 남아 있으면 이어서 여러 개를 구울 수 있어요. 밀이 모자라면 안내 문구와 [닫기] 버튼이 나타나고, 창 오른쪽 위 ✕·바깥 배경·ESC 중 아무 때나 직접 닫을 수 있어요.' }
+      ]
+    },
     {
       date: '2026-12-25',
       title: '12월 25일 업데이트 — 🏡 집은 최대 두 채까지 · 두 번째 집은 100,000코인',
@@ -682,6 +693,12 @@
   // 🎩 모자 캔버스는 캐릭터(20×26) 위쪽에 여유 줄(HAT_TOP_PAD)이 더 있는 20×(26+pad) 그림입니다.
   //    캐릭터를 (ox, oy)에 그릴 때 모자는 oy - pad에서 그려야 머리 위 자리가 그대로 유지됩니다.
   const HAT_TOP_PAD = (HAT_SPRITES && HAT_SPRITES.topPad) || 0;
+  // 🐑 의상별 그림 기준 — 기본 의상은 20×26(발밑 줄 22·모자 보임), 붉은양 코스튬은 24×28(발밑 줄 26·모자 숨김).
+  //    캐릭터 그림을 놓을 때 ox = p.x - width/2, oy = p.y - footY 로 맞춥니다.
+  function spriteFrame(outfitId) {
+    if (SPR.frame) return SPR.frame(outfitId || '');
+    return { width: SPR.width, height: SPR.height, footY: SPR.height - 4, hat: true };
+  }
   // 🐟 모닥불에서 구워 먹을 수 있는 물고기인지 (CAMP_GRILL에 fish:true로 등록된 5종)
   function isGrillFish(id) { return !!(CAMP_GRILL[id] && CAMP_GRILL[id].fish); }
   // 👕 의상(코디) — avatars.js의 OUTFITS, 잡화점 STOCK의 kind 'outfit'
@@ -1453,6 +1470,9 @@
     whaleModal: $('#whaleModal'), whaleClose: $('#whaleClose'), whaleEyebrow: $('#whaleEyebrow'), whaleTitle: $('#whaleTitle'),
     whaleBody: $('#whaleBody'), whaleActions: $('#whaleActions'),
     whaleFeedModal: $('#whaleFeedModal'), whaleFeedClose: $('#whaleFeedClose'), whaleFeedNote: $('#whaleFeedNote'), whaleFeedList: $('#whaleFeedList'),
+    // 🐑 2027 정미년 새해 한정 — 붉은양 코스튬 자동 지급 알림창
+    sheepGiftModal: $('#sheepGiftModal'), sheepGiftClose: $('#sheepGiftClose'), sheepGiftEyebrow: $('#sheepGiftEyebrow'),
+    sheepGiftTitle: $('#sheepGiftTitle'), sheepGiftBody: $('#sheepGiftBody'), sheepGiftActions: $('#sheepGiftActions'),
     // 📋 우물 옆 마을 게시판 — 최근 3일 마을 소식(이벤트·칭호·전설 물고기)
     boardModal: $('#boardModal'), boardClose: $('#boardClose'), boardBody: $('#boardBody'), boardFoot: $('#boardFoot'),
     // 📲 캐릭터 이어하기 · 💬 카톡 탈출 안내 · 바탕화면 앱 추가
@@ -3896,7 +3916,7 @@
   function outfitIconCanvas(id, px, avatarIndex, hairStyle, hairColor) {
     const src = SPR.lookPreview(avatarIndex | 0, id, hairStyle || '', hairColor || '', 'down');
     if (!src) return null;
-    const hs = (S.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(S.hat, 'down') : null;
+    const hs = (S.hat && HAT_SPRITES && spriteFrame(id).hat) ? HAT_SPRITES.canvas(S.hat, 'down') : null;
     const pad = hs ? HAT_TOP_PAD : 0;
     const cv = document.createElement('canvas');
     cv.width = src.width; cv.height = Math.max(src.height + pad, hs ? hs.height : 0);
@@ -16052,6 +16072,8 @@
 
     function handle(msg) {
       if (!msg || !msg.t) return;
+      // 🐑 서버 시각(now) — state·pong·board_state 어느 메시지에 실려 와도 시계 차이를 다시 맞춥니다
+      if (typeof msg.now === 'number' && msg.now > 0) setServerNow(msg.now);
       switch (msg.t) {
         case 'state': {
           S.selfId = msg.you && msg.you.id ? msg.you.id : S.selfId;
@@ -16150,6 +16172,8 @@
             applyWhaleState(msg.whale, msg.whale.mine, { noSplash: true });
             setTimeout(function () { maybeAutoWhalePopup(); }, 420);
           }
+          // 🐑 2027 정미년 새해 한정 — 1월 1일·2일(서버 시각)에 접속했으면 붉은양 코스튬을 옷장에 넣고 새해 알림창을 띄웁니다
+          setTimeout(function () { maybeGrantSheepGift(); }, 360);
           // 🎣 다시 연결됐을 때 낚시 중이었다면 내 낚시 모습을 다시 알립니다
           if (fishing) sendFishState();
           ensurePetCookTitleOnBoard();
@@ -18082,6 +18106,8 @@
     const oid = (typeof outfitId === 'string' && OUTFIT_BY_ID[outfitId]) ? outfitId : '';
     const hs = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : '';
     const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
+    // 🐑 붉은양 코스튬은 다리를 굽혀 다시 그리지 않고 24×28 스프라이트를 그대로 앉은 자세 그림으로 씁니다
+    if (SPR.hidesHat && SPR.hidesHat(oid)) return SPR.canvas(i, d, 0, oid, hs, hc);
     const key = 'sit:' + i + ':' + oid + ':' + hs + ':' + hc + ':' + d;
     if (poseCache.has(key)) return poseCache.get(key);
     const base = SPR.canvas(i, d, 0, oid, hs, hc);
@@ -18147,14 +18173,15 @@
 
   function drawSeated(p, t) {
     const sp = seatedSprite(p.avatar | 0, p.dir, p.outfit || '', p.hair || '', p.hairColor || '');
+    const pf = spriteFrame(p.outfit || '');
     const lift = seatLiftFor(p);
-    const ox = Math.round(p.x - SPR.width / 2);
+    const ox = Math.round(p.x - sp.width / 2);
     let oy = Math.round(p.y - lift - 19);
-    oy = Math.min(oy, Math.round(p.y) + 2 - 27);
+    oy = Math.min(oy, Math.round(p.y) + 2 - (sp.height - 1));
     ctx.fillStyle = 'rgba(40,64,36,.16)';
     ctx.fillRect(Math.round(p.x - 8), Math.round(p.y - 2), 16, 3);
     ctx.drawImage(sp, ox, oy);
-    if (p.hat && HAT_SPRITES) {
+    if (p.hat && HAT_SPRITES && pf.hat) {
       const hs = HAT_SPRITES.canvas(p.hat, p.dir);
       if (hs) ctx.drawImage(hs, ox, oy - HAT_TOP_PAD);
     }
@@ -18182,7 +18209,8 @@
 
   function drawLying(p, t) {
     const sp = SPR.canvas(p.avatar | 0, 'down', 0, p.outfit || '', p.hair || '', p.hairColor || '');
-    const hs = (p.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(p.hat, 'down') : null;
+    const pf = spriteFrame(p.outfit || '');
+    const hs = (p.hat && HAT_SPRITES && pf.hat) ? HAT_SPRITES.canvas(p.hat, 'down') : null;
     // 침대 길이 방향으로, 머리는 베개 쪽에 두고 눕습니다
     const rot = bedRotAt(p.x, p.y);
     const angle = rot === 2 ? Math.PI : rot === 1 ? Math.PI / 2 : rot === 3 ? -Math.PI / 2 : 0;
@@ -18191,7 +18219,7 @@
     ctx.save();
     ctx.translate(cx, cy);
     if (angle) ctx.rotate(angle);
-    ctx.drawImage(sp, -Math.round(SPR.width / 2), -Math.round(SPR.height / 2));
+    ctx.drawImage(sp, -Math.round(sp.width / 2), -Math.round(sp.height / 2));
     if (hs) ctx.drawImage(hs, -Math.round(SPR.width / 2), -Math.round(SPR.height / 2) - HAT_TOP_PAD);
     ctx.restore();
     // 살금살금 떼오는 z
@@ -19548,7 +19576,8 @@
       const cv = document.createElement('canvas');
       const src = SPR.lookPreview(S.avatar, o.id, S.hair, S.hairColor, 'down');
       // 지금 쓴 모자까지 함께 보여 줍니다 — 모자 캔버스 위 여유(TOP_PAD)만큼 캔버스를 늘려 잘리지 않게
-      const hs = (S.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(S.hat, 'down') : null;
+      // 🐑 붉은양 코스튬은 일체형 후드라 모자를 숨기고 24×28 그림 크기 그대로 보여 줍니다
+      const hs = (S.hat && HAT_SPRITES && spriteFrame(o.id).hat) ? HAT_SPRITES.canvas(S.hat, 'down') : null;
       const pad = hs ? HAT_TOP_PAD : 0;
       cv.width = src ? src.width : 20;
       cv.height = (src ? src.height : 26) + pad;
@@ -19612,7 +19641,7 @@
   // 지금(또는 고른) 머리·옷·모자까지 그대로 그린 내 캐릭터 캔버스
   function lookCanvas(styleId, colorId, dir, frame, px) {
     const src = SPR.lookPreview(S.avatar, S.outfit, styleId || '', colorId || '', dir || 'down', frame || 0);
-    const hs = (S.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(S.hat, dir || 'down') : null;
+    const hs = (S.hat && HAT_SPRITES && spriteFrame(S.outfit).hat) ? HAT_SPRITES.canvas(S.hat, dir || 'down') : null;
     const pad = hs ? HAT_TOP_PAD : 0;
     const cv = document.createElement('canvas');
     cv.width = src.width; cv.height = Math.max(src.height + pad, hs ? hs.height : 0);
@@ -20398,27 +20427,30 @@
   dom.questModal.addEventListener('click', function (e) { if (e.target === dom.questModal) closeQuest(); });
   dom.questLater.addEventListener('click', closeQuest);
   // 🥖 바게트 · 🥐 소금빵 중 고르기 — 밀 10개를 모은 뒤에만 나타납니다
+  // 2026-12-27: 빵을 하나 구울 때마다 창을 900ms 뒤에 저절로 닫던 것을 없앴습니다 —
+  //   연속으로 여러 개 굽고 싶을 때 [✕]·배경·ESC·[닫기]로 사용자가 원할 때만 닫아요.
+  //   구운 뒤에는 renderQuestModal()로 남은 밀·가방의 빵 개수·버튼 상태를 바로 갱신합니다.
   if (dom.questBake) {
     dom.questBake.addEventListener('click', function () {
-      if (bakeBread('baguette')) { renderQuestModal(); setTimeout(closeQuest, 900); }
+      if (bakeBread('baguette')) renderQuestModal();
     });
   }
   if (dom.questBakeSalt) {
     dom.questBakeSalt.addEventListener('click', function () {
-      if (bakeBread('salt_bread')) { renderQuestModal(); setTimeout(closeQuest, 900); }
+      if (bakeBread('salt_bread')) renderQuestModal();
     });
   }
   dom.questAccept.addEventListener('click', function () {
     if (S.quest === 'done') {
       if (S.wheatCount >= WHEAT_GOAL) {
-        if (bakeBread('baguette')) { renderQuestModal(); setTimeout(closeQuest, 900); }
+        if (bakeBread('baguette')) renderQuestModal();
         return;
       }
       closeQuest();
       return;
     }
     if (S.quest === 'active' && S.wheatCount >= WHEAT_GOAL) {
-      if (turnInQuest()) { renderQuestModal(); setTimeout(closeQuest, 900); }
+      if (turnInQuest()) renderQuestModal();
       return;
     }
     if (S.quest === 'active') { closeQuest(); return; }
@@ -21111,18 +21143,20 @@
       drawSparkles(p, t);
       return;
     }
+    const pf = spriteFrame(p.outfit || '');
     const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
     // 🪑 앉기·눕기 자세는 아래에서 따로 그립니다
     // 그림자
     ctx.fillStyle = 'rgba(40,64,36,.24)';
     const sw = 12;
     ctx.fillRect(Math.round(p.x - sw / 2), Math.round(p.y - 2), sw, 3);
-    const ox = Math.round(p.x - SPR.width / 2);
-    const oy = Math.round(p.y - SPR.height + 4);
+    const ox = Math.round(p.x - pf.width / 2);
+    const oy = Math.round(p.y) - pf.footY;
     ctx.drawImage(sp, ox, oy);
     // 머리에 쓴 모자 — 캐릭터 그림과 같은 자리에 겹쳐 그립니다 (모자 캔버스 위 여유 TOP_PAD만큼 위로)
+    // 🐑 붉은양 코스튬은 후드가 머리까지 덮는 일체형이라 모자를 얹지 않습니다
     let hs = null;
-    if (p.hat && HAT_SPRITES) {
+    if (p.hat && HAT_SPRITES && pf.hat) {
       hs = HAT_SPRITES.canvas(p.hat, p.dir);
       if (hs) ctx.drawImage(hs, ox, oy - HAT_TOP_PAD);
     }
@@ -21130,7 +21164,7 @@
     if (seenThisFrame && sortY != null) {
       // 모자를 쓰면 실루엣 판정 영역도 모자 캔버스처럼 위쪽으로 TOP_PAD만큼 넓힙니다
       const pad = hs ? HAT_TOP_PAD : 0;
-      seenThisFrame.push({ sortY: sortY, ox: ox, oy: oy - pad, w: SPR.width, h: SPR.height + pad, body: sp, hat: hs || null });
+      seenThisFrame.push({ sortY: sortY, ox: ox, oy: oy - pad, w: pf.width, h: pf.height + pad, body: sp, hat: hs || null });
     }
     // ✨ 요리를 먹은 뒤 5분 동안 주변에 떠다니는 반짝이
     drawSparkles(p, t);
@@ -23161,6 +23195,7 @@
     if (!whaleShouldAutoOpen()) return false;
     if (W.closed && W.rewardPrompted) return false;
     if (isUpdateOpen()) { W.pendingAuto = true; return false; }   // 업데이트 공지를 닫으면 이어서 뜸
+    if (isSheepGiftOpen()) { W.pendingAuto = true; return false; }   // 🐑 새해 붉은양 알림창을 닫으면 이어서 뜸
     if (isWhaleEventOpen()) return false;
     if (W.closed) W.rewardPrompted = true;
     openWhaleEvent({ auto: true });
@@ -23179,6 +23214,8 @@
     if (!dom.whaleModal) return;
     W.celebrate = null;
     dom.whaleModal.hidden = true;
+    // 🐑 기다리던 새해 붉은양 알림창이 있으면 이어서 띄웁니다
+    if (SHEEP.pending) setTimeout(function () { maybeShowSheepGift(); }, 220);
   }
   function openWhaleFeed() {
     if (!dom.whaleFeedModal) return;
@@ -24361,6 +24398,127 @@
   if (dom.boardModal) dom.boardModal.addEventListener('click', function (e) { if (e.target === dom.boardModal) closeBoard(); });
 
 
+  /* ------------------------------------------------------------------ 🐑 2027 정미년 새해 선물 — 붉은양 코스튬 */
+  // 2027년 정미년(붉은 양의 해) 1월 1일 00:00 ~ 1월 3일 00:00(KST, 한국 표준시)에 마을에 접속한 모든 사람에게
+  // 「붉은양 코스튬」(red_sheep_suit)을 옷장에 1인 1회 자동으로 넣어 주고, 접속할 때 새해 인사 알림창을 한 번 띄웁니다.
+  //  · 지급 기간은 유저 기기 시계가 아니라 서버 시각(state·pong·board_state의 now)으로 판단합니다.
+  //  · 이미 받았으면(옷장에 있음) 재접속·새로고침해도 다시 지급하거나 알림창을 띄우지 않습니다.
+  //  · 잡화점 판매 목록에는 넣지 않고(shop-data.js giftOnly), 옷장(코디)에서 언제든 입고 벗을 수 있습니다.
+  const SHEEP_GIFT_ID = 'red_sheep_suit';
+  const SHEEP_GIFT_FROM = Date.parse('2026-12-31T15:00:00.000Z');    // 2027-01-01 00:00:00 KST
+  const SHEEP_GIFT_UNTIL = Date.parse('2027-01-02T15:00:00.000Z');   // 2027-01-03 00:00:00 KST (이 시각부터 지급 안 함)
+  const SHEEP_GIFT_TEXT_1 = '붉은 양의 해를 맞아 붉은양 코스튬을 드려요';
+  const SHEEP_GIFT_TEXT_2 = '새해복 많이 받으세요';
+  const SHEEP_GIFT_IMG = './red-sheep.png?v=20261227a';
+  const SERVER_CLOCK = { skew: 0, known: false, at: 0 };
+  const SHEEP = { pending: false, lastGrantAt: 0 };
+
+  // 서버가 알려 준 시각(now)으로 기기 시계와의 차이를 맞춥니다
+  function setServerNow(ms) {
+    if (typeof ms !== 'number' || !isFinite(ms) || ms <= 0) return;
+    SERVER_CLOCK.skew = ms - Date.now();
+    SERVER_CLOCK.known = true;
+    SERVER_CLOCK.at = ms;
+  }
+  function serverNowMs() { return Date.now() + (SERVER_CLOCK.known ? SERVER_CLOCK.skew : 0); }
+  function inSheepGiftWindow(ms) { return ms >= SHEEP_GIFT_FROM && ms < SHEEP_GIFT_UNTIL; }
+  function isSheepGiftOpen() { return !!(dom.sheepGiftModal && !dom.sheepGiftModal.hidden); }
+
+  function renderSheepGift() {
+    if (!dom.sheepGiftBody || !dom.sheepGiftActions) return;
+    const body = dom.sheepGiftBody, acts = dom.sheepGiftActions;
+    while (body.firstChild) body.removeChild(body.firstChild);
+    while (acts.firstChild) acts.removeChild(acts.firstChild);
+    if (dom.sheepGiftEyebrow) dom.sheepGiftEyebrow.textContent = '🐑 2027 정미년 새해 선물';
+    if (dom.sheepGiftTitle) dom.sheepGiftTitle.textContent = '🎁 붉은양 코스튬이 도착했어요!';
+    // 새해 인사 문구 — 정한 문구 그대로, 모바일에서 읽기 좋게 두 줄로 나눕니다
+    const story = el('p', 'sheep-gift-story');
+    story.appendChild(el('span', 'sheep-gift-line', SHEEP_GIFT_TEXT_1));
+    story.appendChild(document.createTextNode(' '));
+    story.appendChild(el('span', 'sheep-gift-line', SHEEP_GIFT_TEXT_2));
+    body.appendChild(story);
+    // 붉은양 코스튬 미리보기 — 확정 도트(24×28)를 네 배로 키워 image-rendering: pixelated로 보여 줍니다
+    const card = el('div', 'sheep-gift-card');
+    const wrap = el('div', 'sheep-gift-preview');
+    const img = document.createElement('img');
+    img.src = SHEEP_GIFT_IMG;
+    img.alt = '붉은양 코스튬';
+    img.width = 96; img.height = 112;
+    img.draggable = false;
+    wrap.appendChild(img);
+    card.appendChild(wrap);
+    const info = el('div', 'info');
+    info.appendChild(el('div', 'sheep-gift-name', '붉은양 코스튬'));
+    info.appendChild(el('div', 'sheep-gift-meta', '옷장(코디)에 한 벌 자동으로 들어왔어요 · 언제든 자유롭게 입고 벗을 수 있어요'));
+    info.appendChild(el('div', 'sheep-gift-meta', '2027 정미년 새해 접속 선물 · 잡화점에서는 팔지 않아요'));
+    card.appendChild(info);
+    body.appendChild(card);
+    const ok = el('button', 'primary', '확인');
+    ok.type = 'button';
+    ok.addEventListener('click', closeSheepGift);
+    acts.appendChild(ok);
+    const wear = el('button', 'ghost', '바로 입어보기');
+    wear.type = 'button';
+    wear.addEventListener('click', wearSheepGift);
+    acts.appendChild(wear);
+  }
+
+  // 지급 조건: 서버 시각을 받았고, 그 시각이 2027-01-01 00:00 ~ 2027-01-03 00:00(KST) 안이며, 아직 받은 적 없을 때
+  function maybeGrantSheepGift() {
+    if (!S.joined) return false;
+    if (S.outfits.has(SHEEP_GIFT_ID)) return false;   // 이미 받음(옷장에 있음) — 다시 지급·알림 없음
+    if (!SERVER_CLOCK.known) return false;            // 서버 시각을 받기 전에는 판단하지 않음
+    if (!inSheepGiftWindow(serverNowMs())) return false;
+    const now = Date.now();
+    if (now - SHEEP.lastGrantAt < 1000) return false;
+    SHEEP.lastGrantAt = now;
+    S.outfits.add(SHEEP_GIFT_ID);
+    persist();
+    renderOutfitListIfOpen();
+    SHEEP.pending = true;
+    try { sfx.fanfare(); } catch (e) { /* 소리가 안 나도 지급은 그대로 */ }
+    toast('🐑 붉은양 코스튬을 받았어요! 옷장에서 입어 볼 수 있어요');
+    maybeShowSheepGift();
+    return true;
+  }
+
+  // 알림창은 업데이트 공지·고래 이벤트 창과 겹치지 않게 하나씩 순서대로 띄웁니다
+  function maybeShowSheepGift() {
+    if (!SHEEP.pending) return false;
+    if (!dom.sheepGiftModal) return false;
+    if (isUpdateOpen()) return false;
+    if (isWhaleEventOpen()) return false;
+    if (isSheepGiftOpen()) return false;
+    renderSheepGift();
+    dom.sheepGiftModal.hidden = false;
+    SHEEP.pending = false;
+    return true;
+  }
+  function closeSheepGift() {
+    if (!dom.sheepGiftModal) return;
+    dom.sheepGiftModal.hidden = true;
+    // 🐋 기다리던 고래 이벤트 창이 있으면 이어서 띄웁니다
+    if (W.pendingAuto) {
+      W.pendingAuto = false;
+      setTimeout(function () { maybeAutoWhalePopup(); }, 220);
+    }
+  }
+  // [바로 입어보기] — 붉은양 코스튬을 바로 입고 알림창을 닫습니다(서버로도 알려 다른 사람 화면에 보임)
+  function wearSheepGift() {
+    if (S.outfits.has(SHEEP_GIFT_ID)) {
+      equipOutfit(SHEEP_GIFT_ID);
+      if (S.outfit === SHEEP_GIFT_ID) toast('👕 붉은양 코스튬을 입었어요');
+    }
+    closeSheepGift();
+  }
+  if (dom.sheepGiftClose) dom.sheepGiftClose.addEventListener('click', closeSheepGift);
+  if (dom.sheepGiftModal) dom.sheepGiftModal.addEventListener('click', function (e) { if (e.target === dom.sheepGiftModal) closeSheepGift(); });
+  // 접속을 이어 가다 1월 1일 0시(KST)를 넘기거나 서버 시각이 새로 들어왔을 때도 놓치지 않게 주기적으로 확인합니다
+  setInterval(function () {
+    if (!S.joined || S.outfits.has(SHEEP_GIFT_ID) || !SERVER_CLOCK.known) return;
+    maybeGrantSheepGift();
+  }, 15000);
+
   /* ------------------------------------------------------------------ 📢 업데이트 소식 */
   // 마지막으로 알림창을 확인한 버전 — 이 값이 APP_VERSION과 다르면 한 번 띄웁니다.
   function seenVersion() {
@@ -24484,10 +24642,15 @@
     if (!dom.updateModal) return;
     dom.updateModal.hidden = true;
     rememberSeenVersion();
-    // 🐋 업데이트 공지를 닫으면 기다리던 고래 이벤트 창을 이어서 띄웁니다 (겹치지 않게 순차로)
-    if (W.pendingAuto) {
-      W.pendingAuto = false;
-      setTimeout(function () { maybeAutoWhalePopup(); }, 220);
+    // 🐑 업데이트 공지를 닫으면 기다리던 새해 붉은양 알림창→고래 이벤트 창을 겹치지 않게 순서대로 띄웁니다
+    if (W.pendingAuto || SHEEP.pending) {
+      setTimeout(function () {
+        if (maybeShowSheepGift()) return;
+        if (W.pendingAuto) {
+          W.pendingAuto = false;
+          maybeAutoWhalePopup();
+        }
+      }, 220);
     }
   }
   if (dom.updateOk) dom.updateOk.addEventListener('click', closeUpdate);
@@ -24938,6 +25101,7 @@
       !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden ||
       !dom.updateModal.hidden ||
       (dom.whaleModal && !dom.whaleModal.hidden) || (dom.whaleFeedModal && !dom.whaleFeedModal.hidden) ||
+      (dom.sheepGiftModal && !dom.sheepGiftModal.hidden) ||
       (dom.boardModal && !dom.boardModal.hidden) ||
       (dom.boxModal && !dom.boxModal.hidden) ||
       (dom.giftModal && !dom.giftModal.hidden) ||
@@ -25152,6 +25316,13 @@
           eventStatus: BD.events[0] ? BD.events[0].status : '',
           near: !!nearBoard(), boardObject: !!boardObject()
         },
+        // 🐑 2027 정미년 새해 한정 — 붉은양 코스튬 지급 상태 (검수용)
+        sheepGift: {
+          open: isSheepGiftOpen(), pending: SHEEP.pending,
+          owns: S.outfits.has(SHEEP_GIFT_ID),
+          known: SERVER_CLOCK.known, skew: SERVER_CLOCK.skew, serverNow: serverNowMs(),
+          from: SHEEP_GIFT_FROM, until: SHEEP_GIFT_UNTIL
+        },
         appVersion: APP_VERSION,
         seenVersion: seenVersion(),
         updateOpen: isUpdateOpen(),
@@ -25347,11 +25518,12 @@
       }
       function info(p) {
         if (!p || p.ghost || p.pose === 'sit' || p.pose === 'lie') return { nick: p ? p.nickname : '', hidden: false, covered: 0, total: 0, x: p ? Math.round(p.x) : 0, y: p ? Math.round(p.y) : 0, pets: [] };
+        const pf = spriteFrame(p.outfit || '');
         const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
-        const hs = (p.hat && HAT_SPRITES) ? HAT_SPRITES.canvas(p.hat, p.dir) : null;
+        const hs = (p.hat && HAT_SPRITES && pf.hat) ? HAT_SPRITES.canvas(p.hat, p.dir) : null;
         const pad = hs ? HAT_TOP_PAD : 0;
-        const ox = Math.round(p.x - SPR.width / 2), oy = Math.round(p.y - SPR.height + 4) - pad;
-        const c = cov(ox, oy, SPR.width, SPR.height + pad, p.y + seatSortBoost(p), sp, hs);
+        const ox = Math.round(p.x - pf.width / 2), oy = Math.round(p.y) - pf.footY - pad;
+        const c = cov(ox, oy, pf.width, pf.height + pad, p.y + seatSortBoost(p), sp, hs);
         const out = {
           nick: p.nickname, hidden: c.hidden, covered: c.covered, total: c.total,
           x: Math.round(p.x), y: Math.round(p.y), dir: p.dir,

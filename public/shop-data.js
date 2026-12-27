@@ -597,7 +597,10 @@
   });
 
   // 👕 의상(코디)은 avatars.js의 OUTFITS에서 그대로 가져옵니다(그림도 avatars.js).
-  var OUTFIT_STOCK = (window.OUTFITS || []).map(function (o) {
+  //    giftOnly(새해 접속 선물로만 받는 붉은양 코스튬)는 잡화점에서 팔지 않습니다.
+  var OUTFIT_STOCK = (window.OUTFITS || []).filter(function (o) {
+    return !o.giftOnly && !o.noShop;
+  }).map(function (o) {
     return { id: o.id, kind: 'outfit', cat: 'outfit', name: o.name, price: o.price, icon: '👕', desc: o.desc };
   });
 
