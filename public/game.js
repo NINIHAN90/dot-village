@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261228a';
+  const APP_VERSION = '20261228b';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -2454,7 +2454,9 @@
       // 2026-12-28 4관 컨셉 리뉴얼(?v=20261228a) — 벽면 장식·줄·천장 소품은 비켜 갑니다
       case 'museum_hangpot': case 'museum_butterflyframe': case 'museum_jelly': case 'museum_mobile': return null;
       case 'museum_stanchion': return { x0: x - 3, x1: x + 3, y0: y - 5, y1: y };
-      case 'museum_stand': return { x0: x - 8, x1: x + 8, y0: y - 16, y1: y };
+      // 🌿 온실 전시 자리(museum_stand)는 화단 안에 심겨 있으므로 따로 막지 않습니다 — 화단 상자 하나로만 막습니다
+      //    (2026-12-28 ?v=20261228b: 전엔 발밑 상자가 화단 앞으로 12~16px 튀어나와 화단 사이 통로를 막았습니다)
+      case 'museum_stand': return null;
       case 'museum_tank': return { x0: x - 46, x1: x + 46, y0: y - 46, y1: y - 2 };
       case 'museum_bigtank': return { x0: x - 140, x1: x + 140, y0: y - 116, y1: y - 2 };
       case 'museum_bugcase': return { x0: x - 108, x1: x + 108, y0: y - 100, y1: y - 2 };
@@ -2469,10 +2471,13 @@
       case 'museum_log': return { x0: x - 30, x1: x + 30, y0: y - 16, y1: y };
       case 'museum_bench': return { x0: x - 22, x1: x + 22, y0: y - 8, y1: y };
       // 🌿 온실 — 구역별 화단·분수·가드닝 선반 (발밑 상자만, 그림 테두리보다 살짝 안쪽)
+      //    2026-12-28(?v=20261228b): 세 화단 모두 112×60 스프라이트(테두리 안쪽 4px)에 맞춘 상자
       case 'museum_bed':
-        if (o.v === 'crop') return { x0: x - 58, x1: x + 58, y0: y - 64, y1: y - 2 };   // 과일·작물 화단 (왼쪽)
-        if (o.v === 'moss') return { x0: x - 60, x1: x + 60, y0: y - 56, y1: y - 4 };   // 버섯·희귀 식물 이끼 화단 (오른쪽 위)
-        return { x0: x - 60, x1: x + 60, y0: y - 58, y1: y - 4 };                      // 산호·조개 모래 수반 (오른쪽 아래)
+        if (o.v === 'crop') return { x0: x - 52, x1: x + 52, y0: y - 52, y1: y - 4 };   // 과일·작물 원목 화단 (왼쪽 112×60)
+        if (o.v === 'moss') return { x0: x - 52, x1: x + 52, y0: y - 52, y1: y - 4 };   // 버섯·희귀 식물 이끼 화단 (오른쪽 위 112×60)
+        return { x0: x - 52, x1: x + 52, y0: y - 52, y1: y - 4 };                      // 산호·조개 모래 수반 (오른쪽 아래 112×60)
+      // 🪧 온실 화단 구역 푯말 — 말뚝만 막습니다 (판은 기둥 위로 떠 있어요)
+      case 'museum_bedsign': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
       case 'museum_fountain': return { x0: x - 26, x1: x + 26, y0: y - 28, y1: y - 2 };
       case 'museum_gardenshelf': return { x0: x - 38, x1: x + 38, y0: y - 16, y1: y - 2 };
       // 🕯️·🪸·🔍·🪵 소품
@@ -9676,22 +9681,7 @@
         ctx.fillText(label, x, y + 0.5);
       });
     }
-    if (sceneId === 'museum_plant') {
-      // 🌿 2026-12-28 컨셉 리뉴얼 — 중앙 분수 아래 바닥 이름 칩 (화단 이름표는 화단 그림 위에 drawMuseumBedCaptions가 그림)
-      const ft = museumObj('museum_fountain')[0];
-      if (ft) {
-        const x = ft.x * TILE, y = ft.y * TILE + 11;
-        const cap = '중앙 분수';
-        ctx.font = '800 6px ' + FONT_STACK;
-        const w = ctx.measureText(cap).width + 10;
-        ctx.fillStyle = 'rgba(255,251,240,.9)';
-        roundRect(x - w / 2, y - 5, w, 10, 4); ctx.fill();
-        ctx.strokeStyle = 'rgba(150,124,88,.42)'; ctx.lineWidth = 1;
-        roundRect(x - w / 2, y - 5, w, 10, 4); ctx.stroke();
-        ctx.fillStyle = '#3f6a74';
-        ctx.fillText(cap, x, y + 0.5);
-      }
-    }
+    // 🌿 2026-12-28(?v=20261228b) — 분수 아래 '중앙 분수' 바닥 칩은 제거했습니다 (화단 이름은 화단 앞 원목 푯말 museum_bedsign이 표시)
     if (scene.exit) {
       const label = sceneId === 'museum' ? '⬅️ 밖으로 나가기' : '⬅️ 로비로 돌아가기';
       const x = scene.exit.x * TILE, y = scene.exit.y * TILE + 8;
@@ -9823,21 +9813,23 @@
       museumGlow(x, y - 24, 12, '210,248,255', 0.28 * fl);
     });
   }
+  // 🪧 온실 화단 구역 푯말 글씨 (2026-12-28 ?v=20261228b) — 화단 앞 왼쪽 모서리에 세운 원목 푯말(museum_bedsign) 판 안쪽 중앙에 구역 이름을 씁니다
+  //    drawables 루프에서 푯말 스프라이트 바로 뒤에 그려서, 앞에 선 캐릭터가 푯말을 자연스럽게 가립니다
+  const MUSEUM_BED_SIGN_NAMES = { crop: '과일·작물 화단', moss: '버섯·희귀 식물', sand: '산호·조개 수반' };
+  function drawMuseumBedSignLabel(o) {
+    const label = MUSEUM_BED_SIGN_NAMES[o.v];
+    if (!label) return;
+    const x = Math.round(o.x * TILE), y = Math.round(o.y * TILE);
+    ctx.save();
+    ctx.font = '900 5.6px ' + FONT_STACK;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#4a3320';
+    ctx.fillText(label, x, y - 16.5);
+    ctx.restore();
+  }
   function drawMuseumGreenhouseFX(t) {
-    // 🪧 3구역 화단 이름표 — 화단 앞 테두리 위에 또렷하게 (화단 그림 위에 얹습니다)
-    museumObj('museum_bed').forEach(function (o) {
-      const cap = o.v === 'crop' ? '과일·작물 화단' : o.v === 'moss' ? '버섯·희귀 식물' : '산호·조개 수반';
-      const x = o.x * TILE, y = o.y * TILE - 3.4;
-      const dark = o.v === 'sand';
-      ctx.save();
-      ctx.font = '900 5.6px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const w = ctx.measureText(cap).width + 8;
-      ctx.fillStyle = dark ? 'rgba(255,248,224,.86)' : 'rgba(36,24,12,.50)';
-      roundRect(x - w / 2, y - 4, w, 8, 3); ctx.fill();
-      ctx.fillStyle = dark ? '#5a4630' : '#fff3d6';
-      ctx.fillText(cap, x, y + 0.3);
-      ctx.restore();
-    });
+    // 🪧 2026-12-28(?v=20261228b) — 화단 위에 떠 있던 검은/반투명 구역 라벨 제거.
+    //    구역 이름은 화단 앞 왼쪽 모서리에 세운 원목 푯말(museum_bedsign) 판 위 글씨로 바뀌었습니다 (drawMuseumBedSignLabel)
     // ⛲ 중앙 석조 분수 — 물결 파문·떨어지는 물방울·반짝임
     const fountain = museumObj('museum_fountain')[0];
     if (fountain) {
@@ -9871,21 +9863,21 @@
       }
       ctx.restore();
     }
-    // 🏖 산호·조개 모래 수반 — 잔물결·반짝임
+    // 🏖 산호·조개 모래 수반 (112×60) — 잔물결·반짝임
     museumObj('museum_bed').forEach(function (o) {
       if (o.v !== 'sand') return;
       const bx = o.x * TILE, by = o.y * TILE;
       ctx.save();
       for (let i = 0; i < 7; i++) {
         const ph = ((t * 0.0004 + i * 0.17) % 1 + 1) % 1;
-        const rx = 5 + ph * 18, ry = 1.4 + ph * 5;
+        const rx = 5 + ph * 17, ry = 1.4 + ph * 4.6;
         ctx.strokeStyle = 'rgba(255,255,255,' + (0.34 * (1 - ph)).toFixed(3) + ')';
         ctx.lineWidth = 0.8;
-        ctx.beginPath(); ctx.ellipse(bx - 24 + (i % 3) * 24, by - 50 + (i % 2) * 10, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(bx - 22 + (i % 3) * 22, by - 42 + (i % 2) * 9, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
       }
       for (let i = 0; i < 7; i++) {
         if (Math.sin(t * 0.0035 + i * 1.7) < 0.45) continue;
-        const sx = bx - 46 + ((i * 19) % 92), sy = by - 62 + ((i * 13) % 42);
+        const sx = bx - 42 + ((i * 19) % 84), sy = by - 52 + ((i * 13) % 38);
         ctx.fillStyle = 'rgba(255,255,255,.85)';
         ctx.fillRect(Math.round(sx), Math.round(sy), 2, 1);
       }
@@ -10050,9 +10042,7 @@
         ctx.fillStyle = 'rgba(232,248,255,' + (0.55 * (1 - ph * 0.65)).toFixed(2) + ')';
         ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = '#f2d27c';
-      ctx.font = '900 8.5px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('🐟 대형 수족관', tx, ty - 112);
+      // 🐟 2026-12-28(?v=20261228b): 수조 위 금테 띠의 '🐟 대형 수족관' 글씨 제거 — 상단 벽면 금테 현판과 제목이 겹쳤습니다 (띠는 빈 금테 프레임만 유지)
     }
     // ⛏️ 광산존 공사 중 노란 표지판
     const mine = museumObj('museum_arch').filter(function (o) { return o.v === 'mine'; })[0];
@@ -10095,13 +10085,13 @@
         if (bw > 0) { ctx.fillStyle = '#e2c067'; ctx.fillRect(px - 40, py - 10, bw, 3); }
         if (bw > 2) { ctx.fillStyle = '#fff3c4'; ctx.fillRect(px - 40, py - 10, bw, 1); }
       } else if (o.st === 'wall') {
-        // 전시관 상단 벽면 금테 현판
+        // 전시관 상단 벽면 금테 현판 (92×32 · 안쪽 패널 20px) — 2026-12-28(?v=20261228b) 글씨를 4px 올려 위아래 여백을 맞췄습니다
         ctx.fillStyle = '#f7e6ae';
         ctx.font = '800 6.4px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(line1, px, py - 16.5);
+        ctx.fillText(line1, px, py - 20.5);
         ctx.fillStyle = '#fff6d8';
         ctx.font = '900 7.4px ' + FONT_STACK;
-        ctx.fillText(line2, px, py - 9.5);
+        ctx.fillText(line2, px, py - 12.5);
       } else {
         ctx.fillStyle = '#4a3a2c';
         ctx.font = '800 6.2px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -10133,7 +10123,7 @@
       const bw = Math.ceil(Math.max(w1, w2)) + 14, bh = 27;
       let bx = Math.max(3, Math.min(viewW - bw - 3, Math.round(p.x - bw / 2)));
       let by = Math.round(p.y - bh);
-      // 🐟 수조 위쪽 이름 띠('🐟 대형 수족관')를 가리지 않게 — 윗줄 물고기 이름표는 띠 아래로 내립니다
+      // 🐟 수조 상단 금테 띠를 가리지 않게 — 윗줄 물고기 이름표는 띠 아래로 내립니다 (2026-12-28부터 띠에는 글씨가 없고 틀만 남아 있어요)
       let minBy = -1e9;
       if (e.kind === 'fish') {
         const tank = museumObj('museum_bigtank')[0];
@@ -22942,6 +22932,8 @@
         const spr = (b.o.kind === 'tree' && b.o.fruit) ? fruitTreeSprite(b.o) : b.sprite;
         const ox = Math.round(b.x - spr.ax), oy = Math.round(b.y - spr.ay);
         ctx.drawImage(spr.canvas, ox, oy);
+        // 🪧 온실 화단 구역 푯말 — 판 위에 구역 이름 글씨 (같은 순서로 그려 캐릭터가 앞에 서면 자연스럽게 가려집니다)
+        if (b.o.kind === 'museum_bedsign') drawMuseumBedSignLabel(b.o);
         // 🔥 모닥불 — 받침 위에 타닥타닥 흔들리는 도트 불꽃
         if (b.o.kind === 'campfire') drawCampfireFlame(b.o, t);
         // 🏕️ 텐트 안 랜턴 — 은은하게 숨 쉬는 따뜻한 불빛

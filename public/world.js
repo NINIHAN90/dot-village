@@ -1688,14 +1688,17 @@
     //   아이콘 중심은 o.y*16 - 28px (game.js museumDisplayEntries가 x=o.x*16, y=o.y*16-30로 읽음)
     const slots = [
       // 🍎 과일·작물 원목 화단 (왼쪽 · 4칸 × 2줄) — apple peach tangerine pear / cherry carrot cabbage herb
-      { slot: 0, x: 2.375, y: 9.0 }, { slot: 1, x: 3.9375, y: 9.0 }, { slot: 2, x: 5.5, y: 9.0 }, { slot: 3, x: 7.0625, y: 9.0 },
-      { slot: 4, x: 2.375, y: 10.875 }, { slot: 5, x: 3.9375, y: 10.875 }, { slot: 6, x: 5.5, y: 10.875 }, { slot: 7, x: 7.0625, y: 10.875 },
+      //    2026-12-28(?v=20261228b): 다른 화단과 같은 112×60 — 아이콘 y=119/144
+      { slot: 0, x: 2.375, y: 9.3125 }, { slot: 1, x: 3.875, y: 9.3125 }, { slot: 2, x: 5.375, y: 9.3125 }, { slot: 3, x: 6.875, y: 9.3125 },
+      { slot: 4, x: 2.375, y: 10.875 }, { slot: 5, x: 3.875, y: 10.875 }, { slot: 6, x: 5.375, y: 10.875 }, { slot: 7, x: 6.875, y: 10.875 },
       // 🍄 버섯·희귀 식물 이끼/돌 화단 (오른쪽 위 · 3칸 + 2칸) — mushroom glow_mushroom stalagmite / sun_bloom dew_berry
-      { slot: 8, x: 17.3125, y: 8.5 }, { slot: 9, x: 19.375, y: 8.5 }, { slot: 10, x: 21.4375, y: 8.5 },
-      { slot: 11, x: 18.34375, y: 10.125 }, { slot: 12, x: 20.40625, y: 10.125 },
+      //    2026-12-28(?v=20261228b): 화단 112×60 축소로 아이콘 y=100/124 — 왼쪽 아래 모서리는 구역 푯말 자리
+      { slot: 8, x: 17.5, y: 8.125 }, { slot: 9, x: 19.0, y: 8.125 }, { slot: 10, x: 20.5, y: 8.125 },
+      { slot: 11, x: 18.25, y: 9.625 }, { slot: 12, x: 19.75, y: 9.625 },
       // 🪸 산호·조개 모래 수반 (오른쪽 아래 · 4칸 + 3칸) — shell starfish coral conch / urchin pearl driftwood
-      { slot: 13, x: 16.8125, y: 13.125 }, { slot: 14, x: 18.5, y: 13.125 }, { slot: 15, x: 20.1875, y: 13.125 }, { slot: 16, x: 21.875, y: 13.125 },
-      { slot: 17, x: 17.65625, y: 14.875 }, { slot: 18, x: 19.34375, y: 14.875 }, { slot: 19, x: 21.03125, y: 14.875 }
+      //    2026-12-28(?v=20261228b): 아이콘 y=177/201 — 왼쪽 아래 모서리는 구역 푯말 자리
+      { slot: 13, x: 16.5, y: 12.9375 }, { slot: 14, x: 18.0, y: 12.9375 }, { slot: 15, x: 19.5, y: 12.9375 }, { slot: 16, x: 21.0, y: 12.9375 },
+      { slot: 17, x: 17.25, y: 14.4375 }, { slot: 18, x: 18.75, y: 14.4375 }, { slot: 19, x: 20.25, y: 14.4375 }
     ].map(function (s) { return { kind: 'museum_stand', slot: s.slot, x: s.x, y: s.y }; });
     return {
       id: 'museum_plant',
@@ -1720,9 +1723,16 @@
         { kind: 'museum_hangpot', x: 20.7, y: 3.5 },
         { kind: 'museum_plaque', v: 'plant', st: 'wall', x: 12, y: 3.25 },
         // 3구역 테마 화단 — 과일·작물(왼쪽) · 버섯·희귀 식물(오른쪽 위) · 산호·조개(오른쪽 아래)
+        //    2026-12-28(?v=20261228b): 세 화단 모두 112×60 · 오른쪽 두 화단은 가운데 x 300px, 사이·오른쪽 끝 간격을 넓혀
+        //    캐릭터가 버섯↔산호 화단 사이 통로와 오른쪽 벽 가장자리를 걸어 다닐 수 있게 뚫었습니다
+        //    (버섯 화단 y 81..141px · 산호 화단 y 158..218px → 사이 17px, 오른쪽 가장자리 356..384px 28px)
         { kind: 'museum_bed', v: 'crop', x: 4.625, y: 10.0 },
-        { kind: 'museum_bed', v: 'moss', x: 19.375, y: 9.5 },
-        { kind: 'museum_bed', v: 'sand', x: 19.375, y: 14.375 },
+        { kind: 'museum_bed', v: 'moss', x: 18.75, y: 8.8125 },
+        { kind: 'museum_bed', v: 'sand', x: 18.75, y: 13.625 },
+        // 🪧 구역 이름 푯말 3개 — 각 화단 앞 왼쪽 모서리에 말뚝을 세웁니다 (판 위 글씨는 game.js drawMuseumBedSignLabel이 그림)
+        { kind: 'museum_bedsign', v: 'crop', x: 2.125, y: 11.25 },
+        { kind: 'museum_bedsign', v: 'moss', x: 16.0, y: 8.9375 },
+        { kind: 'museum_bedsign', v: 'sand', x: 15.0, y: 13.75 },
         // ⛲ 중앙 석조 분수 (파문·물방울·반짝임은 drawMuseumGreenhouseFX)
         { kind: 'museum_fountain', x: 12, y: 9.9 },
         // 왼쪽 아래 구석 — 작은 원목 가드닝 선반 (물뿌리개·테라코타 화분·모종삽)
