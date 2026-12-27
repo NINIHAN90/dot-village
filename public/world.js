@@ -148,9 +148,9 @@
       //    문은 남쪽으로, 박물관 문 앞 29행 → 78열 곧은 직선 흙길 → 37행 해변 길로 바로 이어집니다.
       //    (37행 길 북쪽이라 아래 캠핑장·텐트·모닥불·가랜드와는 완전히 분리 — 기존 집9·집8·캠핑장은 건드리지 않습니다)
       { kind: 'museum', x: 78.5, y: 28.6, scene: 'museum', doorAt: { x: 78.5, y: 29.5 } },
-      // 💡 박물관 입구 좌우 가로등 — 문 앞 직선 오솔길 양옆
-      { kind: 'lamp', x: 76.1, y: 29.5 },
-      { kind: 'lamp', x: 80.9, y: 29.5 },
+      // 💡 박물관 입구 좌우 가로등 — 커진 신전형 박물관(기단·처마 ±70px) 양 날개 앞 오솔길 양옆(±64px)
+      { kind: 'lamp', x: 74.5, y: 29.5 },
+      { kind: 'lamp', x: 82.5, y: 29.5 },
       // 🏡 10번 집(아이보리색 집) — 2026-12-25 사용자 요청: 해변 길(37행) 바로 아래, 4번 집(루미)과 5번 집(피루기) 사이 풀밭.
       // 등은 해변 길을 지나고 문은 남쪽(바다 쪽)을 향합니다. 44행 해변 길을 51열까지 이어 문 앞까지 닿게 했습니다.
       // 지붕이 37행 해변 길을 가리지 않도록 지붕 꼭대기가 길 바로 아래(38행)에서 시작합니다.
@@ -370,7 +370,7 @@
       { kind: 'tree', x: 71.8, y: 24.6, size: 'small' },
       { kind: 'tree', x: 73.0, y: 22.4, size: 'big' },
       { kind: 'tree', x: 82.4, y: 21.6, size: 'big' },
-      { kind: 'tree', x: 81.2, y: 30.6, size: 'small' },
+      { kind: 'tree', x: 81.8, y: 31.4, size: 'small' },   // 확대된 박물관 오른쪽 날개 앞을 가리지 않게 오른쪽 아래로 비켜 심음(2026-12-27)
       { kind: 'tree', x: 82.5, y: 26.4, size: 'small' },
       { kind: 'tree', x: 82, y: 39.4, size: 'big' },
       // 새 캠핑장 자리에 있던 작은 나무들은 경계·북쪽 공터·옛 캠핑장 풀밭으로 고르게 비켜 심었습니다 (2026-12-19)
@@ -401,7 +401,7 @@
       { kind: 'gather', id: 'g18', item: 'mushroom', x: 42.7, y: 21.7 },
       // 공원 꽃밭
       { kind: 'flower', x: 72.0, y: 27.4, tint: 'pink' },
-      { kind: 'flower', x: 81.4, y: 28.6, tint: 'white' },
+      { kind: 'flower', x: 83.0, y: 28.9, tint: 'white' },   // 확대된 박물관 기단(±70px) 밖으로 비켜 심음(2026-12-27)
       { kind: 'flower', x: 77.2, y: 39.0, tint: 'yellow' },
       { kind: 'flower', x: 67.0, y: 34.8, tint: 'red' },
       { kind: 'flower', x: 81.2, y: 33.8, tint: 'yellow' },
@@ -1651,7 +1651,8 @@
       { kind: 'museum_arch', v: 'bug', to: 'museum_bug', x: 17.1, y: 4.2 },
       { kind: 'museum_arch', v: 'mine', x: 21.3, y: 4.2 },   // 나무 판자 바리케이드로 막힌 광산존 문 (공사 중)
       // 가운데 안내 데스크와 큐레이터
-      { kind: 'museum_curator', x: 12, y: 5.7 },
+      // 큐레이터는 안내 데스크(상판 앞쪽 끝 y=6.5*16-24=80px) 바로 뒤에 서서 얼굴·상반신·양팔이 데스크 위로 다 보이게
+      { kind: 'museum_curator', x: 12, y: 5.1 },
       { kind: 'museum_desk', x: 12, y: 6.5 },
       { kind: 'museum_plaque', v: 'lobby', x: 17.0, y: 8.7 },
       // 붉은 벨벳 카펫 — 입구에서 데스크까지
@@ -1695,8 +1696,9 @@
       solidTiles: '~W',
       map: room(24, 15, 'w', 4),
       objects: [
-        { kind: 'museum_roomtitle', v: 'plant', x: 12, y: 3.4 },
-        { kind: 'museum_plaque', v: 'plant', x: 20.4, y: 5.6 },
+        // 🌿 식물 온실 현판 — 유리벽 위쪽(한가운데~상단)에 시원하게 / 진행률 표지판은 전시대·이름표와 겹치지 않게 오른쪽 위로
+        { kind: 'museum_roomtitle', v: 'plant', x: 12, y: 2.1 },
+        { kind: 'museum_plaque', v: 'plant', x: 20.4, y: 4.2 },
         { kind: 'museum_plantpot', x: 1.2, y: 5.2 },
         { kind: 'museum_plantpot', x: 22.8, y: 5.2 },
         { kind: 'pot', x: 8.4, y: 5.2 },
