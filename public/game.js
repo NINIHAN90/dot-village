@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261227f';
+  const APP_VERSION = '20261227g';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,21 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-27',
+      title: '12월 27일 업데이트 — 🏛️ 멀티룸 마을 박물관 개장 · 📚 도감 하나로 통합',
+      summary: '🏛️ 9번 집과 같은 줄 오른쪽 넓은 잔디에 마을 박물관이 문을 열었어요 — 곧은 오솔길로 쭉 들어가면 로비에서 큐레이터에게 말을 걸어 가방의 식물·물고기·곤충을 기증하고, 아치형 문으로 🌿 식물 온실 · 🐟 대형 수족관 · 🦋 곤충관을 직접 걸어 다니며 구경해요(⛏️ 광산존은 공사 중!) · 상단 도감 버튼도 📚 하나로 합쳤어요',
+      items: [
+        { icon: '🏛️', title: '마을 박물관 개장 — 로비 + 식물 온실 · 대형 수족관 · 곤충관 (멀티룸)',
+          body: '9번 집과 똑같은 28.6행 줄, 오른쪽 넓은 잔디(78.5)에 마을 박물관을 세웠어요. 문 앞에서 37행 흙길까지 곧은 직선 흙길이 이어지고, 캠핑장과는 길로 완전히 나뉘어 있어요. 안에 들어가면 붉은 벨벳 카펫과 석조 기둥이 있는 중앙 로비가 있고, 아치형 문 4개로 🌿 식물 온실(전시대 20칸) · 🐟 대형 수족관(물고기 20종이 실제로 헤엄쳐요) · 🦋 곤충관(유리관 15칸, 전설 곤충은 반짝)으로 직접 걸어 들어가 구경해요. ⛏️ 광산존 문은 나무 판자로 막힌 공사 중이에요(추후 개장!).' },
+        { icon: '🎁', title: '기증 — 큐레이터에게 말 걸어 기증 · 전시품 가까이 가면 기증자 이름표',
+          body: '로비 한가운데 큐레이터에게 말을 걸면 식물·물고기·곤충 탭으로 기증 창이 열려요. 가방에 든 아직 기증되지 않은 자료만 [기증하기]로 낼 수 있고, 같은 자료는 한 번만 기증돼요. 기증한 자료는 전시관에 바로 전시되고 가까이 가면 "품목명 / 기증 · 닉네임" 이름표가 떠요. 지금까지 55종 중 몇 % 모였는지도 알려 줘요.' },
+        { icon: '📚', title: '도감 하나로 통합 — 상단 📚 0/45',
+          body: '상단의 도감 버튼을 📚 하나로 합쳤어요. 마을 물건 10 + 물고기 20 + 곤충 15, 모두 45종의 수집 현황이 📚 0/45로 보여요. 누르면 🐟 물고기 도감 · 🦋 곤충 도감 · 🏠 마을 물건 탭이 차례로 열려요.' },
+        { icon: '🎁', title: '선물 창 버튼이 화면 밖으로 넘치던 문제 수정',
+          body: '곤충을 선물할 때 선물 창 아래 [선물 보내기] 버튼이 폰 화면 오른쪽 밖으로 삐져나오던 문제를 고쳤어요. 이제 이름과 버튼이 카드 안에 가지런히 들어와요.' }
+      ]
+    },
     {
       date: '2026-12-27',
       title: '12월 27일 업데이트 — 🦋 곤충 15종 · 잠자리채 · 곤충 채집 칭호 4종',
@@ -1595,7 +1610,7 @@
     titlePetCookCount: $('#titlePetCookCount'), titleBugCount: $('#titleBugCount'),
     // 🏛️ 마을 박물관 기증 창 (2026-12-27)
     museumModal: $('#museumModal'), museumClose: $('#museumClose'), museumCount: $('#museumCount'),
-    museumList: $('#museumList'), museumNote: $('#museumNote'),
+    museumList: $('#museumList'), museumNote: $('#museumNote'), museumTabs: $('#museumTabs'),
     titleList: $('#titleList'), titleNote: $('#titleNote')
   };
 
@@ -2434,14 +2449,21 @@
       case 'sun_flower': return null;
       case 'sun_lily': return null;
       // 🏛️ 마을 박물관 (2026-12-27) — 외관은 벽 폭·높이 그대로, 실내 소품은 딛고 선 부분만 막습니다
-      case 'museum': return { x0: x - 40, x1: x + 40, y0: y - 46, y1: y - 1 };   // 78열 오솔길(1248~1264px)과 겹치지 않게 왼쪽 벽 = 1264px
-      case 'museum_zone': case 'museum_carpet': case 'museum_banner': return null;
+      case 'museum': return { x0: x - 40, x1: x + 40, y0: y - 46, y1: y - 1 };
+      case 'museum_zone': case 'museum_carpet': case 'museum_banner': case 'museum_roomtitle': case 'museum_arch': case 'museum_wateringcan': return null;
       case 'museum_stand': return { x0: x - 8, x1: x + 8, y0: y - 16, y1: y };
       case 'museum_tank': return { x0: x - 46, x1: x + 46, y0: y - 46, y1: y - 2 };
-      case 'museum_bugcase': return { x0: x - 44, x1: x + 44, y0: y - 50, y1: y - 2 };
+      case 'museum_bigtank': return { x0: x - 140, x1: x + 140, y0: y - 116, y1: y - 2 };
+      case 'museum_bugcase': return { x0: x - 108, x1: x + 108, y0: y - 100, y1: y - 2 };
       case 'museum_mine': return { x0: x - 42, x1: x + 42, y0: y - 54, y1: y - 2 };
-      case 'museum_desk': return { x0: x - 38, x1: x + 38, y0: y - 24, y1: y - 2 };
+      case 'museum_desk': return { x0: x - 38, x1: x + 38, y0: y - 24, y1: y - 5 };   // 앞줄 경유점(칸 중앙 y+13)이 살짝 걸리지 않게 아래쪽 여유 3px
       case 'museum_curator': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
+      case 'museum_column': return { x0: x - 7, x1: x + 7, y0: y - 8, y1: y };
+      case 'museum_statue': return { x0: x - 10, x1: x + 10, y0: y - 10, y1: y };
+      case 'museum_plantpot': return { x0: x - 10, x1: x + 10, y0: y - 14, y1: y };
+      case 'museum_plaque': return { x0: x - 28, x1: x + 28, y0: y - 16, y1: y - 2 };
+      case 'museum_log': return { x0: x - 30, x1: x + 30, y0: y - 16, y1: y };
+      case 'museum_bench': return { x0: x - 22, x1: x + 22, y0: y - 8, y1: y };
       default: return null;
     }
   }
@@ -2889,6 +2911,7 @@
     }
     sceneId = id;
     scene = sc;
+    npcTalk = null;   // 이전 장소 NPC 말풍선(큐레이터 인사 등)이 새 장소에 남지 않게
     refreshWheatPlots();
     refreshGatherPlots();
     refreshFruitTrees();
@@ -3006,7 +3029,7 @@
         net.send({ t: 'silphi_hello' });
       }
       // 🏛️ 마을 박물관에 들어서면 기증 현황(전시품·기증자 이름표)을 다시 받습니다
-      if (id === 'museum') net.send({ t: 'museum_sync' });
+      if (isMuseumScene(id)) net.send({ t: 'museum_sync' });
     }
     // 🏪 상가에 들어서면 점원·주인이 짧게 인사합니다 (마피아 회관은 인사 없이 조용히)
     if (SHOP_GREET[id]) greetShop(id);
@@ -3744,8 +3767,11 @@
     if (dom.coinChip) dom.coinChip.title = '보유 코인 ' + S.coins + '코인';
     if (dom.shopCoins) dom.shopCoins.textContent = '🪙 ' + S.coins;
     if (dom.walletCoins) dom.walletCoins.textContent = '🪙 ' + S.coins;
-    if (dom.fishHudCount) dom.fishHudCount.textContent = String(S.fishDex.size);
-    if (dom.btnFish) dom.btnFish.title = '물고기 도감 ' + S.fishDex.size + '/' + FISH.length;
+    // 📚 상단 도감 버튼(#btnFish) — 마을 물건 + 물고기 + 곤충 전체 수집 수 / 45
+    const bookGotAll = S.collection.size + S.fishDex.size + S.bugDex.size;
+    const bookMaxAll = TOTAL_ITEMS + FISH.length + BUGS.length;
+    if (dom.fishHudCount) dom.fishHudCount.textContent = String(bookGotAll);
+    if (dom.btnFish) dom.btnFish.title = '도감 ' + bookGotAll + '/' + bookMaxAll + ' (물고기 ' + S.fishDex.size + '/' + FISH.length + ' · 곤충 ' + S.bugDex.size + '/' + BUGS.length + ' · 마을 물건 ' + S.collection.size + '/' + TOTAL_ITEMS + ')';
   }
 
   function addCoins(n) {
@@ -4584,7 +4610,7 @@
   dom.walletModal.addEventListener('click', function (e) { if (e.target === dom.walletModal) closeWallet(); });
 
   /* ------------------------------------------------------------------ 물고기 도감 */
-  let bookTab = 'items';
+  let bookTab = 'fish';   // 2026-12-27 도감은 🐟 물고기 · 🦋 곤충 2탭 (마을 물건 탭 제거, 기본 탭 = 물고기)
 
   function renderFishBook() {
     dom.fishGrid.innerHTML = '';
@@ -4676,30 +4702,31 @@
   }
 
   function setBookTab(tab) {
-    bookTab = tab === 'fish' ? 'fish' : tab === 'bugs' ? 'bugs' : 'items';
+    // 🐟 물고기 도감 · 🦋 곤충 도감 · 🏠 마을 물건 3탭 — 순서/기본 탭은 물고기 (2026-12-27)
+    bookTab = tab === 'bugs' ? 'bugs' : tab === 'items' ? 'items' : 'fish';
     const fish = bookTab === 'fish';
     const bugs = bookTab === 'bugs';
     const items = bookTab === 'items';
-    dom.bookTabItems.classList.toggle('active', items);
     dom.bookTabFish.classList.toggle('active', fish);
     if (dom.bookTabBug) dom.bookTabBug.classList.toggle('active', bugs);
-    dom.bookTabItems.setAttribute('aria-selected', String(items));
+    if (dom.bookTabItems) dom.bookTabItems.classList.toggle('active', items);
     dom.bookTabFish.setAttribute('aria-selected', String(fish));
     if (dom.bookTabBug) dom.bookTabBug.setAttribute('aria-selected', String(bugs));
-    dom.bookGrid.hidden = !items;
+    if (dom.bookTabItems) dom.bookTabItems.setAttribute('aria-selected', String(items));
     dom.fishGrid.hidden = !fish;
     if (dom.bugGrid) dom.bugGrid.hidden = !bugs;
-    dom.bookProgressItems.hidden = !items;
+    if (dom.bookGrid) dom.bookGrid.hidden = !items;
     dom.bookProgressFish.hidden = !fish;
     if (dom.bookProgressBug) dom.bookProgressBug.hidden = !bugs;
+    if (dom.bookProgressItems) dom.bookProgressItems.hidden = !items;
     dom.bookTitle.textContent = fish ? '연못과 바다의 물고기들' : bugs ? '마을의 곤충 친구들' : '마을의 소소한 물건들';
     if (fish) renderFishBook();
     else if (bugs) renderBugBook();
     else renderBook();
   }
 
-  dom.bookTabItems.addEventListener('click', function () { setBookTab('items'); });
   dom.bookTabFish.addEventListener('click', function () { setBookTab('fish'); });
+  if (dom.bookTabItems) dom.bookTabItems.addEventListener('click', function () { setBookTab('items'); });
   if (dom.bookTabBug) dom.bookTabBug.addEventListener('click', function () { setBookTab('bugs'); });
   dom.btnFish.addEventListener('click', function () {
     S.bookOpen = true;
@@ -9413,24 +9440,40 @@
     ctx.restore();
   }
 
-  /* ------------------------------------------------------------------ 🏛️ 마을 박물관 (2026-12-27) */
-  //  · 기증 기록은 서버(Durable Object)의 museumDonations(itemId -> { donor, at })가 진짜입니다.
-  //  · 식물존: 최근 기증 4종이 전시대에 오름 · 물고기존: 수족관 유리 안을 물고기가 헤엄침 · 곤충존: 15칸 유리 전시관
-  //  · 기증자 이름표(기본은 안 보임)는 플레이어가 그 전시품 가까이(46px·물고기 56px) 다가가면 위에 쏙 뜹니다.
+  /* ------------------------------------------------------------------ 🏛️ 마을 박물관 멀티룸 (2026-12-27) */
+  //  · ① 중앙 로비 'museum' — 아이보리 대리석·붉은 벨벳 카펫·석조 기둥·큐레이터 NPC + 아치형 문 4개
+  //      (🌿 식물존 → museum_plant · 🐟 물고기존 → museum_fish · 🦋 곤충존 → museum_bug · ⛏️ 광산존 = 나무 판자 바리케이드 공사 중)
+  //  · ② 'museum_plant' 식물 온실 · ③ 'museum_fish' 대형 수족관 · ④ 'museum_bug' 곤충관 — 각각 문으로 들어가는 별도 큰 방
+  //  · 기증 기록은 서버(Durable Object) museumDonations(itemId -> { donor, at })가 진짜입니다.
+  //  · 식물 20종(전시대 2줄×10칸) · 물고기 20종(수조 10×2칸, 실제 유영) · 곤충 15종(유리관 5×3칸, 움직임·전설 glow)
+  //  · 전시품 가까이 가면(수조·유리관은 그 칸 앞에 서면) 머리 위에 '품목명 / 기증 · 닉네임' 이름표가 뜹니다.
   const MUSEUM = { donations: {}, loaded: false };
   const MUSEUM_PLANT_IDS = ['apple', 'peach', 'tangerine', 'pear', 'cherry', 'carrot', 'cabbage', 'herb', 'mushroom',
     'glow_mushroom', 'stalagmite', 'sun_bloom', 'dew_berry', 'shell', 'starfish', 'coral', 'conch', 'urchin', 'pearl', 'driftwood'];
-  const MUSEUM_BUG_CELLS = [];
-  (function () {
-    // 🦋 유리 전시관 5칸 × 3줄 — ART.museumBugcase 안쪽 좌표와 같은 자리 (칸 폭 17.6px · 높이 14px)
-    for (let i = 0; i < 15; i++) {
-      const col = i % 5, row = Math.floor(i / 5);
-      MUSEUM_BUG_CELLS.push({ dx: -35.2 + col * 17.6, dy: -48 + row * 14 });
-    }
-  })();
+  const MUSEUM_TOTAL = MUSEUM_PLANT_IDS.length + FISH.length + BUGS.length;
+  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관' };
+  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', lobby: '🏛️ 중앙 로비' };
+  const MUSEUM_ARCH_NAMES = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존' };
+  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기' };
+  // 유리 전시관 5칸×3줄(곤충 15칸) · 대형 수조 10칸×2줄(물고기 20칸) — ART.museumBugcase / museumBigTank 안쪽 좌표와 같은 자리
+  const MUSEUM_BUG_GRID = { l: -106, t: -94, cw: 42.4, ch: 24 };
+  const MUSEUM_FISH_GRID = { l: -136, t: -104, cw: 27.2, ch: 39 };
+  function isMuseumScene(id) { return id === 'museum' || id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug'; }
   let museumPendingId = '';
   let museumMineToastAt = 0;
+  let museumTab = 'plant';
 
+  function museumStats() {
+    let plant = 0, fish = 0, bug = 0;
+    Object.keys(MUSEUM.donations || {}).forEach(function (id) {
+      if (MUSEUM_PLANT_IDS.indexOf(id) !== -1) plant++;
+      else if (fishDef(id)) fish++;
+      else if (bugDef(id)) bug++;
+    });
+    const total = plant + fish + bug;
+    return { plant: plant, fish: fish, bug: bug, total: total, max: MUSEUM_TOTAL,
+      pct: Math.round(total / Math.max(1, MUSEUM_TOTAL) * 100) };
+  }
   function applyMuseumState(donations) {
     const out = {};
     if (donations && typeof donations === 'object') {
@@ -9447,7 +9490,7 @@
     if (S.museumOpen) renderMuseumModal();
   }
   function museumObj(kind) {
-    if (sceneId !== 'museum') return [];
+    if (!isMuseumScene(sceneId)) return [];
     return scene.objects.filter(function (o) { return o.kind === kind; });
   }
   function museumCuratorDist() {
@@ -9457,19 +9500,38 @@
     return Math.hypot(d.x * TILE - self.x, (d.y * TILE - 8) - (self.y - 2));
   }
   function museumMineDist() {
-    const m = museumObj('museum_mine')[0];
+    const m = museumObj('museum_arch').filter(function (o) { return o.v === 'mine'; })[0];
     if (!m) return 1e9;
-    return Math.hypot(self.x - m.x * TILE, (self.y - 2) - (m.y * TILE - 16));
+    return Math.hypot(self.x - m.x * TILE, (self.y - 2) - (m.y * TILE - 14));
   }
   function museumMineCheck() {
     if (sceneId !== 'museum') { museumMineToastAt = 0; return; }
-    if (museumMineDist() <= 44) {
+    if (museumMineDist() <= 40) {
       const now = performance.now();
       if (now - (museumMineToastAt || 0) > 7000) {
         museumMineToastAt = now;
-        toast('⛏️ 나중에 광물·보석·화석이 열릴 예정이에요!');
+        toast('⛏️ 공사 중 · 추후 개장! 광물·보석·화석 전시관이 열릴 예정이에요');
       }
     }
+  }
+  // 로비의 아치형 문 앞에 바짝 서면 [들어가기] — 가장 가까운 문 하나
+  function nearMuseumArch() {
+    if (sceneId !== 'museum') return null;
+    let best = null, bestD = 34;
+    museumObj('museum_arch').forEach(function (o) {
+      const d = Math.hypot(o.x * TILE - self.x, (o.y * TILE - 14) - (self.y - 2));
+      if (d < bestD) { bestD = d; best = { o: o, d: d }; }
+    });
+    return best;
+  }
+  function enterMuseumArch(o) {
+    if (!o || !o.to || !SCENES[o.to]) return;
+    const target = SCENES[o.to];
+    const notice = o.to === 'museum_plant' ? '🌿 식물 온실에 들어왔어요'
+      : o.to === 'museum_fish' ? '🐟 대형 수족관에 들어왔어요'
+      : o.to === 'museum_bug' ? '🦋 곤충관에 들어왔어요' : '';
+    enterScene(o.to, target.spawn, { notice: notice });
+    sfx.door();
   }
   // 기증된 자료 — kind: 'plant' | 'fish' | 'bug' → 기증한 순서대로 [{ id, donor, at, def }]
   function museumDonatedList(kind) {
@@ -9487,153 +9549,308 @@
     out.sort(function (a, b) { return (a.at - b.at) || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)); });
     return out;
   }
-  // 수족관 물고기 한 마리의 자리 — 유리 안 상대 좌표(px). 물고기마다 다른 높이의 길을 천천히 오갑니다
-  function museumFishPos(i, n, t) {
-    const lanes = Math.min(Math.max(1, n), 5);
-    const lane = i % lanes;
-    const span = 64;
-    const speed = 0.00042 + (i % 3) * 0.00007;
-    const phase = i * 1.7 + (i >= 5 ? 2.4 : 0);
-    const cx = Math.sin(t * speed + phase);
-    const cy = -44 + (lanes <= 1 ? 13 : lane * (25 / (lanes - 1))) + Math.sin(t * 0.001 + i) * 1.5;
-    return { dx: cx * (span / 2), dy: cy, flip: Math.cos(t * speed + phase) < 0 };
+  // 🐟 수족관 물고기 한 마리 — 10칸 × 2줄 자기 칸 안을 천천히 오갑니다 (유영!)
+  function museumFishPos(idx, t) {
+    const tank = museumObj('museum_bigtank')[0];
+    if (!tank) return null;
+    const col = idx % 10, row = Math.floor(idx / 10) % 2;
+    const cx = tank.x * TILE + MUSEUM_FISH_GRID.l + (col + 0.5) * MUSEUM_FISH_GRID.cw;
+    const cy = tank.y * TILE + MUSEUM_FISH_GRID.t + (row + 0.5) * MUSEUM_FISH_GRID.ch;
+    const ph = idx * 1.9 + 0.4;
+    return { cx: cx, cy: cy,
+      x: cx + Math.sin(t * 0.0013 + ph) * 6,
+      y: cy + Math.sin(t * 0.0019 + ph * 1.7) * 5,
+      flip: Math.cos(t * 0.0013 + ph) < 0 };
   }
+  // 🦋 유리관 곤충 한 마리 — 5칸 × 3줄 자기 칸 안에서 살아 움직입니다
+  function museumBugPos(idx, t) {
+    const sc = museumObj('museum_bugcase')[0];
+    if (!sc) return null;
+    const col = idx % 5, row = Math.floor(idx / 5) % 3;
+    const cx = sc.x * TILE + MUSEUM_BUG_GRID.l + (col + 0.5) * MUSEUM_BUG_GRID.cw;
+    const cy = sc.y * TILE + MUSEUM_BUG_GRID.t + (row + 0.5) * MUSEUM_BUG_GRID.ch;
+    const def = BUGS[idx] || {};
+    const amp = def.flight ? 5 : 2.4;
+    const wob = def.flight ? 3.2 : 1.5;
+    const ph = idx * 1.3 + 0.7;
+    return { cx: cx, cy: cy,
+      x: cx + Math.sin(t * 0.0017 + ph) * amp,
+      y: cy + Math.sin(t * 0.0024 + ph * 1.6) * wob };
+  }
+  // 지금 방의 전시품 칸 전부(기증 여부 포함) — [{ kind, id, name, donor, donated, x, y, ... }]
   function museumDisplayEntries(t) {
     const out = [];
-    if (sceneId !== 'museum') return out;
+    if (!isMuseumScene(sceneId)) return out;
     const tt = (typeof t === 'number') ? t : performance.now();
-    // 🌿 식물존 — 최근 기증 4종 (최신 기증작이 0번 전시대에 바로 올라옵니다)
-    const plants = museumDonatedList('plant');
-    const stands = museumObj('museum_stand').sort(function (a, b) { return (a.slot | 0) - (b.slot | 0); });
-    const recent = plants.slice(-stands.length).reverse();
-    stands.forEach(function (o, i) {
-      const d = recent[i];
-      if (!d) return;
-      out.push({ kind: 'plant', o: o, id: d.id, name: (GATHER_ITEMS[d.id] || {}).name || d.id, donor: d.donor, at: d.at,
-        x: o.x * TILE, y: o.y * TILE - 30, labelY: o.y * TILE - 46 });
-    });
-    // 🐟 물고기존 — 유리 수족관 안에서 헤엄
-    const fish = museumDonatedList('fish');
-    const tank = museumObj('museum_tank')[0];
-    if (tank && fish.length) {
-      fish.forEach(function (d, i) {
-        const p = museumFishPos(i, fish.length, tt);
-        out.push({ kind: 'fish', o: tank, id: d.id, name: (fishDef(d.id) || {}).name || d.id, donor: d.donor, at: d.at, flip: p.flip,
-          x: tank.x * TILE + p.dx, y: tank.y * TILE + p.dy, labelY: tank.y * TILE + p.dy - 12 });
+    if (sceneId === 'museum_plant') {
+      // 🌿 식물 온실 — 전시대 20칸(slot 0..19 = MUSEUM_PLANT_IDS 순서)
+      const stands = museumObj('museum_stand').sort(function (a, b) { return (a.slot | 0) - (b.slot | 0); });
+      stands.forEach(function (o) {
+        const idx = o.slot | 0;
+        const id = MUSEUM_PLANT_IDS[idx];
+        if (!id) return;
+        const rec = MUSEUM.donations[id];
+        const def = GATHER_ITEMS[id] || {};
+        out.push({ kind: 'plant', o: o, idx: idx, id: id, name: def.name || id,
+          donor: rec ? rec.donor : '', at: rec ? rec.at : 0, donated: !!rec,
+          x: o.x * TILE, y: o.y * TILE - 30 });
       });
-    }
-    // 🦋 곤충존 — 15칸 고정 자리
-    const bugs = museumDonatedList('bug');
-    const showcase = museumObj('museum_bugcase')[0];
-    if (showcase && bugs.length) {
-      bugs.forEach(function (d) {
-        const idx = BUGS.findIndex(function (b) { return b.id === d.id; });
-        if (idx < 0) return;
-        const cell = MUSEUM_BUG_CELLS[idx];
-        out.push({ kind: 'bug', o: showcase, id: d.id, idx: idx, name: d.def.name, donor: d.donor, at: d.at,
-          x: showcase.x * TILE + cell.dx, y: showcase.y * TILE + cell.dy, labelY: showcase.y * TILE + cell.dy - 13 });
-      });
+    } else if (sceneId === 'museum_fish') {
+      // 🐟 대형 수족관 — 물고기 20종(10칸 × 2줄)
+      const tank = museumObj('museum_bigtank')[0];
+      if (tank) {
+        FISH.forEach(function (f, idx) {
+          const rec = MUSEUM.donations[f.id];
+          const p = museumFishPos(idx, tt);
+          if (!p) return;
+          out.push({ kind: 'fish', o: tank, idx: idx, id: f.id, name: f.name,
+            donor: rec ? rec.donor : '', at: rec ? rec.at : 0, donated: !!rec, flip: p.flip,
+            cx: p.cx, cy: p.cy, x: p.x, y: p.y });
+        });
+      }
+    } else if (sceneId === 'museum_bug') {
+      // 🦋 곤충관 — 유리관 15칸(5칸 × 3줄)
+      const showcase = museumObj('museum_bugcase')[0];
+      if (showcase) {
+        BUGS.forEach(function (b, idx) {
+          const rec = MUSEUM.donations[b.id];
+          const p = museumBugPos(idx, tt);
+          if (!p) return;
+          out.push({ kind: 'bug', o: showcase, idx: idx, id: b.id, name: b.name,
+            donor: rec ? rec.donor : '', at: rec ? rec.at : 0, donated: !!rec,
+            cx: p.cx, cy: p.cy, x: p.x, y: p.y });
+        });
+      }
     }
     return out;
   }
-  function museumVisibleLabels(t) {
-    return museumDisplayEntries(t).filter(function (e) {
-      return Math.hypot(e.x - self.x, e.y - (self.y - 4)) <= (e.kind === 'fish' ? 56 : 46);
-    }).map(function (e) { return { kind: e.kind, id: e.id, name: e.name, donor: e.donor }; });
+  // '가까이' 판정 — 식물 전시대는 50px 안, 수조·유리관은 그 칸 앞에 서면(좌우 ±16/±22px · 수조/전시관 앞줄 범위)
+  function museumEntryNear(e) {
+    if (e.kind === 'plant') return Math.hypot(e.x - self.x, e.y - (self.y - 4)) <= 52;
+    if (e.kind === 'fish') {
+      return Math.abs(e.x - self.x) <= 16 && self.y >= e.o.y * TILE - 4 && self.y <= e.o.y * TILE + 42;
+    }
+    if (e.kind === 'bug') {
+      return Math.abs(e.x - self.x) <= 22 && self.y >= e.o.y * TILE - 4 && self.y <= e.o.y * TILE + 34;
+    }
+    return false;
   }
-  // 바닥 구역 이름표 — 오브젝트 아래(캐릭터보다 밑)에 옅게
+  function museumVisibleLabels(t) {
+    return museumDisplayEntries(t).filter(function (e) { return e.donated && museumEntryNear(e); })
+      .map(function (e) { return { kind: e.kind, id: e.id, name: e.name, donor: e.donor }; });
+  }
+  // 바닥 글자 — 아치형 문 이름표 · 출구 안내 (오브젝트·캐릭터 아래에 깔립니다)
   function drawMuseumFloorLabels(t) {
-    const zones = museumObj('museum_zone');
-    if (!zones.length) return;
-    const names = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존' };
+    if (!isMuseumScene(sceneId)) return;
     ctx.save();
-    ctx.font = '900 7.5px ' + FONT_STACK;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    zones.forEach(function (o) {
-      const label = names[o.v];
-      if (!label) return;
-      // 전시대·기증자 이름표(패드 위쪽)와 겹치지 않게 패드 남쪽 가장자리에 붙입니다
-      const x = o.x * TILE, y = o.y * TILE + 30;
-      const w = ctx.measureText(label).width + 8;
-      ctx.fillStyle = 'rgba(255,252,244,.86)';
-      ctx.fillRect(Math.round(x - w / 2), Math.round(y - 6), Math.round(w), 11);
-      ctx.fillStyle = '#4a3a2c';
-      ctx.fillText(label, x, y);
-    });
+    if (sceneId === 'museum') {
+      museumObj('museum_arch').forEach(function (o) {
+        const label = MUSEUM_ARCH_NAMES[o.v];
+        if (!label) return;
+        const x = o.x * TILE, y = o.y * TILE + 14;
+        ctx.font = '900 7.5px ' + FONT_STACK;
+        const w = ctx.measureText(label).width + 10;
+        ctx.fillStyle = 'rgba(255,251,240,.92)';
+        roundRect(x - w / 2, y - 5.5, w, 11, 4); ctx.fill();
+        ctx.strokeStyle = 'rgba(150,124,88,.45)'; ctx.lineWidth = 1;
+        roundRect(x - w / 2, y - 5.5, w, 11, 4); ctx.stroke();
+        ctx.fillStyle = o.v === 'mine' ? '#8a5a2a' : '#3f4e3c';
+        ctx.fillText(label, x, y + 0.5);
+      });
+    }
+    if (scene.exit) {
+      const label = sceneId === 'museum' ? '⬅️ 밖으로 나가기' : '⬅️ 로비로 돌아가기';
+      const x = scene.exit.x * TILE, y = scene.exit.y * TILE + 8;
+      ctx.font = '900 7px ' + FONT_STACK;
+      const w = ctx.measureText(label).width + 10;
+      ctx.fillStyle = 'rgba(255,251,240,.9)';
+      roundRect(x - w / 2, y - 5, w, 10, 4); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,124,88,.4)'; ctx.lineWidth = 1;
+      roundRect(x - w / 2, y - 5, w, 10, 4); ctx.stroke();
+      ctx.fillStyle = '#4a3f34';
+      ctx.fillText(label, x, y + 0.5);
+    }
     ctx.restore();
   }
-  // 전시품 위에 그려지는 알맹이 — 식물 아이콘 · 헤엄치는 물고기 · 유리 칸 속 곤충(발광) · 광산 표지판 글씨
+  // 방마다 다른 박물관 무드 조명 — 오브젝트 뒤에 깔리는 빛줄기·물빛
+  function drawMuseumBack(t) {
+    if (!isMuseumScene(sceneId)) return;
+    const rw = scene.width * TILE, rh = scene.height * TILE;
+    ctx.save();
+    if (sceneId === 'museum') {
+      // 로비 — 천장에서 내려오는 따뜻한 황금빛
+      const gr = ctx.createRadialGradient(rw / 2, rh * 0.30, 10, rw / 2, rh * 0.42, rw * 0.52);
+      gr.addColorStop(0, 'rgba(255,226,160,.20)'); gr.addColorStop(1, 'rgba(255,226,160,0)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, rw, rh);
+    } else if (sceneId === 'museum_plant') {
+      // 식물 온실 — 유리 지붕으로 쏟아지는 사선 햇살 줄기와 떠다니는 꽃가루
+      for (let i = 0; i < 4; i++) {
+        const x0 = rw * (0.08 + i * 0.24), w = 26 + (i % 2) * 10;
+        const g = ctx.createLinearGradient(x0, 0, x0 + 60, rh);
+        g.addColorStop(0, 'rgba(255,250,206,.22)'); g.addColorStop(1, 'rgba(255,250,206,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + w, 0); ctx.lineTo(x0 + w + 62, rh); ctx.lineTo(x0 + 62, rh); ctx.closePath(); ctx.fill();
+      }
+      for (let i = 0; i < 22; i++) {
+        const px = (ART.hash2(i, 7, 41) * rw + Math.sin(t * 0.0005 + i) * 8 + rw) % rw;
+        const py = (ART.hash2(i, 9, 43) * rh + Math.cos(t * 0.0004 + i * 1.7) * 6 + rh) % rh;
+        const a = 0.25 + 0.35 * Math.abs(Math.sin(t * 0.0012 + i));
+        ctx.fillStyle = 'rgba(255,252,214,' + a.toFixed(2) + ')';
+        ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+      }
+    } else if (sceneId === 'museum_fish') {
+      // 수족관 — 깊은 바닷속 어둠과 수조 앞 바닥에 흔들리는 물빛 무늬
+      const vg = ctx.createLinearGradient(0, 0, 0, rh);
+      vg.addColorStop(0, 'rgba(5,18,34,.38)'); vg.addColorStop(0.55, 'rgba(6,20,38,.16)'); vg.addColorStop(1, 'rgba(4,14,28,.34)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, rw, rh);
+      const tank = museumObj('museum_bigtank')[0];
+      if (tank) {
+        const tx = tank.x * TILE, ty = tank.y * TILE;
+        for (let i = 0; i < 7; i++) {
+          const wy = ty + 8 + i * 16;
+          const off = Math.sin(t * 0.0009 + i * 1.3) * 14;
+          const g = ctx.createLinearGradient(tx - 120 + off, 0, tx + 120 + off, 0);
+          g.addColorStop(0, 'rgba(120,200,230,0)'); g.addColorStop(0.5, 'rgba(120,200,230,.14)'); g.addColorStop(1, 'rgba(120,200,230,0)');
+          ctx.fillStyle = g; ctx.fillRect(tx - 150 + off, wy, 300, 6);
+        }
+      }
+    } else if (sceneId === 'museum_bug') {
+      // 곤충관 — 숲속 유리 온실처럼 따뜻한 햇살과 반짝이는 먼지
+      const gr = ctx.createLinearGradient(0, 0, rw, rh);
+      gr.addColorStop(0, 'rgba(255,236,180,.16)'); gr.addColorStop(0.5, 'rgba(255,236,180,.04)'); gr.addColorStop(1, 'rgba(255,236,180,.14)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, rw, rh);
+      for (let i = 0; i < 26; i++) {
+        const px = (ART.hash2(i, 11, 51) * rw + Math.sin(t * 0.0006 + i * 2.1) * 10 + rw) % rw;
+        const py = (ART.hash2(i, 13, 53) * rh + Math.cos(t * 0.0005 + i * 1.1) * 7 + rh) % rh;
+        const a = 0.2 + 0.4 * Math.abs(Math.sin(t * 0.0014 + i * 0.7));
+        ctx.fillStyle = 'rgba(255,246,206,' + a.toFixed(2) + ')';
+        ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+      }
+    }
+    ctx.restore();
+  }
+  // 전시품 알맹이 — 식물 아이콘/빈 화분 · 유영하는 물고기/미기증 · 유리관 곤충(발광)/? · 기포 · 표지판 글씨
   function drawMuseumContents(t) {
     const entries = museumDisplayEntries(t);
     entries.forEach(function (e) {
       if (e.kind === 'plant') {
-        const cv = ART.itemCanvas(e.id);
-        ctx.drawImage(cv, Math.round(e.x - 8), Math.round(e.y - 8));
-        const tw = 0.5 + 0.5 * Math.sin(t * 0.004 + e.at);
-        ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.45 * tw).toFixed(2) + ')';
-        ctx.fillRect(Math.round(e.x - 6), Math.round(e.y - 12), 2, 2);
+        if (e.donated) {
+          const cv = ART.itemCanvas(e.id);
+          ctx.drawImage(cv, Math.round(e.x - 9), Math.round(e.y - 8), 18, 18);
+          const tw = 0.5 + 0.5 * Math.sin(t * 0.004 + (e.at || 0));
+          ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.45 * tw).toFixed(2) + ')';
+          ctx.fillRect(Math.round(e.x - 7), Math.round(e.y - 12), 2, 2);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = 0.62;
+          ctx.fillStyle = '#b9aa8d'; ctx.fillRect(Math.round(e.x - 5), Math.round(e.y - 6), 10, 6);
+          ctx.fillStyle = '#c9bca2'; ctx.fillRect(Math.round(e.x - 6), Math.round(e.y - 8), 12, 2);
+          ctx.restore();
+          ctx.fillStyle = 'rgba(110,98,78,.66)';
+          ctx.font = '800 6px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('미기증', e.x, e.y + 6);
+        }
       } else if (e.kind === 'fish') {
-        const cv = ART.itemCanvas(e.id);
-        ctx.save();
-        ctx.translate(Math.round(e.x), Math.round(e.y));
-        if (e.flip) ctx.scale(-1, 1);
-        ctx.drawImage(cv, -6, -6, 12, 12);
-        ctx.restore();
-      } else if (e.kind === 'bug') {
-        const def = bugDef(e.id);
-        const frame = (def && def.flight) ? Math.floor(t / 160 + e.idx) % 2 : 0;
-        const sp = ART.bugSprite ? ART.bugSprite(e.id, frame) : null;
-        if (sp) {
+        if (e.donated) {
+          const cv = ART.itemCanvas(e.id);
           ctx.save();
           ctx.translate(Math.round(e.x), Math.round(e.y));
-          ctx.scale(0.82, 0.82);
-          ctx.drawImage(sp.canvas, -Math.round(sp.ax), -Math.round(sp.ay));
+          if (e.flip) ctx.scale(-1, 1);
+          ctx.drawImage(cv, -8, -8, 16, 16);
           ctx.restore();
+        } else {
+          ctx.fillStyle = 'rgba(214,240,250,.46)';
+          ctx.font = '700 6px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('미기증', e.cx, e.cy);
         }
-        if (def && def.glow) {
-          const gl = 0.3 + 0.3 * Math.sin(t * 0.005 + e.idx);
-          const gr = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 9);
-          gr.addColorStop(0, 'rgba(255,236,140,' + gl.toFixed(3) + ')');
-          gr.addColorStop(1, 'rgba(255,236,140,0)');
-          ctx.fillStyle = gr; ctx.fillRect(e.x - 9, e.y - 9, 18, 18);
+      } else if (e.kind === 'bug') {
+        const def = bugDef(e.id);
+        if (e.donated) {
+          const frame = (def && def.flight) ? Math.floor(t / 160 + e.idx) % 2 : 0;
+          const sp = ART.bugSprite ? ART.bugSprite(e.id, frame) : null;
+          if (sp) {
+            ctx.save();
+            ctx.translate(Math.round(e.x), Math.round(e.y));
+            ctx.scale(0.82, 0.82);
+            ctx.drawImage(sp.canvas, -Math.round(sp.ax), -Math.round(sp.ay));
+            ctx.restore();
+          }
+          if (def && def.glow) {
+            const gl = 0.3 + 0.3 * Math.sin(t * 0.005 + e.idx);
+            const gr = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 11);
+            gr.addColorStop(0, 'rgba(255,236,140,' + gl.toFixed(3) + ')');
+            gr.addColorStop(1, 'rgba(255,236,140,0)');
+            ctx.fillStyle = gr; ctx.fillRect(e.x - 11, e.y - 11, 22, 22);
+          }
+        } else {
+          ctx.fillStyle = 'rgba(110,128,110,.45)';
+          ctx.font = '800 9px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('?', e.x, e.y);
         }
       }
     });
-    // 아직 기증되지 않은 곤충 칸 — 옅은 '?'
-    const showcase = museumObj('museum_bugcase')[0];
-    if (showcase) {
-      const have = {};
-      museumDonatedList('bug').forEach(function (d) { have[d.id] = true; });
-      ctx.save();
-      ctx.fillStyle = 'rgba(110,128,110,.42)';
-      ctx.font = '800 8px ' + FONT_STACK;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      BUGS.forEach(function (b, i) {
-        if (have[b.id]) return;
-        const cell = MUSEUM_BUG_CELLS[i];
-        ctx.fillText('?', showcase.x * TILE + cell.dx, showcase.y * TILE + cell.dy);
-      });
-      ctx.restore();
+    ctx.save();
+    // 🐟 수조 기포 + 금빛 이름 글씨
+    const tank = museumObj('museum_bigtank')[0];
+    if (tank) {
+      const tx = tank.x * TILE, ty = tank.y * TILE;
+      for (let i = 0; i < 16; i++) {
+        const bx = tx + MUSEUM_FISH_GRID.l + 6 + ((i * 61) % 260);
+        const speed = 0.010 + (i % 4) * 0.0035;
+        const ph = ((t * speed + i * 0.37) % 1 + 1) % 1;
+        const by = ty - 28 - ph * 74;
+        const br = i % 3 === 0 ? 1.7 : 1.0;
+        ctx.fillStyle = 'rgba(232,248,255,' + (0.55 * (1 - ph * 0.65)).toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#f2d27c';
+      ctx.font = '900 8.5px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🐟 대형 수족관', tx, ty - 112);
     }
-    // ⛏️ 광산존 노란 표지판 — "공사 중 · 추후 개장!"
-    const mine = museumObj('museum_mine')[0];
+    // ⛏️ 광산존 공사 중 노란 표지판
+    const mine = museumObj('museum_arch').filter(function (o) { return o.v === 'mine'; })[0];
     if (mine) {
-      ctx.save();
-      ctx.fillStyle = '#3f2f1a';
-      ctx.font = '900 6.5px ' + FONT_STACK;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('공사 중 · 추후 개장!', mine.x * TILE, mine.y * TILE - 49);
-      ctx.restore();
+      const mx = mine.x * TILE, my = mine.y * TILE;
+      ctx.fillStyle = '#3f3527'; ctx.fillRect(mx - 35, my - 44, 70, 15);
+      ctx.fillStyle = '#f2cf4a'; ctx.fillRect(mx - 33, my - 42, 66, 11);
+      ctx.fillStyle = '#fff0a0'; ctx.fillRect(mx - 33, my - 42, 66, 2);
+      ctx.fillStyle = '#3a2f1a';
+      ctx.font = '900 6.4px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('공사 중 · 추후 개장!', mx, my - 36);
     }
+    // 방 이름 현판 글씨
+    museumObj('museum_roomtitle').forEach(function (o) {
+      const label = MUSEUM_DISPLAY_NAMES[o.v] || '';
+      if (!label) return;
+      ctx.fillStyle = '#f2d27c';
+      ctx.font = '900 9px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, o.x * TILE, o.y * TILE - 11);
+    });
+    // 기증 현황 안내판 글씨
+    const st = museumStats();
+    museumObj('museum_plaque').forEach(function (o) {
+      const line1 = o.v === 'lobby' ? '🏛️ 기증 현황' : (MUSEUM_DISPLAY_NAMES[o.v] || '');
+      const line2 = o.v === 'lobby' ? st.total + ' / ' + st.max + '종 · ' + st.pct + '%'
+        : o.v === 'plant' ? st.plant + ' / ' + MUSEUM_PLANT_IDS.length + '종'
+        : o.v === 'fish' ? st.fish + ' / ' + FISH.length + '종'
+        : o.v === 'bug' ? st.bug + ' / ' + BUGS.length + '종' : '';
+      ctx.fillStyle = '#4a3a2c';
+      ctx.font = '800 6.2px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(line1, o.x * TILE, o.y * TILE - 28);
+      ctx.fillStyle = '#7a5a36';
+      ctx.font = '900 7px ' + FONT_STACK;
+      ctx.fillText(line2, o.x * TILE, o.y * TILE - 19.5);
+    });
+    ctx.restore();
   }
-  // 화면 공간 — 다가가면 전시품 위에 작은 이름표(전시품 이름 + 기증자 닉네임)가 쏙
+  // 화면 공간 — 다가가면 전시품 위에 '품목명 / 기증 · 닉네임' 이름표가 쏙 (겹치면 위로 쌓음)
   function drawMuseumLabels(t) {
     const entries = museumDisplayEntries(t);
     const placed = [];
     entries.forEach(function (e) {
-      const d = Math.hypot(e.x - self.x, e.y - (self.y - 4));
-      if (d > (e.kind === 'fish' ? 56 : 46)) return;
-      const p = project(e.x, e.labelY);
+      if (!e.donated || !museumEntryNear(e)) return;
+      const p = project(e.x, e.y - 12);
       if (p.x < -70 || p.x > viewW + 70 || p.y < -40 || p.y > viewH + 40) return;
       ctx.font = '800 9px ' + FONT_STACK;
       const nameTxt = e.name;
@@ -9644,7 +9861,7 @@
       let bx = Math.max(3, Math.min(viewW - bw - 3, Math.round(p.x - bw / 2)));
       let by = Math.round(p.y - bh);
       // 가까운 전시품이 여럿이라 이름표가 겹치면 — 겹치지 않게 위로 쌓아 올립니다
-      for (let guard = 0; guard < 6; guard++) {
+      for (let guard = 0; guard < 8; guard++) {
         let hit = false;
         for (let k = 0; k < placed.length; k++) {
           const q = placed[k];
@@ -9654,7 +9871,7 @@
         by -= bh + 3;
       }
       placed.push({ x: bx, y: by, w: bw, h: bh });
-      // 이름표 꼬리(전시품을 가리키는 가는 선 + 점)
+      // 이름표 꼬리(전시품을 가리키는 가는 선)
       ctx.strokeStyle = 'rgba(120,90,60,.5)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(p.x, by + bh); ctx.lineTo(p.x, p.y + 4); ctx.stroke();
       ctx.fillStyle = 'rgba(255,252,244,.97)';
@@ -9671,7 +9888,8 @@
   }
   function openMuseum() {
     if (!S.joined) return;
-    npcSay('museum_curator', '안녕하세요! 마을 박물관입니다. 식물·물고기·곤충 기증을 받고 있어요!');
+    const st = museumStats();
+    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
     if (!S.offline) net.send({ t: 'museum_sync' });
     renderMuseumModal();
     if (dom.museumModal) dom.museumModal.hidden = false;
@@ -9683,6 +9901,11 @@
     if (!dom.museumModal) return;
     dom.museumModal.hidden = true;
     S.museumOpen = false;
+  }
+  function setMuseumTab(kind) {
+    if (kind !== 'plant' && kind !== 'fish' && kind !== 'bug') return;
+    museumTab = kind;
+    renderMuseumModal();
   }
   // 기증할 수 있는 가방 속 목록 — 식물(채집물·과일·작물) · 물고기 · 곤충
   function museumBagRows() {
@@ -9703,16 +9926,27 @@
   }
   function renderMuseumModal() {
     if (!dom.museumList) return;
+    const st = museumStats();
     const rows = museumBagRows();
-    if (dom.museumCount) dom.museumCount.textContent = String(Object.keys(MUSEUM.donations || {}).length);
+    if (dom.museumCount) dom.museumCount.textContent = String(st.total);
+    // 탭 라벨에 기증 수 갱신 (🌿 식물 2/20 · 🐟 물고기 1/20 · 🦋 곤충 3/15)
+    if (dom.museumTabs) {
+      Array.prototype.forEach.call(dom.museumTabs.querySelectorAll('.museum-tab'), function (b) {
+        const k = b.dataset.kind || '';
+        const base = k === 'plant' ? '🌿 식물' : k === 'fish' ? '🐟 물고기' : k === 'bug' ? '🦋 곤충' : '';
+        const cnt = k === 'plant' ? st.plant + '/' + MUSEUM_PLANT_IDS.length
+          : k === 'fish' ? st.fish + '/' + FISH.length
+          : k === 'bug' ? st.bug + '/' + BUGS.length : '';
+        b.textContent = base + ' ' + cnt;
+        b.classList.toggle('active', k === museumTab);
+        b.setAttribute('aria-selected', k === museumTab ? 'true' : 'false');
+      });
+    }
     dom.museumList.innerHTML = '';
-    const groups = [['plant', '🌿 식물존 — 과일·작물·채집물'], ['fish', '🐟 물고기존 — 물고기'], ['bug', '🦋 곤충존 — 곤충']];
-    let any = false;
-    groups.forEach(function (g) {
-      const list = rows.filter(function (r) { return r.kind === g[0]; });
-      if (!list.length) return;
-      any = true;
-      dom.museumList.appendChild(el('p', 'museum-group', g[1]));
+    const list = rows.filter(function (r) { return r.kind === museumTab; });
+    // 아직 기증되지 않은 품목을 위로, 이미 기증된 품목은 아래에 ✓ 로
+    list.sort(function (a, b) { return (MUSEUM.donations[a.id] ? 1 : 0) - (MUSEUM.donations[b.id] ? 1 : 0); });
+    if (list.length) {
       list.forEach(function (r) {
         const rec = MUSEUM.donations[r.id];
         const rowEl = el('div', 'shop-row' + (rec ? ' donated' : ''));
@@ -9740,12 +9974,14 @@
         rowEl.appendChild(act);
         dom.museumList.appendChild(rowEl);
       });
-    });
-    if (!any) {
-      dom.museumList.appendChild(el('p', 'shop-empty', '기증할 수 있는 식물·물고기·곤충이 가방에 없어요. 마을에서 채집·낚시·곤충 잡기를 해 보세요!'));
+    } else {
+      const emptyTxt = museumTab === 'plant' ? '가방에 기증할 식물(과일·작물·채집물)이 없어요. 마을에서 채집·수확을 해 보세요!'
+        : museumTab === 'fish' ? '가방에 기증할 물고기가 없어요. 부두에서 낚시를 해 보세요!'
+        : '가방에 기증할 곤충이 없어요. 잠자리채로 곤충을 잡아 보세요!';
+      dom.museumList.appendChild(el('p', 'shop-empty', emptyTxt));
     }
     if (dom.museumNote) {
-      dom.museumNote.textContent = '기증한 자료는 해당 구역 전시대에 바로 올라가고, 가까이 가면 기증자 이름표가 보여요 · 같은 자료는 한 번만 기증할 수 있어요';
+      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관)에 바로 전시되고, 가까이 가면 기증자 이름표가 보여요 · 같은 자료는 한 번만 기증할 수 있어요';
     }
   }
   function donateToMuseum(itemId) {
@@ -9773,9 +10009,11 @@
     const donor = String(msg.donor || S.nickname || '이웃').slice(0, 10);
     MUSEUM.donations[id] = { donor: donor, at: Date.now() };
     persist(); updateBag(); if (S.shopOpen) renderShop();
-    npcSay('museum_curator', '귀한 자료 기증해 주셔서 감사합니다!');
+    const st = museumStats();
+    npcSay('museum_curator', '귀한 전시품을 기증해 주셔서 정말 감사해요! 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요');
     const nm = String(msg.name || '자료');
-    toast('🏛️ ' + nm + josa(nm, '을', '를') + ' 기증했어요! 전시대에 올랐어요');
+    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : '박물관';
+    toast('🏛️ ' + nm + josa(nm, '을', '를') + ' 기증했어요! ' + roomName + '에 전시됐어요');
     sfx.fanfare();
     if (S.museumOpen) renderMuseumModal();
   }
@@ -9866,7 +10104,7 @@
       if (seat) return { kind: 'seat', label: seat.kind === 'lie' ? '🛏️ 눕기' : '🪑 앉기', seat: seat };
       // 우편함과 문이 둘 다 가까우면 더 가까운 쪽을 고릅니다.
       const dr = nearDoor();
-      const drLabel = dr && dr.kind === 'cave' ? '🪨 동굴 들어가기' : dr && dr.kind === 'going_merry' ? '🏴‍☠️ 고잉 울프호 타기' : '들어가기';
+      const drLabel = dr && dr.kind === 'cave' ? '🪨 동굴 들어가기' : dr && dr.kind === 'going_merry' ? '🏴‍☠️ 고잉 울프호 타기' : dr && dr.kind === 'museum' ? '🏛️ 마을 박물관 들어가기' : '들어가기';
       if (box && dr) {
         if (box.dist <= distToDoor(dr)) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
         return { kind: 'door', label: drLabel, door: dr };
@@ -10077,17 +10315,29 @@
       cands.sort(function (a, b) { return a.d - b.d; });
       return cands[0].make();
     }
-    if (sceneId === 'museum') {
-      // 🏛️ 마을 박물관 — 나가기 · 큐레이터(기증하기) 중 가장 가까운 것
+    if (isMuseumScene(sceneId)) {
+      // 🏛️ 마을 박물관(멀티룸) — 로비: 나가기 · 큐레이터(기증하기) · 아치형 문 4개(들어가기) /
+      //    전시관: 로비로 돌아가기 · 관람 벤치 앉기 중 가장 가까운 것
       const cands = [];
       const exMs = nearExit();
       if (exMs) {
         cands.push({ d: Math.hypot(exMs.x * TILE - self.x, exMs.y * TILE - (self.y - 2)),
-          make: function () { return { kind: 'exit', label: '나가기', exit: exMs }; } });
+          make: function () { return { kind: 'exit', label: sceneId === 'museum' ? '밖으로 나가기' : '⬅️ 로비로 돌아가기', exit: exMs }; } });
       }
-      const cd = museumCuratorDist();
-      if (cd <= 46) {
-        cands.push({ d: cd, make: function () { return { kind: 'museum', label: '🏛️ 기증하기' }; } });
+      if (sceneId === 'museum') {
+        const cd = museumCuratorDist();
+        if (cd <= 46) {
+          cands.push({ d: cd, make: function () { return { kind: 'museum', label: '🏛️ 기증하기' }; } });
+        }
+        const arch = nearMuseumArch();
+        if (arch && arch.o.v !== 'mine' && arch.o.to && SCENES[arch.o.to]) {
+          const ao = arch.o;
+          cands.push({ d: arch.d, make: function () { return { kind: 'museumArch', label: MUSEUM_ARCH_ENTER[ao.v] || '들어가기', arch: ao }; } });
+        }
+      }
+      const seatMs = nearSeat();
+      if (seatMs) {
+        cands.push({ d: seatMs.d, make: function () { return { kind: 'seat', label: '🪑 앉기', seat: seatMs }; } });
       }
       if (!cands.length) return null;
       cands.sort(function (a, b) { return a.d - b.d; });
@@ -10214,6 +10464,7 @@
       case 'whaleFeed': openWhaleFeed(); break;
       case 'board': openBoard(); break;
       case 'museum': openMuseum(); break;
+      case 'museumArch': enterMuseumArch(it.arch); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -10281,6 +10532,9 @@
         : leaving === 'cave' ? '🪨 동굴 밖으로 나왔어요'
         : leaving === 'going_merry' ? '🏴‍☠️ 고잉 울프호에서 내렸어요'
         : leaving === 'sun_garden' ? '🌿 숨겨진 낙원에서 나왔어요'
+        : leaving === 'museum_plant' ? '🌿 식물 온실에서 나와 중앙 로비로 돌아왔어요'
+        : leaving === 'museum_fish' ? '🐟 대형 수족관에서 나와 중앙 로비로 돌아왔어요'
+        : leaving === 'museum_bug' ? '🦋 곤충관에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum' ? '🏛️ 마을 박물관에서 나왔어요'
         : '집 밖으로 나왔어요'
     });
@@ -17867,6 +18121,10 @@
     if (sceneId === 'cave') return '비밀 동굴';
     if (sceneId === 'going_merry') return '고잉 울프호';
     if (sceneId === 'sun_garden') return '숨겨진 낙원';
+    if (sceneId === 'museum') return '마을 박물관 로비';
+    if (sceneId === 'museum_plant') return '식물 온실';
+    if (sceneId === 'museum_fish') return '대형 수족관';
+    if (sceneId === 'museum_bug') return '곤충관';
     if (isHouseScene(sceneId)) return houseName(sceneId);
     return '집';
   }
@@ -18710,6 +18968,12 @@
         push({ kind: 'sit', x: o.x, y: o.y, lift: 11, dir: towardDir(o.x, o.y, 8.0, 5.6),
           key: 'pchair:' + o.x + ',' + o.y });
       });
+    } else if (isMuseumScene(sceneId)) {
+      // 🏛️ 박물관 전시관 — 관람 벤치에 앉아 전시품을 바라봅니다
+      scene.objects.forEach(function (o) {
+        if (o.kind !== 'museum_bench') return;
+        push({ kind: 'sit', x: o.x, y: o.y, lift: 9, dir: o.dir || 'down', key: 'mbench:' + o.x + ',' + o.y });
+      });
     } else if (sceneId !== 'shop') {
       // 집 안 — 내가 놓은 가구 중 앉거나 누울 수 있는 것
       placedFor(sceneId).forEach(function (f) {
@@ -19067,6 +19331,7 @@
   }
 
   function renderBook() {
+    if (!dom.bookGrid) return;
     dom.bookGrid.innerHTML = '';
     ITEMS.forEach(function (def) {
       const got = S.collection.has(def.id);
@@ -19099,8 +19364,8 @@
       card.appendChild(txt);
       dom.bookGrid.appendChild(card);
     });
-    dom.bookCount.textContent = String(S.collection.size);
-    dom.bookHintText.textContent = S.collection.size >= TOTAL_ITEMS
+    if (dom.bookCount) dom.bookCount.textContent = String(S.collection.size);
+    if (dom.bookHintText) dom.bookHintText.textContent = S.collection.size >= TOTAL_ITEMS
       ? '도감을 모두 채웠어요!'
       : '가까이 가면 [줍기!]가 밝아져요';
   }
@@ -19108,7 +19373,7 @@
   function openBook() {
     S.bookOpen = true;
     dom.bookModal.hidden = false;
-    setBookTab('items');
+    setBookTab('fish');
   }
   function closeBook() { S.bookOpen = false; dom.bookModal.hidden = true; }
 
@@ -19155,7 +19420,7 @@
     if (o.kind === 'holdem_pub') return '♠️ 홀덤펍';
     if (o.kind === 'salon') return '💇 미용실';
     if (o.kind === 'jazzbar') return '🥃 로우 타이드';
-    if (o.kind === 'museum') return '🏛️ 박물관';
+    if (o.kind === 'museum') return '🏛️ 마을 박물관';
     const n = HOUSE_IDS.indexOf(o.id) + 1;
     const c = S.claims[o.id];
     // 지도 라벨은 좁아서 괄호가 붙은 이름은 앞부분만 씁니다
@@ -19164,7 +19429,9 @@
   }
 
   function mapIndoorAnchor(id) {
-    const o = SCENES.outside.objects.filter(function (x) { return x.scene === id; })[0];
+    // 🏛️ 박물관 전시관(식물·물고기·곤충)은 건물 문 앞을 박물관 위치로 표시합니다
+    const sceneKey = (id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug') ? 'museum' : id;
+    const o = SCENES.outside.objects.filter(function (x) { return x.scene === sceneKey; })[0];
     if (!o) return null;
     const at = o.doorAt || o;
     return { x: at.x, y: at.y };
@@ -19880,8 +20147,9 @@
       const owner = (S.claims[o.id] || {});
       labels.push({
         // 11번 집(4번 집 바로 옆) 이름표가 양옆 집 이름표와 부딪히지 않게 4·5번 집 이름표만 살짝 바깥으로 (2026-12-25)
-        x: o.x + (o.id === 'house-4' ? -1.5 : o.id === 'house-5' ? 1.0 : 0),
-        y: o.y + (o.kind === 'holdem_pub' ? 2.9 : isHouse ? (o.id === 'house-10' ? 3.2 : 1.55) : 1.75),
+        // 🏛️ 마을 박물관(78.5)은 지도 오른쪽 끝에 가까워 이름표를 건물 위쪽·왼쪽으로 비켜(잘리거나 '나' 핀·집9 이름표와 겹치지 않게)
+        x: o.x + (o.kind === 'museum' ? -6.5 : o.id === 'house-4' ? -1.5 : o.id === 'house-5' ? 1.0 : 0),
+        y: o.y + (o.kind === 'museum' ? -5.3 : o.kind === 'holdem_pub' ? 2.9 : isHouse ? (o.id === 'house-10' ? 3.2 : 1.55) : 1.75),
         text: mapBuildingText(o),
         kind: o.kind,
         mine: isHouse && !!owner.nick && owner.nick === S.nickname
@@ -21274,7 +21542,7 @@
     // 🪨 비밀 동굴은 집보다 훨씬 넓은(40×44) 동굴이라, 방 전체를 한 화면에 맞추면 글씨만큼 작아집니다.
     //    야외처럼 캐릭터를 따라 스크롤하도록 기본 줌을 그대로 씁니다(입구에서 걸어 올라가면 폭포가 나타남).
     // ☀️ 숨겨진 낙원도 마찬가지 — 넓은 낮 정원을 캐릭터를 따라 스크롤하며 둘러봅니다
-    if (sceneId === 'cave' || sceneId === 'sun_garden') return base;
+    if (sceneId === 'cave' || sceneId === 'sun_garden' || isMuseumScene(sceneId)) return base;
     const w = scene.width * TILE, h = scene.height * TILE;
     const fit = Math.min(viewW / w, viewH / (h * 0.96));
     const zz = Math.floor(Math.min(base, fit) * 4) / 4;
@@ -22235,7 +22503,7 @@
 
     if (scene.interior) {
       const rw = scene.width * TILE, rh = scene.height * TILE;
-      if (sceneId !== 'cave' && sceneId !== 'sun_garden') {
+      if (sceneId !== 'cave' && sceneId !== 'sun_garden' && !isMuseumScene(sceneId)) {
         const glow = ctx.createRadialGradient(rw / 2, rh / 2, Math.min(rw, rh) * 0.2, rw / 2, rh / 2, Math.max(rw, rh) * 0.85);
         glow.addColorStop(0, 'rgba(255,214,150,.16)');
         glow.addColorStop(1, 'rgba(255,214,150,0)');
@@ -22257,6 +22525,7 @@
         drawInteriorWindows(t);
         drawRoomFrame(rw, rh);
       }
+      if (isMuseumScene(sceneId)) drawMuseumBack(t);
     } else {
       ctx.drawImage(TIME.snowy ? snowGround() : GFX.ground, 0, 0);
       if (!TIME.snowy) drawGrassSway(t);   // 눈이 쌓인 동안엔 잔디가 흔들리지 않습니다
@@ -22379,7 +22648,7 @@
     drawables.sort(function (a, b) { return a.sortY - b.sortY; });
 
     // 🏛️ 마을 박물관 — 구역 이름표(바닥)를 오브젝트·캐릭터 아래에 깔고
-    if (sceneId === 'museum') drawMuseumFloorLabels(t);
+    if (isMuseumScene(sceneId)) drawMuseumFloorLabels(t);
     drawParticles();
 
     // 🏠 이번 프레임에 그릴 캐릭터·반려동물의 자리를 모았다가, 다 그린 뒤 가려진 것만 실루엣으로 덧그립니다
@@ -22463,7 +22732,7 @@
     // ☀️ 숨겨진 낙원 — 알록달록 나비·흩날리는 꽃잎·햇살 가루·연못 반짝임 (오브젝트 앞)
     if (sceneId === 'sun_garden') drawSunGardenFore(t);
     // 🏛️ 마을 박물관 — 전시대 위 기증 식물 · 수족관 물고기 · 유리 전시관 곤충 · 광산 표지판 글씨
-    if (sceneId === 'museum') drawMuseumContents(t);
+    if (isMuseumScene(sceneId)) drawMuseumContents(t);
 
     // 집 앞 우편함 새 편지 표시(깃발·봉투 배지)
     drawMailFlags(t);
@@ -22539,6 +22808,12 @@
     // 🦋 반딧불이·황금 풍뎅이·무지개 모르포 나비의 은은한 발광 (어둠 위에 얹음)
     if (sceneId === 'outside') drawBugGlows(t);
 
+    // 🐟 대형 수족관 — 깊은 남청색 딥씨 무드 (화면 전체에 은은한 물속 어두움)
+    if (sceneId === 'museum_fish') {
+      ctx.fillStyle = 'rgba(6,22,42,.13)';
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+
     // 화면 공간: 이름표와 말풍선
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawNameTag(self, true);
@@ -22549,7 +22824,7 @@
     drawPetLabels(t);
     drawStayPetLabels(t);
     // 🏛️ 마을 박물관 — 전시품 가까이 다가가면 뜨는 기증자 이름표
-    if (sceneId === 'museum') drawMuseumLabels(t);
+    if (isMuseumScene(sceneId)) drawMuseumLabels(t);
     if (sceneId === 'outside') drawCatBubble(t);
     if (sceneId === 'outside') drawWhaleBubble(t);   // 🐋 고래 이름표·먹이 감사 말풍선
     if (sceneId === 'jazzbar') drawJazzMaster();
@@ -25248,6 +25523,10 @@
   // 🏛️ 마을 박물관 기증 창 닫기
   if (dom.museumClose) dom.museumClose.addEventListener('click', closeMuseum);
   if (dom.museumModal) dom.museumModal.addEventListener('click', function (e) { if (e.target === dom.museumModal) closeMuseum(); });
+  if (dom.museumTabs) dom.museumTabs.addEventListener('click', function (e) {
+    const b = e.target && e.target.closest ? e.target.closest('.museum-tab') : null;
+    if (b && b.dataset.kind) setMuseumTab(b.dataset.kind);
+  });
 
 
   /* ------------------------------------------------------------------ 🐑 2027 정미년 새해 선물 — 붉은양 코스튬 */
@@ -28217,15 +28496,19 @@
       });
     },
     museum: function () {
-      return { donations: Object.assign({}, MUSEUM.donations), loaded: MUSEUM.loaded,
+      const stM = museumStats();
+      const all = museumDisplayEntries(performance.now());
+      return { scene: sceneId, donations: Object.assign({}, MUSEUM.donations), loaded: MUSEUM.loaded, stats: stM, tab: museumTab,
         modalOpen: !!(dom.museumModal && !dom.museumModal.hidden),
         curatorDist: Math.round(museumCuratorDist()), curatorNear: museumCuratorDist() <= 46,
         mineDist: Math.round(museumMineDist()),
-        displays: museumDisplayEntries(performance.now()).map(function (e) { return { kind: e.kind, id: e.id, name: e.name, donor: e.donor, x: Math.round(e.x), y: Math.round(e.y) }; }),
+        displays: all.filter(function (e) { return e.donated; }).map(function (e) { return { kind: e.kind, id: e.id, name: e.name, donor: e.donor, idx: e.idx, x: Math.round(e.x), y: Math.round(e.y) }; }),
+        emptyCount: all.filter(function (e) { return !e.donated; }).length,
         labels: museumVisibleLabels(performance.now()),
         curatorTalk: npcTalk && npcTalk.until > performance.now() ? npcTalk.text : null,
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null };
     },
+    museumTab: function (k) { setMuseumTab(k); return museumTab; },
     museumModal: function () {
       return { open: !!(dom.museumModal && !dom.museumModal.hidden),
         rows: Array.prototype.map.call(dom.museumList ? dom.museumList.querySelectorAll('.shop-row') : [], function (r) {

@@ -65,15 +65,15 @@
       '..########################......##..................................................',
       '.......................VVVVVVVV.##..................................................',
       '.......................VVVVVVVV.##..................................................',
-      '.........:bb:::........VVVVVVVV.##..................################................',
-      '......::::bb~:::::.....VVVVVVVV.##...........#########.............#................',
-      '.....::~~~bb~~~~~::....VVVVVVVV.##...........#########.............#................',
-      '....::~~~~bb~~~~~~::...VVVVVVVV.##...................#.............#................',
-      '...::~~~~~bb~~~~~~~::.........####...................#.............#................',
-      '...::~~~~~bb~~~~~~~::...........##...................#.............#................',
-      '...:~~~~~~bb~~~~~~~~:...........##...................#.............#................',
-      '...::~~~~~bb~~~~~~~::...........##...................#.............#................',
-      '...::~~~~~bb~~~~~~~::...........##############################################......',
+      '.........:bb:::........VVVVVVVV.##..................################..........#.....',
+      '......::::bb~:::::.....VVVVVVVV.##...........#########.............#..........#.....',
+      '.....::~~~bb~~~~~::....VVVVVVVV.##...........#########.............#..........#.....',
+      '....::~~~~bb~~~~~~::...VVVVVVVV.##...................#.............#..........#.....',
+      '...::~~~~~bb~~~~~~~::.........####...................#.............#..........#.....',
+      '...::~~~~~bb~~~~~~~::...........##...................#.............#..........#.....',
+      '...:~~~~~~bb~~~~~~~~:...........##...................#.............#..........#.....',
+      '...::~~~~~bb~~~~~~~::...........##...................#.............#..........#.....',
+      '...::~~~~~bb~~~~~~~::...........###############################################.....',
       '....::~~~~bb~~~~~~::.........#####..................................................',
       '.....::~~~bb~~~~~::..........#####..................................................',
       '......::::bb~:::::..............##..................................................',
@@ -144,6 +144,13 @@
       // 67열 세로길이 37행 해변 길과 이어집니다. (원래 자리 79.2, 17.6은 숲과 동굴 진입로 여백으로 정리)
       { kind: 'house', id: 'house-9', x: 65.6, y: 28.6, roof: 'terracotta', wall: 'sage',
         scene: 'house-9', doorAt: { x: 66.2, y: 29.5 } },
+      // 🏛️ 마을 박물관 (2026-12-27 멀티룸) — 9번 집(65.6, 28.6)과 똑같은 28.6행 가로 라인의 오른쪽 넓은 잔디에 넉넉히 띄워 세웠습니다.
+      //    문은 남쪽으로, 박물관 문 앞 29행 → 78열 곧은 직선 흙길 → 37행 해변 길로 바로 이어집니다.
+      //    (37행 길 북쪽이라 아래 캠핑장·텐트·모닥불·가랜드와는 완전히 분리 — 기존 집9·집8·캠핑장은 건드리지 않습니다)
+      { kind: 'museum', x: 78.5, y: 28.6, scene: 'museum', doorAt: { x: 78.5, y: 29.5 } },
+      // 💡 박물관 입구 좌우 가로등 — 문 앞 직선 오솔길 양옆
+      { kind: 'lamp', x: 76.1, y: 29.5 },
+      { kind: 'lamp', x: 80.9, y: 29.5 },
       // 🏡 10번 집(아이보리색 집) — 2026-12-25 사용자 요청: 해변 길(37행) 바로 아래, 4번 집(루미)과 5번 집(피루기) 사이 풀밭.
       // 등은 해변 길을 지나고 문은 남쪽(바다 쪽)을 향합니다. 44행 해변 길을 51열까지 이어 문 앞까지 닿게 했습니다.
       // 지붕이 37행 해변 길을 가리지 않도록 지붕 꼭대기가 길 바로 아래(38행)에서 시작합니다.
@@ -361,10 +368,10 @@
       { kind: 'tree', x: 72.3, y: 12.6, size: 'small' },
       { kind: 'tree', x: 66.4, y: 22, size: 'big' },
       { kind: 'tree', x: 71.8, y: 24.6, size: 'small' },
-      { kind: 'tree', x: 76.8, y: 25.8, size: 'big' },
-      { kind: 'tree', x: 82, y: 24.2, size: 'big' },
+      { kind: 'tree', x: 73.0, y: 22.4, size: 'big' },
+      { kind: 'tree', x: 82.4, y: 21.6, size: 'big' },
       { kind: 'tree', x: 81.2, y: 30.6, size: 'small' },
-      { kind: 'tree', x: 79.2, y: 33.8, size: 'small' },
+      { kind: 'tree', x: 82.5, y: 26.4, size: 'small' },
       { kind: 'tree', x: 82, y: 39.4, size: 'big' },
       // 새 캠핑장 자리에 있던 작은 나무들은 경계·북쪽 공터·옛 캠핑장 풀밭으로 고르게 비켜 심었습니다 (2026-12-19)
       { kind: 'tree', x: 80.5, y: 43, size: 'small' },
@@ -374,14 +381,14 @@
       { kind: 'tree', x: 64.8, y: 36, size: 'small' },
       // 🍊 동쪽 곳곳에 흩어 심은 과일나무 5그루 (2026-12-19 재배치) — 위(북쪽 공터)·8·9번 집 아래·중부·남동 공원
       { kind: 'tree', id: 'ft7', x: 71.8, y: 4.6, size: 'big', fruit: 'apple' },      // 북쪽 숲(비밀 동굴 왼쪽)
-      { kind: 'tree', id: 'ft8', x: 80.2, y: 28.2, size: 'big', fruit: 'peach' },      // 동쪽 중부 공원
-      { kind: 'tree', id: 'ft9', x: 78.6, y: 33.2, size: 'big', fruit: 'cherry' },     // 중부 공원 동쪽(11번 집 자리를 비켜 2026-12-25 이동)
+      { kind: 'tree', id: 'ft8', x: 73.2, y: 31.0, size: 'big', fruit: 'peach' },      // 동쪽 중부 공원
+      { kind: 'tree', id: 'ft9', x: 73.8, y: 33.6, size: 'big', fruit: 'cherry' },     // 중부 공원 동쪽(11번 집 자리를 비켜 2026-12-25 이동)
       { kind: 'tree', id: 'ft10', x: 77.2, y: 17.8, size: 'big', fruit: 'tangerine' }, // 옛 9번 집 터(비밀 동굴 남쪽 숲) — 2026-12-19 이동
-      { kind: 'tree', id: 'ft11', x: 77.4, y: 36.6, size: 'big', fruit: 'pear' },      // 남동쪽 공원(캠핑장 위)
+      { kind: 'tree', id: 'ft11', x: 70.2, y: 30.6, size: 'big', fruit: 'pear' },      // 남동쪽 공원(캠핑장 위)
       // 🌿 동쪽 곳곳에 흩어 둔 채집 식물 (허브·버섯) — 8·9번 집 옆·집 아래·중부·남동 공원
       { kind: 'gather', id: 'g7', item: 'herb', x: 74.5, y: 16.4 },
       { kind: 'gather', id: 'g8', item: 'mushroom', x: 70.8, y: 21.0 },
-      { kind: 'gather', id: 'g9', item: 'herb', x: 78.8, y: 29.6 },
+      { kind: 'gather', id: 'g9', item: 'herb', x: 73.6, y: 27.2 },
       { kind: 'gather', id: 'g10', item: 'mushroom', x: 68.0, y: 32.4 },
       { kind: 'gather', id: 'g11', item: 'herb', x: 74.6, y: 26.6 },
       // 🥕🥬🍄 마을 서쪽·북쪽·중앙·동쪽 풀밭에 고루 흩어 심은 당근·양배추·야생 버섯 (2026-12-19)
@@ -390,11 +397,11 @@
       { kind: 'gather', id: 'g14', item: 'carrot', x: 76.2, y: 30.4 },
       { kind: 'gather', id: 'g15', item: 'cabbage', x: 5.6, y: 28.8 },
       { kind: 'gather', id: 'g16', item: 'cabbage', x: 21.8, y: 3.2 },
-      { kind: 'gather', id: 'g17', item: 'cabbage', x: 78.8, y: 36.4 },
+      { kind: 'gather', id: 'g17', item: 'cabbage', x: 80.6, y: 36.6 },
       { kind: 'gather', id: 'g18', item: 'mushroom', x: 42.7, y: 21.7 },
       // 공원 꽃밭
       { kind: 'flower', x: 72.0, y: 27.4, tint: 'pink' },
-      { kind: 'flower', x: 76.4, y: 28.6, tint: 'white' },
+      { kind: 'flower', x: 81.4, y: 28.6, tint: 'white' },
       { kind: 'flower', x: 77.2, y: 39.0, tint: 'yellow' },
       { kind: 'flower', x: 67.0, y: 34.8, tint: 'red' },
       { kind: 'flower', x: 81.2, y: 33.8, tint: 'yellow' },
@@ -410,9 +417,9 @@
       { kind: 'rock', x: 77.4, y: 13.2 },
       { kind: 'flower', x: 70.2, y: 27.8, tint: 'pink' },
       { kind: 'flower', x: 71.0, y: 28.4, tint: 'yellow' },
-      { kind: 'flower', x: 78.2, y: 27.0, tint: 'white' },
+      { kind: 'flower', x: 75.4, y: 28.8, tint: 'white' },
       { kind: 'flower', x: 68.0, y: 33.6, tint: 'pink' },
-      { kind: 'flower', x: 77.8, y: 31.6, tint: 'yellow' },
+      { kind: 'flower', x: 76.9, y: 31.8, tint: 'yellow' },
       { kind: 'flower', x: 75.2, y: 38.6, tint: 'pink' },
       { kind: 'flower', x: 80.6, y: 39.2, tint: 'white' },
       { kind: 'flower', x: 67.6, y: 38.4, tint: 'yellow' },
@@ -1614,6 +1621,154 @@
     ],
     // 출구 — 아래쪽 꽃 덩굴 아치. 나가면 동굴 오른쪽 벽 앞(exit.at)으로 돌아갑니다.
     exit: { x: 20, y: 40.15, scene: 'cave', at: { x: 38.05, y: 12.8 } }
+  };
+
+  /* ------------------------------------------------------------------ 🏛️ 마을 박물관 — 멀티룸 4관 (2026-12-27) */
+  //  · 중앙 로비(SCENES.museum)에서 아치형 문으로 들어가는 별도 큰 전시관 3개 + 막힌 광산존 문.
+  //    🌿 식물 온실(museum_plant) · 🐟 대형 수족관(museum_fish) · 🦋 곤충관(museum_bug) · ⛏️ 광산존(공사 중 막힘).
+  //  · 기증 기록(서버 museumDonations)과 전시품 그림·이동·이름표는 game.js가 그립니다.
+  //  · 식물 온실 전시대 20칸(slot 0..19 = MUSEUM_PLANT_IDS 순서) · 수족관 물고기 20칸 · 곤충 유리관 15칸.
+  scenes.museum = {
+    id: 'museum',
+    name: '마을 박물관 중앙 로비',
+    interior: true,
+    theme: {
+      wall: '#f3ead6', wall2: '#e9dec6', trim: '#b79f78',
+      floor: 'stone', floorBase: '#efe8d8', wallStyle: 'museumstone', floorStyle: 'marble'
+    },
+    width: 24,
+    height: 16,
+    wallRows: 4,
+    spawn: { x: 12, y: 14.1 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(24, 16, 'w', 4),
+    objects: [
+      // 위쪽 벽 — 금색 MUSEUM 현판(가운데)과 아치형 전시관 문 4개
+      { kind: 'museum_banner', x: 12, y: 3.35 },
+      { kind: 'museum_arch', v: 'plant', to: 'museum_plant', x: 2.7, y: 4.2 },
+      { kind: 'museum_arch', v: 'fish', to: 'museum_fish', x: 6.9, y: 4.2 },
+      { kind: 'museum_arch', v: 'bug', to: 'museum_bug', x: 17.1, y: 4.2 },
+      { kind: 'museum_arch', v: 'mine', x: 21.3, y: 4.2 },   // 나무 판자 바리케이드로 막힌 광산존 문 (공사 중)
+      // 가운데 안내 데스크와 큐레이터
+      { kind: 'museum_curator', x: 12, y: 5.7 },
+      { kind: 'museum_desk', x: 12, y: 6.5 },
+      { kind: 'museum_plaque', v: 'lobby', x: 17.0, y: 8.7 },
+      // 붉은 벨벳 카펫 — 입구에서 데스크까지
+      { kind: 'museum_carpet', flat: true, x: 12, y: 10.9 },
+      // 석조 기둥 네 기둥 · 조각상 두 점 · 화분
+      { kind: 'museum_column', x: 1.2, y: 7.6 },
+      { kind: 'museum_column', x: 22.8, y: 7.6 },
+      { kind: 'museum_column', x: 1.2, y: 12.8 },
+      { kind: 'museum_column', x: 22.8, y: 12.8 },
+      { kind: 'museum_statue', x: 3.4, y: 13.6 },
+      { kind: 'museum_statue', x: 20.6, y: 13.6 },
+      { kind: 'museum_plantpot', x: 4.2, y: 9.4 },
+      { kind: 'museum_plantpot', x: 19.8, y: 9.4 },
+      { kind: 'pot', x: 1.4, y: 14.8 },
+      { kind: 'pot', x: 22.6, y: 14.8 },
+      // 남쪽 하단 출입구 — 밖으로 나가기
+      { kind: 'exitmat', flat: true, x: 12, y: 14.15 }
+    ],
+    exit: { x: 12, y: 14.15, scene: 'outside' }
+  };
+
+  // 🌿 식물 온실 — 유리 지붕 아래 햇살 드는 밝은 온실. 전시대 20칸(2줄 × 10칸)에 식물 20종.
+  scenes.museum_plant = (function () {
+    const stands = [];
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 10; c++) stands.push({ kind: 'museum_stand', slot: r * 10 + c, x: 2.1 + c * 2.2, y: r === 0 ? 7.9 : 11.5 });
+    }
+    return {
+      id: 'museum_plant',
+      name: '식물 온실',
+      interior: true,
+      theme: {
+        wall: '#dff1e4', wall2: '#cfe6d6', trim: '#7fa27d',
+        floor: 'stone', floorBase: '#e9e2cf', wallStyle: 'glasshouse', floorStyle: 'greenhouse'
+      },
+      width: 24,
+      height: 15,
+      wallRows: 4,
+      spawn: { x: 12, y: 13.1 },
+      walkableTiles: 'w',
+      solidTiles: '~W',
+      map: room(24, 15, 'w', 4),
+      objects: [
+        { kind: 'museum_roomtitle', v: 'plant', x: 12, y: 3.4 },
+        { kind: 'museum_plaque', v: 'plant', x: 20.4, y: 5.6 },
+        { kind: 'museum_plantpot', x: 1.2, y: 5.2 },
+        { kind: 'museum_plantpot', x: 22.8, y: 5.2 },
+        { kind: 'pot', x: 8.4, y: 5.2 },
+        { kind: 'pot', x: 15.6, y: 5.2 }
+      ].concat(stands).concat([
+        { kind: 'museum_bench', x: 4.4, y: 13.5, dir: 'down' },
+        { kind: 'museum_bench', x: 19.6, y: 13.5, dir: 'down' },
+        { kind: 'museum_wateringcan', x: 12.9, y: 13.1 },
+        { kind: 'exitmat', flat: true, x: 12, y: 14.15 }
+      ]),
+      exit: { x: 12, y: 14.15, scene: 'museum', at: { x: 2.7, y: 5.75 } }
+    };
+  })();
+
+  // 🐟 대형 수족관 — 어두운 남청색 딥씨 무드. 유리벽 대형 수조 안에서 기증된 물고기 20종이 헤엄칩니다.
+  scenes.museum_fish = {
+    id: 'museum_fish',
+    name: '대형 수족관',
+    interior: true,
+    theme: {
+      wall: '#16324a', wall2: '#10273b', trim: '#3a6a86',
+      floor: 'stone', floorBase: '#233a50', wallStyle: 'aquarium', floorStyle: 'aquariumfloor'
+    },
+    width: 24,
+    height: 15,
+    wallRows: 4,
+    spawn: { x: 12, y: 13.1 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(24, 15, 'w', 4),
+    objects: [
+      { kind: 'museum_bigtank', x: 12, y: 8.6 },
+      { kind: 'museum_plaque', v: 'fish', x: 20.4, y: 10.2 },
+      { kind: 'museum_bench', x: 6.4, y: 12.2, dir: 'up' },
+      { kind: 'museum_bench', x: 17.6, y: 12.2, dir: 'up' },
+      { kind: 'museum_plantpot', x: 1.2, y: 9.9 },
+      { kind: 'museum_plantpot', x: 22.8, y: 9.9 },
+      { kind: 'exitmat', flat: true, x: 12, y: 14.15 }
+    ],
+    exit: { x: 12, y: 14.15, scene: 'museum', at: { x: 6.9, y: 5.75 } }
+  };
+
+  // 🦋 곤충관 — 따뜻한 나무와 보태니컬 유리 전시실. 15칸 유리 표본관 + 통나무 디오라마.
+  scenes.museum_bug = {
+    id: 'museum_bug',
+    name: '곤충관',
+    interior: true,
+    theme: {
+      wall: '#e9d6b5', wall2: '#dcc59f', trim: '#8a6444',
+      floor: 'wood', floorBase: '#cfa06e', wallStyle: 'bugwood', floorStyle: 'plank'
+    },
+    width: 24,
+    height: 15,
+    wallRows: 4,
+    spawn: { x: 12, y: 13.1 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(24, 15, 'w', 4),
+    objects: [
+      { kind: 'museum_roomtitle', v: 'bug', x: 12, y: 2.7 },
+      { kind: 'museum_plaque', v: 'bug', x: 20.4, y: 5.6 },
+      { kind: 'museum_bugcase', x: 12, y: 9.2 },
+      { kind: 'museum_log', x: 3.8, y: 12.0 },
+      { kind: 'museum_log', x: 20.2, y: 12.0 },
+      { kind: 'museum_plantpot', x: 1.2, y: 5.2 },
+      { kind: 'museum_plantpot', x: 22.8, y: 5.2 },
+      { kind: 'pot', x: 5.8, y: 6.4 },
+      { kind: 'pot', x: 18.2, y: 6.4 },
+      { kind: 'museum_bench', x: 12, y: 11.2, dir: 'up' },
+      { kind: 'exitmat', flat: true, x: 12, y: 14.15 }
+    ],
+    exit: { x: 12, y: 14.15, scene: 'museum', at: { x: 17.1, y: 5.75 } }
   };
 
   // ☀️ 숨겨진 낙원 한정 식물 랜덤 자리 후보 16곳 (2026-12-23)

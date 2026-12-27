@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261227f">
+<link rel="stylesheet" href="./style.css?v=20261227g">
 </head>
 <body>
 <div id="app">
@@ -42,10 +42,10 @@
     <div class="hud-group">
       <span id="coinChip" class="chip coin" role="button" tabindex="0" title="보유 코인" aria-label="내 지갑과 변경권 상점 열기">🪙 <b id="coinCount">0</b></span>
       <button id="bag" class="chip btn bag" type="button" aria-label="내 가방 열기" title="내 가방 열기">🎒 <b id="bagCount">0</b><span class="slash" id="bagMax">/30</span></button>
-      <button id="btnFish" class="chip btn" aria-label="물고기 도감 열기">🐟 <b id="fishHudCount">0</b><span class="slash">/20</span></button>
+      <button id="btnFish" class="chip btn" aria-label="도감 열기 (물고기·곤충·마을 물건)" title="도감 0/45"><span class="ico">📚</span> <b id="fishHudCount">0</b><span class="slash">/45</span></button>
       <button id="btnTitle" class="chip btn title-chip" type="button" aria-label="누적 기록과 칭호 열기" aria-pressed="false" title="아직 단 칭호가 없어요"><span class="t-ico">🏷️</span><span class="lbl">칭호</span></button>
       <button id="btnWhale" class="chip btn whale-btn" type="button" aria-label="고래 이벤트 열기" title="🐋 고래가 나타났다!"><span class="ico">🐋</span><span class="lbl">고래</span><i id="btnWhaleDot" class="whale-dot" hidden aria-hidden="true"></i></button>
-      <button id="btnBook" class="chip btn" aria-label="도감 열기"><span class="ico">📖</span><span class="lbl">도감</span></button>
+      <button id="btnBook" class="chip btn" aria-label="도감 열기" hidden><span class="ico">📖</span><span class="lbl">도감</span></button>
       <button id="btnMap" class="chip btn" aria-label="마을 지도 열기"><span class="ico">🗺️</span><span class="lbl">지도</span></button>
       <button id="btnTag" class="chip btn tag-btn" type="button" aria-label="바통터치 술래잡기 시작·모집" title="바통터치 술래잡기" hidden><span class="lbl">🏃 술래잡기</span></button>
       <button id="btnPirateQuest" class="chip btn pirate-btn" type="button" aria-label="해적 퀘스트 열기" title="해적 선장 퀘스트" hidden><span class="ico">📜</span><span class="lbl">해적 퀘스트</span></button>
@@ -419,6 +419,11 @@
         <button class="close" id="museumClose" aria-label="닫기">✕</button>
       </div>
       <p class="shop-tip">가방에 든 식물·물고기·곤충 중 <b>아직 기증되지 않은 자료만</b> 고를 수 있어요 · 지금까지 기증된 자료 <b id="museumCount">0</b>종</p>
+      <div id="museumTabs" class="museum-tabs" role="tablist" aria-label="박물관 기증 탭">
+        <button class="museum-tab active" type="button" role="tab" data-kind="plant" aria-selected="true">🌿 식물</button>
+        <button class="museum-tab" type="button" role="tab" data-kind="fish" aria-selected="false">🐟 물고기</button>
+        <button class="museum-tab" type="button" role="tab" data-kind="bug" aria-selected="false">🦋 곤충</button>
+      </div>
       <div id="museumList" class="shop-list museum-list"></div>
       <p id="museumNote" class="shop-tip"></p>
     </div>
@@ -633,16 +638,16 @@
         <button class="close" id="bookClose" aria-label="도감 닫기">✕</button>
       </div>
       <div class="book-tabs" role="tablist">
-        <button id="bookTabItems" class="book-tab active" role="tab" aria-selected="true">마을 물건</button>
-        <button id="bookTabFish" class="book-tab" role="tab" aria-selected="false">🐟 물고기 도감</button>
+        <button id="bookTabFish" class="book-tab active" role="tab" aria-selected="true">🐟 물고기 도감</button>
         <button id="bookTabBug" class="book-tab" role="tab" aria-selected="false">🦋 곤충 도감</button>
+        <button id="bookTabItems" class="book-tab" role="tab" aria-selected="false">🏠 마을 물건</button>
       </div>
-      <p class="book-progress" id="bookProgressItems"><b id="bookCount">0</b> / 10 · <span id="bookHintText">물건에 가까이 가면 [줍기!]가 밝아져요</span></p>
-      <p class="book-progress" id="bookProgressFish" hidden><b id="bookFishCount">0</b> / <span id="bookFishMax">20</span> · <span id="bookFishHint">연못과 바다에서 낚은 물고기가 여기에 모여요</span></p>
+      <p class="book-progress" id="bookProgressFish"><b id="bookFishCount">0</b> / <span id="bookFishMax">20</span> · <span id="bookFishHint">연못과 바다에서 낚은 물고기가 여기에 모여요</span></p>
       <p class="book-progress" id="bookProgressBug" hidden><b id="bookBugCount">0</b> / <span id="bookBugMax">15</span> · <span id="bookBugHint">마을 곳곳에 나타나는 곤충을 잡아 모아 보세요</span></p>
-      <div id="bookGrid" class="book-grid"></div>
-      <div id="fishGrid" class="book-grid" hidden></div>
+      <p class="book-progress" id="bookProgressItems" hidden><b id="bookCount">0</b> / 10 · <span id="bookHintText">물건에 가까이 가면 [줍기!]가 밝아져요</span></p>
+      <div id="fishGrid" class="book-grid"></div>
       <div id="bugGrid" class="book-grid" hidden></div>
+      <div id="bookGrid" class="book-grid" hidden></div>
     </div>
   </div>
 
@@ -1335,12 +1340,12 @@
 
 </div>
 
-<script src="./art.js?v=20261227f"></script>
-<script src="./avatars.js?v=20261227f"></script>
-<script src="./hats.js?v=20261227f"></script>
-<script src="./world.js?v=20261227f"></script>
-<script src="./items.js?v=20261227f"></script>
-<script src="./shop-data.js?v=20261227f"></script>
-<script src="./game.js?v=20261227f"></script>
+<script src="./art.js?v=20261227g"></script>
+<script src="./avatars.js?v=20261227g"></script>
+<script src="./hats.js?v=20261227g"></script>
+<script src="./world.js?v=20261227g"></script>
+<script src="./items.js?v=20261227g"></script>
+<script src="./shop-data.js?v=20261227g"></script>
+<script src="./game.js?v=20261227g"></script>
 </body>
 </html>

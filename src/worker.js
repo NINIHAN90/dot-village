@@ -252,7 +252,10 @@ const HOUSE_FLOOR_SCENES = [];
 HOUSE_IDS.forEach(function (id) { HOUSE_FLOOR_SCENES.push(id + '-2', id + '-3'); });
 const MAX_HOUSE_LEVEL = 3;
 
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden', 'museum']
+// 🏛️ 마을 박물관은 멀티룸(중앙 로비 + 식물 온실·대형 수족관·곤충관 전시실) — 2026-12-27
+const MUSEUM_SCENES = ['museum', 'museum_plant', 'museum_fish', 'museum_bug'];
+function isMuseumSceneId(id) { return MUSEUM_SCENES.indexOf(id) !== -1; }
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden'].concat(MUSEUM_SCENES)
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
 
 // ☀️ 숨겨진 낙원 — 비밀 동굴 오른쪽 벽 뒤의 비밀 공간. 아무에게도 알리지 않는 곳입니다.
@@ -6753,7 +6756,7 @@ export class VillageRoom {
       if (bchanged) this.broadcastScene({ t: 'bug_state', bugs: this.bugPublic(), max: BUG_MAX_ALIVE, now: bt }, 'outside', ws);
     }
     // 🏛️ 박물관에 들어오면 기증 현황(전시품·기증자 이름표)을 바로 보내 줍니다
-    if (next === 'museum') this.museumSync(ws);
+    if (isMuseumSceneId(next)) this.museumSync(ws);
   }
 
   // 빈집 소유권 — 한 사람(닉네임 또는 id)당 최대 두 채. 첫 집은 무료, 두 번째 집은 100,000코인
@@ -7150,7 +7153,8 @@ export class VillageRoom {
     const firstEver = Object.keys(this.museumDonations).length === 1;
     this.sendTo(ws, { t: 'museum_donate_ok', itemId: itemId, name: def.name, kind: def.kind, rarity: def.rarity || '', donor: nick, first: firstEver });
     this.broadcastAll({ t: 'museum_state', donations: this.museumDonations });
-    this.broadcastScene({ t: 'system', text: '🏛️ ' + nick + '님이 마을 박물관에 ' + def.name + josa(def.name, '을', '를') + ' 기증했어요!' }, 'museum');
+    // 어느 박물관 방(로비·전시실)에 있든 기증 소식을 함께 봅니다
+    MUSEUM_SCENES.forEach((sc) => this.broadcastScene({ t: 'system', text: '🏛️ ' + nick + '님이 마을 박물관에 ' + def.name + josa(def.name, '을', '를') + ' 기증했어요!' }, sc));
     try { await this.boardAddMuseum({ nick: nick, itemId: itemId, first: firstEver }, now); } catch (e) {}
   }
 
