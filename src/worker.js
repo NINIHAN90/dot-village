@@ -352,6 +352,8 @@ const OUTFIT_IDS = [
   'hanbok', 'blouse_skirt', 'track_suit',
   'rudolph_cape', 'dino_onesie', 'detective_coat', 'snowman_knit', 'pirate_coat',
   'squid_suit', 'crab_suit', 'panda_suit', 'elephant_suit', 'arsenal_uniform',
+  // ⚽ 바이에른 뮌헨 유니폼 — 잡화점 의상 탭 상시 판매(280코인, 1안 · 올레드 홈)
+  'bayern_uniform',
   // 🐑 2027 정미년 새해 한정 — 1월 1일·2일 접속 선물로만 받는 붉은양 코스튬(잡화점 판매 목록에는 없음)
   'red_sheep_suit',
   // 🐑 흰양 코스튬 — 2027-01-01 00:00 KST부터 잡화점 의상 탭에서 300코인 상시 판매

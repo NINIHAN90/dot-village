@@ -275,6 +275,16 @@ window.OUTFITS = [
            inner: '#ffffff', accent: '#e8c14e',
            sleeve: '#ffffff', sleeveDark: '#d6d1c6', sock: '#dc1e28', sockDark: '#a8131a' }
   },
+  // ⚽ 바이에른 뮌헨 유니폼 — 1안 · 올레드 홈(딥 바이에른 레드 통일 + 흰 포인트). 아스날(흰 소매·흰 반바지)과 구분되는 빨간 소매·빨간 반바지.
+  {
+    id: 'bayern_uniform', name: '바이에른 뮌헨 유니폼', price: 280,
+    desc: '딥 바이에른 레드 상의·반바지·양말에 어깨·바지 흰 포인트, 파랑·흰 배지 도트와 등번호 3을 넣은 올레드 홈 유니폼.',
+    cut: 'pants', collar: 'round',
+    pal: { top: '#dc052d', topDark: '#9c021f', topLight: '#ee264b',
+           pants: '#dc052d', pantsDark: '#9c021f', shoe: '#26262c',
+           inner: '#f8f6f0', accent: '#0066b2',
+           sleeve: '#dc052d', sleeveDark: '#9c021f', sock: '#dc052d', sockDark: '#9c021f' }
+  },
   // 🐑 2027 정미년(붉은 양의 해) 새해 한정 — 1월 1일·2일 접속 선물로만 받는 코스튬 · 잡화점에서는 팔지 않습니다(giftOnly)
   {
     id: 'red_sheep_suit', name: '붉은양 코스튬', price: 0, giftOnly: true,
@@ -1644,6 +1654,80 @@ window.HAIR_COLORS = [
           // 축구화 스터드 포인트
           g.set(f1 ? 9 : 10, 22, SL);
           g.set(12, 22, SL);
+        }
+        break;
+      }
+
+      /* ---------------- ⚽ 바이에른 뮌헨 유니폼 — 딥 바이에른 레드 올레드 홈
+       *    빨간 상의·소매·반바지·양말 + 흰 카라 포인트, 어깨·소매 끝 흰 띠,
+       *    왼쪽 가슴 파랑·흰 2×2 배지, 흰 T 스폰서, 흰 등번호 3, 반바지 옆 흰 세로 포인트 */
+      case 'bayern_uniform': {
+        const SL = p.sleeve || '#dc052d', SLD = p.sleeveDark || '#9c021f';
+        const WH = p.inner || '#f8f6f0', BLUE = p.accent || '#0066b2';
+        const SOCK = p.sock || '#dc052d';
+        // 빨간 소매 — 걷기 프레임에 맞춰 팔 칸을 다시 칠합니다(아스날의 흰 래글런과 달리 통째 빨강)
+        paintSleeves(SL, SLD);
+        if (down) {
+          // 걷기 프레임별 팔 칸 [위, 끝]
+          const armL = f2 ? [15, 16] : (f1 ? [17, 18] : [16, 17]);
+          const armR = f1 ? [15, 16] : (f2 ? [17, 18] : [16, 17]);
+          // 흰 카라 포인트 — 넥라인 중앙
+          g.set(9, 14, WH); g.set(10, 14, WH);
+          // 어깨 흰 띠(왼어깨) + 왼쪽 가슴(화면 오른쪽) 파랑·흰 2×2 바이에른 배지
+          g.set(7, 15, WH);
+          g.set(11, 15, BLUE); g.set(12, 15, WH);
+          g.set(11, 16, WH); g.set(12, 16, BLUE);
+          // 중앙 하단 흰 T 스폰서
+          g.row(17, 8, 10, WH);
+          g.set(9, 18, WH);
+          // 소매 끝 흰 띠
+          g.set(6, armL[1], WH);
+          g.set(13, armR[1], WH);
+          // 반바지 양옆 흰 세로 포인트
+          if (!f1) g.set(6, 19, WH);
+          if (!f2) g.set(13, 19, WH);
+          g.set(6, 20, WH); g.set(13, 20, WH);
+          // 빨간 양말 + 흰 띠
+          g.row(21, f1 ? 5 : 6, f1 ? 7 : 8, SOCK);
+          g.set(f1 ? 6 : 7, 21, WH);
+          g.row(21, f2 ? 12 : 11, f2 ? 14 : 13, SOCK);
+          g.set(f2 ? 13 : 12, 21, WH);
+        } else if (up) {
+          const armL = f2 ? [15, 16] : (f1 ? [17, 18] : [16, 17]);
+          const armR = f1 ? [15, 16] : (f2 ? [17, 18] : [16, 17]);
+          // 어깨 흰 띠
+          g.set(7, 15, WH); g.set(12, 15, WH);
+          // 흰 등번호 3 — 5줄 × 2칸(가운데 x=9..10)
+          g.row(15, 9, 10, WH);
+          g.set(10, 16, WH);
+          g.row(17, 9, 10, WH);
+          g.set(10, 18, WH);
+          g.row(19, 9, 10, WH);
+          // 소매 끝 흰 띠
+          g.set(6, armL[1], WH);
+          g.set(13, armR[1], WH);
+          // 반바지 양옆 흰 세로 포인트
+          if (!f1) g.set(6, 19, WH);
+          if (!f2) g.set(13, 19, WH);
+          g.set(6, 20, WH); g.set(13, 20, WH);
+          // 빨간 양말 + 흰 띠
+          g.row(21, f1 ? 5 : 6, f1 ? 7 : 8, SOCK);
+          g.set(f1 ? 6 : 7, 21, WH);
+          g.row(21, f2 ? 12 : 11, f2 ? 14 : 13, SOCK);
+          g.set(f2 ? 13 : 12, 21, WH);
+        } else {
+          // 옆모습 — 빨간 상의·팔·반바지·양말, 팔 위/끝 흰 포인트, 반바지 옆 흰 세로 라인, 양말 흰 띠
+          const armB = f1 ? 14 : (f2 ? 11 : 13);   // 팔 뒤쪽(어두운) 칸
+          // 흰 카라(목 아래)
+          g.set(11, 15, WH); g.set(12, 15, WH);
+          // 팔 위(어깨) · 팔 끝(소매 끝) 흰 포인트 — 소매 뒤쪽 세로 흰 띠
+          g.set(armB, 16, WH); g.set(armB, 17, WH);
+          // 흰 T 스폰서(가슴 앞쪽)
+          g.set(11, 17, WH);
+          // 반바지 옆 흰 세로 라인
+          g.set(10, 19, WH); g.set(10, 20, WH);
+          // 양말 흰 띠
+          g.set(9, 21, WH); g.set(12, 21, WH);
         }
         break;
       }
