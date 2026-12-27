@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261228b';
+  const APP_VERSION = '20261228c';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -10042,7 +10042,7 @@
         ctx.fillStyle = 'rgba(232,248,255,' + (0.55 * (1 - ph * 0.65)).toFixed(2) + ')';
         ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
       }
-      // 🐟 2026-12-28(?v=20261228b): 수조 위 금테 띠의 '🐟 대형 수족관' 글씨 제거 — 상단 벽면 금테 현판과 제목이 겹쳤습니다 (띠는 빈 금테 프레임만 유지)
+      // 🐟 2026-12-28(?v=20261228c): 수조 윗면의 빈 금테 틀(중복 제목 띠)을 통째로 제거 — 상단 벽면 금테 현판에만 '🐟 대형 수족관'을 표시합니다
     }
     // ⛏️ 광산존 공사 중 노란 표지판
     const mine = museumObj('museum_arch').filter(function (o) { return o.v === 'mine'; })[0];
@@ -10123,7 +10123,7 @@
       const bw = Math.ceil(Math.max(w1, w2)) + 14, bh = 27;
       let bx = Math.max(3, Math.min(viewW - bw - 3, Math.round(p.x - bw / 2)));
       let by = Math.round(p.y - bh);
-      // 🐟 수조 상단 금테 띠를 가리지 않게 — 윗줄 물고기 이름표는 띠 아래로 내립니다 (2026-12-28부터 띠에는 글씨가 없고 틀만 남아 있어요)
+      // 🐟 수조 상단 틀(유리 위 여백)을 가리지 않게 — 윗줄 물고기 이름표는 유리 맨 위에 붙게 내립니다 (2026-12-28(?v=20261228c)부터 수조 윗면 금테 띠 자체가 없어요)
       let minBy = -1e9;
       if (e.kind === 'fish') {
         const tank = museumObj('museum_bigtank')[0];

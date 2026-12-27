@@ -1730,8 +1730,9 @@
         { kind: 'museum_bed', v: 'moss', x: 18.75, y: 8.8125 },
         { kind: 'museum_bed', v: 'sand', x: 18.75, y: 13.625 },
         // 🪧 구역 이름 푯말 3개 — 각 화단 앞 왼쪽 모서리에 말뚝을 세웁니다 (판 위 글씨는 game.js drawMuseumBedSignLabel이 그림)
+        //    2026-12-28(?v=20261228c): 오른쪽 두 푯말(버섯·산호)의 X를 x 15.0(240px)으로 똑같이 맞춰 한 수직선에 정렬했습니다
         { kind: 'museum_bedsign', v: 'crop', x: 2.125, y: 11.25 },
-        { kind: 'museum_bedsign', v: 'moss', x: 16.0, y: 8.9375 },
+        { kind: 'museum_bedsign', v: 'moss', x: 15.0, y: 8.9375 },
         { kind: 'museum_bedsign', v: 'sand', x: 15.0, y: 13.75 },
         // ⛲ 중앙 석조 분수 (파문·물방울·반짝임은 drawMuseumGreenhouseFX)
         { kind: 'museum_fountain', x: 12, y: 9.9 },
