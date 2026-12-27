@@ -1504,6 +1504,14 @@ const BUG_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
 const BUG_MAX_ALIVE = 8;          // 🦋 사용자 확정: 마을에 동시에 최대 8마리 ("8마리 좋다 너무 많으면 정신없을듯")
 const BUG_CATCH_RADIUS = 72;      // px — 잡기 판정 여유 (화면 버튼 36px + 이동 지연)
 const BUG_ESCAPE_RADIUS = 220;    // px — 희귀·전설 도망 신고를 받아들일 거리
+const BUG_SPAWN_MIN_DIST = 6;     // 타일 — 새 곤충은 살아 있는 다른 곤충과 최소 6타일 떨어뜨려 스폰 (2026-12-27 "두마리가 계속 붙어서 리젠")
+// 🏃 도망쳐 사라진 곤충의 다음 리젠 쿨타임 — 정상 포획(onBugCatch)은 BUG_RARITY.regenMs 그대로 (2026-12-27 사용자 요청)
+const BUG_ESCAPE_REGEN = {
+  common: 30 * 1000,    // 30초 (보통 도망가지 않지만 혹시 도망 시)
+  uncommon: 30 * 1000,  // 30초 (빨리 걸으면 가끔 도망)
+  rare: 90 * 1000,      // 1분 30초 (기존 5분)
+  legend: 240 * 1000    // 4분 (기존 15분)
+};
 const BUG_KEY = 'bugs';
 const MUSEUM_KEY = 'museumDonations';
 // 서식지 구역별 출현 자리 (타일 좌표 — 걸어 다닐 수 있는 광장·잔디·모래·물가 중심, world.js 지형 확인)
@@ -6998,7 +7006,7 @@ export class VillageRoom {
     return true;
   }
   bugPickSpot(bug) {
-    const selfBugs = this.bugs;
+    const selfBugs = this.bugs || [];
     const cands = [];
     (bug.zones || []).forEach(function (z) {
       (BUG_SPOTS[z] || []).forEach(function (p) {
@@ -7007,7 +7015,29 @@ export class VillageRoom {
       });
     });
     if (!cands.length) return null;
-    const p = cands[Math.floor(Math.random() * cands.length)];
+    // 🦋 두 마리가 붙어서 리젠되지 않게 — 살아 있는 다른 곤충과의 최소 거리를 재고,
+    //    6타일 이상 떨어진 자리부터 고릅니다. 그런 자리가 없으면 가장 먼 자리를 고릅니다.
+    const distOf = function (p) {
+      let m = Infinity;
+      for (let i = 0; i < selfBugs.length; i++) {
+        const d = Math.hypot(selfBugs[i].x - p[0], selfBugs[i].y - p[1]);
+        if (d < m) m = d;
+      }
+      return m;
+    };
+    const far = cands.filter(function (p) { return distOf(p) >= BUG_SPAWN_MIN_DIST; });
+    if (far.length) {
+      const p = far[Math.floor(Math.random() * far.length)];
+      return { x: p[0], y: p[1] };
+    }
+    let best = [];
+    let bestD = -1;
+    for (let i = 0; i < cands.length; i++) {
+      const d = distOf(cands[i]);
+      if (d > bestD + 1e-9) { bestD = d; best = [cands[i]]; }
+      else if (Math.abs(d - bestD) < 1e-9) best.push(cands[i]);
+    }
+    const p = best[Math.floor(Math.random() * best.length)];
     return { x: p[0], y: p[1] };
   }
   bugSpawnOne(now) {
@@ -7121,12 +7151,14 @@ export class VillageRoom {
     const idx = this.bugs.findIndex(function (b) { return b.sid === sid; });
     if (idx === -1) return;
     const b = this.bugs[idx];
-    if (b.rarity !== 'rare' && b.rarity !== 'legend') return;   // 도망가는 건 희귀·전설뿐
     const px = Number(st.x) || 0, py = Number(st.y) || 0;
     if (Math.hypot(b.x * 16 - px, b.y * 16 - py) > BUG_ESCAPE_RADIUS) return;
     this.bugs.splice(idx, 1);
-    const rd = BUG_RARITY[b.rarity];
-    this.bugNextAt[b.rarity] = now + rd.regenMs;
+    const rd = BUG_RARITY[b.rarity] || BUG_RARITY.common;
+    // 🏃 도망쳐 사라진 곤충은 다음 리젠을 크게 단축 (희귀 1분 30초 · 전설 4분 · 일반/고급 30초)
+    //    정상 포획(onBugCatch)의 리젠 쿨타임은 기존 그대로 둡니다.
+    const escMs = BUG_ESCAPE_REGEN[b.rarity];
+    this.bugNextAt[b.rarity] = now + (escMs != null ? escMs : rd.regenMs);
     try { await this.bugSave(); } catch (e) {}
     this.broadcastScene({ t: 'bug_caught', sid: sid, bugId: b.bugId, rarity: b.rarity, by: '', nickname: '', escaped: true }, 'outside');
   }
