@@ -3764,7 +3764,7 @@ export class VillageRoom {
     } else {
       const item = String(msg.item || '').slice(0, 24).replace(/[^a-z_]/g, '');
       if (!item) return fail('item');
-      const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : 'gather');
+      const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : (msg.itemKind === 'bug' ? 'bug' : 'gather'));
       const n = clampInt(msg.n, 1, GIFT_MAX_ITEMS, 0);
       if (!n) return fail('item');
       out.item = item;

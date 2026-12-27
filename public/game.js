@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261227e';
+  const APP_VERSION = '20261227f';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -17341,7 +17341,7 @@
             } else { ok = false; reason = 'amount'; }
           } else {
             const n = Math.max(1, Math.min(99, Math.floor(Number(msg.n) || 0)));
-            const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : 'gather');
+            const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : (msg.itemKind === 'bug' ? 'bug' : 'gather'));
             const id = String(msg.item || '').slice(0, 24);
             if (!n || !id) { ok = false; reason = 'item'; }
             else if (bagTotal() + n > bagMax()) { ok = false; reason = 'bagfull'; }
@@ -18141,11 +18141,13 @@
     if (BREAD_BY_ID[id]) return 'bread';
     if (GATHER_ITEMS[id]) return 'gather';
     if (fishDef(id)) return 'fish';
+    if (bugDef(id)) return 'bug';
     return 'gather';
   }
 
   function bagCountOf(kind, id) {
     if (kind === 'fish') return fishBagCount(id);
+    if (kind === 'bug') return bugBagCount(id);
     if (kind === 'bread') return breadCount(id);
     return gatherCount(id);
   }
@@ -18153,6 +18155,7 @@
   function bagAddOf(kind, id, n) {
     if (n <= 0) return;
     if (kind === 'fish') S.fishBag[id] = fishBagCount(id) + n;
+    else if (kind === 'bug') S.bugBag[id] = bugBagCount(id) + n;
     else S.inv[id] = gatherCount(id) + n;
   }
 
@@ -18161,6 +18164,8 @@
     const left = Math.max(0, bagCountOf(kind, id) - n);
     if (kind === 'fish') {
       if (left) S.fishBag[id] = left; else delete S.fishBag[id];
+    } else if (kind === 'bug') {
+      if (left) S.bugBag[id] = left; else delete S.bugBag[id];
     } else {
       if (left) S.inv[id] = left; else delete S.inv[id];
     }
@@ -18178,6 +18183,11 @@
     FISH.forEach(function (f) {
       const n = fishBagCount(f.id);
       if (n > 0) rows.push({ kind: 'fish', id: f.id, n: n });
+    });
+    // 🦋 잡은 곤충 — 잡화점 판매·보관함·이웃 선물에 함께 씁니다
+    BUGS.forEach(function (b) {
+      const n = bugBagCount(b.id);
+      if (n > 0) rows.push({ kind: 'bug', id: b.id, n: n });
     });
     return rows;
   }
@@ -27763,7 +27773,7 @@
         pick: giftPick ? { kind: giftPick.kind, id: giftPick.id, n: giftPick.n } : null,
         qty: giftQty,
         coins: S.coins,
-        bag: { total: bagTotal(), inv: S.inv, fish: S.fishBag },
+        bag: { total: bagTotal(), inv: S.inv, fish: S.fishBag, bugs: S.bugBag },
         pending: giftsOut.size,
         nearBtn: dom.giftNear ? !dom.giftNear.hidden : false,
         toast: dom.toast ? dom.toast.textContent : ''
