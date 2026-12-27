@@ -14,7 +14,85 @@
  *    (도감은 숨은 물건 10가지 그대로 유지) 빵의 이름·값·효과는 shop-data.js의 BREADS에 있습니다.
  * ⛺ 캠핑장 간식(생 마시멜로·구운 마시멜로·생 고구마·군고구마)도 도감 물건이 아니라 가방 물건이라
  *    shop-data.js의 GATHER_ITEMS(가방·판매)·CAMP_SHOP(자판기)·CAMP_GRILL(모닥불 굽기)에 있습니다.
+ *
+ * 🦋 곤충 15종 (2026-12-27) — 마을에 공용으로 나타나는 곤충의 이름·희귀도·판매가·서식지·시간·날씨입니다.
+ *    · window.BUGS : 도감(곤충 도감)·가방·잡화점·박물관·워커(src/worker.js BUGS)이 같은 id를 씁니다.
+ *    · rarity : common(일반 55%) · uncommon(고급 30%) · rare(희귀 13%) · legend(전설 2%) — 확률·리젠은 shop-data.js BUG_RARITY
+ *    · times  : day(낮) · dusk(노을) · night(밤) 중 나타나는 시간대 · weather: any | rain | clear | rainbow
+ *    · zones  : 마을 안에 나타나는 서식지 구역 (src/worker.js BUG_SPOTS와 같은 이름)
+ *    · where/hint : 도감에 보여 주는 서식지·시간·날씨 힌트
+ *    · price  : 잡화점 판매가 (기존 물고기 시세와 같은 수준 — 일반 20~30 · 고급 42~58 · 희귀 80~105 · 전설 160~180코인)
  */
+window.BUGS = [
+  /* 🟢 일반 5종 — 확률 55%, 리젠 60초, 거의 안 도망가요 */
+  { id: 'bug_cabbage_butterfly', name: '배추흰나비', rarity: 'common', price: 20,
+    where: '광장 · 텃밭', when: 'day', weather: 'any', zones: ['plaza', 'field'], flight: true, times: ['day'],
+    hint: '낮 · 광장·텃밭',
+    desc: '하얀 날개에 검은 점무늬가 콕콕. 배추밭과 광장 위를 팔랑팔랑 날아다녀요.' },
+  { id: 'bug_ladybug', name: '무당벌레', rarity: 'common', price: 22,
+    where: '풀밭 · 꽃밭', when: 'day', weather: 'any', zones: ['meadow', 'flower'], times: ['day'],
+    hint: '낮 · 풀밭·꽃밭',
+    desc: '빨간 등딱지에 까만 점 일곱 개. 손등에 올라오면 행운이 온다는 무당벌레.' },
+  { id: 'bug_dragonfly', name: '고추잠자리', rarity: 'common', price: 30,
+    where: '연못가', when: 'dusk', weather: 'any', zones: ['pond'], flight: true, times: ['day', 'dusk'],
+    hint: '낮·노을 · 연못가',
+    desc: '햇살에 꼬리가 빨갛게 익은 잠자리. 연못 위를 쌩쌩 지나가요.' },
+  { id: 'bug_grasshopper', name: '방아깨비', rarity: 'common', price: 26,
+    where: '밭 · 풀숲', when: 'day', weather: 'any', zones: ['field', 'meadow'], times: ['day'],
+    hint: '낮 · 밭·풀숲',
+    desc: '긴 더듬이와 초록 날개. 풀숲에서 톡톡 튀어 다녀요.' },
+  { id: 'bug_water_strider', name: '소금쟁이', rarity: 'common', price: 24,
+    where: '연못 물가 가장자리', when: 'day', weather: 'any', zones: ['pondedge'], times: ['day'],
+    hint: '낮 · 연못 물가 가장자리',
+    desc: '물 위를 미끄러지듯 걷는 작은 곤충. 긴 다리 뒤로 잔물결이 길게 이어져요.' },
+
+  /* 🔵 고급 4종 — 확률 30%, 리젠 2분, 조건이 맞을 때만, 뛰면 가끔 도망가요 */
+  { id: 'bug_snail', name: '달팽이', rarity: 'uncommon', price: 42,
+    where: '풀밭 · 해변 길', when: 'rain', weather: 'rain', zones: ['meadow', 'beachroad'], times: ['day', 'dusk', 'night'],
+    hint: '비 오는 날 · 풀밭·해변 길',
+    desc: '비 온 뒤 축축한 풀길을 느릿느릿. 껍데기 나선이 동글동글해요.' },
+  { id: 'bug_honeybee', name: '꿀벌', rarity: 'uncommon', price: 46,
+    where: '과일나무 · 꽃밭', when: 'day', weather: 'any', zones: ['orchard', 'flower'], flight: true, times: ['day'],
+    hint: '낮 · 과일나무·꽃밭',
+    desc: '노란 줄무늬에 부지런한 윙윙 소리. 꽃과 열매 사이를 쉬지 않고 오가요.' },
+  { id: 'bug_cicada', name: '매미', rarity: 'uncommon', price: 52,
+    where: '나무 기둥', when: 'day', weather: 'clear', zones: ['tree'], times: ['day'],
+    hint: '낮·맑음 · 나무 기둥',
+    desc: '여름 숲을 울리는 맴맴 소리의 주인공. 나무줄기에 딱 달라붙어 있어요.' },
+  { id: 'bug_cricket', name: '귀뚜라미', rarity: 'uncommon', price: 58,
+    where: '해변가 캠핑장 · 풀숲', when: 'night', weather: 'any', zones: ['camp', 'meadow'], times: ['dusk', 'night'],
+    hint: '노을·밤 · 해변가 캠핑장·풀숲',
+    desc: '밤 풀숲에서 귀르르 귀르르 울어요. 긴 뒷다리로 폴짝 뛰어요.' },
+
+  /* 🟣 희귀 4종 — 확률 13%, 리젠 5분, 전체 동시 최대 2마리, 뛰어가면 도망가요 */
+  { id: 'bug_stag_beetle', name: '사슴벌레', rarity: 'rare', price: 90,
+    where: '마을 위쪽 숲 · 나무', when: 'night', weather: 'any', zones: ['northforest'], times: ['night'],
+    hint: '밤 · 마을 위쪽 숲·나무',
+    desc: '큰 턱으로 위협하는 숲속의 사나이. 참나무 껍질 위를 기어 다녀요.' },
+  { id: 'bug_rhino_beetle', name: '장수풍뎅이', rarity: 'rare', price: 95,
+    where: '과일나무 · 동쪽 숲', when: 'night', weather: 'any', zones: ['orchard', 'eastforest'], times: ['night'],
+    hint: '밤 · 과일나무·동쪽 숲',
+    desc: '멋진 뿔을 뽐내는 장수풍뎅이. 과일 냄새가 나는 곳에 자주 보여요.' },
+  { id: 'bug_firefly', name: '반딧불이', rarity: 'rare', price: 105,
+    where: '연못가 · 캠핑장', when: 'night', weather: 'any', zones: ['pond', 'camp'], flight: true, glow: true, times: ['night'],
+    hint: '밤 · 연못가·캠핑장',
+    desc: '배 끝에서 노란빛을 반짝반짝. 여름밤 연못가의 작은 등불이에요.' },
+  { id: 'bug_flower_mantis', name: '꽃사마귀', rarity: 'rare', price: 80,
+    where: '꽃밭', when: 'dusk', weather: 'any', zones: ['flower'], times: ['day', 'dusk'],
+    hint: '낮·노을 · 꽃밭',
+    desc: '분홍빛 꽃처럼 생긴 사마귀. 꽃인 척하며 먹이를 기다려요.' },
+
+  /* 🟡 전설 2종 — 확률 2%, 리젠 15분, 조건이 맞을 때 딱 1마리 · 잡으면 마을 게시판에 소식이 올라요 */
+  { id: 'bug_golden_beetle', name: '황금 풍뎅이', rarity: 'legend', price: 160,
+    where: '비밀 동굴 입구 · 숲', when: 'night', weather: 'any', zones: ['cave', 'northforest'], glow: true, times: ['night'],
+    hint: '밤 · 비밀 동굴 입구·숲',
+    desc: '온몸이 금빛으로 반짝이는 전설의 풍뎅이. 밤 숲에 아주 가끔 나타나요.' },
+  { id: 'bug_rainbow_morpho', name: '무지개 모르포 나비', rarity: 'legend', price: 180,
+    where: '해변 꽃밭', when: 'rainbow', weather: 'rainbow', zones: ['beachflower'], flight: true, glow: true, times: ['day', 'dusk', 'night'],
+    hint: '맑음·무지개 · 해변 꽃밭',
+    desc: '날갯짓마다 무지개빛이 번쩍이는 전설의 나비. 비 갠 하늘 아래에만 모습을 보여요.' }
+];
+
 window.ITEMS = [
   {
     id: 'clover',

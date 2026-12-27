@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261227d">
+<link rel="stylesheet" href="./style.css?v=20261227e">
 </head>
 <body>
 <div id="app">
@@ -408,6 +408,22 @@
   </div>
 
   <!-- 🐋 고래가 나타났다! 특별 이벤트 — 업데이트 공지와 별도로 게임에 들어오면 뜨는 이벤트 창 (진행 중에는 보상 스포일러 없음) -->
+  <!-- 🏛️ 마을 박물관 — 큐레이터에게 자료 기증하기 (2026-12-27) -->
+  <div id="museumModal" class="overlay" hidden>
+    <div class="panel shop-panel museum-panel" role="dialog" aria-modal="true" aria-labelledby="museumHeading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">마을 박물관 · 큐레이터</p>
+          <h2 id="museumHeading">🏛️ 자료 기증하기</h2>
+        </div>
+        <button class="close" id="museumClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="shop-tip">가방에 든 식물·물고기·곤충 중 <b>아직 기증되지 않은 자료만</b> 고를 수 있어요 · 지금까지 기증된 자료 <b id="museumCount">0</b>종</p>
+      <div id="museumList" class="shop-list museum-list"></div>
+      <p id="museumNote" class="shop-tip"></p>
+    </div>
+  </div>
+
   <div id="whaleModal" class="overlay" hidden>
     <div class="panel whale-panel" role="dialog" aria-modal="true" aria-labelledby="whaleTitle">
       <div class="panel-head">
@@ -619,11 +635,14 @@
       <div class="book-tabs" role="tablist">
         <button id="bookTabItems" class="book-tab active" role="tab" aria-selected="true">마을 물건</button>
         <button id="bookTabFish" class="book-tab" role="tab" aria-selected="false">🐟 물고기 도감</button>
+        <button id="bookTabBug" class="book-tab" role="tab" aria-selected="false">🦋 곤충 도감</button>
       </div>
       <p class="book-progress" id="bookProgressItems"><b id="bookCount">0</b> / 10 · <span id="bookHintText">물건에 가까이 가면 [줍기!]가 밝아져요</span></p>
       <p class="book-progress" id="bookProgressFish" hidden><b id="bookFishCount">0</b> / <span id="bookFishMax">20</span> · <span id="bookFishHint">연못과 바다에서 낚은 물고기가 여기에 모여요</span></p>
+      <p class="book-progress" id="bookProgressBug" hidden><b id="bookBugCount">0</b> / <span id="bookBugMax">15</span> · <span id="bookBugHint">마을 곳곳에 나타나는 곤충을 잡아 모아 보세요</span></p>
       <div id="bookGrid" class="book-grid"></div>
       <div id="fishGrid" class="book-grid" hidden></div>
+      <div id="bugGrid" class="book-grid" hidden></div>
     </div>
   </div>
 
@@ -1163,6 +1182,10 @@
           <span class="title-stat-ico" aria-hidden="true">🍽️</span>
           <div class="title-stat-body"><b id="titlePetCookCount">0</b><small>번 먹임</small></div>
         </div>
+        <div class="title-stat bug">
+          <span class="title-stat-ico" aria-hidden="true">🦋</span>
+          <div class="title-stat-body"><b id="titleBugCount">0</b><small>마리 포획</small></div>
+        </div>
       </div>
       <div id="titleList" class="title-list"></div>
       <p id="titleNote" class="shop-tip"></p>
@@ -1312,12 +1335,12 @@
 
 </div>
 
-<script src="./art.js?v=20261227d"></script>
-<script src="./avatars.js?v=20261227d"></script>
-<script src="./hats.js?v=20261227d"></script>
-<script src="./world.js?v=20261227d"></script>
-<script src="./items.js?v=20261227d"></script>
-<script src="./shop-data.js?v=20261227d"></script>
-<script src="./game.js?v=20261227d"></script>
+<script src="./art.js?v=20261227e"></script>
+<script src="./avatars.js?v=20261227e"></script>
+<script src="./hats.js?v=20261227e"></script>
+<script src="./world.js?v=20261227e"></script>
+<script src="./items.js?v=20261227e"></script>
+<script src="./shop-data.js?v=20261227e"></script>
+<script src="./game.js?v=20261227e"></script>
 </body>
 </html>

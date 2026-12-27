@@ -704,6 +704,10 @@ Durable Object는 **WebSocket Hibernation API**를 씁니다. 접속자 상태(�
 - **가스레인지**: `shop-data.js`의 `FURNITURE`와 `src/worker.js`의 `FURNITURE`에 `stove`(1×1)를 넣고
   `art.js`의 `FURN_DRAW.stove`에 네 방향을 그립니다. 집 안에서 `findInteraction`이 `nearStove()`를 보고
   [🍳 요리하기]를 띄웁니다.
+- **곤충 추가**: `public/items.js`의 `window.BUGS`에 `{ id:'bug_…', name, rarity, price, where, when, weather, flight, glow, hint, desc }` 한 줄을 넣고,
+  `public/art.js`의 `drawBugSprite`에 그림 갈래를 더한 뒤 `src/worker.js`의 `BUGS`(같은 id·rarity·times·weather)에도 넣습니다.
+  희귀도별 확률·리젠·상한·도망 규칙은 `public/shop-data.js`의 `window.BUG_RARITY`와 `src/worker.js`의 `BUG_RARITY`에 있습니다(동시 최대 `BUG_MAX_ALIVE` 8마리).
+  잡은 곤충은 `S.bugBag`·`S.bugDex`·`S.bugCatchCount`(칭호)에 남고, 잠자리채(`bug_net`)는 `STOCK`의 `kind:'net'` 도구입니다.
 - **맵 늘리기**: `world.js`의 `map`은 84×60 문자열 지도입니다(2026-12-18 동쪽 20칸 확장). `.` 풀밭, `#` 흙길, `=` 돌광장,
   `~` 물, `b` 나무다리, `:` 모래, `v` 텃밭 흙, `V` 밀밭입니다. 실내는 `W` 벽, `w` 나무 바닥,
   `s` 빵집 바닥을 씁니다.

@@ -287,6 +287,22 @@
     legend: { label: '전설', color: '#c9922f', weight: 1.5, waitMin: 26000, waitMax: 32000 }
   };
 
+  /* ------------------------------------------------------------ 🦋 곤충 희귀도 (2026-12-27) */
+  // 곤충 15종의 이름·가격·서식지는 items.js의 window.BUGS에 있습니다.
+  //   weight  : 새 곤충이 나타날 때 뽑히는 확률(%) — 일반 55 · 고급 30 · 희귀 13 · 전설 2 (합 100)
+  //   regenMs : 한 마리가 잡히거나 떠난 뒤 그 등급이 다시 나타나기까지 기다리는 시간
+  //   maxAlive: 그 등급이 마을에 동시에 떠 있을 수 있는 최대 마리 수 (희귀 2 · 전설 1 · 전체는 BUG_MAX_ALIVE=8)
+  //   lifeMs  : 한 마리가 나타나 머무는 시간 — 지나면 저절로 떠나요
+  //   flee    : 'rarely'(거의 안 도망) · 'sometimes'(뛰면 가끔 도망 — 바게트 효과로 빨리 걸을 때) · 'always'(뛰어가면 도망)
+  window.BUG_RARITY = {
+    common:   { label: '일반', color: '#4f8f56', weight: 55, regenMs: 60 * 1000,  maxAlive: 4, lifeMs: 90 * 1000,  flee: 'rarely' },
+    uncommon: { label: '고급', color: '#3f7fb0', weight: 30, regenMs: 120 * 1000, maxAlive: 3, lifeMs: 120 * 1000, flee: 'sometimes' },
+    rare:     { label: '희귀', color: '#8a5fc0', weight: 13, regenMs: 300 * 1000, maxAlive: 2, lifeMs: 180 * 1000, flee: 'always' },
+    legend:   { label: '전설', color: '#c9922f', weight: 2,  regenMs: 900 * 1000, maxAlive: 1, lifeMs: 300 * 1000, flee: 'always' }
+  };
+  window.BUG_MAX_ALIVE = 8;
+  window.BUG_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
+
   window.FISH = [
     { id: 'crucian', name: '붕어', rarity: 'common', price: 22,
       desc: '동네 연못에서 가장 흔한 얼굴. 통통하고 얌전해요.' },
@@ -620,6 +636,9 @@
       desc: '연못가·바다 낚시터에서 낚시해요.' },
     { id: 'hoe', kind: 'hoe', cat: 'tool', name: '호미', price: 120, once: true,
       desc: '텃밭에 작물을 심고 수확해요.' },
+    // 🦋 잠자리채 — 마을에 나타나는 곤충을 잡는 도구 (2026-12-27 · 한 번 사면 평생 보유)
+    { id: 'bug_net', kind: 'net', cat: 'tool', name: '잠자리채', price: 120, once: true,
+      desc: '마을에 나타나는 곤충 가까이 가서 [🦋 잡기]로 잡아요.' },
     // 🎒 도구 — 살 때마다 가방 최대 칸 수가 10칸씩 늘어요(반복 구매 가능, once 아님)
     { id: 'bag_plus', kind: 'bagplus', cat: 'tool', name: '가방 확장 주머니', price: 5000,
       desc: '살 때마다 가방 최대 칸 수를 10칸 늘려요' },

@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261227d';
+  const APP_VERSION = '20261227e';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,19 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-27',
+      title: '12월 27일 업데이트 — 🦋 곤충 15종 · 잠자리채 · 곤충 채집 칭호 4종',
+      summary: '🦋 마을 곳곳에 곤충 15종이 나타나요 — 잡화점에서 잠자리채(120코인)를 산 뒤 가까이 가서 [🦋 잡기]로 잡고 곤충 도감을 채워 보세요 · 🏷️ 곤충을 10·30·100·300마리 잡으면 새 칭호 4종이 열려요 · 📋 예전에 땄지만 마을 게시판에 소식이 빠졌던 칭호(전설의 낚시왕 등)도 이제 접속할 때 한 번씩 올라가요',
+      items: [
+        { icon: '🦋', title: '곤충 15종 · 잠자리채(120코인) · 곤충 도감',
+          body: '마을에 곤충이 동시에 최대 8마리까지 공용으로 나타나요. 일반 5종(배추흰나비·무당벌레·고추잠자리·방아깨비·소금쟁이), 고급 4종(달팽이·꿀벌·매미·귀뚜라미), 희귀 4종(사슴벌레·장수풍뎅이·반딧불이·꽃사마귀), 전설 2종(황금 풍뎅이·무지개 모르포 나비)으로 시간대·날씨·서식지에 따라 달라요. 잡화점 🔧 도구 탭의 잠자리채를 사면 곤충 가까이에서 [🦋 잡기]가 떠요. 잡은 곤충은 가방에 담겨 잡화점에서 팔 수 있고(일반 20~30 · 고급 42~58 · 희귀 80~105 · 전설 160~180코인), 🦋 곤충 도감에서 15종을 모아요. 희귀·전설은 뛰어가면 도망가니 살살 다가가세요. 전설 곤충을 잡으면 마을 게시판에 소식이 올라요.' },
+        { icon: '🏷️', title: '곤충 채집 칭호 4종',
+          body: '곤충을 누적 10마리 잡으면 🦋 초보 채집가, 30마리 🥅 잠자리채 달인, 100마리 🪲 숲속 곤충학자, 300마리 👑 파브르 환생 칭호가 열려요. [🏷️ 칭호]에서 달면 이름표 옆에 붙고 마을 게시판에도 소식이 올라요.' },
+        { icon: '📋', title: '마을 게시판 — 예전에 땄지만 빠졌던 칭호 소식도 한 번 올라가요',
+          body: '칭호를 땄는데 마을 게시판에 소식이 안 올라갔던 경우(예: 전설의 낚시왕)를 위해, 접속할 때 아직 게시판에 올리지 않은 칭호를 한 번만 다시 알려 주는 기능을 넣었어요. 이미 게시판에 있는 칭호는 서버가 중복으로 올리지 않아요.' }
+      ]
+    },
     {
       date: '2026-12-27',
       title: '12월 27일 업데이트 — 🐑 2027 정미년 새해 한정 「붉은양 코스튬」 · 🥖 빵집 창이 저절로 닫히지 않아요',
@@ -665,6 +678,14 @@
   const GATHER_ITEMS = window.GATHER_ITEMS || {};
   const FISH = window.FISH || [];
   const FISH_RARITY = window.FISH_RARITY || {};
+  // 🦋 곤충 15종(items.js) · 희귀도/확률/리젠(shop-data.js) — 2026-12-27
+  const BUGS = window.BUGS || [];
+  const BUG_BY_ID = {};
+  BUGS.forEach(function (b) { BUG_BY_ID[b.id] = b; });
+  const BUG_RARITY = window.BUG_RARITY || {};
+  const BUG_RARITY_ORDER = window.BUG_RARITY_ORDER || ['common', 'uncommon', 'rare', 'legend'];
+  const BUG_MAX_ALIVE = window.BUG_MAX_ALIVE || 8;
+  function bugDef(id) { return BUG_BY_ID[id] || null; }
   const FURN = window.FURNITURE || {};
   // 🐾 반려동물 집 가구 — 여기에 내 반려동물 한 마리를 배정해 그 가구가 놓인 층에서 머물게 합니다
   const PET_FURN = window.PET_FURNITURE || ['cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch'];
@@ -1254,6 +1275,12 @@
         inv: S.inv,
         fishBag: S.fishBag,
         fishDex: Array.from(S.fishDex),
+        // 🦋 곤충 — 가방(종류별 개수) · 도감 · 누적 포획(칭호) · 잠자리채(영구 보유)
+        bugBag: S.bugBag,
+        bugDex: Array.from(S.bugDex),
+        bugCatchCount: S.bugCatchCount || 0,
+        net: !!S.net,
+        boardTitlesSent: (S.boardTitlesSent || []).slice(-60),
         rod: S.rod,
         hoe: S.hoe,
         catLove: S.catLove,
@@ -1399,6 +1426,9 @@
     bookProgressItems: $('#bookProgressItems'), bookProgressFish: $('#bookProgressFish'),
     fishGrid: $('#fishGrid'), bookFishCount: $('#bookFishCount'), bookFishHint: $('#bookFishHint'),
     bookFishMax: $('#bookFishMax'),
+    // 🦋 곤충 도감 탭 (2026-12-27)
+    bookTabBug: $('#bookTabBug'), bookProgressBug: $('#bookProgressBug'), bugGrid: $('#bugGrid'),
+    bookBugCount: $('#bookBugCount'), bookBugMax: $('#bookBugMax'), bookBugHint: $('#bookBugHint'),
     shopModal: $('#shopModal'), shopClose: $('#shopClose'), shopCoins: $('#shopCoins'),
     walletModal: $('#walletModal'), walletClose: $('#walletClose'), walletCoins: $('#walletCoins'),
     walletBuyList: $('#walletBuyList'), walletPriceTable: $('#walletPriceTable'), walletHot: $('#walletHot'),
@@ -1562,7 +1592,10 @@
     titleFarmCount: $('#titleFarmCount'), titleFishCount: $('#titleFishCount'),
     titleBakeCount: $('#titleBakeCount'), titleGameCount: $('#titleGameCount'),
     titleHoldemCount: $('#titleHoldemCount'),
-    titlePetCookCount: $('#titlePetCookCount'),
+    titlePetCookCount: $('#titlePetCookCount'), titleBugCount: $('#titleBugCount'),
+    // 🏛️ 마을 박물관 기증 창 (2026-12-27)
+    museumModal: $('#museumModal'), museumClose: $('#museumClose'), museumCount: $('#museumCount'),
+    museumList: $('#museumList'), museumNote: $('#museumNote'),
     titleList: $('#titleList'), titleNote: $('#titleNote')
   };
 
@@ -1595,6 +1628,8 @@
     holdem: { key: 'holdemCount', icon: '♠️', name: '홀덤', unit: '판 마침', short: '판', badge: '#8a5a1e', bar: 'linear-gradient(90deg, #e3c489, #b8862f)' },
     // 🐾 부엌에서 직접 만든 요리를 반려동물에게 먹인 횟수 (2026-12-21) — 동행 펫 최대 마리 수도 함께 늘어나요
     petcook: { key: 'petCookFedCount', icon: '🍽️', name: '반려동물 요리', unit: '번 먹임', short: '번', badge: '#8a4a5e', bar: 'linear-gradient(90deg, #f7c9d4, #e58aa2)' },
+    // 🦋 곤충 채집 — 누적 포획 마리 수 (2026-12-27)
+    bug: { key: 'bugCatchCount', icon: '🦋', name: '곤충 채집', unit: '마리 포획', short: '마리', badge: '#3f7a5e', bar: 'linear-gradient(90deg, #b8e6a8, #6fb56a)' },
     // 🏴‍☠️ 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     pirate: { key: 'pirateAffinity', icon: '🏴‍☠️', name: '해적', unit: '% 친밀도', short: '%', badge: '#7a3b2e', bar: 'linear-gradient(90deg, #e0a94a, #c9464c)' },
     // ☀️ 실피 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
@@ -1604,7 +1639,7 @@
     // 🐋 고래의 은인 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     whale: { key: 'whaleTitles', icon: '🐋', name: '고래', unit: '마리', short: '마리', badge: '#2f6b8e', bar: 'linear-gradient(90deg, #a6d6ee, #4b86b0)' }
   };
-  const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook'];
+  const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook', 'bug'];
   const TITLES = [
     { id: 'farm_30',   kind: 'farm', need: 30,   emoji: '🌱', name: '새싹 농부' },
     { id: 'farm_100',  kind: 'farm', need: 100,  emoji: '🌾', name: '성실한 농부' },
@@ -1632,7 +1667,12 @@
     { id: 'petcook_50',  kind: 'petcook', need: 50,  emoji: '🐾', name: '대가족 집사' },
     { id: 'petcook_100', kind: 'petcook', need: 100, emoji: '👑', name: '마을 강형욱' },
     // 🏡 1,000번 — 히든이 아닌 일반 칭호. 이 칭호가 열리면 분양소에서 반려동물을 마리 수 제한 없이 데려올 수 있어요 (2026-12-25)
-    { id: 'petcook_1000', kind: 'petcook', need: 1000, emoji: '🏡', name: '애니멀호더' }
+    { id: 'petcook_1000', kind: 'petcook', need: 1000, emoji: '🏡', name: '애니멀호더' },
+    // 🦋 곤충 채집 칭호 4종 (2026-12-27) — 누적 포획 10 · 30 · 100 · 300마리
+    { id: 'bug_10',  kind: 'bug', need: 10,  emoji: '🦋', name: '초보 채집가' },
+    { id: 'bug_30',  kind: 'bug', need: 30,  emoji: '🥅', name: '잠자리채 달인' },
+    { id: 'bug_100', kind: 'bug', need: 100, emoji: '🪲', name: '숲속 곤충학자' },
+    { id: 'bug_300', kind: 'bug', need: 300, emoji: '👑', name: '파브르 환생' }
   ];
   const TITLE_BY_ID = {};
   TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
@@ -1767,6 +1807,13 @@
     inv: (save.inv && typeof save.inv === 'object') ? save.inv : {},
     fishBag: (save.fishBag && typeof save.fishBag === 'object') ? save.fishBag : {},
     fishDex: new Set(Array.isArray(save.fishDex) ? save.fishDex : []),
+    // 🦋 곤충 — 가방(S.bugBag) · 도감(S.bugDex) · 누적 포획(S.bugCatchCount, 칭호) · 잠자리채(S.net)
+    bugBag: (save.bugBag && typeof save.bugBag === 'object') ? save.bugBag : {},
+    bugDex: new Set(Array.isArray(save.bugDex) ? save.bugDex : []),
+    bugCatchCount: Number.isFinite(save.bugCatchCount) ? Math.max(0, Math.floor(save.bugCatchCount)) : 0,
+    net: !!save.net,
+    // 📋 이미 게시판에 소식을 보낸 칭호 id (2026-12-27 칭호 게시판 재전송 안전망)
+    boardTitlesSent: Array.isArray(save.boardTitlesSent) ? save.boardTitlesSent.filter(function (x) { return typeof x === 'string'; }).slice(0, 60) : [],
     rod: !!save.rod,
     hoe: !!save.hoe,
     // 🐱 우물가 고양이 호감도(츄르를 먹인 횟수)와 고양이 모자 지급 여부
@@ -2386,6 +2433,15 @@
       case 'sun_rock': return { x0: x - 8, x1: x + 8, y0: y - 7, y1: y };
       case 'sun_flower': return null;
       case 'sun_lily': return null;
+      // 🏛️ 마을 박물관 (2026-12-27) — 외관은 벽 폭·높이 그대로, 실내 소품은 딛고 선 부분만 막습니다
+      case 'museum': return { x0: x - 40, x1: x + 40, y0: y - 46, y1: y - 1 };   // 78열 오솔길(1248~1264px)과 겹치지 않게 왼쪽 벽 = 1264px
+      case 'museum_zone': case 'museum_carpet': case 'museum_banner': return null;
+      case 'museum_stand': return { x0: x - 8, x1: x + 8, y0: y - 16, y1: y };
+      case 'museum_tank': return { x0: x - 46, x1: x + 46, y0: y - 46, y1: y - 2 };
+      case 'museum_bugcase': return { x0: x - 44, x1: x + 44, y0: y - 50, y1: y - 2 };
+      case 'museum_mine': return { x0: x - 42, x1: x + 42, y0: y - 54, y1: y - 2 };
+      case 'museum_desk': return { x0: x - 38, x1: x + 38, y0: y - 24, y1: y - 2 };
+      case 'museum_curator': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
       default: return null;
     }
   }
@@ -2949,6 +3005,8 @@
         if (silphiWatch) { clearTimeout(silphiWatch); silphiWatch = null; }
         net.send({ t: 'silphi_hello' });
       }
+      // 🏛️ 마을 박물관에 들어서면 기증 현황(전시품·기증자 이름표)을 다시 받습니다
+      if (id === 'museum') net.send({ t: 'museum_sync' });
     }
     // 🏪 상가에 들어서면 점원·주인이 짧게 인사합니다 (마피아 회관은 인사 없이 조용히)
     if (SHOP_GREET[id]) greetShop(id);
@@ -3015,6 +3073,7 @@
       if (dom.pirateModal && !dom.pirateModal.hidden) { closePirateQuest(); return; }
       if (isBoardOpen()) { closeBoard(); return; }
       if (dom.hermitModal && !dom.hermitModal.hidden) { closeHermit(); return; }
+      if (dom.museumModal && !dom.museumModal.hidden) { closeMuseum(); return; }
     }
     if (anyOverlayOpen()) return;
     const dir = KEYMAP[e.key];
@@ -3633,6 +3692,11 @@
     const n = Number(S.fishBag[id] || 0);
     return isFinite(n) && n > 0 ? Math.floor(n) : 0;
   }
+  // 🦋 잡은 곤충 — 물고기 어망처럼 종류별 개수를 S.bugBag에 담습니다
+  function bugBagCount(id) {
+    const n = Number(S.bugBag[id] || 0);
+    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
 
   function fishDef(id) {
     for (let i = 0; i < FISH.length; i++) if (FISH[i].id === id) return FISH[i];
@@ -3641,6 +3705,7 @@
 
   function itemName(kind, id) {
     if (kind === 'fish') { const f = fishDef(id); return f ? f.name : '물고기'; }
+    if (kind === 'bug') { const b = bugDef(id); return b ? b.name : '곤충'; }
     if (kind === 'bread') { const b = BREAD_BY_ID[id]; return b ? b.name : '빵'; }
     if (id === CHURU) return '고양이 간식 츄르';
     return (GATHER_ITEMS[id] || {}).name || '채집물';
@@ -3669,6 +3734,7 @@
     // 🐋 특별 이벤트 아이템(용연향)은 가방 칸을 쓰지 않아요
     GATHER_ITEMS_IDS.forEach(function (id) { if (!(GATHER_ITEMS[id] && GATHER_ITEMS[id].event)) n += gatherCount(id); });
     FISH.forEach(function (f) { n += fishBagCount(f.id); });
+    BUGS.forEach(function (b) { n += bugBagCount(b.id); });
     n += breadCount();
     return n;
   }
@@ -3701,6 +3767,7 @@
 
   function basePrice(kind, id) {
     if (kind === 'fish') { const f = fishDef(id); return f ? f.price : 0; }
+    if (kind === 'bug') { const b = bugDef(id); return b ? b.price : 0; }
     if (kind === 'bread') { const b = BREAD_BY_ID[id]; return b ? b.price : 0; }
     return (GATHER_ITEMS[id] || {}).price || 0;
   }
@@ -3715,16 +3782,19 @@
   function kindOf(id) {
     if (GATHER_ITEMS[id]) return 'gather';
     if (BREAD_BY_ID[id]) return 'bread';
+    if (BUG_BY_ID[id]) return 'bug';
     return 'fish';
   }
 
   function sellOne(kind, id) {
     if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
     const have = kind === 'fish' ? fishBagCount(id)
+      : kind === 'bug' ? bugBagCount(id)
       : kind === 'bread' ? breadCount(id) : gatherCount(id);
     if (have <= 0) { toast('가방에 없는 물건이에요'); return 0; }
     const price = sellPrice(kind, id);
     if (kind === 'fish') S.fishBag[id] = have - 1;
+    else if (kind === 'bug') S.bugBag[id] = have - 1;
     else S.inv[id] = have - 1;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -3736,10 +3806,12 @@
   function sellStack(kind, id) {
     if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
     const c = kind === 'fish' ? fishBagCount(id)
+      : kind === 'bug' ? bugBagCount(id)
       : kind === 'bread' ? breadCount(id) : gatherCount(id);
     if (!c) return 0;
     const price = sellPrice(kind, id) * c;
     if (kind === 'fish') S.fishBag[id] = 0;
+    else if (kind === 'bug') S.bugBag[id] = 0;
     else S.inv[id] = 0;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -3765,6 +3837,14 @@
       total += sellPrice('fish', f.id) * c;
       n += c;
       S.fishBag[f.id] = 0;
+    });
+    // 🦋 잡은 곤충도 함께 팔아요
+    BUGS.forEach(function (b) {
+      const c = bugBagCount(b.id);
+      if (!c) return;
+      total += sellPrice('bug', b.id) * c;
+      n += c;
+      S.bugBag[b.id] = 0;
     });
     // 🥖 빵도 가방에 든 물건이라 '가방 전부 팔기'에 함께 포함합니다.
     BREADS.forEach(function (b) {
@@ -3792,6 +3872,7 @@
     }
     if (row.kind === 'rod' && S.rod) { toast('낚시대는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hoe' && S.hoe) { toast('호미는 이미 가지고 있어요'); return false; }
+    if (row.kind === 'net' && S.net) { toast('잠자리채는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hat' && S.hats.has(row.id)) { toast('이미 가지고 있는 모자예요'); return false; }
     if (row.kind === 'outfit' && S.outfits.has(row.id)) { toast('이미 가지고 있는 의상이에요'); return false; }
     if (row.kind === 'wall' && S.wallOwned.has(row.item)) { toast('이미 가지고 있는 벽지예요'); return false; }
@@ -3808,6 +3889,7 @@
     addCoins(-row.price);
     if (row.kind === 'rod') S.rod = true;
     else if (row.kind === 'hoe') S.hoe = true;
+    else if (row.kind === 'net') S.net = true;
     else if (row.kind === 'churu') S.inv[CHURU] = gatherCount(CHURU) + 1;
     else if (row.kind === 'ticket') S.tickets[row.item] = ticketCount(row.item) + 1;
     else if (row.kind === 'hat') S.hats.add(row.id);
@@ -3823,6 +3905,9 @@
     } else if (row.kind === 'hoe') {
       sfx.fanfare();
       toast('🌱 호미를 샀어요!');
+    } else if (row.kind === 'net') {
+      sfx.fanfare();
+      toast('🦋 잠자리채를 샀어요! 곤충 가까이 가서 [🦋 잡기]를 눌러 보세요');
     } else if (row.kind === 'churu') {
       sfx.pickup();
       toast('🐱 츄르를 샀어요 (가방 ' + gatherCount(CHURU) + '개)');
@@ -4007,6 +4092,11 @@
       const c = fishBagCount(f.id);
       if (c > 0) rows.push({ kind: 'fish', id: f.id, count: c });
     });
+    // 🦋 잡은 곤충 (일반·고급·희귀·전설 — 물고기와 같은 시세)
+    BUGS.forEach(function (b) {
+      const c = bugBagCount(b.id);
+      if (c > 0) rows.push({ kind: 'bug', id: b.id, count: c });
+    });
     // 빵집에서 구운 바게트·소금빵은 잡화점 상인에게 1개 250코인(고정가)에 팔 수 있어요.
     breadRows().forEach(function (r) { rows.push(r); });
 
@@ -4024,6 +4114,7 @@
       meta.appendChild(el('span', 'price', price + '코인'));
       if (r.id === hot) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
       if (r.kind === 'bread') meta.appendChild(el('span', 'desc', ' · 고정가'));
+      if (r.kind === 'bug') meta.appendChild(el('span', 'desc', ' · ' + ((BUG_RARITY[bugDef(r.id).rarity] || {}).label || '') + ' 곤충'));
       if (r.kind === 'gather' && GATHER_ITEMS[r.id] && GATHER_ITEMS[r.id].event) meta.appendChild(el('span', 'desc', ' · 특별 이벤트 아이템'));
       meta.appendChild(el('span', 'have', ' · 가방 ' + r.count + '개'));
       info.appendChild(meta);
@@ -4065,6 +4156,10 @@
     });
     FISH.forEach(function (f) {
       root.appendChild(priceCell(f.name, f.price, f.id === hot));
+    });
+    // 🦋 곤충 15종 — 오늘의 1.5배 품목에는 들지 않아요
+    BUGS.forEach(function (b) {
+      root.appendChild(priceCell('🦋 ' + b.name, b.price, false));
     });
     // 빵집 바게트·소금빵은 날짜와 상관없이 늘 250코인 고정가예요.
     BREADS.forEach(function (b) {
@@ -4116,10 +4211,10 @@
       const wrap = el('div', 'icon-wrap');
       const ownedHat = s.kind === 'hat' && S.hats.has(s.id);
       const ownedOutfit = s.kind === 'outfit' && S.outfits.has(s.id);
-      const ownedTool = (s.kind === 'rod' && S.rod) || (s.kind === 'hoe' && S.hoe);
+      const ownedTool = (s.kind === 'rod' && S.rod) || (s.kind === 'hoe' && S.hoe) || (s.kind === 'net' && S.net);
       const ownedDecor = (s.kind === 'wall' && S.wallOwned.has(s.item)) ||
         (s.kind === 'floor' && S.floorOwned.has(s.item));
-      if (s.kind === 'rod' || s.kind === 'hoe') wrap.appendChild(iconCanvas(s.id, 30));
+      if (s.kind === 'rod' || s.kind === 'hoe' || s.kind === 'net') wrap.appendChild(iconCanvas(s.id, 30));
       else if (s.kind === 'bagplus') wrap.appendChild(iconCanvas('bag_plus', 30));
       else if (s.kind === 'churu') wrap.appendChild(iconCanvas('churu', 30));
       else if (s.kind === 'ticket') {
@@ -4163,6 +4258,9 @@
         meta.appendChild(el('span', 'have', ' · 보유 중'));
       }
       if (s.kind === 'outfit' && ownedOutfit) {
+        meta.appendChild(el('span', 'have', ' · 보유 중'));
+      }
+      if (s.kind === 'net' && ownedTool) {
         meta.appendChild(el('span', 'have', ' · 보유 중'));
       }
       if ((s.kind === 'wall' || s.kind === 'floor') && ownedDecor) {
@@ -4535,24 +4633,74 @@
       : '연못과 남쪽 해변 낚시터에서 낚시대를 들고 기다려 보세요';
   }
 
+  // 🦋 곤충 도감 (2026-12-27) — 15종. 잡은 종류는 이름·희귀도·가격·설명, 아직 못 잡은 종류는 ??? 와 서식지·시간·날씨 힌트
+  function renderBugBook() {
+    if (!dom.bugGrid) return;
+    dom.bugGrid.innerHTML = '';
+    const rarityNames = { common: '🟢 일반', uncommon: '🔵 고급', rare: '🟣 희귀', legend: '🟡 전설' };
+    BUG_RARITY_ORDER.forEach(function (rk) {
+      const list = BUGS.filter(function (b) { return b.rarity === rk; });
+      if (!list.length) return;
+      const gotN = list.filter(function (b) { return S.bugDex.has(b.id); }).length;
+      dom.bugGrid.appendChild(el('div', 'book-group', rarityNames[rk] + '  ' + gotN + '/' + list.length));
+      list.forEach(function (b) {
+        const got = S.bugDex.has(b.id);
+        const rarity = BUG_RARITY[b.rarity] || { label: '', color: '#8a8a8a' };
+        const card = el('div', 'book-card ' + (got ? 'got' : 'locked'));
+        card.dataset.bugId = b.id;
+        const wrap = el('div', 'icon-wrap');
+        wrap.appendChild(iconCanvas(b.id, 32));
+        const txt = el('div', 'txt');
+        const name = el('div', 'name', got ? b.name : '???');
+        if (got && rarity.label) {
+          const badge = el('span', 'rarity', rarity.label);
+          badge.style.background = rarity.color;
+          name.appendChild(badge);
+        }
+        txt.appendChild(name);
+        txt.appendChild(el('div', 'where', got ? (b.price + '코인') : ('❓ ' + b.hint)));
+        txt.appendChild(el('div', 'desc', got ? b.desc
+          : '아직 잡지 못한 곤충이에요. 위의 서식지·시간·날씨에 나타나요.'));
+        card.appendChild(wrap); card.appendChild(txt);
+        dom.bugGrid.appendChild(card);
+      });
+    });
+    if (dom.bookBugCount) dom.bookBugCount.textContent = String(S.bugDex.size);
+    if (dom.bookBugMax) dom.bookBugMax.textContent = String(BUGS.length);
+    if (dom.bookBugHint) {
+      dom.bookBugHint.textContent = S.bugDex.size >= BUGS.length
+        ? '마을의 곤충 15종을 모두 만났어요!'
+        : (S.net ? '서식지와 시간대를 살펴보고 살살 다가가 [🦋 잡기]로 잡아 보세요'
+          : '잡화점 🔧 도구 탭에서 잠자리채를 먼저 사야 곤충을 잡을 수 있어요');
+    }
+  }
+
   function setBookTab(tab) {
-    bookTab = tab === 'fish' ? 'fish' : 'items';
+    bookTab = tab === 'fish' ? 'fish' : tab === 'bugs' ? 'bugs' : 'items';
     const fish = bookTab === 'fish';
-    dom.bookTabItems.classList.toggle('active', !fish);
+    const bugs = bookTab === 'bugs';
+    const items = bookTab === 'items';
+    dom.bookTabItems.classList.toggle('active', items);
     dom.bookTabFish.classList.toggle('active', fish);
-    dom.bookTabItems.setAttribute('aria-selected', String(!fish));
+    if (dom.bookTabBug) dom.bookTabBug.classList.toggle('active', bugs);
+    dom.bookTabItems.setAttribute('aria-selected', String(items));
     dom.bookTabFish.setAttribute('aria-selected', String(fish));
-    dom.bookGrid.hidden = fish;
+    if (dom.bookTabBug) dom.bookTabBug.setAttribute('aria-selected', String(bugs));
+    dom.bookGrid.hidden = !items;
     dom.fishGrid.hidden = !fish;
-    dom.bookProgressItems.hidden = fish;
+    if (dom.bugGrid) dom.bugGrid.hidden = !bugs;
+    dom.bookProgressItems.hidden = !items;
     dom.bookProgressFish.hidden = !fish;
-    dom.bookTitle.textContent = fish ? '연못과 바다의 물고기들' : '마을의 소소한 물건들';
+    if (dom.bookProgressBug) dom.bookProgressBug.hidden = !bugs;
+    dom.bookTitle.textContent = fish ? '연못과 바다의 물고기들' : bugs ? '마을의 곤충 친구들' : '마을의 소소한 물건들';
     if (fish) renderFishBook();
+    else if (bugs) renderBugBook();
     else renderBook();
   }
 
   dom.bookTabItems.addEventListener('click', function () { setBookTab('items'); });
   dom.bookTabFish.addEventListener('click', function () { setBookTab('fish'); });
+  if (dom.bookTabBug) dom.bookTabBug.addEventListener('click', function () { setBookTab('bugs'); });
   dom.btnFish.addEventListener('click', function () {
     S.bookOpen = true;
     dom.bookModal.hidden = false;
@@ -4924,6 +5072,34 @@
     const t = TITLE_BY_ID[id];
     return !!t && titleCountOf(t.kind) >= t.need;
   }
+  // 📋 2026-12-27 — 칭호를 땄는데 마을 게시판에 소식이 한 번도 안 올라간 경우(예전 버전 해금·오프라인 해금)를 위한 1회 재전송 안전망.
+  //  · 기기별로 '이미 게시판에 알린 칭호'를 S.boardTitlesSent에 기록(저장됨) → 한 칭호는 딱 한 번만 보냅니다.
+  //  · 서버(boardAddTitle)는 't:닉:칭호' id로 중복을 걸러 내므로, 이미 게시판에 있는 칭호를 다시 보내도 소식이 두 번 올라가지 않아요.
+  let titleBackfillDone = false;
+  function markTitleSent(id) {
+    if (!id) return;
+    if (!Array.isArray(S.boardTitlesSent)) S.boardTitlesSent = [];
+    if (S.boardTitlesSent.indexOf(id) === -1) S.boardTitlesSent.push(id);
+  }
+  function syncUnlockedTitlesOnce() {
+    if (!S.connected || !S.joined) return [];
+    if (!Array.isArray(S.boardTitlesSent)) S.boardTitlesSent = [];
+    const todo = TITLES.filter(function (t) { return titleUnlocked(t.id) && S.boardTitlesSent.indexOf(t.id) === -1; });
+    if (!todo.length) return [];
+    todo.forEach(function (t) {
+      S.boardTitlesSent.push(t.id);
+      net.send({ t: 'title_unlock', titleId: t.id, titleName: t.name });
+    });
+    persist();
+    return todo.map(function (t) { return t.id; });
+  }
+  function scheduleTitleBackfill() {
+    if (titleBackfillDone) return;
+    titleBackfillDone = true;
+    setTimeout(function () {
+      try { syncUnlockedTitlesOnce(); } catch (e) { /* 게시판 재전송 실패해도 마을 이용은 계속 */ }
+    }, 1200);
+  }
   function titleLabel(id) {
     const t = TITLE_BY_ID[id];
     return t ? t.emoji + ' ' + t.name : '';
@@ -4946,7 +5122,7 @@
     let equipped = false;
     if (opened.length) {
       // 📋 새로 열린 칭호는 마을 게시판에도 올라갑니다 (서버가 문자열·id를 검증해 기록)
-      opened.forEach(function (t) { net.send({ t: 'title_unlock', titleId: t.id, titleName: t.name }); });
+      opened.forEach(function (t) { markTitleSent(t.id); net.send({ t: 'title_unlock', titleId: t.id, titleName: t.name }); });
       if (!S.title) { S.title = opened[opened.length - 1].id; equipped = true; }
       const names = opened.map(function (t) { return t.emoji + ' ' + t.name; }).join(' · ');
       toast('🏷️ 새 칭호 해금! ' + names + (equipped
@@ -4999,6 +5175,7 @@
     if (dom.titleGameCount) dom.titleGameCount.textContent = String(titleCountOf('game'));
     if (dom.titleHoldemCount) dom.titleHoldemCount.textContent = String(titleCountOf('holdem'));
     if (dom.titlePetCookCount) dom.titlePetCookCount.textContent = String(titleCountOf('petcook'));
+    if (dom.titleBugCount) dom.titleBugCount.textContent = String(titleCountOf('bug'));
     dom.titleList.innerHTML = '';
     // 달고 있는 칭호가 있으면 맨 위에 [칭호 없음]으로 벗을 수 있게
     if (S.title) {
@@ -6805,7 +6982,7 @@
     let equipped = false;
     if (opened.length) {
       // 📋 새로 열린 칭호는 마을 게시판에도 올라갑니다 — bumpTitleCount와 같은 전송 (2026-12-26 빠져 있던 것 추가)
-      opened.forEach(function (t) { net.send({ t: 'title_unlock', titleId: t.id, titleName: t.name }); });
+      opened.forEach(function (t) { markTitleSent(t.id); net.send({ t: 'title_unlock', titleId: t.id, titleName: t.name }); });
     }
     if (opened.length && !S.title) { S.title = opened[opened.length - 1].id; equipped = true; }
     persist();
@@ -9069,6 +9246,551 @@
     return rawCampCount() > 0 ? '🔥 모닥불에 굽기' : '🔥 모닥불';
   }
 
+  /* ------------------------------------------------------------------ 🦋 마을 공용 곤충 (2026-12-27) */
+  //  · 서버(Durable Object)가 동시 최대 8마리(BUG_MAX_ALIVE)의 곤충 자리(x, y 타일)를 정하고,
+  //    화면은 8초마다 bug_sync로 맞춥니다. 먼저 [🦋 잡기]를 보낸 한 사람에게만 서버가 지급합니다.
+  //  · 날아다니는 곤충은 팔랑팔랑, 기는 곤충은 살살 움직이며, 희귀·전설은 뛰어가면 도망갑니다.
+  //  · 잠자리채(S.net)가 있으면 36px 안에 든 곤충에게 [🦋 잡기]가 떠요.
+  const BUG_RADIUS = 36;
+  const BUG_SYNC_MS = 8000;
+  let bugState = { list: [], at: 0, lastSync: 0, syncTimer: 0 };
+  function bugOffset(b, t, i) {
+    const def = bugDef(b.bugId) || {};
+    const ph = (b.sid * 1.7 + i * 0.9);
+    if (def.flight) {
+      return { x: Math.round(Math.sin(t * 0.0011 + ph) * 5), y: Math.round(-5 + Math.sin(t * 0.0023 + ph * 1.3) * 3.2) };
+    }
+    return { x: Math.round(Math.sin(t * 0.0016 + ph) * 2.2), y: Math.round(Math.abs(Math.sin(t * 0.0032 + ph)) * -1.2) };
+  }
+  function bugWorldPos(b, t, i) {
+    const o = bugOffset(b, t || performance.now(), i);
+    return { x: b.x * TILE + o.x, y: b.y * TILE + o.y };
+  }
+  function bugFrame(b, t) {
+    const def = bugDef(b.bugId) || {};
+    if (!def.flight) return 0;
+    return Math.floor((t || performance.now()) / 140 + b.sid) % 2;
+  }
+  function applyBugList(list, now) {
+    const arr = Array.isArray(list) ? list.filter(function (b) { return b && bugDef(b.bugId); }) : [];
+    bugState.list = arr.map(function (b) {
+      const def = bugDef(b.bugId) || {};
+      return { sid: b.sid, bugId: b.bugId, rarity: b.rarity || def.rarity || 'common', x: Number(b.x), y: Number(b.y), until: Number(b.until) || 0 };
+    });
+    bugState.at = now || Date.now();
+  }
+  function bugsHere() { return sceneId === 'outside' ? bugState.list : []; }
+  function nearBug() {
+    if (sceneId !== 'outside') return null;
+    const t = performance.now();
+    let best = null, bd = BUG_RADIUS;
+    bugState.list.forEach(function (b, i) {
+      const p = bugWorldPos(b, t, i);
+      const d = Math.hypot(p.x - self.x, p.y - (self.y - 4));
+      if (d <= bd) { bd = d; best = { b: b, d: d, x: p.x, y: p.y }; }
+    });
+    return best;
+  }
+  function requestBugSync(force) {
+    if (!S.joined || S.offline) return;
+    const now = Date.now();
+    if (!force && now - bugState.lastSync < 1500) return;
+    bugState.lastSync = now;
+    net.send({ t: 'bug_sync' });
+  }
+  // 1.2초마다 — 곤충 도망 판정 · 광산존 안내 토스트 · (야외면) 8초마다 bug_sync
+  function bugTickLocal() {
+    if (S.joined && sceneId === 'outside' && Date.now() - bugState.lastSync >= BUG_SYNC_MS) requestBugSync(false);
+    updateBugs();
+    museumMineCheck();
+  }
+  function updateBugs() {
+    if (sceneId !== 'outside' || !bugState.list.length) return;
+    const now = performance.now();
+    const moving = (walkPath && walkPath.length > 0) || keys.up || keys.down || keys.left || keys.right || Math.abs(stick.x) + Math.abs(stick.y) > 0.05;
+    if (!moving) return;
+    for (let i = bugState.list.length - 1; i >= 0; i--) {
+      const b = bugState.list[i];
+      const p = bugWorldPos(b, now, i);
+      const d = Math.hypot(p.x - self.x, p.y - (self.y - 4));
+      const def = bugDef(b.bugId) || {};
+      const flee = (BUG_RARITY[b.rarity] || {}).flee || 'rarely';
+      let run = false;
+      if (flee === 'always' && d < 32) run = true;
+      else if (flee === 'sometimes' && d < 20 && speedMul() > 1.05) run = true;
+      if (run) {
+        bugState.list.splice(i, 1);
+        toast('💨 ' + (def.name || '곤충') + josa(def.name || '곤충', '이', '가') + ' 도망갔어요! 살살 다가가 보세요');
+        if (!S.offline) net.send({ t: 'bug_escape', sid: b.sid });
+        break;
+      }
+    }
+  }
+  function catchBug(bug) {
+    if (!S.joined || !bug) return;
+    if (!S.net) { toast('🦋 잡화점에서 잠자리채를 먼저 사야 해요 (120코인)'); return; }
+    net.send({ t: 'bug_catch', sid: bug.sid });
+    burst(self.x, self.y - 12, '#ffe27a', 8);
+    sfx.pickup();
+  }
+  function onBugCatchOk(msg) {
+    const id = String(msg.bugId || '');
+    const def = bugDef(id);
+    if (!def) return;
+    bugState.list = bugState.list.filter(function (b) { return b.sid !== msg.sid; });
+    S.bugBag[id] = bugBagCount(id) + 1;
+    const isNew = !S.bugDex.has(id);
+    S.bugDex.add(id);
+    bumpTitleCount('bug', 1);
+    persist();
+    updateBag();
+    if (S.shopOpen) renderShop();
+    if (S.bookOpen && bookTab === 'bugs') renderBugBook();
+    const rarity = BUG_RARITY[def.rarity] || {};
+    const nm = def.name;
+    toast((def.rarity === 'legend' ? '✨ ' : (def.rarity === 'rare' ? '🦋 ' : '')) + (rarity.label || '') + ' 곤충 ' + nm +
+      josa(nm, '을', '를') + ' 잡았어요! +' + (def.price || 0) + '코인 · ' + (isNew ? '곤충 도감에 새로 기록!' : '가방에 담았어요'));
+    if (def.rarity === 'rare' || def.rarity === 'legend') sfx.fanfare();
+  }
+  function onBugCatchFail(msg) {
+    bugState.list = bugState.list.filter(function (b) { return b.sid !== msg.sid; });
+    if (msg.reason === 'gone') toast('🦋 아깝다! 다른 사람이 먼저 잡았거나 날아갔어요');
+    else if (msg.reason === 'far') toast('🦋 조금 더 가까이 다가가서 잡아 보세요');
+  }
+  function onBugCaught(msg) {
+    bugState.list = bugState.list.filter(function (b) { return b.sid !== msg.sid; });
+  }
+  function drawBugs(t) {
+    const list = bugsHere();
+    if (!list.length) return;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      const def = bugDef(b.bugId);
+      if (!def) continue;
+      const p = bugWorldPos(b, t, i);
+      // 살짝 떠 있는 그림자
+      ctx.fillStyle = 'rgba(40,34,24,.2)';
+      ctx.beginPath();
+      ctx.ellipse(Math.round(p.x), Math.round(b.y * TILE + 1), 4.2, 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const sp = ART.bugSprite ? ART.bugSprite(b.bugId, bugFrame(b, t)) : null;
+      if (!sp) continue;
+      ctx.drawImage(sp.canvas, Math.round(p.x - sp.ax), Math.round(p.y - sp.ay));
+    }
+  }
+  // 밤 어둠 위에 얹는 은은한 발광 — 반딧불이의 노란 꼬리 · 황금 풍뎅이 · 무지개 모르포 나비
+  function drawBugGlows(t) {
+    const list = bugsHere();
+    if (!list.length) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      const def = bugDef(b.bugId);
+      if (!def || !def.glow) continue;
+      const wp = bugWorldPos(b, t, i);
+      const gx = (b.bugId === 'bug_firefly') ? wp.x + 2.5 : wp.x;
+      const gy = (b.bugId === 'bug_firefly') ? wp.y + 0.8 : wp.y;
+      const p = project(gx, gy);
+      const r = (def.rarity === 'legend' ? 16 : 11) * zoom;
+      const k = 0.55 + 0.45 * Math.sin(t * 0.004 + i * 1.3);
+      const a = (def.rarity === 'legend' ? 0.5 : 0.44) * k;
+      const col = b.bugId === 'bug_firefly' ? '255,232,120' : (b.bugId === 'bug_rainbow_morpho' ? '190,220,255' : '255,220,110');
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, 'rgba(' + col + ',' + a.toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(' + col + ',0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+      for (let k2 = 0; k2 < 3; k2++) {
+        const ph = ((t * 0.0006 + k2 * 0.33 + i * 0.21) % 1 + 1) % 1;
+        const a2 = (1 - ph) * 0.85 * k;
+        if (a2 > 0.05) {
+          ctx.fillStyle = 'rgba(255,250,210,' + a2.toFixed(3) + ')';
+          ctx.fillRect(Math.round(p.x - r * 0.6 + k2 * r * 0.55), Math.round(p.y - r * 0.5 - ph * r * 0.8), 2, 2);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------ 🏛️ 마을 박물관 (2026-12-27) */
+  //  · 기증 기록은 서버(Durable Object)의 museumDonations(itemId -> { donor, at })가 진짜입니다.
+  //  · 식물존: 최근 기증 4종이 전시대에 오름 · 물고기존: 수족관 유리 안을 물고기가 헤엄침 · 곤충존: 15칸 유리 전시관
+  //  · 기증자 이름표(기본은 안 보임)는 플레이어가 그 전시품 가까이(46px·물고기 56px) 다가가면 위에 쏙 뜹니다.
+  const MUSEUM = { donations: {}, loaded: false };
+  const MUSEUM_PLANT_IDS = ['apple', 'peach', 'tangerine', 'pear', 'cherry', 'carrot', 'cabbage', 'herb', 'mushroom',
+    'glow_mushroom', 'stalagmite', 'sun_bloom', 'dew_berry', 'shell', 'starfish', 'coral', 'conch', 'urchin', 'pearl', 'driftwood'];
+  const MUSEUM_BUG_CELLS = [];
+  (function () {
+    // 🦋 유리 전시관 5칸 × 3줄 — ART.museumBugcase 안쪽 좌표와 같은 자리 (칸 폭 17.6px · 높이 14px)
+    for (let i = 0; i < 15; i++) {
+      const col = i % 5, row = Math.floor(i / 5);
+      MUSEUM_BUG_CELLS.push({ dx: -35.2 + col * 17.6, dy: -48 + row * 14 });
+    }
+  })();
+  let museumPendingId = '';
+  let museumMineToastAt = 0;
+
+  function applyMuseumState(donations) {
+    const out = {};
+    if (donations && typeof donations === 'object') {
+      Object.keys(donations).forEach(function (id) {
+        const d = donations[id];
+        if (!d || typeof d !== 'object') return;
+        const donor = String(d.donor || '').slice(0, 10);
+        const at = Number(d.at) || 0;
+        if (donor && at > 0) out[id] = { donor: donor, at: at };
+      });
+    }
+    MUSEUM.donations = out;
+    MUSEUM.loaded = true;
+    if (S.museumOpen) renderMuseumModal();
+  }
+  function museumObj(kind) {
+    if (sceneId !== 'museum') return [];
+    return scene.objects.filter(function (o) { return o.kind === kind; });
+  }
+  function museumCuratorDist() {
+    if (sceneId !== 'museum') return 1e9;
+    const d = museumObj('museum_desk')[0] || museumObj('museum_curator')[0];
+    if (!d) return 1e9;
+    return Math.hypot(d.x * TILE - self.x, (d.y * TILE - 8) - (self.y - 2));
+  }
+  function museumMineDist() {
+    const m = museumObj('museum_mine')[0];
+    if (!m) return 1e9;
+    return Math.hypot(self.x - m.x * TILE, (self.y - 2) - (m.y * TILE - 16));
+  }
+  function museumMineCheck() {
+    if (sceneId !== 'museum') { museumMineToastAt = 0; return; }
+    if (museumMineDist() <= 44) {
+      const now = performance.now();
+      if (now - (museumMineToastAt || 0) > 7000) {
+        museumMineToastAt = now;
+        toast('⛏️ 나중에 광물·보석·화석이 열릴 예정이에요!');
+      }
+    }
+  }
+  // 기증된 자료 — kind: 'plant' | 'fish' | 'bug' → 기증한 순서대로 [{ id, donor, at, def }]
+  function museumDonatedList(kind) {
+    const out = [];
+    Object.keys(MUSEUM.donations || {}).forEach(function (id) {
+      const d = MUSEUM.donations[id];
+      if (!d) return;
+      let def = null;
+      if (kind === 'fish') def = fishDef(id);
+      else if (kind === 'bug') def = bugDef(id);
+      else if (MUSEUM_PLANT_IDS.indexOf(id) !== -1) def = GATHER_ITEMS[id] || null;
+      if (!def) return;
+      out.push({ id: id, donor: d.donor, at: d.at, def: def });
+    });
+    out.sort(function (a, b) { return (a.at - b.at) || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)); });
+    return out;
+  }
+  // 수족관 물고기 한 마리의 자리 — 유리 안 상대 좌표(px). 물고기마다 다른 높이의 길을 천천히 오갑니다
+  function museumFishPos(i, n, t) {
+    const lanes = Math.min(Math.max(1, n), 5);
+    const lane = i % lanes;
+    const span = 64;
+    const speed = 0.00042 + (i % 3) * 0.00007;
+    const phase = i * 1.7 + (i >= 5 ? 2.4 : 0);
+    const cx = Math.sin(t * speed + phase);
+    const cy = -44 + (lanes <= 1 ? 13 : lane * (25 / (lanes - 1))) + Math.sin(t * 0.001 + i) * 1.5;
+    return { dx: cx * (span / 2), dy: cy, flip: Math.cos(t * speed + phase) < 0 };
+  }
+  function museumDisplayEntries(t) {
+    const out = [];
+    if (sceneId !== 'museum') return out;
+    const tt = (typeof t === 'number') ? t : performance.now();
+    // 🌿 식물존 — 최근 기증 4종 (최신 기증작이 0번 전시대에 바로 올라옵니다)
+    const plants = museumDonatedList('plant');
+    const stands = museumObj('museum_stand').sort(function (a, b) { return (a.slot | 0) - (b.slot | 0); });
+    const recent = plants.slice(-stands.length).reverse();
+    stands.forEach(function (o, i) {
+      const d = recent[i];
+      if (!d) return;
+      out.push({ kind: 'plant', o: o, id: d.id, name: (GATHER_ITEMS[d.id] || {}).name || d.id, donor: d.donor, at: d.at,
+        x: o.x * TILE, y: o.y * TILE - 30, labelY: o.y * TILE - 46 });
+    });
+    // 🐟 물고기존 — 유리 수족관 안에서 헤엄
+    const fish = museumDonatedList('fish');
+    const tank = museumObj('museum_tank')[0];
+    if (tank && fish.length) {
+      fish.forEach(function (d, i) {
+        const p = museumFishPos(i, fish.length, tt);
+        out.push({ kind: 'fish', o: tank, id: d.id, name: (fishDef(d.id) || {}).name || d.id, donor: d.donor, at: d.at, flip: p.flip,
+          x: tank.x * TILE + p.dx, y: tank.y * TILE + p.dy, labelY: tank.y * TILE + p.dy - 12 });
+      });
+    }
+    // 🦋 곤충존 — 15칸 고정 자리
+    const bugs = museumDonatedList('bug');
+    const showcase = museumObj('museum_bugcase')[0];
+    if (showcase && bugs.length) {
+      bugs.forEach(function (d) {
+        const idx = BUGS.findIndex(function (b) { return b.id === d.id; });
+        if (idx < 0) return;
+        const cell = MUSEUM_BUG_CELLS[idx];
+        out.push({ kind: 'bug', o: showcase, id: d.id, idx: idx, name: d.def.name, donor: d.donor, at: d.at,
+          x: showcase.x * TILE + cell.dx, y: showcase.y * TILE + cell.dy, labelY: showcase.y * TILE + cell.dy - 13 });
+      });
+    }
+    return out;
+  }
+  function museumVisibleLabels(t) {
+    return museumDisplayEntries(t).filter(function (e) {
+      return Math.hypot(e.x - self.x, e.y - (self.y - 4)) <= (e.kind === 'fish' ? 56 : 46);
+    }).map(function (e) { return { kind: e.kind, id: e.id, name: e.name, donor: e.donor }; });
+  }
+  // 바닥 구역 이름표 — 오브젝트 아래(캐릭터보다 밑)에 옅게
+  function drawMuseumFloorLabels(t) {
+    const zones = museumObj('museum_zone');
+    if (!zones.length) return;
+    const names = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존' };
+    ctx.save();
+    ctx.font = '900 7.5px ' + FONT_STACK;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    zones.forEach(function (o) {
+      const label = names[o.v];
+      if (!label) return;
+      // 전시대·기증자 이름표(패드 위쪽)와 겹치지 않게 패드 남쪽 가장자리에 붙입니다
+      const x = o.x * TILE, y = o.y * TILE + 30;
+      const w = ctx.measureText(label).width + 8;
+      ctx.fillStyle = 'rgba(255,252,244,.86)';
+      ctx.fillRect(Math.round(x - w / 2), Math.round(y - 6), Math.round(w), 11);
+      ctx.fillStyle = '#4a3a2c';
+      ctx.fillText(label, x, y);
+    });
+    ctx.restore();
+  }
+  // 전시품 위에 그려지는 알맹이 — 식물 아이콘 · 헤엄치는 물고기 · 유리 칸 속 곤충(발광) · 광산 표지판 글씨
+  function drawMuseumContents(t) {
+    const entries = museumDisplayEntries(t);
+    entries.forEach(function (e) {
+      if (e.kind === 'plant') {
+        const cv = ART.itemCanvas(e.id);
+        ctx.drawImage(cv, Math.round(e.x - 8), Math.round(e.y - 8));
+        const tw = 0.5 + 0.5 * Math.sin(t * 0.004 + e.at);
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.45 * tw).toFixed(2) + ')';
+        ctx.fillRect(Math.round(e.x - 6), Math.round(e.y - 12), 2, 2);
+      } else if (e.kind === 'fish') {
+        const cv = ART.itemCanvas(e.id);
+        ctx.save();
+        ctx.translate(Math.round(e.x), Math.round(e.y));
+        if (e.flip) ctx.scale(-1, 1);
+        ctx.drawImage(cv, -6, -6, 12, 12);
+        ctx.restore();
+      } else if (e.kind === 'bug') {
+        const def = bugDef(e.id);
+        const frame = (def && def.flight) ? Math.floor(t / 160 + e.idx) % 2 : 0;
+        const sp = ART.bugSprite ? ART.bugSprite(e.id, frame) : null;
+        if (sp) {
+          ctx.save();
+          ctx.translate(Math.round(e.x), Math.round(e.y));
+          ctx.scale(0.82, 0.82);
+          ctx.drawImage(sp.canvas, -Math.round(sp.ax), -Math.round(sp.ay));
+          ctx.restore();
+        }
+        if (def && def.glow) {
+          const gl = 0.3 + 0.3 * Math.sin(t * 0.005 + e.idx);
+          const gr = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 9);
+          gr.addColorStop(0, 'rgba(255,236,140,' + gl.toFixed(3) + ')');
+          gr.addColorStop(1, 'rgba(255,236,140,0)');
+          ctx.fillStyle = gr; ctx.fillRect(e.x - 9, e.y - 9, 18, 18);
+        }
+      }
+    });
+    // 아직 기증되지 않은 곤충 칸 — 옅은 '?'
+    const showcase = museumObj('museum_bugcase')[0];
+    if (showcase) {
+      const have = {};
+      museumDonatedList('bug').forEach(function (d) { have[d.id] = true; });
+      ctx.save();
+      ctx.fillStyle = 'rgba(110,128,110,.42)';
+      ctx.font = '800 8px ' + FONT_STACK;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      BUGS.forEach(function (b, i) {
+        if (have[b.id]) return;
+        const cell = MUSEUM_BUG_CELLS[i];
+        ctx.fillText('?', showcase.x * TILE + cell.dx, showcase.y * TILE + cell.dy);
+      });
+      ctx.restore();
+    }
+    // ⛏️ 광산존 노란 표지판 — "공사 중 · 추후 개장!"
+    const mine = museumObj('museum_mine')[0];
+    if (mine) {
+      ctx.save();
+      ctx.fillStyle = '#3f2f1a';
+      ctx.font = '900 6.5px ' + FONT_STACK;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('공사 중 · 추후 개장!', mine.x * TILE, mine.y * TILE - 49);
+      ctx.restore();
+    }
+  }
+  // 화면 공간 — 다가가면 전시품 위에 작은 이름표(전시품 이름 + 기증자 닉네임)가 쏙
+  function drawMuseumLabels(t) {
+    const entries = museumDisplayEntries(t);
+    const placed = [];
+    entries.forEach(function (e) {
+      const d = Math.hypot(e.x - self.x, e.y - (self.y - 4));
+      if (d > (e.kind === 'fish' ? 56 : 46)) return;
+      const p = project(e.x, e.labelY);
+      if (p.x < -70 || p.x > viewW + 70 || p.y < -40 || p.y > viewH + 40) return;
+      ctx.font = '800 9px ' + FONT_STACK;
+      const nameTxt = e.name;
+      const donorTxt = '기증 · ' + e.donor;
+      const w1 = ctx.measureText(nameTxt).width;
+      const w2 = ctx.measureText(donorTxt).width;
+      const bw = Math.ceil(Math.max(w1, w2)) + 14, bh = 27;
+      let bx = Math.max(3, Math.min(viewW - bw - 3, Math.round(p.x - bw / 2)));
+      let by = Math.round(p.y - bh);
+      // 가까운 전시품이 여럿이라 이름표가 겹치면 — 겹치지 않게 위로 쌓아 올립니다
+      for (let guard = 0; guard < 6; guard++) {
+        let hit = false;
+        for (let k = 0; k < placed.length; k++) {
+          const q = placed[k];
+          if (bx < q.x + q.w + 3 && bx + bw + 3 > q.x && by < q.y + q.h + 3 && by + bh + 3 > q.y) { hit = true; break; }
+        }
+        if (!hit) break;
+        by -= bh + 3;
+      }
+      placed.push({ x: bx, y: by, w: bw, h: bh });
+      // 이름표 꼬리(전시품을 가리키는 가는 선 + 점)
+      ctx.strokeStyle = 'rgba(120,90,60,.5)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(p.x, by + bh); ctx.lineTo(p.x, p.y + 4); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,252,244,.97)';
+      roundRect(bx, by, bw, bh, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,90,60,.45)';
+      roundRect(bx, by, bw, bh, 7); ctx.stroke();
+      ctx.fillStyle = '#3a2f28'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(nameTxt, bx + bw / 2, by + 8);
+      ctx.font = '700 8.5px ' + FONT_STACK;
+      ctx.fillStyle = '#8a6a48';
+      ctx.fillText(donorTxt, bx + bw / 2, by + 19);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    });
+  }
+  function openMuseum() {
+    if (!S.joined) return;
+    npcSay('museum_curator', '안녕하세요! 마을 박물관입니다. 식물·물고기·곤충 기증을 받고 있어요!');
+    if (!S.offline) net.send({ t: 'museum_sync' });
+    renderMuseumModal();
+    if (dom.museumModal) dom.museumModal.hidden = false;
+    S.museumOpen = true;
+    walkPath = null;
+    setChatOpen(false);
+  }
+  function closeMuseum() {
+    if (!dom.museumModal) return;
+    dom.museumModal.hidden = true;
+    S.museumOpen = false;
+  }
+  // 기증할 수 있는 가방 속 목록 — 식물(채집물·과일·작물) · 물고기 · 곤충
+  function museumBagRows() {
+    const rows = [];
+    MUSEUM_PLANT_IDS.forEach(function (id) {
+      const c = gatherCount(id);
+      if (c > 0) rows.push({ kind: 'plant', id: id, n: c, name: (GATHER_ITEMS[id] || {}).name || id });
+    });
+    FISH.forEach(function (f) {
+      const c = fishBagCount(f.id);
+      if (c > 0) rows.push({ kind: 'fish', id: f.id, n: c, name: f.name });
+    });
+    BUGS.forEach(function (b) {
+      const c = bugBagCount(b.id);
+      if (c > 0) rows.push({ kind: 'bug', id: b.id, n: c, name: b.name });
+    });
+    return rows;
+  }
+  function renderMuseumModal() {
+    if (!dom.museumList) return;
+    const rows = museumBagRows();
+    if (dom.museumCount) dom.museumCount.textContent = String(Object.keys(MUSEUM.donations || {}).length);
+    dom.museumList.innerHTML = '';
+    const groups = [['plant', '🌿 식물존 — 과일·작물·채집물'], ['fish', '🐟 물고기존 — 물고기'], ['bug', '🦋 곤충존 — 곤충']];
+    let any = false;
+    groups.forEach(function (g) {
+      const list = rows.filter(function (r) { return r.kind === g[0]; });
+      if (!list.length) return;
+      any = true;
+      dom.museumList.appendChild(el('p', 'museum-group', g[1]));
+      list.forEach(function (r) {
+        const rec = MUSEUM.donations[r.id];
+        const rowEl = el('div', 'shop-row' + (rec ? ' donated' : ''));
+        rowEl.dataset.itemId = r.id;
+        rowEl.appendChild(iconWrapFor(r.id, 30));
+        const info = el('div', 'info');
+        info.appendChild(el('div', 'name', r.name + (rec ? '  ✓ 기증됨' : '')));
+        const meta = el('div', 'meta');
+        meta.appendChild(el('span', 'have', '가방 ' + r.n + '개'));
+        if (rec) meta.appendChild(el('span', 'desc', ' · 기증자 ' + rec.donor + ' · 이미 전시 중이에요'));
+        else meta.appendChild(el('span', 'desc', ' · 아직 기증되지 않았어요'));
+        info.appendChild(meta);
+        rowEl.appendChild(info);
+        const act = el('div', 'act');
+        if (rec) {
+          const done = el('span', 'museum-check', '✓');
+          done.title = '이미 기증된 자료예요 (' + rec.donor + ')';
+          act.appendChild(done);
+        } else {
+          const b = el('button', 'mini accent', '기증하기');
+          b.disabled = !!museumPendingId;
+          b.addEventListener('click', function () { donateToMuseum(r.id); });
+          act.appendChild(b);
+        }
+        rowEl.appendChild(act);
+        dom.museumList.appendChild(rowEl);
+      });
+    });
+    if (!any) {
+      dom.museumList.appendChild(el('p', 'shop-empty', '기증할 수 있는 식물·물고기·곤충이 가방에 없어요. 마을에서 채집·낚시·곤충 잡기를 해 보세요!'));
+    }
+    if (dom.museumNote) {
+      dom.museumNote.textContent = '기증한 자료는 해당 구역 전시대에 바로 올라가고, 가까이 가면 기증자 이름표가 보여요 · 같은 자료는 한 번만 기증할 수 있어요';
+    }
+  }
+  function donateToMuseum(itemId) {
+    if (!S.joined || museumPendingId) return;
+    if (MUSEUM.donations[itemId]) { toast('🏛️ 이미 박물관에 기증된 자료예요'); return; }
+    museumPendingId = itemId;
+    net.send({ t: 'museum_donate', itemId: itemId });
+    renderMuseumModal();
+    setTimeout(function () { if (museumPendingId === itemId) { museumPendingId = ''; renderMuseumModal(); } }, 5000);
+  }
+  function onMuseumDonateOk(msg) {
+    museumPendingId = '';
+    const id = String(msg.itemId || '');
+    // 가방에서 1개 차감 — 서버가 기증을 확정한 순간에만 뺍니다
+    if (MUSEUM_PLANT_IDS.indexOf(id) !== -1) {
+      const left = gatherCount(id) - 1;
+      if (left > 0) S.inv[id] = left; else delete S.inv[id];
+    } else if (fishDef(id)) {
+      const left = fishBagCount(id) - 1;
+      if (left > 0) S.fishBag[id] = left; else delete S.fishBag[id];
+    } else if (bugDef(id)) {
+      const left = bugBagCount(id) - 1;
+      if (left > 0) S.bugBag[id] = left; else delete S.bugBag[id];
+    }
+    const donor = String(msg.donor || S.nickname || '이웃').slice(0, 10);
+    MUSEUM.donations[id] = { donor: donor, at: Date.now() };
+    persist(); updateBag(); if (S.shopOpen) renderShop();
+    npcSay('museum_curator', '귀한 자료 기증해 주셔서 감사합니다!');
+    const nm = String(msg.name || '자료');
+    toast('🏛️ ' + nm + josa(nm, '을', '를') + ' 기증했어요! 전시대에 올랐어요');
+    sfx.fanfare();
+    if (S.museumOpen) renderMuseumModal();
+  }
+  function onMuseumDonateFail(msg) {
+    museumPendingId = '';
+    const id = String(msg.itemId || '');
+    if (msg.reason === 'already') {
+      if (!MUSEUM.donations[id]) MUSEUM.donations[id] = { donor: String(msg.donor || '이웃').slice(0, 10), at: Date.now() };
+      toast('🏛️ 이미 기증된 자료예요 · 기증자 ' + (msg.donor || '이웃'));
+    } else if (msg.reason === 'bad') {
+      toast('🏛️ 박물관에 기증할 수 없는 물건이에요');
+    }
+    if (S.museumOpen) renderMuseumModal();
+  }
+
   function findInteraction() {
     if (!S.joined) return null;
     // 앉아 있거나 누워 있으면 먼저 [일어나기]
@@ -9080,6 +9802,11 @@
       // 우편함 바로 앞 한 칸 안쪽에 서면, 옆에 다른 것이 있어도 편지함이 먼저 잡힙니다.
       const box = nearMailbox();
       if (box && box.dist <= 18) return { kind: 'mailbox', label: '✉️ 편지함', box: box.o };
+      // 🦋 곤충 — 잠자리채(S.net)가 있으면 가까이 든 곤충에게 [🦋 잡기] (게시판·우물가 의뢰보다 먼저 — 금방 날아가니)
+      if (S.net) {
+        const bg = nearBug();
+        if (bg) return { kind: 'bug', label: '🦋 잡기', bug: bg.b };
+      }
       // 📋 우물 옆 마을 안내원 — 오늘의 의뢰
       const dailyNear = dailySpot();
       if (dailyNear) return { kind: 'daily', label: dailyLabel(), spot: dailyNear };
@@ -9350,6 +10077,22 @@
       cands.sort(function (a, b) { return a.d - b.d; });
       return cands[0].make();
     }
+    if (sceneId === 'museum') {
+      // 🏛️ 마을 박물관 — 나가기 · 큐레이터(기증하기) 중 가장 가까운 것
+      const cands = [];
+      const exMs = nearExit();
+      if (exMs) {
+        cands.push({ d: Math.hypot(exMs.x * TILE - self.x, exMs.y * TILE - (self.y - 2)),
+          make: function () { return { kind: 'exit', label: '나가기', exit: exMs }; } });
+      }
+      const cd = museumCuratorDist();
+      if (cd <= 46) {
+        cands.push({ d: cd, make: function () { return { kind: 'museum', label: '🏛️ 기증하기' }; } });
+      }
+      if (!cands.length) return null;
+      cands.sort(function (a, b) { return a.d - b.d; });
+      return cands[0].make();
+    }
     // 집 안 — 가스레인지 · 보관함 상자 · 계단 · 의자/침대 · 나가기 중 가장 가까운 것
     const cands = [];
     const st = stairNear();
@@ -9444,6 +10187,7 @@
       case 'gather': harvestGather(it.plot); break;
       case 'fruit': pickFruit(it.tree); break;
       case 'fish': startFishing(); break;
+      case 'bug': catchBug(it.bug); break;
       case 'wheat': harvestWheat(it.plot); break;
       case 'animal': feedAnimal(it.animal); break;
       case 'stove': openCook(it.stove); break;
@@ -9469,6 +10213,7 @@
       case 'sunOwl': feedSunOwl(); break;
       case 'whaleFeed': openWhaleFeed(); break;
       case 'board': openBoard(); break;
+      case 'museum': openMuseum(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -9512,6 +10257,7 @@
         : o.scene === 'tent' ? '⛺ 텐트 안으로 들어왔어요'
         : o.scene === 'cave' ? '🪨 비밀 동굴에 들어왔어요'
         : o.scene === 'going_merry' ? '🏴‍☠️ 고잉 울프호에 올랐어요'
+        : o.scene === 'museum' ? '🏛️ 마을 박물관에 들어왔어요'
         : '집 안으로 들어왔어요'
     });
     sfx.door();
@@ -9535,6 +10281,7 @@
         : leaving === 'cave' ? '🪨 동굴 밖으로 나왔어요'
         : leaving === 'going_merry' ? '🏴‍☠️ 고잉 울프호에서 내렸어요'
         : leaving === 'sun_garden' ? '🌿 숨겨진 낙원에서 나왔어요'
+        : leaving === 'museum' ? '🏛️ 마을 박물관에서 나왔어요'
         : '집 밖으로 나왔어요'
     });
     sfx.door();
@@ -9984,6 +10731,7 @@
     if (S.pirateTitleGiven) return;
     S.pirateTitleGiven = true;
     persist();
+    markTitleSent('pirate_ally');
     net.send({ t: 'title_unlock', titleId: 'pirate_ally', titleName: '해적의 동료' });   // 📋 마을 게시판에도 올라갑니다
     sfx.fanfare();
     toast('🏴‍☠️ 히든 칭호 해금! 해적의 동료');
@@ -11514,6 +12262,12 @@
       '어서 오세요. 자리는 비어 있어요.',
       '오늘은 카드가 잘 붙는 날이에요.',
       '앉으시면 한 장 돌려 드릴게요.'
+    ] },
+    // 🏛️ 마을 박물관 (2026-12-27) — 큐레이터 일반 NPC
+    museum: { who: '마을 박물관 큐레이터', npc: 'museum_curator', lines: [
+      '안녕하세요! 마을 박물관입니다. 식물·물고기·곤충 기증을 받고 있어요!',
+      '기증해 주신 자료는 각 구역 전시대에 소중히 전시할게요.',
+      '광산존은 아직 공사 중이에요. 조금만 기다려 주세요!'
     ] }
   };
   // 홀덤펍 딜러가 가끔 건네는 한마디 (게임 중이 아닐 때만)
@@ -16174,6 +16928,12 @@
           setConn('ok', connLabel(S.playerCount));
           // 🌦️ 서버가 내려준 실제 날씨(접속 공용) — 첫 동기화라 조용히 맞춥니다
           if (msg.weather) applyServerWeather({ weather: msg.weather, rainbowUntil: msg.rainbowUntil }, true);
+          // 🦋 마을 공용 곤충 — 입장·재접속 때 서버가 정한 자리를 받습니다 (동시 최대 8마리)
+          if (Array.isArray(msg.bugs)) applyBugList(msg.bugs, msg.now);
+          // 🏛️ 마을 박물관 기증 기록 — itemId -> { donor, at } (박물관은 다음 단계 준비 중 — 서버 기록만 받아 둡니다)
+          if (msg.museum && typeof msg.museum === 'object') applyMuseumState(msg.museum);
+          // 📋 접속할 때 한 번 — 아직 게시판에 안 알린 칭호(예전 해금 포함)를 재전송합니다
+          scheduleTitleBackfill();
           // 🐋 고래가 나타났다! — 전 마을 공용 진행률 + 내 기여도·수령 여부 (업데이트 공지와 별도로 이벤트 창을 띄움)
           if (msg.whale && typeof msg.whale === 'object') {
             applyWhaleState(msg.whale, msg.whale.mine, { noSplash: true });
@@ -16394,6 +17154,15 @@
         // 📋 우물 옆 마을 게시판 — 열었을 때 최근 3일 소식·이벤트 랭킹을 받고, 새 소식은 board_add로 받습니다
         case 'board_state': { onBoardStateMsg(msg); break; }
         case 'board_add': { onBoardAddMsg(msg); break; }
+        // 🦋 곤충 — 서버 공용 스폰 목록 · 먼저 잡은 사람만 지급 · 도망/중복 포획 실패
+        case 'bug_state': { applyBugList(msg.bugs, msg.now); break; }
+        case 'bug_catch_ok': { onBugCatchOk(msg); break; }
+        case 'bug_catch_fail': { onBugCatchFail(msg); break; }
+        case 'bug_caught': { onBugCaught(msg); break; }
+        // 🏛️ 마을 박물관 — 기증 현황(실시간) · 기증 성공/실패
+        case 'museum_state': { applyMuseumState(msg.donations); break; }
+        case 'museum_donate_ok': { onMuseumDonateOk(msg); break; }
+        case 'museum_donate_fail': { onMuseumDonateFail(msg); break; }
         case 'world_sync': {
           if (msg.world && typeof msg.world === 'object') applyServerWorld(msg.world);
           break;
@@ -17234,6 +18003,8 @@
       if (c > 0) rows.push({ id: id, kind: 'gather', count: c });
     });
     breadRows().forEach(function (r) { rows.push(r); });
+    // 🦋 잡은 곤충 — 잡화점에서 팔거나 박물관에 기증해요
+    BUGS.forEach(function (b) { const c = bugBagCount(b.id); if (c > 0) rows.push({ id: b.id, kind: 'bug', count: c }); });
     const churu = gatherCount(CHURU);
     if (churu > 0) rows.push({ id: CHURU, kind: 'churu', count: churu });
 
@@ -17257,6 +18028,7 @@
       info.appendChild(el('div', 'name', itemName(r.kind, r.id)));
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'have', r.count + '개'));
+      if (r.kind === 'bug') meta.appendChild(el('span', 'desc', ' · ' + ((BUG_RARITY[(bugDef(r.id) || {}).rarity] || {}).label || '') + ' 곤충'));
       const def = GATHER_ITEMS[r.id] || {};
       if (r.kind === 'churu') {
         meta.appendChild(el('span', 'desc', ' · 우물가 고양이 간식 (가방 칸을 쓰지 않아요)'));
@@ -18373,6 +19145,7 @@
     if (o.kind === 'holdem_pub') return '♠️ 홀덤펍';
     if (o.kind === 'salon') return '💇 미용실';
     if (o.kind === 'jazzbar') return '🥃 로우 타이드';
+    if (o.kind === 'museum') return '🏛️ 박물관';
     const n = HOUSE_IDS.indexOf(o.id) + 1;
     const c = S.claims[o.id];
     // 지도 라벨은 좁아서 괄호가 붙은 이름은 앞부분만 씁니다
@@ -18751,6 +19524,24 @@
         p(13, 3, 2, 2, '#f2788e'); p(16, 3, 2, 2, '#f2788e'); p(15, 3, 1, 2, '#d95a74'); p(13, 2, 2, 1, '#ffd3dc');
       });
     }
+    if (kind === 'museum') {
+      // 🏛️ 마을 박물관 — 아이보리 석조 기둥·청록 박공 지붕·금색 현판
+      return mapPx('mmuseum', 30, 29, function (p) {
+        p(4, 26, 22, 2, '#d6c9b2'); p(5, 26, 20, 1, '#e6dcc8');
+        p(12, 26, 6, 3, '#efe6d3'); p(12, 28, 6, 1, '#c9bda6');
+        p(6, 15, 18, 11, '#f4ecd8'); p(22, 15, 2, 11, '#e6dcc2'); p(6, 15, 18, 1, '#fbf6e9');
+        [7, 11, 18, 22].forEach(function (cx) { p(cx, 17, 2, 8, '#fbf5e6'); p(cx + 1, 17, 1, 8, '#e0d5bc'); p(cx - 1, 16, 4, 1, '#fff9ec'); });
+        p(9, 19, 2, 3, '#ffe8ad'); p(20, 19, 2, 3, '#ffe8ad');
+        p(13, 19, 4, 6, '#2f6f73'); p(14, 19, 1, 6, '#1f4a4e'); p(15, 22, 1, 1, '#f2cf6e');
+        p(3, 13, 24, 2, '#356f6b'); p(5, 11, 20, 2, '#4f8f88'); p(7, 9, 16, 2, '#5a9a90'); p(9, 7, 12, 2, '#6fae9f'); p(11, 5, 8, 2, '#7dbcb0'); p(13, 3, 4, 2, '#7dbcb0');
+        p(14, 2, 2, 2, '#e2c067');
+        p(12, 10, 6, 2, '#f8f1df'); p(14, 9, 2, 1, '#e2c067');
+        mapSignBoard(p, 9, 14, 12, 4, '#e2c067', '#123c40');
+        p(10, 15, 10, 2, '#f2d27c');
+        p(4, 24, 3, 2, '#5fa85c'); p(23, 24, 3, 2, '#5fa85c');
+        p(5, 23, 1, 1, '#f08fa6'); p(24, 23, 1, 1, '#f7e9a0');
+      });
+    }
     if (kind === 'jazzbar') {
       return mapPx('mjazz', 32, 21, function (p) {
         // 아담한 가로형 평지붕 벽돌 바 — 낮은 어두운 벽 + 호박색 창문 + 작은 옥상 간판
@@ -19059,12 +19850,12 @@
     const labels = [];
     const BUILD_W = {
       house: 6.1, bakery: 8.2, shop: 8.2, workshop: 8.2, shelter: 8.2,
-      mafia_hall: 8.6, holdem_pub: 8.2, salon: 7.8, jazzbar: 7.8
+      mafia_hall: 8.6, holdem_pub: 8.2, salon: 7.8, jazzbar: 7.8, museum: 6.6
     };
     outside.objects.forEach(function (o) {
       const isHouse = o.kind === 'house';
       if (!isHouse && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'workshop' && o.kind !== 'mafia_hall' &&
-          o.kind !== 'holdem_pub' && o.kind !== 'shelter' && o.kind !== 'salon' && o.kind !== 'jazzbar') return;
+          o.kind !== 'holdem_pub' && o.kind !== 'shelter' && o.kind !== 'salon' && o.kind !== 'jazzbar' && o.kind !== 'museum') return;
       const cx = ox + o.x * sc, by = oy + o.y * sc;
       const spr = isHouse ? mapHouseSprite(o.wall || 'cream', o.roof || 'terracotta') : mapBigSprite(o.kind);
       if (!spr) return;
@@ -21577,6 +22368,8 @@
     if (sceneId === 'going_merry') drawMerryLights(t);
     drawables.sort(function (a, b) { return a.sortY - b.sortY; });
 
+    // 🏛️ 마을 박물관 — 구역 이름표(바닥)를 오브젝트·캐릭터 아래에 깔고
+    if (sceneId === 'museum') drawMuseumFloorLabels(t);
     drawParticles();
 
     // 🏠 이번 프레임에 그릴 캐릭터·반려동물의 자리를 모았다가, 다 그린 뒤 가려진 것만 실루엣으로 덧그립니다
@@ -21659,6 +22452,8 @@
     if (sceneId === 'cave') drawCaveFore(t);
     // ☀️ 숨겨진 낙원 — 알록달록 나비·흩날리는 꽃잎·햇살 가루·연못 반짝임 (오브젝트 앞)
     if (sceneId === 'sun_garden') drawSunGardenFore(t);
+    // 🏛️ 마을 박물관 — 전시대 위 기증 식물 · 수족관 물고기 · 유리 전시관 곤충 · 광산 표지판 글씨
+    if (sceneId === 'museum') drawMuseumContents(t);
 
     // 집 앞 우편함 새 편지 표시(깃발·봉투 배지)
     drawMailFlags(t);
@@ -21685,6 +22480,8 @@
     }
 
     drawFishingLine(t);
+    // 🦋 마을 공용 곤충 — 서버가 정한 자리에 도트로 그립니다 (날개 팔랑팔랑 · 살살 기어 다님)
+    if (sceneId === 'outside') drawBugs(t);
 
     // 걸어갈 목표 표시
     if (walkMark && walkMark.until > performance.now()) {
@@ -21729,6 +22526,8 @@
     drawFireflies(t);
     drawRain(t);
     drawRainbow(t);
+    // 🦋 반딧불이·황금 풍뎅이·무지개 모르포 나비의 은은한 발광 (어둠 위에 얹음)
+    if (sceneId === 'outside') drawBugGlows(t);
 
     // 화면 공간: 이름표와 말풍선
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -21739,6 +22538,8 @@
     players.forEach(function (p) { if (p.scene === sceneId) drawBubble(p); });
     drawPetLabels(t);
     drawStayPetLabels(t);
+    // 🏛️ 마을 박물관 — 전시품 가까이 다가가면 뜨는 기증자 이름표
+    if (sceneId === 'museum') drawMuseumLabels(t);
     if (sceneId === 'outside') drawCatBubble(t);
     if (sceneId === 'outside') drawWhaleBubble(t);   // 🐋 고래 이름표·먹이 감사 말풍선
     if (sceneId === 'jazzbar') drawJazzMaster();
@@ -22870,6 +23671,16 @@
           ctx.fillStyle = g2;
           ctx.fillRect(mx + pt[0] - 16 * pt[2], my + pt[1] - 16 * pt[2], 32 * pt[2], 32 * pt[2]);
         });
+      } else if (o.kind === 'museum') {
+        // 🏛️ 마을 박물관 — 밤에는 현관 창문과 정문 양옆 등불이 따뜻하게 빛납니다
+        const mx = o.x * TILE, my = o.y * TILE;
+        [-19.5, 19.5].forEach(function (wx) {
+          glowAt(mx + wx, my - 30, 22, 0.28 * strength);
+          ctx.fillStyle = 'rgba(255,226,150,' + (0.24 * strength).toFixed(2) + ')';
+          ctx.fillRect(mx + wx - 3, my - 37, 6, 14);
+        });
+        glowAt(mx, my - 46, 34, 0.2 * strength);
+        [-12.5, 12.5].forEach(function (lx) { glowAt(mx + lx, my - 22, 14, 0.24 * strength); });
       } else if (o.kind === 'campfire') {
         // 🔥 모닥불 — 타닥거리는 주황빛 불꽃 둘레로 퍼지는 따뜻한 오라와 불티
         const fx = o.x * TILE, fy = o.y * TILE - 8;
@@ -23943,7 +24754,10 @@
     { id: 'house', label: '집' },
     { id: 'holdem', label: '홀덤' },
     { id: 'title', label: '칭호' },
-    { id: 'fish', label: '물고기' }
+    { id: 'fish', label: '물고기' },
+    // 🦋 전설 곤충 · 🏛️ 박물관 기증 소식 (2026-12-27)
+    { id: 'bug', label: '곤충' },
+    { id: 'museum', label: '박물관' }
   ];
   const BOARD_WEATHER_ICON = { clear: '☀️', cloudy: '☁️', rain: '🌧️', snow: '❄️' };
   const BD = { loaded: false, events: [], news: [], today: null, tab: 'all', skew: 0, requestAt: 0, tickTimer: 0 };
@@ -24056,6 +24870,13 @@
     }
     if (kind === 'fish') {
       return { id: id, kind: 'fish', at: at, nick: String(v.nick || ''), fishId: String(v.fishId || ''), fishName: String(v.fishName || ''), rarity: (v.rarity === 'legend') ? 'legend' : 'rare' };
+    }
+    // 🦋 전설 곤충 포획 (황금 풍뎅이·무지개 모르포 나비) · 🏛️ 박물관 기증 소식 (2026-12-27)
+    if (kind === 'bug') {
+      return { id: id, kind: 'bug', at: at, nick: String(v.nick || ''), bugId: String(v.bugId || ''), bugName: String(v.bugName || ''), rarity: (v.rarity === 'legend') ? 'legend' : 'rare' };
+    }
+    if (kind === 'museum') {
+      return { id: id, kind: 'museum', at: at, nick: String(v.nick || ''), itemId: String(v.itemId || ''), itemName: String(v.itemName || ''), text: String(v.text || '') };
     }
     if (kind === 'event') {
       return { id: id, kind: 'event', at: at, eventId: String(v.eventId || ''), title: String(v.title || ''), text: String(v.text || '') };
@@ -24195,7 +25016,7 @@
     titleNewsBackfillChecked = true;
     const onBoard = BD.news.some(function (it) { return it.kind === 'title' && it.titleId === id && it.nick === nick; });
     titleNewsBackfillMark(key);
-    if (!onBoard) net.send({ t: 'title_unlock', titleId: id, titleName: t.name });
+    if (!onBoard) { markTitleSent(id); net.send({ t: 'title_unlock', titleId: id, titleName: t.name }); }
   }
   function startBoardTimers() {
     if (BD.tickTimer) clearInterval(BD.tickTimer);
@@ -24294,6 +25115,8 @@
   function boardNewsIcon(it) {
     if (it.kind === 'title') return '🏷️';
     if (it.kind === 'fish') return '🎣';
+    if (it.kind === 'bug') return '🦋';
+    if (it.kind === 'museum') return '🏛️';
     if (it.kind === 'house') return '🏡';
     if (it.kind === 'holdem') return '♠️';
     if (it.kind === 'weather') return boardWeatherIco(it.weather);
@@ -24334,6 +25157,14 @@
       p.appendChild(el('span', 'board-rarity ' + it.rarity, it.rarity === 'legend' ? '전설' : '희귀'));
       p.appendChild(document.createTextNode(' ' + it.fishName + josa(it.fishName, '을', '를') + ' 낚았어요!'));
       main.appendChild(p);
+    } else if (it.kind === 'bug') {
+      const p = el('p', 'board-news-text');
+      p.appendChild(document.createTextNode(it.nick + '님이 '));
+      p.appendChild(el('span', 'board-rarity ' + it.rarity, it.rarity === 'legend' ? '전설' : '희귀'));
+      p.appendChild(document.createTextNode(' ' + it.bugName + josa(it.bugName, '을', '를') + ' 잡았어요!'));
+      main.appendChild(p);
+    } else if (it.kind === 'museum') {
+      main.appendChild(el('p', 'board-news-text', it.text || (it.nick + '님이 마을 박물관에 ' + it.itemName + josa(it.itemName, '을', '를') + ' 기증했어요!')));
     } else if (it.kind === 'house' || it.kind === 'holdem') {
       main.appendChild(el('p', 'board-news-text', it.text));
     } else if (it.kind === 'weather') {
@@ -24403,6 +25234,10 @@
 
   if (dom.boardClose) dom.boardClose.addEventListener('click', closeBoard);
   if (dom.boardModal) dom.boardModal.addEventListener('click', function (e) { if (e.target === dom.boardModal) closeBoard(); });
+
+  // 🏛️ 마을 박물관 기증 창 닫기
+  if (dom.museumClose) dom.museumClose.addEventListener('click', closeMuseum);
+  if (dom.museumModal) dom.museumModal.addEventListener('click', function (e) { if (e.target === dom.museumModal) closeMuseum(); });
 
 
   /* ------------------------------------------------------------------ 🐑 2027 정미년 새해 선물 — 붉은양 코스튬 */
@@ -25135,7 +25970,7 @@
       !dom.updateModal.hidden ||
       (dom.whaleModal && !dom.whaleModal.hidden) || (dom.whaleFeedModal && !dom.whaleFeedModal.hidden) ||
       (dom.sheepGiftModal && !dom.sheepGiftModal.hidden) ||
-      (dom.boardModal && !dom.boardModal.hidden) ||
+      (dom.boardModal && !dom.boardModal.hidden) || (dom.museumModal && !dom.museumModal.hidden) ||
       (dom.boxModal && !dom.boxModal.hidden) ||
       (dom.giftModal && !dom.giftModal.hidden) ||
       (dom.cookModal && !dom.cookModal.hidden) ||
@@ -25977,7 +26812,8 @@
       return {
         farmCount: titleCountOf('farm'), fishCount: titleCountOf('fish'),
         bakeCount: titleCountOf('bake'), gameCount: titleCountOf('game'),
-        holdemCount: titleCountOf('holdem'), petCookFedCount: titleCountOf('petcook'), equipped: S.title,
+        holdemCount: titleCountOf('holdem'), petCookFeedCount: titleCountOf('petcook'), petCookFedCount: titleCountOf('petcook'),
+        bugCatchCount: titleCountOf('bug'), equipped: S.title,
         mafiaGames: S.mafiaGames || 0, tagPlays: S.tagPlays || 0, holdemHand: S.holdemHand || '',
         list: TITLES.map(function (t) {
           return { id: t.id, kind: t.kind, need: t.need, label: t.emoji + ' ' + t.name, unlocked: titleUnlocked(t.id) };
@@ -27349,6 +28185,51 @@
     whaleNear: function () { return { near: nearWhaleHead(), dist: Math.round(whaleHeadRectDist()), rect: WHALE_HEAD_RECT }; },
     whaleRewardCard: function () {
       return { amber: gatherCount(WHALE_AMBER_ID), claimed: !!S.whaleRewardClaimed, whaleTitles: (S.whaleTitles || []).slice(), titleEquipped: S.title || '', titleUnlocked: titleUnlocked('whale_savior') };
-    }
+    },
+    // 🦋 곤충 · 🏛️ 마을 박물관 검수용 (2026-12-27)
+    bugs: function () {
+      return bugState.list.map(function (b) { return { sid: b.sid, bugId: b.bugId, rarity: b.rarity, x: b.x, y: b.y }; });
+    },
+    bugState: function () {
+      const nb = nearBug();
+      return { list: bugState.list.map(function (b) { return { sid: b.sid, bugId: b.bugId, rarity: b.rarity, x: b.x, y: b.y }; }),
+        net: !!S.net, bag: Object.assign({}, S.bugBag), dex: Array.from(S.bugDex), catchCount: S.bugCatchCount || 0,
+        near: nb ? { sid: nb.b.sid, bugId: nb.b.bugId, d: Math.round(nb.d * 10) / 10 } : null,
+        interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null };
+    },
+    giveBug: function (id, n) { const v = Math.max(1, Math.floor(Number(n) || 1)); S.bugBag[id] = bugBagCount(id) + v; S.bugDex.add(id); persist(); updateBag(); return S.bugBag[id]; },
+    setNet: function (v) { S.net = v !== false; persist(); return S.net; },
+    catchBugBySid: function (sid) { const b = bugState.list.filter(function (x) { return x.sid === sid; })[0]; catchBug(b); return !!b; },
+    openBugBook: function () { S.bookOpen = true; dom.bookModal.hidden = false; setBookTab('bugs'); return true; },
+    bugBook: function () {
+      return Array.prototype.map.call(dom.bugGrid ? dom.bugGrid.querySelectorAll('.book-card') : [], function (c) {
+        return { id: c.dataset.bugId, cls: c.className, text: (c.textContent || '').replace(/\s+/g, ' ').trim() };
+      });
+    },
+    museum: function () {
+      return { donations: Object.assign({}, MUSEUM.donations), loaded: MUSEUM.loaded,
+        modalOpen: !!(dom.museumModal && !dom.museumModal.hidden),
+        curatorDist: Math.round(museumCuratorDist()), curatorNear: museumCuratorDist() <= 46,
+        mineDist: Math.round(museumMineDist()),
+        displays: museumDisplayEntries(performance.now()).map(function (e) { return { kind: e.kind, id: e.id, name: e.name, donor: e.donor, x: Math.round(e.x), y: Math.round(e.y) }; }),
+        labels: museumVisibleLabels(performance.now()),
+        curatorTalk: npcTalk && npcTalk.until > performance.now() ? npcTalk.text : null,
+        interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null };
+    },
+    museumModal: function () {
+      return { open: !!(dom.museumModal && !dom.museumModal.hidden),
+        rows: Array.prototype.map.call(dom.museumList ? dom.museumList.querySelectorAll('.shop-row') : [], function (r) {
+          const bt = r.querySelector('button');
+          return { id: r.dataset.itemId, cls: r.className, text: (r.textContent || '').replace(/\s+/g, ' ').trim(), disabled: !!(bt && bt.disabled), hasCheck: !!r.querySelector('.museum-check') };
+        }) };
+    },
+    donate: donateToMuseum,
+    openMuseum: openMuseum,
+    closeMuseum: closeMuseum,
+    // 📋 칭호 게시판 재전송 검수용
+    syncTitlesOnce: function () { return syncUnlockedTitlesOnce(); },
+    boardTitlesSent: function () { return (S.boardTitlesSent || []).slice(); }
   };
+  // 🦋 곤충 도망 판정·광산존 안내·bug_sync 주기 (1.2초마다)
+  setInterval(bugTickLocal, 1200);
 })();

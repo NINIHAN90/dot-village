@@ -252,7 +252,7 @@ const HOUSE_FLOOR_SCENES = [];
 HOUSE_IDS.forEach(function (id) { HOUSE_FLOOR_SCENES.push(id + '-2', id + '-3'); });
 const MAX_HOUSE_LEVEL = 3;
 
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden']
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden', 'museum']
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
 
 // ☀️ 숨겨진 낙원 — 비밀 동굴 오른쪽 벽 뒤의 비밀 공간. 아무에게도 알리지 않는 곳입니다.
@@ -381,7 +381,9 @@ const TITLE_IDS = [
   'bake_10', 'bake_30', 'bake_70', 'bake_150',
   'game_10', 'game_30', 'game_60', 'game_100',
   'holdem_30', 'holdem_100', 'holdem_500', 'holdem_1000',
-  'petcook_10', 'petcook_25', 'petcook_50', 'petcook_100', 'petcook_1000'
+  'petcook_10', 'petcook_25', 'petcook_50', 'petcook_100', 'petcook_1000',
+  // 🦋 곤충 채집 칭호 4종 (2026-12-27) — 누적 포획 10 · 30 · 100 · 300마리
+  'bug_10', 'bug_30', 'bug_100', 'bug_300'
 ];
 // 🏴‍☠️ 히든 칭호 — 친밀도 100%(해적의 진심을 얻은 사람)만 달 수 있습니다.
 // 화면의 일반 칭호 목록/도감(TITLES)에는 넣지 않고, 서버도 친밀도 100%를 확인된 경우에만 통과시킵니다.
@@ -435,6 +437,7 @@ const BOARD_MAX = 100;                          // 최신 순 최대 보관 건�
 const WHALE_EVENT_ID = 'whale-20261226';
 const WHALE_EVENT_PERIOD = '12/26 ~ 12/28';
 const BOARD_RARE_RARITIES = { legend: true };                // 게시판에 올리는 물고기 등급 — 2026-12-26부터 전설(legend)만 (희귀는 도배 방지로 제외)
+const BOARD_BUG_RARITIES = { legend: true };                // 🦋 게시판에 올리는 곤충 등급 — 전설(황금 풍뎅이·무지개 모르포 나비)만 (전설 물고기와 같은 흐름)
 const BOARD_FISH_RARITIES = { rare: true, legend: true };    // 저장돼 있던 옛 소식 검증용 — 기존 '희귀' 소식은 임의로 지우지 않고 72시간 지나 저절로 내려갑니다
 const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
@@ -458,6 +461,8 @@ const TITLE_NAMES = {
   holdem_30: '홀덤 루키', holdem_100: '포커 페이스', holdem_500: '하이롤러', holdem_1000: '전설의 타짜',
   // 🍽️ 반려동물에게 부엌에서 직접 만든 요리 먹이기 칭호 5종 (2026-12-21 · 1,000번 애니멀호더는 2026-12-25)
   petcook_10: '정성 가득 집사', petcook_25: '수제 간식 셰프', petcook_50: '대가족 집사', petcook_100: '마을 강형욱', petcook_1000: '애니멀호더',
+  // 🦋 곤충 채집 칭호 4종 (2026-12-27)
+  bug_10: '초보 채집가', bug_30: '잠자리채 달인', bug_100: '숲속 곤충학자', bug_300: '파브르 환생',
   pirate_ally: '해적의 동료',
   // ☀️ 실피 히든 칭호 3종 (바람 표현이라 안전)
   silphi_love: '바람의 사랑', silphi_friend: '바람의 벗', silphi_outcast: '바람이 등진 자',
@@ -1463,6 +1468,120 @@ const ITEMS = {
 };
 const ITEM_IDS = Object.keys(ITEMS);
 
+/* ------------------------------ 🦋 곤충 15종 · 🏛️ 마을 박물관 (2026-12-27) ------------------------------ */
+// public/items.js window.BUGS · shop-data.js BUG_RARITY와 같은 id·이름·희귀도·가격·조건입니다.
+//   times: day(낮 06:30~17:00 KST) · dusk(노을 17:00~18:30) · night(밤 그 외)
+//   weather: any | rain | clear | rainbow(비 갠 뒤 무지개가 떠 있을 때만)
+//   zones: world.js 마을 지형을 확인해 고른 서식지 구역 (아래 BUG_SPOTS)
+const BUGS = {
+  bug_cabbage_butterfly: { name: '배추흰나비', rarity: 'common', price: 20, times: ['day'], weather: 'any', zones: ['plaza', 'field'] },
+  bug_ladybug: { name: '무당벌레', rarity: 'common', price: 22, times: ['day'], weather: 'any', zones: ['meadow', 'flower'] },
+  bug_dragonfly: { name: '고추잠자리', rarity: 'common', price: 30, times: ['day', 'dusk'], weather: 'any', zones: ['pond'] },
+  bug_grasshopper: { name: '방아깨비', rarity: 'common', price: 26, times: ['day'], weather: 'any', zones: ['field', 'meadow'] },
+  bug_water_strider: { name: '소금쟁이', rarity: 'common', price: 24, times: ['day'], weather: 'any', zones: ['pondedge'] },
+  bug_snail: { name: '달팽이', rarity: 'uncommon', price: 42, times: ['day', 'dusk', 'night'], weather: 'rain', zones: ['meadow', 'beachroad'] },
+  bug_honeybee: { name: '꿀벌', rarity: 'uncommon', price: 46, times: ['day'], weather: 'any', zones: ['orchard', 'flower'] },
+  bug_cicada: { name: '매미', rarity: 'uncommon', price: 52, times: ['day'], weather: 'clear', zones: ['tree'] },
+  bug_cricket: { name: '귀뚜라미', rarity: 'uncommon', price: 58, times: ['dusk', 'night'], weather: 'any', zones: ['camp', 'meadow'] },
+  bug_stag_beetle: { name: '사슴벌레', rarity: 'rare', price: 90, times: ['night'], weather: 'any', zones: ['northforest'] },
+  bug_rhino_beetle: { name: '장수풍뎅이', rarity: 'rare', price: 95, times: ['night'], weather: 'any', zones: ['orchard', 'eastforest'] },
+  bug_firefly: { name: '반딧불이', rarity: 'rare', price: 105, times: ['night'], weather: 'any', zones: ['pond', 'camp'] },
+  bug_flower_mantis: { name: '꽃사마귀', rarity: 'rare', price: 80, times: ['day', 'dusk'], weather: 'any', zones: ['flower'] },
+  bug_golden_beetle: { name: '황금 풍뎅이', rarity: 'legend', price: 160, times: ['night'], weather: 'any', zones: ['cave', 'northforest'] },
+  bug_rainbow_morpho: { name: '무지개 모르포 나비', rarity: 'legend', price: 180, times: ['day', 'dusk', 'night'], weather: 'rainbow', zones: ['beachflower'] }
+};
+const BUG_IDS = Object.keys(BUGS);
+const BUG_RARITY = {
+  common:   { label: '일반', weight: 55, regenMs: 60 * 1000,  maxAlive: 4, lifeMs: 90 * 1000 },
+  uncommon: { label: '고급', weight: 30, regenMs: 120 * 1000, maxAlive: 3, lifeMs: 120 * 1000 },
+  rare:     { label: '희귀', weight: 13, regenMs: 300 * 1000, maxAlive: 2, lifeMs: 180 * 1000 },
+  legend:   { label: '전설', weight: 2,  regenMs: 900 * 1000, maxAlive: 1, lifeMs: 300 * 1000 }
+};
+const BUG_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
+const BUG_MAX_ALIVE = 8;          // 🦋 사용자 확정: 마을에 동시에 최대 8마리 ("8마리 좋다 너무 많으면 정신없을듯")
+const BUG_CATCH_RADIUS = 72;      // px — 잡기 판정 여유 (화면 버튼 36px + 이동 지연)
+const BUG_ESCAPE_RADIUS = 220;    // px — 희귀·전설 도망 신고를 받아들일 거리
+const BUG_KEY = 'bugs';
+const MUSEUM_KEY = 'museumDonations';
+// 서식지 구역별 출현 자리 (타일 좌표 — 걸어 다닐 수 있는 광장·잔디·모래·물가 중심, world.js 지형 확인)
+const BUG_SPOTS = {
+  plaza: [[40.5, 21.6], [36.5, 20.6], [37.5, 15.6], [26.5, 21.6], [33.5, 24.6], [25.5, 20.6], [25.5, 16.6], [40.5, 16.6], [38.5, 14.6], [31.5, 19.6], [24.5, 23.6], [39.5, 16.6]],
+  field: [[29.5, 31.6], [26.5, 27.6], [28.5, 28.6], [25.5, 27.6], [46.5, 19.6], [47.5, 20.6], [53.5, 21.6], [49.5, 20.6], [14.5, 22.6], [13.5, 24.6], [19.5, 22.6], [15.5, 22.6], [43.5, 17.6], [42.5, 21.6], [39.5, 26.6]],
+  meadow: [[35.5, 33.6], [34.5, 33.6], [38.5, 29.6], [37.5, 32.6], [36.5, 35.6], [17.5, 3.6], [19.5, 9.6], [16.5, 4.6], [8.5, 8.6], [12.5, 4.6], [35.5, 4.6], [40.5, 3.6], [43.5, 11.6], [37.5, 8.6], [54.5, 25.6], [57.5, 25.6], [50.5, 26.6], [44.5, 26.6]],
+  flower: [[68.5, 34.6], [81.5, 33.6], [70.5, 25.6], [70.5, 31.6], [71.5, 27.6], [69.5, 29.6], [81.5, 29.6], [76.5, 34.6], [79.5, 31.6], [75.5, 26.6], [31.5, 29.6], [22.5, 28.6], [22.5, 31.6], [31.5, 27.6]],
+  pond: [[22.5, 35.6], [3.5, 38.6], [5.5, 38.6], [6.5, 30.6], [12.5, 43.6], [21.5, 28.6], [21.5, 41.6], [19.5, 28.6], [19.5, 38.6], [20.5, 41.6], [7.5, 29.6], [19.5, 36.6]],
+  pondedge: [[12.5, 30.6], [7.5, 31.6], [8.5, 31.6], [15.5, 31.6], [16.5, 31.6], [17.5, 32.6], [5.5, 33.6], [18.5, 33.6], [4.5, 35.6], [19.5, 35.6], [18.5, 37.6], [14.5, 39.6]],
+  beachroad: [[61.5, 46.6], [26.5, 45.6], [22.5, 46.6], [48.5, 45.6], [45.5, 47.6], [55.5, 47.6], [46.5, 47.6], [47.5, 47.6], [61.5, 44.6], [60.5, 44.6], [60.5, 45.6], [38.5, 45.6]],
+  orchard: [[13.0, 6.6], [19.2, 4.9], [48.3, 3.6], [22.0, 35.0], [13.4, 43.6], [44.6, 41.6], [72.6, 5.4], [79.6, 29.0], [77.8, 34.0], [76.4, 18.6]],
+  tree: [[63.9, 4.2], [67.1, 13.8], [67.3, 22.2], [77.7, 26.1], [82.0, 25.3], [72.7, 4.8], [81.1, 28.4], [77.7, 33.5], [78.1, 18.1], [50.3, 46.9], [73.3, 35.0], [4.5, 3.6], [13.1, 6.2], [19.3, 4.5], [48.4, 3.0], [70.4, 7.0], [44.8, 41.0], [4.2, 26.1], [26.7, 5.5], [39.1, 6.5], [76.3, 15.2], [21.0, 35.3], [59.7, 12.4]],
+  northforest: [[67.5, 4.6], [69.5, 9.6], [70.5, 7.6], [74.5, 9.6], [73.5, 9.6], [68.5, 7.6], [69.5, 4.6], [66.5, 5.6], [66.5, 2.6], [68.5, 3.6], [70.5, 5.6]],
+  eastforest: [[76.5, 27.6], [68.5, 30.6], [69.5, 27.6], [73.5, 31.6], [77.5, 28.6], [78.5, 28.6], [66.5, 33.6], [82.5, 28.6], [81.5, 32.6], [81.5, 26.6], [72.5, 29.6], [75.5, 35.6]],
+  camp: [[80.5, 44.6], [81.5, 45.6], [83.2, 44.0], [65.5, 46.6], [71.5, 38.6], [71.5, 45.6], [67.5, 40.6], [75.5, 39.6], [74.5, 39.6], [82.5, 45.6], [65.5, 41.6], [70.5, 40.6]],
+  cave: [[77.2, 8.8], [79.8, 8.8], [78.5, 10.2], [76.5, 9.4], [80.2, 10.0]],
+  beachflower: [[55.0, 46.4], [64.0, 46.4], [74.6, 47.5], [70.0, 47.2], [58.0, 46.2], [67.5, 47.3], [80.0, 46.8], [56.0, 47.6]]
+};
+// 🏛️ 박물관에 기증할 수 있는 식물(채집물·작물·과일) — shop-data.js GATHER_ITEMS 중 자연 채집물 20종 (가공식·요리 제외)
+const MUSEUM_PLANT_NAMES = {
+  apple: '빨간 사과', peach: '달콤한 복숭아', tangerine: '새콤한 귤', pear: '달큰한 배', cherry: '빨간 체리',
+  carrot: '싱싱한 당근', cabbage: '아삭한 양배추', herb: '향긋한 허브', mushroom: '야생 버섯',
+  glow_mushroom: '발광 버섯', stalagmite: '석순', sun_bloom: '햇살꽃', dew_berry: '이슬 열매',
+  shell: '무지개 조개', starfish: '주황 불가사리', coral: '분홍 산호', conch: '나선 소라', urchin: '보라 성게',
+  pearl: '해변 진주', driftwood: '유목'
+};
+const MUSEUM_ITEMS = (function () {
+  const out = {};
+  Object.keys(MUSEUM_PLANT_NAMES).forEach(function (id) { out[id] = { kind: 'plant', name: MUSEUM_PLANT_NAMES[id], rarity: '' }; });
+  Object.keys(FISH).forEach(function (id) { out[id] = { kind: 'fish', name: FISH[id].name, rarity: FISH[id].rarity }; });
+  BUG_IDS.forEach(function (id) { out[id] = { kind: 'bug', name: BUGS[id].name, rarity: BUGS[id].rarity }; });
+  return out;
+})();
+// KST 시각 → 낮·노을·밤
+function bugTimePhase(now) {
+  const d = new Date(now + KST_OFFSET_MS);
+  const h = d.getUTCHours() + d.getUTCMinutes() / 60;
+  if (h >= 6.5 && h < 17) return 'day';
+  if (h >= 17 && h < 18.5) return 'dusk';
+  return 'night';
+}
+function normalizeBugs(list, now) {
+  const t = (typeof now === 'number') ? now : Date.now();
+  const out = [];
+  const seen = {};
+  (Array.isArray(list) ? list : []).forEach(function (b) {
+    if (!b || typeof b !== 'object') return;
+    const bug = BUGS[String(b.bugId || '')];
+    if (!bug) return;
+    const sid = Math.floor(Number(b.sid) || 0);
+    const x = Number(b.x), y = Number(b.y);
+    const until = Math.floor(Number(b.until) || 0);
+    if (sid <= 0 || seen[sid] || !isFinite(x) || !isFinite(y) || !(until > t)) return;
+    seen[sid] = true;
+    out.push({ sid: sid, bugId: String(b.bugId), rarity: bug.rarity, x: x, y: y, at: Math.floor(Number(b.at) || 0), until: until });
+  });
+  const byR = {};
+  const capped = [];
+  out.forEach(function (b) {
+    const cap = BUG_RARITY[b.rarity] ? BUG_RARITY[b.rarity].maxAlive : 99;
+    byR[b.rarity] = (byR[b.rarity] || 0) + 1;
+    if (byR[b.rarity] <= cap && capped.length < BUG_MAX_ALIVE) capped.push(b);
+  });
+  return capped;
+}
+function normalizeMuseumDonations(v) {
+  const out = {};
+  if (!v || typeof v !== 'object') return out;
+  Object.keys(v).forEach(function (k) {
+    if (!MUSEUM_ITEMS[k]) return;
+    const rec = v[k];
+    if (!rec || typeof rec !== 'object') return;
+    const donor = boardCleanNick(rec.donor || '');
+    const at = Math.floor(Number(rec.at) || 0);
+    if (!donor || !(at > 0)) return;
+    out[k] = { donor: donor, at: at };
+  });
+  return out;
+}
+
 // ⛺ 동쪽 캠핑장 자판기·모닥불 굽기 — public/shop-data.js의 CAMP_SHOP·CAMP_GRILL과 같은 표입니다.
 // (가방·코인은 브라우저에 있고, 서버는 굽기 시작을 같은 장면 사람들에게 알려 주고 /health에 목록을 보여 줍니다)
 const CAMP_SHOP = {
@@ -2102,6 +2221,9 @@ export default {
       let whale = null;
       let weather = null;
       let boardCount = 0;
+      let bugs = [];
+      let museumCount = 0;
+      let museumIds = [];
       // 🩺 진단 호출이 실패해도 /health는 200으로 답하지만, 예전처럼 조용히 삼키지 않고 diagOk·diagErr로 드러냅니다
       //    (DO가 막 깨어나는 중이거나 일시적으로 응답하지 못한 순간을 바로 알아보기 위해. 오류 문구만 담고 비밀값은 담지 않습니다)
       let diagOk = false;
@@ -2115,7 +2237,7 @@ export default {
           const diag = await r.json();
           if (diag && diag.ok) {
             diagOk = true;
-            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; whale = diag.whale || null; weather = diag.weather || null; boardCount = Number(diag.boardCount) || 0;
+            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; whale = diag.whale || null; weather = diag.weather || null; boardCount = Number(diag.boardCount) || 0; bugs = Array.isArray(diag.bugs) ? diag.bugs : []; museumCount = Number(diag.museumCount) || 0; museumIds = Array.isArray(diag.museumIds) ? diag.museumIds : [];
           } else {
             diagErr = 'diag not ok' + (diag && diag.error ? ' · ' + String(diag.error).slice(0, 120) : '');
           }
@@ -2142,11 +2264,16 @@ export default {
         whale: whale,
         boardCount: boardCount,
         weather: weather,
+        bugs: bugs,
+        bugMaxAlive: BUG_MAX_ALIVE,
+        museumCount: museumCount,
+        museumIds: museumIds,
         scenes: SCENES.filter(function (s) { return s !== HIDDEN_SCENE; }),
         houses: HOUSE_IDS,
         items: ITEM_IDS.map(function (id) { return { id: id, name: ITEMS[id] }; }),
         camp: { shop: CAMP_SHOP, grill: CAMP_GRILL, foods: CAMP_FOODS, world: { w: WORLD_W, h: WORLD_H } },
         fish: Object.keys(FISH).map(function (id) { return { id: id, name: FISH[id].name, rarity: FISH[id].rarity }; }),
+        bugList: BUG_IDS.map(function (id) { return { id: id, name: BUGS[id].name, rarity: BUGS[id].rarity, price: BUGS[id].price }; }),
         furniture: Object.keys(FURNITURE).filter(function (id) { return id !== 'light_perch'; }),
         hats: HAT_IDS,
         outfits: OUTFIT_IDS,
@@ -2239,6 +2366,12 @@ export class VillageRoom {
     this.whaleEvent = whaleEventEmpty();
     // 📋 우물 옆 마을 게시판 — 최근 3일 소식 (ctx.storage('boardNews'))
     this.boardNews = [];
+    // 🦋 마을 공용 곤충 — 동시 최대 8마리 (ctx.storage('bugs')). x·y는 타일 좌표
+    this.bugs = [];
+    this.bugNextAt = {};       // rarity -> 그 등급이 다시 나타날 수 있는 epoch ms
+    this.bugSeq = 1;
+    // 🏛️ 마을 박물관 기증 기록 — itemId -> { donor, at } (ctx.storage('museumDonations'))
+    this.museumDonations = {};
     this.sunSpots = { sg1: null, sg2: null };   // ☀️ 낙원 한정 식물 현재 자리(후보 인덱스) — 리젠 때마다 랜덤 이동
     // 대화 중 잠금(busyAt)·대기열(pending)은 기억 칸(jazz)에 함께 저장합니다 —
     // 서버가 잠들었다 깨어나도 '답을 기다리는 중' 상태가 사라지지 않게.
@@ -2262,7 +2395,7 @@ export class VillageRoom {
         PIRATE_MEMORY_KEY, PIRATE_ROOM_LOG_KEY, PIRATE_AFFINITY_KEY, PIRATE_QUESTS_KEY, PIRATE_ACCEPTED_KEY,
         SILPHI_MEMORY_KEY, SILPHI_ROOM_LOG_KEY, SILPHI_AFFINITY_KEY, 'silphiHiddenTitles',
         JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
-        HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY,
+        HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY, BUG_KEY, MUSEUM_KEY,
         JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
         'furnDefaultDone',
         TEST_CLAIM_FLAG, RESET_HOUSE7_FLAG, TEST_CLAIM_FLAG_1219Q, TEST_CLAIM_FLAG_1220B,
@@ -2463,6 +2596,27 @@ export class VillageRoom {
         const savedBoard = await readKey(BOARD_NEWS_KEY);
         if (Array.isArray(savedBoard)) this.boardNews = normalizeBoardNews(savedBoard, Date.now());
       } catch (e) { /* 게시판 기록을 못 읽어도 마을 기동은 계속 */ }
+      // 🦋 마을 공용 곤충 — 잠들었다 깨어도 떠 있던 곤충과 다음 등급 소환 시각을 이어갑니다
+      try {
+        const savedBugs = await readKey(BUG_KEY);
+        if (savedBugs && typeof savedBugs === 'object') {
+          if (Array.isArray(savedBugs.list)) this.bugs = normalizeBugs(savedBugs.list, Date.now());
+          if (savedBugs.nextAt && typeof savedBugs.nextAt === 'object') {
+            const selfRoom = this;
+            Object.keys(BUG_RARITY).forEach(function (r) {
+              const v = Math.floor(Number(savedBugs.nextAt[r]) || 0);
+              if (v > 0) selfRoom.bugNextAt[r] = v;
+            });
+          }
+          const bseq = Math.floor(Number(savedBugs.seq) || 0);
+          if (bseq > 0) this.bugSeq = bseq;
+        }
+      } catch (e) { /* 곤충 기록을 못 읽어도 마을 기동은 계속 */ }
+      // 🏛️ 마을 박물관 기증 기록 — itemId -> { donor, at } (잠들었다 깨어도 기증품·기증자 이름표가 남습니다)
+      try {
+        const savedMuseum = await readKey(MUSEUM_KEY);
+        if (savedMuseum && typeof savedMuseum === 'object') this.museumDonations = normalizeMuseumDonations(savedMuseum);
+      } catch (e) { /* 기증 기록을 못 읽어도 마을 기동은 계속 */ }
       // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
       try {
       const savedCashout = await readKey(HOLDEM_CASHOUT_KEY);
@@ -2591,6 +2745,9 @@ export class VillageRoom {
         silphiUsers: Object.keys(this.silphi || {}).filter(function (k) { return k.indexOf('검수') !== 0; }).length,
         whale: this.whalePublic(),
         boardCount: Array.isArray(this.boardNews) ? this.boardNews.length : 0,
+        bugs: this.bugPublic(),
+        museumCount: Object.keys(this.museumDonations || {}).length,
+        museumIds: Object.keys(this.museumDonations || {}),
         weather: this.weatherPublic()
       });
     }
@@ -2753,6 +2910,13 @@ export class VillageRoom {
       case 'gift': return this.onGift(ws, st, msg);
       case 'gift_result': return this.onGiftResult(ws, st, msg);
       case 'rare_fish': return this.onRareFish(ws, st, msg);
+      // 🦋 곤충 — 공용 스폰 동기화 · 포획(먼저 잡은 1명) · 희귀·전설 도망 신고
+      case 'bug_sync': return this.onBugSync(ws, st);
+      case 'bug_catch': return this.onBugCatch(ws, st, msg);
+      case 'bug_escape': return this.onBugEscape(ws, st, msg);
+      // 🏛️ 마을 박물관 — 기증(중복 방지·영속 저장) · 기증 현황 다시 받기
+      case 'museum_donate': return this.onMuseumDonate(ws, st, msg);
+      case 'museum_sync': return this.onMuseumSync(ws, st);
       case 'leave_mail': return this.onLeaveMail(ws, st, msg);
       case 'read_mail': return this.onReadMail(ws, st, msg);
       case 'delete_mail': return this.onDeleteMail(ws, st, msg);
@@ -3820,6 +3984,9 @@ export class VillageRoom {
     // 🌦️ 입장 전에 마을 실제 날씨를 10분 캐시로 맞춰 둡니다(오래됐으면 여기서 한 번 조회·실패하면 직전 캐시)
     try { await this.weatherEnsure(); } catch (e) { /* 조회 실패해도 입장은 계속 */ }
     const wnow = Date.now();
+    // 🦋 곤충 — 입장 시점에 공용 곤충 상태를 맞춥니다 (동시 최대 8마리 · 시간대·날씨 조건)
+    let bugChanged = false;
+    try { bugChanged = this.bugTick(wnow); if (bugChanged) await this.bugSave(); } catch (e) {}
     try {
       ws.send(JSON.stringify({
         t: 'state',
@@ -3844,9 +4011,14 @@ export class VillageRoom {
         now: wnow,
         sheepGift: sheepGiftOpenAt(wnow),
         // 🐑 흰양 코스튬 판매 여부 — 2027-01-01 00:00 KST 이상이면 잡화점 의상 탭에서 300코인 상시 판매
-        creamSheep: creamSheepOnSaleAt(wnow)
+        creamSheep: creamSheepOnSaleAt(wnow),
+        // 🦋 마을 공용 곤충 (타일 좌표) · 🏛️ 마을 박물관 기증 기록 (itemId -> { donor, at })
+        bugs: this.bugPublic(),
+        bugMax: BUG_MAX_ALIVE,
+        museum: this.museumDonations
       }));
     } catch (e) { return; }
+    if (bugChanged) this.bugBroadcast(wnow);
 
     this.broadcastScene({ t: 'player_join', player: player }, st.scene, ws);
     if (st.scene === MAFIA_SCENE) { this.mafiaJoin(ws, st); this.mafiaSendState(ws, st); }
@@ -6289,6 +6461,43 @@ export class VillageRoom {
     this.broadcastAll({ t: 'board_add', item: item });
     return item;
   }
+  // 🦋 전설 곤충 포획 소식 — 전설(황금 풍뎅이·무지개 모르포 나비)만 게시판에 올립니다 (전설 물고기와 같은 흐름)
+  async boardAddBug(nick, bugId, now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    const key = boardCleanNick(nick);
+    const bid = String(bugId || '');
+    const bug = BUGS[bid];
+    if (!key || !bug || !BOARD_BUG_RARITIES[bug.rarity]) return null;
+    const item = normalizeBoardNewsItem({ id: 'b:' + key + ':' + bid + ':' + t, kind: 'bug', at: t, nick: key, bugId: bid, bugName: bug.name, rarity: bug.rarity });
+    if (!item) return null;
+    const list = this.boardListRef();
+    list.push(item);
+    this.boardPrune(t);
+    await this.boardSave();
+    this.broadcastAll({ t: 'board_add', item: item });
+    return item;
+  }
+  // 🏛️ 마을 박물관 기증 소식 — 마을의 첫 기증 또는 희귀·전설만 (도배 방지)
+  async boardAddMuseum(info, now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    const key = boardCleanNick(info && info.nick);
+    const itemId = String((info && info.itemId) || '');
+    const it = MUSEUM_ITEMS[itemId];
+    if (!key || !it) return null;
+    const first = !!(info && info.first);
+    const rare = it.rarity === 'rare' || it.rarity === 'legend';
+    if (!first && !rare) return null;
+    const id = first ? ('m:first:' + itemId) : ('m:' + itemId);
+    const list = this.boardListRef();
+    if (list.some(function (x) { return x && x.id === id; })) return null;
+    const item = normalizeBoardNewsItem({ id: id, kind: 'museum', at: t, nick: key, itemId: itemId, first: first });
+    if (!item) return null;
+    list.push(item);
+    this.boardPrune(t);
+    await this.boardSave();
+    this.broadcastAll({ t: 'board_add', item: item });
+    return item;
+  }
   // 🏡 집 장만 · 2·3층 증축 소식 — 같은 집·같은 단계는 한 번만
   async boardAddHouse(info, now) {
     const t = (typeof now === 'number') ? now : Date.now();
@@ -6535,6 +6744,16 @@ export class VillageRoom {
     if (next === JAZZ_SCENE) this.jazzSendTitleState(ws, st.nickname);
     // 홀덤펍에서 나오며 정산된 칩(미정산 포함)이 있으면 바로 보내 줍니다
     if (prev === HOLDEM_SCENE) this.holdemFlushPending(ws, st);
+    // 🦋 야외로 나오면 공용 곤충 상태를 맞추고 바로 보내 줍니다 (최대 8마리)
+    if (next === 'outside') {
+      const bt = Date.now();
+      const bchanged = this.bugTick(bt);
+      if (bchanged) { try { await this.bugSave(); } catch (e) {} }
+      this.sendTo(ws, { t: 'bug_state', bugs: this.bugPublic(), max: BUG_MAX_ALIVE, now: bt });
+      if (bchanged) this.broadcastScene({ t: 'bug_state', bugs: this.bugPublic(), max: BUG_MAX_ALIVE, now: bt }, 'outside', ws);
+    }
+    // 🏛️ 박물관에 들어오면 기증 현황(전시품·기증자 이름표)을 바로 보내 줍니다
+    if (next === 'museum') this.museumSync(ws);
   }
 
   // 빈집 소유권 — 한 사람(닉네임 또는 id)당 최대 두 채. 첫 집은 무료, 두 번째 집은 100,000코인
@@ -6748,6 +6967,191 @@ export class VillageRoom {
       t: 'system',
       text: st.nickname + '님이 전설의 ' + fish.name + josa(fish.name, '을', '를') + ' 낚았어요! 🎣'
     }, st.scene);
+  }
+
+  /* ------------------------------ 🦋 마을 공용 곤충 (2026-12-27) ------------------------------ */
+  //  · 동시 최대 8마리(BUG_MAX_ALIVE) — 일반 55% · 고급 30% · 희귀 13%(동시 2마리) · 전설 2%(조건 맞을 때 1마리)
+  //  · 자리(x, y)는 타일 좌표. 화면이 그 자리에 곤충을 그리고 [🦋 잡기]를 누르면 bug_catch를 보냅니다.
+  //  · 먼저 잡은 한 사람에게만 bug_catch_ok를 보내고, 같은 곤충은 모두에게서 사라집니다(중복 포획 방지).
+  bugPublic() {
+    const list = Array.isArray(this.bugs) ? this.bugs : [];
+    return list.map(function (b) { return { sid: b.sid, bugId: b.bugId, rarity: b.rarity, x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100, until: b.until }; });
+  }
+  bugSave() {
+    return this.ctx.storage.put(BUG_KEY, { list: this.bugs, nextAt: this.bugNextAt, seq: this.bugSeq });
+  }
+  // 지금 시각(시간대·날씨·무지개)에 이 곤충이 나타날 수 있는지
+  bugEligible(bug, now) {
+    if (!bug) return false;
+    const phase = bugTimePhase(now);
+    if (bug.times.indexOf(phase) === -1) return false;
+    const wk = this.weatherEffectiveKind(now);
+    if (bug.weather === 'rain') return wk === 'rain';
+    if (bug.weather === 'clear') return wk === 'clear';
+    if (bug.weather === 'rainbow') {
+      const pub = this.weatherPublic(now);
+      return pub.rainbowUntil > now && (wk === 'clear' || wk === 'cloudy');
+    }
+    return true;
+  }
+  bugPickSpot(bug) {
+    const selfBugs = this.bugs;
+    const cands = [];
+    (bug.zones || []).forEach(function (z) {
+      (BUG_SPOTS[z] || []).forEach(function (p) {
+        const busy = selfBugs.some(function (b) { return Math.abs(b.x - p[0]) < 1.0 && Math.abs(b.y - p[1]) < 1.0; });
+        if (!busy) cands.push(p);
+      });
+    });
+    if (!cands.length) return null;
+    const p = cands[Math.floor(Math.random() * cands.length)];
+    return { x: p[0], y: p[1] };
+  }
+  bugSpawnOne(now) {
+    const self = this;
+    const selfBugs = this.bugs;
+    if (selfBugs.length >= BUG_MAX_ALIVE) return null;
+    const rarities = [];
+    BUG_RARITY_ORDER.forEach(function (r) {
+      const def = BUG_RARITY[r];
+      if ((self.bugNextAt[r] || 0) > now) return;
+      const alive = selfBugs.filter(function (b) { return b.rarity === r; }).length;
+      if (alive >= def.maxAlive) return;
+      const species = BUG_IDS.filter(function (id) { return BUGS[id].rarity === r && self.bugEligible(BUGS[id], now); });
+      if (!species.length) return;
+      rarities.push({ r: r, species: species, weight: def.weight });
+    });
+    if (!rarities.length) return null;
+    let total = 0;
+    rarities.forEach(function (e) { total += e.weight; });
+    let roll = Math.random() * total;
+    let pick = rarities[rarities.length - 1];
+    for (let i = 0; i < rarities.length; i++) {
+      roll -= rarities[i].weight;
+      if (roll <= 0) { pick = rarities[i]; break; }
+    }
+    const order = shuffleInPlace(pick.species.slice());
+    for (let i = 0; i < order.length; i++) {
+      const id = order[i];
+      const spot = this.bugPickSpot(BUGS[id]);
+      if (!spot) continue;
+      const def = BUG_RARITY[pick.r];
+      const bug = { sid: this.bugSeq++, bugId: id, rarity: pick.r, x: spot.x, y: spot.y, at: now, until: now + def.lifeMs };
+      this.bugs.push(bug);
+      return bug;
+    }
+    return null;
+  }
+  // 시간이 지나 떠난 곤충을 정리하고 빈 자리에 새 곤충을 채웁니다 (최대 8마리). 바뀌었으면 true
+  bugTick(now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    if (!Array.isArray(this.bugs)) this.bugs = [];
+    let changed = false;
+    for (let i = this.bugs.length - 1; i >= 0; i--) {
+      const b = this.bugs[i];
+      if (t >= (b.until || 0)) {
+        this.bugs.splice(i, 1);
+        const rd = BUG_RARITY[b.rarity] || BUG_RARITY.common;
+        this.bugNextAt[b.rarity] = Math.max(this.bugNextAt[b.rarity] || 0, t + rd.regenMs);
+        changed = true;
+      }
+    }
+    let guard = 0;
+    while (this.bugs.length < BUG_MAX_ALIVE && guard < BUG_MAX_ALIVE) {
+      guard++;
+      const b = this.bugSpawnOne(t);
+      if (!b) break;
+      changed = true;
+    }
+    return changed;
+  }
+  bugBroadcast(now) {
+    this.broadcastScene({ t: 'bug_state', bugs: this.bugPublic(), max: BUG_MAX_ALIVE, now: now || Date.now() }, 'outside');
+  }
+  onBugSync(ws, st) {
+    if (!st.joined) return;
+    const now = Date.now();
+    const changed = this.bugTick(now);
+    if (changed) {
+      try { this.bugSave().catch(function () {}); } catch (e) {}
+      this.bugBroadcast(now);
+    } else if ((st.scene || 'outside') === 'outside') {
+      this.sendTo(ws, { t: 'bug_state', bugs: this.bugPublic(), max: BUG_MAX_ALIVE, now: now });
+    }
+  }
+  async onBugCatch(ws, st, msg) {
+    if (!st.joined || (st.scene || 'outside') !== 'outside') return;
+    const now = Date.now();
+    const sid = Math.floor(Number(msg && msg.sid));
+    if (this.bugTick(now)) { try { await this.bugSave(); } catch (e) {} }
+    const idx = this.bugs.findIndex(function (b) { return b.sid === sid; });
+    if (idx === -1) { this.sendTo(ws, { t: 'bug_catch_fail', sid: sid, reason: 'gone' }); return; }
+    const b = this.bugs[idx];
+    const def = BUGS[b.bugId];
+    if (!def) { this.bugs.splice(idx, 1); return; }
+    const px = Number(st.x) || 0, py = Number(st.y) || 0;
+    if (Math.hypot(b.x * 16 - px, b.y * 16 - py) > BUG_CATCH_RADIUS) {
+      this.sendTo(ws, { t: 'bug_catch_fail', sid: sid, reason: 'far' });
+      return;
+    }
+    if (now - (st.lastBugCatch || 0) < 350) return;   // 연타 방지
+    st.lastBugCatch = now;
+    try { ws.serializeAttachment(st); } catch (e) {}
+    this.bugs.splice(idx, 1);
+    const rd = BUG_RARITY[b.rarity] || BUG_RARITY.common;
+    this.bugNextAt[b.rarity] = now + rd.regenMs;
+    try { await this.bugSave(); } catch (e) {}
+    const nick = st.nickname || '이웃';
+    this.sendTo(ws, { t: 'bug_catch_ok', sid: sid, bugId: b.bugId, name: def.name, rarity: b.rarity, price: def.price, byId: st.id });
+    this.broadcastScene({ t: 'bug_caught', sid: sid, bugId: b.bugId, rarity: b.rarity, by: st.id, nickname: nick, escaped: false }, 'outside');
+    if (b.rarity === 'legend') {
+      this.broadcastScene({ t: 'system', text: '✨ ' + nick + '님이 전설의 ' + def.name + josa(def.name, '을', '를') + ' 잡았어요! 🦋' }, 'outside');
+      try { await this.boardAddBug(nick, b.bugId, now); } catch (e) {}
+    } else if (b.rarity === 'rare') {
+      this.broadcastScene({ t: 'system', text: '🦋 ' + nick + '님이 희귀한 ' + def.name + josa(def.name, '을', '를') + ' 잡았어요!' }, 'outside');
+    }
+  }
+  async onBugEscape(ws, st, msg) {
+    if (!st.joined || (st.scene || 'outside') !== 'outside') return;
+    const now = Date.now();
+    const sid = Math.floor(Number(msg && msg.sid));
+    const idx = this.bugs.findIndex(function (b) { return b.sid === sid; });
+    if (idx === -1) return;
+    const b = this.bugs[idx];
+    if (b.rarity !== 'rare' && b.rarity !== 'legend') return;   // 도망가는 건 희귀·전설뿐
+    const px = Number(st.x) || 0, py = Number(st.y) || 0;
+    if (Math.hypot(b.x * 16 - px, b.y * 16 - py) > BUG_ESCAPE_RADIUS) return;
+    this.bugs.splice(idx, 1);
+    const rd = BUG_RARITY[b.rarity];
+    this.bugNextAt[b.rarity] = now + rd.regenMs;
+    try { await this.bugSave(); } catch (e) {}
+    this.broadcastScene({ t: 'bug_caught', sid: sid, bugId: b.bugId, rarity: b.rarity, by: '', nickname: '', escaped: true }, 'outside');
+  }
+
+  /* ------------------------------ 🏛️ 마을 박물관 기증 (2026-12-27) ------------------------------ */
+  museumSync(ws) {
+    this.sendTo(ws, { t: 'museum_state', donations: this.museumDonations || {} });
+  }
+  onMuseumSync(ws, st) {
+    if (!st.joined) return;
+    this.museumSync(ws);
+  }
+  async onMuseumDonate(ws, st, msg) {
+    if (!st.joined) return;
+    const itemId = String((msg && msg.itemId) || '').slice(0, 32);
+    const def = MUSEUM_ITEMS[itemId];
+    if (!def) { this.sendTo(ws, { t: 'museum_donate_fail', itemId: itemId, reason: 'bad' }); return; }
+    const prev = this.museumDonations[itemId];
+    if (prev) { this.sendTo(ws, { t: 'museum_donate_fail', itemId: itemId, reason: 'already', donor: prev.donor }); return; }
+    const now = Date.now();
+    const nick = boardCleanNick(st.nickname) || '이웃';
+    this.museumDonations[itemId] = { donor: nick, at: now };
+    try { await this.ctx.storage.put(MUSEUM_KEY, this.museumDonations); } catch (e) {}
+    const firstEver = Object.keys(this.museumDonations).length === 1;
+    this.sendTo(ws, { t: 'museum_donate_ok', itemId: itemId, name: def.name, kind: def.kind, rarity: def.rarity || '', donor: nick, first: firstEver });
+    this.broadcastAll({ t: 'museum_state', donations: this.museumDonations });
+    this.broadcastScene({ t: 'system', text: '🏛️ ' + nick + '님이 마을 박물관에 ' + def.name + josa(def.name, '을', '를') + ' 기증했어요!' }, 'museum');
+    try { await this.boardAddMuseum({ nick: nick, itemId: itemId, first: firstEver }, now); } catch (e) {}
   }
 
   /* ------------------------------ 집 앞 우편함 ------------------------------ */
@@ -9310,6 +9714,25 @@ function normalizeBoardNewsItem(v) {
     if (!nick || !id || pot < HOLDEM_BIG_POT) return null;
     const text = nick + '님이 홀덤에서 ' + boardCommaNum(pot) + '코인 빅팟을 땄어요!' + (hand ? ' · ' + hand : '');
     return { id: id, kind: 'holdem', at: at, nick: nick, pot: pot, hand: hand, text: text };
+  }
+  if (kind === 'bug') {
+    const nick = boardCleanNick(v.nick);
+    const bugId = String(v.bugId || '').slice(0, 32);
+    const bug = BUGS[bugId];
+    if (!nick || !bug || !BOARD_BUG_RARITIES[bug.rarity]) return null;
+    return { id: 'b:' + nick + ':' + bugId + ':' + at, kind: 'bug', at: at, nick: nick, bugId: bugId, bugName: bug.name, rarity: bug.rarity };
+  }
+  if (kind === 'museum') {
+    const nick = boardCleanNick(v.nick);
+    const itemId = String(v.itemId || '').slice(0, 32);
+    const it = MUSEUM_ITEMS[itemId];
+    if (!nick || !it) return null;
+    const first = !!v.first;
+    const id = first ? ('m:first:' + itemId) : ('m:' + itemId);
+    const text = first
+      ? nick + '님이 마을 박물관에 첫 기증품을 남겼어요! · ' + it.name
+      : nick + '님이 마을 박물관에 ' + it.name + josa(it.name, '을', '를') + ' 기증했어요!';
+    return { id: id, kind: 'museum', at: at, nick: nick, itemId: itemId, itemName: it.name, first: first, text: text };
   }
   if (kind === 'weather') {
     const day = String(v.day || '');

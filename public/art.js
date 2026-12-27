@@ -9458,6 +9458,22 @@ window.ART = (function () {
       rect(g, 4, 2, 1, 1, 'rgba(255,255,255,.85)');
       rect(g, -3, 2, 1, 1, 'rgba(240,196,106,.9)');
       rect(g, 0, -5, 1, 2, 'rgba(255,240,184,.75)');
+    } else if (id === 'bug_net') {
+      // 🦋 잠자리채 — 나무 자루와 약대그물 (둥근 테두리 + 망)
+      line(g, -6, 7, 3, -3, '#c9a469'); line(g, -5, 6, 4, -4, '#a8825a');
+      rect(g, -7, 5, 3, 3, '#8a5f3f'); rect(g, -7, 5, 3, 1, '#a3744d');
+      ellipse(g, 4.4, -5.4, 4.8, 4.6, '#7a5c40');
+      ellipse(g, 4.4, -5.4, 3.8, 3.6, 'rgba(240,250,255,.85)');
+      poly(g, [[1.6, -2.4], [7, -2.2], [6.4, 1.4], [2.4, 1.2]], 'rgba(220,238,248,.9)');
+      rect(g, 2, -2, 1, 3, '#b9cbd8'); rect(g, 4, -2, 1, 3, '#b9cbd8'); rect(g, 6, -2, 1, 3, '#b9cbd8');
+      rect(g, 2, -1, 5, 1, '#b9cbd8');
+      rect(g, 0.4, -9.4, 1, 1, '#fff6d8'); rect(g, 8.4, -4, 1, 1, '#fff6d8');
+    } else if (id.indexOf('bug_') === 0) {
+      // 🦋 곤충 15종 가방·도감 아이콘 — 도트 스프라이트를 살짝 줄여 그립니다
+      g.save();
+      g.scale(0.84, 0.84);
+      drawBugSprite(g, id, 1);
+      g.restore();
     }
   }
 
@@ -13995,6 +14011,473 @@ window.ART = (function () {
     }, 4);
   }
 
+
+  /* ------------------------------------------------------------------ 🦋 곤충 15종 도트 스프라이트 (2026-12-27) */
+  // 시안(downloads/bugs-15-ingame-preview.png)의 도트 느낌 — #2b2320 1px 외곽선, 20×26 캐릭터와 자연스러운 크기.
+  // sprite()는 중심(anchorY = h/2)을 원점으로 그립니다. 날아다니는 곤충은 frame 0/1(날갯짓) 두 장.
+  const BUG_INK = '#2b2320';
+  const BUG_SPR_SIZE = {
+    bug_cabbage_butterfly: [20, 16], bug_ladybug: [14, 12], bug_dragonfly: [24, 14], bug_grasshopper: [18, 12],
+    bug_water_strider: [16, 10], bug_snail: [18, 14], bug_honeybee: [16, 13], bug_cicada: [14, 14],
+    bug_cricket: [16, 11], bug_stag_beetle: [16, 14], bug_rhino_beetle: [16, 14], bug_firefly: [12, 10],
+    bug_flower_mantis: [16, 14], bug_golden_beetle: [18, 14], bug_rainbow_morpho: [24, 18]
+  };
+  function drawBugSprite(g, id, f) {
+    const ink = BUG_INK;
+    if (id === 'bug_cabbage_butterfly') {
+      // 배추흰나비 — 위로 든 날개(f=0) / 활짝 편 날개(f=1)
+      [-1, 1].forEach(function (s) {
+        if (!f) {
+          poly(g, [[s * 1, -1], [s * 8, -7], [s * 9, -3], [s * 3, 1]], ink);
+          poly(g, [[s * 2, -1], [s * 7, -5.4], [s * 7.4, -3.2], [s * 3, 0]], '#fffdf4');
+          rect(g, s * 5 - 1, -5, 2, 2, '#3a3330');
+        } else {
+          poly(g, [[s * 1, -1], [s * 10, -3], [s * 9, 3], [s * 3, 3]], ink);
+          poly(g, [[s * 2, -0.5], [s * 8.4, -2], [s * 7.8, 2.2], [s * 3, 2.2]], '#fffdf4');
+          rect(g, s * 6 - 1, -1, 2, 2, '#3a3330');
+          rect(g, s * 4 - 1, 1, 1, 1, '#cfc7b8');
+        }
+      });
+      rect(g, -1, -3, 2, 7, ink); rect(g, -1, -1, 2, 4, '#4a3f36');
+      rect(g, -1, -5, 2, 2, ink);
+      line(g, -1, -4, -3, -7, ink); line(g, 1, -4, 3, -7, ink);
+    } else if (id === 'bug_ladybug') {
+      [-1, 1].forEach(function (s) { line(g, s * 3, -3, s * 5, -5, ink); });
+      ellipse(g, 0, 0.5, 5.4, 4.4, ink);
+      ellipse(g, 0, 0.5, 4.6, 3.6, '#d9433a');
+      ellipse(g, -1.2, -0.8, 2.2, 1.4, '#f06a5c');
+      rect(g, -0.5, -3, 1, 7, ink);
+      [[-2.6, 0.2], [2.6, 0.2], [-2.2, 2.2], [2.2, 2.2], [0, 2.8]].forEach(function (p) { rect(g, p[0] - 1, p[1] - 1, 2, 2, ink); });
+      ellipse(g, 0, -3.4, 2.8, 1.8, ink); rect(g, -2, -3.4, 4, 1, '#3a3330');
+    } else if (id === 'bug_dragonfly') {
+      // 고추잠자리 — 빨간 몸통·꼬리, 반짝이는 날개
+      if (!f) { ellipse(g, -2, -4.4, 5, 1.6, 'rgba(228,244,252,.9)'); ellipse(g, 3, -4.1, 4.4, 1.4, 'rgba(228,244,252,.82)'); }
+      else { ellipse(g, -3, -2.6, 5.4, 1.5, 'rgba(228,244,252,.9)'); ellipse(g, 3.5, -2.2, 4.6, 1.3, 'rgba(228,244,252,.82)'); }
+      rect(g, 2, -1, 9, 2, ink); rect(g, 2, -0.5, 8, 1, '#d2553c');
+      ellipse(g, 0, -0.5, 2.8, 2.2, ink); ellipse(g, 0, -0.5, 2.2, 1.6, '#a83e2c');
+      ellipse(g, -4, -1, 2.2, 1.9, ink); ellipse(g, -4, -1, 1.6, 1.3, '#6b2f22');
+      rect(g, -5, -1.6, 1, 1, '#fff6e0');
+      rect(g, 9.5, -0.5, 1.5, 1, '#8a3226');
+    } else if (id === 'bug_grasshopper') {
+      // 방아깨비 — 초록 몸, 긴 더듬이, 굽은 뒷다리
+      line(g, -7, -2, -8.6, -4.6, ink); line(g, -6.4, -1, -8.2, -3.2, ink);
+      rect(g, 2, -2.6, 4, 2, ink); poly(g, [[4, -2.6], [8, -5], [8, -1], [4, 0]], '#4f8a3a');
+      ellipse(g, 0, 0, 6, 2.8, ink); ellipse(g, 0, 0, 5.3, 2.1, '#72b54e');
+      ellipse(g, -1, -0.8, 3.6, 1, '#9ad46c');
+      ellipse(g, -4.6, -0.6, 2.4, 2, ink); ellipse(g, -4.6, -0.6, 1.8, 1.4, '#63a545');
+      rect(g, -5.6, -1.4, 1, 1, '#fff6e0');
+      poly(g, [[2, 1], [6, 3], [5, -3], [3.5, -2.4], [4, 1], [1, 2]], ink);
+      line(g, 1, 2, 5, 2.4, '#3f7330');
+    } else if (id === 'bug_water_strider') {
+      // 소금쟁이 — 물 위를 걷는 긴 다리
+      line(g, -2, 0, -7, -2, ink); line(g, 2, 0, 7, -2, ink);
+      line(g, -1, 1, -5, 3.4, ink); line(g, 1, 1, 5, 3.4, ink);
+      line(g, -2, 1, -4, 3.6, ink); line(g, 2, 1, 4, 3.6, ink);
+      rect(g, -3, -1, 6, 2.4, ink); rect(g, -2, -0.6, 4, 1.4, '#7a563c');
+      rect(g, -4.6, -1, 2, 2.4, ink); rect(g, -4.2, -0.5, 1.2, 1.4, '#5b3e2b');
+      rect(g, 3, -0.4, 2, 1, '#5b3e2b');
+      rect(g, -6, 3.4, 12, 1, 'rgba(255,255,255,.4)');
+    } else if (id === 'bug_snail') {
+      // 달팽이 — 동그란 껍데기 나선과 촉수
+      ellipse(g, 1.5, -1, 4.8, 4.4, ink); ellipse(g, 1.5, -1, 4, 3.6, '#c9955a');
+      ellipse(g, 0.6, -2, 2.4, 2, '#e6b678');
+      line(g, 1.5, -1, 3.6, -3, '#7a5230'); line(g, 3.6, -3, 0, -3.6, '#7a5230'); line(g, 0, -3.6, 1.5, -1.6, '#7a5230');
+      rect(g, -7, 1.6, 12, 3, ink); rect(g, -6.4, 2, 10.8, 2, '#ecd9b0');
+      rect(g, -7, -2.4, 3.4, 4.6, ink); rect(g, -6.4, -1.8, 2.4, 3.8, '#ecd9b0');
+      line(g, -6, -2, -8, -5, ink); line(g, -4.5, -2, -4, -5.4, ink);
+      rect(g, -8.4, -5.8, 1.4, 1.4, ink); rect(g, -4.4, -5.8, 1.4, 1.4, ink);
+    } else if (id === 'bug_honeybee') {
+      // 꿀벌 — 노랑·검정 줄무늬와 날개
+      ellipse(g, -1, -4.2, 3.4, 1.9, ink); ellipse(g, 2.4, -4, 2.8, 1.6, ink);
+      ellipse(g, -1, -4.2, 2.7, 1.2, f ? 'rgba(240,250,255,.92)' : 'rgba(228,244,252,.9)');
+      ellipse(g, 2.4, -4, 2.1, 1, f ? 'rgba(228,244,252,.9)' : 'rgba(240,250,255,.92)');
+      ellipse(g, 0, 0.4, 5, 3.4, ink); ellipse(g, 0, 0.4, 4.2, 2.6, '#f2c94c');
+      rect(g, -1.6, -2, 1.6, 5, ink); rect(g, 1.4, -2, 1.6, 5, ink);
+      ellipse(g, -5.2, 0, 2.2, 2.2, ink); ellipse(g, -5, -0.2, 1.5, 1.5, '#3a3330');
+      rect(g, -6, -0.6, 1, 1, '#fff6e0');
+      poly(g, [[4.4, 0.4], [7, 0.8], [4.4, 1.8]], ink);
+      line(g, -5.4, -1.8, -7.2, -3.4, ink);
+    } else if (id === 'bug_cicada') {
+      // 매미 — 나무줄기에 붙어 투명한 날개를 접고 있어요
+      ellipse(g, 0, 0, 4.4, 5.6, ink);
+      ellipse(g, -2.4, -0.4, 2.2, 4.2, 'rgba(206,228,212,.72)'); ellipse(g, 2.4, -0.4, 2.2, 4.2, 'rgba(206,228,212,.72)');
+      ellipse(g, 0, 1, 3.2, 4.4, '#5f7263'); ellipse(g, -0.8, 0, 2, 3.4, '#7d9280');
+      ellipse(g, 0, -4.2, 3, 2.2, ink); ellipse(g, 0, -4.2, 2.2, 1.5, '#4f6154');
+      rect(g, -2.6, -4.8, 1.4, 1.4, '#e05a56'); rect(g, 1.2, -4.8, 1.4, 1.4, ink);
+      rect(g, -0.5, -3, 1, 6, ink);
+      poly(g, [[-3, 5], [0, 4.4], [3, 5], [0, 6.4]], ink);
+    } else if (id === 'bug_cricket') {
+      // 귀뚜라미 — 갈색 몸, 긴 더듬이와 굵은 뒷다리
+      line(g, -6, -1, -7.8, -4, ink); line(g, -5.6, -0.6, -6.8, -4.6, ink);
+      ellipse(g, 0, 0.4, 5, 2.6, ink); ellipse(g, 0, 0.4, 4.2, 1.9, '#7a5236');
+      ellipse(g, -0.6, -0.3, 2.6, 0.9, '#9a6f4c');
+      ellipse(g, -4.4, 0, 2.2, 2, ink); ellipse(g, -4.4, 0, 1.6, 1.4, '#6b4630');
+      rect(g, -5.2, -0.8, 1, 1, '#fff6e0');
+      poly(g, [[2, -1], [6, -4], [7, -1], [5, 1], [3, 0.5]], ink);
+      line(g, 3, 0, 6.2, -1.4, '#5a3b28');
+      line(g, 4, 0.6, 7.2, 2.4, ink);
+      line(g, -5, 2, -7.4, 4, ink);
+    } else if (id === 'bug_stag_beetle') {
+      // 사슴벌레 — 큰 턱
+      poly(g, [[-3, -3], [-4.4, -6.4], [-2, -5.4], [0, -4.6]], ink);
+      poly(g, [[3, -3], [4.4, -6.4], [2, -5.4], [0, -4.6]], ink);
+      rect(g, -2.6, -4, 2, 2, '#6b4a32'); rect(g, 1, -4, 2, 2, '#6b4a32');
+      ellipse(g, 0, 1, 4.6, 5.4, ink); ellipse(g, 0, 1, 3.8, 4.6, '#4f3727');
+      rect(g, -0.5, -3, 1, 8, ink);
+      ellipse(g, -1.6, -1, 1.8, 2.6, '#75543a'); ellipse(g, 2, 1.8, 1.4, 2.2, '#3a281c');
+      ellipse(g, 0, -3.4, 3, 2.2, ink); ellipse(g, 0, -3.4, 2.2, 1.5, '#3a281c');
+      rect(g, -2.6, -4, 1, 1, '#fff6e0'); rect(g, 1.6, -4, 1, 1, '#fff6e0');
+      [-1, 1].forEach(function (s) {
+        line(g, s * 4, 0, s * 7, -1, ink); line(g, s * 4, 2, s * 7, 3, ink); line(g, s * 3.4, 4, s * 6, 5.6, ink);
+      });
+    } else if (id === 'bug_rhino_beetle') {
+      // 장수풍뎅이 — 머리 위로 뻗은 뿔
+      poly(g, [[-1.4, -3], [1.4, -3], [2.2, -7], [1, -8.4], [-0.4, -5.4]], ink);
+      poly(g, [[-0.4, -3.6], [0.8, -3.6], [1.2, -6.4], [0.2, -7], [-0.2, -5]], '#8a6a48');
+      ellipse(g, 0, 1.6, 4.8, 5.2, ink); ellipse(g, 0, 1.6, 4, 4.4, '#3d2c22');
+      ellipse(g, -1.6, -0.6, 1.8, 2.6, '#6b4c36'); rect(g, -0.5, -2, 1, 7, ink);
+      ellipse(g, 0, -2.4, 3.2, 2.4, ink); ellipse(g, 0, -2.4, 2.4, 1.7, '#3a281c');
+      rect(g, -2.6, -3, 1, 1, '#fff6e0'); rect(g, 1.6, -3, 1, 1, '#fff6e0');
+      [-1, 1].forEach(function (s) {
+        line(g, s * 4.2, 1, s * 7.4, 0, ink); line(g, s * 4.2, 3, s * 7.4, 4, ink); line(g, s * 3.4, 5.2, s * 6, 6.6, ink);
+      });
+    } else if (id === 'bug_firefly') {
+      // 반딧불이 — 노란 꼬리 발광
+      ellipse(g, -2.6, -1.6, 2.2, 1.4, ink); ellipse(g, -2.6, -1.6, 1.6, 0.9, f ? '#e6f4ff' : '#cfe6f2');
+      ellipse(g, 2.8, 0.6, 3, 2.6, ink); ellipse(g, 2.8, 0.6, 2.3, 1.9, '#ffe25e');
+      ellipse(g, 2.6, 0.4, 1.3, 1, '#fffbd0');
+      ellipse(g, -1.4, 1, 2.6, 2, ink); ellipse(g, -1.4, 1, 1.9, 1.4, '#3d3a2e');
+      line(g, -3, -0.4, -5, -2.4, ink); rect(g, -2.6, 0.2, 1, 1, '#fff6e0');
+    } else if (id === 'bug_flower_mantis') {
+      // 꽃사마귀 — 꽃처럼 분홍빛 몸, 갈고리 앞다리
+      line(g, -2, -5, -4.6, -7, ink); line(g, 2, -5, 4.6, -7, ink);
+      ellipse(g, 0, -3.6, 3.4, 2.6, ink); ellipse(g, 0, -3.6, 2.6, 1.9, '#f2a6c0');
+      rect(g, -2.6, -4.4, 1.6, 1.6, ink); rect(g, 1, -4.4, 1.6, 1.6, ink);
+      ellipse(g, 0, 1, 2.8, 5, ink); ellipse(g, 0, 1, 2.1, 4.3, '#fbd0de');
+      rect(g, -0.5, -2, 1, 6, '#e58aa6');
+      poly(g, [[-2, -1], [-6, -2.4], [-5, 0.6], [-2, 0.8]], ink); poly(g, [[2, -1], [6, -2.4], [5, 0.6], [2, 0.8]], ink);
+      line(g, -4.4, -1.6, -5.4, 0.2, '#f2789c'); line(g, 4.4, -1.6, 5.4, 0.2, '#f2789c');
+      poly(g, [[-2, 3], [-5, 5], [-2.4, 5.2]], '#f7c85a'); poly(g, [[2, 3], [5, 5], [2.4, 5.2]], '#f7c85a');
+      line(g, -1.6, 4.4, -3.6, 6.4, ink); line(g, 1.6, 4.4, 3.6, 6.4, ink);
+    } else if (id === 'bug_golden_beetle') {
+      // 황금 풍뎅이 — 온몸이 금빛으로 반짝
+      ellipse(g, 0, 1.4, 5.6, 5.6, ink);
+      ellipse(g, 0, 1.4, 4.8, 4.8, '#e8ae24');
+      ellipse(g, -1.4, -0.2, 2.8, 2.8, '#ffe27a');
+      ellipse(g, -2, -0.8, 1.2, 1.2, '#fffbe0');
+      rect(g, -0.5, -3, 1, 9, '#a8761e');
+      ellipse(g, 0, -2.6, 3.2, 2.4, ink); ellipse(g, 0, -2.6, 2.4, 1.7, '#c9922f');
+      rect(g, -2.6, -3.2, 1.4, 1.4, '#3a2f1c'); rect(g, 1.2, -3.2, 1.4, 1.4, '#3a2f1c');
+      [-1, 1].forEach(function (s) {
+        line(g, s * 4.8, 0, s * 8, -1.2, ink); line(g, s * 4.8, 2.4, s * 8, 3.4, ink); line(g, s * 3.6, 5, s * 6.4, 6.4, ink);
+      });
+      rect(g, -6, -1, 1, 1, '#fff6c8'); rect(g, 6, 2, 1, 1, '#fff6c8');
+    } else if (id === 'bug_rainbow_morpho') {
+      // 무지개 모르포 나비 — 날개마다 무지개빛 띠
+      const bands = ['#4f6fe0', '#4fb6e8', '#5fd6c8', '#8fdc6a', '#f2d24a', '#f28a5a', '#d968c2'];
+      [-1, 1].forEach(function (s) {
+        if (!f) {
+          poly(g, [[s * 1, -2], [s * 9, -8], [s * 11, -3], [s * 5, 1], [s * 1, 2]], ink);
+          bands.forEach(function (c, i) {
+            poly(g, [[s * (2 + i * 0.2), -2 - i * 0.1], [s * (8.2 - i * 0.5), -7 + i * 0.6], [s * (9.4 - i * 0.3), -5.4 + i * 0.5], [s * (6.4 - i * 0.5), -3 + i * 0.4]], c);
+          });
+          rect(g, s * 6 - 1, -5, 2, 2, '#fffdf4'); rect(g, s * 4 - 1, 0, 2, 1, ink);
+        } else {
+          poly(g, [[s * 1, -1], [s * 11, -4], [s * 11, 2], [s * 4, 4], [s * 1, 3]], ink);
+          bands.forEach(function (c, i) {
+            poly(g, [[s * (2 + i * 0.2), -0.4], [s * (10 - i * 0.4), -3.4 + i * 0.3], [s * (10 - i * 0.4), -1.6 + i * 0.4], [s * (5 - i * 0.4), 0.2 + i * 0.5]], c);
+          });
+          rect(g, s * 7 - 1, 0, 2, 2, '#fffdf4');
+        }
+      });
+      rect(g, -1, -4, 2, 8, ink); rect(g, -1, -1.5, 2, 4, '#3a3a4a');
+      rect(g, -1, -6, 2, 2, ink);
+      line(g, -1, -5, -3, -8, ink); line(g, 1, -5, 3, -8, ink);
+    }
+  }
+  function bugSprite(id, frame) {
+    const sz = BUG_SPR_SIZE[id];
+    if (!sz) return null;
+    const f = frame ? 1 : 0;
+    return sprite('bug:' + id + ':' + f, sz[0], sz[1], function (g) { drawBugSprite(g, id, f); }, Math.round(sz[1] / 2));
+  }
+
+  /* ------------------------------------------------------------------ 🏛️ 마을 박물관 (외관 + 내부 4구역 소품) — 2026-12-27 */
+  // 외관(96×94): 따뜻한 아이보리 석조 기둥 4개 · 청록/세이지 삼각 박공 지붕 · 금색 MUSEUM 현판 · 앞 계단 · 화단.
+  //   가로등은 문 앞 오솔길 입구의 lamp 오브젝트 2개(78.5,42.4 · 83.3,42.4)가 밤마다 불을 밝힙니다.
+  function museumBuilding(o) {
+    return sprite('museum', 96, 94, function (g) {
+      ellipse(g, 0, -1, 44, 5, 'rgba(40,64,36,.24)');
+      // ── 기단
+      rect(g, -42, -8, 84, 8, '#d6c9b2');
+      rect(g, -42, -8, 84, 2, '#ece2ce');
+      for (let i = 0; i < 7; i++) rect(g, -39 + i * 12, -5, 1, 5, '#c1b39b');
+      // ── 벽 (아이보리 석조)
+      rect(g, -38, -46, 76, 38, '#f5eedb');
+      rect(g, 24, -46, 14, 38, '#ece2c9');
+      rect(g, -38, -46, 76, 2, '#fbf6e9');
+      for (let r = 0; r < 4; r++) {
+        const y = -41 + r * 8;
+        for (let x = -35; x < 36; x += 12) {
+          rect(g, x + ((r % 2) ? 6 : 0), y, 5, 1, 'rgba(190,172,140,.35)');
+          if (r < 3) rect(g, x + ((r % 2) ? 6 : 0) + 5, y, 1, 6, 'rgba(190,172,140,.2)');
+        }
+      }
+      // ── 작은 아치 창문 두 개 (문 양옆)
+      [-1, 1].forEach(function (s) {
+        rect(g, s * 16 - 3.6, -38, 7.2, 16, '#b08a5e');
+        rect(g, s * 16 - 2.6, -37, 5.2, 14, '#ffe8ad');
+        rect(g, s * 16 - 2.6, -37, 5.2, 3, '#fff3ce');
+        rect(g, s * 16 - 2.6, -37, 1.6, 8, 'rgba(255,255,255,.65)');
+        rect(g, s * 16 - 1.6, -24, 3.2, 2, '#d9c9a8');
+      });
+      // ── 석조 기둥 4개 (플루팅·머리·밑동)
+      [-34.5, -22.5, 22.5, 34.5].forEach(function (cx) {
+        rect(g, cx - 2.5, -45, 5, 37, '#fbf5e6');
+        rect(g, cx + 0.5, -45, 2, 37, '#e7dcc4');
+        rect(g, cx - 1.5, -43, 1, 32, 'rgba(190,170,135,.45)');
+        rect(g, cx - 3.5, -48, 7, 3, '#fff9ec'); rect(g, cx - 3.5, -46, 7, 1, '#d9c9a8');
+        rect(g, cx - 3.5, -11, 7, 3, '#e9dfc8'); rect(g, cx - 3.5, -9, 7, 1, '#cfc1a6');
+      });
+      // ── 정문 (청록 두 짝 문 · 금 손잡이)
+      rect(g, -12, -40, 24, 32, '#cdbb99');
+      rect(g, -10, -38, 20, 30, '#1f4a4e');
+      rect(g, -9, -37, 8.5, 28, '#2f6f73'); rect(g, 0.5, -37, 8.5, 28, '#2f6f73');
+      rect(g, -7.5, -34, 5.5, 8, '#3f8a8c'); rect(g, 2, -34, 5.5, 8, '#3f8a8c');
+      rect(g, -7.5, -24, 5.5, 8, '#3f8a8c'); rect(g, 2, -24, 5.5, 8, '#3f8a8c');
+      rect(g, -7.5, -34, 5.5, 2, '#5aa6a6'); rect(g, 2, -34, 5.5, 2, '#5aa6a6');
+      rect(g, -2, -25, 1.5, 3, '#f2cf6e'); rect(g, 0.5, -25, 1.5, 3, '#f2cf6e');
+      rect(g, -10, -38, 20, 2, '#123336');
+      // ── 엔타블러처(가로 들보) + 금 띠 + 금색 MUSEUM 현판
+      rect(g, -43, -53, 86, 6, '#f8f1df');
+      rect(g, -43, -53, 86, 1, '#fffaf0');
+      rect(g, -43, -48, 86, 1, '#d8b566');
+      for (let x = -40; x < 40; x += 8) rect(g, x, -49, 4, 1, '#e6dcc6');
+      rect(g, -27, -51, 54, 10, '#123c40');
+      rect(g, -27, -51, 54, 1, '#e2c067'); rect(g, -27, -42, 54, 1, '#e2c067');
+      rect(g, -27, -51, 1, 10, '#e2c067'); rect(g, 26, -51, 1, 10, '#e2c067');
+      pixelText(g, 'MUSEUM', -11, -48, 1, '#f2d27c');
+      rect(g, -24, -46, 2, 2, '#f2d27c'); rect(g, 22, -46, 2, 2, '#f2d27c');
+      // ── 삼각 박공 지붕 (청록·세이지)
+      poly(g, [[-46, -53], [46, -53], [0, -80]], '#3f7f7a');
+      poly(g, [[0, -80], [46, -53], [0, -53]], '#356f6b');
+      poly(g, [[-43, -54], [43, -54], [0, -77]], '#5a9a90');
+      poly(g, [[0, -76], [39, -54], [0, -54]], '#4f8b82');
+      poly(g, [[-32, -54], [32, -54], [0, -72]], '#f8f1df');
+      ellipse(g, 0, -59, 4, 4, '#d8b566'); ellipse(g, 0, -59, 2.6, 2.6, '#f2d27c');
+      rect(g, -1, -61, 2, 2, '#fff6cf');
+      rect(g, -47, -54, 94, 2, 'rgba(30,50,48,.35)');
+      line(g, -46, -53, 0, -80, '#2f5f5c'); line(g, 46, -53, 0, -80, '#2a5653');
+      rect(g, -1.5, -85, 3, 5, '#e2c067'); rect(g, -1, -86, 2, 1, '#fff0b8');
+      // ── 앞 계단 (3단)
+      rect(g, -15, -7, 30, 4, '#efe6d3'); rect(g, -15, -4, 30, 1, '#c9bda6');
+      rect(g, -19, -3, 38, 3, '#e3d8c3'); rect(g, -19, -1, 38, 1, '#c2b59e');
+      rect(g, -23, 0, 46, 4, '#d8ccb6'); rect(g, -23, 3, 46, 1, '#b9ab93');
+      // ── 양옆 화단 (석조 플랜터 + 초록 수풀 + 꽃)
+      [-1, 1].forEach(function (s) {
+        const px = s * 40;
+        rect(g, px - 6.5, -12, 13, 7, '#cdbfa8'); rect(g, px - 6.5, -12, 13, 2, '#e6dcc8');
+        rect(g, px - 5, -13, 10, 2, '#7a5c40');
+        ellipse(g, px - 2, -15.5, 4.4, 3.4, '#5fa85c'); ellipse(g, px + 2.4, -15.5, 4, 3.2, '#77bd68');
+        ellipse(g, px, -18, 3.4, 2.4, '#8ad07a');
+        rect(g, px - 4, -18, 2, 2, '#f08fa6'); rect(g, px + 1.6, -16, 2, 2, '#f7e9a0');
+        rect(g, px + 3.6, -19, 2, 2, '#fff6e4');
+      });
+    });
+  }
+
+  function museumBanner() {
+    return sprite('museum_banner', 76, 26, function (g) {
+      rect(g, -34, -20, 68, 16, '#123c40');
+      rect(g, -34, -20, 68, 1, '#e2c067'); rect(g, -34, -5, 68, 1, '#e2c067');
+      rect(g, -34, -20, 1, 16, '#e2c067'); rect(g, 33, -20, 1, 16, '#e2c067');
+      pixelText(g, 'MUSEUM', -22, -16, 2, '#f2d27c');
+      rect(g, -30, -8, 3, 2, '#f2d27c'); rect(g, 27, -8, 3, 2, '#f2d27c');
+    }, 0);
+  }
+
+  function museumCarpet() {
+    return sprite('museum_carpet', 34, 108, function (g) {
+      rect(g, -15, -52, 30, 104, '#8f2f36');
+      rect(g, -13, -50, 26, 100, '#b43b42');
+      rect(g, -13, -50, 26, 2, '#d85a5a');
+      rect(g, -11, -47, 22, 1, '#e2c067'); rect(g, -11, 46, 22, 1, '#e2c067');
+      rect(g, -11, -47, 1, 93, '#e2c067'); rect(g, 10, -47, 1, 93, '#e2c067');
+      for (let i = 0; i < 8; i++) {
+        const y = -40 + i * 11;
+        poly(g, [[0, y - 2.4], [3, y], [0, y + 2.4], [-3, y]], '#c9636a');
+        rect(g, -0.5, y - 0.5, 1, 1, '#e9b7a8');
+      }
+      for (let x = -12; x <= 12; x += 3) { rect(g, x - 0.5, -54, 1, 3, '#e2c067'); rect(g, x - 0.5, 51, 1, 3, '#e2c067'); }
+    }, 54);
+  }
+
+  function museumZone(v) {
+    const pal = {
+      plant: { fill: '#dcefd2', edge: '#8fbd7e', inner: '#eef8e8' },
+      fish: { fill: '#d3ebf7', edge: '#7db4d4', inner: '#e9f6fc' },
+      bug: { fill: '#eef3cf', edge: '#a8c46a', inner: '#f8fbe8' },
+      mine: { fill: '#dcd9d2', edge: '#8f8b84', inner: '#eae8e2' }
+    }[v] || { fill: '#e8e2d4', edge: '#a89c86', inner: '#f4f0e6' };
+    return sprite('museum_zone:' + v, 110, 70, function (g) {
+      rect(g, -53, -33, 106, 66, pal.edge);
+      rect(g, -55, -30, 110, 60, pal.edge);
+      rect(g, -55, -35, 110, 70, pal.edge);
+      rect(g, -52, -32, 104, 64, pal.fill);
+      rect(g, -53, -29, 106, 58, pal.fill);
+      rect(g, -49, -29, 98, 1, pal.inner); rect(g, -49, 28, 98, 1, pal.inner);
+      rect(g, -49, -29, 1, 58, pal.inner); rect(g, 48, -29, 1, 58, pal.inner);
+      for (let i = 0; i < 4; i++) rect(g, -36 + i * 24, -28, 1, 56, 'rgba(255,255,255,.4)');
+      rect(g, -48, -10, 96, 1, 'rgba(255,255,255,.32)');
+      rect(g, -48, 8, 96, 1, 'rgba(255,255,255,.32)');
+      [[-45, -25], [45, -25], [-45, 25], [45, 25]].forEach(function (p) { rect(g, p[0] - 1, p[1] - 1, 2, 2, pal.edge); });
+    }, 35);
+  }
+
+  function museumStand() {
+    return sprite('museum_stand', 24, 34, function (g) {
+      ellipse(g, 0, -0.5, 10, 2.2, 'rgba(40,64,36,.18)');
+      rect(g, -9, -5, 18, 5, '#cbbca2'); rect(g, -9, -5, 18, 1, '#e6dcc8');
+      rect(g, -6, -20, 12, 15, '#f3ecd9'); rect(g, 2, -20, 4, 15, '#e3d9c2');
+      rect(g, -6, -20, 1, 15, '#d8ccb4'); rect(g, 5, -20, 1, 15, '#d8ccb4');
+      rect(g, -9, -25, 18, 5, '#fbf6e8'); rect(g, -9, -25, 18, 1, '#fffaf0');
+      rect(g, -9, -21, 18, 1, '#d8b566');
+      ellipse(g, 0, -26, 8, 2.2, 'rgba(210,236,244,.55)');
+    }, 4);
+  }
+
+  function museumTank() {
+    return sprite('museum_tank', 100, 58, function (g) {
+      ellipse(g, 0, -1, 46, 4, 'rgba(40,64,36,.2)');
+      // 나무 받침 캐비닛
+      rect(g, -44, -11, 88, 10, '#8a6444'); rect(g, -44, -11, 88, 2, '#a97c55');
+      rect(g, -44, -2, 88, 2, '#6b4a30');
+      rect(g, -40, -8, 26, 4, '#7a5638'); rect(g, 14, -8, 26, 4, '#7a5638');
+      rect(g, -1, -8, 2, 4, '#e2c067');
+      // 수조 테두리 (짙은 청록)
+      rect(g, -46, -51, 92, 42, '#1f4f55'); rect(g, -46, -51, 92, 2, '#2f6a70');
+      // 유리 안 — 물빛 그라데이션
+      const wg = g.createLinearGradient(0, -48, 0, -11);
+      wg.addColorStop(0, '#b9e6f5'); wg.addColorStop(0.55, '#7fc6e2'); wg.addColorStop(1, '#4f9fc4');
+      g.fillStyle = wg; g.fillRect(-43, -48, 86, 37);
+      rect(g, -43, -48, 86, 2, '#d9f2fb');
+      for (let i = 0; i < 9; i++) rect(g, -40 + i * 10 + (i % 2) * 3, -47, 4, 1, 'rgba(255,255,255,.55)');
+      // 모래 바닥·자갈
+      rect(g, -43, -15, 86, 4, '#e6d3a4'); rect(g, -43, -15, 86, 1, '#f2e4bf');
+      for (let i = 0; i < 12; i++) rect(g, -40 + i * 7, -14 + (i % 2), 2, 1, i % 3 ? '#c9b384' : '#f2e8cc');
+      // 수초 두 그루
+      [[-36, 13], [-30, 9], [34, 12], [28, 10]].forEach(function (q, i) {
+        for (let k = 0; k < q[1]; k++) rect(g, q[0] + Math.round(Math.sin(k * 0.8 + i) * 1.6), -15 - k, 2, 1, k % 3 ? '#4f9a6a' : '#6fbb7e');
+      });
+      // 유리 반사광
+      rect(g, -42, -45, 2, 30, 'rgba(255,255,255,.35)'); rect(g, -38, -41, 1, 16, 'rgba(255,255,255,.22)');
+      rect(g, 39, -45, 2, 32, 'rgba(255,255,255,.18)');
+      // 상단 뚜껑·금장식
+      rect(g, -48, -55, 96, 4, '#2f6a70'); rect(g, -48, -55, 96, 1, '#4a8f94');
+      rect(g, -6, -57, 12, 3, '#e2c067');
+    }, 4);
+  }
+
+  function museumBugcase() {
+    return sprite('museum_bugcase', 100, 62, function (g) {
+      ellipse(g, 0, -1, 46, 4, 'rgba(40,64,36,.2)');
+      // 나무 받침 캐비닛
+      rect(g, -46, -10, 92, 9, '#8a6444'); rect(g, -46, -10, 92, 2, '#a97c55');
+      rect(g, -46, -2, 92, 2, '#6b4a30');
+      rect(g, -40, -7, 30, 4, '#7a5638'); rect(g, 10, -7, 30, 4, '#7a5638');
+      rect(g, -3, -7, 6, 4, '#e2c067');
+      // 유리 전시관 틀 (짙은 나무)
+      rect(g, -48, -54, 96, 46, '#4f3d2c'); rect(g, -48, -54, 96, 2, '#6b543c');
+      // 유리 안 (연한 크림빛 유리)
+      rect(g, -44, -51, 88, 41, '#eef5ea');
+      rect(g, -44, -51, 88, 3, '#dbead6');
+      // 5칸 × 3줄 칸막이 (칸 폭 17.6px · 높이 14px — game.js MUSEUM_BUG_CELLS와 같은 자리)
+      for (let c = 1; c < 5; c++) rect(g, Math.round(-44 + c * 17.6) - 0.5, -51, 1, 41, '#a9b8a4');
+      for (let r = 1; r < 3; r++) rect(g, -44, -51 + r * 14, 88, 1, '#a9b8a4');
+      for (let r = 1; r < 3; r++) rect(g, -44, -50 + r * 14, 88, 1, 'rgba(255,255,255,.7)');
+      rect(g, -43, -50, 2, 39, 'rgba(255,255,255,.45)');
+      rect(g, 40, -50, 2, 39, 'rgba(255,255,255,.22)');
+      rect(g, -42, -48, 1, 16, 'rgba(255,255,255,.3)');
+    }, 4);
+  }
+
+  function museumMine() {
+    return sprite('museum_mine', 100, 72, function (g) {
+      ellipse(g, 0, -1, 44, 4, 'rgba(40,34,30,.24)');
+      // 바위 동굴 입구 (어두운 아치)
+      rect(g, -44, -40, 88, 38, '#5b5660');
+      rect(g, -40, -48, 80, 9, '#66606b');
+      rect(g, -30, -54, 60, 7, '#6f6975');
+      rect(g, -19, -58, 38, 5, '#77717d');
+      rect(g, -46, -14, 92, 4, '#4a4650');
+      // 안쪽 어둠
+      rect(g, -36, -44, 72, 36, '#16151c');
+      rect(g, -31, -50, 62, 8, '#1b1a22');
+      rect(g, -21, -55, 42, 6, '#1b1a22');
+      rect(g, -12, -58, 24, 4, '#1b1a22');
+      [[-38, -45, 6], [32, -45, 7], [-38, -30, 5], [35, -27, 5], [-40, -16, 5], [35, -16, 4], [-24, -52, 5], [19, -52, 5]].forEach(function (q) {
+        rect(g, q[0], q[1], q[2], 2, 'rgba(255,255,255,.08)');
+      });
+      // 나무 판자 바리케이드 (가로 3장 + 대각선 기둥)
+      [[-44, -38, 88], [-46, -29, 92], [-44, -20, 88]].forEach(function (q) {
+        rect(g, q[0], q[1], q[2], 8, '#8a5f3a'); rect(g, q[0], q[1], q[2], 2, '#b07d4f');
+        rect(g, q[0], q[1] + 6, q[2], 1, '#5f3f26');
+        for (let x = q[0] + 8; x < q[0] + q[2] - 4; x += 22) rect(g, x, q[1] + 3, 2, 2, '#3f2a1a');
+      });
+      poly(g, [[-30, -40], [-24, -40], [28, -12], [22, -12]], '#6b4828');
+      poly(g, [[30, -40], [24, -40], [-28, -12], [-22, -12]], '#5f3f26');
+      // 노란 표지판 — '공사 중 · 추후 개장!' 글씨는 game.js drawMuseumMineSign이 그립니다 (y -57..-41)
+      rect(g, -36, -58, 72, 18, '#3f3527');
+      rect(g, -34, -56, 68, 14, '#f2cf4a'); rect(g, -34, -56, 68, 2, '#fff0a0'); rect(g, -34, -44, 68, 2, '#c9a230');
+      rect(g, -36, -58, 3, 18, '#3f3527'); rect(g, 33, -58, 3, 18, '#3f3527');
+      // 작은 공사 표지(점선·줄무늬 깃발)
+      rect(g, -30, -40, 10, 2, '#f2cf4a'); rect(g, -28, -38, 2, 5, '#3f2a1a');
+    }, 4);
+  }
+
+  function museumDesk() {
+    return sprite('museum_desk', 88, 40, function (g) {
+      ellipse(g, 0, -1, 40, 3.2, 'rgba(40,64,36,.2)');
+      rect(g, -40, -24, 80, 7, '#d9b98c'); rect(g, -40, -24, 80, 2, '#eed3ab'); rect(g, -40, -18, 80, 1, '#a9794f');
+      rect(g, -37, -17, 74, 14, '#b98a5c'); rect(g, -37, -17, 74, 2, '#caa070');
+      rect(g, -37, -4, 74, 2, '#8a6444');
+      [-24, 0, 24].forEach(function (cx) { rect(g, cx - 10, -14, 20, 9, '#a97c50'); rect(g, cx - 10, -14, 20, 1, '#c9a070'); });
+      // 상판 위 — 안내 책자·종·깃펜
+      rect(g, -26, -28, 14, 4, '#fdf4dd'); rect(g, -26, -28, 14, 1, '#e2d3b3'); rect(g, -25, -26, 12, 1, '#bda98a');
+      ellipse(g, 12, -26, 3.4, 2, '#e2c067'); rect(g, 11, -29, 2, 2, '#c9a230');
+      rect(g, 24, -32, 2, 9, '#f4efe4'); rect(g, 23, -33, 4, 2, '#c9615a');
+      rect(g, -40, -24, 80, 1, 'rgba(255,255,255,.35)');
+    }, 4);
+  }
+
+  function museumCurator() {
+    // 🏛️ 마을 박물관 큐레이터 — AI NPC가 아닌 일반 NPC (안경 · 트위드 조끼 · 단정한 머리, 20×26 발밑 기준)
+    return npcSprite('museum-curator', 2, function (g) {
+      // 트위드 조끼 (갈색 체크 무늬 + 단추 + 흰 셔츠 깃)
+      rect(g, -4, -9, 3, 9, '#8a6f4a'); rect(g, 1, -9, 3, 9, '#8a6f4a');
+      rect(g, -4, -9, 1, 9, '#6e5839'); rect(g, 3, -9, 1, 9, '#6e5839');
+      rect(g, -1, -9, 2, 9, '#fdf7e6');
+      rect(g, -3, -7, 1, 1, '#a58a62'); rect(g, 2, -6, 1, 1, '#a58a62'); rect(g, -3, -4, 1, 1, '#a58a62'); rect(g, 2, -3, 1, 1, '#a58a62');
+      rect(g, -1, -9, 2, 1, '#6e5839');
+      rect(g, 0, -7, 1, 1, '#e2c067'); rect(g, 0, -5, 1, 1, '#e2c067');
+      // 나비 넥타이 (금색)
+      rect(g, -1.6, -10.4, 3.2, 1.6, '#d8b566'); rect(g, -0.5, -10, 1, 1, '#8a6a2a');
+      // 단정한 머리 — 가르마 결
+      rect(g, -5, -21, 10, 2, '#3a2c22'); rect(g, -4, -23, 8, 2, '#3a2c22'); rect(g, -1, -22, 1, 5, '#5a4636');
+      // 안경 (가는 금테 둥근 안경)
+      rect(g, -4.4, -17.4, 3.4, 2.4, 'rgba(255,255,255,.35)'); rect(g, 1, -17.4, 3.4, 2.4, 'rgba(255,255,255,.35)');
+      rect(g, -4.4, -17.4, 3.4, 1, '#4a3f36'); rect(g, -4.4, -15.6, 3.4, 1, '#4a3f36');
+      rect(g, 1, -17.4, 3.4, 1, '#4a3f36'); rect(g, 1, -15.6, 3.4, 1, '#4a3f36');
+      rect(g, -4.4, -17.4, 1, 2.4, '#4a3f36'); rect(g, 3.4, -17.4, 1, 2.4, '#4a3f36');
+      rect(g, -1, -16.6, 2, 1, '#4a3f36');
+      // 손에 든 돋보기
+      ellipse(g, -6.4, -6, 1.8, 1.8, '#8a6a48'); ellipse(g, -6.4, -6, 1, 1, '#cfe8f2');
+      rect(g, -5.4, -4.6, 1, 2.6, '#5a4636');
+      // 발밑 그림자
+      ellipse(g, 0, 0.4, 6.4, 2.2, 'rgba(40,64,36,.2)');
+    });
+  }
+
   function objectSprite(o) {
     switch (o.kind) {
       case 'sun_balustrade': return sunBalustrade();
@@ -14176,6 +14659,17 @@ window.ART = (function () {
       case 'merry_chair': return merryChair();
       case 'merry_hole': return merryHole(!!o.repaired);
       case 'merry_lamp': return merryLamp();
+      // 🏛️ 마을 박물관 (실내 소품) — 2026-12-27
+      case 'museum_banner': return museumBanner();
+      case 'museum_carpet': return museumCarpet();
+      case 'museum_zone': return museumZone(o.v || 'plant');
+      case 'museum_stand': return museumStand();
+      case 'museum_tank': return museumTank();
+      case 'museum_bugcase': return museumBugcase();
+      case 'museum_mine': return museumMine();
+      case 'museum_desk': return museumDesk();
+      case 'museum_curator': return museumCurator();
+      case 'museum': return museumBuilding(o);
       default: return null;
     }
   }
@@ -14213,6 +14707,8 @@ window.ART = (function () {
     backdrop: backdrop,
     buildObjects: buildObjects,
     objectSprite: objectSprite,
+    bugSprite: bugSprite,
+    drawBugSprite: drawBugSprite,
     windowGeom: windowGeom,
     itemCanvas: itemCanvas,
     drawGrillFish: drawGrillFish,
