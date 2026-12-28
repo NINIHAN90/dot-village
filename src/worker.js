@@ -1378,7 +1378,23 @@ const FURNITURE = {
   // 🛋️ 1·2·3층 집에 기본으로 놓여 있던 바닥 가구 — 집 주인이 옮기거나 회수할 수 있게 FURNITURE에 편입 (2026-12-19)
   lamp_floor: { w: 1, h: 1, flat: false, price: 90 },
   pot: { w: 1, h: 1, flat: false, price: 70 },
-  shelf: { w: 2, h: 1, flat: false, price: 170 }
+  shelf: { w: 2, h: 1, flat: false, price: 170 },
+  // ✨ 신규 예쁜 가구 15종 (2026-12-28 ?v=20261228g — shop-data.js의 FURNITURE와 같은 칸 수·가격·flat·sit)
+  rattan_round_table: { w: 2, h: 2, flat: false, price: 220 },
+  arch_mirror: { w: 1, h: 1, flat: false, price: 280 },
+  rocking_armchair: { w: 2, h: 1, flat: false, sit: 'sit', price: 340 },
+  vintage_turntable: { w: 2, h: 1, flat: false, price: 360 },
+  mini_aquarium: { w: 2, h: 1, flat: false, price: 420 },
+  canopy_bed: { w: 3, h: 3, flat: false, sit: 'lie', price: 580 },
+  cloud_rug: { w: 2, h: 2, flat: true, price: 160 },
+  wood_cabinet: { w: 2, h: 1, flat: false, price: 290 },
+  moon_lamp: { w: 1, h: 1, flat: false, glow: true, price: 140 },
+  wood_hammock: { w: 3, h: 2, flat: false, sit: 'lie', price: 320 },
+  teatime_tray: { w: 1, h: 1, flat: false, price: 180 },
+  hanging_vine_pot: { w: 1, h: 1, flat: false, price: 150 },
+  pastel_bench: { w: 3, h: 1, flat: false, sit: 'sit', price: 240 },
+  rattan_basket_set: { w: 2, h: 1, flat: false, price: 190 },
+  mini_terrarium: { w: 1, h: 1, flat: false, price: 260 }
 };
 // 💰 공방 가구 팔기 (2026-12-28 ?v=20261228f) — 안 쓰는 가구를 원가의 30%에 되팔아요
 //    · 가격은 반드시 이 서버 가격표(FURNITURE[id].price)에서만 계산합니다(클라이언트가 보낸 금액은 쓰지 않음).

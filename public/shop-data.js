@@ -392,7 +392,7 @@
       desc: '수억 년 전 모습 그대로라는 살아 있는 화석. 푸른 비늘이 어둠 속에서 은은히 빛나요.' }
   ];
 
-  /* ------------------------------------------------------------ 가구 42종 */
+  /* ------------------------------------------------------------ 가구 58종 */
   // w, h : 방에서 차지하는 타일 칸 수 (flat 이면 그 위를 걸어다닐 수 있음)
   // 어느 가구든 네 방향(rot 0~3)으로 돌려 놓을 수 있고, 산 만큼 여러 개 놓을 수 있습니다.
   window.FURNITURE = {
@@ -485,7 +485,39 @@
       desc: '집에 놓고 물건을 맡겨 두는 나무 상자 · 45칸' },
     // ☀️ 빛의 횃대(둥지) — 빛 올빼미 입양 선물 전용. 공방 가구점에서는 팔지 않습니다(secret)
     light_perch: { id: 'light_perch', name: '빛의 횃대(둥지)', price: 0, w: 1, h: 2, flat: false, petHouse: true, secret: true,
-      desc: '햇살 같은 볏짚 둥지가 포근히 얹힌 나무 횃대. 빛 올빼미가 앉아 쉽니다. 🐾 반려동물을 배정해 이 층에서 머물게 할 수 있어요.' }
+      desc: '햇살 같은 볏짚 둥지가 포근히 얹힌 나무 횃대. 빛 올빼미가 앉아 쉽니다. 🐾 반려동물을 배정해 이 층에서 머물게 할 수 있어요.' },
+
+    // ✨ 신규 예쁜 가구 15종 (2026-12-28 ?v=20261228g) — 감성 거실·휴식 / 포근 침실·서재 / 힐링 카페·정원
+    rattan_round_table: { id: 'rattan_round_table', name: '원형 라탄 테이블', price: 220, w: 2, h: 2, flat: false,
+      desc: '두툼한 라탄 림을 둘러 엮은 둥근 테이블. 머그컵과 새싹 화분, 쿠키 접시를 올려 두었어요.' },
+    arch_mirror: { id: 'arch_mirror', name: '아치형 전신 거울', price: 280, w: 1, h: 1, flat: false,
+      desc: '아치형 원목 프레임에 하늘빛 거울을 끼운 전신 거울. 꼭대기에 작은 분홍 리본이 달려 있어요.' },
+    rocking_armchair: { id: 'rocking_armchair', name: '흔들 안락의자', price: 340, w: 2, h: 1, flat: false, sit: 'sit',
+      desc: '캐러멜 원목 팔걸이에 테라코타 방석을 얹고 굽은 흔들 받침을 단 안락의자. 앞에서 [🪑 앉기]로 흔들흔들 쉬어요.' },
+    vintage_turntable: { id: 'vintage_turntable', name: '빈티지 LP 턴테이블', price: 360, w: 2, h: 1, flat: false,
+      desc: '월넛 캐비닛 위 검은 LP와 은색 톤암, 황동 손잡이가 반짝이는 빈티지 턴테이블. 옆에는 레코드 재킷이 기대어 있어요.' },
+    mini_aquarium: { id: 'mini_aquarium', name: '분수대 미니 어항', price: 420, w: 2, h: 1, flat: false,
+      desc: '원목 받침 위 유리 수조 안에 모래와 수초, 작은 분수대가 있는 미니 어항. 물고기 두 마리가 살랑살랑 헤엄쳐요.' },
+    canopy_bed: { id: 'canopy_bed', name: '캐노피 레이스 침대', price: 580, w: 3, h: 3, flat: false, sit: 'lie',
+      desc: '네 원목 기둥에 레이스 휘장과 리본을 단 캐노피 침대. 분홍 퀼트 이불과 베개 두 개가 포근해요. 앞에서 [🛏️ 눕기]로 누워 보세요.' },
+    cloud_rug: { id: 'cloud_rug', name: '구름 둥근 러그', price: 160, w: 2, h: 2, flat: true,
+      desc: '폭신폭신한 흰 구름 모양의 둥근 러그. 밟고 그 위를 걸어 다닐 수 있어요.' },
+    wood_cabinet: { id: 'wood_cabinet', name: '원목 다용도 수납장', price: 290, w: 2, h: 1, flat: false,
+      desc: '서랍 두 칸과 문짝, 라탄 바구니 칸을 갖춘 원목 수납장. 위에는 새싹 화분과 책, 촛불을 올려 두었어요.' },
+    moon_lamp: { id: 'moon_lamp', name: '달빛 무드등', price: 140, w: 1, h: 1, flat: false, glow: true,
+      desc: '원목 삼각 받침 위에 달빛 구슬을 올린 무드등. 밤과 노을에 은은한 노란빛을 발해요.' },
+    wood_hammock: { id: 'wood_hammock', name: '아늑한 원목 해먹', price: 320, w: 3, h: 2, flat: false, sit: 'lie',
+      desc: 'A자 원목 거치대에 넉넉하게 매단 해먹. 베개와 니트 담요가 준비되어 있어요. 앞에서 [🛏️ 눕기]로 다리 쭉 뻗고 누워 쉬어요.' },
+    teatime_tray: { id: 'teatime_tray', name: '티타임 2단 트레이', price: 180, w: 1, h: 1, flat: false,
+      desc: '황금 기둥의 2단 쟁반에 마카롱과 컵케이크, 미니 케이크를 차린 티타임 트레이.' },
+    hanging_vine_pot: { id: 'hanging_vine_pot', name: '행잉 덩굴 화분', price: 150, w: 1, h: 1, flat: false,
+      desc: '원목 갈고리 거치대에 밧줄로 매단 테라코타 화분. 초록 덩굴이 아래로 길게 흘러내려요.' },
+    pastel_bench: { id: 'pastel_bench', name: '파스텔 원목 벤치', price: 240, w: 3, h: 1, flat: false, sit: 'sit',
+      desc: '민트빛 등받이와 쿠션을 얹은 넉넉한 3칸 폭 원목 벤치. 분홍 쿠션과 니트 담요가 포인트예요. 앞에서 [🪑 앉기]로 앉아요.' },
+    rattan_basket_set: { id: 'rattan_basket_set', name: '빈티지 라탄 바구니 세트', price: 190, w: 2, h: 1, flat: false,
+      desc: '크기가 다른 라탄 바구니 두 개에 포근한 크림 니트 담요와 털실을 살짝 얹은 세트.' },
+    mini_terrarium: { id: 'mini_terrarium', name: '미니 온실 테라리움', price: 260, w: 1, h: 1, flat: false,
+      desc: '초록 철제 틀의 작은 유리 온실 안에 이끼와 다육, 작은 꽃과 버섯이 자라는 미니 테라리움.' }
   };
 
   /* ------------------------------------------------------------ 🐄 목장 · 🍳 요리 */
@@ -705,7 +737,8 @@
 
   /* ------------------------------------------------------------ 🪑 공방 가구점 '🪑 가구' 소분류 (2026-12-20) */
   // 공방 가구점의 🪑 가구 탭 바로 아래에 뜨는 필터 칩 6개(전체 + 5가지)와 가구별 소분류 표입니다.
-  // WORKSHOP_STOCK에서 보관함 상자(box)를 뺀 가구 41종이 빠짐없이 5가지 중 하나에만 속합니다.
+  // WORKSHOP_STOCK에서 보관함 상자(box)를 뺀 가구 56종이 빠짐없이 5가지 중 하나에만 속합니다.
+  // (2026-12-28 ?v=20261228g: 신규 예쁜 가구 15종 추가 — 침대·의자 4종, 식탁·수납 3종, 소품·러그·조명 8종)
   window.WORKSHOP_SUBCATS = [
     { id: 'all', name: '전체' },
     { id: 'seat', name: '🛏️ 침대·소파·의자' },
@@ -715,11 +748,14 @@
     { id: 'decor', name: '🎵 취미·러그·소품' }
   ];
   window.FURNITURE_SUB = {
-    seat: ['show_bed', 'bed', 'sofa', 'plush_sofa', 'show_chair', 'chair'],
-    table: ['show_night', 'show_table', 'show_shelf', 'table', 'shelf', 'desk', 'round_table', 'bookshelf', 'wardrobe', 'hanger', 'vanity'],
+    seat: ['show_bed', 'bed', 'sofa', 'plush_sofa', 'show_chair', 'chair',
+      'rocking_armchair', 'canopy_bed', 'wood_hammock', 'pastel_bench'],
+    table: ['show_night', 'show_table', 'show_shelf', 'table', 'shelf', 'desk', 'round_table', 'bookshelf', 'wardrobe', 'hanger', 'vanity',
+      'rattan_round_table', 'wood_cabinet', 'rattan_basket_set'],
     living: ['fridge', 'sink', 'coffee', 'stove', 'ceramic_bathtub', 'bathroom_sink', 'toilet', 'partition_wall'],
     pet: ['cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch'],
-    decor: ['show_rug_apricot', 'show_rug_sage', 'show_rug_runner', 'rug', 'retro_audio', 'fireplace', 'upright_piano', 'giant_teddy', 'tv', 'plant', 'lamp_floor', 'pot']
+    decor: ['show_rug_apricot', 'show_rug_sage', 'show_rug_runner', 'rug', 'retro_audio', 'fireplace', 'upright_piano', 'giant_teddy', 'tv', 'plant', 'lamp_floor', 'pot',
+      'arch_mirror', 'vintage_turntable', 'mini_aquarium', 'cloud_rug', 'moon_lamp', 'teatime_tray', 'hanging_vine_pot', 'mini_terrarium']
   };
   // 가구 id → 소분류 id 조회표
   window.FURNITURE_SUB_OF = (function () {

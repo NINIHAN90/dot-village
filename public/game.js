@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261228f';
+  const APP_VERSION = '20261228g';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,17 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-28',
+      title: '12월 28일 업데이트 — ✨ 신규 예쁜 가구 15종 (원형 라탄 테이블·캐노피 레이스 침대·원목 해먹·달빛 무드등)',
+      summary: '🪑 공방 가구점에 새 가구 15종이 들어왔어요 — 원형 라탄 테이블·아치형 전신 거울·흔들 안락의자·빈티지 LP 턴테이블·분수대 미니 어항 / 캐노피 레이스 침대·구름 둥근 러그·원목 다용도 수납장·달빛 무드등·아늑한 원목 해먹 / 티타임 2단 트레이·행잉 덩굴 화분·파스텔 원목 벤치·빈티지 라탄 바구니 세트·미니 온실 테라리움! 140~580코인이에요',
+      items: [
+        { icon: '🛋️', title: '새 가구 15종 — 감성 거실·포근 침실·힐링 카페·정원',
+          body: '공방 가구점 🪑 가구 탭에 15종이 새로 들어왔어요. 원형 라탄 테이블(220)·아치형 전신 거울(280)·흔들 안락의자(340)·빈티지 LP 턴테이블(360)·분수대 미니 어항(420), 캐노피 레이스 침대(580)·구름 둥근 러그(160)·원목 다용도 수납장(290)·달빛 무드등(140)·아늑한 원목 해먹(320), 티타임 2단 트레이(180)·행잉 덩굴 화분(150)·파스텔 원목 벤치(240)·빈티지 라탄 바구니 세트(190)·미니 온실 테라리움(260)이에요.' },
+        { icon: '🛏️', title: '앉기·눕기·발광·수족관 연출',
+          body: '흔들 안락의자와 파스텔 원목 벤치는 [🪑 앉기]로 앉고, 캐노피 레이스 침대와 아늑한 원목 해먹은 [🛏️ 눕기]로 누워요 — 해먹은 가로·세로 어느 방향으로 놓아도 해먹 길이 방향으로 다리 뻗고 누울 수 있어요. 구름 둥근 러그는 밟고 다닐 수 있고, 달빛 무드등은 밤·노을에 은은한 노란빛을 발하며, 분수대 미니 어항은 물고기 두 마리가 살랑살랑 헤엄쳐요. 안 쓰는 가구는 💰 팔기에서 원가의 30%로 되팔 수 있어요.' }
+      ]
+    },
     {
       date: '2026-12-28',
       title: '12월 28일 업데이트 — 🐟 새 물고기 20종(40종 도감·수족관 40칸) · 🪨 비밀 동굴 곤충 2종(곤충 17종)',
@@ -19870,7 +19881,12 @@
       const d = Math.hypot(cx - x, cy - y);
       if (d < bestD) { bestD = d; best = f; }
     });
-    return best ? (furnRot(best.rot) | 0) : 0;
+    if (!best) return 0;
+    const fr = furnRot(best.rot) | 0;
+    // 🛋️ 아늑한 원목 해먹(2026-12-28 ?v=20261228g) — 해먹 길이 방향으로 눕습니다.
+    //   가로 해먹(rot 0·2)은 가로로(머리 오른쪽·왼쪽), 세로 해먹(rot 1·3)은 세로로(머리 위·아래)
+    if (best.id === 'wood_hammock') return [1, 0, 3, 2][fr];
+    return fr;
   }
 
   function drawLying(p, t) {
@@ -23038,6 +23054,76 @@
     }
   }
 
+  // ✨ 신규 가구의 살아 있는 디테일 (2026-12-28 ?v=20261228g)
+  //  · 달빛 무드등(moon_lamp, glow) — 밤·노을에 은은한 노란빛 발광
+  //  · 분수대 미니 어항(mini_aquarium) — 수조 안을 헤엄치는 물고기 두 마리와 올라오는 기포
+  function furnLightStrength() {
+    return TIME.phase === 'night' ? 1 : TIME.phase === 'dusk' ? 0.42 : 0;
+  }
+
+  function drawAquariumFish(f, bx, by, t) {
+    const vr = furnRot(f.rot) % 2 === 1;
+    const x0 = vr ? -7.5 : -12, x1 = vr ? 7.5 : 12;
+    const y0 = vr ? -43 : -31, y1 = vr ? -31 : -22;
+    const cols = ['#ff8f4a', '#ffdf6e'];
+    for (let i = 0; i < 2; i++) {
+      const ph = ((t * (i ? 0.00105 : 0.00145) + i * 0.43 + f.x * 0.11) % 1 + 1) % 1;
+      const tri = ph < 0.5 ? ph * 2 : (1 - ph) * 2;
+      const dir = ph < 0.5 ? 1 : -1;
+      const fx = Math.round(bx + x0 + tri * (x1 - x0));
+      const fy = Math.round(by + (i ? y0 + (y1 - y0) * 0.68 : y0 + (y1 - y0) * 0.28) + Math.sin(t * 0.0028 + i * 1.7) * 1.2);
+      ctx.fillStyle = cols[i];
+      ctx.fillRect(fx, fy, 4, 2);
+      ctx.fillRect(fx + (dir > 0 ? -1 : 4), fy - 1, 1, 1);
+      ctx.fillRect(fx + (dir > 0 ? -1 : 4), fy + 2, 1, 1);
+      ctx.fillStyle = '#3a2a22';
+      ctx.fillRect(fx + (dir > 0 ? 3 : 0), fy, 1, 1);
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.fillRect(fx + (dir > 0 ? 1 : 2), fy - 1, 1, 1);
+    }
+    // 기포 3개 — 수조 바닥 모래 위에서 살짝씩 떠오름
+    for (let k = 0; k < 3; k++) {
+      const ph = ((t * 0.0006 + k * 0.34 + f.y * 0.17) % 1 + 1) % 1;
+      const bxp = Math.round(bx + (k - 1) * 2.2 + Math.sin(t * 0.002 + k * 1.3) * 1.4);
+      const byp = Math.round(by + (vr ? -26 : -18) - ph * (vr ? 18 : 10));
+      ctx.fillStyle = 'rgba(232,250,255,' + (0.72 * (1 - ph * 0.55)).toFixed(2) + ')';
+      ctx.fillRect(bxp, byp, 1, 1);
+    }
+  }
+
+  function drawFurnExtras(t) {
+    const list = placedFor(sceneId);
+    if (!list.length) return;
+    const gs = furnLightStrength();
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i];
+      const def = FURN[f.id];
+      if (!def) continue;
+      const span = furnSpan(f.id, f.rot);
+      const bx = (f.x + span.w / 2) * TILE;
+      const by = (f.y + span.h) * TILE;
+      if (def.glow && gs > 0) {
+        const pulse = 0.9 + 0.1 * Math.sin(t * 0.0022 + f.x * 0.7 + f.y * 0.3);
+        const r = 30 * (0.94 + 0.06 * pulse);
+        const a = 0.34 * gs * pulse;
+        const gr = ctx.createRadialGradient(bx, by - 27, 1, bx, by - 27, r);
+        gr.addColorStop(0, 'rgba(255,236,150,' + a.toFixed(3) + ')');
+        gr.addColorStop(0.45, 'rgba(255,220,120,' + (a * 0.45).toFixed(3) + ')');
+        gr.addColorStop(1, 'rgba(255,208,96,0)');
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = gr;
+        ctx.fillRect(bx - r, by - 27 - r, r * 2, r * 2);
+        // 구슬 주변 반짝 별가루 두 점
+        ctx.fillStyle = 'rgba(255,250,214,' + (0.55 * gs).toFixed(2) + ')';
+        ctx.fillRect(Math.round(bx - 8 + Math.sin(t * 0.0015) * 2), Math.round(by - 40), 1, 1);
+        ctx.fillRect(Math.round(bx + 7), Math.round(by - 42 + Math.cos(t * 0.0018) * 1.5), 1, 1);
+        ctx.restore();
+      }
+      if (f.id === 'mini_aquarium') drawAquariumFish(f, bx, by, t);
+    }
+  }
+
   // 가구 아래 은은한 바닥 그림자
   function drawFurnShadow(cx, cy, span) {
     const w = Math.max(12, span.w * TILE * 0.78);
@@ -23388,6 +23474,9 @@
       ctx.arc(walkMark.x, walkMark.y - 2, r, 0, Math.PI * 2);
       ctx.stroke();
     }
+
+    // ✨ 신규 가구 디테일 — 달빛 무드등 발광·미니 어항 물고기 (실내)
+    if (scene.interior) drawFurnExtras(t);
 
     ctx.restore();
 
