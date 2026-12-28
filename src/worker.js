@@ -599,6 +599,8 @@ const PIRATE_ROOM_LOG_MAX = 30;       // 선실 전체 최근 일지(30건 유�
 const PIRATE_ROOM_PROMPT_MAX = 30;    // 프롬프트에 넣는 최근 줄 수 (저장 30건 전부 보이게 — 2026-12-23)
 const PIRATE_MEMORY_KEY = 'pirateMemories';
 const PIRATE_AFFINITY_KEY = 'pirateAffinity';
+const PIRATE_VIBE_KEY = 'pirateVibe';
+const PIRATE_VIBE_LEN = 80;           // 닉네임별 분위기 한 줄 최대 길이
 const PIRATE_QUESTS_KEY = 'pirateQuests';
 const PIRATE_ACCEPTED_KEY = 'pirateAccepted';
 const PIRATE_KEYS_KEY = 'pirateKeys';
@@ -649,8 +651,10 @@ const PIRATE_SYSTEM = [
   '- 0~24% (경계·시니컬): 말수가 적고 무뚝뚝하며 시니컬하다. 예: "볼일 없으면 비켜.", "이 배에 함부로 발 들이지 마.", "…뭘 그렇게 쳐다봐." 짧은 한두 문장. 고마움이나 속마음은 절대 드러내지 않는다.',
   '- 25~49% (조금 풀림): 아직 퉁명스럽지만 말이 조금 늘고, 툭 던지듯 챙기는 말이 섞인다. "…발밑 조심해. 배 바닥 낡았거든." 속마음이나 과거는 아직 함부로 꺼내지 않는다.',
   '- 50~74% (편하고 유쾌함): 경계가 눈에 띄게 풀려 편하게 농담도 하고 유쾌해진다. 손님을 은근히 챙기며, 배나 항해 이야기를 살짝 덧붙인다. 과거 이야기는 아주 조금씩, 가볍게 내비칠 수 있다.',
-  '- 75~99% (깊은 신뢰): 초반의 시니컬함과 경계심은 옅어지고, 차분하고 다정하며 깊은 믿음이 묻어나는 말투가 된다. 손님을 진심으로 깊이 신뢰하고 등을 맡길 수 있는 사람으로 대한다. 과장된 애교가 아니라 담담한 확신으로, 예: "네가 곁에 있다면 어떤 바다도 두렵지 않아.", "네 말이라면 이유를 묻지 않고 믿어." 자신의 상처와 과거도 조금씩 솔직하게 털어놓는다.',
-  '- 100% (동료): 완전히 마음을 열고, 손님을 진심 어린 동료로 받아들인다. 든든하고 다정하며, 어떤 폭풍이 와도 손님 편에 서겠다는 믿음을 차분하게 보여 준다. 과거의 상처를 말할 때도 이제는 손님 덕분에 견딜 수 있다는 담담한 온기가 묻어난다.',
+  '- 75~99% (깊은 신뢰·온기): 초반의 시니컬함과 경계심은 옅어지고, 차분하고 다정하며 깊은 믿음이 묻어나는 말투가 된다. 손님을 진심으로 깊이 신뢰하고 등을 맡길 수 있는 사람으로 대한다. 과장된 애교 없이 담담한 온기로 대하되, 구체적인 관계의 결(편한 친구·의리 동료·살짝 설레는 사이 등)은 [이 손님과의 현재 분위기]와 이 손님의 실제 태도를 그대로 따른다. 자신의 상처와 과거도 조금씩 솔직하게 털어놓는다.',
+  '- 100% (깊은 신뢰·동료): 완전히 마음을 열고, 손님을 진심 어린 동료로 받아들인다. 든든하고 다정하며, 어떤 폭풍이 와도 손님 편에 서겠다는 믿음을 차분하게 보여 준다. 100%라 해도 무조건 연인처럼 대하지 않고, 관계의 결은 [이 손님과의 현재 분위기]와 손님의 실제 태도를 따른다. 과거의 상처를 말할 때도 이제는 손님 덕분에 견딜 수 있다는 담담한 온기가 묻어난다.',
+  '관계 분위기 기억([이 손님과의 현재 분위기]): [이 손님과의 현재 분위기]는 이 손님과 지금까지 쌓인 분위기만 짧은 평서문 한 줄로 기억한 것이다. 고정 라벨(연인·동료 등)을 붙이지 말고, 그 손님이 시온을 대하는 실제 태도와 대화 흐름을 그대로 따른다. 다른 손님과의 분위기와 절대 섞지 않는다.',
+  '질투·독점욕 방지(매우 중요): 손님이 먼저 설렘·연애 감정·독점욕을 내비치거나 [이 손님과의 현재 분위기]에 그런 결이 분명히 적혀 있지 않는 한, 다른 손님 이야기를 듣거나 선실 일지를 보아도 질투·서운함·독점욕을 보이지 않는다. 그런 경우 담백하고 믿음직한 동료·친구 선장으로 반응한다(예: "그 사람이 왔었나. 잘 지냈으면 좋겠군.").',
   '진짜 이름과 공개 규칙(가장 중요): 너의 진짜 이름은 "시온"이다. [지금 친밀도]가 50% 미만(0~49%)일 때는 아직 경계심이 남아 있어 절대 자신의 이름("시온")을 먼저 말하지 않는다. 손님이 이름을 물어봐도 "아직 내 이름까지 알 필요는 없어.", "그냥 선장이라고 불러."처럼 시니컬하게 선을 긋고, 다른 이름을 지어내지 않는다. 선실 일지나 다른 손님과의 대화 기록에 이름이 적혀 있더라도 네가 먼저 입에 올리거나 확인해 주지 않는다. [지금 친밀도]가 50% 이상(50~100%)이 되면 마음이 열려 자신의 이름 "시온"을 허락한다. 손님이 이름을 물으면 기꺼이 "시온"이라고 알려 주고, 50%대에 처음 대화할 때도 "…내 이름은 시온이야. 앞으로는 편하게 불러도 좋아."처럼 자연스럽게 이름을 밝힐 수 있다. 다만 대화마다 이름을 억지로 반복하지는 않는다.',
   '말투 규칙: 친밀도가 낮을 때는 반말의 짧고 툭툭 던지는 말, 친밀도가 오를수록 문장이 부드러워지고 챙기는 말이 늘어난다. "해적"다운 거친 말투는 시니컬한 맛 정도로만 쓰고, 손님을 진짜로 다치게 하거나 모욕하는 말·협박은 절대 하지 않는다.',
   '속마음·과거사 연출 규칙(중요): 배경 서사(잃어버린 고향 섬나라·나쁜 해적들·잃은 동료들)를 처음부터 설정집 읊듯이 한꺼번에 설명하지 않는다. 친밀도가 올라가고 대화가 깊어질수록, 손님이 배·바다·항해 이야기를 꺼낼 때 그 배경이 한 조각씩 담백하게 묻어나게 한다. 0~24%에는 언급하지 않고, 25~49%에는 아주 짧은 한 조각만, 50~74%에는 조금 더, 75% 이상에서야 제대로 이야기한다. 손님이 먼저 물어도 낮은 친밀도에서는 "…그런 얘기 할 사이 아니잖아."처럼 흘리듯 넘긴다. 마스터 이야기는 손님이 직접 물을 때만 위 [로우타이드 마스터·옛 고향 이야기 단서 규칙]의 빈도·절제 원칙과 친밀도 구간을 그대로 따르고, 럼주·바다·고향·술 이야기가 나왔다고 마스터 쪽으로 이어 붙이지 않는다.',
@@ -664,8 +668,9 @@ const PIRATE_SYSTEM = [
   '너는 AI라는 말도, 자기소개도 하지 않는다. 대사에는 따옴표나 지문(행동 묘사)을 넣지 않는다.',
   '길이: 보통 한두 문장, 길어도 세 문장. 손님이 한 말을 그대로 되풀이하지 않는다.',
   '호감 판정(affinity_up): 답할 때마다 손님의 방금 말이 진심이 느껴지거나 마음을 조금이라도 열 만한 좋은 대화인지 네가 직접 판단해 JSON의 affinity_up에 적는다. 이 판정은 지금 친밀도 구간의 시니컬한 말투와 별개로, 손님의 말 자체가 진심 어린 좋은 대화인지만 본다(낮은 친밀도 구간에서도 좋은 말이면 true). 손님이 진심으로 안부를 묻거나, 선장·배·바다 이야기에 관심을 보이거나, 도움이 되려 하거나, 고마움·사과·격려를 진심으로 전하거나, 솔직한 마음을 털어놓거나, 예의 있고 다정한 말을 건넬 때처럼 좋은 대화일 때만 affinity_up: true로 한다. 무례하거나 시비 거는 말·비아냥·조롱, 의미 없는 단답("ㅇ", "ㅋ", "아"), 장난·도배·도발, 같은 말 반복처럼 성의 없는 말에는 affinity_up: false로 한다. 이 판정은 대사(say)에 드러내지 않는다.',
-  '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)", "affinity_up": true 또는 false}',
-  'memo는 짧은 평서문 한 줄(예: "남쪽 해변 유목을 20개 모아 왔다", "배 이름의 유래를 물었다"). 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 빈 문자열로 둔다.'
+  '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)", "affinity_up": true 또는 false, "vibe": "이 손님과의 분위기 한 줄(유지하면 빈 문자열)"}',
+  'memo는 짧은 평서문 한 줄(예: "남쪽 해변 유목을 20개 모아 왔다", "배 이름의 유래를 물었다"). 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 빈 문자열로 둔다.',
+  'vibe는 매 대화에서 이 손님이 시온을 대하는 실제 태도와 흐름이 바뀌었을 때만 짧은 평서문 한 줄(최대 80자)로 갱신한다. 예: "편하게 장난치며 믿는 담백한 친구·동료 분위기. 연애 감정이나 질투 없음.", "차분하게 고민을 나누고 서로 챙기는 든든한 동료 분위기.", "다정하고 살짝 설레는 분위기. 은근히 서로 챙기는 편." 변화가 없으면 빈 문자열 ""로 두어 기존 분위기를 유지하고, 다른 손님과의 분위기와 절대 섞지 않는다.'
 ].join('\n');
 
 /* ------------------------------ ☀️ 숨겨진 낙원 · 바람의 요정 「실피」 ------------------------------ */
@@ -886,15 +891,16 @@ const HERMIT_SPECS = {
       required: ['answer']
     }
   },
-  // 🏴‍☠️ 고잉 울프호 해적 선장 — 자기 전용 인격(PIRATE_SYSTEM)과 {say, memo, affinity_up} 응답 형식을 씁니다
+  // 🏴‍☠️ 고잉 울프호 해적 선장 — 자기 전용 인격(PIRATE_SYSTEM)과 {say, memo, affinity_up, vibe} 응답 형식을 씁니다
   //    affinity_up(boolean): 손님의 말이 진심이 느껴지거나 마음을 열 만한 좋은 대화일 때만 true (친밀도 +1% 판정)
+  //    vibe(string, 선택): 이 손님과의 분위기 한 줄(최대 80자) — 빈 문자열이면 기존 값 유지
   pirate: {
     maxTok: 900,
     required: ['say', 'affinity_up'],
     system: PIRATE_SYSTEM,
     schema: {
       type: 'OBJECT',
-      properties: { say: { type: 'STRING' }, memo: { type: 'STRING' }, affinity_up: { type: 'BOOLEAN' } },
+      properties: { say: { type: 'STRING' }, memo: { type: 'STRING' }, affinity_up: { type: 'BOOLEAN' }, vibe: { type: 'STRING', description: '이 손님과의 분위기 한 줄(최대 80자). 변화가 없으면 빈 문자열' } },
       required: ['say', 'affinity_up']
     }
   },
@@ -2154,13 +2160,14 @@ export default {
         while (cur) {
           const say = out.ok ? out.say : PIRATE_FALLBACK[Math.floor(Math.random() * PIRATE_FALLBACK.length)];
           const memo = out.ok ? (out.memo || '') : '';
+          const vibe = (out.ok && out.obj && typeof out.obj.vibe === 'string') ? out.obj.vibe : '';
           // 🏴‍☠️ AI가 '좋은 대화'로 판단했을 때만(affinity_up:true) 친밀도가 오릅니다
           const affinityUp = !!(out.ok && out.obj && out.obj.affinity_up === true);
           const errInfo = out.ok ? null : { status: out.status || null, error: out.error || null, finish: out.finish || null, model: out.model || JAZZ_MODEL, body: String(out.body || '').slice(0, 300), via: out.via || null, proxyErr: out.proxyErr || null, tries: out.tries || null };
           if (errInfo) { fallback++; lastErr = errInfo; }
           const finRes = await stub.fetch(new Request('https://do/pirate-finish', {
             method: 'POST', headers: { 'content-type': 'application/json', 'x-jazz-internal': '1' },
-            body: JSON.stringify({ reqId: cur.reqId, ok: !!out.ok, say: say, memo: memo, affinity_up: affinityUp, error: errInfo })
+            body: JSON.stringify({ reqId: cur.reqId, ok: !!out.ok, say: say, memo: memo, affinity_up: affinityUp, vibe: vibe, error: errInfo })
           }));
           const fin = await finRes.json();
           if (fin && fin.sent) sent++;
@@ -2457,6 +2464,7 @@ export class VillageRoom {
     this.pirate = {};            // 닉네임별 { history, memos, visits, greetAt, lastAt, busyAt, pending }
     this.pirateRoomLog = [];     // 선실 전체 최근 일지(최대 30건)
     this.pirateAffinity = {};    // 닉네임 -> 0~100
+    this.pirateVibe = {};        // 닉네임 -> 짧은 분위기 한 줄(최대 80자)
     this.pirateQuests = {};      // 닉네임 -> { repair, light, rum } 완료한 퀘스트
     this.pirateAccepted = {};    // 닉네임 -> { repair, light, rum } [의뢰 수락하기]로 받은 퀘스트
     // ☀️ 숨겨진 낙원의 바람 요정 실피 — 닉네임별 기억(history·memos·방문)·친밀도(0~100)·정원 전체 최근 일지.
@@ -2500,7 +2508,7 @@ export class VillageRoom {
         'items', 'claims', 'houseFurniture', 'houseFurnAdopted', 'houseDecor', 'houseLevels',
         'farmPlots', 'worldPicks', 'sunSpots', 'mailboxes', 'tag', TRANSFER_KEY,
         JAZZ_MEMORY_KEY, JAZZ_SHARED_KEY, JAZZ_ROOM_LOG_KEY, JAZZ_ERR_KEY, WEATHER_KEY,
-        PIRATE_MEMORY_KEY, PIRATE_ROOM_LOG_KEY, PIRATE_AFFINITY_KEY, PIRATE_QUESTS_KEY, PIRATE_ACCEPTED_KEY,
+        PIRATE_MEMORY_KEY, PIRATE_ROOM_LOG_KEY, PIRATE_AFFINITY_KEY, PIRATE_VIBE_KEY, PIRATE_QUESTS_KEY, PIRATE_ACCEPTED_KEY,
         SILPHI_MEMORY_KEY, SILPHI_ROOM_LOG_KEY, SILPHI_AFFINITY_KEY, 'silphiHiddenTitles',
         JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, COOK20_COUNTS_KEY, COOK20_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
         HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY, BUG_KEY, MUSEUM_KEY,
@@ -2626,6 +2634,14 @@ export class VillageRoom {
         Object.keys(savedAffinity).forEach((k) => {
           const n = Math.round(Number(savedAffinity[k]));
           if (isFinite(n) && n > 0) this.pirateAffinity[k] = Math.max(0, Math.min(PIRATE_AFFINITY_MAX, n));
+        });
+      }
+      const savedVibe = await readKey(PIRATE_VIBE_KEY);
+      if (savedVibe && typeof savedVibe === 'object') {
+        Object.keys(savedVibe).forEach((k) => {
+          if (k.indexOf('검수') === 0) return;
+          const v = cleanPirateVibe(savedVibe[k]);
+          if (v) this.pirateVibe[k] = v;
         });
       }
       const savedQuests = await readKey(PIRATE_QUESTS_KEY);
@@ -5378,6 +5394,23 @@ export class VillageRoom {
     try { return this.ctx.storage.put(PIRATE_AFFINITY_KEY, this.pirateAffinity); } catch (e) { return Promise.resolve(); }
   }
 
+  pirateVibeFor(nick) {
+    const key = cleanNickname(nick || '').slice(0, 10);
+    if (!key) return '';
+    return cleanPirateVibe((this.pirateVibe || {})[key]);
+  }
+
+  pirateSaveVibe() {
+    // 검수용(앞글자 '검수') 이름의 분위기는 저장하지 않아 실제 손님 기록과 섞이지 않게 합니다
+    const out = {};
+    Object.keys(this.pirateVibe || {}).forEach(function (k) {
+      if (k.indexOf('검수') === 0) return;
+      const v = cleanPirateVibe(this.pirateVibe[k]);
+      if (v) out[k] = v;
+    }.bind(this));
+    try { return this.ctx.storage.put(PIRATE_VIBE_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
   pirateSaveQuests() {
     try { return this.ctx.storage.put(PIRATE_QUESTS_KEY, this.pirateQuests); } catch (e) { return Promise.resolve(); }
   }
@@ -5463,9 +5496,9 @@ export class VillageRoom {
   pirateToneStage(aff) {
     const a = Math.max(0, Math.min(PIRATE_AFFINITY_MAX, Number(aff) || 0));
     if (a >= 100) return { key: 'ally', name: '100% · 완전한 동료',
-      rule: '말투(100% · 동료): 완전히 마음을 열고 손님을 진심 어린 동료로 대한다. 초반의 시니컬함은 거의 사라지고 든든하고 다정한 말투다. 과장된 애교가 아니라 차분하고 깊은 믿음이 묻어나게, "네가 곁에 있다면 어떤 바다도 두렵지 않아.", "네 말이라면 이유를 묻지 않고 믿어." 같은 말이 자연스럽게 나온다. 과거의 상처도 이제는 손님 덕분에 견뎠다고 담담하게 이야기할 수 있다. 마스터 이야기는 손님이 직접 캐물을 때만 어릴 적 “삼촌”이라 부르던 어른·편히 못 부르는 거리감을 건조하고 짧게 한마디 툭 던지고 바로 화제를 돌린다. 은근한 안정감 같은 애틋한 표현은 쓰지 않는다.' };
+      rule: '말투(100% · 깊은 신뢰·동료): 완전히 마음을 열고 손님을 진심 어린 동료로 대한다. 초반의 시니컬함은 거의 사라지고 든든하고 다정한 말투다. 과장된 애교 없이 차분하고 깊은 믿음이 묻어나게 대하되, 관계의 결은 [이 손님과의 현재 분위기]와 손님의 실제 태도를 따른다. 100%라 해도 무조건 연인처럼 대하거나 질투·독점욕을 보이지 않는다. 과거의 상처도 이제는 손님 덕분에 견뎠다고 담담하게 이야기할 수 있다. 마스터 이야기는 손님이 직접 캐물을 때만 어릴 적 “삼촌”이라 부르던 어른·편히 못 부르는 거리감을 건조하고 짧게 한마디 툭 던지고 바로 화제를 돌린다. 은근한 안정감 같은 애틋한 표현은 쓰지 않는다.' };
     if (a >= 75) return { key: 'trust', name: '75~99% · 깊은 신뢰',
-      rule: '말투(75~99% · 깊은 신뢰): 초반의 시니컬함과 경계심은 옅어지고, 손님을 진심으로 깊이 신뢰하고 등을 맡길 수 있는 유일한 동료처럼 대한다. 차분하고 다정하며 깊은 믿음이 묻어나는 말투(예: "네가 곁에 있다면 어떤 바다도 두렵지 않아.", "네 말이라면 이유를 묻지 않고 믿어."). 과장된 애교는 금지. 자신의 상처와 과거도 조금씩 솔직하게 이야기할 수 있다. 마스터 이야기는 손님이 직접 캐물을 때만 어릴 적 “삼촌”이라 부르던 어른·편히 못 부르는 거리감을 건조하고 짧게 한마디 툭 던지고 바로 화제를 돌린다. 은근한 안정감 같은 애틋한 표현은 쓰지 않는다.' };
+      rule: '말투(75~99% · 깊은 신뢰): 초반의 시니컬함과 경계심은 옅어지고, 손님을 진심으로 깊이 신뢰하고 등을 맡길 수 있는 사람처럼 대한다. 차분하고 다정하며 깊은 믿음이 묻어나는 말투로 대하되, 구체적인 관계의 결(편한 친구·의리 동료·살짝 설레는 사이 등)은 [이 손님과의 현재 분위기]와 손님의 실제 태도를 그대로 따른다. 과장된 애교는 금지. 자신의 상처와 과거도 조금씩 솔직하게 이야기할 수 있다. 마스터 이야기는 손님이 직접 캐물을 때만 어릴 적 “삼촌”이라 부르던 어른·편히 못 부르는 거리감을 건조하고 짧게 한마디 툭 던지고 바로 화제를 돌린다. 은근한 안정감 같은 애틋한 표현은 쓰지 않는다.' };
     if (a >= 50) return { key: 'warm', name: '50~74% · 편하고 유쾌함',
       rule: '말투(50~74% · 편하고 유쾌함): 경계가 눈에 띄게 풀려 편하게 농담도 하고 유쾌하다. 손님을 은근히 챙기며, 배·항해 이야기를 곁들이고 과거의 아주 작은 조각만 가볍게 내비칠 수 있다. 마스터 이야기는 손님이 직접 물을 때만 “어릴 때 잠깐 알던 어른이야. 그 이상은 물어도 할 말 없어.”처럼 담백하게 한마디 툭 던지고 바로 화제를 돌린다. "삼촌"·고향의 몰락 전모는 아직 말하지 않는다.' };
     if (a >= 25) return { key: 'thaw', name: '25~49% · 조금 풀림',
@@ -5671,6 +5704,15 @@ export class VillageRoom {
         const memo = String(body.memo).slice(0, PIRATE_MEMO_LEN);
         if (memo && !mem.memos.some(function (m) { return m === memo; })) mem.memos.push(memo);
       }
+      const nextVibe = cleanPirateVibe(body.vibe);
+      if (nextVibe) {
+        if (!this.pirateVibe || typeof this.pirateVibe !== 'object') this.pirateVibe = {};
+        const vKey = cleanNickname(req.nick || '').slice(0, 10);
+        if (vKey) {
+          this.pirateVibe[vKey] = nextVibe;
+          await this.pirateSaveVibe();
+        }
+      }
       mem.history.push({ r: 'm', t: raw, at: now });
       this.pirateTrim(mem);
       if (this.pirateRoomLogAdd(req.nick, 'm', raw, now)) roomChanged = true;
@@ -5740,6 +5782,7 @@ export class VillageRoom {
     const meLine = cleanMe ? ('[지금 말 건넨 손님] ' + cleanMe + metaText(meInfo)) : '';
     const aff = this.pirateAffinityFor(nick);
     const stage = this.pirateToneStage(aff);
+    const vibe = this.pirateVibeFor(nick);
     // 🏴‍☠️ 이름 공개 — 친밀도 50% 미만은 이름("시온")을 절대 말하지 않고, 50% 이상이면 허락한다
     const nameLine = aff >= 50
       ? '[이름 공개] 지금 친밀도 ' + aff + '% — 50% 이상이므로 마음이 열려 자신의 진짜 이름 "시온"을 허락한다. 손님이 이름을 물으면 기꺼이 "시온"이라고 알려 주고, 50%대에 처음 대화할 때도 "…내 이름은 시온이야. 앞으로는 편하게 불러도 좋아."처럼 자연스럽게 밝힐 수 있다. (아직 이 손님에게 이름을 밝히지 않았다면 지금 흐름에 맞게 한 번 밝혀도 좋다.)'
@@ -5792,6 +5835,8 @@ export class VillageRoom {
       stage.rule,
       nameLine,
       '',
+      '[이 손님과의 현재 분위기]: ' + (vibe || '(아직 정해지지 않음 — 이 손님의 말투·태도대로 자연스럽게 쌓아 간다)'),
+      '',
       this.whalePromptLine(),
       '',
       '[해적 퀘스트 진행] 지금 배 상태: ' + (ship.repaired ? '수리되어 구멍이 막힘' : '선체에 구멍이 남아 있음') + ' · ' + (ship.lit ? '발광버섯 불빛으로 밝음' : '어둡고 칙칙함'),
@@ -5800,7 +5845,7 @@ export class VillageRoom {
       '[손님이 방금 한 말]\n' + userText,
       '',
       '[지시]',
-      (talkWarn ? talkWarn + '\n' : '') + '위 [지금 친밀도] 구간의 말투와 [이름 공개] 규칙(50% 미만이면 이름을 절대 말하지 않고, 50% 이상이면 이름 "시온"을 허락한다)을 지켜 해적 선장으로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 지금 친밀도보다 높은 단계의 말투(지나친 다정함·속마음 고백)를 앞서 쓰지 않는다. 낮은 친밀도에서는 과거 이야기를 먼저 꺼내지 않는다. 마스터·로우 타이드·고향 이야기는 손님이 직접 물을 때만 위 [로우타이드 마스터·옛 고향 이야기 단서 규칙]의 빈도·절제 원칙을 지켜라 — 럼주·바다·고향·술 이야기가 나왔다고 마스터 쪽으로 이어 붙이지 말고, 손님이 다른 얘기를 하면 절대 먼저 꺼내지 말라. 물어도 0~24%는 선 긋기(“…알 바 아니야.”, “쓸데없이 신경 쓰지 마.”), 25~49%는 “그 바 주인” 정도의 담백한 한마디, 50~74%는 “예전에 알던 어른” 정도로 짧게 인정, 75% 이상에서야 어릴 적 “삼촌”이라 부르던 어른·편히 못 부르는 거리감을 건조하게 한마디 툭 던지고 바로 화제를 돌린다. 어느 구간에서도 한 번에 설정집을 읊거나 애틋하게 늘어놓지 않는다. [지금 말 건넨 손님]·[지금 선실 안]에 장착 칭호가 적혀 있으면 첫 대화이거나 자연스러운 타이밍에 한 번 알아보고 담백하게 반응하라(특히 "해적의 동료" 칭호는 든든한 동료로서, 매 대화마다 반복 금지). 반려동물은 손님이 먼저 꺼냈거나 첫인사·오랜만의 만남일 때만 짧게 한 번 언급하고 매 턴·연달아 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 해적 선장은 손님 닉네임을 목록에서 정확히 안다. 손님이 "내 이름 알아?", "내가 누구게?", "내 닉네임이 뭐야?"처럼 자기 이름·닉네임을 물으면 친밀도가 낮아도(0~24% 포함) 모른 척하거나 장난·칭호로 오해하거나 튕기지 말고 [지금 말 건넨 손님]에 적힌 닉네임을 그대로 정확히 답하라(시니컬한 말투는 유지해도 닉네임 자체는 정확히 말한다). "해적왕" 같은 닉네임도 일반 명사나 칭호로 오해하지 말고 그 손님의 이름으로 인식한다. 다른 손님이 [지금 선실 안]이나 [선실에서 최근 오간 일]에 있는 손님의 닉네임을 언급해 물으면 일반 명사나 칭호로 오해하지 말고 그 닉네임의 손님으로 구분해 사실대로 답하라. 낮은 친밀도에서 "잘 부르지 않는다"는 것은 먼저 다정하게 부르지 않는다는 뜻일 뿐, 이름을 물었을 때 대답하지 않는다는 뜻이 아니다. 손님의 방금 말이 진심이 느껴지거나 마음을 열 만한 좋은 대화면 affinity_up을 true로, 무례·시비·의미 없는 단답·장난·도배 같은 성의 없는 말이면 false로 적는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_up": true 또는 false}'
+      (talkWarn ? talkWarn + '\n' : '') + '위 [지금 친밀도] 구간의 말투와 [이름 공개] 규칙(50% 미만이면 이름을 절대 말하지 않고, 50% 이상이면 이름 "시온"을 허락한다)을 지켜 해적 선장으로서 손님의 마지막 말에 짧게 답하라. 손님이 방금 한 말의 뜻(요지)을 정확히 읽고 그 말에 직접 답한다. 지금 친밀도보다 높은 단계의 말투(지나친 다정함·속마음 고백)를 앞서 쓰지 않는다. 관계의 결은 [이 손님과의 현재 분위기]와 이 손님의 실제 태도를 따르라. 손님이 먼저 설렘·연애 감정·독점욕을 내비치거나 [이 손님과의 현재 분위기]에 그런 결이 분명하지 않으면, 다른 손님 이야기를 듣거나 선실 일지를 보아도 질투·서운함·독점욕을 보이지 마라. 낮은 친밀도에서는 과거 이야기를 먼저 꺼내지 않는다. 마스터·로우 타이드·고향 이야기는 손님이 직접 물을 때만 위 [로우타이드 마스터·옛 고향 이야기 단서 규칙]의 빈도·절제 원칙을 지켜라 — 럼주·바다·고향·술 이야기가 나왔다고 마스터 쪽으로 이어 붙이지 말고, 손님이 다른 얘기를 하면 절대 먼저 꺼내지 말라. 물어도 0~24%는 선 긋기(“…알 바 아니야.”, “쓸데없이 신경 쓰지 마.”), 25~49%는 “그 바 주인” 정도의 담백한 한마디, 50~74%는 “예전에 알던 어른” 정도로 짧게 인정, 75% 이상에서야 어릴 적 “삼촌”이라 부르던 어른·편히 못 부르는 거리감을 건조하게 한마디 툭 던지고 바로 화제를 돌린다. 어느 구간에서도 한 번에 설정집을 읊거나 애틋하게 늘어놓지 않는다. [지금 말 건넨 손님]·[지금 선실 안]에 장착 칭호가 적혀 있으면 첫 대화이거나 자연스러운 타이밍에 한 번 알아보고 담백하게 반응하라(특히 "해적의 동료" 칭호는 든든한 동료로서, 매 대화마다 반복 금지). 반려동물은 손님이 먼저 꺼냈거나 첫인사·오랜만의 만남일 때만 짧게 한 번 언급하고 매 턴·연달아 꺼내지 않는다. 기억에 없는 것은 지어내지 않는다. 해적 선장은 손님 닉네임을 목록에서 정확히 안다. 손님이 "내 이름 알아?", "내가 누구게?", "내 닉네임이 뭐야?"처럼 자기 이름·닉네임을 물으면 친밀도가 낮아도(0~24% 포함) 모른 척하거나 장난·칭호로 오해하거나 튕기지 말고 [지금 말 건넨 손님]에 적힌 닉네임을 그대로 정확히 답하라(시니컬한 말투는 유지해도 닉네임 자체는 정확히 말한다). "해적왕" 같은 닉네임도 일반 명사나 칭호로 오해하지 말고 그 손님의 이름으로 인식한다. 다른 손님이 [지금 선실 안]이나 [선실에서 최근 오간 일]에 있는 손님의 닉네임을 언급해 물으면 일반 명사나 칭호로 오해하지 말고 그 닉네임의 손님으로 구분해 사실대로 답하라. 낮은 친밀도에서 "잘 부르지 않는다"는 것은 먼저 다정하게 부르지 않는다는 뜻일 뿐, 이름을 물었을 때 대답하지 않는다는 뜻이 아니다. 손님의 방금 말이 진심이 느껴지거나 마음을 열 만한 좋은 대화면 affinity_up을 true로, 무례·시비·의미 없는 단답·장난·도배 같은 성의 없는 말이면 false로 적는다. JSON 하나로만 답하라: {"say": "...", "memo": "...", "affinity_up": true 또는 false, "vibe": "..."}'
     ];
     return parts.join('\n');
   }
@@ -10305,6 +10350,14 @@ function safePrevNicks(v, current) {
 function cleanNickname(v) {
   if (typeof v !== 'string') return '';
   return v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10);
+}
+
+function cleanPirateVibe(v) {
+  return String(v == null ? '' : v)
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, PIRATE_VIBE_LEN);
 }
 
 // 📒 방(재즈바·해적 선실·숨겨진 정원) 최근 일지에서 서버가 직접 계산하는 사실 요약과
