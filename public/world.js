@@ -1746,6 +1746,8 @@
   })();
 
   // 🐟 대형 수족관 — 어두운 남청색 딥씨 무드. 천장 고래·상어 모빌 · 해파리 펜던트 조명 4개 · 아래 대형 수조(물고기 40종 유영).
+  //    2026-12-28(?v=20261228e): 수조 유리 물 영역 78 → 124px 세로 확대(스프라이트 288×172)에 맞춰 방 높이 15 → 18칸,
+  //    수조(y 14.175)·벤치·산호 램프·출구·스폰을 모두 아래로 3칸씩 옮겼습니다 (천장 현판·모빌·해파리·벽은 그대로)
   scenes.museum_fish = {
     id: 'museum_fish',
     name: '대형 수족관',
@@ -1755,12 +1757,12 @@
       floor: 'stone', floorBase: '#233a50', wallStyle: 'aquarium', floorStyle: 'aquariumfloor'
     },
     width: 24,
-    height: 15,
+    height: 18,
     wallRows: 4,
-    spawn: { x: 12, y: 13.1 },
+    spawn: { x: 12, y: 16.1 },
     walkableTiles: 'w',
     solidTiles: '~W',
-    map: room(24, 15, 'w', 4),
+    map: room(24, 18, 'w', 4),
     objects: [
       // 천장 위쪽 — 가운데 금테 현판(대형 수족관 X/40종)·고래·상어 모빌, 좌우 해파리 펜던트 조명 4개 (모빌·해파리는 drawMuseumAquariumFX가 매 프레임 그림)
       { kind: 'museum_plaque', v: 'fish', st: 'wall', x: 12, y: 1.8 },
@@ -1769,17 +1771,17 @@
       { kind: 'museum_jelly', x: 4.6, y: 3.62 },
       { kind: 'museum_jelly', x: 19.4, y: 3.62 },
       { kind: 'museum_jelly', x: 21.8, y: 3.55 },
-      // 대형 수조 — 천장 소품 아래(벽 아래 끝 58.8px)에 걸쳐 시야를 가리지 않게
-      { kind: 'museum_bigtank', x: 12, y: 11.3 },
+      // 대형 수조 — 천장 소품 아래(벽 아래 끝 58.8px)에 걸쳐 시야를 가리지 않게 (2026-12-28 ?v=20261228e: 유리 124px 세로 확대)
+      { kind: 'museum_bigtank', x: 12, y: 14.175 },
       // 관람 벤치 2개
-      { kind: 'museum_bench', x: 6.0, y: 13.4, dir: 'up' },
-      { kind: 'museum_bench', x: 18.0, y: 13.4, dir: 'up' },
+      { kind: 'museum_bench', x: 6.0, y: 16.4, dir: 'up' },
+      { kind: 'museum_bench', x: 18.0, y: 16.4, dir: 'up' },
       // 바닥 좌우 코너 — 기존 화분 대신 산호·해수 유리 램프 2개
-      { kind: 'museum_corallamp', x: 1.6, y: 13.1 },
-      { kind: 'museum_corallamp', x: 22.4, y: 13.1 },
-      { kind: 'exitmat', flat: true, x: 12, y: 14.15 }
+      { kind: 'museum_corallamp', x: 1.6, y: 16.1 },
+      { kind: 'museum_corallamp', x: 22.4, y: 16.1 },
+      { kind: 'exitmat', flat: true, x: 12, y: 17.15 }
     ],
-    exit: { x: 12, y: 14.15, scene: 'museum', at: { x: 6.9, y: 5.75 } }
+    exit: { x: 12, y: 17.15, scene: 'museum', at: { x: 6.9, y: 5.75 } }
   };
 
   // 🦋 곤충관 — 원목 표본·숲속 연구실 무드. 상단 벽면 나비 표본 액자 2개 · 중앙 6×3 유리 표본관(17마리 + 압화 카드 1칸) · 아래쪽 통나무 서식지·탐구 책상·원목 스탠드 조명.

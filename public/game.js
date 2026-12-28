@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261228d';
+  const APP_VERSION = '20261228e';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -2471,7 +2471,7 @@
       //    (2026-12-28 ?v=20261228b: 전엔 발밑 상자가 화단 앞으로 12~16px 튀어나와 화단 사이 통로를 막았습니다)
       case 'museum_stand': return null;
       case 'museum_tank': return { x0: x - 46, x1: x + 46, y0: y - 46, y1: y - 2 };
-      case 'museum_bigtank': return { x0: x - 140, x1: x + 140, y0: y - 116, y1: y - 2 };
+      case 'museum_bigtank': return { x0: x - 140, x1: x + 140, y0: y - 162, y1: y - 2 };   // 2026-12-28(?v=20261228e): 수조 틀 위 -164 → 2px 안쪽
       case 'museum_bugcase': return { x0: x - 108, x1: x + 108, y0: y - 100, y1: y - 2 };
       case 'museum_mine': return { x0: x - 42, x1: x + 42, y0: y - 54, y1: y - 2 };
       case 'museum_desk': return { x0: x - 38, x1: x + 38, y0: y - 24, y1: y - 5 };   // 앞줄 경유점(칸 중앙 y+13)이 살짝 걸리지 않게 아래쪽 여유 3px
@@ -9511,8 +9511,9 @@
   // 유리 전시관 6칸×3줄(곤충 17마리 + 빈 표본 카드 1칸) · 대형 수조 10칸×4줄(물고기 40칸) — ART.museumBugcase / museumBigTank 안쪽 좌표와 같은 자리
   //   🦋 곤충관은 모든 칸이 똑같은 크기: 안쪽 214×74 · 칸막이 1px · cellW (214-1×5)/6 ≈ 34.83px · cellH (74-1×2)/3 = 24px (2026-12-28 17종)
   const MUSEUM_BUG_GRID = { l: -107, t: -96, cw: 214 / 6 - 5 / 6, ch: 24, gap: 1 };
-  //   🐟 대형 수조 안쪽 272×78 — 10칸×4줄: cellW 272/10 = 27.2px · cellH 78/4 = 19.5px (2026-12-28 40종)
-  const MUSEUM_FISH_GRID = { l: -136, t: -104, cw: 27.2, ch: 19.5 };
+  //   🐟 대형 수조 안쪽 272×124 — 10칸×4줄: cellW 272/10 = 27.2px · cellH 30px (2026-12-28 ?v=20261228e 세로 확대 · 40종)
+  //      위 9px·아래 6px 이상 여유 — 4번째 줄 물고기·문어 다리가 모래 바닥(-31) 위로 뜹니다
+  const MUSEUM_FISH_GRID = { l: -136, t: -150, cw: 27.2, ch: 30 };
   function isMuseumScene(id) { return id === 'museum' || id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug'; }
   let museumPendingId = '';
   let museumMineToastAt = 0;
@@ -9605,8 +9606,8 @@
     return out;
   }
   // 🐟 수족관 물고기 한 마리 — 10칸 × 4줄(40종) 자기 칸 안을 천천히 오갑니다 (유영!)
-  //    · 2026-12-28(?v=20261228d): 줄이 4줄(칸 높이 19.5px)로 좁아져 세로 흔들림은 ±1px로 줄이고
-  //      가로는 칸 밖 유리 테두리를 넘지 않게 ±5px (아이콘 16px이 27.2×19.5칸 안에 또렷이 들어갑니다)
+  //    · 2026-12-28(?v=20261228e): 수조 유리 124px·칸 높이 30px로 세로 확대 — 세로 흔들림 ±1px(문어 다리까지 모래 위 6px 이상 여유),
+  //      가로는 칸 밖 유리 테두리를 넘지 않게 ±5px (아이콘 16px이 27.2×30칸 안에 여유롭게 들어갑니다)
   function museumFishPos(idx, t) {
     const tank = museumObj('museum_bigtank')[0];
     if (!tank) return null;
@@ -10109,7 +10110,7 @@
         const bx = tx + MUSEUM_FISH_GRID.l + 6 + ((i * 61) % 260);
         const speed = 0.010 + (i % 4) * 0.0035;
         const ph = ((t * speed + i * 0.37) % 1 + 1) % 1;
-        const by = ty - 28 - ph * 74;
+        const by = ty - 30 - ph * 114;   // 2026-12-28(?v=20261228e): 모래(-31) 바로 위에서 수면(-150) 아래까지 114px 상승
         const br = i % 3 === 0 ? 1.7 : 1.0;
         ctx.fillStyle = 'rgba(232,248,255,' + (0.55 * (1 - ph * 0.65)).toFixed(2) + ')';
         ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
@@ -10188,7 +10189,7 @@
       if (p.x < -70 || p.x > viewW + 70 || p.y < -40 || p.y > viewH + 40) return;
       if (e.kind === 'fish') {
         // 🐟 4줄 40칸 — 물고기 이름표는 한 줄짜리 작은 판(높이 14px)으로 수조 유리 맨 위에서 아래로 줄지어 쌓습니다
-        //    (판 4장 × 16px = 64px이 유리 안 78px에 모두 들어가 겹침·잘림 없음 · 2026-12-28 ?v=20261228d)
+        //    (판 4장 × 16px = 64px이 유리 안 124px에 모두 들어가 겹침·잘림 없음 · 2026-12-28 ?v=20261228e 세로 확대)
         const tank = museumObj('museum_bigtank')[0];
         ctx.font = '800 7.6px ' + FONT_STACK;
         const fTxt = e.name + ' · 기증 ' + e.donor;
@@ -10197,7 +10198,7 @@
         if (tank) {
           glassL = project(tank.x * TILE - 136, 0).x + 2;
           glassR = project(tank.x * TILE + 136, 0).x - 2;
-          minBy = Math.round(project(0, tank.y * TILE - 106 + 1).y);
+          minBy = Math.round(project(0, tank.y * TILE + MUSEUM_FISH_GRID.t + 1).y);
         }
         let fbx = Math.round(p.x - fbw / 2);
         fbx = Math.max(glassL, Math.min(glassR - fbw, fbx));
