@@ -15,11 +15,12 @@
  * ⛺ 캠핑장 간식(생 마시멜로·구운 마시멜로·생 고구마·군고구마)도 도감 물건이 아니라 가방 물건이라
  *    shop-data.js의 GATHER_ITEMS(가방·판매)·CAMP_SHOP(자판기)·CAMP_GRILL(모닥불 굽기)에 있습니다.
  *
- * 🦋 곤충 15종 (2026-12-27) — 마을에 공용으로 나타나는 곤충의 이름·희귀도·판매가·서식지·시간·날씨입니다.
+ * 🦋 곤충 17종 (2026-12-27 15종 + 2026-12-28 비밀 동굴 전용 2종) — 마을에 공용으로 나타나는 곤충의 이름·희귀도·판매가·서식지·시간·날씨입니다.
  *    · window.BUGS : 도감(곤충 도감)·가방·잡화점·박물관·워커(src/worker.js BUGS)이 같은 id를 씁니다.
  *    · rarity : common(일반 55%) · uncommon(고급 30%) · rare(희귀 13%) · legend(전설 2%) — 확률·리젠은 shop-data.js BUG_RARITY
  *    · times  : day(낮) · dusk(노을) · night(밤) 중 나타나는 시간대 · weather: any | rain | clear | rainbow
  *    · zones  : 마을 안에 나타나는 서식지 구역 (src/worker.js BUG_SPOTS와 같은 이름)
+ *    · scene  : 'cave'면 비밀 동굴 안(zones: caveinside)에서만 나타납니다 — 없으면 야외('outside')
  *    · where/hint : 도감에 보여 주는 서식지·시간·날씨 힌트
  *    · price  : 잡화점 판매가 (기존 물고기 시세와 같은 수준 — 일반 20~30 · 고급 42~58 · 희귀 80~105 · 전설 160~180코인)
  */
@@ -90,7 +91,17 @@ window.BUGS = [
   { id: 'bug_rainbow_morpho', name: '무지개 모르포 나비', rarity: 'legend', price: 180,
     where: '해변 꽃밭', when: 'rainbow', weather: 'rainbow', zones: ['beachflower'], flight: true, glow: true, times: ['day', 'dusk', 'night'],
     hint: '맑음·무지개 · 해변 꽃밭',
-    desc: '날갯짓마다 무지개빛이 번쩍이는 전설의 나비. 비 갠 하늘 아래에만 모습을 보여요.' }
+    desc: '날갯짓마다 무지개빛이 번쩍이는 전설의 나비. 비 갠 하늘 아래에만 모습을 보여요.' },
+
+  /* 🪨 비밀 동굴 전용 2종 (2026-12-28 ?v=20261228d) — 동굴 안(scene: 'cave', zones: caveinside)에서만 나타나고 밤낮·날씨와 상관없이 머물러요 */
+  { id: 'bug_cave_pillbug', name: '동굴 쥐며느리', rarity: 'common', price: 24,
+    where: '비밀 동굴 · 바위 틈·석순 근처', when: 'any', weather: 'any', zones: ['caveinside'], scene: 'cave', times: ['day', 'dusk', 'night'],
+    hint: '비밀 동굴 안 · 바위 틈·석순 근처',
+    desc: '동굴의 축축한 바위 틈을 기어 다니는 회청색 쥐며느리. 놀라면 공처럼 동그랗게 말려요.' },
+  { id: 'bug_cave_moth', name: '은빛 동굴 나방', rarity: 'uncommon', price: 55,
+    where: '비밀 동굴 · 벽면·폭포 위', when: 'any', weather: 'any', zones: ['caveinside'], scene: 'cave', flight: true, glow: true, times: ['day', 'dusk', 'night'],
+    hint: '비밀 동굴 안 · 벽면·폭포 위 (은빛 발광)',
+    desc: '동굴 벽과 폭포 물안개 사이를 나는 은빛 나방. 어둠 속에서 날개가 달빛처럼 은은하게 빛나요.' }
 ];
 
 window.ITEMS = [

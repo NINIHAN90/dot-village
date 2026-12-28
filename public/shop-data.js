@@ -325,6 +325,28 @@
     { id: 'golden', name: '황금잉어', rarity: 'legend', price: 150,
       desc: '어떤 날에만 모습을 드러낸다는 황금빛 잉어. 만나면 행운이 온대요.' },
 
+    /* 🏞️ 새 호수(민물) 물고기 10종 (2026-12-28 ?v=20261228d) — 연못 낚시터. 기존 10종 뒤에 이어 붙여 도감·수족관에서 민물 20종이 나란히 놓입니다 */
+    { id: 'killifish', name: '송사리', rarity: 'common', price: 20,
+      desc: '손끝만 한 연못의 말썽꾸러기. 그림자만 드리워도 물풀 사이로 쏙 숨어요.' },
+    { id: 'stone_moroko', name: '돌고기', rarity: 'common', price: 24,
+      desc: '바닥에 배를 붙이고 돌 틈을 부지런히 오가는 구릿빛 물고기. 수염이 까슬까슬해요.' },
+    { id: 'fat_minnow', name: '버들치', rarity: 'common', price: 26,
+      desc: '맑은 시냇물 위를 잽싸게 오가요. 버들잎처럼 가느다란 은빛 몸이 물결에 번쩍여요.' },
+    { id: 'snakehead', name: '가물치', rarity: 'common', price: 32,
+      desc: '연못의 대장님. 넓은 입과 초록 얼룩무늬로 물풀 속에 딱 숨어 있어요.' },
+    { id: 'goldfish', name: '금붕어', rarity: 'uncommon', price: 45,
+      desc: '동그란 눈에 주홍빛 치렁치렁 꼬리. 어항이 아니라 연못에서 만났네요!' },
+    { id: 'eel', name: '장어', rarity: 'uncommon', price: 52,
+      desc: '뱀처럼 길쭉한 몸으로 진흙 속을 미끄러져요. 잡고 나면 왜 미끄러워지는지 알게 돼요.' },
+    { id: 'mandarin', name: '쏘가리', rarity: 'uncommon', price: 58,
+      desc: '등에 짙은 세로무늬가 멋진 연못의 사냥꾼. 큰 입을 벌리면 위압감이 느껴져요.' },
+    { id: 'softshell', name: '자라', rarity: 'rare', price: 85,
+      desc: '등딱지가 아니라 부드러운 가죽 같은 등! 연못 바닥에서 목을 길게 빼고 있어요.' },
+    { id: 'salmon', name: '연어', rarity: 'rare', price: 98,
+      desc: '산천을 거슬러 오르는 힘센 물고기. 복숭아빛 옆줄이 물속에서 선명해요.' },
+    { id: 'arowana', name: '아로와나', rarity: 'legend', price: 160,
+      desc: '은빛·홍금빛 비늘이 물빛을 머금은 전설의 물고기. 수면 가까이 유유히 떠올라요.' },
+
     /* 🌊 바다 물고기 10종 — 남쪽 해변 낚시터에서만 잡힙니다 (hab: 'sea') */
     { id: 'sardine', name: '정어리', rarity: 'common', price: 24, hab: 'sea',
       desc: '떼를 지어 반짝이는 은빛 물고기. 파도 밑에서 세상이 소란해져요.' },
@@ -345,7 +367,29 @@
     { id: 'sunfish', name: '개복치', rarity: 'rare', price: 100, hab: 'sea',
       desc: '둥글넓적한 몸으로 파도 위에 눕듯 떠 있어요. 눈이 참 말똥말똥.' },
     { id: 'swordfish', name: '황새치', rarity: 'legend', price: 165, hab: 'sea',
-      desc: '긴 부리로 물길을 가르는 바다의 왕. 만나면 사연이 생길지도 물라요.' }
+      desc: '긴 부리로 물길을 가르는 바다의 왕. 만나면 사연이 생길지도 물라요.' },
+
+    /* 🌊 새 바다 물고기 10종 (2026-12-28 ?v=20261228d) — 남쪽 해변 바다 낚시터 */
+    { id: 'saury', name: '꽁치', rarity: 'common', price: 22, hab: 'sea',
+      desc: '은빛 칼처럼 가로로 길쭉한 바다 물고기. 무리 지어 물살을 가를 때 물빛이 번쩍여요.' },
+    { id: 'goby', name: '망둥어', rarity: 'common', price: 25, hab: 'sea',
+      desc: '모래 위를 팔딱팔딱 뛰어다녀요. 볼록 올라온 눈이 참 영리하게 생겼어요.' },
+    { id: 'gizzard_shad', name: '전어', rarity: 'common', price: 27, hab: 'sea',
+      desc: '봄이면 바다에서 놀러 오는 은빛 손님. 뼈까지 오도독 씹히는 게 별미래요.' },
+    { id: 'octopus', name: '문어', rarity: 'common', price: 32, hab: 'sea',
+      desc: '긴 다리를 쭉쭉 뻗어 바위 사이를 미끄러져요. 머리도 좋아서 도망칠 줄 안다죠.' },
+    { id: 'clownfish', name: '흰동가리', rarity: 'uncommon', price: 44, hab: 'sea',
+      desc: '주황빛 몸에 하얀 줄무늬 세 개. 말미잘 속에 살아서 바다의 광대라고 불려요.' },
+    { id: 'blue_crab', name: '꽃게', rarity: 'uncommon', price: 50, hab: 'sea',
+      desc: '집게발을 번쩍 든 파란 등딱지 꽃게. 모래 속에 콕 박혀 있다가 불쑥 나와요.' },
+    { id: 'puffer', name: '복어', rarity: 'uncommon', price: 56, hab: 'sea',
+      desc: '무서우면 물을 잔뜩 머금어 풍선처럼 부풀어요. 둥글둥글 눈이 귀여워요.' },
+    { id: 'stingray', name: '가오리', rarity: 'rare', price: 86, hab: 'sea',
+      desc: '넓적한 날개를 퍼덕이며 모래 위를 미끄러지듯 날아요. 꼬리에 조심!' },
+    { id: 'sea_turtle', name: '바다거북', rarity: 'rare', price: 95, hab: 'sea',
+      desc: '초록 등딱지를 지고 산호 숲 사이를 느릿느릿 오가요. 오래오래 사는 바다의 어르신.' },
+    { id: 'coelacanth', name: '실러캔스', rarity: 'legend', price: 175, hab: 'sea',
+      desc: '수억 년 전 모습 그대로라는 살아 있는 화석. 푸른 비늘이 어둠 속에서 은은히 빛나요.' }
   ];
 
   /* ------------------------------------------------------------ 가구 42종 */

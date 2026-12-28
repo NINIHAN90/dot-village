@@ -8692,6 +8692,230 @@ window.ART = (function () {
     return c;
   }
 
+  /* ---- 픽셀 격자 스프라이트 도우미 (2026-12-28 ?v=20261228d) ----
+     시안의 글자 격자(한 글자 = 1px)를 그대로 찍고, 채운 칸과 상하좌우로 맞닿은 빈 칸에 1px 외곽선(ink)을 둘러요.
+     가로는 가운데(-Math.floor((w+2)/2)), 세로는 가운데(-Math.floor((h+2)/2)) 기준으로 놓습니다. */
+  function pixelGrid(g, rows, pal, ink) {
+    const h = rows.length;
+    let w = 0;
+    for (let i = 0; i < h; i++) if (rows[i].length > w) w = rows[i].length;
+    const left = -Math.floor((w + 2) / 2);
+    const top = -Math.floor((h + 2) / 2);
+    const occ = {};
+    const filled = [];
+    for (let y = 0; y < h; y++) {
+      const row = rows[y];
+      for (let x = 0; x < row.length; x++) {
+        const ch = row.charAt(x);
+        const col = pal[ch];
+        if (ch === '.' || !col) continue;
+        const px = left + 1 + x, py = top + 1 + y;
+        occ[px + ',' + py] = 1;
+        filled.push([px, py, col]);
+      }
+    }
+    filled.forEach(function (p) {
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        const k = (p[0] + d[0]) + ',' + (p[1] + d[1]);
+        if (!occ[k]) occ[k] = 2;
+      });
+    });
+    Object.keys(occ).forEach(function (k) {
+      if (occ[k] !== 2) return;
+      const xy = k.split(',');
+      rect(g, Number(xy[0]), Number(xy[1]), 1, 1, ink);
+    });
+    filled.forEach(function (p) { rect(g, p[0], p[1], 1, 1, p[2]); });
+  }
+
+  /* 🐟 새 물고기 20종 픽셀 격자 (2026-12-28 ?v=20261228d) — 사용자 승인 시안
+     downloads/fish_20_new_preview.png · fish_oct_saury_zoom.png 그대로 (#2b2320 외곽선은 pixelGrid가 그림).
+     · 문어(octopus): 다리가 길게 쭉쭉 뻗어 내려오는 실루엣 (16×9)
+     · 꽁치(saury): 가로로 날렵하고 길쭉한 실루엣 — 16px 아이콘 칸에 맞춰 시안 22칸을 가운데 반복부만 줄여 16칸으로 압축 */
+  const FISH_PIX = {
+    killifish: [[
+      '................',
+      '.......BB.......',
+      '..CCCCBBBBBBCC..',
+      '.CECCBBBBBBBBBC.',
+      '.CCCCDDDDDDDD...',
+      '.......CC.......',
+      '................'
+    ], { B: '#f2d8b3', C: '#d9c5a0', D: '#fff7e6', E: '#2b2320' }],
+    stone_moroko: [[
+      '................',
+      '.....BBBBBB.....',
+      '..TTBBBBBBBBBT..',
+      '.TEBBBBDDDBBBT..',
+      '..BBBBBBBBBBBB..',
+      '......B..B......',
+      '................'
+    ], { B: '#7a6a58', D: '#3f352c', T: '#a39480', E: '#2b2320' }],
+    fat_minnow: [[
+      '................',
+      '.....GGGGGG.....',
+      '..TTGGGGGGGGGT..',
+      '.TEGGSSSSSSGGT..',
+      '.GGSSDDDDDDSS...',
+      '......G..G......',
+      '................'
+    ], { G: '#7c8f73', S: '#d4dbcf', D: '#54634d', T: '#a8b59f', E: '#2b2320' }],
+    snakehead: [[
+      '................',
+      '....BBBBBBBBBB..',
+      '.TTBBBBDBBDBBBBT',
+      '.TEBBDBBBDBBBDBT',
+      '.BBCCBBCCBBCCBB.',
+      '....C..CC..C....',
+      '................'
+    ], { B: '#4f5b43', D: '#2d3626', C: '#8f9b76', T: '#677559', E: '#e8d572' }],
+    goldfish: [[
+      '................',
+      '.....FFFF.......',
+      '...OORRRROO..FF.',
+      '..OERRRRRROOFFFF',
+      '..OORWWWRROOFFFF',
+      '...OORRRROO..FF.',
+      '.....FFFF.......'
+    ], { R: '#e84a2f', O: '#ff8a3d', W: '#fff2e2', F: '#ffbe76', E: '#2b2320' }],
+    eel: [[
+      '................',
+      '..BBB...........',
+      '.BEBBBBBBBBB....',
+      '..BDDDDBBBBBBBBB',
+      '.......BDDDDDBBB',
+      '..........TTTTT.',
+      '................'
+    ], { B: '#556066', D: '#374045', T: '#8c969c', E: '#f2f5f7' }],
+    mandarin: [[
+      '................',
+      '....GGGGG.GG....',
+      '..TGGGGDDGGGGGT.',
+      '.TEGGDDGGDDGGGT.',
+      '.GGYGGYGGYGGY...',
+      '....Y..YY..Y....',
+      '................'
+    ], { G: '#a38f4f', D: '#4a4122', Y: '#e3d18d', T: '#786a3a', E: '#2b2320' }],
+    softshell: [[
+      '................',
+      '.....GGGGGG.....',
+      '...GGDDDDDDGG...',
+      '..GGDGGGGGGDGG..',
+      '.EGGGGDDDDGGGG..',
+      '..GG..GGGG..GG..',
+      '................'
+    ], { G: '#6f8760', D: '#435739', E: '#2b2320' }],
+    salmon: [[
+      '................',
+      '.....SSSSSS.....',
+      '..TTSSPPPSSSSTT.',
+      '.TESSPPPPPPSSST.',
+      '.SSWWPPPPPPWW...',
+      '......S..S......',
+      '................'
+    ], { S: '#5f7f8c', P: '#e87d6b', W: '#e6eff2', T: '#7da1ad', E: '#2b2320' }],
+    arowana: [[
+      '................',
+      '...RRRRRRRRRR...',
+      '.TTRRGYYGYYGRRTT',
+      '.TERRGGYYYYGGRTT',
+      '.RRGGGGGGGGGG...',
+      '..Y.Y.YYYY.Y....',
+      '................'
+    ], { R: '#d93f32', G: '#f5c542', Y: '#ffea8a', T: '#a62920', E: '#2b2320' }],
+    saury: [[
+      '................',
+      '................',
+      '.SSSSBBBBBBBB..T',
+      'BBEBBBBBBBBBBTTT',
+      '.WWWWWWWWWWWW..T',
+      '................',
+      '................'
+    ], { B: '#4d7fa3', S: '#2b4c66', W: '#e1f0f7', T: '#82b1cf', E: '#2b2320' }],
+    goby: [[
+      '................',
+      '....TT..TT......',
+      '..BBBBBBBBBB....',
+      '.BEBBDBBBDDBBBT.',
+      '..WWBBBBBBBBBT..',
+      '...BB...BB......',
+      '................'
+    ], { B: '#947f63', D: '#594b38', W: '#e6d9c3', T: '#b5a288', E: '#2b2320' }],
+    gizzard_shad: [[
+      '................',
+      '.....BBBBBB.....',
+      '..TBBSSSSSSBBT..',
+      '.TEBSSWWWWSSBT..',
+      '..BWWWWWWWWB....',
+      '......B..B......',
+      '................'
+    ], { B: '#678da6', S: '#3f5e73', W: '#e8f4fa', T: '#94b9d1', E: '#2b2320' }],
+    octopus: [[
+      '.....RRRRRR.....',
+      '....RRRRRRRR....',
+      '...RRWERRWERR...',
+      '...RRRRRRRRRR...',
+      '....RR.RR.RR....',
+      '...RR..RR..RR...',
+      '..RR..RR.R..RR..',
+      '.RR..RR...R..RR.',
+      'R...R......R...R'
+    ], { R: '#e06055', W: '#ffe6e2', E: '#2b2320' }],
+    clownfish: [[
+      '................',
+      '.....OOOOOO.....',
+      '..TOOWWOOWWOOT..',
+      '.TEOOWWOOWWOOT..',
+      '..OOOWWOOWWOO...',
+      '.....OO..OO.....',
+      '................'
+    ], { O: '#f27424', W: '#ffffff', T: '#d95814', E: '#2b2320' }],
+    blue_crab: [[
+      '................',
+      '.OO..BBBBBB..OO.',
+      'O..OBBWWWWBB..O.',
+      '.OOBBWBBBBWBBOO.',
+      '..OBBWWWWWWBBO..',
+      '.O..B..BB..B..O.',
+      '................'
+    ], { B: '#4f7f9e', W: '#9cc4db', O: '#e06d44' }],
+    puffer: [[
+      '....Y..YY..Y....',
+      '..YBBBBBBBBBBY..',
+      '.YBBWBBBBBBBBBY.',
+      '.YBEBBBBBBBBBTT.',
+      '.YBBWWWWWWWWBBY.',
+      '..YWWWWWWWWWWY..',
+      '....Y..YY..Y....'
+    ], { B: '#e8c56b', Y: '#c9a042', W: '#fff9e6', T: '#a68332', E: '#2b2320' }],
+    stingray: [[
+      '.....WWBBBB.....',
+      '...BBBBBBBBBB...',
+      '.BBBBWBBBBBBBBB.',
+      'BBBBBEBBBBBBTTTT',
+      '.BBBBWBBBBBBBBB.',
+      '...BBBBBBBBBB...',
+      '.....WWBBBB.....'
+    ], { B: '#4a6c8c', W: '#8cb4d6', T: '#324a61', E: '#2b2320' }],
+    sea_turtle: [[
+      '..GG..DDDDDD....',
+      '...GGDDDDDDDGG..',
+      '.EGGGDDGDDDGDD..',
+      '..GGGGDDDDDDGG..',
+      '....GGDDDDDD....',
+      '...GGG......GG..',
+      '..GG............'
+    ], { G: '#58b88a', D: '#2d6e52', E: '#2b2320' }],
+    coelacanth: [[
+      '...TT.TTTTTT.T..',
+      '..BBBBBBBBBBBBT.',
+      '.BEBBWBBWBBWBBTT',
+      '.BBBBBBBBBBBBBTT',
+      '..BBWBBWBBWBBBT.',
+      '...TT..TT..TTT..',
+      '................'
+    ], { B: '#314c70', W: '#9cd6ff', T: '#1f324a', E: '#99f0ff' }]
+  };
   function fishIcon(g, spec) {
     poly(g, [[-6, 0], [-9, -4.4], [-9, 4.4]], spec.fin);
     ellipse(g, 0, 0, 5.4, 3.6, spec.body);
@@ -9216,6 +9440,13 @@ window.ART = (function () {
       } });
       rect(g, 5, -1, 8, 1, '#2f4f5f');
       rect(g, 5, -1, 1, 1, '#c8d8e0');
+    } else if (id === 'killifish' || id === 'stone_moroko' || id === 'fat_minnow' || id === 'snakehead' ||
+               id === 'goldfish' || id === 'eel' || id === 'mandarin' || id === 'softshell' ||
+               id === 'salmon' || id === 'arowana' || id === 'saury' || id === 'goby' ||
+               id === 'gizzard_shad' || id === 'octopus' || id === 'clownfish' || id === 'blue_crab' ||
+               id === 'puffer' || id === 'stingray' || id === 'sea_turtle' || id === 'coelacanth') {
+      // 🐟 새 물고기 20종 (2026-12-28 ?v=20261228d) — 승인 시안의 픽셀 격자 그대로
+      pixelGrid(g, FISH_PIX[id][0], FISH_PIX[id][1], '#2b2320');
     } else if (id === 'shell') {
       poly(g, [[0, 1], [-6, -3], [-4, -7], [0, -8], [4, -7], [6, -3]], '#f7dccb');
       for (let i = -2; i <= 2; i++) line(g, 0, 0, i * 3, -7, 'rgba(200,145,120,.7)');
@@ -14105,7 +14336,9 @@ window.ART = (function () {
     bug_cabbage_butterfly: [20, 16], bug_ladybug: [14, 12], bug_dragonfly: [24, 14], bug_grasshopper: [18, 12],
     bug_water_strider: [16, 10], bug_snail: [18, 14], bug_honeybee: [16, 13], bug_cicada: [14, 14],
     bug_cricket: [16, 11], bug_stag_beetle: [16, 14], bug_rhino_beetle: [16, 14], bug_firefly: [12, 10],
-    bug_flower_mantis: [16, 14], bug_golden_beetle: [18, 14], bug_rainbow_morpho: [24, 18]
+    bug_flower_mantis: [16, 14], bug_golden_beetle: [18, 14], bug_rainbow_morpho: [24, 18],
+    // 🪨 비밀 동굴 전용 2종 (2026-12-28 ?v=20261228d) — 승인 시안(downloads/cave_bugs_3_preview.png)의 픽셀 격자 그대로
+    bug_cave_pillbug: [18, 9], bug_cave_moth: [16, 9]
   };
   function drawBugSprite(g, id, f) {
     const ink = BUG_INK;
@@ -14278,6 +14511,28 @@ window.ART = (function () {
       rect(g, -1, -4, 2, 8, ink); rect(g, -1, -1.5, 2, 4, '#3a3a4a');
       rect(g, -1, -6, 2, 2, ink);
       line(g, -1, -5, -3, -8, ink); line(g, 1, -5, 3, -8, ink);
+    } else if (id === 'bug_cave_pillbug') {
+      // 🪨 동굴 쥐며느리 — 회청색 등갑에 밝은 점·다리 (시안 왼쪽 도트 그대로 · 16×7 격자 + 외곽선 18×9)
+      pixelGrid(g, [
+        '................',
+        '.....DDDDDD.....',
+        '...DDGGGGGGDD...',
+        '..DGLGGLGGLGDD..',
+        '.EDGGGGGGGGGGDD.',
+        '..LL.LL..LL.LL..',
+        '................'
+      ], { G: '#7a8794', D: '#4a535e', L: '#b0bcc9', E: '#d9e6f2' }, '#1a161e');
+    } else if (id === 'bug_cave_moth') {
+      // 🪨 은빛 동굴 나방 — 은빛 날개 두 쌍과 길쭉한 몸 (시안 가운데 도트 그대로 · 14×7 격자 + 외곽선 16×9)
+      pixelGrid(g, [
+        '..WW..BB..WW..',
+        '.WSSWWBBWWSSW.',
+        'WSMMSWBBWSMMSW',
+        'WSSSSBBBBSSSSW',
+        '.WSSW.BB.WSSW.',
+        '..WW..BB..WW..',
+        '......BB......'
+      ], { W: '#e6f0ff', S: '#9db5d6', M: '#5a739c', B: '#3b4659' }, '#1a161e');
     }
   }
   function bugSprite(id, frame) {
@@ -14473,22 +14728,35 @@ window.ART = (function () {
       [-72, 0, 72].forEach(function (cx) { rect(g, cx - 28, -18, 56, 12, '#7a5638'); rect(g, cx - 28, -18, 56, 1, '#9c7250'); rect(g, cx - 3, -12, 6, 2, '#e2c067'); });
       // 유리 전시관 틀 (짙은 나무)
       rect(g, -112, -104, 224, 82, '#4f3d2c'); rect(g, -112, -104, 224, 2, '#7a5f42'); rect(g, -112, -24, 224, 2, '#33271c');
-      // 유리 안 (연한 크림빛 유리) — 5칸 × 3줄이 정확히 똑같은 크기가 되도록 안쪽을 214×74로 맞춥니다
-      //   칸 너비 cellW = (214 - 1×4) / 5 = 42px · 칸 높이 cellH = (74 - 1×2) / 3 = 24px (game.js MUSEUM_BUG_GRID와 같은 자리)
-      const IN_X = -107, IN_Y = -96, IN_W = 214, IN_H = 74, GAP = 1;
-      const cellW = (IN_W - GAP * 4) / 5, cellH = (IN_H - GAP * 2) / 3;
+      // 유리 안 (연한 크림빛 유리) — 2026-12-28(?v=20261228d) 곤충 17종: 6칸 × 3줄(18칸)로 늘리고 17마리를 전시, 남는 18번째 칸은 빈 표본 카드 장식
+      //   칸 너비 cellW = (214 - 1×5) / 6 ≈ 34.83px · 칸 높이 cellH = (74 - 1×2) / 3 = 24px (game.js MUSEUM_BUG_GRID와 같은 자리)
+      const IN_X = -107, IN_Y = -96, IN_W = 214, IN_H = 74, GAP = 1, COLS = 6, ROWS = 3;
+      const cellW = (IN_W - GAP * (COLS - 1)) / COLS, cellH = (IN_H - GAP * (ROWS - 1)) / ROWS;
       rect(g, IN_X, IN_Y, IN_W, IN_H, '#eef5ea');
       rect(g, IN_X, IN_Y, IN_W, 3, '#dbead6');
-      // 5칸 × 3줄 칸막이 — 모든 칸이 똑같은 42×24px
-      for (let c = 1; c < 5; c++) {
+      // 6칸 × 3줄 칸막이 — 모든 칸이 똑같은 34.83×24px
+      for (let c = 1; c < COLS; c++) {
         const lx = IN_X + c * (cellW + GAP) - GAP;
         rect(g, lx, IN_Y, GAP, IN_H, '#a9b8a4');
         rect(g, lx + GAP, IN_Y + 1, 1, IN_H - 2, 'rgba(255,255,255,.6)');
       }
-      for (let r = 1; r < 3; r++) {
+      for (let r = 1; r < ROWS; r++) {
         const ly = IN_Y + r * (cellH + GAP) - GAP;
         rect(g, IN_X, ly, IN_W, GAP, '#a9b8a4');
         rect(g, IN_X, ly + GAP, IN_W, 1, 'rgba(255,255,255,.75)');
+      }
+      // 18번째 칸(6열 3행) — 곤충이 없는 빈 자리: 작은 표본 카드에 누른 잎(압화) 장식을 깔끔히
+      {
+        const ex = Math.round(IN_X + (COLS - 1) * (cellW + GAP) + cellW / 2);
+        const ey = Math.round(IN_Y + (ROWS - 1) * (cellH + GAP) + cellH / 2);
+        rect(g, ex - 13, ey - 9, 26, 18, '#f7f2e3');
+        rect(g, ex - 13, ey - 9, 26, 1, '#fffaf0');
+        rect(g, ex - 13, ey + 8, 26, 1, '#d9cfb6');
+        rect(g, ex - 13, ey - 9, 1, 18, '#d9cfb6'); rect(g, ex + 12, ey - 9, 1, 18, '#d9cfb6');
+        line(g, ex - 6, ey + 5, ex + 5, ey - 5, '#9db48c');
+        rect(g, ex - 5, ey, 5, 2, '#b9cfa9'); rect(g, ex - 1, ey - 5, 5, 2, '#b9cfa9');
+        rect(g, ex - 2, ey - 2, 2, 3, '#a6c193');
+        rect(g, ex - 10, ey - 7, 2, 2, '#e2c067'); rect(g, ex + 8, ey - 7, 2, 2, '#e2c067');
       }
       // 유리 반사광
       rect(g, -105, -93, 2, 68, 'rgba(255,255,255,.45)');
@@ -14725,10 +14993,10 @@ window.ART = (function () {
       // 유리 반사광
       rect(g, -134, -102, 2, 70, 'rgba(255,255,255,.28)'); rect(g, -129, -98, 1, 32, 'rgba(255,255,255,.16)');
       rect(g, 132, -102, 2, 70, 'rgba(255,255,255,.14)');
-      // 물고기 칸마다 은은한 물빛 원 (10칸 × 2줄)
-      for (let c = 0; c < 10; c++) for (let r = 0; r < 2; r++) {
-        const cx = -136 + (c + 0.5) * 27.2, cy = -104 + (r + 0.5) * 39;
-        ellipse(g, cx, cy, 11, 15, 'rgba(255,255,255,.035)');
+      // 물고기 칸마다 은은한 물빛 원 (10칸 × 4줄 — 2026-12-28 ?v=20261228d 물고기 40종)
+      for (let c = 0; c < 10; c++) for (let r = 0; r < 4; r++) {
+        const cx = -136 + (c + 0.5) * 27.2, cy = -104 + (r + 0.5) * 19.5;
+        ellipse(g, cx, cy, 11, 7.5, 'rgba(255,255,255,.035)');
       }
       rect(g, -136, -104, 272, 1, 'rgba(6,28,44,.4)'); rect(g, -136, -27, 272, 1, 'rgba(6,28,44,.5)');
       rect(g, -136, -104, 1, 78, 'rgba(6,28,44,.4)'); rect(g, 135, -104, 1, 78, 'rgba(6,28,44,.4)');
