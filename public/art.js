@@ -8646,7 +8646,7 @@ window.ART = (function () {
   }
 
   /* ============================================================================
-     ✨ 신규 예쁜 가구 15종 (2026-12-28 ?v=20261228g)
+     ✨ 신규 예쁜 가구 15종 (2026-12-28 ?v=20261228h)
      — 감성 거실·휴식 5종 / 포근 침실·서재 5종 / 힐링 카페·정원 5종
      — 모두 기존 가구와 같은 도트 감성(WOOD 계열 + 크림·파스텔)으로,
        가구마다 놓인 방향(rot 0~3)에 맞는 그림을 직접 찍습니다.
@@ -10115,7 +10115,7 @@ window.ART = (function () {
     partition_wall: furnPartitionWall,
     // ☀️ 빛의 횃대(둥지) — 빛 올빼미 전용 반려동물 집 (공방 미판매)
     light_perch: furnLightPerch,
-    // ✨ 신규 예쁜 가구 15종 (2026-12-28 ?v=20261228g)
+    // ✨ 신규 예쁜 가구 15종 (2026-12-28 ?v=20261228h)
     rattan_round_table: furnRattanRoundTable, arch_mirror: furnArchMirror,
     rocking_armchair: furnRockingArmchair, vintage_turntable: furnVintageTurntable,
     mini_aquarium: furnMiniAquarium, canopy_bed: furnCanopyBed, cloud_rug: furnCloudRug,
@@ -10414,6 +10414,42 @@ window.ART = (function () {
       raw: { body: '#cfe0dc', belly: '#fbfdf6', fin: '#9fb8b2', mark: '#7a9a90' },
       mid: { body: '#b8a878', belly: '#efe2b8', fin: '#8a7a50', mark: '#5a4228' },
       hot: { body: '#c79a4f', belly: '#f0cf8a', fin: '#8a5a28', mark: '#4a2a14' }
+    },
+    // 🐟 모닥불 생선구이 7종 추가 (2026-12-28 ?v=20261228h)
+    saury: {
+      raw: { body: '#9fb8c2', belly: '#f4fafc', fin: '#7c96a4', mark: '#3a5a70' },
+      mid: { body: '#b8a47c', belly: '#f2e4c4', fin: '#927e58', mark: '#5e4a2c' },
+      hot: { body: '#c99555', belly: '#f2d294', fin: '#9a6a32', mark: '#5a3618' }
+    },
+    gizzard_shad: {
+      raw: { body: '#b8c8cc', belly: '#f8fbfa', fin: '#8aa2a8', mark: '#5a7a80' },
+      mid: { body: '#c2aa84', belly: '#f5e7ca', fin: '#9a8260', mark: '#6b5232' },
+      hot: { body: '#cc9a5a', belly: '#f2d69a', fin: '#9e7038', mark: '#5e3a1a' }
+    },
+    octopus: {
+      raw: { body: '#d58a90', belly: '#fae0e0', fin: '#b06a72', mark: '#8a4a54' },
+      mid: { body: '#c88a74', belly: '#f2d6c0', fin: '#a06a56', mark: '#7a4636' },
+      hot: { body: '#b8683c', belly: '#eab07a', fin: '#8a4a24', mark: '#5e2e14' }
+    },
+    blue_crab: {
+      raw: { body: '#6a9ec2', belly: '#e8f2f8', fin: '#4a7fa2', mark: '#2f5a7a' },
+      mid: { body: '#b8886a', belly: '#f0d6c0', fin: '#946a50', mark: '#6e4630' },
+      hot: { body: '#d06a3e', belly: '#f4b688', fin: '#a84a26', mark: '#6e2e14' }
+    },
+    eel: {
+      raw: { body: '#6f7a58', belly: '#d8dab8', fin: '#555e40', mark: '#3a4028' },
+      mid: { body: '#8a7a50', belly: '#e2d4a8', fin: '#6a5a38', mark: '#4a3a20' },
+      hot: { body: '#9a6434', belly: '#e2b070', fin: '#744622', mark: '#4a2a10' }
+    },
+    mandarin: {
+      raw: { body: '#8a9a6a', belly: '#e8e8c8', fin: '#66784a', mark: '#3a4a2a' },
+      mid: { body: '#b09460', belly: '#f0dcae', fin: '#8a7244', mark: '#5a4426' },
+      hot: { body: '#c58c4a', belly: '#f0c682', fin: '#98622a', mark: '#5c3414' }
+    },
+    salmon: {
+      raw: { body: '#e8a090', belly: '#fdf0ea', fin: '#c98070', mark: '#b0564a' },
+      mid: { body: '#d99a72', belly: '#f8dcc0', fin: '#b87a56', mark: '#8a4e38' },
+      hot: { body: '#cf8654', belly: '#f2be8a', fin: '#a45e32', mark: '#6e3618' }
     }
   };
 
@@ -11097,6 +11133,87 @@ window.ART = (function () {
       [[-4, -2], [-1, -2], [2, -1], [-2, 1], [2, 1], [4, 0]].forEach(function (p) { rect(g, p[0], p[1], 2, 1, '#4a2a14'); });
       rect(g, -3, -1, 1, 1, '#241f1b');
       rect(g, 6, -1, 2, 1, '#b98a52');
+    } else if (id === 'grilled_saury') {
+      // 🐟 꽁치 소금구이 — 가늘고 긴 노릇한 몸에 소금 알갱이와 꼬챙이
+      line(g, -9, 0, 9, 0, '#c9a469');
+      poly(g, [[-5, 0], [-8, -3], [-8, 3]], '#8a5c2c');
+      ellipse(g, 0.5, 0, 6.6, 2.4, '#c99555');
+      ellipse(g, 0.5, -0.6, 5.8, 1.6, '#e4bd7c');
+      ellipse(g, 0.5, 0.9, 4.8, 1.1, '#f4ddb0');
+      [[-4, -2], [0, -3], [3, -1], [-2, 1], [2, 2], [5, 0]].forEach(function (p) { rect(g, p[0], p[1], 1, 1, '#fffdf4'); });
+      rect(g, -3, -1, 1, 1, '#241f1b');
+      rect(g, 7, -1, 2, 1, '#b98a52');
+    } else if (id === 'grilled_gizzard_shad') {
+      // 🐟 전어 숯불구이 — 납작하고 도톰한 노릇한 몸에 숯불 줄무늬
+      poly(g, [[-5, 0], [-8, -4], [-8, 4]], '#8a5a2c');
+      ellipse(g, 0.5, 0, 5.8, 3.8, '#c99a5e');
+      ellipse(g, 0.5, -0.8, 5, 2.7, '#e4bd80');
+      ellipse(g, 0.5, 1.3, 4.2, 1.8, '#f4dba8');
+      [[-3, -3], [-1, -3], [2, -2], [0, 0], [3, 0], [-2, 2]].forEach(function (p) { rect(g, p[0], p[1], 2, 1, '#5a3618'); });
+      rect(g, -3, -1, 1, 1, '#241f1b');
+      rect(g, -2, -4, 4, 1, '#f8e4b8');
+      rect(g, 4, 1, 1, 1, '#8a5a2c');
+    } else if (id === 'grilled_octopus') {
+      // 🐙 통문어 숯불구이 — 동그란 노릇한 머리와 말린 다리 네 갈래
+      line(g, -9, 2, 9, -2, '#c9a469');
+      ellipse(g, -1, -1, 5, 4.2, '#b8683c');
+      ellipse(g, -1.4, -1.8, 3.8, 3, '#e0a46c');
+      ellipse(g, -2, -2.4, 2, 1.4, '#f0c088');
+      rect(g, -4, -2, 1, 1, '#241f1b');
+      poly(g, [[2, 1], [6, 3], [8, 1], [6, 0], [7, 4], [4, 4]], '#a4522c');
+      rect(g, 3, 2, 2, 1, '#7a3618');
+      rect(g, 5, 3, 2, 1, '#7a3618');
+      rect(g, -3, 1, 2, 1, '#7a3618');
+      rect(g, 0, 2, 2, 1, '#7a3618');
+      rect(g, 6, 3, 1, 1, '#f4c888');
+    } else if (id === 'grilled_blue_crab') {
+      // 🦀 꽃게 숯불구이 — 붉게 익은 둥근 등딱지와 양쪽 집게발
+      ellipse(g, 0, 0, 4.8, 3.6, '#d06a3e');
+      ellipse(g, 0, -0.6, 3.8, 2.6, '#ea9862');
+      rect(g, -3, -2, 2, 1, '#f8c494');
+      rect(g, -1, -1, 1, 1, '#241f1b');
+      rect(g, 1, -1, 1, 1, '#241f1b');
+      poly(g, [[-4, -2], [-8, -5], [-6, -2], [-8, 1]], '#b84a24');
+      poly(g, [[4, -2], [8, -5], [6, -2], [8, 1]], '#b84a24');
+      rect(g, -7, -5, 2, 1, '#ea9862');
+      rect(g, 5, -5, 2, 1, '#ea9862');
+      rect(g, -3, 3, 1, 2, '#a8421e');
+      rect(g, 2, 3, 1, 2, '#a8421e');
+      rect(g, -1, 3, 2, 1, '#a8421e');
+    } else if (id === 'grilled_eel') {
+      // 🐍 민물장어 숯불구이 — 길게 구불거리는 노릇한 몸에 반짝이는 양념 윤기
+      line(g, -9, 0, 9, 0, '#c9a469');
+      ellipse(g, -3, 1, 3.4, 2.6, '#9a6434');
+      ellipse(g, 1, -1, 3.6, 2.6, '#b47a42');
+      ellipse(g, 4, 1, 3, 2.2, '#9a6434');
+      ellipse(g, -3, 0.4, 2.4, 1.6, '#d6a26a');
+      ellipse(g, 1, -1.6, 2.6, 1.6, '#eac088');
+      ellipse(g, 4, 0.4, 2, 1.3, '#d6a26a');
+      rect(g, -5, 1, 2, 1, '#5a3618');
+      rect(g, 0, 0, 2, 1, '#5a3618');
+      rect(g, 4, 2, 2, 1, '#5a3618');
+      rect(g, -4, 0, 1, 1, '#241f1b');
+      rect(g, 5, -2, 1, 1, '#fff0c8');
+    } else if (id === 'grilled_mandarin') {
+      // 🐟 쏘가리 구이 — 도톰한 노릇한 몸에 세로무늬와 큰 입
+      poly(g, [[-5, 0], [-8, -4], [-8, 4]], '#8a5a2c');
+      ellipse(g, 0.5, 0, 5.6, 3.8, '#c58c4a');
+      ellipse(g, 0.5, -0.8, 4.8, 2.8, '#e4b474');
+      ellipse(g, 0.5, 1.3, 4, 1.8, '#f4d6a0');
+      [[-2, -3], [-2, -1], [-2, 1], [2, -3], [2, -1], [2, 1]].forEach(function (p) { rect(g, p[0], p[1], 1, 2, '#7a4a24'); });
+      rect(g, -3, -1, 1, 1, '#241f1b');
+      rect(g, -5, 1, 2, 1, '#5a3618');
+      poly(g, [[-1, -4], [1, -6], [3, -4]], '#a86a30');
+      rect(g, 3, 2, 2, 1, '#8a5a2c');
+    } else if (id === 'grilled_salmon') {
+      // 🍣 연어 숯불 스테이크 — 분홍빛 살에 흰 지방줄과 검은 그릴 자국
+      poly(g, [[-7, -1], [-4, -5], [4, -5], [7, -1], [5, 4], [-5, 4]], '#d97a62');
+      poly(g, [[-5, 0], [-3, -3], [3, -3], [5, 0], [4, 3], [-4, 3]], '#f09a80');
+      [[-4, -2], [0, -3], [4, -2], [-3, 2], [1, 1], [4, 2]].forEach(function (p) { line(g, p[0], p[1], p[0] + 2, p[1] - 2, '#fde4d8'); });
+      [[-4, -3], [-1, -3], [2, -3]].forEach(function (p) { rect(g, p[0], p[1], 2, 1, '#4a2a14'); });
+      [[-4, 1], [-1, 1], [2, 1]].forEach(function (p) { rect(g, p[0], p[1], 2, 1, '#5a3218'); });
+      rect(g, -7, -3, 2, 1, '#b85840');
+      rect(g, 5, 2, 1, 1, '#b85840');
     } else if (id === 'herb_tea') {
       // 🍵 향긋한 허브티 — 노란빛 찻잔과 받침, 잎사귀, 김이 오르는 모습
       ellipse(g, 0, 5, 6.4, 1.8, '#e8dcc4');

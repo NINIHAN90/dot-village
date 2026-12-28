@@ -239,9 +239,10 @@
       hint: '모닥불에 생 고구마를 구워요'
     },
 
-    /* 🐟 캠핑장 모닥불 생선구이 5종 — 남쪽 해변 낚시터에서 낚은 물고기를 모닥불에 구워요 (2026-12-19)
+    /* 🐟 캠핑장 모닥불 생선구이 12종 — 남쪽 해변·연못 낚시터에서 낚은 물고기를 모닥불에 구워요 (2026-12-19 · 2026-12-28 ?v=20261228h 7종 추가)
        물고기는 가방의 어망(S.fishBag)에 들어가고, 1마리를 꺼내 모닥불에 구우면 아래 구운 생선이 돼요.
-       가격: 고등어 26→38 · 오징어 28→40 (2분 반짝) / 송어 42→58 · 도미 46→64 · 은어 55→75 (3분 반짝) */
+       가격: 고등어 26→38 · 오징어 28→40 (2분 반짝) / 송어 42→58 · 도미 46→64 · 은어 55→75 (3분 반짝)
+       꽁치 22→34 · 전어 27→39 · 문어 32→44 (2분 반짝) / 꽃게 50→68 · 장어 52→72 · 쏘가리 58→78 (3분 반짝) · 연어 98→126 (4분 반짝) */
     grilled_mackerel: {
       name: '구운 고등어', price: 38, cooked: true,
       desc: '모닥불에 노릇하게 구운 고등어. 기름이 살짝 올라 껍질이 바삭하고 속살이 고소해요.',
@@ -266,6 +267,42 @@
       name: '은어 숯불구이', price: 75, cooked: true,
       desc: '숯불에 꼬챙이째 구운 은어. 겉은 바삭하고 속은 향긋하고 달콤해요.',
       hint: '캠핑장 모닥불에서 은어를 구워요'
+    },
+    /* 🐟 모닥불 생선구이 7종 추가 (2026-12-28 ?v=20261228h) — 바다 4종(꽁치·전어·문어·꽃게) + 민물 3종(장어·쏘가리·연어) */
+    grilled_saury: {
+      name: '꽁치 소금구이', price: 34, cooked: true,
+      desc: '소금을 살짝 뿌려 노릇하게 구운 꽁치. 날렵한 살이 담백하고 껍질이 고소해요.',
+      hint: '캠핑장 모닥불에서 꽁치를 구워요'
+    },
+    grilled_gizzard_shad: {
+      name: '전어 숯불구이', price: 39, cooked: true,
+      desc: '숯불에 노릇하게 구운 전어. 뼈째 오도독 씹히는 고소함이 별미예요.',
+      hint: '캠핑장 모닥불에서 전어를 구워요'
+    },
+    grilled_octopus: {
+      name: '통문어 숯불구이', price: 44, cooked: true,
+      desc: '꼬챙이에 통째로 꿰어 숯불에 구운 문어. 다리가 탱글탱글하고 불향이 살짝 배어요.',
+      hint: '캠핑장 모닥불에서 문어를 구워요'
+    },
+    grilled_blue_crab: {
+      name: '꽃게 숯불구이', price: 68, cooked: true,
+      desc: '등딱지째 숯불에 구운 꽃게. 달큰한 게살과 고소한 게장 맛이 가득해요.',
+      hint: '캠핑장 모닥불에서 꽃게를 구워요'
+    },
+    grilled_eel: {
+      name: '민물장어 숯불구이', price: 72, cooked: true,
+      desc: '숯불 위에서 노릇하게 구워 낸 민물장어. 두툼한 살이 쫄깃하고 기름진 맛이 기운을 돋워요.',
+      hint: '캠핑장 모닥불에서 장어를 구워요'
+    },
+    grilled_mandarin: {
+      name: '쏘가리 구이', price: 78, cooked: true,
+      desc: '단단한 흰 살을 숯불에 노릇하게 구운 쏘가리. 쫄깃하고 담백한 맛이 일품이에요.',
+      hint: '캠핑장 모닥불에서 쏘가리를 구워요'
+    },
+    grilled_salmon: {
+      name: '연어 숯불 스테이크', price: 126, cooked: true,
+      desc: '두툼하게 썬 연어를 숯불에 구워 낸 스테이크. 입에서 살살 녹는 기름진 살이 가득해요.',
+      hint: '캠핑장 모닥불에서 연어를 구워요'
     },
 
     /* 🐋 용연향 — 고래가 나타났다! 특별 이벤트 보상 (2026-12-26).
@@ -487,7 +524,7 @@
     light_perch: { id: 'light_perch', name: '빛의 횃대(둥지)', price: 0, w: 1, h: 2, flat: false, petHouse: true, secret: true,
       desc: '햇살 같은 볏짚 둥지가 포근히 얹힌 나무 횃대. 빛 올빼미가 앉아 쉽니다. 🐾 반려동물을 배정해 이 층에서 머물게 할 수 있어요.' },
 
-    // ✨ 신규 예쁜 가구 15종 (2026-12-28 ?v=20261228g) — 감성 거실·휴식 / 포근 침실·서재 / 힐링 카페·정원
+    // ✨ 신규 예쁜 가구 15종 (2026-12-28 ?v=20261228h) — 감성 거실·휴식 / 포근 침실·서재 / 힐링 카페·정원
     rattan_round_table: { id: 'rattan_round_table', name: '원형 라탄 테이블', price: 220, w: 2, h: 2, flat: false,
       desc: '두툼한 라탄 림을 둘러 엮은 둥근 테이블. 머그컵과 새싹 화분, 쿠키 접시를 올려 두었어요.' },
     arch_mirror: { id: 'arch_mirror', name: '아치형 전신 거울', price: 280, w: 1, h: 1, flat: false,
@@ -571,7 +608,15 @@
     grilled_squid: 2 * 60 * 1000,
     grilled_trout: 3 * 60 * 1000,
     grilled_bream: 3 * 60 * 1000,
-    grilled_sweetfish: 3 * 60 * 1000
+    grilled_sweetfish: 3 * 60 * 1000,
+    // 🐟 모닥불 생선구이 7종 추가 (2026-12-28 ?v=20261228h)
+    grilled_saury: 2 * 60 * 1000,
+    grilled_gizzard_shad: 2 * 60 * 1000,
+    grilled_octopus: 2 * 60 * 1000,
+    grilled_blue_crab: 3 * 60 * 1000,
+    grilled_eel: 3 * 60 * 1000,
+    grilled_mandarin: 3 * 60 * 1000,
+    grilled_salmon: 4 * 60 * 1000
   };
 
   /* ------------------------------------------------------------ ⛺ 동쪽 캠핑장 자판기 · 모닥불 굽기 */
@@ -594,7 +639,15 @@
     squid: { fish: true, srcName: '오징어', dish: 'grilled_squid', name: '통오징어 구이', icon: '🦑', ms: 1800, say: '🦑 쫄깃쫄깃~' },
     trout: { fish: true, srcName: '송어', dish: 'grilled_trout', name: '송어 소금구이', icon: '🐟', ms: 2000, say: '🐟 짭조름~' },
     bream: { fish: true, srcName: '도미', dish: 'grilled_bream', name: '도미 통구이', icon: '🐠', ms: 2000, say: '🐠 통통 도미~' },
-    sweetfish: { fish: true, srcName: '은어', dish: 'grilled_sweetfish', name: '은어 숯불구이', icon: '🐟', ms: 2200, say: '🐟 향긋한 은어~' }
+    sweetfish: { fish: true, srcName: '은어', dish: 'grilled_sweetfish', name: '은어 숯불구이', icon: '🐟', ms: 2200, say: '🐟 향긋한 은어~' },
+    // 🐟 모닥불 생선구이 7종 추가 (2026-12-28 ?v=20261228h) — 바다 4종 + 민물 3종 (모두 20초 미만 · 요리왕비룡 카운트 제외)
+    saury: { fish: true, srcName: '꽁치', dish: 'grilled_saury', name: '꽁치 소금구이', icon: '🐟', ms: 2000, say: '🐟 고소한 꽁치~' },
+    gizzard_shad: { fish: true, srcName: '전어', dish: 'grilled_gizzard_shad', name: '전어 숯불구이', icon: '🐟', ms: 2000, say: '🐟 집 나간 며느리도~' },
+    octopus: { fish: true, srcName: '문어', dish: 'grilled_octopus', name: '통문어 숯불구이', icon: '🐙', ms: 2200, say: '🐙 탱글탱글~' },
+    blue_crab: { fish: true, srcName: '꽃게', dish: 'grilled_blue_crab', name: '꽃게 숯불구이', icon: '🦀', ms: 2200, say: '🦀 달큰한 게살~' },
+    eel: { fish: true, srcName: '장어', dish: 'grilled_eel', name: '민물장어 숯불구이', icon: '🐍', ms: 2400, say: '🔥 힘 불끈 장어~' },
+    mandarin: { fish: true, srcName: '쏘가리', dish: 'grilled_mandarin', name: '쏘가리 구이', icon: '🐟', ms: 2200, say: '🐟 탱탱한 쏘가리~' },
+    salmon: { fish: true, srcName: '연어', dish: 'grilled_salmon', name: '연어 숯불 스테이크', icon: '🍣', ms: 2500, say: '🍣 입에서 살살~' }
   };
 
   /* ------------------------------------------------------------ 🧱 벽지 · 바닥재 */
@@ -738,7 +791,7 @@
   /* ------------------------------------------------------------ 🪑 공방 가구점 '🪑 가구' 소분류 (2026-12-20) */
   // 공방 가구점의 🪑 가구 탭 바로 아래에 뜨는 필터 칩 6개(전체 + 5가지)와 가구별 소분류 표입니다.
   // WORKSHOP_STOCK에서 보관함 상자(box)를 뺀 가구 56종이 빠짐없이 5가지 중 하나에만 속합니다.
-  // (2026-12-28 ?v=20261228g: 신규 예쁜 가구 15종 추가 — 침대·의자 4종, 식탁·수납 3종, 소품·러그·조명 8종)
+  // (2026-12-28 ?v=20261228h: 신규 예쁜 가구 15종 추가 — 침대·의자 4종, 식탁·수납 3종, 소품·러그·조명 8종)
   window.WORKSHOP_SUBCATS = [
     { id: 'all', name: '전체' },
     { id: 'seat', name: '🛏️ 침대·소파·의자' },

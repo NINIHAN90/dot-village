@@ -400,6 +400,15 @@ const JAZZ_ALCOHOL_DRINKS = ['bluelagoon', 'oldfashioned', 'gingerhighball'];
 const JAZZ_DRINK_COUNTS_KEY = 'jazzDrinkCounts';
 const JAZZ_HIDDEN_TITLES_KEY = 'jazzHiddenTitles';
 const JAZZ_HIDDEN_TITLE_IDS = [JAZZ_DRUNK_TITLE_ID];
+// 🐲 히든 칭호 '요리왕비룡' — 조리 시간 20초 이상인 부엌 요리를 100번 완성하면 해금 (한 번 해금하면 계속 유지·장착)
+//    · 화면이 완성할 때마다 보내는 누적 횟수(cook20)를 닉네임별로 저장·검증하고, 100 이상일 때만 칭호를 열어 줍니다.
+//    · 모닥불 굽기(CAMP_GRILL, 2~2.5초)는 이 횟수에 포함되지 않습니다.
+const COOK20_TITLE_ID = 'cook_master_dragon';
+const COOK20_TITLE_NEED = 100;
+const COOK20_COUNT_MAX = 999999;
+const COOK20_COUNTS_KEY = 'cook20Counts';
+const COOK20_HIDDEN_TITLES_KEY = 'cook20HiddenTitles';
+const COOK20_HIDDEN_TITLE_IDS = [COOK20_TITLE_ID];
 // 🐋 고래가 나타났다! 특별 이벤트 — 남쪽 바다의 거대한 고래에게 마을 사람들이 힘을 합쳐 물고기 500마리를 먹이는 공용 협동 이벤트.
 //   전 마을 공용 상태는 ctx.storage('whaleEvent')에 저장합니다.
 //   · contributions: 닉네임(플레이어 키) -> 먹인 물고기 누적 수 · claimed: 닉네임 -> 용연향 선물 수령 여부
@@ -442,7 +451,7 @@ const WHALE_EVENT_PERIOD = '12/26 ~ 12/28';
 const BOARD_RARE_RARITIES = { legend: true };                // 게시판에 올리는 물고기 등급 — 2026-12-26부터 전설(legend)만 (희귀는 도배 방지로 제외)
 const BOARD_BUG_RARITIES = { legend: true };                // 🦋 게시판에 올리는 곤충 등급 — 전설(황금 풍뎅이·무지개 모르포 나비)만 (전설 물고기와 같은 흐름)
 const BOARD_FISH_RARITIES = { rare: true, legend: true };    // 저장돼 있던 옛 소식 검증용 — 기존 '희귀' 소식은 임의로 지우지 않고 72시간 지나 저절로 내려갑니다
-const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS);
+const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS).concat(COOK20_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
 const SILPHI_HIDDEN_TITLE_RULES = [
   { id: 'silphi_love', test: function (aff) { return aff >= 90; } },      // 🌷 바람의 사랑 (90 이상)
@@ -472,7 +481,9 @@ const TITLE_NAMES = {
   // 🥴 로우 타이드 술 메뉴 50회 → 주정뱅이
   jazz_drunk: '주정뱅이',
   // 🐋 고래가 나타났다! — 물고기 500마리를 모아 고래를 보내 준 기여자 모두에게 주는 히든 칭호
-  whale_savior: '고래의 은인'
+  whale_savior: '고래의 은인',
+  // 🐲 20초 이상 부엌 요리 100개 완성 → 요리왕비룡
+  cook_master_dragon: '요리왕비룡'
 };
 // 🐾 데리고 다니는 반려동물(종류 + 색) → 사람이 읽는 이름 (shop-data.js의 PET_SPECIES와 같은 동물)
 const PET_DISPLAY = {
@@ -1379,7 +1390,7 @@ const FURNITURE = {
   lamp_floor: { w: 1, h: 1, flat: false, price: 90 },
   pot: { w: 1, h: 1, flat: false, price: 70 },
   shelf: { w: 2, h: 1, flat: false, price: 170 },
-  // ✨ 신규 예쁜 가구 15종 (2026-12-28 ?v=20261228g — shop-data.js의 FURNITURE와 같은 칸 수·가격·flat·sit)
+  // ✨ 신규 예쁜 가구 15종 (2026-12-28 ?v=20261228h — shop-data.js의 FURNITURE와 같은 칸 수·가격·flat·sit)
   rattan_round_table: { w: 2, h: 2, flat: false, price: 220 },
   arch_mirror: { w: 1, h: 1, flat: false, price: 280 },
   rocking_armchair: { w: 2, h: 1, flat: false, sit: 'sit', price: 340 },
@@ -1680,7 +1691,16 @@ const CAMP_GRILL = {
   squid: { dish: 'grilled_squid', name: '통오징어 구이', ms: 1800 },
   trout: { dish: 'grilled_trout', name: '송어 소금구이', ms: 2000 },
   bream: { dish: 'grilled_bream', name: '도미 통구이', ms: 2000 },
-  sweetfish: { dish: 'grilled_sweetfish', name: '은어 숯불구이', ms: 2200 }
+  sweetfish: { dish: 'grilled_sweetfish', name: '은어 숯불구이', ms: 2200 },
+  // 🐟 모닥불 생선구이 7종 추가 (2026-12-28 ?v=20261228h) — 바다 4종 + 민물 3종 (모두 20초 미만 · 요리왕비룡 카운트 제외)
+  //    가격은 public/shop-data.js GATHER_ITEMS의 완성 요리 판매가와 같습니다(꽁치 34 · 전어 39 · 문어 44 · 꽃게 68 · 장어 72 · 쏘가리 78 · 연어 126코인)
+  saury: { dish: 'grilled_saury', name: '꽁치 소금구이', ms: 2000 },
+  gizzard_shad: { dish: 'grilled_gizzard_shad', name: '전어 숯불구이', ms: 2000 },
+  octopus: { dish: 'grilled_octopus', name: '통문어 숯불구이', ms: 2200 },
+  blue_crab: { dish: 'grilled_blue_crab', name: '꽃게 숯불구이', ms: 2200 },
+  eel: { dish: 'grilled_eel', name: '민물장어 숯불구이', ms: 2400 },
+  mandarin: { dish: 'grilled_mandarin', name: '쏘가리 구이', ms: 2200 },
+  salmon: { dish: 'grilled_salmon', name: '연어 숯불 스테이크', ms: 2500 }
 };
 // 날 수 있는 생 간식·생선(원재료) + 완성된 구운 간식·생선구이(먹기/팔기 목록)
 const CAMP_FOODS = Array.from(new Set(
@@ -2447,6 +2467,8 @@ export class VillageRoom {
     this.silphiTitles = {};      // 닉네임 -> { silphi_love, silphi_friend, silphi_outcast } 한 번 해금하면 계속 유지
     this.jazzDrinkCounts = {};  // 🥴 닉네임 -> 로우 타이드 술 메뉴 구매 횟수 (0~50) — 50회에 주정뱅이 해금
     this.jazzTitles = {};        // 🥴 닉네임 -> { jazz_drunk } 한 번 해금하면 계속 유지
+    this.cook20Counts = {};     // 🐲 닉네임 -> 20초 이상 부엌 요리 완성 누적 횟수 (100에서 요리왕비룡 해금)
+    this.cook20Titles = {};      // 🐲 닉네임 -> { cook_master_dragon } 한 번 해금하면 계속 유지
     this.sunOwl = {};            // 닉네임 -> { fed: 0~100, adopted: bool } 빛 올빼미 교감·입양.
     // 🐋 고래가 나타났다! 특별 이벤트 — 전 마을 공용 상태 (ctx.storage('whaleEvent'))
     this.whaleEvent = whaleEventEmpty();
@@ -2480,7 +2502,7 @@ export class VillageRoom {
         JAZZ_MEMORY_KEY, JAZZ_SHARED_KEY, JAZZ_ROOM_LOG_KEY, JAZZ_ERR_KEY, WEATHER_KEY,
         PIRATE_MEMORY_KEY, PIRATE_ROOM_LOG_KEY, PIRATE_AFFINITY_KEY, PIRATE_QUESTS_KEY, PIRATE_ACCEPTED_KEY,
         SILPHI_MEMORY_KEY, SILPHI_ROOM_LOG_KEY, SILPHI_AFFINITY_KEY, 'silphiHiddenTitles',
-        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
+        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, COOK20_COUNTS_KEY, COOK20_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
         HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY, BUG_KEY, MUSEUM_KEY,
         JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
         FURN_SELL_LOG_KEY,
@@ -2671,6 +2693,31 @@ export class VillageRoom {
           if (Object.keys(rec).length) this.jazzTitles[k] = rec;
         });
       }
+      // 🐲 요리왕비룡 히든 칭호 — 20초 이상 부엌 요리 완성 횟수 · 해금 기록
+      const savedCook20Counts = await readKey(COOK20_COUNTS_KEY);
+      if (savedCook20Counts && typeof savedCook20Counts === 'object') {
+        Object.keys(savedCook20Counts).forEach((k) => {
+          const n = Math.max(0, Math.min(COOK20_COUNT_MAX, Math.floor(Number(savedCook20Counts[k]) || 0)));
+          if (n > 0) this.cook20Counts[k] = n;
+        });
+      }
+      const savedCook20Titles = await readKey(COOK20_HIDDEN_TITLES_KEY);
+      if (savedCook20Titles && typeof savedCook20Titles === 'object') {
+        Object.keys(savedCook20Titles).forEach((k) => {
+          const v = savedCook20Titles[k];
+          if (!v || typeof v !== 'object') return;
+          const rec = {};
+          COOK20_HIDDEN_TITLE_IDS.forEach(function (id) { if (v[id]) rec[id] = true; });
+          if (Object.keys(rec).length) this.cook20Titles[k] = rec;
+        });
+      }
+      // 저장본에 횟수 100 이상이 남아 있으면 해금 기록도 함께 맞춰 둡니다
+      Object.keys(this.cook20Counts).forEach((k) => {
+        if (this.cook20Counts[k] >= COOK20_TITLE_NEED) {
+          if (!this.cook20Titles[k] || typeof this.cook20Titles[k] !== 'object') this.cook20Titles[k] = {};
+          this.cook20Titles[k][COOK20_TITLE_ID] = true;
+        }
+      });
       const savedSunOwl = await readKey(SUN_OWL_KEY);
       if (savedSunOwl && typeof savedSunOwl === 'object') {
         Object.keys(savedSunOwl).forEach((k) => {
@@ -3051,6 +3098,8 @@ export class VillageRoom {
       case 'jazz_key': return this.jazzIssueKey(ws, st);
       // 🥴 로우 타이드 술 메뉴 주문 — 술 50회 구매 시 히든 칭호 '주정뱅이' 해금
       case 'jazz_drink': return this.onJazzDrink(ws, st, msg);
+      // 🐲 20초 이상 부엌 요리 완성 횟수 동기화 — 100개째에 히든 칭호 '요리왕비룡' 해금
+      case 'cook20': return this.onCook20(ws, st, msg);
       // 🏴‍☠️ 고잉 울프호 해적 선장 — 대화 열쇠·인사, 퀘스트 제출
       case 'pirate_hello': return this.pirateIssueKey(ws, st, true);
       case 'pirate_key': return this.pirateIssueKey(ws, st, false);
@@ -4106,6 +4155,8 @@ export class VillageRoom {
         rainbowUntil: this.weather.rainbowUntil > wnow ? this.weather.rainbowUntil : 0,
         // 🐋 고래가 나타났다! — 전 마을 공용 진행률 + 내 기여도·수령 여부
         whale: this.whaleStateFor(nickname),
+        // 🐲 요리왕비룡 — 내 20초 이상 부엌 요리 완성 횟수 · 해금된 히든 칭호
+        cook20: this.cook20StateFor(nickname),
         // 🐑 서버 시각(ms) — 기기 시계가 틀려도 새해 붉은양 코스튬 지급 기간을 서버 시각 기준으로 판단하게 합니다
         now: wnow,
         sheepGift: sheepGiftOpenAt(wnow),
@@ -4359,6 +4410,7 @@ export class VillageRoom {
     if (v === 'pirate_ally' && this.pirateAffinityFor(nick) >= PIRATE_AFFINITY_MAX) return 'pirate_ally';
     if (SILPHI_HIDDEN_TITLE_IDS.indexOf(v) !== -1 && this.silphiHiddenTitleUnlocked(nick, v)) return v;
     if (JAZZ_HIDDEN_TITLE_IDS.indexOf(v) !== -1 && this.jazzHiddenTitleUnlocked(nick, v)) return v;
+    if (v === COOK20_TITLE_ID && (this.cook20HiddenTitleUnlocked(nick, v) || this.cook20CountOf(nick) >= COOK20_TITLE_NEED)) return v;
     // 🐋 고래를 도와준(기여 1마리 이상) 사람만 — 고래가 떠난 뒤에만 '고래의 은인'을 달 수 있습니다
     if (v === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(nick)) return v;
     return '';
@@ -5954,6 +6006,75 @@ export class VillageRoom {
     }
   }
 
+  // 🐲 요리왕비룡 히든 칭호 — 20초 이상 부엌 요리 완성 횟수·해금 기록 (서버 저장, '검수' 이름은 저장 제외)
+  cook20CountOf(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    if (!key) return 0;
+    const n = Math.floor(Number((this.cook20Counts || {})[key]) || 0);
+    return Math.max(0, Math.min(COOK20_COUNT_MAX, n));
+  }
+
+  cook20TitlesFor(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    const rec = key && this.cook20Titles ? this.cook20Titles[key] : null;
+    const out = [];
+    if (!rec) return out;
+    COOK20_HIDDEN_TITLE_IDS.forEach(function (id) { if (rec[id]) out.push(id); });
+    return out;
+  }
+
+  cook20HiddenTitleUnlocked(nick, id) {
+    return this.cook20TitlesFor(nick).indexOf(id) !== -1;
+  }
+
+  cook20StateFor(nick) {
+    return { count: this.cook20CountOf(nick), titles: this.cook20TitlesFor(nick) };
+  }
+
+  cook20SaveCounts() {
+    const out = {};
+    Object.keys(this.cook20Counts || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.cook20Counts[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(COOK20_COUNTS_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  cook20SaveTitles() {
+    const out = {};
+    Object.keys(this.cook20Titles || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.cook20Titles[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(COOK20_HIDDEN_TITLES_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  // 화면이 20초 이상 요리를 완성할 때마다 보내는 누적 횟수 — 줄어들지 않게 최대값만 저장하고,
+  // 100 이상이 되면(또는 이미 그 이상이면) 히든 칭호 '요리왕비룡'을 한 번만 열어 줍니다.
+  async onCook20(ws, st, msg) {
+    if (!st.joined) return;
+    const key = String(st.nickname || '').trim().slice(0, 10);
+    if (!key) return;
+    const raw = Math.floor(Number(msg && msg.count));
+    if (!isFinite(raw) || raw < 0) return;
+    const now = Date.now();
+    if (!this.cook20Counts || typeof this.cook20Counts !== 'object') this.cook20Counts = {};
+    const before = Math.max(0, Math.min(COOK20_COUNT_MAX, Math.floor(Number(this.cook20Counts[key]) || 0)));
+    const count = Math.max(before, Math.min(COOK20_COUNT_MAX, raw));
+    if (count !== before) { this.cook20Counts[key] = count; await this.cook20SaveCounts(); }
+    let opened = [];
+    if (count >= COOK20_TITLE_NEED) {
+      if (!this.cook20Titles || typeof this.cook20Titles !== 'object') this.cook20Titles = {};
+      let rec = this.cook20Titles[key];
+      if (!rec || typeof rec !== 'object') rec = this.cook20Titles[key] = {};
+      if (!rec[COOK20_TITLE_ID]) { rec[COOK20_TITLE_ID] = true; opened.push(COOK20_TITLE_ID); await this.cook20SaveTitles(); }
+    }
+    this.sendTo(ws, { t: 'cook20_ok', count: count, unlocked: opened.length > 0 || this.cook20HiddenTitleUnlocked(key, COOK20_TITLE_ID) });
+    if (opened.length) {
+      this.sendTo(ws, { t: 'cook20_title_unlock', titles: opened });
+      // 📋 서버가 직접 연 히든 칭호 — 마을 게시판에도 바로 기록합니다 (boardAddTitle이 중복을 걸러 냅니다)
+      for (let i = 0; i < opened.length; i++) await this.boardAddTitle(key, opened[i], now);
+    }
+  }
+
   // 🦉 빛 올빼미 교감(먹이 주기)·입양 상태 — 교감 횟수는 100에서 멈추고, 입양은 한 번 하면 계속 유지됩니다
   sunOwlFor(nick) {
     const key = String(nick || '').trim().slice(0, 10);
@@ -6682,7 +6803,10 @@ export class VillageRoom {
     const titleId = String((msg && msg.titleId) || '').slice(0, 32);
     if (!TITLE_NAMES[titleId]) return;
     // 서버가 직접 해금하는 칭호(실피·주정뱅이)는 여기서 받지 않고, 서버 내부에서 바로 기록합니다.
-    const allowed = TITLE_IDS.indexOf(titleId) !== -1 || titleId === 'pirate_ally' || (titleId === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(st.nickname));
+    // 🐲 요리왕비룡은 서버에 저장된 완성 횟수가 100 이상이거나 이미 해금된 사람만 게시판에 올릴 수 있습니다.
+    const allowed = TITLE_IDS.indexOf(titleId) !== -1 || titleId === 'pirate_ally'
+      || (titleId === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(st.nickname))
+      || (titleId === COOK20_TITLE_ID && (this.cook20HiddenTitleUnlocked(nick, titleId) || this.cook20CountOf(nick) >= COOK20_TITLE_NEED));
     if (!allowed) return;
     const now = Date.now();
     if (!(now - (st.titleNewsAt || 0) < 5000)) { st.titleNewsAt = now; st.titleNewsCount = 0; }
