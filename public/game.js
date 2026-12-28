@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261228h';
+  const APP_VERSION = '20261228i';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -9876,9 +9876,12 @@
   // 유리 전시관 6칸×3줄(곤충 17마리 + 빈 표본 카드 1칸) · 대형 수조 10칸×4줄(물고기 40칸) — ART.museumBugcase / museumBigTank 안쪽 좌표와 같은 자리
   //   🦋 곤충관은 모든 칸이 똑같은 크기: 안쪽 214×74 · 칸막이 1px · cellW (214-1×5)/6 ≈ 34.83px · cellH (74-1×2)/3 = 24px (2026-12-28 17종)
   const MUSEUM_BUG_GRID = { l: -107, t: -96, cw: 214 / 6 - 5 / 6, ch: 24, gap: 1 };
-  //   🐟 대형 수조 안쪽 272×124 — 10칸×4줄: cellW 272/10 = 27.2px · cellH 30px (2026-12-28 ?v=20261228e 세로 확대 · 40종)
-  //      위 9px·아래 6px 이상 여유 — 4번째 줄 물고기·문어 다리가 모래 바닥(-31) 위로 뜹니다
-  const MUSEUM_FISH_GRID = { l: -136, t: -150, cw: 27.2, ch: 30 };
+  //   🐟 대형 수조 안쪽 272×124 — 10칸×4줄: cellW 272/10 = 27.2px · cellH 29.5px (2026-12-28 ?v=20261228i 가운데 정렬 · 40종)
+  //      물 영역(수면 아래 1px 테두리 다음 줄 78 ~ 모래 윗선 196 = 높이 118px)을 4줄(4×29.5 = 118px)이 빈틈·겹침 없이 딱 채웁니다.
+  //      가로도 10칸(10×27.2 = 272px)이 유리 좌벽(-136)~우벽(+136)과 정확히 같습니다 — 유리 중심 (192, 137) 기준 대칭.
+  //      t = -149.25: 위아래 가장 바깥 물고기 픽셀 여백을 맞춘 값 — 1행(붕어 등 10px) 윗여백 9.5px == 4행(문어 11px) 아랫여백 9.5px.
+  //      swimX·swimY: 줄맞춤이 흐트러지지 않게 칸 정중앙 기준 아주 잔잔한 유영 폭 — 가로 ±0.5px만(세로 0: 줄이 항상 반듯하게)
+  const MUSEUM_FISH_GRID = { l: -136, t: -149.25, cw: 27.2, ch: 29.5, swimX: 0.5, swimY: 0 };
   function isMuseumScene(id) { return id === 'museum' || id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug'; }
   let museumPendingId = '';
   let museumMineToastAt = 0;
@@ -9970,20 +9973,49 @@
     out.sort(function (a, b) { return (a.at - b.at) || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)); });
     return out;
   }
-  // 🐟 수족관 물고기 한 마리 — 10칸 × 4줄(40종) 자기 칸 안을 천천히 오갑니다 (유영!)
-  //    · 2026-12-28(?v=20261228e): 수조 유리 124px·칸 높이 30px로 세로 확대 — 세로 흔들림 ±1px(문어 다리까지 모래 위 6px 이상 여유),
-  //      가로는 칸 밖 유리 테두리를 넘지 않게 ±5px (아이콘 16px이 27.2×30칸 안에 여유롭게 들어갑니다)
+  // 🐟 물고기 아이콘(16×16 itemCanvas)의 실제 불투명 픽셀(alpha > 16) 중심이 아이콘 원점에서 얼마나 떨어져 있는지 — 한 번만 재서 캐시합니다
+  //    · 기존 20종(붕어·송어 등)은 꼬리 쪽이 왼쪽으로 1.5px 치우치고, 새 픽셀 20종은 아래로 1.5px 치우쳐 있어 줄이 들쭉날쭉해 보였습니다.
+  //    · (min+max+1)/2 - 8 공식으로 픽셀 경계 중심을 구합니다. 그리기에서 이 값만큼 반대로 밀면(-8 - off.x, -8 - off.y)
+  //      칸 안 좌우·상하 불투명 픽셀 여백이 정확히 같아지고, 좌우 반전(scale(-1,1))을 해도 중심은 그대로 0입니다.
+  const museumFishOffCache = {};
+  function museumFishCenterOffset(id) {
+    if (museumFishOffCache[id]) return museumFishOffCache[id];
+    let bx = 0, by = 0;
+    try {
+      const cv = ART.itemCanvas(id);
+      const w = cv.width, h = cv.height;
+      const d = cv.getContext('2d').getImageData(0, 0, w, h).data;
+      let minX = w, maxX = -1, minY = h, maxY = -1;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (d[(y * w + x) * 4 + 3] > 16) {
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+      }
+      if (maxX >= 0) { bx = (minX + maxX + 1) / 2 - 8; by = (minY + maxY + 1) / 2 - 8; }
+    } catch (err) {}
+    museumFishOffCache[id] = { x: bx, y: by };
+    return museumFishOffCache[id];
+  }
+  // 🐟 수족관 물고기 한 마리 — 10칸 × 4줄(40종) 칸 정중앙(cx, cy)에 불투명 픽셀 중심을 맞춰 두고 제자리에서 아주 잔잔하게 숨 쉽니다
+  //    · 2026-12-28(?v=20261228i): 수조 스프라이트(288×172 · ax 144 · ay 168)를 그릴 때와 같은 반올림 기준으로 유리 원점을 잡고,
+  //      칸 중심을 물 영역(수면 78 ~ 모래 196)에 대칭으로 배치했습니다. 유영은 가로 ±0.5px만 잔잔하게(세로 고정 — 줄이 항상 반듯).
+  //    · render의 t는 초 단위인데 0.0013 같은 계수는 ms 기준이라 실제 화면에서는 거의 멈춰 있었습니다 → 벽시계 ms(performance.now)로 돌립니다.
   function museumFishPos(idx, t) {
     const tank = museumObj('museum_bigtank')[0];
     if (!tank) return null;
     const col = idx % 10, row = Math.floor(idx / 10) % 4;
-    const cx = tank.x * TILE + MUSEUM_FISH_GRID.l + (col + 0.5) * MUSEUM_FISH_GRID.cw;
-    const cy = tank.y * TILE + MUSEUM_FISH_GRID.t + (row + 0.5) * MUSEUM_FISH_GRID.ch;
+    const g = MUSEUM_FISH_GRID;
+    const ox = Math.round(tank.x * TILE - 144) + 144;   // museum_bigtank 스프라이트 ax = 144
+    const oy = Math.round(tank.y * TILE - 168) + 168;   // museum_bigtank 스프라이트 ay = 168 (높이 172 - 밑여유 4)
+    const cx = ox + g.l + (col + 0.5) * g.cw;
+    const cy = oy + g.t + (row + 0.5) * g.ch;
+    const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
     const ph = idx * 1.9 + 0.4;
     return { cx: cx, cy: cy,
-      x: cx + Math.sin(t * 0.0013 + ph) * 5,
-      y: cy + Math.sin(t * 0.0019 + ph * 1.7) * 1,
-      flip: Math.cos(t * 0.0013 + ph) < 0 };
+      x: cx + Math.sin(nowMs * 0.0013 + ph) * g.swimX,
+      y: cy + Math.sin(nowMs * 0.0019 + ph * 1.7) * g.swimY,
+      flip: Math.cos(nowMs * 0.0013 + ph) < 0 };
   }
   // 🦋 유리관 곤충 한 마리 — 6칸 × 3줄(17마리 + 마지막 1칸은 빈 표본 카드) 칸 하나의 정중앙(cx, cy)에 반듯하게 고정합니다 (흔들림·오프셋 없음)
   //    스프라이트가 Math.round(sc.x*TILE - ax) 자리에 그려지므로 칸 중심도 같은 반올림 기준으로 맞춥니다.
@@ -10417,10 +10449,11 @@
             ctx.fillRect(gx - 13, gy - 13, 26, 26);
           }
           const cv = ART.itemCanvas(e.id);
+          const foff = museumFishCenterOffset(e.id);
           ctx.save();
-          ctx.translate(Math.round(e.x), Math.round(e.y));
+          ctx.translate(e.x, e.y);
           if (e.flip) ctx.scale(-1, 1);
-          ctx.drawImage(cv, -8, -8, 16, 16);
+          ctx.drawImage(cv, -8 - foff.x, -8 - foff.y, 16, 16);
           ctx.restore();
           if (legend) {
             for (let k2 = 0; k2 < 2; k2++) {
@@ -10563,7 +10596,8 @@
         if (tank) {
           glassL = project(tank.x * TILE - 136, 0).x + 2;
           glassR = project(tank.x * TILE + 136, 0).x - 2;
-          minBy = Math.round(project(0, tank.y * TILE + MUSEUM_FISH_GRID.t + 1).y);
+          const tankOy = Math.round(tank.y * TILE - 168) + 168;   // museum_bigtank 스프라이트 ay = 168
+          minBy = Math.round(project(0, tankOy - 149).y);   // 유리 맨 위 1px 테두리 바로 아래 수면 줄
         }
         let fbx = Math.round(p.x - fbw / 2);
         fbx = Math.max(glassL, Math.min(glassR - fbw, fbx));
