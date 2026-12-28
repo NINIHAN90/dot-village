@@ -1247,6 +1247,18 @@ button.mini.armed {
 .shop-group { margin: 12px 0 4px; }
 .shop-group:first-child { margin-top: 2px; }
 .shop-row .act { flex: none; display: flex; gap: 4px; }
+/* 💰 공방 [팔기] — 1개·전부 버튼은 세로로 아담하게, 집에 놓인 가구뿐인 줄은 살짝 가라앉게 */
+.shop-row .act.sell-act { flex-direction: column; align-items: stretch; gap: 4px; }
+.shop-row .act.sell-act button.mini { width: 100%; }
+/* 확인(armed) 상태 — 한 번 더 누르면 진짜 팔린다는 걸 확실히 보이게 진한 주황으로 */
+.shop-row button.mini.accent.armed {
+  border-color: #d96b52;
+  background: #e86a4f;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(201, 90, 68, .30);
+}
+.shop-row.sell-locked { background: #f8f1e7; }
+.shop-row.sell-locked .name { color: #7d6f60; }
 .shop-row button.mini {
   height: 30px;
   padding: 0 9px;

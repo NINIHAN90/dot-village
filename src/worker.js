@@ -1380,6 +1380,21 @@ const FURNITURE = {
   pot: { w: 1, h: 1, flat: false, price: 70 },
   shelf: { w: 2, h: 1, flat: false, price: 170 }
 };
+// 💰 공방 가구 팔기 (2026-12-28 ?v=20261228f) — 안 쓰는 가구를 원가의 30%에 되팔아요
+//    · 가격은 반드시 이 서버 가격표(FURNITURE[id].price)에서만 계산합니다(클라이언트가 보낸 금액은 쓰지 않음).
+//    · 집에 놓인 가구(서버 houseFurniture)보다 적게 남는 판매는 거절해 유령 가구를 막습니다.
+//    · 같은 reqId가 다시 와도 두 번 처리하지 않도록 최근 FURN_SELL_LOG_MAX건을 storage에 남깁니다.
+const FURN_SELL_RATE = 0.3;
+const FURN_SELL_MAX_QTY = 50;
+const FURN_SELL_LOG_KEY = 'furnSellLog';
+const FURN_SELL_LOG_MAX = 120;
+function furnSellUnitPrice(id) {
+  const def = FURNITURE[id];
+  if (!def) return 0;
+  const price = Number(def.price);
+  if (!isFinite(price) || price <= 0) return 0;
+  return Math.max(1, Math.round(price * FURN_SELL_RATE));
+}
 const ROOM_W = 14, ROOM_H = 10;// 한 집에 놓을 수 있는 가구 수 — 종류별로 여러 개를 쌓아도 넉넉하게
 const MAX_FURNITURE = 64;
 // 🐾 반려동물 집 가구 — 이 가구에는 내 반려동물 한 마리를 배정해 그 가구가 놓인 층에서 머물게 합니다.
@@ -2358,6 +2373,8 @@ export class VillageRoom {
     this.items = {};
     this.claims = {};
     this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
+    // 💰 공방 가구 팔기 기록 — { id(reqId), by, nick, item, qty, unit, total, at } (최근 FURN_SELL_LOG_MAX건)
+    this.furnSellLog = [];
     // 🛋️ world.js 기본 바닥 가구를 가구 목록으로 1회 편입한 집 방 — houseId('house-3-2' 포함) -> true
     this.furnAdopted = {};
     this.decor = {};       // houseId -> { wall, floor } — 집별(층별) 벽지·바닥재
@@ -2450,6 +2467,7 @@ export class VillageRoom {
         JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
         HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY, BUG_KEY, MUSEUM_KEY,
         JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
+        FURN_SELL_LOG_KEY,
         'furnDefaultDone',
         TEST_CLAIM_FLAG, RESET_HOUSE7_FLAG, TEST_CLAIM_FLAG_1219Q, TEST_CLAIM_FLAG_1220B,
         TEST_CLAIM_FLAG_1220D, TEST_CLAIM_FLAG_1220F, TEST_CLAIM_FLAG_1220G,
@@ -2472,6 +2490,13 @@ export class VillageRoom {
       if (claims && typeof claims === 'object') this.claims = claims;
       const furniture = await readKey('houseFurniture');
       if (furniture && typeof furniture === 'object') this.furniture = normalizeFurniture(furniture);
+      // 💰 가구 팔기 기록 — 잠들었다 깨어도 같은 요청(reqId)을 두 번 처리하지 않게 되살립니다
+      const savedFurnSell = await readKey(FURN_SELL_LOG_KEY);
+      if (Array.isArray(savedFurnSell)) {
+        this.furnSellLog = savedFurnSell.filter(function (e) {
+          return e && typeof e === 'object' && typeof e.id === 'string' && typeof e.item === 'string';
+        }).slice(-FURN_SELL_LOG_MAX);
+      }
       const adopted = await readKey('houseFurnAdopted');
       if (adopted) this.furnAdopted = normalizeFurnAdopted(adopted);
       const decor = await readKey('houseDecor');
@@ -2946,6 +2971,8 @@ export class VillageRoom {
       case 'scene': return this.onScene(ws, st, msg);
       case 'claim': return this.onClaim(ws, st, msg);
       case 'house_furniture': return this.onFurniture(ws, st, msg);
+      // 💰 공방 가구 팔기 — 서버 가격표로 계산해 확인하고 furn_sell_ok/fail로 답합니다
+      case 'furn_sell': return this.onFurnSell(ws, st, msg);
       case 'house_decor': return this.onHouseDecor(ws, st, msg);
       case 'house_upgrade': return this.onHouseUpgrade(ws, st, msg);
       case 'farm_plant': return this.onFarmPlant(ws, st, msg);
@@ -6956,6 +6983,73 @@ export class VillageRoom {
     this.furniture[houseId] = items;
     await this.ctx.storage.put('houseFurniture', this.furniture);
     this.broadcastAll({ t: 'furniture', house: houseId, items: items, by: st.id });
+  }
+
+  // 💰 공방 가구 팔기 — 내가 가진 모든 집(1·2·3층)에 실제로 놓인 같은 가구의 수 (서버 houseFurniture가 진짜)
+  placedCountForPlayer(id, st) {
+    let n = 0;
+    const self = this;
+    HOUSE_IDS.forEach(function (base) {
+      if (!self.isHouseOwner(base, st)) return;
+      for (let f = 1; f <= MAX_HOUSE_LEVEL; f++) {
+        const key = f === 1 ? base : base + '-' + f;
+        const list = Array.isArray(self.furniture[key]) ? self.furniture[key] : [];
+        list.forEach(function (it) { if (it && it.id === id) n++; });
+      }
+    });
+    return n;
+  }
+
+  // 💰 공방 가구 팔기 (2026-12-28 ?v=20261228f)
+  //  · 클라이언트는 { t:'furn_sell', reqId, id, qty, owned }만 보내고, 가격·지급액은 서버가 FURNITURE에서 계산합니다.
+  //  · owned는 이 기기의 보유 수량(지갑·가구 보유는 나머지 게임처럼 브라우저 localStorage에 있음).
+  //    서버가 놓인 가구 수(placedCountForPlayer)를 직접 세어, 팔고 남은 수량이 놓인 수보다 적어지면 거절합니다
+  //    — 집에 놓은 가구가 팔려 유령 가구가 되는 일을 막습니다.
+  //  · 성공하면 furn_sell_ok(reqId·id·qty·unit·total)를 보내고, 클라이언트는 그 응답을 받은 때만
+  //    보유 수량을 줄이고 코인을 넣습니다. 같은 reqId가 다시 오면 'dup'으로 거절해 두 번 팔리지 않습니다.
+  async onFurnSell(ws, st, msg) {
+    if (!st.joined) return;
+    const reqId = String((msg && msg.reqId) || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+    const id = String((msg && msg.id) || '');
+    const fail = (reason, extra) => {
+      try {
+        ws.send(JSON.stringify(Object.assign({ t: 'furn_sell_fail', reqId: reqId, id: id, reason: reason }, extra || {})));
+      } catch (e) {}
+    };
+    if (!reqId) return fail('req');
+    const def = FURNITURE[id];
+    const unit = furnSellUnitPrice(id);
+    if (!def || unit <= 0) return fail('item');
+    // 수량은 1~FURN_SELL_MAX_QTY 정수만 받습니다 (넘치는 값은 잘라서 받지 않고 거절)
+    const qty = Math.floor(Number(msg && msg.qty));
+    if (!isFinite(qty) || qty < 1 || qty > FURN_SELL_MAX_QTY) return fail('qty');
+    const owned = Math.floor(Number(msg && msg.owned));
+    if (!isFinite(owned) || owned < 0 || owned > 9999) return fail('qty');
+    const now = Date.now();
+    if (now - (st.lastFurnSell || 0) < 80) return fail('busy');
+    if (Array.isArray(this.furnSellLog)) {
+      const dup = this.furnSellLog.some(function (e) {
+        return e && e.id === reqId && (e.by === st.id || e.nick === st.nickname);
+      });
+      if (dup) return fail('dup');
+    }
+    if (owned < qty) return fail('qty');
+    const placed = this.placedCountForPlayer(id, st);
+    if (owned - qty < placed) return fail('placed', { placed: placed });
+    const total = unit * qty;
+    st.lastFurnSell = now;
+    try { ws.serializeAttachment(st); } catch (e) {}
+    const entry = { id: reqId, by: st.id, nick: st.nickname, item: id, qty: qty, unit: unit, total: total, at: now };
+    if (!Array.isArray(this.furnSellLog)) this.furnSellLog = [];
+    this.furnSellLog.push(entry);
+    if (this.furnSellLog.length > FURN_SELL_LOG_MAX) this.furnSellLog = this.furnSellLog.slice(-FURN_SELL_LOG_MAX);
+    try { await this.ctx.storage.put(FURN_SELL_LOG_KEY, this.furnSellLog); } catch (e) { /* 저장이 실패해도 이번 응답은 보냅니다 */ }
+    try {
+      ws.send(JSON.stringify({
+        t: 'furn_sell_ok', reqId: reqId, id: id, qty: qty, unit: unit, total: total,
+        price: def.price, ownedAfter: owned - qty
+      }));
+    } catch (e) {}
   }
 
   // 🧱 벽지·바닥재 — 집 주인만 바꿀 수 있고, 바뀌면 모두에게 알립니다 (층별로 따로)

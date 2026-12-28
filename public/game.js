@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261228e';
+  const APP_VERSION = '20261228f';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -796,6 +796,8 @@
   const WORKSHOP_CATS = window.WORKSHOP_CATS || [{ id: 'furniture', name: '🪑 가구' }];
   const WORKSHOP_STOCK = window.WORKSHOP_STOCK || [];
   const WORKSHOP_SUBCATS = window.WORKSHOP_SUBCATS || [{ id: 'all', name: '전체' }];
+  // 💰 공방 [팔기] — 안 쓰는 가구를 원가의 30%에 되팔아요 (실제 가격·검증은 서버 onFurnSell이 맡습니다)
+  const WORKSHOP_SELL_RATE = window.WORKSHOP_SELL_RATE || 0.3;
   const HOUSE_UPGRADE = window.HOUSE_UPGRADE || {};
   // 가방은 채집물·나무 과일·물고기·🥖 빵을 모두 합쳐 기본 30칸이고, 잡화점 '가방 확장 주머니'(5,000코인)를 살 때마다 10칸씩 늘어요. (상단 🎒 n/30)
   const BAG_BASE = 30;
@@ -1344,6 +1346,8 @@
         holdemStack: S.holdemStack || 0,
         holdemV2: S.holdemV2 ? 1 : 0,
         holdemCashouts: S.holdemCashouts || [],
+        // 💰 공방 가구 팔기 — 반영한 판매 요청 id (최근 30건)
+        furnSales: S.furnSales || [],
         // 무료 칩을 받은 날 (하루 한 번 200코인)
         freeChipDay: S.freeChipDay || 0,
         // 🍳 요리를 먹으면 5분(300초) 동안 캐릭터 주변에 반짝이가 떠다닙니다 — 남은 시각을 저장해 두어요
@@ -1915,6 +1919,8 @@
     holdemV2: !!save.holdemV2,
     // 이미 지갑에 넣은 holdem_cashout id — 같은 정산이 다시 와도 두 번 넣지 않습니다
     holdemCashouts: Array.isArray(save.holdemCashouts) ? save.holdemCashouts.filter(function (x) { return typeof x === 'string' && x; }).slice(-30) : [],
+    // 💰 공방 가구 팔기 — 이미 지갑·보유에 반영한 판매 요청 id (같은 ok가 다시 와도 두 번 반영하지 않음)
+    furnSales: Array.isArray(save.furnSales) ? save.furnSales.filter(function (x) { return typeof x === 'string' && x; }).slice(-30) : [],
     freeChipDay: Number.isFinite(save.freeChipDay) ? Math.max(0, Math.floor(save.freeChipDay)) : 0,
     // 🐾 분양받은 반려동물 — [{sp, c, n}] · 지금 데리고 다니는 인덱스 · 마지막 밥 준 시각 · 먹이 개수
     pets: (function () {
@@ -4378,10 +4384,16 @@
   let workshopCat = 'furniture';
   // 🪑 가구 탭 소분류 필터 — 전체(all)로 시작해 칩을 누르면 그 소분류만 보여 줍니다
   let workshopSubCat = 'all';
+  // 💰 공방 [팔기] — 확인(armed) 중인 버튼 키('id:qty')·해제 타이머·서버 응답을 기다리는 판매 요청
+  let workshopSellArm = '';
+  let workshopSellArmTimer = 0;
+  let workshopSellPending = null;   // { reqId, id, qty, timer }
+  let furnSellSeq = 0;
 
   function openWorkshop(cat) {
     if (!S.joined) return false;
     if (!dom.workshopModal) { toast('공방 가구점 화면을 불러오지 못했어요'); return false; }
+    disarmWorkshopSell();
     if (cat && WORKSHOP_CATS.some(function (c) { return c.id === cat; })) workshopCat = cat;
     renderWorkshop();
     dom.workshopModal.hidden = false;
@@ -4393,6 +4405,7 @@
 
   function closeWorkshop() {
     if (!dom.workshopModal) return;
+    disarmWorkshopSell();
     dom.workshopModal.hidden = true;
     S.workshopOpen = false;
   }
@@ -4403,6 +4416,7 @@
 
   function setWorkshopCat(cat) {
     if (!WORKSHOP_CATS.some(function (c) { return c.id === cat; })) return;
+    disarmWorkshopSell();
     workshopCat = cat;
     renderWorkshop();
   }
@@ -4462,9 +4476,12 @@
     const catDef = WORKSHOP_CATS.filter(function (c) { return c.id === workshopCat; })[0] || {};
     if (dom.workshopCatNote) dom.workshopCatNote.textContent = catDef.desc || '';
     const isUpgrade = workshopCat === 'upgrade';
+    const isSell = workshopCat === 'sell';
     if (dom.workshopList) dom.workshopList.hidden = isUpgrade;
     if (dom.workshopUpgrade) dom.workshopUpgrade.hidden = !isUpgrade;
     if (isUpgrade) { renderUpgradePane(); return; }
+    // 💰 팔기 탭 — 내가 가진 가구(집에 놓아 둔 가구 제외)를 원가의 30%에 되팔아요
+    if (isSell) { renderWorkshopSell(); return; }
     if (!dom.workshopList) return;
     dom.workshopList.innerHTML = '';
     let rows = WORKSHOP_STOCK.filter(function (s) { return (s.cat || 'furniture') === workshopCat; });
@@ -4502,6 +4519,213 @@
       row.appendChild(info); row.appendChild(act);
       dom.workshopList.appendChild(row);
     });
+  }
+
+  /* ------------------------------------------------------------------ 💰 공방 가구 팔기 */
+  // 안 쓰는 가구를 원가의 30%에 되팔아요.
+  //  · 집에 놓아 둔 가구(1·2·3층 전부)는 팔 수 없고 먼저 [🪑 가구 배치]에서 회수해야 해요.
+  //  · 가격·지급액은 서버(worker.js onFurnSell)가 자기 가격표(FURNITURE)로 다시 계산해 furn_sell_ok로 답합니다.
+  //  · 클라이언트는 그 확인(ok)을 받은 때만 보유 수량을 줄이고 코인을 넣습니다 — 실수·재전송으로 두 번 팔리지 않습니다.
+  function furnSellUnit(id) {
+    const def = FURN[id];
+    if (!def || !(def.price > 0) || def.secret) return 0;
+    return Math.max(1, Math.round(def.price * WORKSHOP_SELL_RATE));
+  }
+
+  // 팔 수 있는 수량 = 보유 수량 − 내 집(모든 집·모든 층)에 놓인 수
+  function furnSellRemaining(id) {
+    const def = FURN[id];
+    if (!def || def.secret || !(def.price > 0)) return 0;
+    return Math.max(0, (S.owned[id] || 0) - myHousesPlacedCount(id));
+  }
+
+  function disarmWorkshopSell() {
+    workshopSellArm = '';
+    if (workshopSellArmTimer) { clearTimeout(workshopSellArmTimer); workshopSellArmTimer = 0; }
+  }
+
+  function coinText(n) { return '🪙' + Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('ko-KR'); }
+
+  function renderWorkshopSell() {
+    if (!dom.workshopList) return;
+    dom.workshopList.innerHTML = '';
+    const ids = Object.keys(FURN).filter(function (id) {
+      return furnSellUnit(id) > 0 && (S.owned[id] || 0) > 0;
+    });
+    if (!ids.length) {
+      dom.workshopList.appendChild(el('p', 'shop-empty', '아직 팔 수 있는 가구가 없어요. 공방 [🪑 가구] 탭에서 산 가구가 여기에 모여요.'));
+      return;
+    }
+    // 팔 수 있는 가구를 위로, 집에 놓아 둔 가구뿐인 줄은 아래로
+    ids.sort(function (a, b) {
+      return (furnSellRemaining(a) > 0 ? 0 : 1) - (furnSellRemaining(b) > 0 ? 0 : 1);
+    });
+    ids.forEach(function (id) {
+      const def = FURN[id];
+      const total = Math.max(0, Math.floor(Number(S.owned[id]) || 0));
+      const placed = myHousesPlacedCount(id);
+      const remain = Math.max(0, total - placed);
+      const unit = furnSellUnit(id);
+      const row = el('div', 'shop-row' + (remain > 0 ? '' : ' sell-locked'));
+      row.dataset.sellId = id;
+      row.dataset.sellState = remain > 0 ? 'sellable' : 'placed';
+      const wrap = el('div', 'icon-wrap');
+      const c = furnCanvas(id, 32);
+      if (c) wrap.appendChild(c);
+      else { wrap.classList.add('emoji'); wrap.textContent = '🪑'; }
+      row.appendChild(wrap);
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'name', def.name));
+      const metaPrice = el('div', 'meta');
+      metaPrice.appendChild(el('span', 'price', '팔면 ' + unit.toLocaleString('ko-KR') + '코인'));
+      metaPrice.appendChild(el('span', 'desc', ' · 원가 ' + def.price.toLocaleString('ko-KR') + '코인의 30%'));
+      info.appendChild(metaPrice);
+      const metaHave = el('div', 'meta');
+      metaHave.appendChild(el('span', 'have', '보유 ' + total + '개 · 배치 중 ' + placed + '개 · 팔 수 있어요 ' + remain + '개'));
+      info.appendChild(metaHave);
+      const act = el('div', 'act' + (remain >= 2 ? ' sell-act' : ''));
+      if (remain <= 0) {
+        const note = el('div', 'meta');
+        note.appendChild(el('span', 'desc', '집에 놓인 가구예요 · 먼저 [🪑 가구 배치]에서 회수해 주세요'));
+        info.appendChild(note);
+        const b = el('button', 'mini', '배치 중');
+        b.type = 'button';
+        b.disabled = true;
+        b.dataset.sellLocked = '1';
+        act.appendChild(b);
+      } else {
+        // 1개 팔기 (늘 있음) · 2개 이상이면 세로로 [전부 팔기] 버튼을 함께
+        act.appendChild(sellFurnButton(id, 1, unit));
+        if (remain >= 2) act.appendChild(sellFurnButton(id, remain, unit));
+      }
+      row.appendChild(info); row.appendChild(act);
+      dom.workshopList.appendChild(row);
+    });
+  }
+
+  // 한 번 누르면 확인(armed) 상태로 바뀌고, 4초 안에 다시 누르면 서버에 판매를 요청합니다.
+  function sellFurnButton(id, qty, unit) {
+    const key = id + ':' + qty;
+    const armed = workshopSellArm === key;
+    const total = unit * qty;
+    const text = armed
+      ? '확인 · ' + coinText(total)
+      : (qty === 1 ? '팔기' : '전부') + ' · ' + coinText(total);
+    const b = el('button', 'mini accent' + (armed ? ' armed' : ''), text);
+    b.type = 'button';
+    b.disabled = !!workshopSellPending;
+    b.dataset.sellQty = String(qty);
+    b.setAttribute('aria-label', FURN[id].name + ' ' + qty + '개를 ' + total.toLocaleString('ko-KR') + '코인에 팔기');
+    b.addEventListener('click', function () {
+      if (workshopSellPending) { toast('판매를 처리하고 있어요 · 잠시만 기다려 주세요'); return; }
+      if (furnSellRemaining(id) < qty) {
+        disarmWorkshopSell();
+        toast('집에 놓아 둔 가구는 팔 수 없어요 · 먼저 [🪑 가구 배치]에서 회수해 주세요');
+        renderWorkshopIfOpen();
+        return;
+      }
+      if (!armed) {
+        workshopSellArm = key;
+        if (workshopSellArmTimer) clearTimeout(workshopSellArmTimer);
+        workshopSellArmTimer = setTimeout(function () {
+          workshopSellArmTimer = 0;
+          if (workshopSellArm === key) workshopSellArm = '';
+          if (S.workshopOpen && workshopCat === 'sell' && !workshopSellPending) renderWorkshop();
+        }, 4000);
+        renderWorkshop();
+        return;
+      }
+      disarmWorkshopSell();
+      requestFurnSell(id, qty);
+    });
+    return b;
+  }
+
+  // 서버에 판매 확인 요청 — 금액은 보내지 않고 서버가 자기 가격표로 계산합니다(owned는 배치 중 가구 보호용 보유 수량).
+  function requestFurnSell(id, qty) {
+    const n = Math.max(1, Math.min(50, Math.floor(Number(qty) || 1)));
+    const unit = furnSellUnit(id);
+    if (!unit) { toast('공방에서 파는 가구가 아니에요'); return false; }
+    const owned = Math.max(0, Math.floor(Number(S.owned[id]) || 0));
+    const remain = Math.max(0, owned - myHousesPlacedCount(id));
+    if (n > remain) {
+      toast('집에 놓아 둔 가구는 팔 수 없어요 · 먼저 [🪑 가구 배치]에서 회수해 주세요');
+      renderWorkshopIfOpen();
+      return false;
+    }
+    if (workshopSellPending) {
+      toast('판매를 처리하고 있어요 · 잠시만 기다려 주세요');
+      return false;
+    }
+    const reqId = 'fs' + Date.now().toString(36) + (++furnSellSeq).toString(36);
+    const req = { reqId: reqId, id: id, qty: n, unit: unit, total: unit * n, timer: 0 };
+    req.timer = setTimeout(function () {
+      if (workshopSellPending && workshopSellPending.reqId === reqId) {
+        workshopSellPending = null;
+        toast('판매 응답이 늦어지고 있어요 · 잠시 후 다시 시도해 주세요');
+        renderWorkshopIfOpen();
+      }
+    }, 8000);
+    workshopSellPending = req;
+    const sent = net.send({ t: 'furn_sell', reqId: reqId, id: id, qty: n, owned: owned });
+    if (!sent) {
+      clearTimeout(req.timer);
+      workshopSellPending = null;
+      toast('서버와 연결이 끊겨 있어서 팔 수 없어요 · 잠시 후 다시 시도해 주세요');
+      renderWorkshopIfOpen();
+      return false;
+    }
+    renderWorkshopIfOpen();
+    return true;
+  }
+
+  // 서버가 확인한 판매 결과 — 이때만 보유 수량을 줄이고 코인을 넣습니다(같은 reqId는 한 번만).
+  function onFurnSellOk(msg) {
+    const reqId = String(msg.reqId || '');
+    const id = String(msg.id || '');
+    const qty = Math.max(0, Math.floor(Number(msg.qty) || 0));
+    const unit = Math.max(0, Math.floor(Number(msg.unit) || 0));
+    const total = Math.max(0, Math.floor(Number(msg.total) || 0));
+    if (workshopSellPending && workshopSellPending.reqId === reqId) {
+      if (workshopSellPending.timer) clearTimeout(workshopSellPending.timer);
+      workshopSellPending = null;
+    }
+    if (!reqId || !id || !FURN[id] || qty <= 0 || total <= 0) { renderWorkshopIfOpen(); return; }
+    if ((S.furnSales || []).indexOf(reqId) !== -1) { renderWorkshopIfOpen(); return; }   // 이미 반영한 판매
+    const owned = Math.max(0, Math.floor(Number(S.owned[id]) || 0));
+    if (owned < qty) {
+      toast('가구 보유 수량이 맞지 않아 판매를 반영하지 못했어요 · 잠시 후 다시 시도해 주세요');
+      renderWorkshopIfOpen();
+      return;
+    }
+    S.owned[id] = owned - qty;
+    S.furnSales = (S.furnSales || []).concat([reqId]).slice(-30);
+    addCoins(total);
+    persist();
+    updateWallet();
+    updateBag();
+    renderShopIfOpen();
+    renderWalletIfOpen();
+    renderWorkshopIfOpen();
+    if (S.furnishOpen) renderFurnish();
+    sfx.fanfare();
+    const name = FURN[id].name;
+    toast('💰 ' + coinText(total) + ' · ' + name + ' ' + qty + '개를 팔았어요 (개당 ' + unit.toLocaleString('ko-KR') + '코인)');
+  }
+
+  function onFurnSellFail(msg) {
+    const reqId = String(msg.reqId || '');
+    if (workshopSellPending && workshopSellPending.reqId === reqId) {
+      if (workshopSellPending.timer) clearTimeout(workshopSellPending.timer);
+      workshopSellPending = null;
+    }
+    const reason = String(msg.reason || '');
+    if (reason === 'placed') toast('집에 놓아 둔 가구는 팔 수 없어요 · 먼저 [🪑 가구 배치]에서 회수해 주세요');
+    else if (reason === 'qty' || reason === 'owned') toast('보유한 수량만큼만 팔 수 있어요');
+    else if (reason === 'item') toast('공방에서 파는 가구가 아니에요');
+    else if (reason === 'busy') toast('너무 빨리 눌렀어요 · 잠시 후 다시 시도해 주세요');
+    else if (reason !== 'dup') toast('지금은 팔 수 없어요 · 잠시 후 다시 시도해 주세요');
+    renderWorkshopIfOpen();
   }
 
   // 🏡 공방 [집 업그레이드]에서 고른 집 — 두 채를 가졌으면 여기서 어느 집을 올릴지 고릅니다
@@ -18117,7 +18341,17 @@
         case 'claim_fail': {
           renderSignModal(msg.reason, msg.owner, msg.houseId);
           break;
-        }        case 'furniture': {
+        }
+        // 💰 공방 가구 팔기 — 서버가 가격표로 계산해 확인한 판매 결과만 지갑·보유에 반영합니다
+        case 'furn_sell_ok': {
+          onFurnSellOk(msg);
+          break;
+        }
+        case 'furn_sell_fail': {
+          onFurnSellFail(msg);
+          break;
+        }
+        case 'furniture': {
           if (typeof msg.house === 'string') {
             S.placed[msg.house] = normalizePlaced(msg.items);
             persist();
@@ -27036,6 +27270,38 @@
         const nm = r.querySelector('.name');
         return { id: r.dataset.stockId || '', sub: r.dataset.sub || '', name: (nm ? nm.textContent : r.textContent).trim() };
       }) : [];
+    },
+    // 💰 공방 [팔기] 검수용 — 탭·줄 상태·버튼·보유 수량 확인과 판매 요청
+    workshopCats: function () {
+      return dom.workshopCats ? Array.prototype.map.call(dom.workshopCats.querySelectorAll('.shop-cat'), function (b) {
+        return { label: b.textContent.trim(), active: b.classList.contains('active') };
+      }) : [];
+    },
+    workshopSellRows: function () {
+      return dom.workshopList ? Array.prototype.map.call(dom.workshopList.querySelectorAll('.shop-row'), function (r) {
+        const nm = r.querySelector('.name');
+        return {
+          id: r.dataset.sellId || '', name: (nm ? nm.textContent : '').trim(),
+          state: r.dataset.sellState || '',
+          text: (r.textContent || '').replace(/\s+/g, ' ').trim(),
+          buttons: Array.prototype.map.call(r.querySelectorAll('button.mini'), function (b) {
+            return { qty: Number(b.dataset.sellQty || 0), label: b.textContent.trim(), disabled: !!b.disabled, armed: b.classList.contains('armed') };
+          })
+        };
+      }) : [];
+    },
+    sellFurniture: function (id, qty) { return requestFurnSell(id, qty); },
+    setFurnOwned: function (id, n) {
+      if (!FURN[id]) return null;
+      S.owned[id] = Math.max(0, Math.floor(Number(n) || 0));
+      persist(); updateWallet(); renderWorkshopIfOpen();
+      return S.owned[id];
+    },
+    furnSalesState: function () {
+      return {
+        pending: workshopSellPending ? { reqId: workshopSellPending.reqId, id: workshopSellPending.id, qty: workshopSellPending.qty } : null,
+        applied: (S.furnSales || []).slice(), arm: workshopSellArm
+      };
     },
     // 🏡 집 업그레이드 검수용 — 단계 확인·설정
     houseLevel: function (id) { return houseLevel(id); },
