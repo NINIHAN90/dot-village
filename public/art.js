@@ -18561,6 +18561,9 @@ window.ART = (function () {
     line: line,
     buildGround: buildGround,
     buildSnowGround: buildSnowGround,
+    // 남쪽 해변 곡선 경계 — 발자국이 실제 모래사장 위에서만 찍히도록 game.js가 그대로 씁니다
+    coastTopY: coastTopY,
+    coastSeaY: coastSeaY,
     snowCapFor: snowCapFor,
     backdrop: backdrop,
     buildObjects: buildObjects,

@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261230b';
+  const APP_VERSION = '20261230c';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -34,28 +34,15 @@
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
     {
-      date: '2026-12-30',
-      title: '12월 30일 업데이트 — 🍜 2027 새해 떡국 · 🌅 해오름 금빛 오라 + 구름 띠 (1월 1일·2일 접속 선물)',
-      summary: '🍜 새해 1월 1일·2일(KST)에 마을에 접속하면 가방에 「떡국」 1개를 자동으로 드려요 · 가방에서 [먹기]로 먹으면 3시간(10800초) 동안 아바타 발밑에 따뜻한 금빛 일출 빛무리, 등 뒤로 솟는 해오름 빛줄기, 양옆을 둥실 떠다니는 붉은·금빛 새해 구름 2개, 위로 오르는 금빛 입자와 십자 별이 빛나요 · 다른 마을 사람 화면에도 똑같이 보이고 새로고침해도 이어져요',
-      items: [
-        { icon: '🍜', title: '새해 떡국 — 1월 1일·2일 접속하면 가방에 1개 자동 지급',
-          body: '2027년 새해 1월 1일·2일(KST) 이틀 동안 마을에 접속하면 가방에 떡국 1개를 1인 1회 자동으로 드려요. 떡국은 가방 칸을 쓰지 않아 가방이 가득 차 있어도 받을 수 있고, 한 번 받은 뒤에는 새로고침해도 다시 받지 않아요. 잡화점에는 팔 수 없어요.' },
-        { icon: '🌅', title: '떡국을 먹으면 3시간 동안 「해오름 금빛 오라 + 구름 띠」',
-          body: '가방의 떡국 줄에서 [먹기]를 누르면 3시간(10800초) 동안 캐릭터 옆에 새해 해오름 이펙트가 빛나요 — 발밑 따뜻한 금빛 일출 빛무리, 등 뒤로 솟아오르는 옅은 붉은·살구·금빛 빛줄기, 양옆을 살랑살랑 둥실 떠다니는 붉은 구름과 금빛 구름 2개, 위로 천천히 오르는 금빛 입자와 십자 별 반짝임이에요. 남은 시간은 상단 HUD와 가방 창에 보이고, 다른 사람 화면에도 똑같이 보이며 새로고침해도 이어져요.' }
-      ]
-    },
-    {
       date: '2026-12-29',
-      title: '12월 29일 업데이트 — ⛏️ 광물 20종 · 깊은 광산 · 도구 4종 내구도 100 · 박물관 광산존 오픈',
-      summary: '⛏️ 비밀 동굴 왼쪽 벽에 광차가 생겼어요 — [광차 타기]를 누르면 광차를 타고 레일을 따라 달려 전용 「깊은 광산」으로 들어가요! 잡화점 🔧 도구 탭의 곡괭이(150코인)로 반짝이는 광맥을 캐면 조약돌부터 다이아몬드까지 광물 20종을 랜덤으로 얻어요 · 💎 광물 20종은 가방·도감·판매·이웃 선물·보관함까지 이어져요 · 🏷️ 채광 칭호 4종 · 🏛️ 박물관 광산존이 드디어 문을 열었어요(투명 유리 쇼케이스 2동 2×5 20칸, 옆에 화석존 자리도 준비 중!) · 🔧 낚시대·호미·잠자리채·곡괭이 도구 4종이 모두 내구도 100회가 되었어요 — 예비 도구를 여러 개 사 두면 부서지는 순간 자동으로 바로 바뀌어요',
+      title: '12월 29일 업데이트 — ⛏️ 광물 20종 · 도구 4종 내구도 100 · 박물관 광산존 오픈',
+      summary: '⛏️ 잡화점 🔧 도구 탭의 곡괭이(150코인)로 반짝이는 광맥을 캐면 조약돌부터 다이아몬드까지 광물 20종을 랜덤으로 얻어요 · 💎 광물 20종은 가방·도감·판매·이웃 선물·보관함까지 이어져요 · 🏷️ 채광 칭호 4종 · 🏛️ 박물관 광산존이 드디어 문을 열었어요(투명 유리 쇼케이스 2동 2×5 20칸, 옆에 화석존 자리도 준비 중!) · 🔧 낚시대·호미·잠자리채·곡괭이 도구 4종이 모두 내구도 100회가 되었어요 — 예비 도구를 여러 개 사 두면 부서지는 순간 자동으로 바로 바뀌어요',
       items: [
         { icon: '🔧', title: '도구 4종 내구도 100 · 예비 여러 개 · 자동 교체', body: '낚시대·호미·잠자리채·곡괭이 4종 도구가 모두 내구도 100회예요 — 낚시 한 판 · 밭 심기/수확 · 곤충 잡기 · 채광 1타마다 1씩 닳아요. 잡화점 🔧 도구 탭에서 예비 도구를 여러 개(최대 99개) 사 둘 수 있고, 쓰던 도구가 부서지는 순간 예비 도구로 자동으로 바로 바뀌어요. 가방 창 맨 위에서 4종 도구의 남은 내구도와 예비 개수를 한눈에 볼 수 있어요.' },
-        { icon: '⛏️', title: '비밀 동굴 광차 → 깊은 광산 · 곡선 레일 주행', body: '비밀 동굴 왼쪽 벽(횃불 사이)에 갱도 아치와 가로 레일·광차가 생겼어요. 광차 가까이 가서 [광차 타기]를 누르면 캐릭터가 광차에 타고 레일을 따라 드르륵 달린 뒤 깊은 광산으로 들어가요. 광산 안에 들어오면 출구 갱도 아치에서 광차를 탄 채로 메인 레일을 쭈욱 달려 곡선 레일을 따라 북쪽 작업장 지선으로 올라가 광차에서 내려요. 나갈 때도 작업장 지선의 광차를 타면 곡선 레일을 따라 메인 레일로 내려와 출구 아치 어둠 속으로 쭈욱 빠져나가 비밀 동굴 왼쪽 벽 앞으로 돌아와요. 광산 안에는 나무 지지대와 따뜻한 랜턴, 반짝이는 수정, 광맥 바위 13개가 있어요.' },
         { icon: '💎', title: '광물 20종 · 곡괭이(150코인) · 채광 칭호 4종', body: '잡화점 🔧 도구 탭에서 곡괭이(150코인)를 산 뒤 광맥 앞에서 [⛏️ 채광하기]를 눌러 보세요. 일반 6종(조약돌·석탄·화강암·구리 원석·철 원석·석회석), 고급 6종(석영·은 원석·황철석·흑요석·호박석·비취), 희귀 5종(금 원석·자수정·토파즈·청금석·오팔), 전설 3종(루비·에메랄드·다이아몬드) 중 등급 확률(일반 65% · 고급 26% · 희귀 8% · 전설 1%)대로 1종을 얻어요. 캔 광맥은 45~60초 뒤 다시 광석이 박히고요. 광물을 30·100·300·500개 캐면 🪨 견습 광부 · ⛏️ 숙련 광부 · 💎 보석 감정사 · 👑 황금 곡괭이 칭호가 열려요(낚시 칭호와 같은 30·100·300·500개 기준이에요).' },
-        { icon: '🏛️', title: '박물관 광산존 오픈 · 화석존 준비 중 · 통합 도감 87종', body: '막혀 있던 박물관 ⛏️ 광산존 문이 열렸어요! 어두운 석조 벽과 나무 지지대, 매달린 따뜻한 랜턴, 작은 레일·광차, 투명 유리 쇼케이스 2동(한 케이스에 2열×5줄 10칸)이 있어요. 큐레이터에게 광물을 기증하면 유리 쇼케이스에 전시되고, 가까이 가면 그 높이의 한 줄에 있는 기증자 이름표가 케이스 캐노피 위에 가로로 나란히(최대 2개) 떠요(전설 3종은 은은히 반짝). 광산존 옆에는 🦴 화석존 자리도 마련해 두었어요 — 아직 준비 중! 통합 도감 📚은 87종(마을 물건 10 · 물고기 40 · 곤충 17 · 광물 20), 박물관 기증 현황은 97종이에요.' },
+        { icon: '🏛️', title: '박물관 광산존 오픈 · 화석존 준비 중 · 통합 도감 87종', body: '막혀 있던 박물관 ⛏️ 광산존 문이 열렸어요! 어두운 석조 벽과 나무 지지대, 매달린 따뜻한 랜턴, 투명 유리 쇼케이스 2동(한 케이스에 2열×5줄 10칸)이 있어요. 큐레이터에게 광물을 기증하면 유리 쇼케이스에 전시되고, 가까이 가면 그 높이의 한 줄에 있는 기증자 이름표가 케이스 캐노피 위에 가로로 나란히(최대 2개) 떠요(전설 3종은 은은히 반짝). 광산존 옆에는 🦴 화석존 자리도 마련해 두었어요 — 아직 준비 중! 통합 도감 📚은 87종(마을 물건 10 · 물고기 40 · 곤충 17 · 광물 20), 박물관 기증 현황은 97종이에요.' },
         { icon: '⛏️', title: '광맥은 여러 번 캐야 깨져요 · 곡괭이 내구도 100', body: '광맥 바위는 어떤 광물이 들었느냐에 따라 필요한 타격 수가 달라요! 칠수록 바위에 금이 가요. 곡괭이는 내구도 100회(터치 1번당 -1)라 다 쓰면 부서지고, 예비 곡괭이를 사 두면 자동으로 바로 바뀌어요. 광맥은 이제 마을 서버가 함께 관리해서 캔 광맥·리젠 시간이 모두에게 똑같이 보이고, 여러 주민이 같은 광맥을 함께 칠 수 있어요 — 광맥이 깨지는 마지막 터치를 한 사람이 광물을 가져가요.' },
-        { icon: '🛤️', title: '깊은 광산 출구 갱도 아치 · 박물관 광산존 새 단장', body: '깊은 광산 출구 레일 왼쪽 끝에 비밀 동굴과 같은 나무 갱도 아치 입구가 생겼어요 — 광차를 타면 아치 속으로 쏙 들어갔다가 비밀 동굴로 돌아와요. 박물관 ⛏️ 광산존은 사진 같은 투명 유리 쇼케이스 2동(한 케이스에 2열×5줄 10칸, 세로로 긴 두 줄)에 다크우드 받침대·얇은 금테·황동 명판과 따뜻한 캐노피 조명·밝은 아이보리 광원 패드, 두 케이스 사이 관람 통로, 보르도 벨벳 카펫과 관람 의자 2개, 청록·보라 수정 장식과 석조 기둥을 들였어요. 오른쪽은 금색 기둥과 붉은 벨벳 로프로 나눈 🦴 화석존 자리(준비 중)예요.' },
-        { icon: '🪨', title: '깊은 광산 정통 탄광·폐광 리뉴얼 — 레일·기둥 랜턴·작업장 소품·봉인된 깊은 갱도 문', body: '깊은 광산 안이 정통 탄광·폐광 분위기로 바뀌었어요 — 가로줄 벽돌처럼 보이던 바닥은 거친 흙·자갈·잔돌·실금이 섞인 어두운 동굴 바닥으로, 위·좌우 암벽은 묵직한 바위 결에 철·금·청록 광맥 빛줄기가 은은하게 배어 있어요. 출구 갱도 아치에서 동서로 뻗는 나무 침목 철길은 북쪽 작업 구역으로 갈라지고 세 갈래 끝은 버퍼·돌무더기로 막혀 있어요(레일 위는 그냥 걸어 다닐 수 있어요). 공중에 떠 있던 랜턴은 모두 나무 기둥·갠목에 걸린 황동 랜턴으로 내려 바닥에 호박색 불빛 웅덩이가 번지고, 광석 담긴 상자·오크통·마대 자루·기대 둔 곡괭이·삽·광석 실은 광차 2대가 작업장 곳곳을 채웠어요. 북쪽 암벽 한가운데에는 판자와 철 격자로 봉인된 🚧 깊은 갱도 문과 경고 팻말이 생겼어요 — 가까이 가서 눌러 보세요!' }
+        { icon: '🏛️', title: '박물관 광산존 새 단장 — 투명 유리 쇼케이스 2동', body: '박물관 ⛏️ 광산존은 사진 같은 투명 유리 쇼케이스 2동(한 케이스에 2열×5줄 10칸, 세로로 긴 두 줄)에 다크우드 받침대·얇은 금테·황동 명판과 따뜻한 캐노피 조명·밝은 아이보리 광원 패드, 두 케이스 사이 관람 통로, 보르도 벨벳 카펫과 관람 의자 2개, 청록·보라 수정 장식과 석조 기둥을 들였어요. 오른쪽은 금색 기둥과 붉은 벨벳 로프로 나눈 🦴 화석존 자리(준비 중)예요.' }
       ]
     },
     {
@@ -25542,6 +25529,104 @@
     }
   }
 
+  /* ------------------------------------------------------------------ 👣 해변 모래 발자국 (2026-12-30 ?v=20261230c) */
+  // 남쪽 해변 모래사장(coastTopY ≤ y < coastSeaY, 흙길·나무다리 제외) 위를 걸으면
+  // 도도도독 작은 발자국이 왼발·오른발 번갈아 찍히고, 4.2초 유지 뒤 1.3초 동안 부드럽게 사라집니다.
+  // 서버·프로토콜 변경 없이 클라이언트가 각자 위치 변화만 보고 그리는 로컬 장식입니다.
+  const BEACH_FOOT_STEP = 8;           // 발자국 간격(px 이동)
+  const BEACH_FOOT_HOLD_MS = 4200;     // 유지 시간
+  const BEACH_FOOT_FADE_MS = 1300;     // 페이드아웃 시간
+  const BEACH_FOOT_MAX = 150;          // 최대 개수(오래된 것부터 버림)
+  const beachFootprints = [];          // { x, y, ang, wet, born }
+  const beachFootTrail = new Map();    // 'self' | 상대 id → { x, y, acc, side, seen }
+
+  // 이 자리가 실제로 그려지는 해변 모래사장인지 — art.js의 해변 곡선(coastTopY·coastSeaY)과 같은 판정
+  function beachSandAt(x, y) {
+    if (sceneId !== 'outside' || !scene || !ART.coastTopY || !ART.coastSeaY) return false;
+    const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+    if (tx < 0 || ty < 0 || tx >= scene.width || ty >= scene.height) return false;
+    const row = scene.map[ty] || '';
+    const ch = row.charAt(tx);
+    if (ch !== '.' && ch !== ':' && ch !== '~') return false;   // 흙길 '#', 나무다리 'b' 등은 제외
+    return y >= ART.coastTopY(x) && y < ART.coastSeaY(x) - 1;   // 잔디·바다 물속 제외, 젖은 모래 띠는 포함
+  }
+  function beachFootAlpha(f, nowMs) {
+    const age = nowMs - f.born;
+    if (age <= 0) return 1;
+    if (age <= BEACH_FOOT_HOLD_MS) return 1;
+    const k = (age - BEACH_FOOT_HOLD_MS) / BEACH_FOOT_FADE_MS;
+    if (k >= 1) return 0;
+    return 1 - k * k * (3 - 2 * k);
+  }
+  function beachFootStep(key, ent, nowMs) {
+    let st = beachFootTrail.get(key);
+    if (!st) { beachFootTrail.set(key, { x: ent.x, y: ent.y, acc: 0, side: 1, seen: nowMs }); return; }
+    const dx = ent.x - st.x, dy = ent.y - st.y;
+    const dist = Math.hypot(dx, dy);
+    // 한 프레임에 걸을 수 있는 거리를 넘으면 순간이동·장면 전환·위치 보정으로 보고 흔적을 끊습니다
+    if (dist > 14) { st.x = ent.x; st.y = ent.y; st.acc = 0; return; }
+    if (dist < 0.02) return;
+    const nx = dx / dist, ny = dy / dist;
+    st.x = ent.x; st.y = ent.y;
+    if (!beachSandAt(ent.x, ent.y)) { st.acc = 0; return; }   // 모래 밖(잔디·길·물·실내)에서는 안 찍힘
+    st.acc += dist;
+    while (st.acc >= BEACH_FOOT_STEP) {
+      st.acc -= BEACH_FOOT_STEP;
+      // 이번 칸이 실제로 딛은 자리 — 지금 자리에서 남은 이동량만큼 뒤로 물러난 점
+      const px = ent.x - nx * (st.acc + 0.5), py = ent.y - ny * (st.acc + 0.5);
+      if (!beachSandAt(px, py)) continue;
+      const side = st.side;
+      st.side = -side;
+      // 왼발·오른발 — 이동 방향에 수직으로 살짝 번갈아 오프셋
+      const off = side * 1.35 + (Math.random() - 0.5) * 0.5;
+      const bx = px - ny * off + nx * (Math.random() - 0.5) * 0.6;
+      const by = py + nx * off + ny * (Math.random() - 0.5) * 0.6;
+      const wet = py >= ART.coastSeaY(px) - 7;
+      beachFootprints.push({ x: bx, y: by, ang: Math.atan2(ny, nx), side: side, wet: wet, born: nowMs });
+      if (beachFootprints.length > BEACH_FOOT_MAX) beachFootprints.splice(0, beachFootprints.length - BEACH_FOOT_MAX);
+    }
+  }
+  function updateBeachFootprints(nowMs) {
+    for (let i = beachFootprints.length - 1; i >= 0; i--) {
+      if (nowMs - beachFootprints[i].born >= BEACH_FOOT_HOLD_MS + BEACH_FOOT_FADE_MS) beachFootprints.splice(i, 1);
+    }
+    if (sceneId !== 'outside') { beachFootTrail.clear(); beachFootprints.length = 0; return; }
+    beachFootTrail.forEach(function (st) { st.seen = nowMs; });
+    beachFootStep('self', self, nowMs);
+    players.forEach(function (p) {
+      if (p.scene !== sceneId) return;
+      beachFootStep(p.id || p.nickname, p, nowMs);
+    });
+    // 장면을 떠났거나 접속이 끊긴 사람의 흔적 상태 정리
+    beachFootTrail.forEach(function (st, k) {
+      if (k !== 'self' && st.seen !== nowMs) beachFootTrail.delete(k);
+    });
+  }
+  function drawBeachFootprints(t) {
+    if (sceneId !== 'outside' || !beachFootprints.length) return;
+    const nowMs = t * 1000;
+    for (let i = 0; i < beachFootprints.length; i++) {
+      const f = beachFootprints[i];
+      const a = beachFootAlpha(f, nowMs);
+      if (a <= 0.01) continue;
+      const r = f.wet ? 104 : 146, g = f.wet ? 80 : 108, b = f.wet ? 54 : 66;
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.ang);
+      // 살짝 진한 모래빛 발자국 — 패인 느낌의 타원 3.4 × 1.9px
+      ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (0.46 * a).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 1.7, 0.95, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 발바닥 가운데 — 살짝 더 진한 점
+      ctx.fillStyle = 'rgba(' + (r - 26) + ',' + (g - 22) + ',' + (b - 18) + ',' + (0.38 * a).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.ellipse(0.15, 0, 0.85, 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function render(t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -25628,6 +25713,9 @@
         Math.round((f.x + span.w / 2) * TILE - sp.ax),
         Math.round((f.y + span.h) * TILE - sp.ay));
     });
+
+    // 👣 해변 모래 발자국 — 모래 위, 캐릭터·오브젝트·소품 발밑 레이어
+    if (sceneId === 'outside') drawBeachFootprints(t);
 
     // 깊이 정렬: 오브젝트 + 물건 + 밀 + 채집물 + 가구 + 캐릭터
     const drawables = [];
@@ -27276,6 +27364,7 @@
     caveTick(dt);   // 🪨 비밀 동굴 — 도인 등장/숨김 연출
     cartRideTick(); // ⛏️ 광차 타기 — 레일을 따라 이동한 뒤 깊은 광산 ↔ 비밀 동굴 전환
     updatePlayers(dt);
+    updateBeachFootprints(now);
     updateParticles(dt);
     mafiaTick();
     holdemTick();
@@ -29563,6 +29652,15 @@
         },
         // 🪨 비밀 동굴 — 폭포 아래 도인 등장 상태 · 도인 창(검수용)
         view: { zoom: Math.round(zoom * 100) / 100, camX: Math.round(cam.x), camY: Math.round(cam.y), w: viewW, h: viewH },
+        // 👣 해변 모래 발자국 (검수용)
+        footprints: {
+          count: beachFootprints.length,
+          step: BEACH_FOOT_STEP, holdMs: BEACH_FOOT_HOLD_MS, fadeMs: BEACH_FOOT_FADE_MS, max: BEACH_FOOT_MAX,
+          list: beachFootprints.map(function (f) {
+            return { x: Math.round(f.x * 10) / 10, y: Math.round(f.y * 10) / 10, alpha: Math.round(beachFootAlpha(f, performance.now()) * 1000) / 1000,
+              side: f.side, wet: f.wet, ang: Math.round(f.ang * 100) / 100, ageMs: Math.round(performance.now() - f.born) };
+          })
+        },
         cave: {
           dist: Math.round(caveHermitDist),
           reveal: Math.round(hermitRevealK * 100) / 100,
@@ -29740,6 +29838,8 @@
     walkable: function (tx, ty) { return canStand((tx + 0.5) * TILE, (ty + 0.5) * TILE); },
     // 🔎 검수용 — 픽셀 좌표 한 점에 캐릭터가 설 수 있는지 / 지금 장면의 충돌 상자
     walkableAt: function (x, y) { return canStand(Number(x), Number(y)); },
+    // 👣 이 월드 좌표가 지금 해변 모래사장 위인지 (발자국 판정 그대로)
+    beachSandAt: function (x, y) { return beachSandAt(Number(x), Number(y)); },
     collisionBoxes: function () {
       return COL ? COL.boxes.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, k: b.k }; }) : [];
     },
