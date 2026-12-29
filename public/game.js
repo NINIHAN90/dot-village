@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229e';
+  const APP_VERSION = '20261229f';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -35,13 +35,14 @@
   const UPDATE_POSTS = [
     {
       date: '2026-12-29',
-      title: '12월 29일 업데이트 — ⛏️ 광물 20종 · 깊은 광산 · 곡괭이(내구도 100) · 박물관 광산존 오픈',
-      summary: '⛏️ 비밀 동굴 왼쪽 벽에 광차가 생겼어요 — [광차 타기]를 누르면 광차를 타고 레일을 따라 달려 전용 「깊은 광산」으로 들어가요! 잡화점 🔧 도구 탭의 곡괭이(150코인)로 반짝이는 광맥을 캐면 조약돌부터 다이아몬드까지 광물 20종을 랜덤으로 얻어요 · 💎 광물 20종은 가방·도감·판매·이웃 선물·보관함까지 이어져요 · 🏷️ 채광 칭호 4종 · 🏛️ 박물관 광산존이 드디어 문을 열었어요(5×4 20칸 진열장, 옆에 화석존 자리도 준비 중!)',
+      title: '12월 29일 업데이트 — ⛏️ 광물 20종 · 깊은 광산 · 도구 4종 내구도 100 · 박물관 광산존 오픈',
+      summary: '⛏️ 비밀 동굴 왼쪽 벽에 광차가 생겼어요 — [광차 타기]를 누르면 광차를 타고 레일을 따라 달려 전용 「깊은 광산」으로 들어가요! 잡화점 🔧 도구 탭의 곡괭이(150코인)로 반짝이는 광맥을 캐면 조약돌부터 다이아몬드까지 광물 20종을 랜덤으로 얻어요 · 💎 광물 20종은 가방·도감·판매·이웃 선물·보관함까지 이어져요 · 🏷️ 채광 칭호 4종 · 🏛️ 박물관 광산존이 드디어 문을 열었어요(5×4 20칸 진열장, 옆에 화석존 자리도 준비 중!) · 🔧 낚시대·호미·잠자리채·곡괭이 도구 4종이 모두 내구도 100회가 되었어요 — 예비 도구를 여러 개 사 두면 부서지는 순간 자동으로 바로 바뀌어요',
       items: [
+        { icon: '🔧', title: '도구 4종 내구도 100 · 예비 여러 개 · 자동 교체', body: '낚시대·호미·잠자리채·곡괭이 4종 도구가 모두 내구도 100회예요 — 낚시 한 판 · 밭 심기/수확 · 곤충 잡기 · 채광 1타마다 1씩 닳아요. 잡화점 🔧 도구 탭에서 예비 도구를 여러 개(최대 99개) 사 둘 수 있고, 쓰던 도구가 부서지는 순간 예비 도구로 자동으로 바로 바뀌어요. 가방 창 맨 위에서 4종 도구의 남은 내구도와 예비 개수를 한눈에 볼 수 있어요.' },
         { icon: '⛏️', title: '비밀 동굴 광차 → 깊은 광산', body: '비밀 동굴 왼쪽 벽(횃불 사이)에 갱도 아치와 가로 레일·광차가 생겼어요. 광차 가까이 가서 [광차 타기]를 누르면 캐릭터가 광차에 타고 레일을 따라 드르륵 달린 뒤 깊은 광산으로 들어가요. 광산 안에는 나무 지지대와 따뜻한 랜턴, 반짝이는 수정, 광맥 바위 13개가 있어요. 나올 때도 출구 광차를 타면 비밀 동굴 왼쪽 벽 앞으로 돌아와요.' },
-        { icon: '💎', title: '광물 20종 · 곡괭이(150코인) · 채광 칭호 4종', body: '잡화점 🔧 도구 탭에서 곡괭이(150코인, 한 번 사면 평생 보유)를 산 뒤 광맥 앞에서 [⛏️ 채광하기]를 눌러 보세요. 일반 6종(조약돌·석탄·화강암·구리 원석·철 원석·석회석), 고급 6종(석영·은 원석·황철석·흑요석·호박석·비취), 희귀 5종(금 원석·자수정·토파즈·청금석·오팔), 전설 3종(루비·에메랄드·다이아몬드) 중 확률대로 1종을 얻어요. 캔 광맥은 45~60초 뒤 다시 광석이 박히고요. 광물을 10·30·100·300개 캐면 🪨 견습 광부 · ⛏️ 숙련 광부 · 💎 보석 감정사 · 👑 황금 곡괭이 칭호가 열려요.' },
+        { icon: '💎', title: '광물 20종 · 곡괭이(150코인) · 채광 칭호 4종', body: '잡화점 🔧 도구 탭에서 곡괭이(150코인)를 산 뒤 광맥 앞에서 [⛏️ 채광하기]를 눌러 보세요. 일반 6종(조약돌·석탄·화강암·구리 원석·철 원석·석회석), 고급 6종(석영·은 원석·황철석·흑요석·호박석·비취), 희귀 5종(금 원석·자수정·토파즈·청금석·오팔), 전설 3종(루비·에메랄드·다이아몬드) 중 확률대로 1종을 얻어요. 캔 광맥은 45~60초 뒤 다시 광석이 박히고요. 광물을 10·30·100·300개 캐면 🪨 견습 광부 · ⛏️ 숙련 광부 · 💎 보석 감정사 · 👑 황금 곡괭이 칭호가 열려요.' },
         { icon: '🏛️', title: '박물관 광산존 오픈 · 화석존 준비 중 · 통합 도감 87종', body: '막혀 있던 박물관 ⛏️ 광산존 문이 열렸어요! 어두운 석조 벽과 나무 지지대, 매달린 따뜻한 랜턴, 작은 레일·광차, 5×4 20칸 광물 진열장이 있어요. 큐레이터에게 광물을 기증하면 진열장에 전시되고 가까이 가면 기증자 이름표가 떠요(전설 3종은 은은히 반짝). 광산존 옆에는 🦴 화석존 자리도 마련해 두었어요 — 아직 준비 중! 통합 도감 📚은 87종(마을 물건 10 · 물고기 40 · 곤충 17 · 광물 20), 박물관 기증 현황은 97종이에요.' },
-        { icon: '⛏️', title: '광맥은 여러 번 캐야 깨져요 · 곡괭이 내구도 100', body: '광맥 바위는 어떤 광물이 들었느냐에 따라 필요한 타격 수가 달라요! 칠수록 바위에 금이 가요. 곡괭이는 내구도 100회(터치 1번당 -1)라 다 쓰면 부서지고 잡화점에서 새로 사면 돼요. 광맥은 이제 마을 서버가 함께 관리해서 캔 광맥·리젠 시간이 모두에게 똑같이 보이고, 여러 주민이 같은 광맥을 함께 칠 수 있어요 — 광맥이 깨지는 마지막 터치를 한 사람이 광물을 가져가요.' },
+        { icon: '⛏️', title: '광맥은 여러 번 캐야 깨져요 · 곡괭이 내구도 100', body: '광맥 바위는 어떤 광물이 들었느냐에 따라 필요한 타격 수가 달라요! 칠수록 바위에 금이 가요. 곡괭이는 내구도 100회(터치 1번당 -1)라 다 쓰면 부서지고, 예비 곡괭이를 사 두면 자동으로 바로 바뀌어요. 광맥은 이제 마을 서버가 함께 관리해서 캔 광맥·리젠 시간이 모두에게 똑같이 보이고, 여러 주민이 같은 광맥을 함께 칠 수 있어요 — 광맥이 깨지는 마지막 터치를 한 사람이 광물을 가져가요.' },
         { icon: '🛤️', title: '깊은 광산 출구 갱도 아치 · 박물관 광산존 새 단장', body: '깊은 광산 출구 레일 왼쪽 끝에 비밀 동굴과 같은 나무 갱도 아치 입구가 생겼어요 — 광차를 타면 아치 속으로 쏙 들어갔다가 비밀 동굴로 돌아와요. 박물관 ⛏️ 광산존은 호두나무 원목·얇은 금테·딥네이비 벨벳 진열장에 따뜻한 핀조명, 보르도 벨벳 카펫과 관람 의자 3개, 청록·보라 수정 장식과 석조 기둥을 들였어요. 오른쪽은 금색 기둥과 붉은 벨벳 로프로 나눈 🦴 화석존 자리(준비 중)예요.' }
       ]
     },
@@ -756,8 +757,18 @@
   const ORE_RARITY_ORDER = window.ORE_RARITY_ORDER || ['common', 'uncommon', 'rare', 'legend'];
   const ORE_REGEN_MIN = window.ORE_REGEN_MIN || 45000;
   const ORE_REGEN_MAX = window.ORE_REGEN_MAX || 60000;
+  // 🔧 2026-12-29 ?v=20261229f — 도구 4종(낚시대·호미·잠자리채·곡괭이) 공통 내구도 100 · 예비 도구 자동 교체 · 여러 개 보유
+  const TOOL_MAX_DUR = 100;
+  const TOOL_SPARE_MAX = 99;
+  const TOOL_KEYS = ['rod', 'hoe', 'net', 'pickaxe'];
+  const TOOL_INFO = {
+    rod: { name: '낚시대', emoji: '🎣' },
+    hoe: { name: '호미', emoji: '🌱' },
+    net: { name: '잠자리채', emoji: '🦋' },
+    pickaxe: { name: '곡괭이', emoji: '⛏️' }
+  };
   // ⛏️ 2026-12-29 ?v=20261229d — 곡괭이 내구도(터치 1회 = -1) · 등급별 필요 타격 수(일반 2·고급 4·희귀 6·전설 8)
-  const PICKAXE_MAX_DUR = 100;
+  const PICKAXE_MAX_DUR = TOOL_MAX_DUR;
   const MINE_HIT_NEED = { common: 2, uncommon: 4, rare: 6, legend: 8 };
   const MINE_HIT_CD_MS = 220;        // 연타 쿨다운 (0.22초) — 서버 응답 대기 보호와 함께
   const MINE_PENDING_MS = 1800;      // mine_hit를 보낸 뒤 서버 응답을 기다리는 최대 시간
@@ -1358,6 +1369,9 @@
         bugDex: Array.from(S.bugDex),
         bugCatchCount: S.bugCatchCount || 0,
         net: !!S.net,
+        // 🔧 도구 4종 내구도·예비 (2026-12-29 ?v=20261229f)
+        toolDur: { rod: S.toolDur.rod | 0, hoe: S.toolDur.hoe | 0, net: S.toolDur.net | 0, pickaxe: S.toolDur.pickaxe | 0 },
+        toolSpare: { rod: toolSpareCount('rod'), hoe: toolSpareCount('hoe'), net: toolSpareCount('net'), pickaxe: toolSpareCount('pickaxe') },
         // ⛏️ 광물 — 가방(종류별 개수) · 도감 · 누적 채광(칭호) · 곡괭이(영구 보유)
         oreBag: S.oreBag,
         oreDex: Array.from(S.oreDex),
@@ -1467,10 +1481,8 @@
     bagModal: $('#bagModal'), bagClose: $('#bagClose'), bagCoins: $('#bagCoins'),
     bagMax: $('#bagMax'),
     bagItemCount: $('#bagItemCount'), bagItemMax: $('#bagItemMax'), bagItemList: $('#bagItemList'), bagFullNote: $('#bagFullNote'),
-    // ⛏️ 곡괭이 내구도 표시 (가방 창 · 2026-12-29 ?v=20261229d)
-    bagToolPickaxe: $('#bagToolPickaxe'), bagPickaxeDur: $('#bagPickaxeDur'), bagPickaxeFill: $('#bagPickaxeFill'),
-    bagPickaxeBar: $('#bagPickaxeBar'), bagPickaxeNote: $('#bagPickaxeNote'),
-    bagPickaxeMini: $('#bagPickaxeMini'), bagPickaxeMiniDur: $('#bagPickaxeMiniDur'),
+    // 🔧 도구 4종 내구도·예비 표시 (가방 창 · 2026-12-29 ?v=20261229f)
+    bagTools: $('#bagTools'),
     bagWheat: $('#bagWheat'), bagWheatNote: $('#bagWheatNote'),
     bagFishCount: $('#bagFishCount'), bagFishNote: $('#bagFishNote'), bagFishList: $('#bagFishList'),
     btnBook: $('#btnBook'), btnAvatar: $('#btnAvatar'), btnSound: $('#btnSound'),
@@ -1810,6 +1822,48 @@
   const savedPetCookFedCount = Number.isFinite(save.petCookFedCount) ? Math.max(0, Math.min(999999, Math.floor(Number(save.petCookFedCount)))) : 0;
   const savedPetAdoptMax = petAdoptMaxFor(savedPetCookFedCount);
 
+  // 🔧 도구 4종 내구도·예비 마이그레이션 (2026-12-29 ?v=20261229f)
+  //  · 예전 저장: rod/hoe/net 은 true/false 뿐 → true 면 내구도 100에서 시작
+  //  · 곡괭이는 예전 pickaxeDur 값을 그대로 승계(없으면 100 · 0이면 부서진 상태 유지)
+  const savedToolDur = (function () {
+    const src = (save.toolDur && typeof save.toolDur === 'object') ? save.toolDur : {};
+    function readDur(key) {
+      const v = src[key];
+      if (v === undefined || v === null || v === '') return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(0, Math.min(TOOL_MAX_DUR, Math.floor(n))) : null;
+    }
+    function fromFlag(key, flag) {
+      if (!flag) return 0;
+      const d = readDur(key);
+      return d === null ? TOOL_MAX_DUR : d;
+    }
+    const out = {
+      rod: fromFlag('rod', !!save.rod),
+      hoe: fromFlag('hoe', !!save.hoe),
+      net: fromFlag('net', !!save.net),
+      pickaxe: 0
+    };
+    if (save.pickaxe) {
+      if (Number.isFinite(save.pickaxeDur)) out.pickaxe = Math.max(0, Math.min(TOOL_MAX_DUR, Math.floor(save.pickaxeDur)));
+      else {
+        const d = readDur('pickaxe');
+        out.pickaxe = d === null ? TOOL_MAX_DUR : d;
+      }
+    }
+    return out;
+  })();
+  const savedToolSpare = (function () {
+    const src = (save.toolSpare && typeof save.toolSpare === 'object') ? save.toolSpare : {};
+    const out = {};
+    TOOL_KEYS.forEach(function (k) {
+      if (!(savedToolDur[k] > 0)) { out[k] = 0; return; }
+      const n = Number(src[k]);
+      out[k] = Number.isFinite(n) ? Math.max(0, Math.min(TOOL_SPARE_MAX, Math.floor(n))) : 0;
+    });
+    return out;
+  })();
+
   const S = {
     joined: false,
     nickname: typeof save.nickname === 'string' ? save.nickname : '',
@@ -1918,24 +1972,25 @@
     inv: (save.inv && typeof save.inv === 'object') ? save.inv : {},
     fishBag: (save.fishBag && typeof save.fishBag === 'object') ? save.fishBag : {},
     fishDex: new Set(Array.isArray(save.fishDex) ? save.fishDex : []),
+    // 🔧 도구 4종(낚시대·호미·잠자리채·곡괭이) 내구도 0~100 · 예비 개수 0~99 (예비는 가방 칸을 쓰지 않아요)
+    toolDur: savedToolDur,
+    toolSpare: savedToolSpare,
     // 🦋 곤충 — 가방(S.bugBag) · 도감(S.bugDex) · 누적 포획(S.bugCatchCount, 칭호) · 잠자리채(S.net)
     bugBag: (save.bugBag && typeof save.bugBag === 'object') ? save.bugBag : {},
     bugDex: new Set(Array.isArray(save.bugDex) ? save.bugDex : []),
     bugCatchCount: Number.isFinite(save.bugCatchCount) ? Math.max(0, Math.floor(save.bugCatchCount)) : 0,
-    net: !!save.net,
+    // 보유 플래그·곡괭이 내구도는 예전 이름 그대로 둡니다 (모든 변경은 syncToolFlags가 toolDur에서 다시 맞춥니다)
+    net: savedToolDur.net > 0,
     // ⛏️ 광물 — 가방(S.oreBag) · 도감(S.oreDex) · 누적 채광(S.oreCount, 칭호) · 곡괭이(S.pickaxe) · 내구도(S.pickaxeDur 0~100, 터치 1회 -1)
     oreBag: (save.oreBag && typeof save.oreBag === 'object') ? save.oreBag : {},
     oreDex: new Set(Array.isArray(save.oreDex) ? save.oreDex : []),
     oreCount: Number.isFinite(save.oreCount) ? Math.max(0, Math.floor(save.oreCount)) : 0,
-    pickaxe: !!save.pickaxe,
-    // 🛠️ 기존 구매 유저 호환 — 곡괭이는 있는데 내구도 칸이 없던 저장이면 100으로 채웁니다 (0이면 부서진 곡괭이 그대로)
-    pickaxeDur: !!save.pickaxe
-      ? (Number.isFinite(save.pickaxeDur) ? Math.max(0, Math.min(PICKAXE_MAX_DUR, Math.floor(save.pickaxeDur))) : PICKAXE_MAX_DUR)
-      : 0,
+    pickaxe: savedToolDur.pickaxe > 0,
+    pickaxeDur: savedToolDur.pickaxe,
     // 📋 이미 게시판에 소식을 보낸 칭호 id (2026-12-27 칭호 게시판 재전송 안전망)
     boardTitlesSent: Array.isArray(save.boardTitlesSent) ? save.boardTitlesSent.filter(function (x) { return typeof x === 'string'; }).slice(0, 60) : [],
-    rod: !!save.rod,
-    hoe: !!save.hoe,
+    rod: savedToolDur.rod > 0,
+    hoe: savedToolDur.hoe > 0,
     // 🐱 우물가 고양이 호감도(츄르를 먹인 횟수)와 고양이 모자 지급 여부
     catLove: Number.isFinite(save.catLove) ? Math.max(0, Math.min(CAT_FEED_MAX, Math.floor(save.catLove))) : 0,
     catHatGiven: !!save.catHatGiven,
@@ -4104,10 +4159,12 @@
       toast('아직 판매 전이에요 · ' + row.name + '은 ' + releaseDateText(row.releaseAt) + '부터 살 수 있어요');
       return false;
     }
-    if (row.kind === 'rod' && S.rod) { toast('낚시대는 이미 가지고 있어요'); return false; }
-    if (row.kind === 'hoe' && S.hoe) { toast('호미는 이미 가지고 있어요'); return false; }
-    if (row.kind === 'net' && S.net) { toast('잠자리채는 이미 가지고 있어요'); return false; }
-    if (row.kind === 'pickaxe' && S.pickaxe && S.pickaxeDur > 0) { toast('⛏️ 곡괭이가 아직 멀쩡해요 · 남은 내구도 ' + S.pickaxeDur + '/' + PICKAXE_MAX_DUR); return false; }
+    // 🔧 도구 4종(2026-12-29 ?v=20261229f) — 언제든 추가 구매(예비) 가능 · 예비는 99개까지 보관
+    const isToolRow = row.kind === 'rod' || row.kind === 'hoe' || row.kind === 'net' || row.kind === 'pickaxe';
+    if (isToolRow && toolOwned(row.kind) && toolSpareCount(row.kind) >= TOOL_SPARE_MAX) {
+      toast(TOOL_INFO[row.kind].name + ' 예비는 ' + TOOL_SPARE_MAX + '개까지 보관할 수 있어요');
+      return false;
+    }
     if (row.kind === 'hat' && S.hats.has(row.id)) { toast('이미 가지고 있는 모자예요'); return false; }
     if (row.kind === 'outfit' && S.outfits.has(row.id)) { toast('이미 가지고 있는 의상이에요'); return false; }
     if (row.kind === 'wall' && S.wallOwned.has(row.item)) { toast('이미 가지고 있는 벽지예요'); return false; }
@@ -4122,10 +4179,17 @@
       return false;
     }
     addCoins(-row.price);
-    if (row.kind === 'rod') S.rod = true;
-    else if (row.kind === 'hoe') S.hoe = true;
-    else if (row.kind === 'net') S.net = true;
-    else if (row.kind === 'pickaxe') { S.pickaxe = true; S.pickaxeDur = PICKAXE_MAX_DUR; }
+    let boughtToolSpare = false;
+    if (isToolRow) {
+      if (toolOwned(row.kind)) {
+        // 보유 중인 도구는 같은 종류를 예비로 한 개 더 — 부서지면 바로 바뀝니다
+        S.toolSpare[row.kind] = toolSpareCount(row.kind) + 1;
+        boughtToolSpare = true;
+      } else {
+        S.toolDur[row.kind] = TOOL_MAX_DUR;
+      }
+      syncToolFlags();
+    }
     else if (row.kind === 'churu') S.inv[CHURU] = gatherCount(CHURU) + 1;
     else if (row.kind === 'ticket') S.tickets[row.item] = ticketCount(row.item) + 1;
     else if (row.kind === 'hat') S.hats.add(row.id);
@@ -4135,15 +4199,19 @@
     else if (row.kind === 'bagplus') S.bagPlus = Math.max(0, Math.floor(S.bagPlus || 0)) + 1;
     else S.owned[id] = (S.owned[id] || 0) + 1;
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen(); renderWorkshopIfOpen();
-    if (row.kind === 'rod') {
+    if (boughtToolSpare) {
       sfx.fanfare();
-      toast('🎣 낚시대를 샀어요!');
+      const ti = TOOL_INFO[row.kind];
+      toast(ti.emoji + ' ' + ti.name + ' 예비를 샀어요! (예비 ' + S.toolSpare[row.kind] + '개 · 지금 내구도 ' + S.toolDur[row.kind] + '/' + TOOL_MAX_DUR + ')');
+    } else if (row.kind === 'rod') {
+      sfx.fanfare();
+      toast('🎣 낚시대를 샀어요! (내구도 ' + TOOL_MAX_DUR + '/' + TOOL_MAX_DUR + ')');
     } else if (row.kind === 'hoe') {
       sfx.fanfare();
-      toast('🌱 호미를 샀어요!');
+      toast('🌱 호미를 샀어요! (내구도 ' + TOOL_MAX_DUR + '/' + TOOL_MAX_DUR + ')');
     } else if (row.kind === 'net') {
       sfx.fanfare();
-      toast('🦋 잠자리채를 샀어요! 곤충 가까이 가서 [🦋 잡기]를 눌러 보세요');
+      toast('🦋 잠자리채를 샀어요! (내구도 ' + TOOL_MAX_DUR + '/' + TOOL_MAX_DUR + ') 곤충 가까이 가서 [🦋 잡기]를 눌러 보세요');
     } else if (row.kind === 'pickaxe') {
       sfx.fanfare();
       toast('⛏️ 곡괭이를 샀어요! (내구도 ' + PICKAXE_MAX_DUR + '/' + PICKAXE_MAX_DUR + ') 비밀 동굴 광차를 타고 깊은 광산에서 [⛏️ 채광하기]를 눌러 보세요');
@@ -4460,7 +4528,8 @@
       const wrap = el('div', 'icon-wrap');
       const ownedHat = s.kind === 'hat' && S.hats.has(s.id);
       const ownedOutfit = s.kind === 'outfit' && S.outfits.has(s.id);
-      const ownedTool = (s.kind === 'rod' && S.rod) || (s.kind === 'hoe' && S.hoe) || (s.kind === 'net' && S.net) || (s.kind === 'pickaxe' && S.pickaxe && S.pickaxeDur > 0);
+      const isTool = s.kind === 'rod' || s.kind === 'hoe' || s.kind === 'net' || s.kind === 'pickaxe';
+      const ownedTool = isTool && toolOwned(s.kind);
       const ownedDecor = (s.kind === 'wall' && S.wallOwned.has(s.item)) ||
         (s.kind === 'floor' && S.floorOwned.has(s.item));
       if (s.kind === 'rod' || s.kind === 'hoe' || s.kind === 'net' || s.kind === 'pickaxe') wrap.appendChild(iconCanvas(s.id, 30));
@@ -4509,14 +4578,10 @@
       if (s.kind === 'outfit' && ownedOutfit) {
         meta.appendChild(el('span', 'have', ' · 보유 중'));
       }
-      if (s.kind === 'net' && ownedTool) {
-        meta.appendChild(el('span', 'have', ' · 보유 중'));
-      }
-      // ⛏️ 2026-12-29 ?v=20261229d — 곡괭이는 남은 내구도(0~100)를 보여 주고, 0이면 잡화점에서 다시 살 수 있습니다
-      if (s.kind === 'pickaxe') {
-        if (ownedTool) meta.appendChild(el('span', 'have', ' · 보유 중 · ' + S.pickaxeDur + '/' + PICKAXE_MAX_DUR));
-        else if (S.pickaxe) meta.appendChild(el('span', 'have', ' · 내구도 0 · 부서짐'));
-        else meta.appendChild(el('span', 'have', ' · 내구도 ' + PICKAXE_MAX_DUR + '회'));
+      // 🔧 2026-12-29 ?v=20261229f — 도구 4종: 보유 중이면 현재 내구도·예비 개수, 미보유면 내구도 100회 안내
+      if (isTool) {
+        if (ownedTool) meta.appendChild(el('span', 'have', ' · 사용 중 ' + (S.toolDur[s.kind] | 0) + '/' + TOOL_MAX_DUR + ' · 예비 ' + toolSpareCount(s.kind) + '개'));
+        else meta.appendChild(el('span', 'have', ' · 내구도 ' + TOOL_MAX_DUR + '회'));
       }
       if ((s.kind === 'wall' || s.kind === 'floor') && ownedDecor) {
         meta.appendChild(el('span', 'have', ' · 보유 중'));
@@ -4526,10 +4591,22 @@
       }
       info.appendChild(meta);
       const act = el('div', 'act');
-      const bought = ownedHat || ownedOutfit || ownedTool || ownedDecor;
-      const b = el('button', bought ? 'mini' : 'mini accent',
-        bought ? ((s.kind === 'hat' || s.kind === 'outfit' || s.kind === 'pickaxe') ? '보유 중' : '가지고 있어요') : '사기');
-      b.disabled = bought;
+      const bought = ownedHat || ownedOutfit || ownedDecor;
+      let btnLabel = '사기';
+      let btnDisabled = false;
+      if (isTool) {
+        // 🔧 보유 중인 도구는 언제든 예비 구매 가능 (99개까지)
+        if (ownedTool) {
+          const full = toolSpareCount(s.kind) >= TOOL_SPARE_MAX;
+          btnLabel = full ? '예비 가득' : '예비 사기';
+          btnDisabled = full;
+        }
+      } else if (bought) {
+        btnLabel = (s.kind === 'hat' || s.kind === 'outfit') ? '보유 중' : '가지고 있어요';
+        btnDisabled = true;
+      }
+      const b = el('button', btnDisabled ? 'mini' : 'mini accent', btnLabel);
+      b.disabled = btnDisabled;
       b.addEventListener('click', function () { buyStock(s.id); });
       act.appendChild(b);
       row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
@@ -5565,7 +5642,8 @@
       const f = fishing.fish || pickFish(fishing.sea ? 'sea' : 'pond');
       sendFishOff();
       fishing = null;
-      if (f) awardFish(f);
+      // 🔧 낚시 1판을 마치면 낚시대 내구도 -1 (가방이 가득 차 물고기를 담지 못한 경우는 차감하지 않아요 · 2026-12-29 ?v=20261229f)
+      if (f && awardFish(f)) consumeToolDur('rod');
     }
   }
 
@@ -9632,7 +9710,8 @@
     renderShopIfOpen();
     const planted = net.send({ t: 'farm_plant', plot: plot.id, item: item });
     // 🏷️ 혼자 둘러보는(오프라인) 중에도 심은 것으로 세어 둡니다 (온라인은 서버 확인 farm_ok에서 셈)
-    if (!planted) bumpTitleCount('farm', 1);
+    // 🔧 호미 1회 사용 — 심기 성공 뒤 내구도 -1 (오프라인은 여기서, 온라인은 farm_ok에서 · 2026-12-29 ?v=20261229f)
+    if (!planted) { bumpTitleCount('farm', 1); consumeToolDur('hoe'); }
     closeSeed();
     burst(plot.x * TILE, plot.y * TILE - 4, '#a8d890', 10);
     sfx.wheat();
@@ -9665,6 +9744,8 @@
       const nm = itemName('gather', p.item);
       sfx.pickup();
       toast('🧺 ' + nm + josa(nm, '을', '를') + ' 수확했어요 · 남은 수확 ' + left + '/' + FARM_MAX + (left ? '' : ' · 밭이 다시 비었어요'));
+      // 🔧 호미 1회 사용 — 수확 성공 뒤 내구도 -1 (오프라인 경로)
+      consumeToolDur('hoe');
     }
     return true;
   }
@@ -10016,11 +10097,16 @@
     toast((def.rarity === 'legend' ? '✨ ' : (def.rarity === 'rare' ? '🦋 ' : '')) + (rarity.label || '') + ' 곤충 ' + nm +
       josa(nm, '을', '를') + ' 잡았어요! +' + (def.price || 0) + '코인 · ' + (isNew ? '곤충 도감에 새로 기록!' : '가방에 담았어요'));
     if (def.rarity === 'rare' || def.rarity === 'legend') sfx.fanfare();
+    // 🔧 잠자리채 1회 사용 — 곤충을 잡으면 내구도 -1 (2026-12-29 ?v=20261229f)
+    consumeToolDur('net');
   }
   function onBugCatchFail(msg) {
     bugState.list = bugState.list.filter(function (b) { return b.sid !== msg.sid; });
-    if (msg.reason === 'gone') toast('🦋 아깝다! 다른 사람이 먼저 잡았거나 날아갔어요');
-    else if (msg.reason === 'far') toast('🦋 조금 더 가까이 다가가서 잡아 보세요');
+    if (msg.reason === 'gone') {
+      toast('🦋 아깝다! 다른 사람이 먼저 잡았거나 날아갔어요');
+      // 🔧 잡기 시도 1회 — 곤충이 도망갔어도 잠자리채 내구도 -1 (너무 멀어서 차단된 'far'는 차감 0)
+      consumeToolDur('net');
+    } else if (msg.reason === 'far') toast('🦋 조금 더 가까이 다가가서 잡아 보세요');
   }
   function onBugCaught(msg) {
     bugState.list = bugState.list.filter(function (b) { return b.sid !== msg.sid; });
@@ -10234,23 +10320,63 @@
     });
     mineNodes = map;
   }
-  // 🛠️ 서버가 인정한 내 타격 — 곡괭이 내구도를 정확히 1 깎고, 0이면 부서뜨립니다 (광물을 먼저 지급한 뒤에 부릅니다)
-  function consumePickaxeHit() {
-    if (!S.pickaxe) return;
-    S.pickaxeDur = Math.max(0, (S.pickaxeDur | 0) - 1);
-    if (S.pickaxeDur <= 0) {
-      S.pickaxe = false; S.pickaxeDur = 0;
+  /* ------------------------------------------------------------------ 🔧 도구 4종 내구도·예비 (2026-12-29 ?v=20261229f) */
+  //  · 낚시대·호미·잠자리채·곡괭이 공통: 내구도 100회, 1회 쓸 때마다 -1.
+  //  · 0이 되는 순간 예비(spare)가 있으면 예비 1개를 꺼내 새 도구(내구도 100)로 바로 바꿔요.
+  //  · 예비도 없으면 부서지고(보유 false · 내구도 0) 잡화점에서 다시 살 수 있어요.
+  //  · 예전 이름(S.rod/S.hoe/S.net/S.pickaxe/S.pickaxeDur)은 syncToolFlags가 toolDur에서 다시 맞춥니다.
+  function toolOwned(key) { return ((S.toolDur && S.toolDur[key]) | 0) > 0; }
+  function toolSpareCount(key) { return Math.max(0, (S.toolSpare && S.toolSpare[key]) | 0); }
+  function syncToolFlags() {
+    S.rod = (S.toolDur.rod | 0) > 0;
+    S.hoe = (S.toolDur.hoe | 0) > 0;
+    S.net = (S.toolDur.net | 0) > 0;
+    S.pickaxe = (S.toolDur.pickaxe | 0) > 0;
+    S.pickaxeDur = S.pickaxe ? (S.toolDur.pickaxe | 0) : 0;
+  }
+  function consumeToolDur(key) {
+    const info = TOOL_INFO[key];
+    if (!info) return false;
+    const cur = Math.max(0, S.toolDur[key] | 0);
+    if (cur <= 0) return false;
+    const next = cur - 1;
+    if (next > 0) {
+      S.toolDur[key] = next;
+      syncToolFlags();
       persist();
       if (S.shopOpen) renderShop();
+      updateBag();
       updateActionButton();
-      sfx.pick();
-      toast('⛏️ 곡괭이가 부서졌어요! 잡화점에서 새로 살 수 있어요');
-      return;
+      return true;
     }
+    const spare = toolSpareCount(key);
+    if (spare > 0) {
+      // 🔄 예비 도구가 있으면 바로 새 도구(내구도 100)로 교체
+      S.toolSpare[key] = spare - 1;
+      S.toolDur[key] = TOOL_MAX_DUR;
+      syncToolFlags();
+      persist();
+      if (S.shopOpen) renderShop();
+      updateBag();
+      updateActionButton();
+      sfx.fanfare();
+      toast('🔄 ' + info.name + josa(info.name, '이', '가') + ' 부서져서 예비 ' + info.name +
+        josa(info.name, '으로', '로') + ' 바로 바꿨어요! (예비 ' + S.toolSpare[key] + '개 남음)');
+      return true;
+    }
+    S.toolDur[key] = 0;
+    S.toolSpare[key] = 0;
+    syncToolFlags();
     persist();
     if (S.shopOpen) renderShop();
+    updateBag();
     updateActionButton();
+    sfx.pick();
+    toast('💥 ' + info.name + josa(info.name, '이', '가') + ' 부서졌어요! 잡화점에서 새로 살 수 있어요');
+    return true;
   }
+  // 🛠️ 서버가 인정한 내 타격 — 곡괭이 내구도를 정확히 1 깎습니다 (광물을 먼저 지급한 뒤에 부릅니다)
+  function consumePickaxeHit() { consumeToolDur('pickaxe'); }
   // 🎁 광물 1종을 가방·도감·칭호·토스트에 반영합니다 (서버가 막타를 인정했거나 오프라인 미리보기일 때)
   function grantMineOre(oreId) {
     const def = oreDef(oreId);
@@ -19549,6 +19675,8 @@
           if (msg.action === 'plant') {
             // 🏷️ 밭에 작물을 심은 것을 서버가 확인했습니다 — 농사 기록 +1 (수확으로는 세지 않습니다)
             bumpTitleCount('farm', 1);
+            // 🔧 호미 1회 사용 — 심기 성공 뒤 내구도 -1 (2026-12-29 ?v=20261229f)
+            consumeToolDur('hoe');
           } else if (msg.action === 'harvest' && msg.item) {
             // 🎒 서버가 수확을 확인한 순간 가방이 가득 찼다면 칸을 넘겨 담지 않습니다
             if (bagTotal() >= bagMax()) { bagFullToast('수확물을 담지 못했어요'); break; }
@@ -19557,6 +19685,8 @@
             const nm = itemName('gather', msg.item);
             sfx.pickup();
             toast('🧺 ' + nm + josa(nm, '을', '를') + ' 수확했어요 · 남은 수확 ' + msg.left + '/' + FARM_MAX + (msg.left ? '' : ' · 밭이 다시 비었어요'));
+            // 🔧 호미 1회 사용 — 수확 성공 뒤 내구도 -1
+            consumeToolDur('hoe');
           }
           break;
         }
@@ -20006,24 +20136,39 @@
     dom.bagItemMax.textContent = '/' + bagMax();
     dom.bagCoins.textContent = '🪙 ' + S.coins;
     dom.bagFullNote.hidden = bagTotal() < bagMax();
-    // ⛏️ 곡괭이 내구도 — 가방 칸을 쓰지 않는 도구라 아이템 위에 따로 보여 줍니다 (20 이하 주황 · 5 이하 빨강)
-    if (dom.bagToolPickaxe) {
-      const hasPick = !!S.pickaxe && (S.pickaxeDur | 0) > 0;
-      dom.bagToolPickaxe.hidden = !hasPick;
-      if (dom.bagPickaxeMini) dom.bagPickaxeMini.hidden = !hasPick;
-      if (hasPick) {
-        const dur = Math.max(0, Math.min(PICKAXE_MAX_DUR, S.pickaxeDur | 0));
-        const pct = Math.round(dur / PICKAXE_MAX_DUR * 100);
-        if (dom.bagPickaxeDur) dom.bagPickaxeDur.textContent = String(dur);
-        if (dom.bagPickaxeMiniDur) dom.bagPickaxeMiniDur.textContent = String(dur);
-        if (dom.bagPickaxeFill) dom.bagPickaxeFill.style.width = pct + '%';
-        dom.bagToolPickaxe.classList.toggle('low', dur <= 20);
-        dom.bagToolPickaxe.classList.toggle('crit', dur <= 5);
-        if (dom.bagPickaxeBar) dom.bagPickaxeBar.setAttribute('aria-valuenow', String(dur));
-        if (dom.bagPickaxeNote) dom.bagPickaxeNote.textContent = dur <= 5
-          ? '거의 다 닳았어요! 잡화점에서 새 곡괭이를 준비하세요'
-          : (dur <= 20 ? '내구도가 얼마 남지 않았어요 · 터치 1번당 -1' : '터치 1번당 내구도 -1 · 0이 되면 부서져요');
-      }
+    // 🔧 도구 4종(낚시대·호미·잠자리채·곡괭이) 내구도·예비 — 가방 칸을 쓰지 않는 도구라 아이템 위에 카드로 보여 줍니다
+    //    (20 이하 주황 · 5 이하 빨강 · 예비 개수 뱃지 · 2026-12-29 ?v=20261229f)
+    if (dom.bagTools) {
+      dom.bagTools.innerHTML = '';
+      const ownedKeys = TOOL_KEYS.filter(function (k) { return (S.toolDur[k] | 0) > 0; });
+      dom.bagTools.hidden = !ownedKeys.length;
+      ownedKeys.forEach(function (k) {
+        const info = TOOL_INFO[k];
+        const dur = Math.max(0, Math.min(TOOL_MAX_DUR, S.toolDur[k] | 0));
+        const spare = toolSpareCount(k);
+        const pct = Math.round(dur / TOOL_MAX_DUR * 100);
+        const card = el('div', 'bag-tool' + (dur <= 5 ? ' crit' : (dur <= 20 ? ' low' : '')));
+        card.dataset.tool = k;
+        const head = el('div', 'bag-tool-head');
+        head.appendChild(el('span', 'bag-tool-name', info.emoji + ' ' + info.name));
+        const de = el('span', 'bag-tool-dur');
+        de.appendChild(el('b', null, String(dur)));
+        de.appendChild(el('span', 'bag-tool-max', '/' + TOOL_MAX_DUR));
+        head.appendChild(de);
+        card.appendChild(head);
+        const bar = el('div', 'bag-tool-bar');
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-label', info.name + ' 내구도');
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', String(TOOL_MAX_DUR));
+        bar.setAttribute('aria-valuenow', String(dur));
+        const fill = el('i');
+        fill.style.width = pct + '%';
+        bar.appendChild(fill);
+        card.appendChild(bar);
+        card.appendChild(el('span', 'bag-tool-spare' + (spare > 0 ? ' has' : ' none'), spare > 0 ? '예비 ' + spare + '개' : '예비 없음'));
+        dom.bagTools.appendChild(card);
+      });
     }
     dom.bagItemList.innerHTML = '';
     dom.bagFishList.innerHTML = '';
@@ -29093,8 +29238,9 @@
       };
     },
     setRod: function (v) {
-      S.rod = v !== false;
-      persist(); updateBag(); renderShopIfOpen();
+      S.toolDur.rod = v !== false ? (S.toolDur.rod > 0 ? S.toolDur.rod : TOOL_MAX_DUR) : 0;
+      syncToolFlags();
+      persist(); updateBag(); renderShopIfOpen(); updateActionButton();
       return S.rod;
     },
     openShop: openShop,
@@ -29596,7 +29742,12 @@
       persist();
       return p;
     },
-    setHoe: function (v) { S.hoe = v !== false; persist(); renderShopIfOpen(); return S.hoe; },
+    setHoe: function (v) {
+      S.toolDur.hoe = v !== false ? (S.toolDur.hoe > 0 ? S.toolDur.hoe : TOOL_MAX_DUR) : 0;
+      syncToolFlags();
+      persist(); updateBag(); renderShopIfOpen(); updateActionButton();
+      return S.hoe;
+    },
     setShopCat: setShopCat,
     shopCat: function () { return shopCat; },
     shopCats: function () {
@@ -30442,7 +30593,12 @@
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null };
     },
     giveBug: function (id, n) { const v = Math.max(1, Math.floor(Number(n) || 1)); S.bugBag[id] = bugBagCount(id) + v; S.bugDex.add(id); persist(); updateBag(); return S.bugBag[id]; },
-    setNet: function (v) { S.net = v !== false; persist(); return S.net; },
+    setNet: function (v) {
+      S.toolDur.net = v !== false ? (S.toolDur.net > 0 ? S.toolDur.net : TOOL_MAX_DUR) : 0;
+      syncToolFlags();
+      persist(); updateBag(); renderShopIfOpen(); updateActionButton();
+      return S.net;
+    },
     catchBugBySid: function (sid) { const b = bugState.list.filter(function (x) { return x.sid === sid; })[0]; catchBug(b); return !!b; },
     openBugBook: function () { S.bookOpen = true; dom.bookModal.hidden = false; setBookTab('bugs'); return true; },
     bugBook: function () {
@@ -30507,17 +30663,39 @@
       return S.oreBag[id];
     },
     setPickaxe: function (v) {
-      S.pickaxe = v !== false;
-      S.pickaxeDur = S.pickaxe ? PICKAXE_MAX_DUR : 0;
+      S.toolDur.pickaxe = v !== false ? TOOL_MAX_DUR : 0;
+      syncToolFlags();
       persist(); renderShopIfOpen(); updateBag(); updateActionButton();
       return S.pickaxe;
     },
     // 🛠️ 검수용 — 곡괭이 내구도를 원하는 값으로 (예: 1로 두고 마지막 타격 → 부서짐 확인)
     setPickaxeDur: function (n) {
-      S.pickaxeDur = Math.max(0, Math.min(PICKAXE_MAX_DUR, Math.floor(Number(n) || 0)));
-      if (S.pickaxeDur > 0) S.pickaxe = true;
-      persist(); renderShopIfOpen(); updateActionButton();
+      S.toolDur.pickaxe = Math.max(0, Math.min(TOOL_MAX_DUR, Math.floor(Number(n) || 0)));
+      syncToolFlags();
+      persist(); renderShopIfOpen(); updateBag(); updateActionButton();
       return S.pickaxeDur;
+    },
+    // 🔧 검수용 — 도구 4종 내구도·예비 (2026-12-29 ?v=20261229f)
+    toolState: function () {
+      return {
+        max: TOOL_MAX_DUR, spareMax: TOOL_SPARE_MAX,
+        dur: { rod: S.toolDur.rod | 0, hoe: S.toolDur.hoe | 0, net: S.toolDur.net | 0, pickaxe: S.toolDur.pickaxe | 0 },
+        spare: { rod: toolSpareCount('rod'), hoe: toolSpareCount('hoe'), net: toolSpareCount('net'), pickaxe: toolSpareCount('pickaxe') },
+        owned: { rod: !!S.rod, hoe: !!S.hoe, net: !!S.net, pickaxe: !!S.pickaxe }
+      };
+    },
+    setToolDur: function (key, n) {
+      if (TOOL_KEYS.indexOf(key) === -1) return null;
+      S.toolDur[key] = Math.max(0, Math.min(TOOL_MAX_DUR, Math.floor(Number(n) || 0)));
+      syncToolFlags();
+      persist(); if (S.shopOpen) renderShop(); updateBag(); updateActionButton();
+      return S.toolDur[key];
+    },
+    setToolSpare: function (key, n) {
+      if (TOOL_KEYS.indexOf(key) === -1) return null;
+      S.toolSpare[key] = Math.max(0, Math.min(TOOL_SPARE_MAX, Math.floor(Number(n) || 0)));
+      persist(); if (S.shopOpen) renderShop(); updateBag();
+      return S.toolSpare[key];
     },
     setOreNodeAge: function (id, ms) {
       // 검수용 — 오프라인 광맥이면 리젠을 앞당기고, 서버 광맥이면 이 기기의 리젠 시각을 앞당깁니다

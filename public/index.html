@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261229e">
+<link rel="stylesheet" href="./style.css?v=20261229f">
 </head>
 <body>
 <div id="app">
@@ -739,18 +739,11 @@
         </div>
         <button class="close" id="bagClose" aria-label="가방 닫기">✕</button>
       </div>
-      <p class="shop-wallet">🎒 가방 아이템 <b id="bagItemCount">0</b><span id="bagItemMax" class="bag-max">/30</span> · 내 지갑 <b id="bagCoins">🪙 0</b><span id="bagPickaxeMini" class="bag-pickaxe-mini" hidden> · ⛏️ <b id="bagPickaxeMiniDur">100</b>/100</span></p>
+      <p class="shop-wallet">🎒 가방 아이템 <b id="bagItemCount">0</b><span id="bagItemMax" class="bag-max">/30</span> · 내 지갑 <b id="bagCoins">🪙 0</b></p>
       <p id="bagFullNote" class="bag-full-note" hidden>가방이 가득 찼어요 · 잡화점에서 팔면 비워져요</p>
       <p id="bagSparkle" class="bag-sparkle" hidden>✨ 반짝반짝 중</p>
-      <!-- ⛏️ 곡괭이 내구도 (2026-12-29 ?v=20261229d) — 가방 칸을 쓰지 않는 도구라 아이템 위에 따로 보여 줍니다 -->
-      <div id="bagToolPickaxe" class="bag-pickaxe" hidden>
-        <div class="bag-pickaxe-head">
-          <span class="bag-pickaxe-name">⛏️ 곡괭이</span>
-          <span class="bag-pickaxe-dur"><b id="bagPickaxeDur">100</b><span class="bag-pickaxe-max">/100</span></span>
-        </div>
-        <div id="bagPickaxeBar" class="bag-pickaxe-bar" role="progressbar" aria-label="곡괭이 내구도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="bagPickaxeFill"></i></div>
-        <p id="bagPickaxeNote" class="bag-pickaxe-note">터치 1번당 내구도 -1 · 0이 되면 부서져요</p>
-      </div>
+      <!-- 🔧 도구 4종(낚시대·호미·잠자리채·곡괭이) 내구도·예비 (2026-12-29 ?v=20261229f) — 가방 칸을 쓰지 않는 도구라 아이템 위에 카드로 보여 줍니다 -->
+      <div id="bagTools" class="bag-tools" hidden></div>
       <p class="price-title">가방 아이템</p>
       <div id="bagItemList" class="shop-list"></div>
       <p class="price-title">🌾 밀 · 🐟 어망</p>
@@ -1357,12 +1350,12 @@
 
 </div>
 
-<script src="./art.js?v=20261229e"></script>
-<script src="./avatars.js?v=20261229e"></script>
-<script src="./hats.js?v=20261229e"></script>
-<script src="./world.js?v=20261229e"></script>
-<script src="./items.js?v=20261229e"></script>
-<script src="./shop-data.js?v=20261229e"></script>
-<script src="./game.js?v=20261229e"></script>
+<script src="./art.js?v=20261229f"></script>
+<script src="./avatars.js?v=20261229f"></script>
+<script src="./hats.js?v=20261229f"></script>
+<script src="./world.js?v=20261229f"></script>
+<script src="./items.js?v=20261229f"></script>
+<script src="./shop-data.js?v=20261229f"></script>
+<script src="./game.js?v=20261229f"></script>
 </body>
 </html>
