@@ -104,6 +104,61 @@ window.BUGS = [
     desc: '동굴 벽과 폭포 물안개 사이를 나는 은빛 나방. 어둠 속에서 날개가 달빛처럼 은은하게 빛나요.' }
 ];
 
+/* ⛏️ 광물 20종 (2026-12-29 ?v=20261229b) — 깊은 광산의 광맥을 곡괭이로 캐면 등급 확률에 따라 무작위로 얻습니다.
+ *    · window.ORES : 도감(광물 도감)·가방·잡화점·박물관(광산존)·워커(src/worker.js ORES)이 같은 id를 씁니다.
+ *    · rarity : common(일반 55%) · uncommon(고급 30%) · rare(희귀 13%) · legend(전설 2%) — 확률·리젠은 shop-data.js ORE_RARITY
+ *    · price  : 잡화점 판매가 — 일반 20~30 · 고급 42~58 · 희귀 82~105 · 전설 160~180코인 (기존 물고기·곤충 시세와 같은 수준)
+ *    · 외형은 public/art.js ORE_PIX(16×16 픽셀 격자)가 그립니다. */
+window.ORES = [
+  /* 🟢 일반 6종 — 확률 55% */
+  { id: 'ore_pebble', name: '조약돌', rarity: 'common', price: 20,
+    desc: '손에 쏙 들어오는 동글동글한 회색 돌멩이. 흔해도 주워 팔면 짠돌이 용돈이 돼요.' },
+  { id: 'ore_coal', name: '석탄', rarity: 'common', price: 22,
+    desc: '까맣고 가벼운 돌. 만지면 손끝이 살짝 검게 묻어요.' },
+  { id: 'ore_granite', name: '화강암', rarity: 'common', price: 24,
+    desc: '알알이 박힌 무늬가 단단한 돌. 건축 자재로도 꽤 쓸모 있어요.' },
+  { id: 'ore_copper', name: '구리 원석', rarity: 'common', price: 26,
+    desc: '회색 돌 사이로 주황빛 구리 결이 반짝반짝 박혀 있어요.' },
+  { id: 'ore_iron', name: '철 원석', rarity: 'common', price: 28,
+    desc: '은회색 금속 조각이 박힌 묵직한 돌. 대장간이 좋아할 돌이에요.' },
+  { id: 'ore_limestone', name: '석회석', rarity: 'common', price: 30,
+    desc: '베이지빛 결이 층층이 쌓인 돌. 부드러워서 분필 같은 가루가 나요.' },
+
+  /* 🔵 고급 6종 — 확률 30% */
+  { id: 'ore_quartz', name: '석영', rarity: 'uncommon', price: 42,
+    desc: '푸른빛이 도는 뾰족한 수정 덩이. 빛을 비추면 유리처럼 맑게 반짝여요.' },
+  { id: 'ore_silver', name: '은 원석', rarity: 'uncommon', price: 46,
+    desc: '회색 돌 속에 하얀 은빛 덩이가 콕콕 박혀 있어요.' },
+  { id: 'ore_pyrite', name: '황철석', rarity: 'uncommon', price: 48,
+    desc: '금빛으로 찬란하게 반짝여 ‘바보의 금’이라 불려요. 만져 보면 금보다 가벼워요.' },
+  { id: 'ore_obsidian', name: '흑요석', rarity: 'uncommon', price: 52,
+    desc: '검보랏빛으로 유리처럼 매끈하게 갈라진 화산 암석이에요.' },
+  { id: 'ore_amber', name: '호박석', rarity: 'uncommon', price: 55,
+    desc: '오래된 나무 진액이 굳어 만든 주황빛 보석. 안에 빛이 고여 있어요.' },
+  { id: 'ore_jade', name: '비취', rarity: 'uncommon', price: 58,
+    desc: '초록빛이 은은한 매끈한 돌. 오래 곁에 두면 마음이 차분해져요.' },
+
+  /* 🟣 희귀 5종 — 확률 13% */
+  { id: 'ore_gold', name: '금 원석', rarity: 'rare', price: 82,
+    desc: '어두운 돌 틈에 노란 금 덩이가 반짝반짝! 캐낼 때 두근거리는 광석이에요.' },
+  { id: 'ore_amethyst', name: '자수정', rarity: 'rare', price: 88,
+    desc: '보랏빛 수정이 뾰족뾰족 솟아난 보석. 빛에 따라 색이 짙어져요.' },
+  { id: 'ore_topaz', name: '토파즈', rarity: 'rare', price: 92,
+    desc: '햇살처럼 노란빛이 도는 매끈한 보석. 빛을 받으면 더 환하게 빛나요.' },
+  { id: 'ore_lapis', name: '청금석', rarity: 'rare', price: 96,
+    desc: '깊은 파랑 바탕에 금빛 조각이 별처럼 박힌 보석이에요.' },
+  { id: 'ore_opal', name: '오팔', rarity: 'rare', price: 105,
+    desc: '분홍·하늘빛이 무지개처럼 번지는 신비한 보석. 보는 각도마다 색이 달라요.' },
+
+  /* 🟡 전설 3종 — 확률 2% · 캐면 마을 게시판에도 소식이 올라요 */
+  { id: 'ore_ruby', name: '루비', rarity: 'legend', price: 160,
+    desc: '핏빛처럼 진홍색으로 빛나는 전설의 보석. 만지면 심장이 두근거려요.' },
+  { id: 'ore_emerald', name: '에메랄드', rarity: 'legend', price: 170,
+    desc: '새잎처럼 맑은 초록빛이 깊게 울리는 전설의 보석이에요.' },
+  { id: 'ore_diamond', name: '다이아몬드', rarity: 'legend', price: 180,
+    desc: '빛을 받으면 눈이 부실 만큼 번쩍이는 전설의 보석. 깊은 광산의 주인공이에요.' }
+];
+
 window.ITEMS = [
   {
     id: 'clover',

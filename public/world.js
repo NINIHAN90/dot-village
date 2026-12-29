@@ -1444,10 +1444,77 @@
       { kind: 'gather', id: 'c5', item: 'stalagmite', x: 2.9, y: 14.6 },
       { kind: 'gather', id: 'c6', item: 'stalagmite', x: 37.1, y: 14.2 },
       { kind: 'gather', id: 'c7', item: 'stalagmite', x: 10.2, y: 26.4 },
-      { kind: 'gather', id: 'c8', item: 'stalagmite', x: 29.8, y: 26.6 }
+      { kind: 'gather', id: 'c8', item: 'stalagmite', x: 29.8, y: 26.6 },
+      // ⛏️ 깊은 광산 입구 (2026-12-29 ?v=20261229b) — 왼쪽 벽의 위 횃불(11.4)·아래 횃불(22.6) 사이에 갱도 아치와
+      //    가로 레일·광차를 두었습니다. 가까이 가서 [광차 타기]를 누르면 광차를 타고 레일을 따라 조금 달린 뒤
+      //    전용 「깊은 광산」(scenes.mine)으로 들어갑니다. (오른쪽 벽 sun_garden 입구는 그대로!)
+      { kind: 'cave_mine_arch', x: 1.8, y: 17.0 },
+      { kind: 'cave_rail', flat: true, x: 2.7, y: 17.6 },
+      { kind: 'cave_cart', id: 'cave_cart', x: 4.0, y: 17.35 },
+      { kind: 'cave_torch', x: 0.9, y: 19.4 }
     ],
     exit: { x: 20, y: 38.4, scene: 'outside' }
   };
+
+  /* ------------------------------------------------------------------ ⛏️ 깊은 광산 (2026-12-29 ?v=20261229b) */
+  //  · 비밀 동굴 왼쪽 벽의 광차를 타고 들어오는 전용 광산 맵 (36×30 · 동굴처럼 캐릭터를 따라 스크롤 카메라).
+  //  · 어두운 바위 벽·마른 흙먼지 바닥, 나무 갱도 지지대(beam), 매달린 따뜻한 랜턴, 반짝이는 수정, 바닥 레일·광차.
+  //  · 광맥 바위(ore_node) 13개 — 바위에 박힌 광석 반점만 반짝일 뿐 어떤 광물인지 알 수 없고,
+  //    곡괭이로 캐면 등급 확률(일반 55 · 고급 30 · 희귀 13 · 전설 2)대로 20종 중 1종을 얻습니다.
+  //  · 캔 광맥은 45~60초 뒤 다시 광석이 박힙니다. 출구는 아래쪽 레일의 광차([광차 타기]) → 비밀 동굴 왼쪽 벽 앞.
+  scenes.mine = (function () {
+    const rows = [];
+    for (let y = 0; y < 30; y++) {
+      if (y < 5 || y >= 29) rows.push('WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW');
+      else rows.push('WW' + 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww' + 'WW');
+    }
+    const ores = [
+      [7.2, 7.4], [13.4, 6.8], [22.8, 6.8], [29.0, 7.6],
+      [10.6, 13.0], [18.2, 12.6], [25.4, 13.4],
+      [7.6, 17.6], [15.6, 19.2], [24.2, 19.4], [30.6, 18.6],
+      [12.6, 24.8], [25.4, 24.8]
+    ].map(function (p, i) { return { kind: 'ore_node', id: 'ore' + (i + 1), v: i % 3, x: p[0], y: p[1] }; });
+    return {
+      id: 'mine',
+      name: '깊은 광산',
+      interior: true,
+      theme: {
+        wall: '#2c2620', wall2: '#231e19', trim: '#4a3a2a',
+        floor: 'stone', floorBase: '#3a332c', wallStyle: 'minewall', floorStyle: 'minefloor'
+      },
+      width: 36,
+      height: 30,
+      wallRows: 5,
+      spawn: { x: 18, y: 27.3 },
+      walkableTiles: 'w',
+      solidTiles: '~W',
+      map: rows,
+      objects: [
+        // 출구 — 아래쪽 바닥 레일과 광차 (가까이 가서 [광차 타기] → 비밀 동굴 왼쪽 벽 앞으로 복귀)
+        { kind: 'mine_rail', flat: true, x: 18.0, y: 27.1 },
+        { kind: 'mine_cart', id: 'mine_exit_cart', x: 20.2, y: 26.8 },
+        // 나무 갱도 지지대(beam) — 좌우 기둥만 발밑을 막습니다
+        { kind: 'mine_beam', x: 4.6, y: 9.6 },
+        { kind: 'mine_beam', x: 18.0, y: 8.4 },
+        { kind: 'mine_beam', x: 31.4, y: 9.6 },
+        { kind: 'mine_beam', x: 4.6, y: 20.6 },
+        { kind: 'mine_beam', x: 31.4, y: 20.6 },
+        // 매달린 따뜻한 랜턴
+        { kind: 'mine_lantern', x: 9.4, y: 8.8 },
+        { kind: 'mine_lantern', x: 26.6, y: 8.8 },
+        { kind: 'mine_lantern', x: 9.4, y: 19.6 },
+        { kind: 'mine_lantern', x: 26.6, y: 19.6 },
+        { kind: 'mine_lantern', x: 18.0, y: 6.4 },
+        // 반짝이는 수정 덩이 — 은은한 푸른·보라 빛
+        { kind: 'cave_crystal', x: 3.6, y: 7.2 },
+        { kind: 'cave_crystal', x: 32.4, y: 7.2 },
+        { kind: 'cave_crystal', x: 3.6, y: 16.4 },
+        { kind: 'cave_crystal', x: 32.4, y: 16.4 },
+        { kind: 'cave_crystal', x: 6.2, y: 24.6 },
+        { kind: 'cave_crystal', x: 29.8, y: 24.6 },
+      ].concat(ores)
+    };
+  })();
 
   /* ------------------------------------------------------------------ ☀️ 숨겨진 낙원 (2026-12-22 낮 리뉴얼) */
   // 비밀 동굴 오른쪽 벽 뒤 — 들어가기 버튼으로 누구나 바로 들어오는 비밀 정원 (40×44, 동굴과 비슷한 크기).
@@ -1627,8 +1694,8 @@
   };
 
   /* ------------------------------------------------------------------ 🏛️ 마을 박물관 — 멀티룸 4관 (2026-12-27) */
-  //  · 중앙 로비(SCENES.museum)에서 아치형 문으로 들어가는 별도 큰 전시관 3개 + 막힌 광산존 문.
-  //    🌿 식물 온실(museum_plant) · 🐟 대형 수족관(museum_fish) · 🦋 곤충관(museum_bug) · ⛏️ 광산존(공사 중 막힘).
+  //  · 중앙 로비(SCENES.museum)에서 아치형 문으로 들어가는 별도 큰 전시관 4개.
+  //    🌿 식물 온실(museum_plant) · 🐟 대형 수족관(museum_fish) · 🦋 곤충관(museum_bug) · ⛏️ 광산존(museum_mine · 2026-12-29 오픈).
   //  · 기증 기록(서버 museumDonations)과 전시품 그림·이동·이름표는 game.js가 그립니다.
   //  · 식물 온실 전시대 20칸(slot 0..19 = MUSEUM_PLANT_IDS 순서) · 수족관 물고기 40칸 · 곤충 유리관 17칸(6×3, 1칸은 압화 카드).
   scenes.museum = {
@@ -1651,7 +1718,9 @@
       { kind: 'museum_arch', v: 'plant', to: 'museum_plant', x: 2.7, y: 4.2 },
       { kind: 'museum_arch', v: 'fish', to: 'museum_fish', x: 6.9, y: 4.2 },
       { kind: 'museum_arch', v: 'bug', to: 'museum_bug', x: 17.1, y: 4.2 },
-      { kind: 'museum_arch', v: 'mine', x: 21.3, y: 4.2 },   // 나무 판자 바리케이드로 막힌 광산존 문 (공사 중)
+      { kind: 'museum_arch', v: 'mine', to: 'museum_mine', x: 21.3, y: 4.2 },   // ⛏️ 광산존 — 2026-12-29(?v=20261229b) 오픈!
+      // 🦴 광산존 옆 화석존 자리 안내 푯말 — 광산존 안 오른쪽 벽가에 나무 판자로 막힌 화석존 입구(준비 중)가 있어요
+      { kind: 'museum_fossilsign', x: 21.2, y: 12.4 },
       // 가운데 안내 데스크와 큐레이터 — 큐레이터 얼굴·상반신이 데스크 위로 다 보이게
       { kind: 'museum_curator', x: 12, y: 5.1 },
       { kind: 'museum_desk', x: 12, y: 6.5 },
@@ -1816,6 +1885,47 @@
       { kind: 'exitmat', flat: true, x: 12, y: 14.15 }
     ],
     exit: { x: 12, y: 14.15, scene: 'museum', at: { x: 17.1, y: 5.75 } }
+  };
+
+  // ⛏️ 박물관 광산존 (2026-12-29 ?v=20261229b 오픈) — 어두운 석조 벽, 나무 지지대, 매달린 따뜻한 랜턴, 작은 바닥 레일·광차,
+  //    5×4 격자(20칸) 광물 진열장. 옆 오른쪽 벽가에는 아직 나무 판자로 막아 둔 「화석존」 자리(준비 중)가 있습니다.
+  //  · 진열장 20칸(slot 0..19 = window.ORES 순서) — 미기증칸은 '?' · 기증칸은 광물 아이콘(전설 3종은 은은한 반짝임),
+  //    가까이 가면 기증자 이름표. 알맹이·이름표·글씨는 game.js가 그립니다.
+  scenes.museum_mine = {
+    id: 'museum_mine',
+    name: '광산존',
+    interior: true,
+    theme: {
+      wall: '#3a322b', wall2: '#2f2822', trim: '#4a3a2a',
+      floor: 'stone', floorBase: '#3d372f', wallStyle: 'minestone', floorStyle: 'minefloor'
+    },
+    width: 24,
+    height: 16,
+    wallRows: 4,
+    spawn: { x: 12, y: 14.1 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(24, 16, 'w', 4),
+    objects: [
+      // 상단 벽면 금테 현판 (⛏️ 광산존 X/20종)
+      { kind: 'museum_plaque', v: 'ore', st: 'wall', x: 12, y: 2.2 },
+      // 5×4 격자(20칸) 광물 진열장
+      { kind: 'museum_orecase', x: 12, y: 6.6 },
+      // 나무 지지대 두 기둥 — 좌우 벽가
+      { kind: 'mine_beam', x: 2.2, y: 7.2 },
+      { kind: 'mine_beam', x: 21.8, y: 7.2 },
+      // 매달린 따뜻한 랜턴 두 개 (은은한 빛무리는 game.js)
+      { kind: 'museum_minelamp', x: 8.0, y: 5.2 },
+      { kind: 'museum_minelamp', x: 16.0, y: 5.2 },
+      // 작은 바닥 레일과 광차 장식
+      { kind: 'mine_rail', flat: true, x: 8.8, y: 11.4 },
+      { kind: 'mine_cart', id: 'museum_cart', x: 10.4, y: 11.2 },
+      // 🦴 화석존 자리 — 아직 나무 판자로 막힌 입구 (준비 중). '화석존 · 준비 중' 글씨는 game.js가 그림
+      { kind: 'museum_fossil_gate', x: 22.0, y: 9.8 },
+      // 남쪽 하단 출입구 — 로비로 돌아가기
+      { kind: 'exitmat', flat: true, x: 12, y: 15.15 }
+    ],
+    exit: { x: 12, y: 15.15, scene: 'museum', at: { x: 21.3, y: 5.75 } }
   };
 
   // ☀️ 숨겨진 낙원 한정 식물 랜덤 자리 후보 16곳 (2026-12-23)

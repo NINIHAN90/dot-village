@@ -4055,3 +4055,6 @@ button.hermit-q-go {
 .shop-row.donated .name { color: #5c6b55; }
 .board-news-item.kind-bug { border-color: #d9e6c9; background: linear-gradient(180deg, #f8fff1 0%, #fff 100%); }
 .board-news-item.kind-museum { border-color: #eadfc9; background: linear-gradient(180deg, #fffaf0 0%, #fff 100%); }
+/* ⛏️ 광물·깊은 광산·광산존 (2026-12-29) */
+.title-stat.ore { background: #f6efe0; border-color: #e3d3b0; }
+.board-news-item.kind-ore { border-color: #e6d6b4; background: linear-gradient(180deg, #fffaf0 0%, #fff 100%); }

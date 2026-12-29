@@ -253,9 +253,10 @@ HOUSE_IDS.forEach(function (id) { HOUSE_FLOOR_SCENES.push(id + '-2', id + '-3');
 const MAX_HOUSE_LEVEL = 3;
 
 // 🏛️ 마을 박물관은 멀티룸(중앙 로비 + 식물 온실·대형 수족관·곤충관 전시실) — 2026-12-27
-const MUSEUM_SCENES = ['museum', 'museum_plant', 'museum_fish', 'museum_bug'];
+// ⛏️ 2026-12-29(?v=20261229b): 광산존(museum_mine) 오픈 + 깊은 광산(mine) 맵 추가
+const MUSEUM_SCENES = ['museum', 'museum_plant', 'museum_fish', 'museum_bug', 'museum_mine'];
 function isMuseumSceneId(id) { return MUSEUM_SCENES.indexOf(id) !== -1; }
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden'].concat(MUSEUM_SCENES)
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden', 'mine'].concat(MUSEUM_SCENES)
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
 
 // ☀️ 숨겨진 낙원 — 비밀 동굴 오른쪽 벽 뒤의 비밀 공간. 아무에게도 알리지 않는 곳입니다.
@@ -386,7 +387,9 @@ const TITLE_IDS = [
   'holdem_30', 'holdem_100', 'holdem_500', 'holdem_1000',
   'petcook_10', 'petcook_25', 'petcook_50', 'petcook_100', 'petcook_1000',
   // 🦋 곤충 채집 칭호 4종 (2026-12-27) — 누적 포획 10 · 30 · 100 · 300마리
-  'bug_10', 'bug_30', 'bug_100', 'bug_300'
+  'bug_10', 'bug_30', 'bug_100', 'bug_300',
+  // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b) — 누적 채광 10 · 30 · 100 · 300개
+  'ore_10', 'ore_30', 'ore_100', 'ore_300'
 ];
 // 🏴‍☠️ 히든 칭호 — 친밀도 100%(해적의 진심을 얻은 사람)만 달 수 있습니다.
 // 화면의 일반 칭호 목록/도감(TITLES)에는 넣지 않고, 서버도 친밀도 100%를 확인된 경우에만 통과시킵니다.
@@ -450,6 +453,7 @@ const WHALE_EVENT_ID = 'whale-20261226';
 const WHALE_EVENT_PERIOD = '12/26 ~ 12/28';
 const BOARD_RARE_RARITIES = { legend: true };                // 게시판에 올리는 물고기 등급 — 2026-12-26부터 전설(legend)만 (희귀는 도배 방지로 제외)
 const BOARD_BUG_RARITIES = { legend: true };                // 🦋 게시판에 올리는 곤충 등급 — 전설(황금 풍뎅이·무지개 모르포 나비)만 (전설 물고기와 같은 흐름)
+const BOARD_ORE_RARITIES = { legend: true };                // ⛏️ 게시판에 올리는 광물 등급 — 전설(루비·에메랄드·다이아몬드)만 (2026-12-29)
 const BOARD_FISH_RARITIES = { rare: true, legend: true };    // 저장돼 있던 옛 소식 검증용 — 기존 '희귀' 소식은 임의로 지우지 않고 72시간 지나 저절로 내려갑니다
 const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS).concat(COOK20_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
@@ -475,6 +479,8 @@ const TITLE_NAMES = {
   petcook_10: '정성 가득 집사', petcook_25: '수제 간식 셰프', petcook_50: '대가족 집사', petcook_100: '마을 강형욱', petcook_1000: '애니멀호더',
   // 🦋 곤충 채집 칭호 4종 (2026-12-27)
   bug_10: '초보 채집가', bug_30: '잠자리채 달인', bug_100: '숲속 곤충학자', bug_300: '파브르 환생',
+  // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b) — 누적 채광 10 · 30 · 100 · 300개
+  ore_10: '견습 광부', ore_30: '숙련 광부', ore_100: '보석 감정사', ore_300: '황금 곡괭이',
   pirate_ally: '해적의 동료',
   // ☀️ 실피 히든 칭호 3종 (바람 표현이라 안전)
   silphi_love: '바람의 사랑', silphi_friend: '바람의 벗', silphi_outcast: '바람이 등진 자',
@@ -1567,6 +1573,32 @@ const BUGS = {
   bug_cave_moth: { name: '은빛 동굴 나방', rarity: 'uncommon', price: 55, times: ['day', 'dusk', 'night'], weather: 'any', zones: ['caveinside'], scene: 'cave' }
 };
 const BUG_IDS = Object.keys(BUGS);
+// ⛏️ 광물 20종 (2026-12-29 ?v=20261229b) — public/items.js window.ORES · shop-data.js ORE_RARITY와 같은 id·이름·희귀도·가격입니다.
+//   · 깊은 광산의 광맥을 캐면 등급 확률(일반 55 · 고급 30 · 희귀 13 · 전설 2)대로 1종을 얻습니다.
+//   · 박물관 광산존 기증(MUSEUM_ITEMS · kind 'ore') · 전설 광물 게시판 소식(boardAddOre)의 서버 검증에 씁니다.
+const ORES = {
+  ore_pebble: { name: '조약돌', rarity: 'common', price: 20 },
+  ore_coal: { name: '석탄', rarity: 'common', price: 22 },
+  ore_granite: { name: '화강암', rarity: 'common', price: 24 },
+  ore_copper: { name: '구리 원석', rarity: 'common', price: 26 },
+  ore_iron: { name: '철 원석', rarity: 'common', price: 28 },
+  ore_limestone: { name: '석회석', rarity: 'common', price: 30 },
+  ore_quartz: { name: '석영', rarity: 'uncommon', price: 42 },
+  ore_silver: { name: '은 원석', rarity: 'uncommon', price: 46 },
+  ore_pyrite: { name: '황철석', rarity: 'uncommon', price: 48 },
+  ore_obsidian: { name: '흑요석', rarity: 'uncommon', price: 52 },
+  ore_amber: { name: '호박석', rarity: 'uncommon', price: 55 },
+  ore_jade: { name: '비취', rarity: 'uncommon', price: 58 },
+  ore_gold: { name: '금 원석', rarity: 'rare', price: 82 },
+  ore_amethyst: { name: '자수정', rarity: 'rare', price: 88 },
+  ore_topaz: { name: '토파즈', rarity: 'rare', price: 92 },
+  ore_lapis: { name: '청금석', rarity: 'rare', price: 96 },
+  ore_opal: { name: '오팔', rarity: 'rare', price: 105 },
+  ore_ruby: { name: '루비', rarity: 'legend', price: 160 },
+  ore_emerald: { name: '에메랄드', rarity: 'legend', price: 170 },
+  ore_diamond: { name: '다이아몬드', rarity: 'legend', price: 180 }
+};
+const ORE_IDS = Object.keys(ORES);
 // 🪨 곤충이 사는 장소 — 야외('outside', 동시 최대 8마리) · 비밀 동굴('cave', 전용 2종 · 등급별 1마리씩 최대 2마리)
 const BUG_SCENES = ['outside', 'cave'];
 const BUG_CAVE_MAX_ALIVE = 2;
@@ -1628,6 +1660,8 @@ const MUSEUM_ITEMS = (function () {
   Object.keys(MUSEUM_PLANT_NAMES).forEach(function (id) { out[id] = { kind: 'plant', name: MUSEUM_PLANT_NAMES[id], rarity: '' }; });
   Object.keys(FISH).forEach(function (id) { out[id] = { kind: 'fish', name: FISH[id].name, rarity: FISH[id].rarity }; });
   BUG_IDS.forEach(function (id) { out[id] = { kind: 'bug', name: BUGS[id].name, rarity: BUGS[id].rarity }; });
+  // ⛏️ 광물 20종 — 2026-12-29(?v=20261229b) 광산존 오픈 · 박물관 기증 검증
+  ORE_IDS.forEach(function (id) { out[id] = { kind: 'ore', name: ORES[id].name, rarity: ORES[id].rarity }; });
   return out;
 })();
 // KST 시각 → 낮·노을·밤
@@ -3072,6 +3106,8 @@ export class VillageRoom {
       case 'gift': return this.onGift(ws, st, msg);
       case 'gift_result': return this.onGiftResult(ws, st, msg);
       case 'rare_fish': return this.onRareFish(ws, st, msg);
+      // ⛏️ 깊은 광산 — 전설 광물 채광 소식 (게시판 · 같은 장소 축하 채팅)
+      case 'ore_found': return this.onOreFound(ws, st, msg);
       // 🦋 곤충 — 공용 스폰 동기화 · 포획(먼저 잡은 1명) · 희귀·전설 도망 신고
       case 'bug_sync': return this.onBugSync(ws, st);
       case 'bug_catch': return this.onBugCatch(ws, st, msg);
@@ -3928,7 +3964,7 @@ export class VillageRoom {
     } else {
       const item = String(msg.item || '').slice(0, 24).replace(/[^a-z_]/g, '');
       if (!item) return fail('item');
-      const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : (msg.itemKind === 'bug' ? 'bug' : 'gather'));
+      const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : (msg.itemKind === 'bug' ? 'bug' : (msg.itemKind === 'ore' ? 'ore' : 'gather')));
       const n = clampInt(msg.n, 1, GIFT_MAX_ITEMS, 0);
       if (!n) return fail('item');
       out.item = item;
@@ -6743,6 +6779,22 @@ export class VillageRoom {
     this.broadcastAll({ t: 'board_add', item: item });
     return item;
   }
+  // ⛏️ 전설 광물 채광 소식 — 전설(루비·에메랄드·다이아몬드)만 게시판에 올립니다 (전설 물고기·곤충과 같은 흐름 · 2026-12-29)
+  async boardAddOre(nick, oreId, now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    const key = boardCleanNick(nick);
+    const oid = String(oreId || '');
+    const ore = ORES[oid];
+    if (!key || !ore || !BOARD_ORE_RARITIES[ore.rarity]) return null;
+    const item = normalizeBoardNewsItem({ id: 'o:' + key + ':' + oid + ':' + t, kind: 'ore', at: t, nick: key, oreId: oid, oreName: ore.name, rarity: ore.rarity });
+    if (!item) return null;
+    const list = this.boardListRef();
+    list.push(item);
+    this.boardPrune(t);
+    await this.boardSave();
+    this.broadcastAll({ t: 'board_add', item: item });
+    return item;
+  }
   // 🏛️ 마을 박물관 기증 소식 — 마을의 첫 기증 또는 희귀·전설만 (도배 방지)
   async boardAddMuseum(info, now) {
     const t = (typeof now === 'number') ? now : Date.now();
@@ -7302,6 +7354,24 @@ export class VillageRoom {
     this.broadcastScene({
       t: 'system',
       text: st.nickname + '님이 전설의 ' + fish.name + josa(fish.name, '을', '를') + ' 낚았어요! 🎣'
+    }, st.scene);
+  }
+
+  // ⛏️ 전설(legend) 광물을 캐면 마을 게시판에 소식을 남기고 같은 공간 축하 채팅도 보냅니다 (2026-12-29)
+  //  · 게시판에는 전설(루비·에메랄드·다이아몬드)만 · 너무 잦은 신고는 2초 간격으로 막습니다 (서버 ORES 표로 확인)
+  async onOreFound(ws, st, msg) {
+    if (!st.joined) return;
+    const oreId = String((msg && msg.oreId) || '');
+    const ore = ORES[oreId];
+    if (!ore || !BOARD_ORE_RARITIES[ore.rarity]) return;
+    const now = Date.now();
+    if (now - (st.lastOre || 0) < 2000) return;
+    st.lastOre = now;
+    try { ws.serializeAttachment(st); } catch (e) {}
+    try { await this.boardAddOre(st.nickname, oreId, now); } catch (e) { /* 게시판 기록 실패해도 축하 채팅은 계속 */ }
+    this.broadcastScene({
+      t: 'system',
+      text: st.nickname + '님이 전설의 ' + ore.name + josa(ore.name, '을', '를') + ' 캤어요! ⛏️'
     }, st.scene);
   }
 
@@ -10104,6 +10174,13 @@ function normalizeBoardNewsItem(v) {
     const bug = BUGS[bugId];
     if (!nick || !bug || !BOARD_BUG_RARITIES[bug.rarity]) return null;
     return { id: 'b:' + nick + ':' + bugId + ':' + at, kind: 'bug', at: at, nick: nick, bugId: bugId, bugName: bug.name, rarity: bug.rarity };
+  }
+  if (kind === 'ore') {
+    const nick = boardCleanNick(v.nick);
+    const oreId = String(v.oreId || '').slice(0, 32);
+    const ore = ORES[oreId];
+    if (!nick || !ore || !BOARD_ORE_RARITIES[ore.rarity]) return null;
+    return { id: 'o:' + nick + ':' + oreId + ':' + at, kind: 'ore', at: at, nick: nick, oreId: oreId, oreName: ore.name, rarity: ore.rarity };
   }
   if (kind === 'museum') {
     const nick = boardCleanNick(v.nick);

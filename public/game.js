@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229a';
+  const APP_VERSION = '20261229b';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,16 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-29',
+      title: '12월 29일 업데이트 — ⛏️ 광물 20종 · 깊은 광산 · 곡괭이 · 박물관 광산존 오픈',
+      summary: '⛏️ 비밀 동굴 왼쪽 벽에 광차가 생겼어요 — [광차 타기]를 누르면 광차를 타고 레일을 따라 달려 전용 「깊은 광산」으로 들어가요! 잡화점 🔧 도구 탭의 곡괭이(150코인)로 반짝이는 광맥을 캐면 조약돌부터 다이아몬드까지 광물 20종을 랜덤으로 얻어요 · 💎 광물 20종은 가방·도감·판매·이웃 선물·보관함까지 이어져요 · 🏷️ 채광 칭호 4종 · 🏛️ 박물관 광산존이 드디어 문을 열었어요(5×4 20칸 진열장, 옆에 화석존 자리도 준비 중!)',
+      items: [
+        { icon: '⛏️', title: '비밀 동굴 광차 → 깊은 광산', body: '비밀 동굴 왼쪽 벽(횃불 사이)에 갱도 아치와 가로 레일·광차가 생겼어요. 광차 가까이 가서 [광차 타기]를 누르면 캐릭터가 광차에 타고 레일을 따라 드르륵 달린 뒤 깊은 광산으로 들어가요. 광산 안에는 나무 지지대와 따뜻한 랜턴, 반짝이는 수정, 광맥 바위 13개가 있어요. 나올 때도 출구 광차를 타면 비밀 동굴 왼쪽 벽 앞으로 돌아와요.' },
+        { icon: '💎', title: '광물 20종 · 곡괭이(150코인) · 채광 칭호 4종', body: '잡화점 🔧 도구 탭에서 곡괭이(150코인, 한 번 사면 평생 보유)를 산 뒤 광맥 앞에서 [⛏️ 채광하기]를 눌러 보세요. 일반 6종(조약돌·석탄·화강암·구리 원석·철 원석·석회석), 고급 6종(석영·은 원석·황철석·흑요석·호박석·비취), 희귀 5종(금 원석·자수정·토파즈·청금석·오팔), 전설 3종(루비·에메랄드·다이아몬드) 중 확률대로 1종을 얻어요. 캔 광맥은 45~60초 뒤 다시 광석이 박히고요. 광물을 10·30·100·300개 캐면 🪨 견습 광부 · ⛏️ 숙련 광부 · 💎 보석 감정사 · 👑 황금 곡괭이 칭호가 열려요.' },
+        { icon: '🏛️', title: '박물관 광산존 오픈 · 화석존 준비 중 · 통합 도감 87종', body: '막혀 있던 박물관 ⛏️ 광산존 문이 열렸어요! 어두운 석조 벽과 나무 지지대, 매달린 따뜻한 랜턴, 작은 레일·광차, 5×4 20칸 광물 진열장이 있어요. 큐레이터에게 광물을 기증하면 진열장에 전시되고 가까이 가면 기증자 이름표가 떠요(전설 3종은 은은히 반짝). 광산존 옆에는 🦴 화석존 자리도 마련해 두었어요 — 아직 준비 중! 통합 도감 📚은 87종(마을 물건 10 · 물고기 40 · 곤충 17 · 광물 20), 박물관 기증 현황은 97종이에요.' }
+      ]
+    },
     {
       date: '2026-12-28',
       title: '12월 28일 업데이트 — 🐟 캠핑장 모닥불 생선구이 7종 (꽁치·전어·문어·꽃게·장어·쏘가리·연어)',
@@ -736,6 +746,15 @@
   const BUG_RARITY_ORDER = window.BUG_RARITY_ORDER || ['common', 'uncommon', 'rare', 'legend'];
   const BUG_MAX_ALIVE = window.BUG_MAX_ALIVE || 8;
   function bugDef(id) { return BUG_BY_ID[id] || null; }
+  // ⛏️ 광물 20종(items.js) · 희귀도/확률/재생(shop-data.js) — 2026-12-29 ?v=20261229b
+  const ORES = window.ORES || [];
+  const ORE_BY_ID = {};
+  ORES.forEach(function (o) { ORE_BY_ID[o.id] = o; });
+  const ORE_RARITY = window.ORE_RARITY || {};
+  const ORE_RARITY_ORDER = window.ORE_RARITY_ORDER || ['common', 'uncommon', 'rare', 'legend'];
+  const ORE_REGEN_MIN = window.ORE_REGEN_MIN || 45000;
+  const ORE_REGEN_MAX = window.ORE_REGEN_MAX || 60000;
+  function oreDef(id) { return ORE_BY_ID[id] || null; }
   const FURN = window.FURNITURE || {};
   // 🐾 반려동물 집 가구 — 여기에 내 반려동물 한 마리를 배정해 그 가구가 놓인 층에서 머물게 합니다
   const PET_FURN = window.PET_FURNITURE || ['cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch'];
@@ -1332,6 +1351,11 @@
         bugDex: Array.from(S.bugDex),
         bugCatchCount: S.bugCatchCount || 0,
         net: !!S.net,
+        // ⛏️ 광물 — 가방(종류별 개수) · 도감 · 누적 채광(칭호) · 곡괭이(영구 보유)
+        oreBag: S.oreBag,
+        oreDex: Array.from(S.oreDex),
+        oreCount: S.oreCount || 0,
+        pickaxe: !!S.pickaxe,
         boardTitlesSent: (S.boardTitlesSent || []).slice(-60),
         rod: S.rod,
         hoe: S.hoe,
@@ -1486,6 +1510,9 @@
     // 🦋 곤충 도감 탭 (2026-12-27)
     bookTabBug: $('#bookTabBug'), bookProgressBug: $('#bookProgressBug'), bugGrid: $('#bugGrid'),
     bookBugCount: $('#bookBugCount'), bookBugMax: $('#bookBugMax'), bookBugHint: $('#bookBugHint'),
+    // ⛏️ 광물 도감 탭 (2026-12-29)
+    bookTabOre: $('#bookTabOre'), bookProgressOre: $('#bookProgressOre'), oreGrid: $('#oreGrid'),
+    bookOreCount: $('#bookOreCount'), bookOreMax: $('#bookOreMax'), bookOreHint: $('#bookOreHint'),
     shopModal: $('#shopModal'), shopClose: $('#shopClose'), shopCoins: $('#shopCoins'),
     walletModal: $('#walletModal'), walletClose: $('#walletClose'), walletCoins: $('#walletCoins'),
     walletBuyList: $('#walletBuyList'), walletPriceTable: $('#walletPriceTable'), walletHot: $('#walletHot'),
@@ -1649,7 +1676,7 @@
     titleFarmCount: $('#titleFarmCount'), titleFishCount: $('#titleFishCount'),
     titleBakeCount: $('#titleBakeCount'), titleGameCount: $('#titleGameCount'),
     titleHoldemCount: $('#titleHoldemCount'),
-    titlePetCookCount: $('#titlePetCookCount'), titleBugCount: $('#titleBugCount'),
+    titlePetCookCount: $('#titlePetCookCount'), titleBugCount: $('#titleBugCount'), titleOreCount: $('#titleOreCount'),
     // 🏛️ 마을 박물관 기증 창 (2026-12-27)
     museumModal: $('#museumModal'), museumClose: $('#museumClose'), museumCount: $('#museumCount'),
     museumList: $('#museumList'), museumNote: $('#museumNote'), museumTabs: $('#museumTabs'),
@@ -1687,6 +1714,8 @@
     petcook: { key: 'petCookFedCount', icon: '🍽️', name: '반려동물 요리', unit: '번 먹임', short: '번', badge: '#8a4a5e', bar: 'linear-gradient(90deg, #f7c9d4, #e58aa2)' },
     // 🦋 곤충 채집 — 누적 포획 마리 수 (2026-12-27)
     bug: { key: 'bugCatchCount', icon: '🦋', name: '곤충 채집', unit: '마리 포획', short: '마리', badge: '#3f7a5e', bar: 'linear-gradient(90deg, #b8e6a8, #6fb56a)' },
+    // ⛏️ 채광 — 누적 캔 광물 수 (2026-12-29 ?v=20261229b)
+    ore: { key: 'oreCount', icon: '⛏️', name: '채광', unit: '개 캠', short: '개', badge: '#6b5a3c', bar: 'linear-gradient(90deg, #e8d4a0, #b8915a)' },
     // 🏴‍☠️ 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     pirate: { key: 'pirateAffinity', icon: '🏴‍☠️', name: '해적', unit: '% 친밀도', short: '%', badge: '#7a3b2e', bar: 'linear-gradient(90deg, #e0a94a, #c9464c)' },
     // ☀️ 실피 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
@@ -1696,7 +1725,7 @@
     // 🐋 고래의 은인 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     whale: { key: 'whaleTitles', icon: '🐋', name: '고래', unit: '마리', short: '마리', badge: '#2f6b8e', bar: 'linear-gradient(90deg, #a6d6ee, #4b86b0)' }
   };
-  const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook', 'bug'];
+  const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook', 'bug', 'ore'];
   const TITLES = [
     { id: 'farm_30',   kind: 'farm', need: 30,   emoji: '🌱', name: '새싹 농부' },
     { id: 'farm_100',  kind: 'farm', need: 100,  emoji: '🌾', name: '성실한 농부' },
@@ -1729,7 +1758,12 @@
     { id: 'bug_10',  kind: 'bug', need: 10,  emoji: '🦋', name: '초보 채집가' },
     { id: 'bug_30',  kind: 'bug', need: 30,  emoji: '🥅', name: '잠자리채 달인' },
     { id: 'bug_100', kind: 'bug', need: 100, emoji: '🪲', name: '숲속 곤충학자' },
-    { id: 'bug_300', kind: 'bug', need: 300, emoji: '👑', name: '파브르 환생' }
+    { id: 'bug_300', kind: 'bug', need: 300, emoji: '👑', name: '파브르 환생' },
+    // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b) — 누적 채광 10 · 30 · 100 · 300개 (누구나 얻을 수 있는 공정한 칭호)
+    { id: 'ore_10',  kind: 'ore', need: 10,  emoji: '🪨', name: '견습 광부' },
+    { id: 'ore_30',  kind: 'ore', need: 30,  emoji: '⛏️', name: '숙련 광부' },
+    { id: 'ore_100', kind: 'ore', need: 100, emoji: '💎', name: '보석 감정사' },
+    { id: 'ore_300', kind: 'ore', need: 300, emoji: '👑', name: '황금 곡괭이' }
   ];
   const TITLE_BY_ID = {};
   TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
@@ -1877,6 +1911,11 @@
     bugDex: new Set(Array.isArray(save.bugDex) ? save.bugDex : []),
     bugCatchCount: Number.isFinite(save.bugCatchCount) ? Math.max(0, Math.floor(save.bugCatchCount)) : 0,
     net: !!save.net,
+    // ⛏️ 광물 — 가방(S.oreBag) · 도감(S.oreDex) · 누적 채광(S.oreCount, 칭호) · 곡괭이(S.pickaxe, 영구 보유)
+    oreBag: (save.oreBag && typeof save.oreBag === 'object') ? save.oreBag : {},
+    oreDex: new Set(Array.isArray(save.oreDex) ? save.oreDex : []),
+    oreCount: Number.isFinite(save.oreCount) ? Math.max(0, Math.floor(save.oreCount)) : 0,
+    pickaxe: !!save.pickaxe,
     // 📋 이미 게시판에 소식을 보낸 칭호 id (2026-12-27 칭호 게시판 재전송 안전망)
     boardTitlesSent: Array.isArray(save.boardTitlesSent) ? save.boardTitlesSent.filter(function (x) { return typeof x === 'string'; }).slice(0, 60) : [],
     rod: !!save.rod,
@@ -2543,6 +2582,19 @@
       case 'museum_woodlamp': return { x0: x - 5, x1: x + 5, y0: y - 6, y1: y };
       case 'museum_corallamp': return { x0: x - 8, x1: x + 8, y0: y - 10, y1: y - 1 };
       case 'museum_studydesk': return { x0: x - 30, x1: x + 30, y0: y - 14, y1: y - 2 };
+      // ⛏️ 광물·깊은 광산·광차·박물관 광산존 (2026-12-29 ?v=20261229b)
+      case 'cave_mine_arch': return { x0: x - 20, x1: x + 18, y0: y - 40, y1: y - 2 };   // 갱도 아치 앞쪽만 막습니다
+      case 'cave_rail': case 'mine_rail': return null;   // 바닥에 깔린 레일 — 밟고 지나갈 수 있어요
+      case 'cave_cart': case 'mine_cart': return { x0: x - 10, x1: x + 10, y0: y - 8, y1: y };
+      case 'mine_lantern': case 'museum_minelamp': return null;   // 천장에 매달린 랜턴
+      case 'mine_beam': return [   // 나무 지지대 — 좌우 기둥 밑동만 막습니다
+        { x0: x - 28, x1: x - 19, y0: y - 10, y1: y },
+        { x0: x + 19, x1: x + 28, y0: y - 10, y1: y }
+      ];
+      case 'ore_node': return { x0: x - 12, x1: x + 12, y0: y - 10, y1: y };
+      case 'museum_orecase': return { x0: x - 48, x1: x + 48, y0: y - 30, y1: y - 2 };
+      case 'museum_fossil_gate': return { x0: x - 26, x1: x + 26, y0: y - 34, y1: y - 2 };
+      case 'museum_fossilsign': return { x0: x - 4, x1: x + 4, y0: y - 6, y1: y };
       default: return null;
     }
   }
@@ -3040,6 +3092,7 @@
     nearItem = null;
     interaction = null;
     if (fishing) { sendFishOff(); fishing = null; }
+    mining = null;   // ⛏️ 장소를 옮기면 채광 중이던 동작은 풀립니다
     if (placing) cancelPlace(true);
     if (bgmSceneHook) bgmSceneHook(id);
 
@@ -3470,6 +3523,15 @@
 
     let moving = false;
 
+    // 🛤️ 광차를 타고 레일을 따라 달리는 동안에는 손을 뗄 수 없어요 (1.2초 뒤 도착)
+    if (cartRide) {
+      keys.up = keys.down = keys.left = keys.right = false;
+      walkPath = null;
+      self.animT = 0;
+      self.moving = false;
+      return;
+    }
+
     // 조이스틱·방향키를 움직이거나 화면을 눌러 걸어가면 앉거나 누운 자세에서 바로 일어납니다
     if (self.pose && (dx || dy || (walkPath && walkPath.length))) standUp(true);
 
@@ -3803,6 +3865,11 @@
     const n = Number(S.bugBag[id] || 0);
     return isFinite(n) && n > 0 ? Math.floor(n) : 0;
   }
+  // ⛏️ 캔 광물 — 곤충·물고기처럼 종류별 개수를 S.oreBag에 담습니다
+  function oreBagCount(id) {
+    const n = Number(S.oreBag[id] || 0);
+    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
 
   function fishDef(id) {
     for (let i = 0; i < FISH.length; i++) if (FISH[i].id === id) return FISH[i];
@@ -3812,6 +3879,7 @@
   function itemName(kind, id) {
     if (kind === 'fish') { const f = fishDef(id); return f ? f.name : '물고기'; }
     if (kind === 'bug') { const b = bugDef(id); return b ? b.name : '곤충'; }
+    if (kind === 'ore') { const o = oreDef(id); return o ? o.name : '광물'; }
     if (kind === 'bread') { const b = BREAD_BY_ID[id]; return b ? b.name : '빵'; }
     if (id === CHURU) return '고양이 간식 츄르';
     return (GATHER_ITEMS[id] || {}).name || '채집물';
@@ -3841,6 +3909,7 @@
     GATHER_ITEMS_IDS.forEach(function (id) { if (!(GATHER_ITEMS[id] && GATHER_ITEMS[id].event)) n += gatherCount(id); });
     FISH.forEach(function (f) { n += fishBagCount(f.id); });
     BUGS.forEach(function (b) { n += bugBagCount(b.id); });
+    ORES.forEach(function (o) { n += oreBagCount(o.id); });   // ⛏️ 캔 광물도 가방 한 칸씩
     n += breadCount();
     return n;
   }
@@ -3857,14 +3926,15 @@
     if (dom.shopCoins) dom.shopCoins.textContent = '🪙 ' + S.coins;
     if (dom.walletCoins) dom.walletCoins.textContent = '🪙 ' + S.coins;
     // 📚 상단 도감 버튼(#btnFish) — 마을 물건 + 물고기 + 곤충 전체 수집 수 (2026-12-28 ?v=20261228d부터 분모도 /67로 자동 반영)
-    const bookGotAll = S.collection.size + S.fishDex.size + S.bugDex.size;
-    const bookMaxAll = TOTAL_ITEMS + FISH.length + BUGS.length;
+    // ⛏️ 2026-12-29(?v=20261229b): 물고기 40 · 곤충 17 · 광물 20 · 마을 물건 10 = 87종 자동 반영
+    const bookGotAll = S.collection.size + S.fishDex.size + S.bugDex.size + S.oreDex.size;
+    const bookMaxAll = TOTAL_ITEMS + FISH.length + BUGS.length + ORES.length;
     if (dom.fishHudCount) dom.fishHudCount.textContent = String(bookGotAll);
     if (dom.btnFish) {
       const slashEl = dom.btnFish.querySelector('.slash');
       if (slashEl) slashEl.textContent = '/' + bookMaxAll;
     }
-    if (dom.btnFish) dom.btnFish.title = '도감 ' + bookGotAll + '/' + bookMaxAll + ' (물고기 ' + S.fishDex.size + '/' + FISH.length + ' · 곤충 ' + S.bugDex.size + '/' + BUGS.length + ' · 마을 물건 ' + S.collection.size + '/' + TOTAL_ITEMS + ')';
+    if (dom.btnFish) dom.btnFish.title = '도감 ' + bookGotAll + '/' + bookMaxAll + ' (물고기 ' + S.fishDex.size + '/' + FISH.length + ' · 곤충 ' + S.bugDex.size + '/' + BUGS.length + ' · 광물 ' + S.oreDex.size + '/' + ORES.length + ' · 마을 물건 ' + S.collection.size + '/' + TOTAL_ITEMS + ')';
   }
 
   function addCoins(n) {
@@ -3887,6 +3957,7 @@
   function basePrice(kind, id) {
     if (kind === 'fish') { const f = fishDef(id); return f ? f.price : 0; }
     if (kind === 'bug') { const b = bugDef(id); return b ? b.price : 0; }
+    if (kind === 'ore') { const o = oreDef(id); return o ? o.price : 0; }
     if (kind === 'bread') { const b = BREAD_BY_ID[id]; return b ? b.price : 0; }
     return (GATHER_ITEMS[id] || {}).price || 0;
   }
@@ -3902,6 +3973,7 @@
     if (GATHER_ITEMS[id]) return 'gather';
     if (BREAD_BY_ID[id]) return 'bread';
     if (BUG_BY_ID[id]) return 'bug';
+    if (ORE_BY_ID[id]) return 'ore';
     return 'fish';
   }
 
@@ -3909,11 +3981,13 @@
     if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
     const have = kind === 'fish' ? fishBagCount(id)
       : kind === 'bug' ? bugBagCount(id)
+      : kind === 'ore' ? oreBagCount(id)
       : kind === 'bread' ? breadCount(id) : gatherCount(id);
     if (have <= 0) { toast('가방에 없는 물건이에요'); return 0; }
     const price = sellPrice(kind, id);
     if (kind === 'fish') S.fishBag[id] = have - 1;
     else if (kind === 'bug') S.bugBag[id] = have - 1;
+    else if (kind === 'ore') S.oreBag[id] = have - 1;
     else S.inv[id] = have - 1;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -3926,11 +4000,13 @@
     if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
     const c = kind === 'fish' ? fishBagCount(id)
       : kind === 'bug' ? bugBagCount(id)
+      : kind === 'ore' ? oreBagCount(id)
       : kind === 'bread' ? breadCount(id) : gatherCount(id);
     if (!c) return 0;
     const price = sellPrice(kind, id) * c;
     if (kind === 'fish') S.fishBag[id] = 0;
     else if (kind === 'bug') S.bugBag[id] = 0;
+    else if (kind === 'ore') S.oreBag[id] = 0;
     else S.inv[id] = 0;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -3965,6 +4041,14 @@
       n += c;
       S.bugBag[b.id] = 0;
     });
+    // ⛏️ 캔 광물도 함께 팔아요
+    ORES.forEach(function (o) {
+      const c = oreBagCount(o.id);
+      if (!c) return;
+      total += sellPrice('ore', o.id) * c;
+      n += c;
+      S.oreBag[o.id] = 0;
+    });
     // 🥖 빵도 가방에 든 물건이라 '가방 전부 팔기'에 함께 포함합니다.
     BREADS.forEach(function (b) {
       const c = gatherCount(b.id);
@@ -3992,6 +4076,7 @@
     if (row.kind === 'rod' && S.rod) { toast('낚시대는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hoe' && S.hoe) { toast('호미는 이미 가지고 있어요'); return false; }
     if (row.kind === 'net' && S.net) { toast('잠자리채는 이미 가지고 있어요'); return false; }
+    if (row.kind === 'pickaxe' && S.pickaxe) { toast('곡괭이는 이미 가지고 있어요'); return false; }
     if (row.kind === 'hat' && S.hats.has(row.id)) { toast('이미 가지고 있는 모자예요'); return false; }
     if (row.kind === 'outfit' && S.outfits.has(row.id)) { toast('이미 가지고 있는 의상이에요'); return false; }
     if (row.kind === 'wall' && S.wallOwned.has(row.item)) { toast('이미 가지고 있는 벽지예요'); return false; }
@@ -4009,6 +4094,7 @@
     if (row.kind === 'rod') S.rod = true;
     else if (row.kind === 'hoe') S.hoe = true;
     else if (row.kind === 'net') S.net = true;
+    else if (row.kind === 'pickaxe') S.pickaxe = true;
     else if (row.kind === 'churu') S.inv[CHURU] = gatherCount(CHURU) + 1;
     else if (row.kind === 'ticket') S.tickets[row.item] = ticketCount(row.item) + 1;
     else if (row.kind === 'hat') S.hats.add(row.id);
@@ -4027,6 +4113,9 @@
     } else if (row.kind === 'net') {
       sfx.fanfare();
       toast('🦋 잠자리채를 샀어요! 곤충 가까이 가서 [🦋 잡기]를 눌러 보세요');
+    } else if (row.kind === 'pickaxe') {
+      sfx.fanfare();
+      toast('⛏️ 곡괭이를 샀어요! 비밀 동굴 광차를 타고 깊은 광산에서 [⛏️ 채광하기]를 눌러 보세요');
     } else if (row.kind === 'churu') {
       sfx.pickup();
       toast('🐱 츄르를 샀어요 (가방 ' + gatherCount(CHURU) + '개)');
@@ -4216,6 +4305,11 @@
       const c = bugBagCount(b.id);
       if (c > 0) rows.push({ kind: 'bug', id: b.id, count: c });
     });
+    // ⛏️ 캔 광물 20종
+    ORES.forEach(function (o) {
+      const c = oreBagCount(o.id);
+      if (c > 0) rows.push({ kind: 'ore', id: o.id, count: c });
+    });
     // 빵집에서 구운 바게트·소금빵은 잡화점 상인에게 1개 250코인(고정가)에 팔 수 있어요.
     breadRows().forEach(function (r) { rows.push(r); });
 
@@ -4234,6 +4328,7 @@
       if (r.id === hot) meta.appendChild(el('span', 'hot', ' · 오늘 1.5배'));
       if (r.kind === 'bread') meta.appendChild(el('span', 'desc', ' · 고정가'));
       if (r.kind === 'bug') meta.appendChild(el('span', 'desc', ' · ' + ((BUG_RARITY[bugDef(r.id).rarity] || {}).label || '') + ' 곤충'));
+      if (r.kind === 'ore') meta.appendChild(el('span', 'desc', ' · ' + ((ORE_RARITY[(oreDef(r.id) || {}).rarity] || {}).label || '') + ' 광물'));
       if (r.kind === 'gather' && GATHER_ITEMS[r.id] && GATHER_ITEMS[r.id].event) meta.appendChild(el('span', 'desc', ' · 특별 이벤트 아이템'));
       meta.appendChild(el('span', 'have', ' · 가방 ' + r.count + '개'));
       info.appendChild(meta);
@@ -4279,6 +4374,10 @@
     // 🦋 곤충 15종 — 오늘의 1.5배 품목에는 들지 않아요
     BUGS.forEach(function (b) {
       root.appendChild(priceCell('🦋 ' + b.name, b.price, false));
+    });
+    // ⛏️ 광물 20종 — 오늘의 1.5배 품목에는 들지 않아요
+    ORES.forEach(function (o) {
+      root.appendChild(priceCell('⛏️ ' + o.name, o.price, false));
     });
     // 빵집 바게트·소금빵은 날짜와 상관없이 늘 250코인 고정가예요.
     BREADS.forEach(function (b) {
@@ -4330,10 +4429,10 @@
       const wrap = el('div', 'icon-wrap');
       const ownedHat = s.kind === 'hat' && S.hats.has(s.id);
       const ownedOutfit = s.kind === 'outfit' && S.outfits.has(s.id);
-      const ownedTool = (s.kind === 'rod' && S.rod) || (s.kind === 'hoe' && S.hoe) || (s.kind === 'net' && S.net);
+      const ownedTool = (s.kind === 'rod' && S.rod) || (s.kind === 'hoe' && S.hoe) || (s.kind === 'net' && S.net) || (s.kind === 'pickaxe' && S.pickaxe);
       const ownedDecor = (s.kind === 'wall' && S.wallOwned.has(s.item)) ||
         (s.kind === 'floor' && S.floorOwned.has(s.item));
-      if (s.kind === 'rod' || s.kind === 'hoe' || s.kind === 'net') wrap.appendChild(iconCanvas(s.id, 30));
+      if (s.kind === 'rod' || s.kind === 'hoe' || s.kind === 'net' || s.kind === 'pickaxe') wrap.appendChild(iconCanvas(s.id, 30));
       else if (s.kind === 'bagplus') wrap.appendChild(iconCanvas('bag_plus', 30));
       else if (s.kind === 'churu') wrap.appendChild(iconCanvas('churu', 30));
       else if (s.kind === 'ticket') {
@@ -4379,7 +4478,7 @@
       if (s.kind === 'outfit' && ownedOutfit) {
         meta.appendChild(el('span', 'have', ' · 보유 중'));
       }
-      if (s.kind === 'net' && ownedTool) {
+      if ((s.kind === 'net' || s.kind === 'pickaxe') && ownedTool) {
         meta.appendChild(el('span', 'have', ' · 보유 중'));
       }
       if ((s.kind === 'wall' || s.kind === 'floor') && ownedDecor) {
@@ -4392,7 +4491,7 @@
       const act = el('div', 'act');
       const bought = ownedHat || ownedOutfit || ownedTool || ownedDecor;
       const b = el('button', bought ? 'mini' : 'mini accent',
-        bought ? ((s.kind === 'hat' || s.kind === 'outfit') ? '보유 중' : '가지고 있어요') : '사기');
+        bought ? ((s.kind === 'hat' || s.kind === 'outfit' || s.kind === 'pickaxe') ? '보유 중' : '가지고 있어요') : '사기');
       b.disabled = bought;
       b.addEventListener('click', function () { buyStock(s.id); });
       act.appendChild(b);
@@ -5012,33 +5111,83 @@
     }
   }
 
+  // ⛏️ 광물 도감 (2026-12-29 ?v=20261229b) — 20종. 캔 종류는 이름·희귀도·가격·설명, 아직 못 캔 종류는 ??? 와 힌트
+  function renderOreBook() {
+    if (!dom.oreGrid) return;
+    dom.oreGrid.innerHTML = '';
+    const rarityNames = { common: '🟢 일반', uncommon: '🔵 고급', rare: '🟣 희귀', legend: '🟡 전설' };
+    ORE_RARITY_ORDER.forEach(function (rk) {
+      const list = ORES.filter(function (o) { return o.rarity === rk; });
+      if (!list.length) return;
+      const gotN = list.filter(function (o) { return S.oreDex.has(o.id); }).length;
+      dom.oreGrid.appendChild(el('div', 'book-group', rarityNames[rk] + '  ' + gotN + '/' + list.length));
+      list.forEach(function (o) {
+        const got = S.oreDex.has(o.id);
+        const rarity = ORE_RARITY[o.rarity] || { label: '', color: '#8a8a8a' };
+        const card = el('div', 'book-card ' + (got ? 'got' : 'locked'));
+        card.dataset.oreId = o.id;
+        const wrap = el('div', 'icon-wrap');
+        wrap.appendChild(iconCanvas(o.id, 32));
+        const txt = el('div', 'txt');
+        const name = el('div', 'name', got ? o.name : '???');
+        if (got && rarity.label) {
+          const badge = el('span', 'rarity', rarity.label);
+          badge.style.background = rarity.color;
+          name.appendChild(badge);
+        }
+        txt.appendChild(name);
+        txt.appendChild(el('div', 'where', got ? (o.price + '코인') : ('❓ 깊은 광산 · ' + (rarity.label || ''))));
+        txt.appendChild(el('div', 'desc', got ? o.desc
+          : '아직 캐지 못한 광물이에요. 깊은 광산의 광맥을 곡괭이로 캐면 등급 확률대로 나와요.'));
+        card.appendChild(wrap); card.appendChild(txt);
+        dom.oreGrid.appendChild(card);
+      });
+    });
+    if (dom.bookOreCount) dom.bookOreCount.textContent = String(S.oreDex.size);
+    if (dom.bookOreMax) dom.bookOreMax.textContent = String(ORES.length);
+    if (dom.bookOreHint) {
+      dom.bookOreHint.textContent = S.oreDex.size >= ORES.length
+        ? '깊은 광산의 광물 ' + ORES.length + '종을 모두 캤어요!'
+        : (S.pickaxe ? '깊은 광산의 광맥 앞에서 [⛏️ 채광하기]로 광물을 캐 보세요'
+          : '잡화점 🔧 도구 탭에서 곡괭이를 먼저 사야 광물을 캘 수 있어요');
+    }
+  }
+
   function setBookTab(tab) {
-    // 🐟 물고기 도감 · 🦋 곤충 도감 · 🏠 마을 물건 3탭 — 순서/기본 탭은 물고기 (2026-12-27)
-    bookTab = tab === 'bugs' ? 'bugs' : tab === 'items' ? 'items' : 'fish';
+    // 🐟 물고기 도감 · 🦋 곤충 도감 · ⛏️ 광물 도감 · 🏠 마을 물건 4탭 — 순서/기본 탭은 물고기 (2026-12-29 광물 추가)
+    bookTab = tab === 'bugs' ? 'bugs' : tab === 'ore' ? 'ore' : tab === 'items' ? 'items' : 'fish';
     const fish = bookTab === 'fish';
     const bugs = bookTab === 'bugs';
+    const ore = bookTab === 'ore';
     const items = bookTab === 'items';
     dom.bookTabFish.classList.toggle('active', fish);
     if (dom.bookTabBug) dom.bookTabBug.classList.toggle('active', bugs);
+    if (dom.bookTabOre) dom.bookTabOre.classList.toggle('active', ore);
     if (dom.bookTabItems) dom.bookTabItems.classList.toggle('active', items);
     dom.bookTabFish.setAttribute('aria-selected', String(fish));
     if (dom.bookTabBug) dom.bookTabBug.setAttribute('aria-selected', String(bugs));
+    if (dom.bookTabOre) dom.bookTabOre.setAttribute('aria-selected', String(ore));
     if (dom.bookTabItems) dom.bookTabItems.setAttribute('aria-selected', String(items));
     dom.fishGrid.hidden = !fish;
     if (dom.bugGrid) dom.bugGrid.hidden = !bugs;
+    if (dom.oreGrid) dom.oreGrid.hidden = !ore;
     if (dom.bookGrid) dom.bookGrid.hidden = !items;
     dom.bookProgressFish.hidden = !fish;
     if (dom.bookProgressBug) dom.bookProgressBug.hidden = !bugs;
+    if (dom.bookProgressOre) dom.bookProgressOre.hidden = !ore;
     if (dom.bookProgressItems) dom.bookProgressItems.hidden = !items;
-    dom.bookTitle.textContent = fish ? '연못과 바다의 물고기들' : bugs ? '마을의 곤충 친구들' : '마을의 소소한 물건들';
+    dom.bookTitle.textContent = fish ? '연못과 바다의 물고기들' : bugs ? '마을의 곤충 친구들'
+      : ore ? '깊은 광산의 광물들' : '마을의 소소한 물건들';
     if (fish) renderFishBook();
     else if (bugs) renderBugBook();
+    else if (ore) renderOreBook();
     else renderBook();
   }
 
   dom.bookTabFish.addEventListener('click', function () { setBookTab('fish'); });
   if (dom.bookTabItems) dom.bookTabItems.addEventListener('click', function () { setBookTab('items'); });
   if (dom.bookTabBug) dom.bookTabBug.addEventListener('click', function () { setBookTab('bugs'); });
+  if (dom.bookTabOre) dom.bookTabOre.addEventListener('click', function () { setBookTab('ore'); });
   dom.btnFish.addEventListener('click', function () {
     S.bookOpen = true;
     dom.bookModal.hidden = false;
@@ -5636,6 +5785,7 @@
     if (dom.titleHoldemCount) dom.titleHoldemCount.textContent = String(titleCountOf('holdem'));
     if (dom.titlePetCookCount) dom.titlePetCookCount.textContent = String(titleCountOf('petcook'));
     if (dom.titleBugCount) dom.titleBugCount.textContent = String(titleCountOf('bug'));
+    if (dom.titleOreCount) dom.titleOreCount.textContent = String(titleCountOf('ore'));
     dom.titleList.innerHTML = '';
     // 달고 있는 칭호가 있으면 맨 위에 [칭호 없음]으로 벗을 수 있게
     if (S.title) {
@@ -9893,6 +10043,261 @@
     ctx.restore();
   }
 
+  /* ------------------------------------------------------------------ ⛏️ 깊은 광산 · 광차 · 광물 채광 (2026-12-29 ?v=20261229b) */
+  //  · 비밀 동굴 왼쪽 벽의 광차([광차 타기]) → 레일을 따라 1.2초 달린 뒤 페이드아웃 → 「깊은 광산」(scenes.mine) 입장.
+  //  · 깊은 광산의 출구 광차([광차 타기]) → 비밀 동굴 왼쪽 벽 앞으로 복귀.
+  //  · 광맥 바위(ore_node) 13개 — 곡괭이(S.pickaxe)로 [⛏️ 채광하기]: 0.7초 채광 연출 뒤 등급 확률(일반 55·고급 30·희귀 13·전설 2)대로
+  //    광물 20종 중 1종을 얻습니다. 캔 광맥은 45~60초 뒤 다시 광석이 박힙니다(S.regen · 이 기기에 저장).
+  const CART_RIDE_MS = 1200;
+  const ORE_RADIUS = 34;
+  const MINE_DUR_MS = 720;
+  let cartRide = null;   // { t0, dur, x0, y0, x1, y1, dir, toScene, at, notice, fading }
+  let mining = null;     // { id, t0, dur, x, y }
+
+  function oreNodeReady(id) { return regenReady(id); }
+  function nearMineCart() {
+    if (sceneId !== 'cave' && sceneId !== 'mine') return null;
+    let best = null, bd = 36;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'cave_cart' && o.kind !== 'mine_cart') return;
+      const d = Math.hypot(o.x * TILE - self.x, (o.y - 0.3) * TILE - (self.y - 2));
+      if (d < bd) { bd = d; best = { o: o, d: d }; }
+    });
+    return best;
+  }
+  function nearOreNode() {
+    if (sceneId !== 'mine') return null;
+    let best = null, bd = ORE_RADIUS;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'ore_node') return;
+      const d = Math.hypot(o.x * TILE - self.x, (o.y - 0.6) * TILE - (self.y - 2));
+      if (d < bd) { bd = d; best = { o: o, d: d }; }
+    });
+    return best;
+  }
+  function startCartRide() {
+    if (!S.joined || cartRide) return false;
+    const near = nearMineCart();
+    if (!near) return false;
+    if (fishing) { sendFishOff(); fishing = null; }
+    const o = near.o;
+    const ox = o.x * TILE, oy = o.y * TILE;
+    if (sceneId === 'cave') {
+      cartRide = { t0: performance.now(), dur: CART_RIDE_MS, x0: ox, y0: oy, x1: ox + 24, y1: oy, dir: 'right',
+        toScene: 'mine', at: SCENES.mine.spawn, notice: '⛏️ 광차를 타고 깊은 광산에 들어왔어요', fading: false };
+    } else {
+      cartRide = { t0: performance.now(), dur: CART_RIDE_MS, x0: ox, y0: oy, x1: ox - 24, y1: oy, dir: 'left',
+        toScene: 'cave', at: { x: 3.6, y: 18.6 }, notice: '🪨 광차를 타고 비밀 동굴로 돌아왔어요', fading: false };
+    }
+    walkPath = null;
+    self.x = cartRide.x0; self.y = cartRide.y0;
+    self.dir = cartRide.dir;
+    self.pose = ''; self.poseKey = '';
+    mining = null;
+    sfx.cart();
+    return true;
+  }
+  function cartRideTick() {
+    if (!cartRide) return;
+    const now = performance.now();
+    const k = Math.min(1, (now - cartRide.t0) / cartRide.dur);
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // easeInOutQuad
+    self.x = cartRide.x0 + (cartRide.x1 - cartRide.x0) * e;
+    self.y = cartRide.y0 + (cartRide.y1 - cartRide.y0) * e;
+    self.moving = true; self.animT = 0;
+    if (k >= 1 && !cartRide.fading) {
+      cartRide.fading = true;
+      dom.sceneFade.classList.add('on');
+      const ride = cartRide;
+      setTimeout(function () {
+        if (cartRide === ride) cartRide = null;
+        enterScene(ride.toScene, ride.at, { fade: false, notice: ride.notice });
+        setTimeout(function () { dom.sceneFade.classList.remove('on'); }, 30);
+      }, 170);
+    }
+  }
+  function rollOre() {
+    let total = 0;
+    ORE_RARITY_ORDER.forEach(function (r) { total += (ORE_RARITY[r] || {}).weight || 0; });
+    let roll = Math.random() * Math.max(1, total);
+    let pick = ORE_RARITY_ORDER[ORE_RARITY_ORDER.length - 1];
+    for (let i = 0; i < ORE_RARITY_ORDER.length; i++) {
+      roll -= (ORE_RARITY[ORE_RARITY_ORDER[i]] || {}).weight || 0;
+      if (roll <= 0) { pick = ORE_RARITY_ORDER[i]; break; }
+    }
+    const list = ORES.filter(function (o) { return o.rarity === pick; });
+    if (!list.length) return ORES[Math.floor(Math.random() * ORES.length)] || null;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  function startMining(node) {
+    if (!S.joined || !node || mining) return false;
+    if (!S.pickaxe) { toast('⛏️ 잡화점에서 곡괭이를 먼저 사야 해요 (150코인)'); return false; }
+    if (!oreNodeReady(node.id)) {
+      toast('⛏️ 광석이 다시 자라는 중이에요 · ' + Math.max(1, Math.ceil(regenLeftMs(node.id) / 1000)) + '초 뒤에 캘 수 있어요');
+      return false;
+    }
+    if (bagTotal() >= bagMax()) { bagFullToast('광물을 캘 수 없어요'); return false; }
+    mining = { id: node.id, t0: performance.now(), dur: MINE_DUR_MS, x: node.x, y: node.y };
+    burst(node.x * TILE, node.y * TILE - 14, '#e2d2b0', 6);
+    sfx.pick();
+    return true;
+  }
+  function miningTick() {
+    if (!mining) return;
+    if (performance.now() - mining.t0 < mining.dur) return;
+    const m = mining;
+    mining = null;
+    finishMining(m);
+  }
+  function finishMining(m) {
+    const node = scene.objects.filter(function (o) { return o.kind === 'ore_node' && o.id === m.id; })[0];
+    if (!node) return;
+    // 🎒 채광하는 사이 가방이 가득 찼으면 칸을 넘겨 담지 않습니다
+    if (bagTotal() >= bagMax()) { bagFullToast('광물을 캘 수 없어요'); return; }
+    const def = rollOre();
+    if (!def) return;
+    const leftMs = ORE_REGEN_MIN + Math.floor(Math.random() * Math.max(1, ORE_REGEN_MAX - ORE_REGEN_MIN + 1));
+    setRegenLeft(node.id, leftMs);
+    S.oreBag[def.id] = oreBagCount(def.id) + 1;
+    const isNew = !S.oreDex.has(def.id);
+    S.oreDex.add(def.id);
+    bumpTitleCount('ore', 1);
+    persist(); updateBag();
+    if (S.shopOpen) renderShop();
+    if (S.bookOpen && bookTab === 'ore') renderOreBook();
+    burst(node.x * TILE, node.y * TILE - 14, '#ffe08a', 14);
+    const rarity = ORE_RARITY[def.rarity] || {};
+    const nm = def.name;
+    toast((def.rarity === 'legend' ? '✨ ' : (def.rarity === 'rare' ? '💎 ' : '')) + (rarity.label || '') + ' 광물 ' + nm +
+      josa(nm, '을', '를') + ' 캤어요! +' + (def.price || 0) + '코인 · ' + (isNew ? '광물 도감에 새로 기록!' : '가방에 담았어요'));
+    if (def.rarity === 'rare' || def.rarity === 'legend') sfx.fanfare();
+    else sfx.pickup();
+    // 🟡 전설 3종(루비·에메랄드·다이아몬드)은 마을 게시판에도 소식이 올라요
+    if (def.rarity === 'legend' && !S.offline && S.connected) net.send({ t: 'ore_found', oreId: def.id });
+  }
+  // 깊은 광산 — 오브젝트 뒤(바닥 같은 층): 랜턴·수정의 은은한 빛무리
+  function drawMineBack(t) {
+    if (sceneId !== 'mine') return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    scene.objects.forEach(function (o) {
+      if (o.kind === 'mine_lantern') {
+        const fx = o.x * TILE, fy = o.y * TILE - 12;
+        const fl = 0.84 + 0.16 * Math.sin(t * 6.4 + o.x * 3.1) * Math.sin(t * 3.6 + o.y);
+        const g = ctx.createRadialGradient(fx, fy, 2, fx, fy, 58);
+        g.addColorStop(0, 'rgba(255,206,120,' + (0.40 * fl).toFixed(3) + ')');
+        g.addColorStop(0.5, 'rgba(255,160,80,' + (0.15 * fl).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(255,140,70,0)');
+        ctx.fillStyle = g; ctx.fillRect(fx - 60, fy - 60, 120, 120);
+      } else if (o.kind === 'cave_crystal') {
+        const fx = o.x * TILE, fy = o.y * TILE - 14;
+        const pu = 0.75 + 0.25 * Math.sin(t * 2.2 + o.x * 1.3);
+        const g = ctx.createRadialGradient(fx, fy, 2, fx, fy, 42);
+        g.addColorStop(0, 'rgba(130,214,244,' + (0.30 * pu).toFixed(3) + ')');
+        g.addColorStop(0.55, 'rgba(140,130,240,' + (0.12 * pu).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(120,120,230,0)');
+        ctx.fillStyle = g; ctx.fillRect(fx - 44, fy - 44, 88, 88);
+      }
+    });
+    ctx.restore();
+  }
+  function drawMineFrame(rw, rh) {
+    // 광산 바깥을 두른 아주 어두운 바위 테두리 (동굴 프레임과 같은 도트 결, 살짝 따뜻한 갈색)
+    const ft = 7;
+    ctx.fillStyle = '#14110f';
+    ctx.fillRect(-ft, -ft, rw + ft * 2, ft);
+    ctx.fillRect(-ft, rh, rw + ft * 2, ft);
+    ctx.fillRect(-ft, -ft, ft, rh + ft * 2);
+    ctx.fillRect(rw, -ft, ft, rh + ft * 2);
+    ctx.fillStyle = 'rgba(170,140,100,.28)';
+    ctx.fillRect(-ft, -ft, rw + ft * 2, 2);
+    ctx.fillRect(-ft, -ft, 2, rh + ft * 2);
+    ctx.fillStyle = 'rgba(4,3,4,.64)';
+    ctx.fillRect(-ft, rh + ft - 2, rw + ft * 2, 2);
+    ctx.fillRect(rw + ft - 2, -ft, 2, rh + ft * 2);
+  }
+  // 화면 공간 — 플레이어 둘레만 밝고 가장자리로 갈수록 짙어지는 광산 어둑함 (동굴보다 살짝 따뜻함)
+  function drawMineDarkness(t) {
+    const px = (self.x - cam.x) * zoom, py = (self.y - 6 - cam.y) * zoom;
+    const r0 = Math.min(viewW, viewH) * 0.24, r1 = Math.max(viewW, viewH) * 0.82;
+    const g = ctx.createRadialGradient(px, py, r0, px, py, r1);
+    g.addColorStop(0, 'rgba(10,8,10,0)');
+    g.addColorStop(0.45, 'rgba(10,8,10,.22)');
+    g.addColorStop(1, 'rgba(6,5,8,.58)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, viewW, viewH);
+    const top = ctx.createLinearGradient(0, 0, 0, viewH * 0.22);
+    top.addColorStop(0, 'rgba(6,5,8,.34)');
+    top.addColorStop(1, 'rgba(6,5,8,0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, viewW, viewH * 0.22);
+  }
+  // 광맥 바위 한 개 — 캔 뒤에는 자란 정도에 따라 그림이 바뀌고, 채광 중에는 바위가 흔들립니다
+  function drawOreNode(o, t) {
+    const ready = oreNodeReady(o.id);
+    let shx = 0;
+    if (mining && mining.id === o.id) {
+      const el = performance.now() - mining.t0;
+      if (el < mining.dur) shx = Math.round(Math.sin(el * 0.07) * 1.6);
+    }
+    const sp = ART.objectSprite({ kind: 'ore_node', v: o.v || 0, empty: !ready });
+    if (!sp) return;
+    const x = Math.round(o.x * TILE) + shx, y = Math.round(o.y * TILE);
+    ctx.drawImage(sp.canvas, x - sp.ax, y - sp.ay);
+    if (ready) {
+      // 은은하게 반짝이는 광석 빛 — 중립적인 청백·금빛이라 어떤 광물인지 알 수 없습니다
+      for (let i = 0; i < 3; i++) {
+        const ph = ((t * 0.0006 + i * 0.37 + o.x * 0.11) % 1 + 1) % 1;
+        const a = Math.sin(ph * Math.PI);
+        if (a > 0.25) {
+          const sx = x - 9 + ((i * 7 + (o.v || 0) * 3 + Math.floor(o.x)) % 16);
+          const sy = y - 24 + ((i * 5 + Math.floor(o.y)) % 14) - ph * 3;
+          ctx.fillStyle = 'rgba(230,242,255,' + (0.85 * a).toFixed(3) + ')';
+          ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+          ctx.fillStyle = 'rgba(255,236,170,' + (0.55 * a).toFixed(3) + ')';
+          ctx.fillRect(Math.round(sx) - 2, Math.round(sy) + 1, 1, 1);
+        }
+      }
+    }
+  }
+  // 광차를 탄 내 모습 — 광차 뒤에 상반신을 앉히고 광차를 앞에 겹쳐 그립니다
+  function drawCartRide(t) {
+    if (!cartRide) return;
+    const pf = spriteFrame(self.outfit || '');
+    const sp = SPR.canvas(self.avatar | 0, self.dir, 0, self.outfit || '', self.hair || '', self.hairColor || '');
+    const px = Math.round(self.x), py = Math.round(self.y) - 8;
+    const ox = Math.round(px - pf.width / 2);
+    const oy = py - pf.footY;
+    ctx.drawImage(sp, ox, oy);
+    if (self.hat && HAT_SPRITES && pf.hat) {
+      const hs = HAT_SPRITES.canvas(self.hat, self.dir, self.hair || '', self.hairColor || '', self.avatar | 0, 0);
+      if (hs) ctx.drawImage(hs, ox, oy - HAT_TOP_PAD);
+    }
+    const sprCart = ART.objectSprite({ kind: 'cave_cart' });
+    if (sprCart) ctx.drawImage(sprCart.canvas, Math.round(self.x) - sprCart.ax, Math.round(self.y) - sprCart.ay);
+    drawSparkles(self, t);
+  }
+  // 화면 공간 — 캔 광맥 위에 다시 자라는 시간 (⛏️ 42초)
+  function drawMineLabels(t) {
+    if (sceneId !== 'mine') return;
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'ore_node' || oreNodeReady(o.id)) return;
+      const pt = project(o.x * TILE, o.y * TILE - 32);
+      if (pt.x < -40 || pt.x > viewW + 40 || pt.y < -30 || pt.y > viewH + 30) return;
+      const left = Math.max(1, Math.ceil(regenLeftMs(o.id) / 1000));
+      const label = '⛏️ ' + left + '초';
+      ctx.font = FONT_11B;
+      const w = ctx.measureText(label).width + 12;
+      ctx.fillStyle = 'rgba(26,20,14,.76)';
+      roundRect(pt.x - w / 2, pt.y - 9, w, 18, 9); ctx.fill();
+      ctx.fillStyle = '#ffeeb8';
+      ctx.fillText(label, pt.x, pt.y + 0.5);
+    });
+    ctx.restore();
+  }
+
   /* ------------------------------------------------------------------ 🏛️ 마을 박물관 멀티룸 (2026-12-27) */
   //  · ① 중앙 로비 'museum' — 아이보리 대리석·붉은 벨벳 카펫·석조 기둥·큐레이터 NPC + 아치형 문 4개
   //      (🌿 식물존 → museum_plant · 🐟 물고기존 → museum_fish · 🦋 곤충존 → museum_bug · ⛏️ 광산존 = 나무 판자 바리케이드 공사 중)
@@ -9903,13 +10308,14 @@
   const MUSEUM = { donations: {}, loaded: false };
   const MUSEUM_PLANT_IDS = ['apple', 'peach', 'tangerine', 'pear', 'cherry', 'carrot', 'cabbage', 'herb', 'mushroom',
     'glow_mushroom', 'stalagmite', 'sun_bloom', 'dew_berry', 'shell', 'starfish', 'coral', 'conch', 'urchin', 'pearl', 'driftwood'];
-  const MUSEUM_TOTAL = MUSEUM_PLANT_IDS.length + FISH.length + BUGS.length;
-  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관' };
+  // ⛏️ 2026-12-29(?v=20261229b): 식물 20 + 물고기 40 + 곤충 17 + 광물 20 = 97종
+  const MUSEUM_TOTAL = MUSEUM_PLANT_IDS.length + FISH.length + BUGS.length + ORES.length;
+  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존' };
   // 접속자 목록·채팅·지도 현재 위치에 쓰는 박물관 4개 씬 이름 (예전엔 '마을'로 떴습니다)
-  const MUSEUM_SCENE_LABEL = { museum: '🏛️ 마을 박물관', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관' };
-  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', lobby: '🏛️ 중앙 로비' };
+  const MUSEUM_SCENE_LABEL = { museum: '🏛️ 마을 박물관', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존' };
+  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', ore: '⛏️ 광산존', lobby: '🏛️ 중앙 로비' };
   const MUSEUM_ARCH_NAMES = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존' };
-  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기' };
+  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기', mine: '⛏️ 광산존 들어가기' };
   // 유리 전시관 6칸×3줄(곤충 17마리 + 빈 표본 카드 1칸) · 대형 수조 10칸×4줄(물고기 40칸) — ART.museumBugcase / museumBigTank 안쪽 좌표와 같은 자리
   //   🦋 곤충관은 모든 칸이 똑같은 크기: 안쪽 214×74 · 칸막이 1px · cellW (214-1×5)/6 ≈ 34.83px · cellH (74-1×2)/3 = 24px (2026-12-28 17종)
   const MUSEUM_BUG_GRID = { l: -107, t: -96, cw: 214 / 6 - 5 / 6, ch: 24, gap: 1 };
@@ -9919,20 +10325,23 @@
   //      t = -149.25: 위아래 가장 바깥 물고기 픽셀 여백을 맞춘 값 — 1행(붕어 등 10px) 윗여백 9.5px == 4행(문어 11px) 아랫여백 9.5px.
   //      swimX·swimY: 줄맞춤이 흐트러지지 않게 칸 정중앙 기준 아주 잔잔한 유영 폭 — 가로 ±0.5px만(세로 0: 줄이 항상 반듯하게)
   const MUSEUM_FISH_GRID = { l: -136, t: -149.25, cw: 27.2, ch: 29.5, swimX: 0.5, swimY: 0 };
-  function isMuseumScene(id) { return id === 'museum' || id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug'; }
+  //   ⛏️ 광산존 광물 진열장 — 안쪽 94×67 · 5칸×4줄(20칸): cellW 18 · cellH 16 · gap 1 (world.js museum_orecase·art.js museumOreCase와 같은 자리)
+  const MUSEUM_ORE_GRID = { l: -47, t: -70, cw: 18, ch: 16, gap: 1 };
+  function isMuseumScene(id) { return id === 'museum' || id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug' || id === 'museum_mine'; }
   let museumPendingId = '';
   let museumMineToastAt = 0;
   let museumTab = 'plant';
 
   function museumStats() {
-    let plant = 0, fish = 0, bug = 0;
+    let plant = 0, fish = 0, bug = 0, ore = 0;
     Object.keys(MUSEUM.donations || {}).forEach(function (id) {
       if (MUSEUM_PLANT_IDS.indexOf(id) !== -1) plant++;
       else if (fishDef(id)) fish++;
       else if (bugDef(id)) bug++;
+      else if (oreDef(id)) ore++;
     });
-    const total = plant + fish + bug;
-    return { plant: plant, fish: fish, bug: bug, total: total, max: MUSEUM_TOTAL,
+    const total = plant + fish + bug + ore;
+    return { plant: plant, fish: fish, bug: bug, ore: ore, total: total, max: MUSEUM_TOTAL,
       pct: Math.round(total / Math.max(1, MUSEUM_TOTAL) * 100) };
   }
   function applyMuseumState(donations) {
@@ -9965,13 +10374,19 @@
     if (!m) return 1e9;
     return Math.hypot(self.x - m.x * TILE, (self.y - 2) - (m.y * TILE - 14));
   }
+  // 🦴 2026-12-29(?v=20261229b): 광산존이 오픈했습니다 — 이 안내는 광산존 안 「화석존 준비 중」 입구 앞에서 띄웁니다
+  function museumFossilDist() {
+    const g = museumObj('museum_fossil_gate')[0];
+    if (!g) return 1e9;
+    return Math.hypot(self.x - g.x * TILE, (self.y - 2) - (g.y * TILE - 22));
+  }
   function museumMineCheck() {
-    if (sceneId !== 'museum') { museumMineToastAt = 0; return; }
-    if (museumMineDist() <= 40) {
+    if (sceneId !== 'museum_mine') { museumMineToastAt = 0; return; }
+    if (museumFossilDist() <= 40) {
       const now = performance.now();
       if (now - (museumMineToastAt || 0) > 7000) {
         museumMineToastAt = now;
-        toast('⛏️ 공사 중 · 추후 개장! 광물·보석·화석 전시관이 열릴 예정이에요');
+        toast('🦴 화석존은 준비 중이에요 · 곧 화석 전시관이 열릴 예정이에요');
       }
     }
   }
@@ -9990,7 +10405,8 @@
     const target = SCENES[o.to];
     const notice = o.to === 'museum_plant' ? '🌿 식물 온실에 들어왔어요'
       : o.to === 'museum_fish' ? '🐟 대형 수족관에 들어왔어요'
-      : o.to === 'museum_bug' ? '🦋 곤충관에 들어왔어요' : '';
+      : o.to === 'museum_bug' ? '🦋 곤충관에 들어왔어요'
+      : o.to === 'museum_mine' ? '⛏️ 광산존에 들어왔어요' : '';
     enterScene(o.to, target.spawn, { notice: notice });
     sfx.door();
   }
@@ -10003,6 +10419,7 @@
       let def = null;
       if (kind === 'fish') def = fishDef(id);
       else if (kind === 'bug') def = bugDef(id);
+      else if (kind === 'ore') def = oreDef(id);
       else if (MUSEUM_PLANT_IDS.indexOf(id) !== -1) def = GATHER_ITEMS[id] || null;
       if (!def) return;
       out.push({ id: id, donor: d.donor, at: d.at, def: def });
@@ -10067,6 +10484,18 @@
     const cy = oy + g.t + row * (g.ch + g.gap) + g.ch / 2;
     return { cx: cx, cy: cy, x: cx, y: cy };
   }
+  // ⛏️ 광물 진열장 한 칸 — 5칸 × 4줄(20칸) 칸 정중앙(cx, cy)에 반듯하게 고정합니다 (2026-12-29 ?v=20261229b)
+  function museumOrePos(idx, t) {
+    const sc = museumObj('museum_orecase')[0];
+    if (!sc) return null;
+    const col = idx % 5, row = Math.floor(idx / 5) % 4;
+    const g = MUSEUM_ORE_GRID;
+    const ox = Math.round(sc.x * TILE - 52) + 52;   // museum_orecase 스프라이트 ax = 52
+    const oy = Math.round(sc.y * TILE - 80) + 80;   // museum_orecase 스프라이트 ay = 80 (높이 84 - 밑여유 4)
+    const cx = ox + g.l + col * (g.cw + g.gap) + g.cw / 2;
+    const cy = oy + g.t + row * (g.ch + g.gap) + g.ch / 2;
+    return { cx: cx, cy: cy };
+  }
   // 지금 방의 전시품 칸 전부(기증 여부 포함) — [{ kind, id, name, donor, donated, x, y, ... }]
   function museumDisplayEntries(t) {
     const out = [];
@@ -10111,6 +10540,19 @@
             cx: p.cx, cy: p.cy, x: p.x, y: p.y });
         });
       }
+    } else if (sceneId === 'museum_mine') {
+      // ⛏️ 광산존 — 광물 진열장 5칸 × 4줄(20칸)
+      const showcase = museumObj('museum_orecase')[0];
+      if (showcase) {
+        ORES.forEach(function (o, idx) {
+          const rec = MUSEUM.donations[o.id];
+          const p = museumOrePos(idx, tt);
+          if (!p) return;
+          out.push({ kind: 'ore', o: showcase, idx: idx, id: o.id, name: o.name,
+            donor: rec ? rec.donor : '', at: rec ? rec.at : 0, donated: !!rec,
+            cx: p.cx, cy: p.cy, x: p.cx, y: p.cy });
+        });
+      }
     }
     return out;
   }
@@ -10123,6 +10565,9 @@
     }
     if (e.kind === 'bug') {
       return Math.abs(e.x - self.x) <= 17 && self.y >= e.o.y * TILE - 4 && self.y <= e.o.y * TILE + 34;
+    }
+    if (e.kind === 'ore') {
+      return Math.abs(e.cx - self.x) <= 16 && self.y >= e.o.y * TILE - 4 && self.y <= e.o.y * TILE + 34;
     }
     return false;
   }
@@ -10235,6 +10680,18 @@
         ctx.fillStyle = 'rgba(255,246,206,' + a.toFixed(2) + ')';
         ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
       }
+    } else if (sceneId === 'museum_mine') {
+      // ⛏️ 광산존 — 어두운 갱도에 랜턴 불빛이 번지는 따뜻한 어둠과 떠도는 광석 가루 (2026-12-29)
+      const vg = ctx.createLinearGradient(0, 0, 0, rh);
+      vg.addColorStop(0, 'rgba(10,8,8,.34)'); vg.addColorStop(0.5, 'rgba(14,10,8,.10)'); vg.addColorStop(1, 'rgba(6,5,6,.32)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, rw, rh);
+      for (let i = 0; i < 20; i++) {
+        const px = (ART.hash2(i, 17, 61) * rw + Math.sin(t * 0.0005 + i * 1.9) * 8 + rw) % rw;
+        const py = (ART.hash2(i, 19, 63) * rh + Math.cos(t * 0.0004 + i * 1.3) * 6 + rh) % rh;
+        const a = 0.16 + 0.34 * Math.abs(Math.sin(t * 0.0012 + i * 0.8));
+        ctx.fillStyle = 'rgba(255,226,160,' + a.toFixed(2) + ')';
+        ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+      }
     }
     ctx.restore();
   }
@@ -10294,6 +10751,13 @@
       const fl = 0.88 + 0.12 * Math.sin(t * 0.0016 + i * 2.1);
       museumGlow(x, y - 24, 34, '110,226,246', 0.20 * fl);
       museumGlow(x, y - 24, 12, '210,248,255', 0.28 * fl);
+    });
+    // ⛏️ 광산존 — 매달린 따뜻한 랜턴 빛무리 (2026-12-29)
+    museumObj('museum_minelamp').forEach(function (o, i) {
+      const x = o.x * TILE, y = o.y * TILE;
+      const fl = 0.86 + 0.14 * Math.sin(t * 0.0021 + i * 1.9);
+      museumGlow(x, y - 12, 44, '255,196,110', 0.26 * fl);
+      museumGlow(x, y - 12, 14, '255,232,170', 0.34 * fl);
     });
   }
   // 🪧 온실 화단 구역 푯말 글씨 (2026-12-28 ?v=20261228b) — 화단 앞 왼쪽 모서리에 세운 원목 푯말(museum_bedsign) 판 안쪽 중앙에 구역 이름을 씁니다
@@ -10534,6 +10998,36 @@
           ctx.font = '800 9px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('?', e.cx, e.cy);
         }
+      } else if (e.kind === 'ore') {
+        // ⛏️ 광산존 — 미기증칸은 '?' · 기증칸은 광물 16×16 도트 정중앙(전설 3종은 은은한 반짝임) (2026-12-29)
+        const odef = oreDef(e.id) || {};
+        if (e.donated) {
+          const legend = odef.rarity === 'legend';
+          if (legend) {
+            const gl = 0.26 + 0.12 * Math.sin(t * 0.0035 + e.idx * 1.3);
+            const gr = ctx.createRadialGradient(Math.round(e.cx), Math.round(e.cy), 1, Math.round(e.cx), Math.round(e.cy), 12);
+            gr.addColorStop(0, 'rgba(255,232,150,' + gl.toFixed(3) + ')');
+            gr.addColorStop(1, 'rgba(255,232,150,0)');
+            ctx.fillStyle = gr; ctx.fillRect(Math.round(e.cx) - 12, Math.round(e.cy) - 12, 24, 24);
+          }
+          const cv = ART.itemCanvas(e.id);
+          const foff = museumFishCenterOffset(e.id);
+          ctx.drawImage(cv, Math.round(e.cx - 8 - foff.x), Math.round(e.cy - 8 - foff.y), 16, 16);
+          if (legend) {
+            for (let k2 = 0; k2 < 2; k2++) {
+              const ph = ((t * 0.0007 + k2 * 0.5 + e.idx * 0.23) % 1 + 1) % 1;
+              const a2 = Math.sin(ph * Math.PI) * 0.9;
+              if (a2 > 0.08) {
+                ctx.fillStyle = 'rgba(255,246,200,' + a2.toFixed(3) + ')';
+                ctx.fillRect(Math.round(e.cx - 6 + k2 * 11), Math.round(e.cy - 7 + (k2 ? 5 : 0) - ph * 4), 2, 2);
+              }
+            }
+          }
+        } else {
+          ctx.fillStyle = 'rgba(170,156,128,.62)';
+          ctx.font = '900 9px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('?', e.cx, e.cy);
+        }
       }
     });
     ctx.save();
@@ -10552,17 +11046,25 @@
       }
       // 🐟 2026-12-28(?v=20261228c): 수조 윗면의 빈 금테 틀(중복 제목 띠)을 통째로 제거 — 상단 벽면 금테 현판에만 '🐟 대형 수족관'을 표시합니다
     }
-    // ⛏️ 광산존 공사 중 노란 표지판
-    const mine = museumObj('museum_arch').filter(function (o) { return o.v === 'mine'; })[0];
-    if (mine) {
-      const mx = mine.x * TILE, my = mine.y * TILE;
-      ctx.fillStyle = '#3f3527'; ctx.fillRect(mx - 35, my - 44, 70, 15);
-      ctx.fillStyle = '#f2cf4a'; ctx.fillRect(mx - 33, my - 42, 66, 11);
-      ctx.fillStyle = '#fff0a0'; ctx.fillRect(mx - 33, my - 42, 66, 2);
-      ctx.fillStyle = '#3a2f1a';
-      ctx.font = '900 6.4px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('공사 중 · 추후 개장!', mx, my - 36);
+    // 🦴 2026-12-29(?v=20261229b): 광산존 옆 화석존 자리 — 나무 판자로 막힌 안내판 글씨 (아직 준비 중)
+    const fgate = museumObj('museum_fossil_gate')[0];
+    if (fgate) {
+      const fx = fgate.x * TILE, fy = fgate.y * TILE;
+      ctx.fillStyle = '#6b4a2c';
+      ctx.font = '900 6.2px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 6px ' + FONT_STACK;
+      ctx.fillText('화석존 준비 중', fx + 2, fy - 60);
     }
+    // 🦴 로비의 「화석존 준비 중」 안내 푯말 글씨 (광산존 문 옆)
+    museumObj('museum_fossilsign').forEach(function (o) {
+      const sx = o.x * TILE, sy = o.y * TILE;
+      ctx.fillStyle = '#3f2a16';
+      ctx.font = '900 7px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🦴 화석존', sx, sy - 36);
+      ctx.fillStyle = '#7a4a22';
+      ctx.font = '800 6.2px ' + FONT_STACK;
+      ctx.fillText('준비 중', sx, sy - 27.5);
+    });
     // 방 이름 현판 글씨
     museumObj('museum_roomtitle').forEach(function (o) {
       const label = MUSEUM_DISPLAY_NAMES[o.v] || '';
@@ -10579,7 +11081,8 @@
       const line2 = o.v === 'lobby' ? st.total + ' / ' + st.max + '종 · ' + st.pct + '%'
         : o.v === 'plant' ? st.plant + ' / ' + MUSEUM_PLANT_IDS.length + '종'
         : o.v === 'fish' ? st.fish + ' / ' + FISH.length + '종'
-        : o.v === 'bug' ? st.bug + ' / ' + BUGS.length + '종' : '';
+        : o.v === 'bug' ? st.bug + ' / ' + BUGS.length + '종'
+        : o.v === 'ore' ? st.ore + ' / ' + ORES.length + '종' : '';
       if (o.st === 'board') {
         // 🏛️ 로비 중앙 벽면 기증 현황판 — MUSEUM 헤더 아래 두 줄 + 진행 막대
         ctx.fillStyle = '#f7e6ae';
@@ -10700,7 +11203,7 @@
   function openMuseum() {
     if (!S.joined) return;
     const st = museumStats();
-    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
+    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충·광물 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
     if (!S.offline) net.send({ t: 'museum_sync' });
     renderMuseumModal();
     if (dom.museumModal) dom.museumModal.hidden = false;
@@ -10714,7 +11217,7 @@
     S.museumOpen = false;
   }
   function setMuseumTab(kind) {
-    if (kind !== 'plant' && kind !== 'fish' && kind !== 'bug') return;
+    if (kind !== 'plant' && kind !== 'fish' && kind !== 'bug' && kind !== 'ore') return;
     museumTab = kind;
     renderMuseumModal();
   }
@@ -10733,6 +11236,11 @@
       const c = bugBagCount(b.id);
       if (c > 0) rows.push({ kind: 'bug', id: b.id, n: c, name: b.name });
     });
+    // ⛏️ 광물 20종 — 2026-12-29(?v=20261229b) 광산존 오픈
+    ORES.forEach(function (o) {
+      const c = oreBagCount(o.id);
+      if (c > 0) rows.push({ kind: 'ore', id: o.id, n: c, name: o.name });
+    });
     return rows;
   }
   function renderMuseumModal() {
@@ -10744,10 +11252,11 @@
     if (dom.museumTabs) {
       Array.prototype.forEach.call(dom.museumTabs.querySelectorAll('.museum-tab'), function (b) {
         const k = b.dataset.kind || '';
-        const base = k === 'plant' ? '🌿 식물' : k === 'fish' ? '🐟 물고기' : k === 'bug' ? '🦋 곤충' : '';
+        const base = k === 'plant' ? '🌿 식물' : k === 'fish' ? '🐟 물고기' : k === 'bug' ? '🦋 곤충' : k === 'ore' ? '⛏️ 광물' : '';
         const cnt = k === 'plant' ? st.plant + '/' + MUSEUM_PLANT_IDS.length
           : k === 'fish' ? st.fish + '/' + FISH.length
-          : k === 'bug' ? st.bug + '/' + BUGS.length : '';
+          : k === 'bug' ? st.bug + '/' + BUGS.length
+          : k === 'ore' ? st.ore + '/' + ORES.length : '';
         b.textContent = base + ' ' + cnt;
         b.classList.toggle('active', k === museumTab);
         b.setAttribute('aria-selected', k === museumTab ? 'true' : 'false');
@@ -10788,11 +11297,12 @@
     } else {
       const emptyTxt = museumTab === 'plant' ? '가방에 기증할 식물(과일·작물·채집물)이 없어요. 마을에서 채집·수확을 해 보세요!'
         : museumTab === 'fish' ? '가방에 기증할 물고기가 없어요. 부두에서 낚시를 해 보세요!'
+        : museumTab === 'ore' ? '가방에 기증할 광물이 없어요. 비밀 동굴 광차를 타고 깊은 광산에서 캐 보세요!'
         : '가방에 기증할 곤충이 없어요. 잠자리채로 곤충을 잡아 보세요!';
       dom.museumList.appendChild(el('p', 'shop-empty', emptyTxt));
     }
     if (dom.museumNote) {
-      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관)에 바로 전시되고, 가까이 가면 기증자 이름표가 보여요 · 같은 자료는 한 번만 기증할 수 있어요';
+      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관·광산존)에 바로 전시되고, 가까이 가면 기증자 이름표가 보여요 · 같은 자료는 한 번만 기증할 수 있어요';
     }
   }
   function donateToMuseum(itemId) {
@@ -10816,6 +11326,9 @@
     } else if (bugDef(id)) {
       const left = bugBagCount(id) - 1;
       if (left > 0) S.bugBag[id] = left; else delete S.bugBag[id];
+    } else if (oreDef(id)) {
+      const left = oreBagCount(id) - 1;
+      if (left > 0) S.oreBag[id] = left; else delete S.oreBag[id];
     }
     const donor = String(msg.donor || S.nickname || '이웃').slice(0, 10);
     MUSEUM.donations[id] = { donor: donor, at: Date.now() };
@@ -10823,7 +11336,7 @@
     const st = museumStats();
     npcSay('museum_curator', '귀한 전시품을 기증해 주셔서 정말 감사해요! 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요');
     const nm = String(msg.name || '자료');
-    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : '박물관';
+    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : msg.kind === 'ore' ? '광산존' : '박물관';
     toast('🏛️ ' + nm + josa(nm, '을', '를') + ' 기증했어요! ' + roomName + '에 전시됐어요');
     sfx.fanfare();
     if (S.museumOpen) renderMuseumModal();
@@ -10842,6 +11355,7 @@
 
   function findInteraction() {
     if (!S.joined) return null;
+    if (cartRide) return null;   // 🛤️ 광차 타는 중에는 다른 행동 없음
     // 앉아 있거나 누워 있으면 먼저 [일어나기]
     if (self.pose) return { kind: 'stand', label: '일어나기' };
     if (sceneId === 'outside') {
@@ -11074,8 +11588,13 @@
       return cands[0].make();
     }
     if (sceneId === 'cave') {
-      // 🪨 비밀 동굴 — 나가기 · 도인에게 묻기 · 채집물(야생버섯·석순) · 동굴 곤충(쥐며느리·은빛 나방) 중 가장 가까운 것
+      // 🪨 비밀 동굴 — 나가기 · 도인에게 묻기 · 채집물(야생버섯·석순) · 동굴 곤충(쥐며느리·은빛 나방) · 광차 타기 중 가장 가까운 것
       const cands = [];
+      // ⛏️ 깊은 광산 입구 광차 — 왼쪽 벽 갱도 아치 앞 가로 레일 위 광차
+      const mcart = nearMineCart();
+      if (mcart) {
+        cands.push({ d: mcart.d, make: function () { return { kind: 'minecart', label: '🛤️ 광차 타기', cart: mcart.o }; } });
+      }
       // 🦋 동굴 곤충 — 잠자리채(S.net)가 있으면 가까이 든 곤충에게 [🦋 잡기]
       if (S.net) {
         const bg = nearBug();
@@ -11102,6 +11621,22 @@
           ? (g.item === 'glow_mushroom' ? '✨ 발광 버섯 캐기' : g.item === 'mushroom' ? '🍄 버섯 캐기' : g.item === 'stalagmite' ? '🪨 석순 캐기' : '채집하기')
           : '🌱 자라는 중';
         cands.push({ d: gd, make: function () { return { kind: 'gather', label: gl, plot: g }; } });
+      }
+      if (!cands.length) return null;
+      cands.sort(function (a, b) { return a.d - b.d; });
+      return cands[0].make();
+    }
+    if (sceneId === 'mine') {
+      // ⛏️ 깊은 광산 — 광맥 채광([⛏️ 채광하기]) · 출구 광차 타기 중 가장 가까운 것
+      const cands = [];
+      const node = nearOreNode();
+      if (node) {
+        const oreLabel = oreNodeReady(node.o.id) ? '⛏️ 채광하기' : '⛏️ 광석이 다시 자라는 중';
+        cands.push({ d: node.d, make: function () { return { kind: 'ore', label: oreLabel, node: node.o }; } });
+      }
+      const mcart = nearMineCart();
+      if (mcart) {
+        cands.push({ d: mcart.d, make: function () { return { kind: 'minecart', label: '🛤️ 광차 타기', cart: mcart.o }; } });
       }
       if (!cands.length) return null;
       cands.sort(function (a, b) { return a.d - b.d; });
@@ -11146,7 +11681,7 @@
           cands.push({ d: cd, make: function () { return { kind: 'museum', label: '🏛️ 기증하기' }; } });
         }
         const arch = nearMuseumArch();
-        if (arch && arch.o.v !== 'mine' && arch.o.to && SCENES[arch.o.to]) {
+        if (arch && arch.o.to && SCENES[arch.o.to]) {
           const ao = arch.o;
           cands.push({ d: arch.d, make: function () { return { kind: 'museumArch', label: MUSEUM_ARCH_ENTER[ao.v] || '들어가기', arch: ao }; } });
         }
@@ -11254,6 +11789,8 @@
       case 'fruit': pickFruit(it.tree); break;
       case 'fish': startFishing(); break;
       case 'bug': catchBug(it.bug); break;
+      case 'minecart': startCartRide(); break;
+      case 'ore': startMining(it.node); break;
       case 'wheat': harvestWheat(it.plot); break;
       case 'animal': feedAnimal(it.animal); break;
       case 'stove': openCook(it.stove); break;
@@ -13335,9 +13872,9 @@
     ] },
     // 🏛️ 마을 박물관 (2026-12-27) — 큐레이터 일반 NPC
     museum: { who: '마을 박물관 큐레이터', npc: 'museum_curator', lines: [
-      '안녕하세요! 마을 박물관입니다. 식물·물고기·곤충 기증을 받고 있어요!',
+      '안녕하세요! 마을 박물관입니다. 식물·물고기·곤충·광물 기증을 받고 있어요!',
       '기증해 주신 자료는 각 구역 전시대에 소중히 전시할게요.',
-      '광산존은 아직 공사 중이에요. 조금만 기다려 주세요!'
+      '⛏️ 광산존이 드디어 문을 열었어요! 깊은 광산에서 캔 광물을 기증해 주세요. 옆의 🦴 화석존은 아직 준비 중이에요.'
     ] }
   };
   // 홀덤펍 딜러가 가끔 건네는 한마디 (게임 중이 아닐 때만)
@@ -15728,6 +16265,9 @@
       unlock: unlock,
       pickup: function () { tone(660, 0.09, 'square', 0.05); tone(990, 0.12, 'square', 0.045, 0.07); tone(1320, 0.16, 'triangle', 0.035, 0.15); },
       wheat: function () { tone(520, 0.08, 'triangle', 0.05); tone(780, 0.1, 'triangle', 0.04, 0.06); },
+      // ⛏️ 광맥을 곡괭이로 칠 때 — 묵직한 쇠·돌 소리 · 🛤️ 광차가 레일을 달릴 때 드르륵
+      pick: function () { tone(240, 0.05, 'square', 0.05); tone(180, 0.08, 'triangle', 0.045, 0.05); tone(680, 0.05, 'square', 0.025, 0.03); },
+      cart: function () { tone(140, 0.12, 'sawtooth', 0.03); tone(120, 0.14, 'triangle', 0.035, 0.16); tone(100, 0.16, 'triangle', 0.03, 0.32); },
       chat: function () { tone(520, 0.06, 'sine', 0.035); },
       cast: function () { tone(720, 0.07, 'triangle', 0.035); tone(420, 0.1, 'sine', 0.03, 0.08); },
       bite: function () { tone(880, 0.07, 'square', 0.045); tone(1170, 0.09, 'square', 0.04, 0.08); },
@@ -18432,12 +18972,13 @@
             } else { ok = false; reason = 'amount'; }
           } else {
             const n = Math.max(1, Math.min(99, Math.floor(Number(msg.n) || 0)));
-            const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : (msg.itemKind === 'bug' ? 'bug' : 'gather'));
+            const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : (msg.itemKind === 'bug' ? 'bug' : (msg.itemKind === 'ore' ? 'ore' : 'gather')));
             const id = String(msg.item || '').slice(0, 24);
             if (!n || !id) { ok = false; reason = 'item'; }
             else if (bagTotal() + n > bagMax()) { ok = false; reason = 'bagfull'; }
             else {
               bagAddOf(ik, id, n);
+              if (ik === 'ore' && oreDef(id)) S.oreDex.add(id);
               label = itemName(ik, id) + ' ' + n + '개';
             }
           }
@@ -18970,6 +19511,7 @@
     if (sceneId === 'salon') return '미용실';
     if (sceneId === 'tent') return '캠핑장 텐트';
     if (sceneId === 'cave') return '비밀 동굴';
+    if (sceneId === 'mine') return '깊은 광산';
     if (sceneId === 'going_merry') return '고잉 울프호';
     if (sceneId === 'sun_garden') return '숨겨진 낙원';
     if (MUSEUM_SCENE_LABEL[sceneId]) return MUSEUM_SCENE_LABEL[sceneId];
@@ -19111,6 +19653,8 @@
     breadRows().forEach(function (r) { rows.push(r); });
     // 🦋 잡은 곤충 — 잡화점에서 팔거나 박물관에 기증해요
     BUGS.forEach(function (b) { const c = bugBagCount(b.id); if (c > 0) rows.push({ id: b.id, kind: 'bug', count: c }); });
+    // ⛏️ 캔 광물 — 잡화점에서 팔거나 박물관 광산존에 기증해요
+    ORES.forEach(function (o) { const c = oreBagCount(o.id); if (c > 0) rows.push({ id: o.id, kind: 'ore', count: c }); });
     const churu = gatherCount(CHURU);
     if (churu > 0) rows.push({ id: CHURU, kind: 'churu', count: churu });
 
@@ -19135,6 +19679,7 @@
       const meta = el('div', 'meta');
       meta.appendChild(el('span', 'have', r.count + '개'));
       if (r.kind === 'bug') meta.appendChild(el('span', 'desc', ' · ' + ((BUG_RARITY[(bugDef(r.id) || {}).rarity] || {}).label || '') + ' 곤충'));
+      if (r.kind === 'ore') meta.appendChild(el('span', 'desc', ' · ' + ((ORE_RARITY[(oreDef(r.id) || {}).rarity] || {}).label || '') + ' 광물'));
       const def = GATHER_ITEMS[r.id] || {};
       if (r.kind === 'churu') {
         meta.appendChild(el('span', 'desc', ' · 우물가 고양이 간식 (가방 칸을 쓰지 않아요)'));
@@ -19248,12 +19793,14 @@
     if (GATHER_ITEMS[id]) return 'gather';
     if (fishDef(id)) return 'fish';
     if (bugDef(id)) return 'bug';
+    if (oreDef(id)) return 'ore';
     return 'gather';
   }
 
   function bagCountOf(kind, id) {
     if (kind === 'fish') return fishBagCount(id);
     if (kind === 'bug') return bugBagCount(id);
+    if (kind === 'ore') return oreBagCount(id);
     if (kind === 'bread') return breadCount(id);
     return gatherCount(id);
   }
@@ -19262,6 +19809,7 @@
     if (n <= 0) return;
     if (kind === 'fish') S.fishBag[id] = fishBagCount(id) + n;
     else if (kind === 'bug') S.bugBag[id] = bugBagCount(id) + n;
+    else if (kind === 'ore') S.oreBag[id] = oreBagCount(id) + n;
     else S.inv[id] = gatherCount(id) + n;
   }
 
@@ -19272,6 +19820,8 @@
       if (left) S.fishBag[id] = left; else delete S.fishBag[id];
     } else if (kind === 'bug') {
       if (left) S.bugBag[id] = left; else delete S.bugBag[id];
+    } else if (kind === 'ore') {
+      if (left) S.oreBag[id] = left; else delete S.oreBag[id];
     } else {
       if (left) S.inv[id] = left; else delete S.inv[id];
     }
@@ -19294,6 +19844,11 @@
     BUGS.forEach(function (b) {
       const n = bugBagCount(b.id);
       if (n > 0) rows.push({ kind: 'bug', id: b.id, n: n });
+    });
+    // ⛏️ 캔 광물 — 보관함·이웃 선물에 함께 씁니다
+    ORES.forEach(function (o) {
+      const n = oreBagCount(o.id);
+      if (n > 0) rows.push({ kind: 'ore', id: o.id, n: n });
     });
     return rows;
   }
@@ -22396,7 +22951,7 @@
     // 🪨 비밀 동굴은 집보다 훨씬 넓은(40×44) 동굴이라, 방 전체를 한 화면에 맞추면 글씨만큼 작아집니다.
     //    야외처럼 캐릭터를 따라 스크롤하도록 기본 줌을 그대로 씁니다(입구에서 걸어 올라가면 폭포가 나타남).
     // ☀️ 숨겨진 낙원도 마찬가지 — 넓은 낮 정원을 캐릭터를 따라 스크롤하며 둘러봅니다
-    if (sceneId === 'cave' || sceneId === 'sun_garden' || isMuseumScene(sceneId)) return base;
+    if (sceneId === 'cave' || sceneId === 'mine' || sceneId === 'sun_garden' || isMuseumScene(sceneId)) return base;
     const w = scene.width * TILE, h = scene.height * TILE;
     const fit = Math.min(viewW / w, viewH / (h * 0.96));
     const zz = Math.floor(Math.min(base, fit) * 4) / 4;
@@ -23427,7 +23982,7 @@
 
     if (scene.interior) {
       const rw = scene.width * TILE, rh = scene.height * TILE;
-      if (sceneId !== 'cave' && sceneId !== 'sun_garden' && !isMuseumScene(sceneId)) {
+      if (sceneId !== 'cave' && sceneId !== 'mine' && sceneId !== 'sun_garden' && !isMuseumScene(sceneId)) {
         const glow = ctx.createRadialGradient(rw / 2, rh / 2, Math.min(rw, rh) * 0.2, rw / 2, rh / 2, Math.max(rw, rh) * 0.85);
         glow.addColorStop(0, 'rgba(255,214,150,.16)');
         glow.addColorStop(1, 'rgba(255,214,150,0)');
@@ -23442,6 +23997,10 @@
         // 🪨 비밀 동굴 — 폭포·물결·횃불/수정 빛무리(오브젝트 뒤)와 어두운 바위 테두리
         drawCaveBack(t);
         drawCaveFrame(rw, rh);
+      } else if (sceneId === 'mine') {
+        // ⛏️ 깊은 광산 — 랜턴·수정 빛무리(오브젝트 뒤)와 어두운 바위 테두리
+        drawMineBack(t);
+        drawMineFrame(rw, rh);
       } else if (sceneId === 'sun_garden') {
         // ☀️ 숨겨진 낙원 — 햇살·연못 윤슬·꽃덤불/석등 빛무리 (오브젝트 뒤)
         drawSunGardenBack(t);
@@ -23515,6 +24074,13 @@
         drawables.push({ sortY: p.y * TILE, type: 'gather', plot: p });
       }
     }
+    // ⛏️ 깊은 광산 — 광맥 바위(캔 뒤에는 자란 정도에 따라 그림이 달라 game.js가 그립니다)
+    if (sceneId === 'mine') {
+      for (let i = 0; i < scene.objects.length; i++) {
+        const o = scene.objects[i];
+        if (o.kind === 'ore_node') drawables.push({ sortY: o.y * TILE, type: 'orenode', o: o });
+      }
+    }
     // ☀️ 숨겨진 낙원 — 한정 식물(햇살꽃·이슬 열매)과 석등 위 빛 올빼미
     if (sceneId === 'sun_garden') {
       for (let i = 0; i < gatherPlots.length; i++) {
@@ -23546,7 +24112,9 @@
       drawables.push({ sortY: (f.y + span.h) * TILE, type: 'furn', f: f, def: def, span: span });
     });
     // 침대에 누운 사람은 침대 그림(발치 기준)보다 위에 그려지도록 아래쪽 정렬값을 살짝 더 줍니다
-    drawables.push({ sortY: (self.pose === 'lie' ? self.y + 40 : self.y + seatSortBoost(self)), type: 'player', p: self });
+    // 🛤️ 광차를 타는 동안에는 내 자리에 타고 있는 모습(cartride)을 그립니다
+    if (cartRide) drawables.push({ sortY: self.y + 6, type: 'cartride' });
+    else drawables.push({ sortY: (self.pose === 'lie' ? self.y + 40 : self.y + seatSortBoost(self)), type: 'player', p: self });
     players.forEach(function (p) {
       if (p.scene !== sceneId) return;
       drawables.push({ sortY: (p.pose === 'lie' ? p.y + 40 : p.y + seatSortBoost(p)), type: 'player', p: p });
@@ -23581,6 +24149,8 @@
       const d = drawables[i];
       if (d.type === 'obj') {
         const b = d.b;
+        // 🛤️ 광차를 타고 떠나는 동안에는 타던 자리의 광차를 숨깁니다 (움직이는 광차는 cartride가 그림)
+        if (cartRide && (b.o.kind === 'cave_cart' || b.o.kind === 'mine_cart')) continue;
         // 🍊 과일나무는 수확 뒤 다시 열리는 단계(풋열매 → 익은 과일)마다 그림이 달라요
         const spr = (b.o.kind === 'tree' && b.o.fruit) ? fruitTreeSprite(b.o) : b.sprite;
         const ox = Math.round(b.x - spr.ax), oy = Math.round(b.y - spr.ay);
@@ -23598,6 +24168,10 @@
           const cap = snowCapOf(b, spr);
           if (cap) ctx.drawImage(cap.canvas, ox, oy);
         }
+      } else if (d.type === 'orenode') {
+        drawOreNode(d.o, t);
+      } else if (d.type === 'cartride') {
+        drawCartRide(t);
       } else if (d.type === 'item') {
         drawItem(d.it, t);
       } else if (d.type === 'wheat') {
@@ -23706,6 +24280,8 @@
 
     // 🪨 비밀 동굴 — 어둑한 동굴 안 (플레이어 둘레만 밝고 가장자리로 갈수록 짙어짐)
     if (sceneId === 'cave') drawCaveDarkness(t);
+    // ⛏️ 깊은 광산 — 어두운 갱도 안 (플레이어 둘레만 밝고 가장자리로 갈수록 짙어짐)
+    if (sceneId === 'mine') drawMineDarkness(t);
     // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 2(발광버섯)를 마치기 전에는 어둡고 칙칙합니다
     if (sceneId === 'going_merry' && !pirateShip.lit) drawMerryDarkness(t);
 
@@ -23742,6 +24318,11 @@
       ctx.fillStyle = 'rgba(6,22,42,.13)';
       ctx.fillRect(0, 0, viewW, viewH);
     }
+    // ⛏️ 박물관 광산존 — 은은한 어두운 갱도 무드
+    if (sceneId === 'museum_mine') {
+      ctx.fillStyle = 'rgba(10,8,10,.16)';
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
 
     // 화면 공간: 이름표와 말풍선
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -23754,6 +24335,7 @@
     drawStayPetLabels(t);
     // 🏛️ 마을 박물관 — 전시품 가까이 다가가면 뜨는 기증자 이름표
     if (isMuseumScene(sceneId)) drawMuseumLabels(t);
+    if (sceneId === 'mine') drawMineLabels(t);
     if (sceneId === 'outside') drawCatBubble(t);
     if (sceneId === 'outside') drawWhaleBubble(t);   // 🐋 고래 이름표·먹이 감사 말풍선
     if (sceneId === 'jazzbar') drawJazzMaster();
@@ -25080,6 +25662,8 @@
     }
     updatePets(dt);
     caveTick(dt);   // 🪨 비밀 동굴 — 도인 등장/숨김 연출
+    cartRideTick(); // ⛏️ 광차 타기 — 레일을 따라 이동한 뒤 깊은 광산 ↔ 비밀 동굴 전환
+    miningTick();   // ⛏️ 광맥 채광 — 0.7초 뒤 광물 획득
     updatePlayers(dt);
     updateParticles(dt);
     mafiaTick();
@@ -25971,6 +26555,8 @@
     { id: 'fish', label: '물고기' },
     // 🦋 전설 곤충 · 🏛️ 박물관 기증 소식 (2026-12-27)
     { id: 'bug', label: '곤충' },
+    // ⛏️ 전설 광물 채광 소식 (2026-12-29)
+    { id: 'ore', label: '광물' },
     { id: 'museum', label: '박물관' }
   ];
   const BOARD_WEATHER_ICON = { clear: '☀️', cloudy: '☁️', rain: '🌧️', snow: '❄️' };
@@ -26330,6 +26916,7 @@
     if (it.kind === 'title') return '🏷️';
     if (it.kind === 'fish') return '🎣';
     if (it.kind === 'bug') return '🦋';
+    if (it.kind === 'ore') return '⛏️';
     if (it.kind === 'museum') return '🏛️';
     if (it.kind === 'house') return '🏡';
     if (it.kind === 'holdem') return '♠️';
@@ -26376,6 +26963,12 @@
       p.appendChild(document.createTextNode(it.nick + '님이 '));
       p.appendChild(el('span', 'board-rarity ' + it.rarity, it.rarity === 'legend' ? '전설' : '희귀'));
       p.appendChild(document.createTextNode(' ' + it.bugName + josa(it.bugName, '을', '를') + ' 잡았어요!'));
+      main.appendChild(p);
+    } else if (it.kind === 'ore') {
+      const p = el('p', 'board-news-text');
+      p.appendChild(document.createTextNode(it.nick + '님이 '));
+      p.appendChild(el('span', 'board-rarity ' + it.rarity, it.rarity === 'legend' ? '전설' : '희귀'));
+      p.appendChild(document.createTextNode(' ' + it.oreName + josa(it.oreName, '을', '를') + ' 캤어요!'));
       main.appendChild(p);
     } else if (it.kind === 'museum') {
       main.appendChild(el('p', 'board-news-text', it.text || (it.nick + '님이 마을 박물관에 ' + it.itemName + josa(it.itemName, '을', '를') + ' 기증했어요!')));
@@ -28063,7 +28656,7 @@
         farmCount: titleCountOf('farm'), fishCount: titleCountOf('fish'),
         bakeCount: titleCountOf('bake'), gameCount: titleCountOf('game'),
         holdemCount: titleCountOf('holdem'), petCookFeedCount: titleCountOf('petcook'), petCookFedCount: titleCountOf('petcook'),
-        bugCatchCount: titleCountOf('bug'), cook20Count: S.cook20Count || 0, equipped: S.title,
+        bugCatchCount: titleCountOf('bug'), oreCount: titleCountOf('ore'), cook20Count: S.cook20Count || 0, equipped: S.title,
         mafiaGames: S.mafiaGames || 0, tagPlays: S.tagPlays || 0, holdemHand: S.holdemHand || '',
         list: TITLES.map(function (t) {
           return { id: t.id, kind: t.kind, need: t.need, label: t.emoji + ' ' + t.name, unlocked: titleUnlocked(t.id) };
@@ -29475,7 +30068,7 @@
       return { scene: sceneId, donations: Object.assign({}, MUSEUM.donations), loaded: MUSEUM.loaded, stats: stM, tab: museumTab,
         modalOpen: !!(dom.museumModal && !dom.museumModal.hidden),
         curatorDist: Math.round(museumCuratorDist()), curatorNear: museumCuratorDist() <= 46,
-        mineDist: Math.round(museumMineDist()),
+        mineDist: Math.round(museumMineDist()), fossilDist: Math.round(museumFossilDist()),
         displays: all.filter(function (e) { return e.donated; }).map(function (e) { return { kind: e.kind, id: e.id, name: e.name, donor: e.donor, idx: e.idx, x: Math.round(e.x), y: Math.round(e.y) }; }),
         emptyCount: all.filter(function (e) { return !e.donated; }).length,
         labels: museumVisibleLabels(performance.now()),
@@ -29495,7 +30088,66 @@
     closeMuseum: closeMuseum,
     // 📋 칭호 게시판 재전송 검수용
     syncTitlesOnce: function () { return syncUnlockedTitlesOnce(); },
-    boardTitlesSent: function () { return (S.boardTitlesSent || []).slice(); }
+    boardTitlesSent: function () { return (S.boardTitlesSent || []).slice(); },
+    /* ----- ⛏️ 광물·깊은 광산·광차·광산존 검수용 (2026-12-29 ?v=20261229b) ----- */
+    oreState: function () {
+      const nn = nearOreNode();
+      const nmc = nearMineCart();
+      const nodes = sceneId === 'mine' ? scene.objects.filter(function (o) { return o.kind === 'ore_node'; }).map(function (o) {
+        return { id: o.id, x: o.x, y: o.y, ready: oreNodeReady(o.id), leftMs: Math.round(regenLeftMs(o.id)) };
+      }) : [];
+      return { pickaxe: !!S.pickaxe, bag: Object.assign({}, S.oreBag), dex: Array.from(S.oreDex), count: S.oreCount || 0,
+        bagTotal: bagTotal(), bagMax: bagMax(), nodes: nodes,
+        nearNode: nn ? { id: nn.o.id, d: Math.round(nn.d * 10) / 10 } : null,
+        nearCart: nmc ? { id: nmc.o.id || '', x: nmc.o.x, y: nmc.o.y, d: Math.round(nmc.d * 10) / 10 } : null,
+        mining: mining ? { id: mining.id, dur: mining.dur, elapsed: Math.round(performance.now() - mining.t0) } : null,
+        cartRide: cartRide ? { active: true, toScene: cartRide.toScene, x: Math.round(self.x), y: Math.round(self.y), dur: cartRide.dur, fading: !!cartRide.fading } : { active: false },
+        interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null };
+    },
+    giveOre: function (id, n) {
+      if (!oreDef(id)) return 0;
+      const v = Math.max(1, Math.floor(Number(n) || 1));
+      S.oreBag[id] = oreBagCount(id) + v;
+      S.oreDex.add(id);
+      persist(); updateBag();
+      return S.oreBag[id];
+    },
+    setPickaxe: function (v) { S.pickaxe = v !== false; persist(); renderShopIfOpen(); updateBag(); return S.pickaxe; },
+    setOreNodeAge: function (id, ms) { setRegenLeft(id, Math.max(0, ORE_REGEN_MIN - Math.max(0, Number(ms) || 0))); persist(); return regenLeftMs(id); },
+    finishMiningNow: function () { if (!mining) return false; mining.t0 = performance.now() - mining.dur - 1; miningTick(); return true; },
+    setMiningForTest: function (id) {   // 곡괭이·가방 검사 없이 광물 결과만 바로 확인할 때
+      const node = scene.objects.filter(function (o) { return o.kind === 'ore_node' && o.id === id; })[0];
+      if (!node) return false;
+      finishMining({ id: id, x: node.x, y: node.y });
+      return true;
+    },
+    oreRarityWeights: function () { return ORE_RARITY_ORDER.map(function (r) { return { rarity: r, weight: (ORE_RARITY[r] || {}).weight || 0, count: ORES.filter(function (o) { return o.rarity === r; }).length }; }); },
+    oreSampleRolls: function (n) {
+      const out = {}; ORE_RARITY_ORDER.forEach(function (r) { out[r] = 0; });
+      const list = {};
+      const times = Math.max(1, Math.min(5000, Math.floor(Number(n) || 1000)));
+      for (let i = 0; i < times; i++) { const d = rollOre(); if (d) { out[d.rarity]++; list[d.id] = (list[d.id] || 0) + 1; } }
+      return { rolls: times, rarity: out, ids: list, distinct: Object.keys(list).length };
+    },
+    rideCart: function () { return startCartRide(); },
+    cartState: function () { return cartRide ? { active: true, toScene: cartRide.toScene, x: Math.round(self.x), y: Math.round(self.y), dur: cartRide.dur, fading: !!cartRide.fading } : { active: false }; },
+    openOreBook: function () { S.bookOpen = true; dom.bookModal.hidden = false; setBookTab('ore'); return true; },
+    oreBook: function () {
+      return { tab: bookTab, title: dom.bookTitle ? dom.bookTitle.textContent : '',
+        progress: dom.bookOreCount ? dom.bookOreCount.textContent : '', max: dom.bookOreMax ? dom.bookOreMax.textContent : '',
+        hint: dom.bookOreHint ? dom.bookOreHint.textContent : '',
+        cards: Array.prototype.map.call(dom.oreGrid ? dom.oreGrid.querySelectorAll('.book-card') : [], function (c) {
+          return { id: c.dataset.oreId, cls: c.className, text: (c.textContent || '').replace(/\s+/g, ' ').trim() };
+        }),
+        tabs: Array.prototype.map.call(dom.bookModal ? dom.bookModal.querySelectorAll('.book-tab') : [], function (b) {
+          return { id: b.id, text: b.textContent, active: b.classList.contains('active') };
+        }) };
+    },
+    bookHud: function () {
+      const slash = dom.btnFish.querySelector('.slash');
+      return { count: dom.fishHudCount ? dom.fishHudCount.textContent : '', slash: slash ? slash.textContent : '',
+        title: dom.btnFish ? dom.btnFish.title : '' };
+    }
   };
   // 🦋 곤충 도망 판정·광산존 안내·bug_sync 주기 (1.2초마다)
   setInterval(bugTickLocal, 1200);

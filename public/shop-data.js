@@ -340,6 +340,21 @@
   window.BUG_MAX_ALIVE = 8;
   window.BUG_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
 
+  /* ------------------------------------------------------------ ⛏️ 광물 희귀도 (2026-12-29 ?v=20261229b) */
+  // 광물 20종의 이름·가격·설명은 items.js의 window.ORES에 있습니다.
+  //   weight : 광맥을 캤을 때 뽑히는 등급 확률(%) — 일반 55 · 고급 30 · 희귀 13 · 전설 2 (합 100)
+  //   regenMs: 캔 광맥이 다시 광석을 품기까지 기다리는 시간 (45~60초 사이 무작위 · 기본값 50초)
+  window.ORE_RARITY = {
+    common:   { label: '일반', color: '#6f8a9a', weight: 55 },
+    uncommon: { label: '고급', color: '#3f7fb0', weight: 30 },
+    rare:     { label: '희귀', color: '#8a5fc0', weight: 13 },
+    legend:   { label: '전설', color: '#c9922f', weight: 2 }
+  };
+  window.ORE_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
+  window.ORE_REGEN_MS = 50 * 1000;
+  window.ORE_REGEN_MIN = 45 * 1000;
+  window.ORE_REGEN_MAX = 60 * 1000;
+
   window.FISH = [
     { id: 'crucian', name: '붕어', rarity: 'common', price: 22,
       desc: '동네 연못에서 가장 흔한 얼굴. 통통하고 얌전해요.' },
@@ -773,6 +788,9 @@
     // 🦋 잠자리채 — 마을에 나타나는 곤충을 잡는 도구 (2026-12-27 · 한 번 사면 평생 보유)
     { id: 'bug_net', kind: 'net', cat: 'tool', name: '잠자리채', price: 120, once: true,
       desc: '마을에 나타나는 곤충 가까이 가서 [🦋 잡기]로 잡아요.' },
+    // ⛏️ 곡괭이 — 깊은 광산의 광맥을 캐는 도구 (2026-12-29 ?v=20261229b · 한 번 사면 평생 보유)
+    { id: 'pickaxe', kind: 'pickaxe', cat: 'tool', name: '곡괭이', price: 150, once: true,
+      desc: '깊은 광산의 광맥 앞에서 [⛏️ 채광하기]로 광물을 캐요.' },
     // 🎒 도구 — 살 때마다 가방 최대 칸 수가 10칸씩 늘어요(반복 구매 가능, once 아님)
     { id: 'bag_plus', kind: 'bagplus', cat: 'tool', name: '가방 확장 주머니', price: 5000,
       desc: '살 때마다 가방 최대 칸 수를 10칸 늘려요' },

@@ -1749,6 +1749,35 @@ window.ART = (function () {
           rect(g, lx + 1, ly - 1, 1, 1, 'rgba(126,170,104,.34)');
           rect(g, lx + 2, ly + 1, 1, 1, 'rgba(96,140,86,.26)');
         }
+      } else if (wallStyle === 'minewall') {
+        // ⛏️ 깊은 광산 — 거친 어두운 바위 벽, 광석 가루 반짝임, 드문드문 마른 이끼
+        rect(g, x, y, TILE, TILE, shade(base, (hash2(tx, ty, 301) - 0.5) * 0.10));
+        rect(g, x, y + (ty % 2 ? 10 : 5), TILE, 1, 'rgba(8,6,10,.4)');
+        rect(g, x, y + (ty % 2 ? 11 : 6), TILE, 1, 'rgba(150,128,96,.10)');
+        if (n > 0.5) {
+          const cx = x + 3 + Math.floor(hash2(tx, ty, 302) * 10);
+          rect(g, cx, y + 1, 1, 5 + Math.floor(hash2(tx, ty, 303) * 8), 'rgba(8,6,10,.34)');
+        }
+        if (hash2(tx, ty, 304) > 0.55) {
+          const rx = x + 2 + Math.floor(hash2(tx, ty, 305) * 8);
+          const ry = y + 3 + Math.floor(hash2(tx, ty, 306) * 9);
+          ellipse(g, rx, ry, 2.8, 1.7, 'rgba(12,10,14,.3)');
+          rect(g, rx - 1, ry - 1, 2, 1, 'rgba(160,140,116,.14)');
+        }
+        if (hash2(tx, ty, 307) > 0.90) rect(g, x + 2 + Math.floor(hash2(tx, ty, 308) * 12), y + 3 + Math.floor(hash2(tx, ty, 309) * 9), 1, 1, 'rgba(236,206,140,.6)');
+        if (hash2(tx, ty, 310) > 0.8) ellipse(g, x + 4 + Math.floor(hash2(tx, ty, 311) * 8), y + 10, 3, 1.6, 'rgba(96,84,58,.36)');
+      } else if (wallStyle === 'minestone') {
+        // 🏛️ 박물관 광산존 — 어두운 석조 블록 벽 + 금빛 가로 몰딩
+        rect(g, x, y, TILE, TILE, shade(base, (hash2(tx, ty, 321) - 0.5) * 0.06));
+        for (let r = 0; r < 2; r++) {
+          const by = y + r * 8;
+          rect(g, x, by + 7, TILE, 1, 'rgba(10,8,8,.4)');
+          const off = ((ty * 2 + r) % 2) ? 8 : 0;
+          rect(g, x + off, by, 1, 7, 'rgba(10,8,8,.3)');
+          rect(g, x, by, TILE, 1, 'rgba(150,128,96,.14)');
+        }
+        if (n > 0.86) rect(g, x + 3, y + 3, 5, 1, 'rgba(190,164,116,.26)');
+        if (ty === (scene.wallRows || 3) - 2) rect(g, x, y + TILE - 2, TILE, 1, 'rgba(216,181,102,.55)');
       } else if (wallStyle === 'tentcanvas') {
         // ⛺ 텐트 안 천막 벽 — 크림빛 캔버스에 잔잔한 직조결과 세로 이음 솔기
         rect(g, x, y, TILE, TILE, shade(base, (hash2(tx >> 1, 1, 33) - 0.5) * 0.035));
@@ -1770,7 +1799,7 @@ window.ART = (function () {
       }
       // 벽 아래 걸레받이(몰딩) — 두 단으로 도드라지게
       // (🪨 동굴 바위 벽은 곧은 몰딩 대신 paintCaveDetails가 울퉁불퉁한 돌 밑단을 그립니다)
-      if (ty === (scene.wallRows || 3) - 1 && wallStyle !== 'cavewall') {
+      if (ty === (scene.wallRows || 3) - 1 && wallStyle !== 'cavewall' && wallStyle !== 'minewall') {
         const trim = th.trim || '#a0784f';
         rect(g, x, y + TILE - 9, TILE, 9, trim);
         rect(g, x, y + TILE - 9, TILE, 2, shade(trim, .24));
@@ -1960,6 +1989,18 @@ window.ART = (function () {
         rect(g, rx + 2, y + 5, 5, 1, 'rgba(130,200,226,.10)');
       }
       if (n > 0.9) rect(g, x + 3, y + 2, 3, 1, 'rgba(196,232,246,.28)');
+    } else if (floorStyle === 'minefloor') {
+      // ⛏️ 깊은 광산·박물관 광산존 바닥 — 마른 흙먼지가 앉은 어두운 바위 돌바닥
+      const base = th.floorBase || '#3a332c';
+      rect(g, x, y, TILE, TILE, shade(base, (hash2(tx, ty, 331) - 0.5) * 0.08));
+      for (let i = 0; i < 4; i++) {
+        const px = x + 1 + Math.floor(hash2(tx, ty, 340 + i) * 12);
+        const py = y + 1 + Math.floor(hash2(tx, ty, 350 + i) * 12);
+        ellipse(g, px, py, 2.2, 1.4, i % 2 ? 'rgba(140,124,100,.18)' : 'rgba(10,8,10,.28)');
+      }
+      rect(g, x, y + 15, TILE, 1, 'rgba(8,6,8,.34)');
+      if (hash2(tx, ty, 332) > 0.72) rect(g, x + 3 + Math.floor(hash2(tx, ty, 333) * 8), y + 5 + Math.floor(hash2(tx, ty, 334) * 6), 5, 1, 'rgba(150,132,104,.16)');
+      if (hash2(tx, ty, 335) > 0.93) rect(g, x + 4, y + 9, 1, 1, 'rgba(232,200,130,.5)');
     } else if (floorStyle === 'sawdust') {
       // 🪑 공방 바닥 — 나무 마루에 톱밥·나뭇 조각이 흘어져 있는 바닥
       const base = th.floorBase || '#c79a6a';
@@ -10507,6 +10548,254 @@ window.ART = (function () {
     g.restore();
   }
 
+  /* ⛏️ 광물 20종 픽셀 격자 (2026-12-29 ?v=20261229b) — 사용자 승인 시안(downloads/mineral_20_preview.png)의 색감·형태를 14칸 격자로 옮김
+     일반 6 · 고급 6 · 희귀 5 · 전설 3. 외곽선은 pixelGrid가 #221c24(34,28,36 계열)로 둘러요.
+     itemCanvas(16×16)는 translate(8,9) 기준 — 14×10~12 격자가 사방 여백을 두고 정중앙에 들어갑니다. */
+  const ORE_PIX = {
+    ore_pebble: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLLLBBBBBBB.',
+      '.BLLBBBBBBBBB.',
+      'BBBBBBBBBBBBBB',
+      'BBBBBBBBBBBBBD',
+      'BBBBBBBBBBBBBD',
+      '.BBBBBBBBBBBD.',
+      '..DDBBBBBBDD..',
+      '....DDDDDD....'
+    ], { B: '#8f929c', L: '#b9bdc6', D: '#5c5f69' }],
+    ore_coal: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLBBHBBBBBB.',
+      '.BLLBBBBBBBBB.',
+      'BBBBBBBBBBBBBB',
+      'BBBBBBBBBBBBBD',
+      'BBBBBBBBBBBBBD',
+      '.BBBBBBBBBBBD.',
+      '..DDBBBBBBDD..',
+      '....DDDDDD....'
+    ], { B: '#2e2e36', L: '#4d4d59', D: '#17171d', H: '#73737f' }],
+    ore_granite: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLSBHBBBSBB.',
+      '.BLSBBBBHBBBB.',
+      'BBHBSBBSBBHHBB',
+      'BBBBBHBBBBBSBD',
+      'BBSBBBBSBHBHBD',
+      '.BHBBSBBBSBBD.',
+      '..DDBBBBBBDD..',
+      '....DDDDDD....'
+    ], { B: '#9a8d83', L: '#c0b4a8', D: '#645950', S: '#544a42', H: '#e4dbd0' }],
+    ore_copper: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLBBOOBBBBB.',
+      '.BLLBOOOOBPPB.',
+      'BBBBOOOBBBPPPB',
+      'BBBBOOBBBBPPPB',
+      'BBBBBBBBBBBBBD',
+      '.BBBBBOOBBBBD.',
+      '..DDBBOOBDD...',
+      '....DDDDDD....'
+    ], { B: '#7b7c84', L: '#a2a4ac', D: '#505158', O: '#e8873d', P: '#b85a22' }],
+    ore_iron: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLBBSSBBBBB.',
+      '.BLLBSSTTBBBB.',
+      'BBBBBSSTBBBTSB',
+      'BBBBBBBTSBTSSB',
+      'BBBTSSBBBBBBBD',
+      '.BBSTTBBSSBBBD',
+      '..DDBBBBBBDD..',
+      '....DDDDDD....'
+    ], { B: '#7b828d', L: '#a7aeb8', D: '#4f545d', S: '#d7e0e8', T: '#9aa7b8' }],
+    ore_limestone: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLBBBBBBBBB.',
+      '.BSSSSSSSSSSB.',
+      'BBBBBBBBBBBBBB',
+      'BSSSSSSSSSSSSD',
+      'BBBBBBBBBBBBBD',
+      '.BBBBBBBBBBBD.',
+      '..DDBBBBBBDD..',
+      '....DDDDDD....'
+    ], { B: '#d9cfb8', L: '#f1e9d5', D: '#a69a80', S: '#c2b69c' }],
+    ore_quartz: [[
+      '......LL......',
+      '.....LBBL.....',
+      '.....LBBL.....',
+      '.....LBBL.....',
+      '.LL..LBBL..LL.',
+      'LBBLLBBBBLBBBL',
+      'LBSLLBBBBLBSBL',
+      'LBBDLBBBBDLBBD',
+      'LBBBLBBBBDLBBL',
+      '.DBDDBBBBDDBD.'
+    ], { B: '#9fc3e6', L: '#e6f4ff', D: '#4f7fb0', S: '#c7ddf2' }],
+    ore_silver: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLBBWWBBBBB.',
+      '.BLLBWWWWBBBB.',
+      'BBBBBWWSBBWWBB',
+      'BBBBBBSSBBWWBD',
+      'BBBSBBBBBBBBBD',
+      '.BBSBBWWBBBBD.',
+      '..DDBBWWBBDD..',
+      '....DDDDDD....'
+    ], { B: '#8a919c', L: '#bcc3ce', D: '#585e68', W: '#f4f7fb', S: '#cfd6e0' }],
+    ore_pyrite: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLBBHHBBBBB.',
+      '.BLLBHGGBBBBB.',
+      'BBBBGGGGBBGSBB',
+      'BBBGGBBGGGGSBD',
+      'BBBBBBBHGGBGBD',
+      '.BBGGBBGGGBBD.',
+      '..DDBBBBBBDD..',
+      '....DDDDDD....'
+    ], { B: '#b98a2e', L: '#e8c05a', D: '#7a561c', H: '#fff0a0', G: '#f2c94c', S: '#96661e' }],
+    ore_obsidian: [[
+      '......LL......',
+      '.....LBBL.....',
+      '....LBHBBL....',
+      '....LBHBBD....',
+      '...LBBHBBD....',
+      '...LBBBBBD....',
+      '..LBBBBBBDD...',
+      '..LBHBBBDDD...',
+      '.LBBHBBDDDD...',
+      '.LBBBBBDDDDD..',
+      '..DBBDDDDDD...',
+      '...DDDDDD.....'
+    ], { B: '#3a2d4a', L: '#6e5a8c', D: '#1c1528', H: '#a996c4' }],
+    ore_amber: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLHHBBBBBBD.',
+      '.BLHHBBBBBBDD.',
+      'BLHBBBBBBBBBBD',
+      'BLBBBBBBBBBBBD',
+      'BBBBBBBBBBBBBD',
+      '.BBBBBBBBBBBD.',
+      '..DDBBBBBBDD..',
+      '....DDDDDD....'
+    ], { B: '#e8872c', L: '#ffc45c', D: '#a85a16', H: '#fff2c4' }],
+    ore_jade: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLHHBBBBBBD.',
+      '.BLHHBBBBBBDD.',
+      'BLHBBBBBBBBBBD',
+      'BLBBBBBBBBBBBD',
+      'BBBBBBBBBBBBBD',
+      '.BBBBBBBBBBBD.',
+      '..DDBBBBBBDD..',
+      '....DDDDDD....'
+    ], { B: '#4fae72', L: '#8fe0a4', D: '#2a7350', H: '#d8f7de' }],
+    ore_gold: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLBBGGBBBBB.',
+      '.BLLBGGGGBBBB.',
+      'BBBBGGGGBBBYBB',
+      'BBBGGBBGGGBGYD',
+      'BBBGGBBBGGGBGD',
+      '.BBGBBGGGBBBD.',
+      '..DDBBYGBBDD..',
+      '....DDDDDD....'
+    ], { B: '#6f6a63', L: '#96908a', D: '#47433e', G: '#f2c94c', Y: '#fff0a0' }],
+    ore_amethyst: [[
+      '......LL......',
+      '.....LBBL.....',
+      '.....LBBL.....',
+      '.....LBBL.....',
+      '.LL..LBBL..LL.',
+      'LBBLLBBBBLBBBL',
+      'LBSLLBBBBLBSBL',
+      'LBBDLBBBBDLBBD',
+      'LBBBLBBBBDLBBL',
+      '.DBDDBBBBDDBD.'
+    ], { B: '#8a5fd0', L: '#d2b6f6', D: '#4f2c86', S: '#b48cec' }],
+    ore_topaz: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLHHBBBBBBD.',
+      '.BLHHBBBBBBDD.',
+      'BLHBBBBBBBBBBD',
+      'BLBBBBBBBBBBBD',
+      'BBBBBBBBBBBBBD',
+      '.BBBBBBBBBBBD.',
+      '..DDBBBBBBDD..',
+      '....DDDDDD....'
+    ], { B: '#e8a92e', L: '#ffe07a', D: '#a86a14', H: '#fff6c8' }],
+    ore_lapis: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLBBGGBBBBB.',
+      '.BLLBGBBGBBBB.',
+      'BBBBBBBBBBGBBB',
+      'BBBGBBBGBBBGBD',
+      'BBBBBGGBBBGBBD',
+      '.BBGBBBBBGBBD.',
+      '..DDBBGBBBDD..',
+      '....DDDDDD....'
+    ], { B: '#2f4fa8', L: '#5f86e0', D: '#1a2c6e', G: '#f2c94c' }],
+    ore_opal: [[
+      '....BBBBBB....',
+      '..BBLLLLBBBB..',
+      '.BLLWWPPBBBBB.',
+      '.BLWWPPPPBBBB.',
+      'BBLWPPBBPPBBBB',
+      'BBPPPBBBBPPBBD',
+      'BBBPBBWWBBPBBD',
+      '.BBBBWWWWBBBD.',
+      '..DDBBWWBBDD..',
+      '....DDDDDD....'
+    ], { B: '#a8d4ea', L: '#e8f7ff', D: '#6a9cc4', P: '#f7b6d2', W: '#ffffff' }],
+    ore_ruby: [[
+      '....LLLLLL....',
+      '...LBBBBBBL...',
+      '..LBBBBBBBBL..',
+      '.LBBHHBBBBBBL.',
+      '.LBHHBBBBBBBL.',
+      '..LBBBBBBBBD..',
+      '...LBBBBBBD...',
+      '....LBBBDD....',
+      '.....LBDD.....',
+      '......DD......'
+    ], { B: '#d63b4a', L: '#f27a86', D: '#8c1e2c', H: '#ffd6d8' }],
+    ore_emerald: [[
+      '....LLLLLL....',
+      '...LBBBBBBL...',
+      '..LBBBBBBBBL..',
+      '.LBBHHBBBBBBL.',
+      '.LBHHBBBBBBBL.',
+      '..LBBBBBBBBD..',
+      '...LBBBBBBD...',
+      '....LBBBDD....',
+      '.....LBDD.....',
+      '......DD......'
+    ], { B: '#2f9c5a', L: '#6fe08f', D: '#176038', H: '#c8f7d4' }],
+    ore_diamond: [[
+      '....LLLLLL....',
+      '...LWWBBBBL...',
+      '..LBWWBBBBBBL.',
+      '.LBBWWBBBBBBL.',
+      '.LBBBBBBBBBBL.',
+      '..LBBBBBBBBD..',
+      '...LBBBBBBD...',
+      '....LBBBDD....',
+      '.....LBDD.....',
+      '......DD......'
+    ], { B: '#6ec4e8', L: '#c8f0ff', D: '#2f7fb0', W: '#ffffff' }]
+  };
+
   function drawItem(g, id) {
     if (id === 'clover') {
       rect(g, -1, -1, 2, 6, '#4f8f56');
@@ -11358,6 +11647,19 @@ window.ART = (function () {
       rect(g, 2, -2, 1, 3, '#b9cbd8'); rect(g, 4, -2, 1, 3, '#b9cbd8'); rect(g, 6, -2, 1, 3, '#b9cbd8');
       rect(g, 2, -1, 5, 1, '#b9cbd8');
       rect(g, 0.4, -9.4, 1, 1, '#fff6d8'); rect(g, 8.4, -4, 1, 1, '#fff6d8');
+    } else if (id === 'pickaxe') {
+      // ⛏️ 곡괭이 — 나무 자루와 쇠 곡괭이 머리 (2026-12-29)
+      line(g, -5, 7, 4, -3, '#c9a469'); line(g, -4, 6, 5, -4, '#a8825a');
+      rect(g, -7, 5, 3, 3, '#8a5f3f'); rect(g, -7, 5, 3, 1, '#a3744d');
+      // 쇠 머리 — 양쪽으로 뾰족하게 휘는 곡괭이
+      poly(g, [[-1, -6], [3, -8], [7, -6], [5, -4], [1, -4]], '#8e96a2');
+      poly(g, [[-1, -6], [3, -8], [7, -6], [5, -5.2], [1, -5.2]], '#c8d0da');
+      poly(g, [[3, -8], [4, -11], [6, -9]], '#b6bec9');
+      rect(g, 2, -7, 2, 2, '#5f6670');
+      rect(g, -1, -8, 1, 1, '#e8eef6');
+    } else if (ORE_PIX[id]) {
+      // ⛏️ 광물 20종 가방·도감·전시대 아이콘 — 승인 시안의 픽셀 격자 그대로
+      pixelGrid(g, ORE_PIX[id][0], ORE_PIX[id][1], '#221c24');
     } else if (id.indexOf('bug_') === 0) {
       // 🦋 곤충 15종 가방·도감 아이콘 — 도트 스프라이트를 살짝 줄여 그립니다
       g.save();
@@ -16499,14 +16801,13 @@ window.ART = (function () {
       } else if (v === 'bug') {
         ellipse(g, -1.5, -55, 1.8, 2.2, '#a9892e'); ellipse(g, 1.5, -55, 1.8, 2.2, '#a9892e'); rect(g, -0.5, -57, 1, 4, '#5c4a1a');
       } else if (v === 'mine') {
+        // ⛏️ 2026-12-29(?v=20261229b) 광산존 오픈 — 막혀 있던 판자를 걷어 내고 곡괭이 배지와 따뜻한 갱도 불빛
         rect(g, -2, -56, 4, 2, '#6b5a20'); rect(g, -2, -53, 4, 2, '#6b5a20');
-        // 나무 판자 바리케이드 (가로 3장 + X)
-        [[-22, -36, 44], [-23, -27, 46], [-22, -18, 44]].forEach(function (q) {
-          rect(g, q[0], q[1], q[2], 8, '#8a5f3a'); rect(g, q[0], q[1], q[2], 2, '#b07d4f'); rect(g, q[0], q[1] + 6, q[2], 1, '#5f3f26');
-          for (let x = q[0] + 8; x < q[0] + q[2] - 4; x += 16) rect(g, x, q[1] + 3, 2, 2, '#3f2a1a');
-        });
-        line(g, -18, -38, 18, -10, '#6b4828'); line(g, -17, -38, 19, -10, '#8a6238');
-        line(g, 18, -38, -18, -10, '#5f3f26'); line(g, 17, -38, -19, -10, '#7a5630');
+        // 안쪽갱도 불빛 (어두운 아치 안쪽에 은은한 랜턴 빛)
+        rect(g, -3, -48, 6, 3, '#ffd27a'); rect(g, -1, -49, 2, 2, '#fff0c0');
+        // 작은 나무 지지대 장식
+        rect(g, -20, -36, 3, 34, '#7a5630'); rect(g, 17, -36, 3, 34, '#6b4a28');
+        rect(g, -22, -39, 44, 4, '#8a6238'); rect(g, -22, -39, 44, 1, '#b08654');
       } else {
         rect(g, -2, -54, 4, 2, '#e2c067');
       }
@@ -17086,6 +17387,211 @@ window.ART = (function () {
     }, 17);
   }
 
+  /* ------------------------------------------------------------------ ⛏️ 광물·깊은 광산·광차·박물관 광산존 (2026-12-29 ?v=20261229b) */
+  // (1) 비밀 동굴 왼쪽 벽의 갱도 아치 입구 — 나무 지지대와 어두운 갱도, 안쪽 작은 랜턴 불빛
+  function caveMineArch() {
+    return sprite('cave_mine_arch', 48, 54, function (g) {
+      ellipse(g, 0, -1, 20, 4, 'rgba(8,8,16,.4)');
+      // 바위 아치 테두리
+      ellipse(g, 0, -28, 22, 22, '#55535f');
+      rect(g, -22, -28, 44, 25, '#55535f');
+      ellipse(g, 0, -28, 18, 18, '#6c6a7c');
+      rect(g, -18, -28, 36, 25, '#6c6a7c');
+      // 윗면 돌 하이라이트 (도트 계단)
+      rect(g, -10, -48, 20, 2, '#8a889c');
+      rect(g, -16, -44, 12, 2, '#7a788c');
+      rect(g, 4, -44, 12, 2, '#7a788c');
+      // 갱도 안쪽 어둠
+      ellipse(g, 0, -26, 13, 13, '#131218');
+      rect(g, -13, -26, 26, 23, '#131218');
+      // 멀리까지 이어지는 갱도 바닥과 작은 랜턴 불빛
+      rect(g, -5, -18, 10, 15, '#1c1a22');
+      rect(g, -2, -16, 4, 12, '#2a2420');
+      rect(g, 0, -22, 1, 3, '#4a4038');
+      rect(g, -1, -20, 3, 4, '#ffcf78');
+      rect(g, -1, -20, 3, 1, '#fff0c0');
+      // 나무 지지대 — 기둥 두 개 + 윗 들보 + 버팀목
+      rect(g, -21, -40, 6, 40, '#7a5630'); rect(g, -21, -40, 2, 40, '#a07848'); rect(g, -16, -40, 1, 40, '#4f351d');
+      rect(g, 15, -40, 6, 40, '#6b4a28'); rect(g, 15, -40, 2, 40, '#8f6a3e'); rect(g, 20, -40, 1, 40, '#4a321c');
+      rect(g, -23, -44, 46, 6, '#8a6238'); rect(g, -23, -44, 46, 2, '#b08654'); rect(g, -23, -39, 46, 1, '#5f4124');
+      poly(g, [[-15, -38], [-11, -38], [-4, -31], [-8, -31]], '#5f4124');
+      poly(g, [[15, -38], [11, -38], [4, -31], [8, -31]], '#5f4124');
+      // 못 머리
+      rect(g, -19, -43, 2, 2, '#3a2c1c'); rect(g, 17, -43, 2, 2, '#3a2c1c');
+      rect(g, -19, -18, 2, 2, '#3a2c1c'); rect(g, 17, -18, 2, 2, '#3a2c1c');
+      // 입구 옆 자갈
+      ellipse(g, -17, -3, 4, 2.2, '#45434f'); ellipse(g, 18, -2, 4, 2, '#45434f');
+      // 갱도 안에서 밖으로 이어지는 레일 끝
+      rect(g, -6, -7, 12, 1, '#8a909a'); rect(g, -6, -4, 12, 1, '#6f757f');
+      rect(g, -4, -9, 2, 7, '#5a3e24'); rect(g, 2, -9, 2, 7, '#5a3e24');
+    }, 4);
+  }
+
+  // (2) 가로 레일 — 나무 침목 다섯 개 위로 쇠 레일 두 줄 (동굴 입구·깊은 광산 출구)
+  function caveRail() {
+    return sprite('cave_rail', 72, 16, function (g) {
+      for (let i = 0; i < 5; i++) {
+        const x = -30 + i * 15;
+        rect(g, x, -5, 5, 10, '#6b4a2a'); rect(g, x, -5, 5, 2, '#8f6a3e'); rect(g, x + 4, -3, 1, 8, '#4a321c');
+      }
+      rect(g, -36, -4, 72, 2, '#a8aeb8'); rect(g, -36, -4, 72, 1, '#d6dce4');
+      rect(g, -36, 2, 72, 2, '#7f8792'); rect(g, -36, 2, 72, 1, '#9aa2ac');
+      rect(g, -36, 4, 72, 1, 'rgba(8,8,12,.45)');
+    }, 7);
+  }
+
+  // (3) 광차 — 나무 통 몸통에 쇠 테두리, 바퀴 두 개, 안에 반쯤 보이는 중립색 광석 조각
+  function caveCart() {
+    return sprite('cave_cart', 28, 26, function (g) {
+      ellipse(g, 0, -1, 11, 2.8, 'rgba(8,8,12,.4)');
+      [[-8, -4], [8, -4]].forEach(function (p) {
+        ellipse(g, p[0], p[1], 4, 4, '#2f3138');
+        ellipse(g, p[0], p[1], 2.4, 2.4, '#565a64');
+        rect(g, p[0] - 1, p[1] - 1, 2, 2, '#9aa0aa');
+      });
+      poly(g, [[-13, -20], [13, -20], [10, -7], [-10, -7]], '#8a6238');
+      poly(g, [[-11, -17], [11, -17], [9, -9], [-9, -9]], '#6b4a28');
+      rect(g, -13, -21, 26, 3, '#b08654'); rect(g, -13, -21, 26, 1, '#d0a670');
+      rect(g, -12, -14, 24, 2, '#565a64'); rect(g, -12, -14, 24, 1, '#8a909c');
+      rect(g, -10, -9, 20, 2, '#44474f');
+      [-9, -3, 3, 9].forEach(function (x) { rect(g, x, -14, 1, 1, '#c8ced8'); });
+      poly(g, [[-5, -18], [-2, -22], [1, -18]], '#8fa0b4');
+      poly(g, [[0, -18], [3, -21], [5, -18]], '#b8c4d2');
+      rect(g, 2, -20, 1, 1, '#eef4fa');
+      rect(g, -4, -20, 1, 1, '#e6eef6');
+    }, 4);
+  }
+
+  // (4) 깊은 광산 나무 지지대(갱도 버팀목) — 좌우 기둥과 가로 들보, 대각 버팀목
+  function mineBeam() {
+    return sprite('mine_beam', 60, 50, function (g) {
+      ellipse(g, -23, -1, 6, 2.4, 'rgba(8,8,12,.34)');
+      ellipse(g, 23, -1, 6, 2.4, 'rgba(8,8,12,.34)');
+      rect(g, -26, -42, 6, 42, '#6b4a2a'); rect(g, -26, -42, 2, 42, '#93703e'); rect(g, -21, -42, 1, 42, '#452f1a');
+      rect(g, 20, -42, 6, 42, '#5f4124'); rect(g, 20, -42, 2, 42, '#86643a'); rect(g, 25, -42, 1, 42, '#3d2a17');
+      rect(g, -30, -48, 60, 7, '#7a5630'); rect(g, -30, -48, 60, 2, '#a47c4a'); rect(g, -30, -42, 60, 1, '#4a321c');
+      poly(g, [[-21, -40], [-16, -40], [-6, -47], [-11, -47]], '#5f4124');
+      poly(g, [[21, -40], [16, -40], [6, -47], [11, -47]], '#543a20');
+      rect(g, -24, -46, 2, 2, '#2e2014'); rect(g, 22, -46, 2, 2, '#2e2014');
+      rect(g, -24, -16, 2, 2, '#2e2014'); rect(g, 22, -16, 2, 2, '#2e2014');
+      rect(g, -24, -30, 2, 3, 'rgba(92,120,78,.55)'); rect(g, 21, -24, 2, 2, 'rgba(92,120,78,.45)');
+    }, 4);
+  }
+
+  // (5) 매달린 따뜻한 랜턴 — 사슬에 매달린 유리 랜턴 (빛무리는 game.js가 일렁이게)
+  function mineLantern() {
+    return sprite('mine_lantern', 16, 30, function (g) {
+      rect(g, 0, -27, 1, 8, '#6a6a76');
+      rect(g, -1, -22, 3, 1, '#8a8a98');
+      rect(g, -5, -19, 10, 2, '#4a4a54'); rect(g, -3, -21, 6, 2, '#5c5c68');
+      rect(g, -4, -17, 8, 10, '#ffd27a'); rect(g, -4, -11, 8, 4, '#f2aa4c');
+      rect(g, -4, -17, 8, 2, '#fff0b8'); rect(g, 0, -16, 2, 7, '#fff6dc');
+      rect(g, -5, -17, 1, 10, '#7a5a2c'); rect(g, 4, -17, 1, 10, '#7a5a2c');
+      rect(g, -5, -7, 10, 2, '#4a4a54'); rect(g, -2, -5, 4, 1, '#3a3a44');
+      rect(g, 2, -25, 1, 1, 'rgba(255,220,150,.7)');
+    }, 4);
+  }
+
+  // (6) 광맥 바위 — 안에 박힌 광석 반점은 중립적인 청회색·금빛이라 캐기 전에는 어떤 광물인지 알 수 없습니다
+  //     empty=true면 캐낸 뒤의 거친 자국만 남은 바위 (45~60초 뒤 다시 광석이 박힙니다)
+  function oreNode(v, empty) {
+    const k = Math.abs(Number(v) | 0) % 3;
+    const dark = !!empty;
+    return sprite('ore_node:' + k + (dark ? ':e' : ''), 38, 34, function (g) {
+      ellipse(g, 0, -1, 14, 3.6, 'rgba(8,8,14,.38)');
+      ellipse(g, -12, -2, 3.2, 1.8, '#33313e'); ellipse(g, 12, -1.5, 3, 1.6, '#33313e');
+      const top = k === 1 ? -25 : (k === 2 ? -28 : -26);
+      const peak = k === 2 ? 4 : (k === 1 ? -2 : 1);
+      const body = dark ? '#363440' : '#4c4a58';
+      const lit = dark ? '#43414f' : '#66647a';
+      const hi = dark ? '#4f4d5e' : '#85839c';
+      poly(g, [[-15, -2], [-14, -12], [-9, -21], [peak - 5, top], [peak + 5, top - 1], [11, -20], [15, -11], [14, -2]], body);
+      poly(g, [[-11, -4], [-10, -13], [-6, -19], [peak - 4, top + 3], [peak + 2, top + 4], [6, -16], [3, -11], [-4, -8], [-8, -4]], lit);
+      poly(g, [[peak - 4, top + 3], [peak + 2, top + 4], [8, -17], [3, -16], [0, -12]], hi);
+      line(g, -2, -17, 3, -7, 'rgba(16,16,26,.5)');
+      line(g, 4, -15, 9, -9, 'rgba(16,16,26,.42)');
+      line(g, -8, -11, -4, -5, 'rgba(16,16,26,.36)');
+      if (dark) {
+        rect(g, -4, -12, 3, 2, '#2a2833'); rect(g, 2, -10, 4, 2, '#2a2833'); rect(g, 6, -13, 2, 2, '#2a2833');
+        rect(g, -7, -6, 2, 1, '#5a5868'); rect(g, 1, -5, 3, 1, '#5a5868');
+      } else {
+        const spots = k === 2 ? [[-7, -12], [1, -20], [7, -11], [-9, -6], [10, -6]]
+          : (k === 1 ? [[-8, -14], [2, -19], [7, -13], [-3, -8], [10, -8]] : [[-7, -13], [1, -20], [6, -12], [-2, -7], [9, -8]]);
+        spots.forEach(function (p, i) {
+          rect(g, p[0], p[1], 2, 2, i % 2 ? '#b8c4d2' : '#8fa0b4');
+          rect(g, p[0], p[1], 1, 1, i % 2 ? '#f0f6fc' : '#d6e2ee');
+          if (i === 1) rect(g, p[0] + 1, p[1] + 1, 1, 1, '#e2c067');
+        });
+      }
+    }, 4);
+  }
+
+  // (7) 박물관 광산존 — 5×4 격자(20칸) 광물 진열장. 칸 안의 광물 아이콘·'?'는 game.js drawMuseumContents가 그립니다
+  //     안쪽 좌표: x -47..47 (5칸×18 + 간격 4) · y -70..-3 (4줄×16 + 간격 3) — game.js MUSEUM_ORE_GRID와 같은 자리
+  function museumOreCase() {
+    return sprite('museum_orecase', 104, 84, function (g) {
+      ellipse(g, 0, -1, 48, 4, 'rgba(8,8,12,.34)');
+      rect(g, -50, -78, 100, 76, '#5a4632');
+      rect(g, -50, -78, 100, 2, '#8a6d4c');
+      rect(g, -50, -4, 100, 3, '#3a2c1e');
+      rect(g, -50, -78, 3, 76, '#7a624a'); rect(g, 47, -78, 3, 76, '#3f3022');
+      rect(g, -46, -76, 92, 4, '#3f3022');
+      rect(g, -46, -76, 92, 1, '#d8b566');
+      [-30, 0, 30].forEach(function (x) { rect(g, x - 2, -74, 4, 2, '#f2cf6a'); });
+      rect(g, -47, -70, 94, 67, '#1b1a22');
+      for (let c = 0; c < 5; c++) {
+        for (let r = 0; r < 4; r++) {
+          const x = -47 + c * 19, y = -70 + r * 17;
+          rect(g, x, y, 18, 16, ((c + r) % 2) ? '#22212c' : '#262532');
+          rect(g, x, y, 18, 1, 'rgba(0,0,0,.5)');
+          rect(g, x + 1, y + 1, 4, 1, 'rgba(255,255,255,.18)');
+          rect(g, x + 1, y + 1, 1, 4, 'rgba(255,255,255,.14)');
+          rect(g, x, y + 14, 18, 2, 'rgba(0,0,0,.35)');
+        }
+      }
+      rect(g, -46, -5, 92, 4, '#4a3826'); rect(g, -46, -5, 92, 1, '#6b5238');
+    }, 4);
+  }
+
+  // (7b) 박물관 로비 — 광산존 옆에 세워 둔 「화석존 준비 중」 작은 나무 안내 푯말 (판 위 글씨는 game.js가 그림)
+  function museumFossilSign() {
+    return sprite('museum_fossilsign', 46, 46, function (g) {
+      ellipse(g, 0, -1, 13, 2.8, 'rgba(12,10,8,.26)');
+      rect(g, -2, -22, 4, 22, '#7a5630'); rect(g, -2, -22, 1, 22, '#a07848'); rect(g, 1, -22, 1, 22, '#4f351d');
+      rect(g, -22, -44, 44, 24, '#8a6238'); rect(g, -22, -44, 44, 2, '#b08654'); rect(g, -22, -22, 44, 2, '#5f4124');
+      rect(g, -20, -41, 2, 2, '#3f2a1a'); rect(g, 18, -41, 2, 2, '#3f2a1a');
+      rect(g, -20, -24, 2, 2, '#3f2a1a'); rect(g, 18, -24, 2, 2, '#3f2a1a');
+      rect(g, -22, -44, 1, 24, '#6b4a28'); rect(g, 21, -44, 1, 24, '#6b4a28');
+    }, 4);
+  }
+
+  // (8) 박물관 광산존 옆 — 아직 막혀 있는 화석존 입구 (나무 판자 바리케이드 + 안내판). 판 위 글씨는 game.js가 그림
+  function museumFossilGate() {
+    return sprite('museum_fossil_gate', 64, 74, function (g) {
+      ellipse(g, 0, -1, 28, 4, 'rgba(8,8,12,.32)');
+      ellipse(g, 0, -46, 27, 21, '#3f3933');
+      rect(g, -27, -46, 54, 44, '#3f3933');
+      ellipse(g, 0, -47, 23, 17, '#57504a');
+      rect(g, -23, -47, 46, 43, '#57504a');
+      rect(g, -23, -47, 3, 43, '#6f675f');
+      ellipse(g, 0, -45, 18, 13, '#14131a');
+      rect(g, -18, -45, 36, 41, '#14131a');
+      [[-22, -38, 44], [-23, -28, 46], [-22, -18, 44]].forEach(function (q) {
+        rect(g, q[0], q[1], q[2], 8, '#8a5f3a'); rect(g, q[0], q[1], q[2], 2, '#b07d4f'); rect(g, q[0], q[1] + 6, q[2], 1, '#5f3f26');
+        for (let x = q[0] + 8; x < q[0] + q[2] - 4; x += 16) rect(g, x, q[1] + 3, 2, 2, '#3f2a1a');
+      });
+      poly(g, [[-16, -40], [-11, -40], [16, -12], [11, -12]], '#6b4828');
+      poly(g, [[16, -40], [11, -40], [-16, -12], [-11, -12]], '#5f3f26');
+      // 윗면 안내판 (글씨는 game.js가 그림)
+      rect(g, -29, -68, 58, 17, '#3f3527');
+      rect(g, -27, -66, 54, 13, '#e8dcc0'); rect(g, -27, -66, 54, 2, '#f8f0dc'); rect(g, -27, -55, 54, 2, '#c2b598');
+      rect(g, -31, -69, 3, 19, '#3f3527'); rect(g, 28, -69, 3, 19, '#3f3527');
+      // 작은 뼈다귀 장식 (안내판 왼쪽)
+      rect(g, -25, -60, 6, 1, '#8a6a48'); rect(g, -26, -61, 2, 2, '#8a6a48'); rect(g, -21, -61, 2, 2, '#8a6a48');
+      rect(g, -26, -59, 2, 2, '#8a6a48'); rect(g, -21, -59, 2, 2, '#8a6a48');
+    }, 4);
+  }
+
   function objectSprite(o) {
     switch (o.kind) {
       case 'sun_balustrade': return sunBalustrade();
@@ -17303,6 +17809,16 @@ window.ART = (function () {
       case 'museum_jelly': return null;
       case 'museum_mobile': return null;
       case 'museum': return museumBuilding(o);
+      // ⛏️ 광물·깊은 광산·광차·박물관 광산존 (2026-12-29 ?v=20261229b)
+      case 'cave_mine_arch': return caveMineArch();
+      case 'cave_rail': case 'mine_rail': return caveRail();
+      case 'cave_cart': case 'mine_cart': return caveCart();
+      case 'mine_beam': return mineBeam();
+      case 'mine_lantern': case 'museum_minelamp': return mineLantern();
+      case 'ore_node': return oreNode(o.v || 0, !!o.empty);
+      case 'museum_orecase': return museumOreCase();
+      case 'museum_fossil_gate': return museumFossilGate();
+      case 'museum_fossilsign': return museumFossilSign();
       default: return null;
     }
   }
