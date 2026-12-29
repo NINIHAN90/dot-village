@@ -17526,30 +17526,82 @@ window.ART = (function () {
     }, 4);
   }
 
-  // (7) 박물관 광산존 — 5×4 격자(20칸) 광물 진열장. 칸 안의 광물 아이콘·'?'는 game.js drawMuseumContents가 그립니다
-  //     안쪽 좌표: x -47..47 (5칸×18 + 간격 4) · y -70..-3 (4줄×16 + 간격 3) — game.js MUSEUM_ORE_GRID와 같은 자리
+  // (7) 박물관 광산존 — 5×4 격자(20칸) 큼직한 광물 진열장 (2026-12-29 ?v=20261229d 확대: 200×140)
+  //     안쪽 좌표: x -91..91 (5칸×34 + 간격 3×4 = 182) · y -125..-8 (4줄×27 + 간격 3×3 = 117) — game.js MUSEUM_ORE_GRID와 같은 자리
+  //     칸 안의 광물 아이콘(16×16 도트를 2배로)·'?'는 game.js drawMuseumContents가 그립니다
   function museumOreCase() {
-    return sprite('museum_orecase', 104, 84, function (g) {
-      ellipse(g, 0, -1, 48, 4, 'rgba(8,8,12,.34)');
-      rect(g, -50, -78, 100, 76, '#5a4632');
-      rect(g, -50, -78, 100, 2, '#8a6d4c');
-      rect(g, -50, -4, 100, 3, '#3a2c1e');
-      rect(g, -50, -78, 3, 76, '#7a624a'); rect(g, 47, -78, 3, 76, '#3f3022');
-      rect(g, -46, -76, 92, 4, '#3f3022');
-      rect(g, -46, -76, 92, 1, '#d8b566');
-      [-30, 0, 30].forEach(function (x) { rect(g, x - 2, -74, 4, 2, '#f2cf6a'); });
-      rect(g, -47, -70, 94, 67, '#1b1a22');
+    return sprite('museum_orecase', 200, 140, function (g) {
+      ellipse(g, 0, -3, 92, 5, 'rgba(8,8,12,.36)');
+      // 바깥 원목 받침과 테두리
+      rect(g, -96, -133, 192, 127, '#5a4632');
+      rect(g, -96, -133, 192, 3, '#a17f58');
+      rect(g, -96, -7, 192, 5, '#3a2c1e');
+      rect(g, -96, -133, 5, 127, '#7a624a'); rect(g, 91, -133, 5, 127, '#3f3022');
+      rect(g, -92, -131, 184, 6, '#3f3022');
+      rect(g, -92, -131, 184, 2, '#d8b566');
+      // 금장 못 5개
+      [-74, -37, 0, 37, 74].forEach(function (x) {
+        rect(g, x - 2, -129, 4, 3, '#f2cf6a'); rect(g, x - 1, -129, 1, 1, '#fff0b8');
+      });
+      // 어두운 진열 패널
+      rect(g, -91, -125, 182, 117, '#1b1a22');
+      rect(g, -91, -125, 182, 1, 'rgba(255,255,255,.10)');
       for (let c = 0; c < 5; c++) {
         for (let r = 0; r < 4; r++) {
-          const x = -47 + c * 19, y = -70 + r * 17;
-          rect(g, x, y, 18, 16, ((c + r) % 2) ? '#22212c' : '#262532');
-          rect(g, x, y, 18, 1, 'rgba(0,0,0,.5)');
-          rect(g, x + 1, y + 1, 4, 1, 'rgba(255,255,255,.18)');
-          rect(g, x + 1, y + 1, 1, 4, 'rgba(255,255,255,.14)');
-          rect(g, x, y + 14, 18, 2, 'rgba(0,0,0,.35)');
+          const x = -91 + c * 37, y = -125 + r * 30;
+          rect(g, x, y, 34, 27, ((c + r) % 2) ? '#22212c' : '#262532');
+          rect(g, x, y, 34, 1, 'rgba(0,0,0,.5)');
+          rect(g, x + 2, y + 2, 7, 1, 'rgba(255,255,255,.18)');
+          rect(g, x + 2, y + 2, 1, 7, 'rgba(255,255,255,.14)');
+          rect(g, x, y + 24, 34, 3, 'rgba(0,0,0,.35)');
+          rect(g, x + 1, y + 1, 2, 2, 'rgba(216,181,102,.55)');
+          rect(g, x + 31, y + 1, 2, 2, 'rgba(216,181,102,.55)');
         }
       }
-      rect(g, -46, -5, 92, 4, '#4a3826'); rect(g, -46, -5, 92, 1, '#6b5238');
+      // 아래 선반 받침
+      rect(g, -92, -9, 184, 4, '#4a3826'); rect(g, -92, -9, 184, 1, '#6b5238');
+      rect(g, -96, -6, 6, 6, '#3a2c1e'); rect(g, 90, -6, 6, 6, '#3a2c1e');
+    }, 4);
+  }
+
+  // (7a) 박물관 광산존 오른쪽 — 화석존 자리 안전 가드(울타리) (2026-12-29 ?v=20261229d)
+  //      나무 기둥 두 개 + 가로 목재 두 줄 + 노란·검정 위험 테이프. 세로로 여러 개 이어 붙이면 출입금지 가드가 됩니다
+  function museumFossilFence() {
+    return sprite('museum_fossil_fence', 44, 36, function (g) {
+      ellipse(g, -17, -1, 6, 2.2, 'rgba(8,8,12,.32)'); ellipse(g, 17, -1, 6, 2.2, 'rgba(8,8,12,.32)');
+      // 기둥 두 개
+      rect(g, -20, -29, 5, 29, '#7a5630'); rect(g, -20, -29, 2, 29, '#a47c4a'); rect(g, -16, -29, 1, 29, '#4f351d');
+      rect(g, 15, -29, 5, 29, '#6b4a28'); rect(g, 15, -29, 2, 29, '#907044'); rect(g, 19, -29, 1, 29, '#4a321c');
+      // 기둥 꼭대기 못 머리
+      rect(g, -19, -27, 2, 2, '#d8c8a4'); rect(g, 16, -27, 2, 2, '#d8c8a4');
+      rect(g, -19, -9, 2, 2, '#d8c8a4'); rect(g, 16, -9, 2, 2, '#d8c8a4');
+      // 가로 목재 두 줄
+      rect(g, -23, -25, 46, 5, '#8a6238'); rect(g, -23, -25, 46, 2, '#b08654'); rect(g, -23, -21, 46, 1, '#5f4124');
+      rect(g, -23, -12, 46, 4, '#7a5630'); rect(g, -23, -12, 46, 1, '#a07848');
+      // 노란 위험 테이프 + 검정 사선
+      rect(g, -23, -19, 46, 6, '#f2c53d');
+      rect(g, -23, -19, 46, 1, '#ffe08a'); rect(g, -23, -14, 46, 1, '#c79a26');
+      for (let x = -21; x < 23; x += 9) {
+        poly(g, [[x, -19], [x + 3, -19], [x + 7, -13], [x + 4, -13]], '#2b2620');
+      }
+    }, 4);
+  }
+
+  // (7b-2) 박물관 광산존 오른쪽 화석존 안 — 발굴 흙 무덤과 삐져나온 뼈 조각 (바닥에 깔리는 flat 소품)
+  function museumFossilPit() {
+    return sprite('museum_fossil_pit', 108, 66, function (g) {
+      ellipse(g, 0, -1, 50, 26, '#2a2420');
+      ellipse(g, 0, -3, 45, 21, '#392f26');
+      ellipse(g, -18, -8, 19, 9, '#493b2d');
+      ellipse(g, 20, -6, 15, 8, '#493b2d');
+      // 삐져나온 뼈 조각
+      rect(g, -34, -18, 22, 4, '#d8cfae'); rect(g, -38, -20, 5, 8, '#d8cfae'); rect(g, -38, -20, 5, 3, '#efe8cc');
+      rect(g, -34, -18, 22, 1, '#efe8cc');
+      rect(g, 8, -31, 4, 16, '#cfc5a2'); rect(g, 6, -34, 8, 4, '#d8cfae'); rect(g, 6, -34, 8, 2, '#efe8cc');
+      rect(g, 15, -13, 18, 3, '#cfc5a2'); rect(g, 29, -15, 4, 7, '#d8cfae');
+      // 작은 돌과 발굴 말뚝
+      rect(g, -8, -4, 5, 3, '#5a4c3c'); rect(g, 25, -22, 4, 3, '#5a4c3c'); rect(g, -35, -7, 4, 2, '#5a4c3c');
+      rect(g, 32, -32, 2, 20, '#8a6a44'); rect(g, 26, -34, 14, 4, '#f2c53d');
     }, 4);
   }
 
@@ -17809,8 +17861,9 @@ window.ART = (function () {
       case 'museum_jelly': return null;
       case 'museum_mobile': return null;
       case 'museum': return museumBuilding(o);
-      // ⛏️ 광물·깊은 광산·광차·박물관 광산존 (2026-12-29 ?v=20261229b)
+      // ⛏️ 광물·깊은 광산·광차·박물관 광산존 (2026-12-29 ?v=20261229b · ?v=20261229d 출구 아치·전시관 확대·화석존 가드)
       case 'cave_mine_arch': return caveMineArch();
+      case 'mine_exit_arch': return caveMineArch();   // 깊은 광산 출구 레일 왼쪽 끝 갱도 아치 — 비밀 동굴과 같은 그림
       case 'cave_rail': case 'mine_rail': return caveRail();
       case 'cave_cart': case 'mine_cart': return caveCart();
       case 'mine_beam': return mineBeam();
@@ -17819,6 +17872,8 @@ window.ART = (function () {
       case 'museum_orecase': return museumOreCase();
       case 'museum_fossil_gate': return museumFossilGate();
       case 'museum_fossilsign': return museumFossilSign();
+      case 'museum_fossil_fence': return museumFossilFence();
+      case 'museum_fossil_pit': return museumFossilPit();
       default: return null;
     }
   }

@@ -1599,6 +1599,40 @@ const ORES = {
   ore_diamond: { name: '다이아몬드', rarity: 'legend', price: 180 }
 };
 const ORE_IDS = Object.keys(ORES);
+// ⛏️ 깊은 광산 광맥 — 서버가 단일 원본 (2026-12-29 ?v=20261229d)
+//  · 광맥 13개(world.js SCENES.mine의 ore_node id와 같음)마다 생성·리젠 때 광물 1종(일반 55·고급 30·희귀 13·전설 2)을 미리 정합니다.
+//  · 다중 타격 — 등급별 필요 타격 수: 일반 2 · 고급 4 · 희귀 6 · 전설 8. oreId·등급은 깨질 때까지 클라이언트에 보내지 않습니다.
+//  · 최근 3초(MINE_LOCK_MS) 안에 다른 사람이 캔 광맥은 선점 락(minerId)으로 동시 채광을 막습니다.
+const MINE_NODE_IDS = ['ore1', 'ore2', 'ore3', 'ore4', 'ore5', 'ore6', 'ore7', 'ore8', 'ore9', 'ore10', 'ore11', 'ore12', 'ore13'];
+const MINE_HIT_NEED = { common: 2, uncommon: 4, rare: 6, legend: 8 };
+const MINE_ORE_WEIGHTS = { common: 55, uncommon: 30, rare: 13, legend: 2 };
+const MINE_ORE_ORDER = ['common', 'uncommon', 'rare', 'legend'];
+const MINE_REGEN_MIN = 45000;
+const MINE_REGEN_MAX = 60000;
+const MINE_LOCK_MS = 3000;
+function rollMineOre() {
+  let total = 0;
+  MINE_ORE_ORDER.forEach(function (r) { total += MINE_ORE_WEIGHTS[r] || 0; });
+  let roll = Math.random() * Math.max(1, total);
+  let pick = MINE_ORE_ORDER[MINE_ORE_ORDER.length - 1];
+  for (let i = 0; i < MINE_ORE_ORDER.length; i++) {
+    roll -= MINE_ORE_WEIGHTS[MINE_ORE_ORDER[i]] || 0;
+    if (roll <= 0) { pick = MINE_ORE_ORDER[i]; break; }
+  }
+  const list = ORE_IDS.filter(function (id) { return ORES[id].rarity === pick; });
+  if (!list.length) return ORE_IDS[Math.floor(Math.random() * ORE_IDS.length)];
+  return list[Math.floor(Math.random() * list.length)];
+}
+function makeMineNode() {
+  const oreId = rollMineOre();
+  const ore = ORES[oreId] || {};
+  return { oreId: oreId, maxHits: MINE_HIT_NEED[ore.rarity] || 2, hits: 0, regenAt: 0, minerId: null, minerName: '', minerAt: 0 };
+}
+function makeMineOres() {
+  const out = {};
+  MINE_NODE_IDS.forEach(function (id) { out[id] = makeMineNode(); });
+  return out;
+}
 // 🪨 곤충이 사는 장소 — 야외('outside', 동시 최대 8마리) · 비밀 동굴('cave', 전용 2종 · 등급별 1마리씩 최대 2마리)
 const BUG_SCENES = ['outside', 'cave'];
 const BUG_CAVE_MAX_ALIVE = 2;
@@ -2520,6 +2554,9 @@ export class VillageRoom {
     this.bugs = [];
     this.bugNextAt = {};       // rarity -> 그 등급이 다시 나타날 수 있는 epoch ms
     this.bugSeq = 1;
+    // ⛏️ 깊은 광산 광맥 — 서버가 단일 원본 (id -> { oreId, maxHits, hits, regenAt, minerId, minerName, minerAt })
+    //    리젠이 45~60초라 DO 메모리에만 둡니다 — DO가 쉬었다 깨면 광맥은 새로 채워진 상태로 시작합니다
+    this.mineOres = makeMineOres();
     // 🏛️ 마을 박물관 기증 기록 — itemId -> { donor, at } (ctx.storage('museumDonations'))
     this.museumDonations = {};
     this.sunSpots = { sg1: null, sg2: null };   // ☀️ 낙원 한정 식물 현재 자리(후보 인덱스) — 리젠 때마다 랜덤 이동
@@ -3050,6 +3087,14 @@ export class VillageRoom {
     await this.ready;
     // 🌅 매일 08:00(KST)이 지나면 밭을 새로 시작합니다 — 첫 메시지에서 바로 반영
     try { this.maybeDailyFarmReset(); } catch (e) {}
+    // ⛏️ 깊은 광산 — 리젠 시간이 지난 광맥은 새 광물로 되살리고 깊은 광산 사람들에게 알립니다 (2026-12-29 ?v=20261229d)
+    try {
+      const mineRevived = this.mineTick(Date.now());
+      if (mineRevived.length) {
+        const rt = Date.now();
+        mineRevived.forEach((id) => this.broadcastScene({ t: 'mine_node_regen', id: id, now: rt }, 'mine'));
+      }
+    } catch (e) {}
     // 🌦️ 마을 실제 날씨 — 캐시가 10분 넘었으면 조용히 새로 조회해 바뀌면 모두에게 알립니다
     if (!this.weatherBusy && (!this.weather.at || Date.now() - this.weather.at >= WEATHER_TTL_MS)) {
       try { this.weatherEnsure().catch(function () {}); } catch (e) {}
@@ -3108,6 +3153,9 @@ export class VillageRoom {
       case 'rare_fish': return this.onRareFish(ws, st, msg);
       // ⛏️ 깊은 광산 — 전설 광물 채광 소식 (게시판 · 같은 장소 축하 채팅)
       case 'ore_found': return this.onOreFound(ws, st, msg);
+      // ⛏️ 깊은 광산 — 광맥 상태 동기화 · 다중 타격 (서버 검증 · 선점 락 · 동시 채광 차단)
+      case 'mine_sync': return this.onMineSync(ws, st);
+      case 'mine_hit': return this.onMineHit(ws, st, msg);
       // 🦋 곤충 — 공용 스폰 동기화 · 포획(먼저 잡은 1명) · 희귀·전설 도망 신고
       case 'bug_sync': return this.onBugSync(ws, st);
       case 'bug_catch': return this.onBugCatch(ws, st, msg);
@@ -4236,6 +4284,8 @@ export class VillageRoom {
     this.holdemFlushPending(ws, st);
     // 🏃 술래잡기 — 야외로 들어온 사람에게 모집·진행 상태를 알려 줍니다(끊겼다 돌아온 참가자 자리도 승계)
     if (st.scene === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
+    // ⛏️ 깊은 광산으로 바로 이어 들어온 사람에게 광맥 상태를 보내 줍니다 (2026-12-29 ?v=20261229d)
+    if (st.scene === 'mine') this.mineSendState(ws, st);
     // 🥴 재즈바로 바로 이어 들어온 손님에게 주정뱅이 칭호 해금 여부를 조용히 알려 줍니다
     if (st.scene === JAZZ_SCENE) this.jazzSendTitleState(ws, st.nickname);
     // 🌦️ 접속자가 생겼으니 10분 뒤 날씨 갱신 알람을 걸어 둡니다
@@ -7075,6 +7125,8 @@ export class VillageRoom {
     }
     // 🏛️ 박물관에 들어오면 기증 현황(전시품·기증자 이름표)을 바로 보내 줍니다
     if (isMuseumSceneId(next)) this.museumSync(ws);
+    // ⛏️ 깊은 광산에 들어오면 광맥 상태(리젠 시각·타격 진행·선점 락)를 바로 보내 줍니다
+    if (next === 'mine') this.mineSendState(ws, st);
   }
 
   // 빈집 소유권 — 한 사람(닉네임 또는 id)당 최대 두 채. 첫 집은 무료, 두 번째 집은 100,000코인
@@ -7373,6 +7425,115 @@ export class VillageRoom {
       t: 'system',
       text: st.nickname + '님이 전설의 ' + ore.name + josa(ore.name, '을', '를') + ' 캤어요! ⛏️'
     }, st.scene);
+  }
+
+  /* ------------------------------ ⛏️ 깊은 광산 광맥 — 서버 권위 동기화 (2026-12-29 ?v=20261229d) ------------------------------ */
+  //  · 광맥 13개의 상태는 이 DO가 단일 원본입니다 — 방 안 모든 사람이 같은 광맥을 보고 함께 캡니다.
+  //  · mine_state   : 깊은 광산에 들어올 때(mine_sync) — 각 광맥 { id, alive, regenAt, maxHits, hits, ratio, minerId } (oreId·등급 없음)
+  //  · mine_hit     : [채광하기]를 누를 때 — 서버가 리젠·다른 사람 선점 락(3초)을 확인하고 유효 타격만 인정
+  //  · mine_node_hit: 아직 안 깨진 타격 — 깊은 광산의 모든 사람에게 hits/maxHits/minerName 브로드캐스트
+  //  · mine_node_break: 막타 — 친 사람에게만 won:true + oreId(광물), 다른 사람에게는 won:false + regenAt
+  //  · mine_hit_fail: 거절(depleted: 이미 깨짐 · busy: 다른 사람이 캐는 중) — 클라이언트는 내구도를 차감하지 않습니다
+  //  · mine_node_regen: 리젠 시간이 지나 새 광물로 되살아났을 때 깊은 광산 사람들에게 알립니다
+  mineOresEnsure() {
+    if (!this.mineOres) this.mineOres = makeMineOres();
+    return this.mineOres;
+  }
+  mineRollNode() { return makeMineNode(); }   // 검수용 — 새 광맥 1개를 뽑아 봅니다 (oreId·maxHits 확인)
+
+  // 리젠 시간(now >= regenAt)이 지난 광맥을 새 광물·hits 0으로 되살립니다. 되살아난 id 목록을 돌려줍니다
+  mineTick(now) {
+    const t = Number.isFinite(now) ? now : Date.now();
+    const ores = this.mineOresEnsure();
+    const revived = [];
+    MINE_NODE_IDS.forEach(function (id) {
+      const n = ores[id];
+      if (n && n.regenAt > 0 && t >= n.regenAt) {
+        ores[id] = makeMineNode();
+        revived.push(id);
+      }
+    });
+    return revived;
+  }
+  // 클라이언트로 보내는 광맥 상태 — oreId·등급은 절대 넣지 않습니다 (깨질 때까지 미스터리 유지)
+  minePublicNode(id, n, now) {
+    const alive = !(n.regenAt > 0 && n.regenAt > now);
+    const locked = !!(n.minerId && now - (n.minerAt || 0) < MINE_LOCK_MS);
+    const maxHits = n.maxHits || 2;
+    const hits = alive ? (n.hits || 0) : maxHits;
+    return {
+      id: id, alive: alive,
+      regenAt: alive ? 0 : n.regenAt,
+      maxHits: maxHits, hits: hits,
+      ratio: Math.round(Math.min(1, hits / Math.max(1, maxHits)) * 100) / 100,
+      minerId: locked ? n.minerId : null,
+      minerName: locked ? (n.minerName || '') : ''
+    };
+  }
+  mineStatePayload() {
+    const now = Date.now();
+    this.mineTick(now);
+    const ores = this.mineOresEnsure();
+    const self = this;
+    return { t: 'mine_state', nodes: MINE_NODE_IDS.map(function (id) { return self.minePublicNode(id, ores[id], now); }), now: now };
+  }
+  mineSendState(ws, st) {
+    if (!st || st.scene !== 'mine') return;
+    this.sendTo(ws, this.mineStatePayload());
+  }
+  onMineSync(ws, st) {
+    if (!st.joined) return;
+    this.mineSendState(ws, st);
+  }
+  onMineHit(ws, st, msg) {
+    if (!st.joined || st.scene !== 'mine') return;
+    const id = String((msg && msg.id) || '');
+    if (MINE_NODE_IDS.indexOf(id) === -1) return;
+    const now = Date.now();
+    this.mineTick(now);
+    const ores = this.mineOresEnsure();
+    const n = ores[id];
+    if (!n) return;
+    // 이미 깨져 다시 자라는 중 — 클라이언트는 내구도를 차감하지 않습니다
+    if (n.regenAt > 0 && n.regenAt > now) {
+      this.sendTo(ws, { t: 'mine_hit_fail', id: id, reason: 'depleted', regenAt: n.regenAt, now: now });
+      return;
+    }
+    // 최근 3초 안에 다른 주민이 캔 광맥 — 동시 채광 차단 (내구도 차감 없음)
+    if (n.minerId && n.minerId !== st.id && now - (n.minerAt || 0) < MINE_LOCK_MS) {
+      this.sendTo(ws, { t: 'mine_hit_fail', id: id, reason: 'busy', minerName: n.minerName || '', now: now });
+      return;
+    }
+    n.hits = (n.hits || 0) + 1;
+    n.minerId = st.id;
+    n.minerName = st.nickname || '';
+    n.minerAt = now;
+    const maxHits = n.maxHits || 2;
+    if (n.hits < maxHits) {
+      this.broadcastScene({
+        t: 'mine_node_hit', id: id, hits: n.hits, maxHits: maxHits,
+        ratio: Math.round((n.hits / maxHits) * 100) / 100,
+        minerId: st.id, minerName: st.nickname || '', now: now
+      }, 'mine');
+      return;
+    }
+    // 막타 — 광맥이 깨집니다. 먼저 친 이 한 사람에게만 광물(oreId)을 줍니다
+    const oreId = n.oreId;
+    const regenMs = MINE_REGEN_MIN + Math.floor(Math.random() * Math.max(1, MINE_REGEN_MAX - MINE_REGEN_MIN + 1));
+    n.regenAt = now + regenMs;
+    n.hits = maxHits;
+    n.minerId = null;
+    n.minerName = '';
+    n.minerAt = 0;
+    this.sendTo(ws, {
+      t: 'mine_node_break', id: id, won: true, oreId: oreId, regenAt: n.regenAt,
+      hits: maxHits, maxHits: maxHits, minerId: st.id, minerName: st.nickname || '', now: now
+    });
+    // 다른 사람들에게는 oreId 없이 깨짐·리젠 시각만 — 모든 화면에서 동시에 깨지고 리젠 카운트다운이 돕니다
+    this.broadcastScene({
+      t: 'mine_node_break', id: id, won: false, regenAt: n.regenAt,
+      hits: maxHits, maxHits: maxHits, minerId: st.id, minerName: st.nickname || '', now: now
+    }, 'mine', ws);
   }
 
   /* ------------------------------ 🦋 마을 공용 곤충 (2026-12-27) ------------------------------ */

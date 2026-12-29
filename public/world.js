@@ -1491,6 +1491,9 @@
       map: rows,
       objects: [
         // 출구 — 아래쪽 바닥 레일과 광차 (가까이 가서 [광차 타기] → 비밀 동굴 왼쪽 벽 앞으로 복귀)
+        // 🛤️ 2026-12-29 ?v=20261229d: 레일 왼쪽 끝(252px = 15.8타일)에 비밀 동굴과 같은 나무 갱도 아치 입구를 세웠습니다.
+        //    광차는 아치 한가운데(arch.x * TILE = 252.8px)까지 달려 어둠 속으로 쏙 들어가며 사라집니다.
+        { kind: 'mine_exit_arch', x: 15.8, y: 27.15 },
         { kind: 'mine_rail', flat: true, x: 18.0, y: 27.1 },
         { kind: 'mine_cart', id: 'mine_exit_cart', x: 20.2, y: 26.8 },
         // 나무 갱도 지지대(beam) — 좌우 기둥만 발밑을 막습니다
@@ -1887,8 +1890,11 @@
     exit: { x: 12, y: 14.15, scene: 'museum', at: { x: 17.1, y: 5.75 } }
   };
 
-  // ⛏️ 박물관 광산존 (2026-12-29 ?v=20261229b 오픈) — 어두운 석조 벽, 나무 지지대, 매달린 따뜻한 랜턴, 작은 바닥 레일·광차,
-  //    5×4 격자(20칸) 광물 진열장. 옆 오른쪽 벽가에는 아직 나무 판자로 막아 둔 「화석존」 자리(준비 중)가 있습니다.
+  // ⛏️ 박물관 광산존 (2026-12-29 ?v=20261229b 오픈 → ?v=20261229d 리뉴얼)
+  //  · 2026-12-29d: 왼쪽에 2배로 커진 광물 전시관(5×4 20칸 · 칸 34×27px · 광물 16×16 도트를 2배로 시원하게) + 앞에 관람 의자 3개.
+  //    오른쪽은 안전 가드(울타리)로 막아 둔 「🦴 화석존 (준비 중)」 — 입구 바리케이드·안내 푯말·발굴 자국.
+  //    (사용자 요청: "박물관 광산존 너무 소소한데 왼쪽에 물품전시 넓직히게 해주고 반대쪽 화석존 만들어줘 가드쳐서 준비중 이렇게 푯말세우고" · "광산존 내 레일보단 앉을 수 있는 의자 몇개 둬줘")
+  //    5×4 격자(20칸) 광물 진열장. (기존: 옆 오른쪽 벽가에 나무 판자로 막아 둔 「화석존」 자리)
   //  · 진열장 20칸(slot 0..19 = window.ORES 순서) — 미기증칸은 '?' · 기증칸은 광물 아이콘(전설 3종은 은은한 반짝임),
   //    가까이 가면 기증자 이름표. 알맹이·이름표·글씨는 game.js가 그립니다.
   scenes.museum_mine = {
@@ -1907,21 +1913,30 @@
     solidTiles: '~W',
     map: room(24, 16, 'w', 4),
     objects: [
-      // 상단 벽면 금테 현판 (⛏️ 광산존 X/20종)
-      { kind: 'museum_plaque', v: 'ore', st: 'wall', x: 12, y: 2.2 },
-      // 5×4 격자(20칸) 광물 진열장
-      { kind: 'museum_orecase', x: 12, y: 6.6 },
-      // 나무 지지대 두 기둥 — 좌우 벽가
-      { kind: 'mine_beam', x: 2.2, y: 7.2 },
-      { kind: 'mine_beam', x: 21.8, y: 7.2 },
-      // 매달린 따뜻한 랜턴 두 개 (은은한 빛무리는 game.js)
-      { kind: 'museum_minelamp', x: 8.0, y: 5.2 },
-      { kind: 'museum_minelamp', x: 16.0, y: 5.2 },
-      // 작은 바닥 레일과 광차 장식
-      { kind: 'mine_rail', flat: true, x: 8.8, y: 11.4 },
-      { kind: 'mine_cart', id: 'museum_cart', x: 10.4, y: 11.2 },
-      // 🦴 화석존 자리 — 아직 나무 판자로 막힌 입구 (준비 중). '화석존 · 준비 중' 글씨는 game.js가 그림
-      { kind: 'museum_fossil_gate', x: 22.0, y: 9.8 },
+      // 상단 벽면 금테 현판 (⛏️ 광산존 X/20종) — 넓어진 광물 전시관 위에
+      { kind: 'museum_plaque', v: 'ore', st: 'wall', x: 8.0, y: 2.2 },
+      // 🪙 왼쪽 절반 — 넓직하고 큼직한 5×4 광물 전시관 (200×140 · 칸 34×27 · 광물 2배 확대)
+      { kind: 'museum_orecase', x: 8.0, y: 11.9 },
+      // 나무 지지대 두 기둥 — 왼쪽 벽가(전시관 뒤) · 오른쪽 화석존 안
+      { kind: 'mine_beam', x: 1.5, y: 7.6 },
+      { kind: 'mine_beam', x: 22.5, y: 7.6 },
+      // 매달린 따뜻한 랜턴 세 개 (은은한 빛무리는 game.js)
+      { kind: 'museum_minelamp', x: 4.4, y: 5.2 },
+      { kind: 'museum_minelamp', x: 11.6, y: 5.2 },
+      { kind: 'museum_minelamp', x: 20.4, y: 5.2 },
+      // 🪑 관람 의자 3개 — 전시관 바로 앞에 나란히, 앉으면 전시관을 바라봅니다 ([🪑 앉기])
+      { kind: 'museum_bench', x: 4.4, y: 13.45, dir: 'up' },
+      { kind: 'museum_bench', x: 8.0, y: 13.45, dir: 'up' },
+      { kind: 'museum_bench', x: 11.6, y: 13.45, dir: 'up' },
+      // 🦴 오른쪽 반대편 — 안전 가드(울타리)로 막아 둔 「화석존 (준비 중)」 자리
+      { kind: 'museum_fossil_pit', flat: true, x: 20.6, y: 14.2 },            // 발굴 흙과 뼈 조각 자국
+      { kind: 'museum_fossil_fence', x: 15.7, y: 6.4 },
+      { kind: 'museum_fossil_fence', x: 15.7, y: 8.6 },
+      { kind: 'museum_fossil_fence', x: 15.7, y: 10.8 },
+      { kind: 'museum_fossil_fence', x: 15.7, y: 13.0 },
+      { kind: 'museum_fossil_fence', x: 15.7, y: 15.2 },
+      { kind: 'museum_fossil_gate', x: 20.6, y: 11.6 },                      // 나무 판자 바리케이드 + 현수 안내판
+      { kind: 'museum_fossilsign', x: 17.0, y: 13.5 },                       // 가드 앞 「🦴 화석존 / 준비 중」 안내 푯말
       // 남쪽 하단 출입구 — 로비로 돌아가기
       { kind: 'exitmat', flat: true, x: 12, y: 15.15 }
     ],

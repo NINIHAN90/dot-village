@@ -1653,6 +1653,50 @@ button.mini.primary-mini[disabled] { opacity: .45; box-shadow: none; cursor: def
   text-align: center;
 }
 .bag-sparkle[hidden] { display: none; }
+/* ⛏️ 곡괭이 내구도 (2026-12-29 ?v=20261229d) — 가방 창 안 남은 내구도 · 얇은 게이지 바 · 20 이하 주황 · 5 이하 빨강 */
+.bag-pickaxe-mini { font-size: 12px; font-weight: 800; color: #7a5a1e; }
+.bag-pickaxe-mini[hidden] { display: none; }
+.bag-pickaxe-mini b { color: #8a6416; font-size: 13px; }
+.bag-pickaxe {
+  margin: -2px 0 10px;
+  padding: 9px 12px 8px;
+  border-radius: 12px;
+  background: #fbf3e2;
+  border: 1px solid #e6d4a8;
+}
+.bag-pickaxe[hidden] { display: none; }
+.bag-pickaxe-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.bag-pickaxe-name { font-size: 13px; font-weight: 900; color: #4a3a22; }
+.bag-pickaxe-dur { font-size: 12px; font-weight: 800; color: #5c4a2a; }
+.bag-pickaxe-dur b { font-size: 16px; font-weight: 900; color: #8a6416; }
+.bag-pickaxe-max { font-size: 11.5px; color: var(--ink-soft, #7a6a52); }
+.bag-pickaxe-bar {
+  position: relative;
+  height: 6px;
+  margin: 6px 0 5px;
+  border-radius: 4px;
+  background: #e6d8b8;
+  overflow: hidden;
+}
+.bag-pickaxe-bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #d9a441, #f2c860);
+  transition: width .18s ease;
+}
+.bag-pickaxe-note { margin: 0; font-size: 10.5px; font-weight: 700; color: #8a7a5e; }
+.bag-pickaxe.low { background: #fff1dd; border-color: #f0b46a; }
+.bag-pickaxe.low .bag-pickaxe-dur b { color: #c96a12; }
+.bag-pickaxe.low .bag-pickaxe-bar { background: #f4dcb8; }
+.bag-pickaxe.low .bag-pickaxe-bar i { background: linear-gradient(90deg, #e07b18, #f6a23c); }
+.bag-pickaxe.low .bag-pickaxe-note { color: #b05e12; }
+.bag-pickaxe.crit { background: #ffe7e3; border-color: #eb9a90; }
+.bag-pickaxe.crit .bag-pickaxe-dur b { color: #c0392b; }
+.bag-pickaxe.crit .bag-pickaxe-bar { background: #f3cdc7; }
+.bag-pickaxe.crit .bag-pickaxe-bar i { background: linear-gradient(90deg, #c0392b, #e2564a); }
+.bag-pickaxe.crit .bag-pickaxe-note { color: #b02a1e; }
 .shop-row .name b { margin-left: 2px; font-size: 12.5px; font-weight: 900; color: var(--green-deep); }
 .bag-fish { margin-top: 7px; }
 .bag-fish:empty { display: none; }
