@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229k';
+  const APP_VERSION = '20261229l';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -21907,7 +21907,7 @@
     if (o.kind === 'holdem_pub') return '♠️ 홀덤펍';
     if (o.kind === 'salon') return '💇 미용실';
     if (o.kind === 'jazzbar') return '🥃 로우 타이드';
-    if (o.kind === 'museum') return '🏛️ 마을 박물관';
+    if (o.kind === 'museum') return '🏛️ 박물관';
     const n = HOUSE_IDS.indexOf(o.id) + 1;
     const c = S.claims[o.id];
     // 지도 라벨은 좁아서 괄호가 붙은 이름은 앞부분만 씁니다
@@ -22636,9 +22636,10 @@
       const owner = (S.claims[o.id] || {});
       labels.push({
         // 11번 집(4번 집 바로 옆) 이름표가 양옆 집 이름표와 부딪히지 않게 4·5번 집 이름표만 살짝 바깥으로 (2026-12-25)
-        // 🏛️ 마을 박물관(78.5)은 지도 오른쪽 끝에 가까워 이름표를 건물 위쪽·왼쪽으로 비켜(잘리거나 '나' 핀·집9 이름표와 겹치지 않게)
-        x: o.x + (o.kind === 'museum' ? -6.5 : o.id === 'house-4' ? -1.5 : o.id === 'house-5' ? 1.0 : 0),
-        y: o.y + (o.kind === 'museum' ? -5.3 : o.kind === 'holdem_pub' ? 2.9 : isHouse ? (o.id === 'house-10' ? 3.2 : 1.55) : 1.75),
+        // 🏛️ 박물관(2026-12-29 ?v=20261229l) — 다른 건물들처럼 이름표를 건물 아래에 두되 지도 오른쪽 끝(84열)에 가까워
+        //   이름표가 잘리지 않게만 살짝 왼쪽으로 비켜 둡니다(지도 라벨은 좁아서 '마을'을 뺀 '🏛️ 박물관'으로 표기)
+        x: o.x + (o.kind === 'museum' ? -0.5 : o.id === 'house-4' ? -1.5 : o.id === 'house-5' ? 1.0 : 0),
+        y: o.y + (o.kind === 'holdem_pub' ? 2.9 : isHouse ? (o.id === 'house-10' ? 3.2 : 1.55) : 1.75),
         text: mapBuildingText(o),
         kind: o.kind,
         mine: isHouse && !!owner.nick && owner.nick === S.nickname
