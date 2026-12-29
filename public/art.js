@@ -5262,8 +5262,36 @@ window.ART = (function () {
     rect(g, 2, -20, 1, 1, '#c9f0ff');
   }
 
-  function gatherPlant(item, stage) {
+  // 🍎 2026-12-29(?v=20261229e): 희주의 집 왼쪽 빨간 사과나무(g1) — 옆 나무·귤나무와 견줘 혼자 쪼끄맸어서
+  //    큰 과일나무(big · 1.28배)와 같은 몸통·잎 덩어리로 키우고, 채집용 사과 4개만 맺습니다
+  //    (다 익으면 빨간 사과, 다시 자라는 동안은 연두 풋열매 — 큰 과일나무와 같은 2단계)
+  const BIG_GATHER_SPOTS = [[-8, -24], [1.5, -30], [8, -18.5], [-1.5, -19]];
+  function bigGatherTree(item, ripe) {
+    const s = 1.28;
+    const pal = FRUIT_PAL[item] || FRUIT_PAL.apple;
+    return sprite('gather:' + item + ':' + ripe + ':big', 40 * s + 10, 46 * s + 10, function (g) {
+      g.scale(s, s);
+      treeShape(g);
+      BIG_GATHER_SPOTS.forEach(function (p, i) {
+        const x = p[0], y = p[1];
+        if (!ripe) {
+          ellipse(g, x, y, 2.2, 2.0, UNRIPE_PAL[2]);
+          ellipse(g, x, y - 0.2, 1.8, 1.6, UNRIPE_PAL[0]);
+          set(g, x - 1, y - 1, UNRIPE_PAL[1]);
+          set(g, x, y - 2, UNRIPE_PAL[1]);
+        } else {
+          if (i % 2 === 0) rect(g, x, y - 4, 1, 2, '#6b4630');
+          ellipse(g, x, y, 3, 2.9, pal[0]);
+          ellipse(g, x - 0.8, y - 1, 1.7, 1.4, pal[1]);
+          set(g, x + 1.4, y + 1.2, pal[2]);
+        }
+      });
+    });
+  }
+
+  function gatherPlant(item, stage, size) {
     const ripe = stage ? 1 : 0;
+    if (size === 'big' && (item === 'apple' || item === 'peach')) return bigGatherTree(item, ripe);
     return sprite('gather:' + item + ':' + ripe, 26, 30, function (g) {
       shadow(g, 7, 2, 0.16);
       if (item === 'sun_bloom') { drawSunBloomGather(g, ripe); return; }
@@ -17526,41 +17554,49 @@ window.ART = (function () {
     }, 4);
   }
 
-  // (7) 박물관 광산존 — 5×4 격자(20칸) 큼직한 광물 진열장 (2026-12-29 ?v=20261229d 확대: 200×140)
-  //     안쪽 좌표: x -91..91 (5칸×34 + 간격 3×4 = 182) · y -125..-8 (4줄×27 + 간격 3×3 = 117) — game.js MUSEUM_ORE_GRID와 같은 자리
-  //     칸 안의 광물 아이콘(16×16 도트를 2배로)·'?'는 game.js drawMuseumContents가 그립니다
+  // (7) 박물관 광산존 — 5×4 격자(20칸) 아기자기하고 선명한 광물 진열장 (2026-12-29 ?v=20261229e 축소·고급화: 152×126)
+  //     · 2026-12-29d의 200×140·칸 34×27은 너무 크고 늘어져 보인다는 요청으로 칸 24×24 정사각·간격 3으로 축소
+  //     · 호두나무 원목 + 얇은 금테 + 딥네이비 벨벳 배경 — 보석이 돋보이는 「박물관이 살아있다」 클래식 전시관 무드
+  //     · 안쪽 좌표: x -66..66 (5칸×24 + 간격 3×4 = 132) · y -110..-5 (4줄×24 + 간격 3×3 = 105) — game.js MUSEUM_ORE_GRID와 같은 자리
+  //     · 칸 안의 광물 아이콘(16×16 도트 원본 그대로)·'?'는 game.js drawMuseumContents가 그립니다
   function museumOreCase() {
-    return sprite('museum_orecase', 200, 140, function (g) {
-      ellipse(g, 0, -3, 92, 5, 'rgba(8,8,12,.36)');
-      // 바깥 원목 받침과 테두리
-      rect(g, -96, -133, 192, 127, '#5a4632');
-      rect(g, -96, -133, 192, 3, '#a17f58');
-      rect(g, -96, -7, 192, 5, '#3a2c1e');
-      rect(g, -96, -133, 5, 127, '#7a624a'); rect(g, 91, -133, 5, 127, '#3f3022');
-      rect(g, -92, -131, 184, 6, '#3f3022');
-      rect(g, -92, -131, 184, 2, '#d8b566');
-      // 금장 못 5개
-      [-74, -37, 0, 37, 74].forEach(function (x) {
-        rect(g, x - 2, -129, 4, 3, '#f2cf6a'); rect(g, x - 1, -129, 1, 1, '#fff0b8');
+    return sprite('museum_orecase', 152, 126, function (g) {
+      ellipse(g, 0, -2, 68, 4, 'rgba(8,8,12,.36)');
+      // 바깥 호두나무 원목 받침 + 윗면 하이라이트
+      rect(g, -71, -118, 142, 115, '#4a3322');
+      rect(g, -71, -118, 142, 4, '#8a6444');
+      rect(g, -71, -118, 142, 1, '#b38863');
+      rect(g, -71, -118, 4, 115, '#6b4a30');
+      rect(g, 67, -118, 4, 115, '#33241a');
+      // 머리띠 — 어두운 원목 + 얇은 금테 + 금장 못 5개
+      rect(g, -67, -114, 134, 4, '#3a2a1a');
+      rect(g, -67, -114, 134, 1, '#e2c067');
+      [-54, -27, 0, 27, 54].forEach(function (x) {
+        rect(g, x - 1, -112, 3, 2, '#f2cf6a'); rect(g, x - 1, -112, 1, 1, '#fff3c4');
       });
-      // 어두운 진열 패널
-      rect(g, -91, -125, 182, 117, '#1b1a22');
-      rect(g, -91, -125, 182, 1, 'rgba(255,255,255,.10)');
+      // 안쪽 딥네이비 벨벳 패널 + 얇은 금테
+      rect(g, -67, -110, 134, 106, '#8a6a2a');
+      rect(g, -66, -110, 132, 105, '#10142a');
+      rect(g, -66, -110, 132, 1, 'rgba(140,160,240,.16)');
+      // 5×4 칸 — 24×24 정사각 · 간격 3 · 딥네이비 벨벳 체크 + 금장 꼭지
       for (let c = 0; c < 5; c++) {
         for (let r = 0; r < 4; r++) {
-          const x = -91 + c * 37, y = -125 + r * 30;
-          rect(g, x, y, 34, 27, ((c + r) % 2) ? '#22212c' : '#262532');
-          rect(g, x, y, 34, 1, 'rgba(0,0,0,.5)');
-          rect(g, x + 2, y + 2, 7, 1, 'rgba(255,255,255,.18)');
-          rect(g, x + 2, y + 2, 1, 7, 'rgba(255,255,255,.14)');
-          rect(g, x, y + 24, 34, 3, 'rgba(0,0,0,.35)');
-          rect(g, x + 1, y + 1, 2, 2, 'rgba(216,181,102,.55)');
-          rect(g, x + 31, y + 1, 2, 2, 'rgba(216,181,102,.55)');
+          const x = -66 + c * 27, y = -110 + r * 27;
+          const even = ((c + r) % 2) === 0;
+          rect(g, x, y, 24, 24, even ? '#1b2140' : '#161b34');
+          rect(g, x + 1, y + 1, 22, 1, 'rgba(170,190,255,.12)');
+          rect(g, x + 1, y + 1, 1, 22, 'rgba(170,190,255,.07)');
+          rect(g, x + 1, y + 21, 22, 2, 'rgba(0,0,0,.34)');
+          rect(g, x, y, 24, 1, 'rgba(0,0,0,.55)');
+          rect(g, x + 1, y + 1, 2, 2, '#c9a230');
+          rect(g, x + 22, y + 1, 1, 1, '#f2cf6a');
         }
       }
-      // 아래 선반 받침
-      rect(g, -92, -9, 184, 4, '#4a3826'); rect(g, -92, -9, 184, 1, '#6b5238');
-      rect(g, -96, -6, 6, 6, '#3a2c1e'); rect(g, 90, -6, 6, 6, '#3a2c1e');
+      // 아래 선반 받침 + 가운데 작은 황동 명판
+      rect(g, -71, -4, 142, 2, '#33241a');
+      rect(g, -67, -4, 134, 1, '#8a6444');
+      rect(g, -14, -4, 28, 2, '#e2c067'); rect(g, -12, -4, 24, 1, '#fff3c4');
+      rect(g, -71, -2, 5, 2, '#241811'); rect(g, 66, -2, 5, 2, '#241811');
     }, 4);
   }
 
@@ -17605,15 +17641,74 @@ window.ART = (function () {
     }, 4);
   }
 
-  // (7b) 박물관 로비 — 광산존 옆에 세워 둔 「화석존 준비 중」 작은 나무 안내 푯말 (판 위 글씨는 game.js가 그림)
+  // (7b) 박물관 — 「🦴 화석존 / 준비 중」 안내 푯말 (58×54) — 밝은 크림 판 + 호두나무 테두리 + 금장 못 (글씨는 game.js)
   function museumFossilSign() {
-    return sprite('museum_fossilsign', 46, 46, function (g) {
-      ellipse(g, 0, -1, 13, 2.8, 'rgba(12,10,8,.26)');
-      rect(g, -2, -22, 4, 22, '#7a5630'); rect(g, -2, -22, 1, 22, '#a07848'); rect(g, 1, -22, 1, 22, '#4f351d');
-      rect(g, -22, -44, 44, 24, '#8a6238'); rect(g, -22, -44, 44, 2, '#b08654'); rect(g, -22, -22, 44, 2, '#5f4124');
-      rect(g, -20, -41, 2, 2, '#3f2a1a'); rect(g, 18, -41, 2, 2, '#3f2a1a');
-      rect(g, -20, -24, 2, 2, '#3f2a1a'); rect(g, 18, -24, 2, 2, '#3f2a1a');
-      rect(g, -22, -44, 1, 24, '#6b4a28'); rect(g, 21, -44, 1, 24, '#6b4a28');
+    return sprite('museum_fossilsign', 58, 54, function (g) {
+      ellipse(g, 0, -1, 15, 3, 'rgba(12,10,8,.28)');
+      // 원목 기둥 + 받침
+      rect(g, -2.5, -26, 5, 26, '#7a5630'); rect(g, -2, -26, 2, 26, '#a07848'); rect(g, 1, -26, 1, 26, '#4f351d');
+      rect(g, -7, -3, 14, 3, '#5f4124'); rect(g, -7, -3, 14, 1, '#8a6444');
+      // 호두나무 액자 + 밝은 크림 판
+      rect(g, -28, -52, 56, 30, '#5f432c');
+      rect(g, -28, -52, 56, 2, '#8a6444');
+      rect(g, -28, -24, 56, 2, '#3c281a');
+      rect(g, -28, -52, 2, 30, '#7a5638'); rect(g, 26, -52, 2, 30, '#3c281a');
+      rect(g, -26, -50, 52, 24, '#f7ead0');
+      rect(g, -25, -49, 50, 22, '#fdf6e6');
+      rect(g, -26, -50, 52, 1, '#fffdf4');
+      rect(g, -26, -27, 52, 1, '#e2c067');
+      // 모서리 금장 못
+      [[-25, -49], [23, -49], [-25, -30], [23, -30]].forEach(function (p) { rect(g, p[0], p[1], 2, 2, '#d8b566'); });
+    }, 4);
+  }
+
+  // (7c) 광산존 — 사슬에 매달린 황동 랜턴 (16×30) · 빛무리는 game.js drawMuseumLampGlows
+  function museumBrassLamp() {
+    return sprite('museum_brasslamp', 16, 30, function (g) {
+      rect(g, 0, -27, 1, 8, '#b88a2e');
+      rect(g, -1, -22, 3, 1, '#e2c067');
+      rect(g, -5, -19, 10, 2, '#8a6a2a'); rect(g, -3, -21, 6, 2, '#c9a230');
+      rect(g, -4, -17, 8, 10, '#ffd27a'); rect(g, -4, -11, 8, 4, '#f2aa4c');
+      rect(g, -4, -17, 8, 2, '#fff0b8'); rect(g, 0, -16, 2, 7, '#fff6dc');
+      rect(g, -5, -17, 1, 10, '#c9a230'); rect(g, 4, -17, 1, 10, '#c9a230');
+      rect(g, -5, -7, 10, 2, '#8a6a2a'); rect(g, -2, -5, 4, 1, '#6b5220');
+      rect(g, 2, -25, 1, 1, 'rgba(255,236,180,.8)');
+    }, 4);
+  }
+
+  // (7d) 광산존 — 관람 의자 앞·아래 보르도 벨벳 러너 카펫 (172×34 · 깔개라 flat:true · o.y가 카펫 가운데)
+  function museumRunner() {
+    return sprite('museum_runner', 172, 34, function (g) {
+      rect(g, -84, -15, 168, 30, '#5e1c24');            // 짙은 보르도 바깥 테두리
+      rect(g, -82, -13, 164, 26, '#8f2f36');
+      rect(g, -82, -13, 164, 2, '#b43b42');
+      rect(g, -82, 11, 164, 2, '#6e232b');
+      // 금선 두 줄
+      rect(g, -80, -11, 160, 1, '#e2c067');
+      rect(g, -80, 10, 160, 1, '#e2c067');
+      // 가운데 다이아 문양 + 작은 점
+      for (let i = 0; i < 9; i++) {
+        const x = -68 + i * 17;
+        poly(g, [[x, -3], [x + 3.5, 0], [x, 3], [x - 3.5, 0]], '#c9636a');
+        rect(g, x - 1, -1, 2, 2, '#f0c9a8');
+      }
+      for (let x = -76; x <= 76; x += 17) { rect(g, x - 1, -8, 1, 1, '#e2c067'); rect(g, x - 1, 7, 1, 1, '#e2c067'); }
+      // 양 끝 술(짧은 금실)
+      for (let y = -12; y <= 10; y += 3) { rect(g, -86, y, 2, 2, '#e2c067'); rect(g, 84, y, 2, 2, '#e2c067'); }
+    }, 17);
+  }
+
+  // (7e) 광산존 — 출구 옆 작은 황동 바닥 랜턴 (16×26) — 로비로 돌아가는 자리를 아늑하게 알려 줍니다
+  function museumExitLamp() {
+    return sprite('museum_exitlamp', 16, 26, function (g) {
+      ellipse(g, 0, -0.5, 6, 2, 'rgba(40,36,28,.28)');
+      ellipse(g, 0, -1.5, 5, 1.8, '#8a6a2a'); ellipse(g, 0, -2.2, 4.4, 1.4, '#d8b566');
+      rect(g, -1, -9, 2, 7, '#c9a230'); rect(g, -1, -9, 1, 7, '#f2d27c');
+      rect(g, -5, -10, 10, 2, '#8a6a2a'); rect(g, -5, -10, 10, 1, '#c9a230');
+      rect(g, -4, -18, 8, 8, '#ffd27a'); rect(g, -4, -14, 8, 4, '#f2aa4c');
+      rect(g, -4, -18, 8, 1, '#fff0b8'); rect(g, 0, -17, 1, 6, '#fff6dc');
+      rect(g, -5, -18, 1, 8, '#c9a230'); rect(g, 4, -18, 1, 8, '#c9a230');
+      rect(g, -5, -20, 10, 2, '#8a6a2a'); rect(g, -3, -22, 6, 2, '#c9a230'); rect(g, -1, -24, 2, 2, '#f2d27c');
     }, 4);
   }
 
@@ -17748,7 +17843,7 @@ window.ART = (function () {
       case 'merchant': return merchant();
       case 'crate': return crate();
       case 'fishspot': return fishingSpot();
-      case 'gather': return gatherPlant(o.item, o.stage);
+      case 'gather': return gatherPlant(o.item, o.stage, o.size);
       case 'well': return well();
       case 'board': return townBoard();
       case 'bench': return bench(o.facing === 'left');
@@ -17874,6 +17969,9 @@ window.ART = (function () {
       case 'museum_fossilsign': return museumFossilSign();
       case 'museum_fossil_fence': return museumFossilFence();
       case 'museum_fossil_pit': return museumFossilPit();
+      case 'museum_brasslamp': return museumBrassLamp();
+      case 'museum_runner': return museumRunner();
+      case 'museum_exitlamp': return museumExitLamp();
       default: return null;
     }
   }

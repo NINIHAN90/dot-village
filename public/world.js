@@ -262,7 +262,8 @@
       { kind: 'ranchname', x: 30.4, y: 37.6 },
 
       // 채집물 — 나무 그늘·텃밭·풀밭 (1분마다 다시 자랍니다)
-      { kind: 'gather', id: 'g1', item: 'apple', x: 2.9, y: 6.2 },
+      // 🍎 2026-12-29(?v=20261229e): 희주의 집(6번 집) 왼쪽 빨간 사과나무 — 혼자 쪼끄맸어서 옆 나무·귤나무만 한 big 크기로 키움
+      { kind: 'gather', id: 'g1', item: 'apple', size: 'big', x: 2.9, y: 6.2 },
       { kind: 'gather', id: 'g2', item: 'peach', x: 48.4, y: 5.6 },
       { kind: 'gather', id: 'g3', item: 'carrot', x: 22.4, y: 31.9 },
       { kind: 'gather', id: 'g4', item: 'cabbage', x: 45.4, y: 17.5 },
@@ -1891,12 +1892,13 @@
   };
 
   // ⛏️ 박물관 광산존 (2026-12-29 ?v=20261229b 오픈 → ?v=20261229d 리뉴얼)
-  //  · 2026-12-29d: 왼쪽에 2배로 커진 광물 전시관(5×4 20칸 · 칸 34×27px · 광물 16×16 도트를 2배로 시원하게) + 앞에 관람 의자 3개.
-  //    오른쪽은 안전 가드(울타리)로 막아 둔 「🦴 화석존 (준비 중)」 — 입구 바리케이드·안내 푯말·발굴 자국.
-  //    (사용자 요청: "박물관 광산존 너무 소소한데 왼쪽에 물품전시 넓직히게 해주고 반대쪽 화석존 만들어줘 가드쳐서 준비중 이렇게 푯말세우고" · "광산존 내 레일보단 앉을 수 있는 의자 몇개 둬줘")
-  //    5×4 격자(20칸) 광물 진열장. (기존: 옆 오른쪽 벽가에 나무 판자로 막아 둔 「화석존」 자리)
+  //  · 2026-12-29e: 「박물관이 살아있다」 클래식 자연사 박물관 야간 전시관 무드 —
+  //    호두나무 원목 + 얇은 금테 + 딥네이비 벨벳 5×4 광물 진열장(152×126 · 칸 24×24 · 16×16 원본 도트) · 황동 핀조명 램프
+  //    · 관람 의자 3개 아래 보르도 벨벳 러너 카펫 · 좌우 구석 청록·보라 수정 클러스터 · 클래식 석조 기둥 1쌍 · 출구 옆 작은 황동 램프
+  //    · 오른쪽은 금색 기둥 + 붉은 벨벳 로프로 구역만 나눈 「🦴 화석존 (준비 중)」 — 밝은 크림 안내 푯말·발굴 흙·뼈 자국
+  //    (2026-12-29d의 노랑·검정 공사장 가드 5개와 큰 진열장은 빼고 아기자기하고 선명하게 정돈)
   //  · 진열장 20칸(slot 0..19 = window.ORES 순서) — 미기증칸은 '?' · 기증칸은 광물 아이콘(전설 3종은 은은한 반짝임),
-  //    가까이 가면 기증자 이름표. 알맹이·이름표·글씨는 game.js가 그립니다.
+  //    가까이 가면 기증자 이름표. 알맹이·이름표·글씨·핀조명 빛은 game.js가 그립니다.
   scenes.museum_mine = {
     id: 'museum_mine',
     name: '광산존',
@@ -1913,30 +1915,48 @@
     solidTiles: '~W',
     map: room(24, 16, 'w', 4),
     objects: [
-      // 상단 벽면 금테 현판 (⛏️ 광산존 X/20종) — 넓어진 광물 전시관 위에
+      // 상단 벽면 금테 현판 (⛏️ 광산존 X/20종) — 광물 전시관 위에
       { kind: 'museum_plaque', v: 'ore', st: 'wall', x: 8.0, y: 2.2 },
-      // 🪙 왼쪽 절반 — 넓직하고 큼직한 5×4 광물 전시관 (200×140 · 칸 34×27 · 광물 2배 확대)
+      // 💎 왼쪽~중앙 왼쪽 — 아기자기하고 선명한 5×4 광물 진열장 (152×126 · 칸 24×24 · 간격 3 · 16×16 도트 원본)
       { kind: 'museum_orecase', x: 8.0, y: 11.9 },
       // 나무 지지대 두 기둥 — 왼쪽 벽가(전시관 뒤) · 오른쪽 화석존 안
       { kind: 'mine_beam', x: 1.5, y: 7.6 },
       { kind: 'mine_beam', x: 22.5, y: 7.6 },
-      // 매달린 따뜻한 랜턴 세 개 (은은한 빛무리는 game.js)
-      { kind: 'museum_minelamp', x: 4.4, y: 5.2 },
-      { kind: 'museum_minelamp', x: 11.6, y: 5.2 },
-      { kind: 'museum_minelamp', x: 20.4, y: 5.2 },
+      // 🕯️ 천장에 매달린 황동 랜턴 — 전시관 위 3개(아래 핀조명) · 수정 장식 위 좌우 2개 · 화석존 위 1개
+      { kind: 'museum_brasslamp', x: 1.5, y: 4.45 },
+      { kind: 'museum_brasslamp', x: 4.8, y: 4.45 },
+      { kind: 'museum_brasslamp', x: 8.0, y: 4.45 },
+      { kind: 'museum_brasslamp', x: 11.2, y: 4.45 },
+      { kind: 'museum_brasslamp', x: 14.0, y: 4.45 },
+      { kind: 'museum_brasslamp', x: 20.4, y: 5.4 },
+      // 🔮 전시관 좌우 구석 — 은은하게 빛나는 청록·보라 수정 클러스터 2곳
+      { kind: 'cave_crystal', x: 1.5, y: 8.6 },
+      { kind: 'cave_crystal', x: 14.2, y: 8.6 },
+      // 🏛️ 클래식 석조 기둥 1쌍 — 전시관 앞 좌우를 웅장하게 감쌉니다
+      { kind: 'museum_column', x: 2.5, y: 13.7 },
+      { kind: 'museum_column', x: 13.6, y: 13.7 },
+      // 🧣 보르도 벨벳 러너 카펫 — 관람 의자 3개 아래·앞
+      { kind: 'museum_runner', flat: true, x: 8.0, y: 13.5 },
       // 🪑 관람 의자 3개 — 전시관 바로 앞에 나란히, 앉으면 전시관을 바라봅니다 ([🪑 앉기])
-      { kind: 'museum_bench', x: 4.4, y: 13.45, dir: 'up' },
+      { kind: 'museum_bench', x: 4.8, y: 13.45, dir: 'up' },
       { kind: 'museum_bench', x: 8.0, y: 13.45, dir: 'up' },
-      { kind: 'museum_bench', x: 11.6, y: 13.45, dir: 'up' },
-      // 🦴 오른쪽 반대편 — 안전 가드(울타리)로 막아 둔 「화석존 (준비 중)」 자리
+      { kind: 'museum_bench', x: 11.2, y: 13.45, dir: 'up' },
+      // 🦴 오른쪽 반대편 — 금색 기둥 + 붉은 벨벳 로프로 구역만 나눈 「화석존 (준비 중)」 자리
       { kind: 'museum_fossil_pit', flat: true, x: 20.6, y: 14.2 },            // 발굴 흙과 뼈 조각 자국
-      { kind: 'museum_fossil_fence', x: 15.7, y: 6.4 },
-      { kind: 'museum_fossil_fence', x: 15.7, y: 8.6 },
-      { kind: 'museum_fossil_fence', x: 15.7, y: 10.8 },
-      { kind: 'museum_fossil_fence', x: 15.7, y: 13.0 },
-      { kind: 'museum_fossil_fence', x: 15.7, y: 15.2 },
+      { kind: 'museum_stanchion', x: 15.3, y: 6.9 },
+      { kind: 'museum_stanchion', x: 15.3, y: 9.4 },
+      { kind: 'museum_stanchion', x: 15.3, y: 11.9 },
+      { kind: 'museum_stanchion', x: 15.3, y: 14.4 },
+      // 로프 줄과 같은 자리를 막는 충돌 상자 (그림은 drawMuseumStanchionRopes가 그림 · 마지막 하나는 바닥 밑으로 빠져나가지 못하게 막는 마감)
+      { kind: 'museum_rope', x: 15.3, y: 6.9, span: 2.5 },
+      { kind: 'museum_rope', x: 15.3, y: 9.4, span: 2.5 },
+      { kind: 'museum_rope', x: 15.3, y: 11.9, span: 2.5 },
+      { kind: 'museum_rope', x: 15.3, y: 14.4, span: 1.5 },
       { kind: 'museum_fossil_gate', x: 20.6, y: 11.6 },                      // 나무 판자 바리케이드 + 현수 안내판
-      { kind: 'museum_fossilsign', x: 17.0, y: 13.5 },                       // 가드 앞 「🦴 화석존 / 준비 중」 안내 푯말
+      { kind: 'museum_fossilsign', x: 17.6, y: 13.4 },                       // 밝은 크림 판 「🦴 화석존 · 준비 중」 안내 푯말
+      // 🕯️ 로비로 돌아가는 출입구 — 작은 황동 바닥 랜턴 두 개로 아늑하게 표시
+      { kind: 'museum_exitlamp', x: 10.55, y: 15.05 },
+      { kind: 'museum_exitlamp', x: 13.45, y: 15.05 },
       // 남쪽 하단 출입구 — 로비로 돌아가기
       { kind: 'exitmat', flat: true, x: 12, y: 15.15 }
     ],

@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229d';
+  const APP_VERSION = '20261229e';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -41,8 +41,8 @@
         { icon: '⛏️', title: '비밀 동굴 광차 → 깊은 광산', body: '비밀 동굴 왼쪽 벽(횃불 사이)에 갱도 아치와 가로 레일·광차가 생겼어요. 광차 가까이 가서 [광차 타기]를 누르면 캐릭터가 광차에 타고 레일을 따라 드르륵 달린 뒤 깊은 광산으로 들어가요. 광산 안에는 나무 지지대와 따뜻한 랜턴, 반짝이는 수정, 광맥 바위 13개가 있어요. 나올 때도 출구 광차를 타면 비밀 동굴 왼쪽 벽 앞으로 돌아와요.' },
         { icon: '💎', title: '광물 20종 · 곡괭이(150코인) · 채광 칭호 4종', body: '잡화점 🔧 도구 탭에서 곡괭이(150코인, 한 번 사면 평생 보유)를 산 뒤 광맥 앞에서 [⛏️ 채광하기]를 눌러 보세요. 일반 6종(조약돌·석탄·화강암·구리 원석·철 원석·석회석), 고급 6종(석영·은 원석·황철석·흑요석·호박석·비취), 희귀 5종(금 원석·자수정·토파즈·청금석·오팔), 전설 3종(루비·에메랄드·다이아몬드) 중 확률대로 1종을 얻어요. 캔 광맥은 45~60초 뒤 다시 광석이 박히고요. 광물을 10·30·100·300개 캐면 🪨 견습 광부 · ⛏️ 숙련 광부 · 💎 보석 감정사 · 👑 황금 곡괭이 칭호가 열려요.' },
         { icon: '🏛️', title: '박물관 광산존 오픈 · 화석존 준비 중 · 통합 도감 87종', body: '막혀 있던 박물관 ⛏️ 광산존 문이 열렸어요! 어두운 석조 벽과 나무 지지대, 매달린 따뜻한 랜턴, 작은 레일·광차, 5×4 20칸 광물 진열장이 있어요. 큐레이터에게 광물을 기증하면 진열장에 전시되고 가까이 가면 기증자 이름표가 떠요(전설 3종은 은은히 반짝). 광산존 옆에는 🦴 화석존 자리도 마련해 두었어요 — 아직 준비 중! 통합 도감 📚은 87종(마을 물건 10 · 물고기 40 · 곤충 17 · 광물 20), 박물관 기증 현황은 97종이에요.' },
-        { icon: '⛏️', title: '광맥은 여러 번 캐야 깨져요 · 곡괭이 내구도 100', body: '광맥 바위는 어떤 광물이 들었느냐에 따라 필요한 타격 수가 달라요 — 일반 2번 · 고급 4번 · 희귀 6번 · 전설 8번! 칠수록 바위에 금이 가고 머리 위에 2/4처럼 진행이 보여요. 곡괭이는 내구도 100회(터치 1번당 -1)라 다 쓰면 부서지고 잡화점에서 새로 사면 돼요. 광맥은 이제 마을 서버가 함께 관리해서 다른 주민이 캔 광맥·리젠 시간이 모두에게 똑같이 보이고, 다른 주민이 막 캐는 중이면 잠시 기다려야 해요.' },
-        { icon: '🛤️', title: '깊은 광산 출구 갱도 아치 · 박물관 광산존 새 단장', body: '깊은 광산 출구 레일 왼쪽 끝에 비밀 동굴과 같은 나무 갱도 아치 입구가 생겼어요 — 광차를 타면 아치 속으로 쏙 들어갔다가 비밀 동굴로 돌아와요. 박물관 ⛏️ 광산존은 왼쪽에 훨씬 커진 광물 전시관을 놓고 관람 의자 3개를 두었어요. 오른쪽은 가드로 막아 둔 🦴 화석존 자리(준비 중)예요.' }
+        { icon: '⛏️', title: '광맥은 여러 번 캐야 깨져요 · 곡괭이 내구도 100', body: '광맥 바위는 어떤 광물이 들었느냐에 따라 필요한 타격 수가 달라요! 칠수록 바위에 금이 가요. 곡괭이는 내구도 100회(터치 1번당 -1)라 다 쓰면 부서지고 잡화점에서 새로 사면 돼요. 광맥은 이제 마을 서버가 함께 관리해서 캔 광맥·리젠 시간이 모두에게 똑같이 보이고, 여러 주민이 같은 광맥을 함께 칠 수 있어요 — 광맥이 깨지는 마지막 터치를 한 사람이 광물을 가져가요.' },
+        { icon: '🛤️', title: '깊은 광산 출구 갱도 아치 · 박물관 광산존 새 단장', body: '깊은 광산 출구 레일 왼쪽 끝에 비밀 동굴과 같은 나무 갱도 아치 입구가 생겼어요 — 광차를 타면 아치 속으로 쏙 들어갔다가 비밀 동굴로 돌아와요. 박물관 ⛏️ 광산존은 호두나무 원목·얇은 금테·딥네이비 벨벳 진열장에 따뜻한 핀조명, 보르도 벨벳 카펫과 관람 의자 3개, 청록·보라 수정 장식과 석조 기둥을 들였어요. 오른쪽은 금색 기둥과 붉은 벨벳 로프로 나눈 🦴 화석존 자리(준비 중)예요.' }
       ]
     },
     {
@@ -761,7 +761,6 @@
   const MINE_HIT_NEED = { common: 2, uncommon: 4, rare: 6, legend: 8 };
   const MINE_HIT_CD_MS = 220;        // 연타 쿨다운 (0.22초) — 서버 응답 대기 보호와 함께
   const MINE_PENDING_MS = 1800;      // mine_hit를 보낸 뒤 서버 응답을 기다리는 최대 시간
-  const MINE_LOCK_MS = 3000;         // 서버 선점 락(3초) — 다른 주민이 막 캔 광맥은 잠시 기다림
   function oreDef(id) { return ORE_BY_ID[id] || null; }
   const FURN = window.FURNITURE || {};
   // 🐾 반려동물 집 가구 — 여기에 내 반려동물 한 마리를 배정해 그 가구가 놓인 층에서 머물게 합니다
@@ -2609,10 +2608,19 @@
         { x0: x + 19, x1: x + 28, y0: y - 10, y1: y }
       ];
       case 'ore_node': return { x0: x - 12, x1: x + 12, y0: y - 10, y1: y };
-      case 'museum_orecase': return { x0: x - 95, x1: x + 95, y0: y - 32, y1: y - 2 };   // 2026-12-29d 확대(200×140) — 앞면 아래쪽만 막습니다
+      case 'museum_orecase': return { x0: x - 70, x1: x + 70, y0: y - 26, y1: y - 2 };   // 2026-12-29e 축소(152×126) — 앞면 아래쪽만 막습니다
       case 'museum_fossil_gate': return { x0: x - 26, x1: x + 26, y0: y - 34, y1: y - 2 };
-      case 'museum_fossilsign': return { x0: x - 4, x1: x + 4, y0: y - 6, y1: y };
-      case 'museum_fossil_fence': return { x0: x - 20, x1: x + 20, y0: y - 8, y1: y - 1 };   // 화석존 안전 가드
+      case 'museum_fossilsign': return { x0: x - 5, x1: x + 5, y0: y - 6, y1: y };
+      case 'museum_fossil_fence': return { x0: x - 20, x1: x + 20, y0: y - 8, y1: y - 1 };   // 화석존 안전 가드(2026-12-29d · 지금 광산존은 스탠션 로프로 대체)
+      // ⛏️ 2026-12-29e 광산존 새 단장 — 황동 랜턴·벨벳 러너 카펫·출구 바닥 랜턴·벨벳 로프
+      case 'museum_brasslamp': case 'museum_runner': return null;
+      case 'museum_exitlamp': return { x0: x - 4, x1: x + 4, y0: y - 5, y1: y };
+      case 'museum_rope': {
+        const span = Math.max(0, Number(o.span) || 0) * TILE;
+        if (!(span > 0)) return null;
+        // 몸폭(9px)이 로프 옆으로 비집고 지나가지 못하도록 좌우 ±8px — 길찾기 칸(16px)의 설 자리도 막힘
+        return { x0: x - 8, x1: x + 8, y0: y - 44, y1: y + span - 4 };
+      }
       default: return null;
     }
   }
@@ -5274,7 +5282,7 @@
     S.inv[item] = gatherCount(item) + 1;
     persist(); updateBag(); renderShopIfOpen();
     const plot = gatherPlots.filter(function (p) { return p.id === id; })[0];
-    if (plot) burst(plot.x * TILE, plot.y * TILE - 12, '#ffe08a', 12);
+    if (plot) burst(plot.x * TILE, plot.y * TILE - (plot.size === 'big' ? 30 : 12), '#ffe08a', 12);
     sfx.wheat();
     const def = GATHER_ITEMS[item] || { name: '채집물' };
     toast((GATHER_ICON[item] || '🌿') + ' ' + def.name + ' +1 · 가방에 담았어요');
@@ -5288,7 +5296,7 @@
       const p = gatherPlots[i];
       if (gatherReady(p.id)) continue;
       const left = Math.max(1, Math.ceil(regenLeftMs(p.id) / 1000));
-      const pt = project(p.x * TILE, p.y * TILE - 22);
+      const pt = project(p.x * TILE, p.y * TILE - (p.size === 'big' ? 50 : 22));
       if (pt.x < -40 || pt.x > viewW + 40 || pt.y < -30 || pt.y > viewH + 30) continue;
       const label = '🌱 ' + left + '초';
       ctx.font = FONT_11B;
@@ -10315,7 +10323,7 @@
     mineNodes[id] = { id: id, alive: true, regenAt: 0, maxHits: 0, hits: 0, minerId: null, minerName: '' };
     delete mineShakeAt[id];
   }
-  // 서버가 거절한 타격 — 내구도를 깎지 않습니다
+  // 서버가 거절한 타격 — 내구도를 깎지 않습니다 (2026-12-29e: 함께 캐기로 선점 락이 없어져 거절은 '이미 깨짐'뿐)
   function onMineHitFail(msg) {
     minePending = null; clearMinePendingTimer();
     const id = String(msg.id || '');
@@ -10325,9 +10333,6 @@
         mineNodes[id] = Object.assign({}, cur, { alive: false, regenAt: Number(msg.regenAt) || (serverNowMs() + 1000), minerId: null, minerName: '' });
         toast('⛏️ 광석이 다시 자라는 중이에요 · ' + Math.max(1, Math.ceil(oreRegenLeftMs(id) / 1000)) + '초 뒤에 캘 수 있어요');
       }
-    } else if (msg.reason === 'busy') {
-      const who = msg.minerName ? (msg.minerName + '님이') : '다른 주민이';
-      toast('⛏️ ' + who + ' 캐는 중이에요 · 잠시 뒤에 다시 시도해 주세요');
     }
   }
   // ⛏️ 채광하기 = 터치 1회. 서버가 유효 타격으로 인정했을 때만(mine_node_hit / mine_node_break 응답) 내구도 -1
@@ -10474,24 +10479,6 @@
     }
     ctx.restore();
   }
-  // 머리 위 작은 진행 표시 — "2/4" 알약 + 아래 짧은 진행 막대
-  function drawOreProgress(x, y, hits, maxHits, ratio) {
-    const label = hits + '/' + maxHits;
-    const cy = y - 40;
-    ctx.save();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '800 8px ' + FONT_STACK;
-    const w = Math.max(24, Math.ceil(ctx.measureText(label).width) + 12);
-    ctx.fillStyle = 'rgba(26,20,14,.80)';
-    roundRect(x - w / 2, cy - 7, w, 14, 7); ctx.fill();
-    ctx.fillStyle = '#ffeeb8';
-    ctx.fillText(label, x, cy + 0.5);
-    const bw = 24, bh = 3, bx = x - bw / 2, by = cy + 10;
-    ctx.fillStyle = 'rgba(26,20,14,.74)'; ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = ratio >= 1 ? '#ffd45e' : '#f2b85a';
-    ctx.fillRect(bx, by, Math.max(1, Math.round(bw * Math.min(1, ratio))), bh);
-    ctx.restore();
-  }
   // 광맥 바위 한 개 — 캔 뒤에는 자란 정도에 따라 그림이 바뀌고, 맞으면 흔들리며 금이 갑니다
   function drawOreNode(o, t) {
     const ready = oreNodeReady(o.id);
@@ -10521,14 +10508,13 @@
           ctx.fillRect(Math.round(sx) - 2, Math.round(sy) + 1, 1, 1);
         }
       }
-      // ⛏️ 여러 번 캐는 광맥 — 맞은 횟수만큼 금이 가고 머리 위에 2/4 진행이 보입니다 (등급은 숨김 그대로)
+      // ⛏️ 여러 번 캐는 광맥 — 맞은 만큼 바위에 금만 가고, 횟수·진행 막대는 보여 주지 않습니다 (2026-12-29e · 등급도 숨김 그대로)
       const hits = view ? view.hits : 0;
       const maxHits = view ? view.maxHits : 0;
       if (hits > 0 && maxHits > 1) {
         const ratio = Math.min(1, hits / maxHits);
         const stage = ratio >= 0.75 ? 3 : (ratio >= 0.4 ? 2 : 1);
         drawOreCracks(x, y, stage);
-        drawOreProgress(x, y, hits, maxHits, ratio);
       }
       // ⛏️ 내 스윙 — 곡괭이가 짧게 바위를 향해 휘둘러집니다
       if (mineSwing && mineSwing.id === o.id) {
@@ -10612,8 +10598,8 @@
   //      t = -149.25: 위아래 가장 바깥 물고기 픽셀 여백을 맞춘 값 — 1행(붕어 등 10px) 윗여백 9.5px == 4행(문어 11px) 아랫여백 9.5px.
   //      swimX·swimY: 줄맞춤이 흐트러지지 않게 칸 정중앙 기준 아주 잔잔한 유영 폭 — 가로 ±0.5px만(세로 0: 줄이 항상 반듯하게)
   const MUSEUM_FISH_GRID = { l: -136, t: -149.25, cw: 27.2, ch: 29.5, swimX: 0.5, swimY: 0 };
-  //   ⛏️ 광산존 광물 진열장 — 2026-12-29d 확대: 안쪽 182×117 · 5칸×4줄(20칸): cellW 34 · cellH 27 · gap 3 (200×140 스프라이트 art.js museumOreCase와 같은 자리)
-  const MUSEUM_ORE_GRID = { l: -91, t: -125, cw: 34, ch: 27, gap: 3 };
+  //   ⛏️ 광산존 광물 진열장 — 2026-12-29e 축소·고급화: 안쪽 132×105 · 5칸×4줄(20칸): cellW 24 · cellH 24 · gap 3 (152×126 스프라이트 art.js museumOreCase와 같은 자리)
+  const MUSEUM_ORE_GRID = { l: -66, t: -110, cw: 24, ch: 24, gap: 3 };
   // 🦴 2026-12-29d 박물관 광산존 오른쪽 가드 안 「준비 중」 구역 — 이름 표기는 여기 한 곳에서 바꿉니다 (확정: 화석존)
   const MUSEUM_FOSSIL_ZONE = { icon: '🦴', name: '화석존', note: '준비 중' };
   const MUSEUM_FOSSIL_ZONE_TITLE = MUSEUM_FOSSIL_ZONE.icon + ' ' + MUSEUM_FOSSIL_ZONE.name;   // '🦴 화석존' (다른 이름으로 바꾸려면 이 상수만 고치면 됩니다)
@@ -10675,6 +10661,10 @@
     });
     museumObj('museum_fossil_fence').forEach(function (o) {
       best = Math.min(best, Math.hypot(self.x - o.x * TILE, (self.y - 2) - (o.y * TILE - 8)));
+    });
+    // 2026-12-29e: 공사장 가드 대신 금색 기둥 + 벨벳 로프로 구역을 나눠, 로프 기둥에 가까이 오면 마찬가지로 포함합니다
+    museumObj('museum_stanchion').forEach(function (o) {
+      best = Math.min(best, Math.hypot(self.x - o.x * TILE, (self.y - 2) - (o.y * TILE - 14)));
     });
     return best;
   }
@@ -10788,8 +10778,8 @@
     if (!sc) return null;
     const col = idx % 5, row = Math.floor(idx / 5) % 4;
     const g = MUSEUM_ORE_GRID;
-    const ox = Math.round(sc.x * TILE - 100) + 100;   // museum_orecase 스프라이트 ax = 100
-    const oy = Math.round(sc.y * TILE - 136) + 136;   // museum_orecase 스프라이트 ay = 136 (높이 140 - 밑여유 4)
+    const ox = Math.round(sc.x * TILE - 76) + 76;     // museum_orecase 스프라이트 ax = 76
+    const oy = Math.round(sc.y * TILE - 122) + 122;   // museum_orecase 스프라이트 ay = 122 (높이 126 - 밑여유 4)
     const cx = ox + g.l + col * (g.cw + g.gap) + g.cw / 2;
     const cy = oy + g.t + row * (g.ch + g.gap) + g.ch / 2;
     return { cx: cx, cy: cy };
@@ -10865,7 +10855,8 @@
       return Math.abs(e.x - self.x) <= 17 && self.y >= e.o.y * TILE - 4 && self.y <= e.o.y * TILE + 34;
     }
     if (e.kind === 'ore') {
-      return Math.abs(e.cx - self.x) <= 19 && self.y >= e.o.y * TILE - 4 && self.y <= e.o.y * TILE + 42;
+      // 2026-12-29e: 칸 폭 24(간격 3 → 27) — 가운데 열 폭만 보이도록 좌우 ±14px
+      return Math.abs(e.cx - self.x) <= 14 && self.y >= e.o.y * TILE - 4 && self.y <= e.o.y * TILE + 42;
     }
     return false;
   }
@@ -10932,8 +10923,6 @@
       const gr = ctx.createRadialGradient(rw / 2, rh * 0.30, 10, rw / 2, rh * 0.42, rw * 0.52);
       gr.addColorStop(0, 'rgba(255,226,160,.20)'); gr.addColorStop(1, 'rgba(255,226,160,0)');
       ctx.fillStyle = gr; ctx.fillRect(0, 0, rw, rh);
-      // 💂 벨벳 카펫 양옆 금장 스탠션 사이로 처지는 벨벳 줄
-      drawMuseumStanchionRopes();
     } else if (sceneId === 'museum_plant') {
       // 식물 온실 — 유리 지붕으로 쏟아지는 사선 햇살 줄기와 떠다니는 꽃가루
       for (let i = 0; i < 4; i++) {
@@ -10992,6 +10981,8 @@
       }
     }
     ctx.restore();
+    // 💂 금장 스탠션 사이로 처지는 붉은 벨벳 로프 — 로비(카펫 양옆)와 광산존(화석존 구역 경계, 2026-12-29e)
+    if (sceneId === 'museum' || sceneId === 'museum_mine') drawMuseumStanchionRopes();
   }
   // 🏛️ 2026-12-28 박물관 4관 컨셉 리뉴얼(?v=20261228a) — 소품 동적 효과
   //  · 은은히 숨 쉬는 빛무리 (대리석 램프·곤충관 스탠드·산호 유리 램프)
@@ -11056,6 +11047,62 @@
       const fl = 0.86 + 0.14 * Math.sin(t * 0.0021 + i * 1.9);
       museumGlow(x, y - 12, 44, '255,196,110', 0.26 * fl);
       museumGlow(x, y - 12, 14, '255,232,170', 0.34 * fl);
+    });
+    // 🕯️ 2026-12-29e 광산존 — 천장에 매달린 황동 랜턴 · 출구 옆 작은 황동 바닥 랜턴
+    museumObj('museum_brasslamp').forEach(function (o, i) {
+      const x = o.x * TILE, y = o.y * TILE;
+      const fl = 0.86 + 0.14 * Math.sin(t * 0.0021 + i * 1.9);
+      museumGlow(x, y - 12, 40, '255,196,110', 0.24 * fl);
+      museumGlow(x, y - 12, 13, '255,232,170', 0.34 * fl);
+    });
+    museumObj('museum_exitlamp').forEach(function (o, i) {
+      const x = o.x * TILE, y = o.y * TILE;
+      const fl = 0.84 + 0.16 * Math.sin(t * 0.0026 + i * 2.3);
+      museumGlow(x, y - 14, 24, '255,196,110', 0.26 * fl);
+      museumGlow(x, y - 14, 8, '255,236,180', 0.34 * fl);
+    });
+  }
+  // ⛏️ 2026-12-29e 광산존 — 「박물관이 살아있다」 클래식 자연사 박물관 야간 전시관 무드
+  //   · 진열장 위에서 쏟아지는 호박색 핀조명 세 줄기(빛줄기 속 반짝이는 먼지)
+  //   · 좌우 구석 수정 클러스터의 청록·보라 은은한 빛무리
+  function drawMuseumMineFX(t) {
+    const showcase = museumObj('museum_orecase')[0];
+    if (showcase) {
+      const sx = Math.round(showcase.x * TILE), sy = Math.round(showcase.y * TILE);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      [-38, 0, 38].forEach(function (dx, i) {
+        const fl = 0.84 + 0.16 * Math.sin(t * 0.0017 + i * 2.1);
+        const cx = sx + dx, topY = sy - 132, botY = sy - 4;
+        const g = ctx.createLinearGradient(0, topY, 0, botY);
+        g.addColorStop(0, 'rgba(255,198,110,' + (0.16 * fl).toFixed(3) + ')');
+        g.addColorStop(0.6, 'rgba(255,214,140,' + (0.08 * fl).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(255,214,140,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(cx - 7, topY); ctx.lineTo(cx + 7, topY);
+        ctx.lineTo(cx + 28, botY); ctx.lineTo(cx - 28, botY);
+        ctx.closePath(); ctx.fill();
+        for (let k = 0; k < 3; k++) {
+          const ph = ((t * 0.00022 + k * 0.31 + i * 0.19) % 1 + 1) % 1;
+          const px = cx + Math.sin(t * 0.0006 + k * 2.2 + i) * (6 + ph * 14);
+          const py = topY + 14 + ph * 96;
+          const a = Math.sin(ph * Math.PI) * 0.65;
+          if (a > 0.08) {
+            ctx.fillStyle = 'rgba(255,240,200,' + a.toFixed(3) + ')';
+            ctx.fillRect(Math.round(px), Math.round(py), 1.5, 1.5);
+          }
+        }
+      });
+      ctx.restore();
+    }
+    // 🔮 청록·보라 수정 클러스터 빛무리
+    museumObj('cave_crystal').forEach(function (o, i) {
+      const x = o.x * TILE, y = o.y * TILE;
+      const fl = 0.8 + 0.2 * Math.sin(t * 0.0019 + i * 2.3);
+      museumGlow(x, y - 16, 30, '110,226,246', 0.22 * fl);
+      museumGlow(x, y - 18, 12, '210,248,255', 0.28 * fl);
+      museumGlow(x + 5, y - 12, 22, '168,140,240', 0.18 * fl);
     });
   }
   // 🪧 온실 화단 구역 푯말 글씨 (2026-12-28 ?v=20261228b) — 화단 앞 왼쪽 모서리에 세운 원목 푯말(museum_bedsign) 판 안쪽 중앙에 구역 이름을 씁니다
@@ -11297,22 +11344,22 @@
           ctx.fillText('?', e.cx, e.cy);
         }
       } else if (e.kind === 'ore') {
-        // ⛏️ 광산존 — 2026-12-29d 확대: 미기증칸은 큰 '?' · 기증칸은 광물 16×16 도트를 2배(32×32, 픽셀 또렷)로 정중앙에 (전설 3종은 은은한 반짝임)
+        // ⛏️ 광산존 — 2026-12-29e: 칸 24×24 정사각 · 기증칸은 광물 16×16 도트 원본을 확대 없이 칸 정중앙에 (전설 3종은 은은한 반짝임)
         const odef = oreDef(e.id) || {};
         if (e.donated) {
           const legend = odef.rarity === 'legend';
           if (legend) {
             const gl = 0.26 + 0.12 * Math.sin(t * 0.0035 + e.idx * 1.3);
-            const gr = ctx.createRadialGradient(Math.round(e.cx), Math.round(e.cy), 1, Math.round(e.cx), Math.round(e.cy), 20);
+            const gr = ctx.createRadialGradient(Math.round(e.cx), Math.round(e.cy), 1, Math.round(e.cx), Math.round(e.cy), 12);
             gr.addColorStop(0, 'rgba(255,232,150,' + gl.toFixed(3) + ')');
             gr.addColorStop(1, 'rgba(255,232,150,0)');
-            ctx.fillStyle = gr; ctx.fillRect(Math.round(e.cx) - 20, Math.round(e.cy) - 20, 40, 40);
+            ctx.fillStyle = gr; ctx.fillRect(Math.round(e.cx) - 12, Math.round(e.cy) - 12, 24, 24);
           }
           const cv = ART.itemCanvas(e.id);
-          const foff = museumFishCenterOffset(e.id);
+          const foff = museumFishCenterOffset(e.id);   // 16×16 칸 안 불투명 픽셀 중심 보정 (물고기와 같은 규칙)
           ctx.save();
-          ctx.imageSmoothingEnabled = false;   // 2배 확대해도 도트가 또렷하게
-          ctx.drawImage(cv, Math.round(e.cx - 16 - foff.x * 2), Math.round(e.cy - 16 - foff.y * 2), 32, 32);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(cv, Math.round(e.cx - 8 - foff.x), Math.round(e.cy - 8 - foff.y), 16, 16);
           ctx.restore();
           if (legend) {
             for (let k2 = 0; k2 < 3; k2++) {
@@ -11320,13 +11367,13 @@
               const a2 = Math.sin(ph * Math.PI) * 0.9;
               if (a2 > 0.08) {
                 ctx.fillStyle = 'rgba(255,246,200,' + a2.toFixed(3) + ')';
-                ctx.fillRect(Math.round(e.cx - 12 + k2 * 10), Math.round(e.cy - 13 + (k2 % 2 ? 8 : 0) - ph * 4), 2, 2);
+                ctx.fillRect(Math.round(e.cx - 9 + k2 * 7), Math.round(e.cy - 10 + (k2 % 2 ? 7 : 0) - ph * 3), 1.5, 1.5);
               }
             }
           }
         } else {
-          ctx.fillStyle = 'rgba(170,156,128,.62)';
-          ctx.font = '900 14px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = 'rgba(170,186,230,.55)';
+          ctx.font = '900 11px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('?', e.cx, e.cy);
         }
       }
@@ -11358,15 +11405,15 @@
       ctx.font = '800 5.6px ' + FONT_STACK;
       ctx.fillText(MUSEUM_FOSSIL_ZONE.note, fx + 4, fy - 56.4);
     }
-    // 🦴 「화석존 / 준비 중」 안내 푯말 글씨 (로비 광산존 문 옆 + 광산존 오른쪽 가드 앞)
+    // 🦴 「🦴 화석존 / 준비 중」 안내 푯말 글씨 (로비 광산존 문 옆 + 광산존 오른쪽 로프 앞) — 밝은 크림 판에 진한 갈색 글씨 (2026-12-29e)
     museumObj('museum_fossilsign').forEach(function (o) {
       const sx = o.x * TILE, sy = o.y * TILE;
-      ctx.fillStyle = '#3f2a16';
-      ctx.font = '900 7px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(MUSEUM_FOSSIL_ZONE_TITLE, sx, sy - 36);
-      ctx.fillStyle = '#7a4a22';
-      ctx.font = '800 6.2px ' + FONT_STACK;
-      ctx.fillText(MUSEUM_FOSSIL_ZONE.note, sx, sy - 27.5);
+      ctx.fillStyle = '#4a2e14';
+      ctx.font = '900 7.2px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(MUSEUM_FOSSIL_ZONE_TITLE, sx, sy - 41.5);
+      ctx.fillStyle = '#8a5220';
+      ctx.font = '800 6.4px ' + FONT_STACK;
+      ctx.fillText(MUSEUM_FOSSIL_ZONE.note, sx, sy - 32.5);
     });
     // 방 이름 현판 글씨
     museumObj('museum_roomtitle').forEach(function (o) {
@@ -11420,6 +11467,8 @@
     drawMuseumLampGlows(t);
     if (sceneId === 'museum_fish') drawMuseumAquariumFX(t);
     else if (sceneId === 'museum_plant') drawMuseumGreenhouseFX(t);
+    // ⛏️ 2026-12-29e: 광산존 — 진열장 위 따뜻한 핀조명과 수정 클러스터 빛무리
+    else if (sceneId === 'museum_mine') drawMuseumMineFX(t);
   }
   // 화면 공간 — 다가가면 전시품 위에 '품목명 / 기증 · 닉네임' 이름표가 쏙 (겹치면 위로 쌓음)
   function drawMuseumLabels(t) {
@@ -11938,11 +11987,9 @@
         if (!oreNodeReady(node.o.id)) {
           oreLabel = '⛏️ 광석이 다시 자라는 중';
         } else {
-          // ⛏️ 남은 내구도를 한눈에 — 캐는 중이면 "⛏️ 채광 (2/4 · 87)", 처음이면 "⛏️ 채광하기 (87)" (2026-12-29 ?v=20261229d)
-          const view = mineNodeView(node.o.id);
+          // ⛏️ 곡괭이 남은 내구도만 표시 (2026-12-29e: 몇 번 더 쳐야 깨지는지 횟수·진행은 보여 주지 않습니다)
           const dur = Math.max(0, S.pickaxeDur | 0);
-          if (view && view.hits > 0 && view.maxHits > 1) oreLabel = '⛏️ 채광 (' + view.hits + '/' + view.maxHits + ' · ' + dur + ')';
-          else oreLabel = '⛏️ 채광하기 (' + dur + ')';
+          oreLabel = '⛏️ 채광하기 (' + dur + ')';
         }
         cands.push({ d: node.d, make: function () { return { kind: 'ore', label: oreLabel, node: node.o }; } });
       }
@@ -23563,11 +23610,13 @@
 
   function drawGatherPlot(p, t) {
     const ready = gatherReady(p.id);
-    const spr = ART.objectSprite({ kind: 'gather', item: p.item, stage: ready ? 1 : 0 });
+    const big = p.size === 'big';
+    const spr = ART.objectSprite({ kind: 'gather', item: p.item, stage: ready ? 1 : 0, size: p.size });
     if (!spr) return;
     const x = p.x * TILE, y = p.y * TILE;
+    const shw = big ? 30 : 14;
     ctx.fillStyle = 'rgba(60,50,30,.16)';
-    ctx.fillRect(Math.round(x - 7), Math.round(y - 1), 14, 2);
+    ctx.fillRect(Math.round(x - shw / 2), Math.round(y - 1), shw, 2);
     // ✨ 발광 버섯 — 동굴 어둠 속에서 은은하게 숨 쉬는 청록빛 빛무리
     if (p.item === 'glow_mushroom') {
       const breathe = 0.72 + 0.28 * Math.sin(t * 1.7 + p.x * 0.9 + p.y * 0.4);
@@ -23602,16 +23651,18 @@
     ctx.drawImage(spr.canvas, Math.round(x - spr.ax), Math.round(y - spr.ay));
     if (ready) {
       const pulse = 0.5 + Math.sin(t * 2.4 + p.x) * 0.5;
-      const g = ctx.createRadialGradient(x, y - 8, 0, x, y - 8, 16);
+      const gy = big ? 28 : 8, gr = big ? 24 : 16;
+      const g = ctx.createRadialGradient(x, y - gy, 0, x, y - gy, gr);
       g.addColorStop(0, 'rgba(255,240,170,' + (0.26 * pulse).toFixed(2) + ')');
       g.addColorStop(1, 'rgba(255,240,170,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(x - 16, y - 24, 32, 32);
+      ctx.fillRect(x - gr, y - gy - gr, gr * 2, gr * 2);
       const sp = (t * 0.9 + p.x) % 1;
       if (sp < 0.5) {
         ctx.fillStyle = 'rgba(255,255,225,' + (1 - sp * 2).toFixed(2) + ')';
-        ctx.fillRect(Math.round(x + 8), Math.round(y - 20), 1, 3);
-        ctx.fillRect(Math.round(x + 7), Math.round(y - 19), 3, 1);
+        const sx = big ? 13 : 8, sy = big ? 44 : 20;
+        ctx.fillRect(Math.round(x + sx), Math.round(y - sy), 1, 3);
+        ctx.fillRect(Math.round(x + sx - 1), Math.round(y - sy + 1), 3, 1);
       }
     }
   }

@@ -338,6 +338,12 @@ const WORLD_TEST_CLEAN_FLAG_1220Z = 'worldTestCleaned20261220z';
 // 손님별 기억·바 전체 최근 일지·방문 열쇠를 지웁니다. 실제 손님 기록은 건드리지 않습니다.
 const JAZZ_TEST_CLEAN_NICKS_1221G = ['검수모자21g', '검수친구21g', '검수확인21g'];
 const JAZZ_TEST_CLEAN_FLAG_1221G = 'jazzTestCleaned20261221g';
+// 🏛️ 2026-12-29(?v=20261229e) 한 번만 — 박물관 광산존에 올라 있던 광물 5종(은 원석·황철석·호박석·금 원석·토파즈)의
+// 기증 기록을 진열장·기증자 목록·마을 게시판에서 지웁니다. 자수정·청금석·오팔·루비·다이아몬드와 다른 전시품은 그대로 두고,
+// 완료 표시를 남겨 나중에 다시 기증하면 그대로 전시됩니다(여러 번 기동해도 한 번만 실행).
+// (게임의 광물 20종 데이터·채광·도감·기증 기능 자체는 건드리지 않습니다.)
+const MUSEUM_ORE_CLEAN_IDS_1229E = ['ore_silver', 'ore_pyrite', 'ore_amber', 'ore_gold', 'ore_topaz'];
+const MUSEUM_ORE_CLEAN_FLAG_1229E = 'museumOreClean20261229eDone';
 
 const NICK_HISTORY_MAX = 10;
 
@@ -1602,14 +1608,14 @@ const ORE_IDS = Object.keys(ORES);
 // ⛏️ 깊은 광산 광맥 — 서버가 단일 원본 (2026-12-29 ?v=20261229d)
 //  · 광맥 13개(world.js SCENES.mine의 ore_node id와 같음)마다 생성·리젠 때 광물 1종(일반 55·고급 30·희귀 13·전설 2)을 미리 정합니다.
 //  · 다중 타격 — 등급별 필요 타격 수: 일반 2 · 고급 4 · 희귀 6 · 전설 8. oreId·등급은 깨질 때까지 클라이언트에 보내지 않습니다.
-//  · 최근 3초(MINE_LOCK_MS) 안에 다른 사람이 캔 광맥은 선점 락(minerId)으로 동시 채광을 막습니다.
+//  · 2026-12-29(?v=20261229e) — 선점 락(3초 busy)을 없앴습니다. 여러 주민이 같은 광맥을 함께 칠 수 있고,
+//    hits가 maxHits에 닿는 마지막 터치(막타)를 서버에 먼저 도착시킨 한 사람만 광물을 가져갑니다.
 const MINE_NODE_IDS = ['ore1', 'ore2', 'ore3', 'ore4', 'ore5', 'ore6', 'ore7', 'ore8', 'ore9', 'ore10', 'ore11', 'ore12', 'ore13'];
 const MINE_HIT_NEED = { common: 2, uncommon: 4, rare: 6, legend: 8 };
 const MINE_ORE_WEIGHTS = { common: 55, uncommon: 30, rare: 13, legend: 2 };
 const MINE_ORE_ORDER = ['common', 'uncommon', 'rare', 'legend'];
 const MINE_REGEN_MIN = 45000;
 const MINE_REGEN_MAX = 60000;
-const MINE_LOCK_MS = 3000;
 function rollMineOre() {
   let total = 0;
   MINE_ORE_ORDER.forEach(function (r) { total += MINE_ORE_WEIGHTS[r] || 0; });
@@ -2591,7 +2597,7 @@ export class VillageRoom {
         TEST_CLAIM_FLAG_1221A, TEST_CLAIM_FLAG_1221H,
         JAZZ_SHARED_SEED_FLAG, JAZZ_SHARED_TEST_CLEAN_FLAG, JAZZ_TEST_CLEAN_FLAG_1220C, JAZZ_TEST_CLEAN_FLAG_1220H,
         PIRATE_TEST_CLEAN_FLAG_1220Y, WORLD_TEST_CLEAN_FLAG_1220Z, JAZZ_TEST_CLEAN_FLAG_1221G,
-        JAZZ_HALLU_CLEAN_FLAG_1223
+        JAZZ_HALLU_CLEAN_FLAG_1223, MUSEUM_ORE_CLEAN_FLAG_1229E
       ];
       let bootMap = null;
       try { bootMap = await ctx.storage.get(BOOT_KEYS); } catch (e) { bootMap = null; }
@@ -2950,6 +2956,8 @@ export class VillageRoom {
       try { await this.cleanJazzQaNicks(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-23 한 번만 — 마스터가 지어낸 '밭일·농사일' 환각 메모·일지 정리
       try { await this.cleanJazzHallu1223(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-29(?v=20261229e) 한 번만 — 박물관 광산존 기증 기록 5종(은 원석·황철석·호박석·금 원석·토파즈) 정리
+      try { await this.cleanMuseumOres1229e(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 배치 읽기 Map은 기동 정리가 끝나면 놓아 줍니다
       this._startupFlags = null;
     }).catch(function (e) {
@@ -7430,10 +7438,10 @@ export class VillageRoom {
   /* ------------------------------ ⛏️ 깊은 광산 광맥 — 서버 권위 동기화 (2026-12-29 ?v=20261229d) ------------------------------ */
   //  · 광맥 13개의 상태는 이 DO가 단일 원본입니다 — 방 안 모든 사람이 같은 광맥을 보고 함께 캡니다.
   //  · mine_state   : 깊은 광산에 들어올 때(mine_sync) — 각 광맥 { id, alive, regenAt, maxHits, hits, ratio, minerId } (oreId·등급 없음)
-  //  · mine_hit     : [채광하기]를 누를 때 — 서버가 리젠·다른 사람 선점 락(3초)을 확인하고 유효 타격만 인정
-  //  · mine_node_hit: 아직 안 깨진 타격 — 깊은 광산의 모든 사람에게 hits/maxHits/minerName 브로드캐스트
-  //  · mine_node_break: 막타 — 친 사람에게만 won:true + oreId(광물), 다른 사람에게는 won:false + regenAt
-  //  · mine_hit_fail: 거절(depleted: 이미 깨짐 · busy: 다른 사람이 캐는 중) — 클라이언트는 내구도를 차감하지 않습니다
+  //  · mine_hit     : [채광하기]를 누를 때 — 서버가 리젠 여부만 확인하고 유효 타격이면 모두의 hits를 합산 (선점 락 없음·함께 캐기)
+  //  · mine_node_hit: 아직 안 깨진 타격 — 깊은 광산의 모든 사람에게 hits/maxHits/방금 친 사람(minerId·minerName) 브로드캐스트
+  //  · mine_node_break: 막타 — hits가 maxHits에 닿는 마지막 터치를 보낸 한 사람에게만 won:true + oreId(광물), 다른 사람에게는 won:false + regenAt
+  //  · mine_hit_fail: 거절(depleted: 이미 깨져 리젠 대기 중) — 클라이언트는 내구도를 차감하지 않습니다
   //  · mine_node_regen: 리젠 시간이 지나 새 광물로 되살아났을 때 깊은 광산 사람들에게 알립니다
   mineOresEnsure() {
     if (!this.mineOres) this.mineOres = makeMineOres();
@@ -7458,7 +7466,6 @@ export class VillageRoom {
   // 클라이언트로 보내는 광맥 상태 — oreId·등급은 절대 넣지 않습니다 (깨질 때까지 미스터리 유지)
   minePublicNode(id, n, now) {
     const alive = !(n.regenAt > 0 && n.regenAt > now);
-    const locked = !!(n.minerId && now - (n.minerAt || 0) < MINE_LOCK_MS);
     const maxHits = n.maxHits || 2;
     const hits = alive ? (n.hits || 0) : maxHits;
     return {
@@ -7466,8 +7473,9 @@ export class VillageRoom {
       regenAt: alive ? 0 : n.regenAt,
       maxHits: maxHits, hits: hits,
       ratio: Math.round(Math.min(1, hits / Math.max(1, maxHits)) * 100) / 100,
-      minerId: locked ? n.minerId : null,
-      minerName: locked ? (n.minerName || '') : ''
+      // 2026-12-29(?v=20261229e): 선점 락이 없어졌으므로 누가 캐는 중이라는 표시는 보내지 않습니다(필드는 그대로 둠)
+      minerId: null,
+      minerName: ''
     };
   }
   mineStatePayload() {
@@ -7499,13 +7507,9 @@ export class VillageRoom {
       this.sendTo(ws, { t: 'mine_hit_fail', id: id, reason: 'depleted', regenAt: n.regenAt, now: now });
       return;
     }
-    // 최근 3초 안에 다른 주민이 캔 광맥 — 동시 채광 차단 (내구도 차감 없음)
-    if (n.minerId && n.minerId !== st.id && now - (n.minerAt || 0) < MINE_LOCK_MS) {
-      this.sendTo(ws, { t: 'mine_hit_fail', id: id, reason: 'busy', minerName: n.minerName || '', now: now });
-      return;
-    }
+    // 2026-12-29(?v=20261229e): 선점 락 없음 — 여러 주민이 같은 광맥을 함께 칩니다(타격마다 hits +1 누적)
     n.hits = (n.hits || 0) + 1;
-    n.minerId = st.id;
+    n.minerId = st.id;                 // 방금 친 사람(내 타격인지 내구도 차감용) — 막타 뒤 비웁니다
     n.minerName = st.nickname || '';
     n.minerAt = now;
     const maxHits = n.maxHits || 2;
@@ -7517,7 +7521,7 @@ export class VillageRoom {
       }, 'mine');
       return;
     }
-    // 막타 — 광맥이 깨집니다. 먼저 친 이 한 사람에게만 광물(oreId)을 줍니다
+    // 막타 — hits가 maxHits에 닿는 마지막 터치를 보낸 이 한 사람에게만 광물(oreId)을 줍니다
     const oreId = n.oreId;
     const regenMs = MINE_REGEN_MIN + Math.floor(Math.random() * Math.max(1, MINE_REGEN_MAX - MINE_REGEN_MIN + 1));
     n.regenAt = now + regenMs;
@@ -7742,6 +7746,38 @@ export class VillageRoom {
   }
 
   /* ------------------------------ 🏛️ 마을 박물관 기증 (2026-12-27) ------------------------------ */
+  // 🏛️ 2026-12-29(?v=20261229e) 한 번만 — 박물관 광산존에 등재돼 있던 광물 5종(은 원석·황철석·호박석·금 원석·토파즈)의
+  // 기증 기록을 진열장·기증자 목록에서 지우고, 마을 게시판에 남은 그 5종의 기증 소식도 함께 내립니다.
+  // 자수정·청금석·오팔·루비·다이아몬드 및 다른 전시품·기증 기록은 건드리지 않습니다.
+  // 완료 표시를 남겨 뒤에 다시 그 5종을 기증하면 정상 등록·전시됩니다(여러 번 기동해도 한 번만 실행).
+  async cleanMuseumOres1229e() {
+    if (await this._flagDone(MUSEUM_ORE_CLEAN_FLAG_1229E)) return false;
+    let changed = false;
+    MUSEUM_ORE_CLEAN_IDS_1229E.forEach(function (id) {
+      if (this.museumDonations && this.museumDonations[id]) {
+        delete this.museumDonations[id];
+        changed = true;
+      }
+    }.bind(this));
+    if (changed) {
+      try { await this.ctx.storage.put(MUSEUM_KEY, this.museumDonations); } catch (e) {}
+    }
+    // 📋 마을 게시판 「○○님이 마을 박물관에 ○○을 기증했어요」 소식 중 지운 5종만 내립니다(다른 소식은 그대로)
+    let boardChanged = false;
+    if (Array.isArray(this.boardNews) && this.boardNews.length) {
+      const before = this.boardNews.length;
+      this.boardNews = this.boardNews.filter(function (n) {
+        return !(n && n.kind === 'museum' && MUSEUM_ORE_CLEAN_IDS_1229E.indexOf(n.itemId) !== -1);
+      });
+      if (this.boardNews.length !== before) {
+        boardChanged = true;
+        try { await this.ctx.storage.put(BOARD_NEWS_KEY, this.boardNews); } catch (e) {}
+      }
+    }
+    try { await this.ctx.storage.put(MUSEUM_ORE_CLEAN_FLAG_1229E, true); } catch (e) {}
+    if (changed) this.broadcastAll({ t: 'museum_state', donations: this.museumDonations });
+    return changed || boardChanged;
+  }
   museumSync(ws) {
     this.sendTo(ws, { t: 'museum_state', donations: this.museumDonations || {} });
   }
