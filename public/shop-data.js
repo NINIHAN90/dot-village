@@ -795,7 +795,7 @@
     // 🎒 도구 — 살 때마다 가방 최대 칸 수가 10칸씩 늘어요(반복 구매 가능, once 아님)
     { id: 'bag_plus', kind: 'bagplus', cat: 'tool', name: '가방 확장 주머니', price: 5000,
       desc: '살 때마다 가방 최대 칸 수를 10칸 늘려요' },
-    // 📦 생활용품 — 보관함 상자는 잡화점에 남습니다 (공방은 가구·벽지·바닥재만)
+    // 📦 생활용품 — 나무 보관함은 잡화점에도 그대로 남고, 공방 가구점(가구 탭 · 식탁·책상·수납)에서도 팝니다 (2026-12-29 ?v=20261229n)
     { id: 'box', kind: 'furniture', cat: 'home', name: '나무 보관함', price: 200,
       desc: '집에 놓고 물건을 맡겨 둬요 · 45칸' },
     // 🍬 잡화
@@ -809,7 +809,7 @@
 
   /* ------------------------------------------------------------ 🪑 공방 가구점 '🪑 가구' 소분류 (2026-12-20) */
   // 공방 가구점의 🪑 가구 탭 바로 아래에 뜨는 필터 칩 6개(전체 + 5가지)와 가구별 소분류 표입니다.
-  // WORKSHOP_STOCK에서 보관함 상자(box)를 뺀 가구 56종이 빠짐없이 5가지 중 하나에만 속합니다.
+  // WORKSHOP_STOCK의 가구 57종(2026-12-29 ?v=20261229n부터 나무 보관함 box 포함)이 빠짐없이 5가지 중 하나에만 속합니다.
   // (2026-12-28 ?v=20261228h: 신규 예쁜 가구 15종 추가 — 침대·의자 4종, 식탁·수납 3종, 소품·러그·조명 8종)
   window.WORKSHOP_SUBCATS = [
     { id: 'all', name: '전체' },
@@ -820,10 +820,11 @@
     { id: 'decor', name: '🎵 취미·러그·소품' }
   ];
   window.FURNITURE_SUB = {
+    // 📦 나무 보관함(box)은 2026-12-29 ?v=20261229n부터 공방 가구점에서도 팝니다 — table(식탁·책상·수납) 끝에 넣어 FURNITURE_SUB_OF['box'] = 'table'
     seat: ['show_bed', 'bed', 'sofa', 'plush_sofa', 'show_chair', 'chair',
       'rocking_armchair', 'canopy_bed', 'wood_hammock', 'pastel_bench'],
     table: ['show_night', 'show_table', 'show_shelf', 'table', 'shelf', 'desk', 'round_table', 'bookshelf', 'wardrobe', 'hanger', 'vanity',
-      'rattan_round_table', 'wood_cabinet', 'rattan_basket_set'],
+      'rattan_round_table', 'wood_cabinet', 'rattan_basket_set', 'box'],
     living: ['fridge', 'sink', 'coffee', 'stove', 'ceramic_bathtub', 'bathroom_sink', 'toilet', 'partition_wall'],
     pet: ['cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch'],
     decor: ['show_rug_apricot', 'show_rug_sage', 'show_rug_runner', 'rug', 'retro_audio', 'fireplace', 'upright_piano', 'giant_teddy', 'tv', 'plant', 'lamp_floor', 'pot',
@@ -838,10 +839,11 @@
     return map;
   })();
 
-  // 🪑 공방 가구점 판매 목록 — 가구(보관함 상자 제외) + 벽지 + 바닥재
+  // 🪑 공방 가구점 판매 목록 — 가구(나무 보관함 box 포함 · 빛의 횃대만 제외) + 벽지 + 바닥재
+  // 2026-12-29 ?v=20261229n부터 나무 보관함(box, 200코인)은 잡화점과 공방 가구점 둘 다에서 팝니다.
   // 가구마다 sub(소분류)가 붙어 가구 탭의 소분류 칩 필터가 바로 걸러 냅니다.
   window.WORKSHOP_STOCK = WALL_STOCK.concat(FLOOR_STOCK).concat(
-    Object.keys(window.FURNITURE).filter(function (id) { return id !== 'box' && id !== 'light_perch'; }).map(function (id) {
+    Object.keys(window.FURNITURE).filter(function (id) { return id !== 'light_perch'; }).map(function (id) {
       var f = window.FURNITURE[id];
       return { id: id, kind: 'furniture', cat: 'furniture', sub: window.FURNITURE_SUB_OF[id] || '', name: f.name, price: f.price, desc: f.desc };
     })

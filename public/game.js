@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229m';
+  const APP_VERSION = '20261229n';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -4708,19 +4708,74 @@
     renderWorkshop();
   }
 
-  // 공방 아이콘 — 가구·벽지·바닥재 그림을 그대로 보여 줍니다
-  function workshopIcon(s) {
-    const wrap = el('div', 'icon-wrap');
+  // 🪑 공방 카드 미리보기 — 가구 배치 창(.furnish-card)과 같은 기준(와이드 60px · 모바일 52px)으로 큼직하게
+  function workshopPreviewPx() { return window.innerWidth >= 620 ? 60 : 52; }
+
+  // 공방 아이콘 — 가구·벽지·바닥재 그림을 카드 썸네일 박스에 크게 보여 줍니다
+  function workshopThumb(s) {
+    const wrap = el('span', 'furnish-thumb');
+    const px = workshopPreviewPx();
     if (s.kind === 'wall' || s.kind === 'floor') {
-      const pc = decorPreviewCanvas(s.kind, s.item, 38);
+      const pc = decorPreviewCanvas(s.kind, s.item, px);
       if (pc) wrap.appendChild(pc);
       else { wrap.classList.add('emoji'); wrap.textContent = s.icon || '🧱'; }
     } else {
-      const c = furnCanvas(s.id, 32);
+      const c = furnCanvas(s.id, px);
       if (c) wrap.appendChild(c);
       else { wrap.classList.add('emoji'); wrap.textContent = '🪑'; }
     }
     return wrap;
+  }
+
+  function workshopFurnMeta(s) {
+    return isBoundaryWall(s.id) ? '경계선 벽 · 0칸' : (FURN[s.id].w + '×' + FURN[s.id].h);
+  }
+
+  // 공방 [가구]·[벽지·바닥재] 탭 카드 한 장 (2026-12-29 ?v=20261229n — 가구 배치 창과 같은 톤)
+  function buildWorkshopBuyCard(s) {
+    const card = el('div', 'furnish-card workshop-card');
+    card.dataset.stockId = s.id;
+    if (s.sub) card.dataset.sub = s.sub;
+    const isFurn = s.kind === 'furniture';
+    const ownedDecor = (s.kind === 'wall' && S.wallOwned.has(s.item)) ||
+      (s.kind === 'floor' && S.floorOwned.has(s.item));
+    const n = isFurn ? (S.owned[s.id] || 0) : 0;
+    const placed = isFurn ? myHousesPlacedCount(s.id) : 0;
+    card.title = s.name + ' · ' + (s.price || 0).toLocaleString('ko-KR') + '코인' +
+      (isFurn ? ' · 보유 ' + n + '개' + (placed ? ' · 집에 놓은 ' + placed + '개' : '') : (ownedDecor ? ' · 보유 중' : ''));
+    card.appendChild(workshopThumb(s));
+
+    // 우상단 보유 뱃지 — 가구는 '보유 n', 벽지·바닥재는 보유 중일 때만 '보유 중'
+    let badgeText = '', badgeZero = false, badgeTitle = '';
+    if (isFurn) {
+      badgeText = '보유 ' + n;
+      badgeZero = n <= 0;
+      badgeTitle = '보유 ' + n + '개' + (placed ? ' · 집에 놓은 ' + placed + '개' : '');
+    } else if (ownedDecor) {
+      badgeText = '보유 중';
+      badgeTitle = '보유 중';
+    }
+    if (badgeText) {
+      const badge = el('span', 'furnish-badge workshop-badge' + (badgeZero ? ' zero' : ''), badgeText);
+      badge.title = badgeTitle;
+      card.appendChild(badge);
+    }
+
+    card.appendChild(el('span', 'furnish-name', s.name));
+    let metaText;
+    if (isFurn && FURN[s.id]) metaText = workshopFurnMeta(s) + (placed ? ' · 놓음 ' + placed : '');
+    else metaText = s.kind === 'wall' ? '벽지' : '바닥재';
+    card.appendChild(el('span', 'furnish-meta', metaText));
+    card.appendChild(el('span', 'workshop-price', (s.price || 0).toLocaleString('ko-KR') + '코인'));
+
+    const b = el('button', 'furnish-cta workshop-buy' + (ownedDecor ? ' is-off' : ''), ownedDecor ? '가지고 있어요' : '사기');
+    b.type = 'button';
+    b.disabled = !!ownedDecor;
+    b.dataset.stockId = s.id;
+    b.setAttribute('aria-label', ownedDecor ? s.name + ' · 이미 가지고 있어요' : s.name + ' ' + s.price + '코인에 사기');
+    b.addEventListener('click', function () { buyStock(s.id); });
+    card.appendChild(b);
+    return card;
   }
 
   function renderWorkshop() {
@@ -4773,33 +4828,20 @@
       dom.workshopList.appendChild(el('p', 'shop-empty', '지금은 이 칸에 파는 물건이 없어요.'));
       return;
     }
-    rows.forEach(function (s) {
-      const row = el('div', 'shop-row');
-      row.dataset.stockId = s.id;
-      if (s.sub) row.dataset.sub = s.sub;
-      row.appendChild(workshopIcon(s));
-      const info = el('div', 'info');
-      info.appendChild(el('div', 'name', s.name + (s.kind === 'furniture' && FURN[s.id] ? ' · ' + (isBoundaryWall(s.id) ? '경계선 벽 · 0칸' : FURN[s.id].w + '×' + FURN[s.id].h + '칸') : '')));
-      const meta = el('div', 'meta');
-      meta.appendChild(el('span', 'price', s.price + '코인'));
-      const ownedDecor = (s.kind === 'wall' && S.wallOwned.has(s.item)) ||
-        (s.kind === 'floor' && S.floorOwned.has(s.item));
-      if (s.kind === 'furniture') {
-        const n = S.owned[s.id] || 0;
-        const placed = myHousesPlacedCount(s.id);
-        meta.appendChild(el('span', 'have', ' · 보유 ' + n + '개' + (placed ? ' (놓은 ' + placed + '개)' : '')));
-      } else if (ownedDecor) {
-        meta.appendChild(el('span', 'have', ' · 보유 중'));
-      }
-      info.appendChild(meta);
-      const act = el('div', 'act');
-      const b = el('button', ownedDecor ? 'mini' : 'mini accent', ownedDecor ? '가지고 있어요' : '사기');
-      b.disabled = !!ownedDecor;
-      b.addEventListener('click', function () { buyStock(s.id); });
-      act.appendChild(b);
-      row.appendChild(info); row.appendChild(act);
-      dom.workshopList.appendChild(row);
-    });
+    if (workshopCat === 'decor') {
+      // 벽지 → 바닥재 순으로 작은 묶음 제목과 함께
+      [
+        { label: '🧱 벽지', kind: 'wall' },
+        { label: '🪵 바닥재', kind: 'floor' }
+      ].forEach(function (g) {
+        const items = rows.filter(function (s) { return s.kind === g.kind; });
+        if (!items.length) return;
+        dom.workshopList.appendChild(el('div', 'workshop-group-head', g.label + ' · ' + items.length + '종'));
+        items.forEach(function (s) { dom.workshopList.appendChild(buildWorkshopBuyCard(s)); });
+      });
+    } else {
+      rows.forEach(function (s) { dom.workshopList.appendChild(buildWorkshopBuyCard(s)); });
+    }
   }
 
   /* ------------------------------------------------------------------ 💰 공방 가구 팔기 */
@@ -4847,40 +4889,38 @@
       const placed = myHousesPlacedCount(id);
       const remain = Math.max(0, total - placed);
       const unit = furnSellUnit(id);
-      const row = el('div', 'shop-row' + (remain > 0 ? '' : ' sell-locked'));
-      row.dataset.sellId = id;
-      row.dataset.sellState = remain > 0 ? 'sellable' : 'placed';
-      const wrap = el('div', 'icon-wrap');
-      const c = furnCanvas(id, 32);
+      const locked = remain <= 0;
+      const card = el('div', 'furnish-card workshop-card workshop-sell-card' + (locked ? ' is-locked' : ''));
+      card.dataset.sellId = id;
+      card.dataset.sellState = locked ? 'placed' : 'sellable';
+      card.title = def.name + ' · 보유 ' + total + '개 · 배치 중 ' + placed + '개 · 팔 수 있어요 ' + remain + '개' +
+        (locked ? ' — 집에 놓인 가구예요. 먼저 [🪑 가구 배치]에서 회수해 주세요' : ' · 원가 ' + def.price.toLocaleString('ko-KR') + '코인의 30%');
+      const wrap = el('span', 'furnish-thumb');
+      const c = furnCanvas(id, workshopPreviewPx());
       if (c) wrap.appendChild(c);
       else { wrap.classList.add('emoji'); wrap.textContent = '🪑'; }
-      row.appendChild(wrap);
-      const info = el('div', 'info');
-      info.appendChild(el('div', 'name', def.name));
-      const metaPrice = el('div', 'meta');
-      metaPrice.appendChild(el('span', 'price', '팔면 ' + unit.toLocaleString('ko-KR') + '코인'));
-      metaPrice.appendChild(el('span', 'desc', ' · 원가 ' + def.price.toLocaleString('ko-KR') + '코인의 30%'));
-      info.appendChild(metaPrice);
-      const metaHave = el('div', 'meta');
-      metaHave.appendChild(el('span', 'have', '보유 ' + total + '개 · 배치 중 ' + placed + '개 · 팔 수 있어요 ' + remain + '개'));
-      info.appendChild(metaHave);
-      const act = el('div', 'act' + (remain >= 2 ? ' sell-act' : ''));
-      if (remain <= 0) {
-        const note = el('div', 'meta');
-        note.appendChild(el('span', 'desc', '집에 놓인 가구예요 · 먼저 [🪑 가구 배치]에서 회수해 주세요'));
-        info.appendChild(note);
+      card.appendChild(wrap);
+      const badge = el('span', 'furnish-badge workshop-badge' + (locked ? ' zero' : ''), locked ? '배치 중' : '×' + remain);
+      badge.title = locked ? '집에 놓아 둔 가구라 팔 수 없어요' : '팔 수 있어요 ' + remain + '개';
+      card.appendChild(badge);
+      card.appendChild(el('span', 'furnish-name', def.name));
+      card.appendChild(el('span', 'furnish-meta', locked ? '집에 놓아 둔 가구' : '원가의 30%'));
+      card.appendChild(el('span', 'workshop-price', unit.toLocaleString('ko-KR') + '코인'));
+      const act = el('div', 'workshop-sell-acts' + (remain >= 2 ? ' is-multi' : ''));
+      if (locked) {
         const b = el('button', 'mini', '배치 중');
         b.type = 'button';
         b.disabled = true;
         b.dataset.sellLocked = '1';
+        b.title = '집에 놓인 가구예요 · 먼저 [🪑 가구 배치]에서 회수해 주세요';
         act.appendChild(b);
       } else {
         // 1개 팔기 (늘 있음) · 2개 이상이면 세로로 [전부 팔기] 버튼을 함께
         act.appendChild(sellFurnButton(id, 1, unit));
         if (remain >= 2) act.appendChild(sellFurnButton(id, remain, unit));
       }
-      row.appendChild(info); row.appendChild(act);
-      dom.workshopList.appendChild(row);
+      card.appendChild(act);
+      dom.workshopList.appendChild(card);
     });
   }
 
@@ -6746,6 +6786,21 @@
     return occ;
   }
 
+  // 🛋️ 이미 놓인 flat(러그) 가구가 차지한 칸 — flat끼리만 겹치지 않게 할 때 씁니다 (일반 가구와의 겹침은 허용)
+  function flatFurnitureOccupancy(ignore) {
+    const occ = new Set();
+    placedFor(sceneId).forEach(function (f) {
+      if (isPlaceIgnored(f, ignore)) return;
+      const def = FURN[f.id];
+      if (!def || !def.flat) return;
+      const span = furnSize(f);
+      for (let dy = 0; dy < span.h; dy++) {
+        for (let dx = 0; dx < span.w; dx++) occ.add((f.y + dy) * scene.width + (f.x + dx));
+      }
+    });
+    return occ;
+  }
+
   // 🧱 경계선 가벽 놓기 검사 — 바닥 0칸이라 일반 가구와 겹쳐도(나란히·틈 없이 붙여도) 놓을 수 있고,
   // 같은 경계선·방향에 가벽끼리만 겹치지 않게 막습니다.
   function wallPlaceCheck(tx, ty, rot, ignore) {
@@ -6800,6 +6855,13 @@
       return { ok: false, why: 'room' };
     }
     const occ = furnitureOccupancy(ignore);
+    // 🛋️ 러그 같은 flat(바닥) 가구 — 2026-12-29 ?v=20261229n부터 이미 놓인 일반 가구 밑에도 깔 수 있습니다.
+    //  · 일반 가구(!flat)는 furnSolid·occ(둘 다 !flat만 담음)에 막히지만, flat은 그 칸 검사를 건너뛰고
+    //    벽·문·방 밖(SOLID)·계단 자리·방 경계 검사만 그대로 받습니다.
+    //  · flat ↔ flat 끼리는 flatOcc로 따로 막아 두 러그가 겹치지 않게 합니다.
+    //  · flat은 furnSolid에 들어가지 않아 일반 가구를 그 위에 놓는 것은 그대로 허용됩니다.
+    const isFlatPlace = !!def.flat;
+    const flatOcc = isFlatPlace ? flatFurnitureOccupancy(ignore) : null;
     // 옮기는 중인 가구가 원래 차지하고 있던 칸은 furnSolid에 남아 있어도 막힘으로 치지 않습니다
     // (제자리에서 돌리거나 한 칸 옆으로 옮길 때 자기 몸에 막히지 않게)
     const selfCells = new Set();
@@ -6816,6 +6878,13 @@
       for (let dx = 0; dx < span.w; dx++) {
         const x = tx + dx, y = ty + dy;
         const idx = y * scene.width + x;
+        if (isFlatPlace) {
+          // 🛋️ 러그: 벽·문·방 밖(SOLID)·계단 자리·다른 러그(flat↔flat)만 막습니다. 일반 가구 밑은 허용
+          if (!!SOLID[idx]) return { ok: false, why: 'taken' };
+          if (flatOcc && flatOcc.has(idx)) return { ok: false, why: 'taken' };
+          if (reserve && reserve.has(idx)) return { ok: false, why: 'stairs' };
+          continue;
+        }
         const blocked = !!SOLID[idx] || (furnSolid.has(idx) && !selfCells.has(idx));
         if (blocked || occ.has(idx)) return { ok: false, why: 'taken' };
         if (reserve && reserve.has(idx)) return { ok: false, why: 'stairs' };
@@ -11171,11 +11240,13 @@
   }
   // 광차를 탄 모습 — 나(자기 자신)든 다른 사람이든 똑같이 그립니다 (2026-12-29 ?v=20261229j: 멀티플레이 광차 동기화)
   //  · 광차 뒤에 상반신을 앉히고 광차를 앞에 겹쳐 그려 캐릭터가 광차 안에 쏙 들어가 보입니다.
+  //  · 2026-12-29 ?v=20261229n — 8px → 15px 위로(7px 더): 광차 윗테두리(p.y-21) 위로 머리 뚜껑만이 아니라
+  //    옆얼굴(눈·코·입)·머리까지 앉은 자세로 딱 나오고 몸통은 광차 안에 가려집니다(본인·다른 유저 공통).
   function drawCartRideFor(p, ride, t) {
     if (!p || !ride) return;
     const pf = spriteFrame(p.outfit || '');
     const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '');
-    const px = Math.round(p.x), py = Math.round(p.y) - 8;
+    const px = Math.round(p.x), py = Math.round(p.y) - 15;
     const ox = Math.round(px - pf.width / 2);
     const oy = py - pf.footY;
     ctx.drawImage(sp, ox, oy);
@@ -29419,9 +29490,17 @@
       };
     },
     workshopRows: function () {
-      return dom.workshopList ? Array.prototype.map.call(dom.workshopList.querySelectorAll('.shop-row'), function (r) {
-        const nm = r.querySelector('.name');
-        return { id: r.dataset.stockId || '', sub: r.dataset.sub || '', name: (nm ? nm.textContent : r.textContent).trim() };
+      return dom.workshopList ? Array.prototype.map.call(dom.workshopList.querySelectorAll('.shop-row, .furnish-card.workshop-card'), function (r) {
+        const nm = r.querySelector('.furnish-name, .name');
+        const bd = r.querySelector('.furnish-badge');
+        const mt = r.querySelector('.furnish-meta');
+        const pr = r.querySelector('.workshop-price, .price');
+        const bt = r.querySelector('button.furnish-cta, button.mini');
+        const cv = r.querySelector('canvas');
+        return { id: r.dataset.stockId || '', sub: r.dataset.sub || '', name: (nm ? nm.textContent : r.textContent).trim(),
+          badge: bd ? bd.textContent.trim() : '', meta: mt ? mt.textContent.trim() : '', price: pr ? pr.textContent.trim() : '',
+          cta: bt ? bt.textContent.trim() : '', disabled: bt ? !!bt.disabled : false,
+          canvas: cv ? { w: Math.round(cv.getBoundingClientRect().width), h: Math.round(cv.getBoundingClientRect().height) } : null };
       }) : [];
     },
     // 💰 공방 [팔기] 검수용 — 탭·줄 상태·버튼·보유 수량 확인과 판매 요청
@@ -29431,11 +29510,17 @@
       }) : [];
     },
     workshopSellRows: function () {
-      return dom.workshopList ? Array.prototype.map.call(dom.workshopList.querySelectorAll('.shop-row'), function (r) {
-        const nm = r.querySelector('.name');
+      return dom.workshopList ? Array.prototype.map.call(dom.workshopList.querySelectorAll('.shop-row, .workshop-sell-card'), function (r) {
+        const nm = r.querySelector('.furnish-name, .name');
+        const bd = r.querySelector('.furnish-badge');
+        const mt = r.querySelector('.furnish-meta');
+        const pr = r.querySelector('.workshop-price, .price');
+        const cv = r.querySelector('canvas');
         return {
           id: r.dataset.sellId || '', name: (nm ? nm.textContent : '').trim(),
           state: r.dataset.sellState || '',
+          badge: bd ? bd.textContent.trim() : '', meta: mt ? mt.textContent.trim() : '', price: pr ? pr.textContent.trim() : '',
+          canvas: cv ? { w: Math.round(cv.getBoundingClientRect().width), h: Math.round(cv.getBoundingClientRect().height) } : null,
           text: (r.textContent || '').replace(/\s+/g, ' ').trim(),
           buttons: Array.prototype.map.call(r.querySelectorAll('button.mini'), function (b) {
             return { qty: Number(b.dataset.sellQty || 0), label: b.textContent.trim(), disabled: !!b.disabled, armed: b.classList.contains('armed') };
