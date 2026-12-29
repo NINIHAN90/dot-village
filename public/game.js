@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261230a';
+  const APP_VERSION = '20261230b';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,17 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2026-12-30',
+      title: '12월 30일 업데이트 — 🍜 2027 새해 떡국 · 🌅 해오름 금빛 오라 + 구름 띠 (1월 1일·2일 접속 선물)',
+      summary: '🍜 새해 1월 1일·2일(KST)에 마을에 접속하면 가방에 「떡국」 1개를 자동으로 드려요 · 가방에서 [먹기]로 먹으면 3시간(10800초) 동안 아바타 발밑에 따뜻한 금빛 일출 빛무리, 등 뒤로 솟는 해오름 빛줄기, 양옆을 둥실 떠다니는 붉은·금빛 새해 구름 2개, 위로 오르는 금빛 입자와 십자 별이 빛나요 · 다른 마을 사람 화면에도 똑같이 보이고 새로고침해도 이어져요',
+      items: [
+        { icon: '🍜', title: '새해 떡국 — 1월 1일·2일 접속하면 가방에 1개 자동 지급',
+          body: '2027년 새해 1월 1일·2일(KST) 이틀 동안 마을에 접속하면 가방에 떡국 1개를 1인 1회 자동으로 드려요. 떡국은 가방 칸을 쓰지 않아 가방이 가득 차 있어도 받을 수 있고, 한 번 받은 뒤에는 새로고침해도 다시 받지 않아요. 잡화점에는 팔 수 없어요.' },
+        { icon: '🌅', title: '떡국을 먹으면 3시간 동안 「해오름 금빛 오라 + 구름 띠」',
+          body: '가방의 떡국 줄에서 [먹기]를 누르면 3시간(10800초) 동안 캐릭터 옆에 새해 해오름 이펙트가 빛나요 — 발밑 따뜻한 금빛 일출 빛무리, 등 뒤로 솟아오르는 옅은 붉은·살구·금빛 빛줄기, 양옆을 살랑살랑 둥실 떠다니는 붉은 구름과 금빛 구름 2개, 위로 천천히 오르는 금빛 입자와 십자 별 반짝임이에요. 남은 시간은 상단 HUD와 가방 창에 보이고, 다른 사람 화면에도 똑같이 보이며 새로고침해도 이어져요.' }
+      ]
+    },
     {
       date: '2026-12-29',
       title: '12월 29일 업데이트 — ⛏️ 광물 20종 · 깊은 광산 · 도구 4종 내구도 100 · 박물관 광산존 오픈',
@@ -901,7 +912,9 @@
     steak_beef: '🍽️', steak_chicken: '🍽️', warm_milk: '☕', fried_egg: '🍳',
     herb_tea: '🍵', veggie_salad: '🥗', mushroom_stirfry: '🍄', sunshine_ade: '🍹', cherry_pear_pie: '🥧', glow_mushroom_hotpot: '✨',
     // ☀️ 숨겨진 낙원 한정 식물
-    sun_bloom: '🌼', dew_berry: '💧'
+    sun_bloom: '🌼', dew_berry: '💧',
+    // 🍜 2027 새해 떡국
+    tteokguk: '🍚'
   };
 
   // ☀️ 숨겨진 낙원 한정 식물 랜덤 자리 — 🌼 햇살꽃(sg1) 1개 · 💧 이슬 열매(sg2) 1개가
@@ -950,6 +963,13 @@
   // ⏱️ 조리 시간 — 요리마다 r.ms(계란프라이 30초·스테이크 60초), 없으면 기본 30초
   const COOK_DEFAULT_MS = window.COOK_DEFAULT_MS || 30 * 1000;
   const SPARKLE_MS = window.COOK_SPARKLE_MS || 5 * 60 * 1000;  // 요리를 먹으면 5분 동안 반짝이
+  // 🌅 2027 새해 떡국 — 먹으면 3시간(10800초) 동안 「해오름 금빛 오라 + 구름 띠」
+  //  · 지급·판정 기간은 붉은양 코스튬과 같은 2027-01-01 00:00 ~ 2027-01-03 00:00(KST, 서버 시각 기준)입니다.
+  //  · 떡국은 가방 칸(bagTotal)을 쓰지 않아(newyear) 가방이 가득 차 있어도 이벤트 지급이 빠지지 않습니다.
+  const TEOKGUK_ID = 'tteokguk';
+  const TEOKGUK_BUFF_MS = 3 * 60 * 60 * 1000;   // 3시간 = 10800초
+  const TEOKGUK_GIFT_FROM = Date.parse('2026-12-31T15:00:00.000Z');    // 2027-01-01 00:00:00 KST
+  const TEOKGUK_GIFT_UNTIL = Date.parse('2027-01-02T15:00:00.000Z');   // 2027-01-03 00:00:00 KST
   const ANIMAL_RADIUS = 40;      // 동물에게 다가가 밀을 먹일 수 있는 거리(px)
   const ANIMAL_CLOSE = 26;       // 바로 앞에 서면 다른 행동보다 먼저 잡히는 거리
   const STOVE_RADIUS = 38;       // 집 안 가스레인지에서 [요리하기]가 뜨는 거리
@@ -1424,6 +1444,9 @@
         // 🥖 빵 효과 — 새로고침해도 남은 시간이 이어집니다
         buffSpeedUntil: S.buffSpeedUntil || 0,
         buffBiteUntil: S.buffBiteUntil || 0,
+        // 🌅 떡국 해오름 금빛 오라 — 남은 시각과 1인 1회 지급 여부를 저장해 새로고침·재접속에도 이어집니다
+        sunriseUntil: S.sunriseUntil || 0,
+        tteokgukGift: !!S.tteokgukGift,
         // ⏱️ 요리 중인 음식 { recipeId, readyAt } — 조리 중 새로고침해도 남은 시간이 이어집니다
         cooking: S.cooking || null,
         // 🔥 모닥불에 굽는 중인 간식 { raw, readyAt }
@@ -1517,6 +1540,8 @@
     // 🥖 빵 효과 남은 시간 (상단 HUD)
     buffChip: $('#buffChip'), buffSpeed: $('#buffSpeed'), buffSpeedTime: $('#buffSpeedTime'),
     buffBite: $('#buffBite'), buffBiteTime: $('#buffBiteTime'),
+    // 🌅 떡국 해오름 금빛 오라 남은 시간 (상단 HUD · 2026-12-30 ?v=20261230b)
+    buffSunrise: $('#buffSunrise'), buffSunriseTime: $('#buffSunriseTime'),
     // 🥖 바게트 · 🥐 소금빵 고르기
     questBreadPick: $('#questBreadPick'), questBake: $('#questBake'), questBakeSalt: $('#questBakeSalt'),
     questBreadNote: $('#questBreadNote'),
@@ -1563,6 +1588,7 @@
     // 🍳 조리 중 상단 HUD 칩 (요리 창을 닫고 돌아다녀도 남은 시간이 보여요) · 2026-12-21
     cookChip: $('#cookChip'), cookChipName: $('#cookChipName'), cookChipTime: $('#cookChipTime'),
     bagSparkle: $('#bagSparkle'),
+    bagSunrise: $('#bagSunrise'),
     // ⛺ 캠핑장 자판기 · 모닥불 굽기
     vendingModal: $('#vendingModal'), vendingClose: $('#vendingClose'), vendingCoins: $('#vendingCoins'), vendingList: $('#vendingList'), vendingWarn: $('#vendingWarn'),
     grillModal: $('#grillModal'), grillClose: $('#grillClose'), grillList: $('#grillList'), grillNote: $('#grillNote'),
@@ -1727,6 +1753,15 @@
     const now = Date.now();
     if (n <= now) return 0;
     return Math.min(n, now + BREAD_BUFF_MS);
+  }
+
+  // 🌅 떡국 해오름 오라 — 저장된 종료 시각은 과거·이상 값을 버리고 아무리 커도 3시간을 넘지 않게 다듬습니다.
+  function clampSunriseUntil(v) {
+    const n = Number(v);
+    if (!isFinite(n) || n <= 0) return 0;
+    const now = Date.now();
+    if (n <= now) return 0;
+    return Math.min(n, now + TEOKGUK_BUFF_MS);
   }
 
   /* ---- 🏷️ 칭호 목록 ---- */
@@ -1949,6 +1984,9 @@
     //   저장된 시각이 지나 있거나 시계가 이상하면 버립니다(최대 10분).
     buffSpeedUntil: clampBuffUntil(save.buffSpeedUntil),
     buffBiteUntil: clampBuffUntil(save.buffBiteUntil),
+    // 🌅 떡국 해오름 금빛 오라 — 3시간 타이머와 1인 1회 지급 여부
+    sunriseUntil: clampSunriseUntil(save.sunriseUntil),
+    tteokgukGift: !!save.tteokgukGift,
     // ⏱️ 조리 중인 음식 — { recipeId, readyAt }. 예전 저장에는 없으므로 없으면 null.
     // 저장된 시각이 지났으면 첫 프레임에서 바로 완성되고, 시계가 이상하면 요리 시간만큼으로 묶어 둡니다.
     cooking: (function () {
@@ -2393,6 +2431,8 @@
     animT: 0,
     bubble: null,
     sparkleUntil: S.sparkleUntil,
+    // 🌅 떡국 해오름 금빛 오라 종료 시각 (ms) — 다른 사람 화면에도 같은 타이머가 흐릅니다
+    sunriseUntil: S.sunriseUntil,
     // 🪑 앉기('sit')·눕기('lie') 자세. poseKey는 자리(가구·벤치)를 가리키는 열쇠입니다.
     pose: '',
     poseKey: '',
@@ -4014,8 +4054,12 @@
 
   function bagTotal() {
     let n = 0;
-    // 🐋 특별 이벤트 아이템(용연향)은 가방 칸을 쓰지 않아요
-    GATHER_ITEMS_IDS.forEach(function (id) { if (!(GATHER_ITEMS[id] && GATHER_ITEMS[id].event)) n += gatherCount(id); });
+    // 🐋 특별 이벤트 아이템(용연향) · 🍜 새해 떡국(newyear)은 가방 칸을 쓰지 않아요
+    GATHER_ITEMS_IDS.forEach(function (id) {
+      const def = GATHER_ITEMS[id];
+      if (def && (def.event || def.newyear)) return;
+      n += gatherCount(id);
+    });
     FISH.forEach(function (f) { n += fishBagCount(f.id); });
     BUGS.forEach(function (b) { n += bugBagCount(b.id); });
     ORES.forEach(function (o) { n += oreBagCount(o.id); });   // ⛏️ 캔 광물도 가방 한 칸씩
@@ -4088,6 +4132,7 @@
 
   function sellOne(kind, id) {
     if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
+    if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) { toast('🍜 떡국은 팔 수 없어요 · 가방에서 [먹기]로 먹어 보세요'); return 0; }
     const have = kind === 'fish' ? fishBagCount(id)
       : kind === 'bug' ? bugBagCount(id)
       : kind === 'ore' ? oreBagCount(id)
@@ -4107,6 +4152,7 @@
 
   function sellStack(kind, id) {
     if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
+    if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) { toast('🍜 떡국은 팔 수 없어요 · 가방에서 [먹기]로 먹어 보세요'); return 0; }
     const c = kind === 'fish' ? fishBagCount(id)
       : kind === 'bug' ? bugBagCount(id)
       : kind === 'ore' ? oreBagCount(id)
@@ -4129,6 +4175,7 @@
     GATHER_ITEMS_IDS.forEach(function (id) {
       if (isQuestItem(id)) return;
       if (GATHER_ITEMS[id] && GATHER_ITEMS[id].event) return;   // 🐋 특별 이벤트 아이템은 '전부 팔기'에서 빼요 (한 줄에서 따로 팔기)
+      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) return; // 🍜 새해 떡국은 팔지 않아요
       const c = gatherCount(id);
       if (!c) return;
       total += sellPrice('gather', id) * c;
@@ -4415,6 +4462,7 @@
     const rows = [];
     GATHER_ITEMS_IDS.forEach(function (id) {
       if (isQuestItem(id)) return;
+      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) return;   // 🍜 새해 떡국은 팔지 않아요
       const c = gatherCount(id);
       if (c > 0) rows.push({ kind: 'gather', id: id, count: c });
     });
@@ -4486,7 +4534,7 @@
     root.innerHTML = '';
     const hot = hotItemId();
     GATHER_ITEMS_IDS.forEach(function (id) {
-      if (isQuestItem(id) || GATHER_ITEMS[id].secret) return;
+      if (isQuestItem(id) || GATHER_ITEMS[id].secret || GATHER_ITEMS[id].newyear) return;
       if (GATHER_ITEMS[id].event && !(typeof W !== 'undefined' && W.departed)) return;   // 🐋 고래가 떠나기 전에는 보상 아이템을 시세표에 미리 올리지 않아요
       root.appendChild(priceCell(GATHER_ITEMS[id].name, GATHER_ITEMS[id].price, id === hot));
     });
@@ -9724,25 +9772,34 @@
     const m = Math.floor(total / 60), s = total % 60;
     return m + ':' + (s < 10 ? '0' + s : s);
   }
+  // 남은 시간을 2:59:58 모양으로 (3시간 타이머용)
+  function hms(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return h + ':' + (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+  }
 
-  // 상단 HUD의 작은 빵 효과 칩 — 남은 시간이 1초 바뀔 때만 그립니다.
+  // 상단 HUD의 작은 효과 칩 — 남은 시간이 1초 바뀔 때만 그립니다.
   let buffHudLast = '';
   function updateBuffHud() {
     if (!dom.buffChip) return;
-    const sp = speedBuffLeft(), bi = biteBuffLeft();
-    const key = Math.ceil(sp / 1000) + '|' + Math.ceil(bi / 1000);
+    const sp = speedBuffLeft(), bi = biteBuffLeft(), sr = sunriseLeftMs();
+    const key = Math.ceil(sp / 1000) + '|' + Math.ceil(bi / 1000) + '|' + Math.ceil(sr / 1000);
     if (key === buffHudLast) return;
     buffHudLast = key;
-    const on = sp > 0 || bi > 0;
+    const on = sp > 0 || bi > 0 || sr > 0;
     dom.buffChip.hidden = !on;
-    if (!on) return;
     if (dom.buffSpeed) dom.buffSpeed.hidden = sp <= 0;
     if (dom.buffBite) dom.buffBite.hidden = bi <= 0;
+    if (dom.buffSunrise) dom.buffSunrise.hidden = sr <= 0;
+    if (!on) { dom.buffChip.title = ''; return; }
     if (dom.buffSpeedTime) dom.buffSpeedTime.textContent = mmss(sp);
     if (dom.buffBiteTime) dom.buffBiteTime.textContent = mmss(bi);
+    if (dom.buffSunriseTime) dom.buffSunriseTime.textContent = hms(sr);
     const parts = [];
     if (sp > 0) parts.push('🥖 빨리 걷기 ' + mmss(sp));
     if (bi > 0) parts.push('🥐 낚시 입질 ' + mmss(bi));
+    if (sr > 0) parts.push('🌅 해오름 금빛 오라 ' + hms(sr));
     dom.buffChip.title = parts.join(' · ');
   }
 
@@ -9778,6 +9835,32 @@
     updateBuffHud();
     sfx.eat();
     toast(b.icon + ' ' + b.name + josa(b.name, '을', '를') + ' 먹었어요! · ' + mins + '분 동안 ' + b.effect);
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ 🍜 2027 새해 떡국 · 🌅 해오름 금빛 오라 (3시간) */
+  // 떡국을 먹으면 3시간(10800초) 동안 발밑 금빛 일출 빛무리 · 등 뒤 해오름 빛줄기 ·
+  // 양옆의 붉은·금빛 새해 구름 2개 · 위로 오르는 금빛 입자와 십자 별이 빛납니다.
+  // 기존 반짝이(요리)와 별개의 타이머 S.sunriseUntil이고, 같은 마을 다른 사람 화면에도 똑같이 보입니다.
+  function sunriseLeftMs() {
+    return Math.max(0, (S.sunriseUntil || 0) - Date.now());
+  }
+  function eatTteokguk() {
+    if (gatherCount(TEOKGUK_ID) <= 0) { toast('가방에 없는 떡국이에요'); return false; }
+    const ms = TEOKGUK_BUFF_MS;
+    S.inv[TEOKGUK_ID] = gatherCount(TEOKGUK_ID) - 1;
+    S.sunriseUntil = Date.now() + ms;
+    self.sunriseUntil = S.sunriseUntil;
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    updateBuffHud();
+    burst(self.x, self.y - 16, '#ffe08a', 26);
+    sfx.eat();
+    self.bubble = { text: '🍜 새해 복 많이 받으세요! 🌅', until: performance.now() + 2600 };
+    // 같은 마을에 있는 다른 사람 화면에도 해오름 금빛 오라가 보이도록 서버에 알립니다
+    if (S.connected) net.send({ t: 'sunrise', leftMs: ms });
+    toast('새해 떡국을 먹었어요! 3시간 동안 해오름 금빛 오라가 빛나요 🌅');
     return true;
   }
 
@@ -9825,6 +9908,153 @@
       ctx.fillRect(x, y, 1, 1);
     }
     ctx.globalAlpha = 1;
+  }
+
+  /* ------------------------------------------------------------------ 🌅 해오름 금빛 오라 + 구름 띠 (떡국 · 3시간) */
+  // 「① 해오름 금빛 오라 + 구름 띠」 — 저해상도 도트 픽셀 느낌 그대로 그립니다.
+  //   · drawSunriseAuraBack : 발밑 금빛 일출 빛무리(타원 픽셀 계단) + 등 뒤로 솟는 해오름 빛줄기 → 캐릭터보다 먼저
+  //   · drawSunriseAuraFront: 양옆의 붉은·금빛 새해 구름 2개 + 위로 오르는 금빛 입자·십자 별 → 캐릭터 위에
+  const SUNRISE_CLOUD_RED = { A: '#ef795c', H: '#ffc09a', S: '#c9533e' };
+  const SUNRISE_CLOUD_GOLD = { A: '#f6c95a', H: '#fff2b4', S: '#cf9a2e' };
+  const SUNRISE_CLOUD_ROWS = [
+    '...HH....',
+    '..HAAA...',
+    '.HAAAAA..',
+    'AAAAAAAAA',
+    '.SSSSSSS.'
+  ];
+  // 픽셀 계단 타원 — 1px 높이 가로줄을 쌓아 올린 타원(안티앨리어싱 없음)
+  function fillSunriseEllipse(cx, cy, rx, ry, color, alpha) {
+    if (alpha <= 0.004) return;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    const ix = Math.round(cx), iy = Math.round(cy);
+    for (let dy = -ry; dy <= ry; dy++) {
+      const k = 1 - (dy * dy) / (ry * ry + 0.25);
+      if (k <= 0) continue;
+      const half = Math.max(1, Math.round(rx * Math.sqrt(k)));
+      ctx.fillRect(ix - half, iy + dy, half * 2 + 1, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawSunriseCloud(cx, cy, pal, alpha) {
+    if (alpha <= 0.004) return;
+    const x0 = Math.round(cx) - 4, y0 = Math.round(cy) - 2;
+    for (let r = 0; r < SUNRISE_CLOUD_ROWS.length; r++) {
+      const row = SUNRISE_CLOUD_ROWS[r];
+      for (let c = 0; c < row.length; c++) {
+        const ch = row.charAt(c);
+        if (ch === '.') continue;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = pal[ch] || '#fff7dc';
+        ctx.fillRect(x0 + c, y0 + r, 1, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  // 네 갈래 십자 별 — 가로·세로로 길게 뻗은 반짝임
+  function drawSunriseStar(x, y, r, alpha) {
+    if (alpha <= 0.03) return;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#fff6cf';
+    ctx.fillRect(x - r, y, r * 2 + 1, 1);
+    ctx.fillRect(x, y - r, 1, r * 2 + 1);
+    if (r >= 3) {
+      ctx.fillStyle = '#ffd257';
+      ctx.fillRect(x - 1, y - r - 1, 1, 1);
+      ctx.fillRect(x + 1, y - r - 1, 1, 1);
+      ctx.fillRect(x - 1, y + r + 1, 1, 1);
+      ctx.fillRect(x + 1, y + r + 1, 1, 1);
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, 1, 1);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSunriseAuraBack(p, t) {
+    const left = Math.max(0, ((p.sunriseUntil || 0) - Date.now()));
+    if (!left) return;
+    const fade = Math.min(1, left / 3000);   // 끝나기 3초 전부터 서서히 사라집니다
+    const cx = Math.round(p.x), cy = Math.round(p.y);
+    const pulse = 0.84 + 0.16 * Math.sin(t * 2.1);
+    const sway = Math.sin(t * 1.15);
+
+    // 1) 발밑 따뜻한 금빛 일출 빛무리 — 타원 픽셀 계단 3겹, 숨 쉬듯 맥동
+    //    (이름표·캐릭터에 가운데를 가려도 양옆으로 넓게 보이도록 살짝 넉넉하게 그립니다)
+    fillSunriseEllipse(cx, cy + 2, 27, 8, '#f4b64a', 0.22 * fade * pulse);
+    fillSunriseEllipse(cx, cy + 2, 20, 6, '#ffd066', 0.30 * fade * pulse);
+    fillSunriseEllipse(cx, cy + 1, 12, 4, '#ffe79a', 0.38 * fade * (0.86 + 0.14 * pulse));
+
+    // 2) 등 뒤로 솟아오르는 옅은 해오름 빛줄기 — 붉은·살구·금빛 5줄기 (위로 갈수록 부드럽게 퍼짐)
+    fillSunriseEllipse(cx, cy - 15, 12, 15, '#ffc98a', 0.11 * fade * pulse);
+    const baseY = cy - 4;
+    const rayCols = ['#f08a6a', '#ffb27a', '#ffd98c', '#ffb27a', '#f08a6a'];
+    for (let i = 0; i < 5; i++) {
+      const ang = (i - 2) * 0.30 + sway * 0.05;
+      const len = i === 2 ? 28 : 24;
+      ctx.fillStyle = rayCols[i];
+      for (let d = 3; d <= len; d++) {
+        const k = d / len;
+        const px = Math.round(cx + Math.sin(ang) * d * 0.85);
+        const py = Math.round(baseY - Math.cos(ang) * d);
+        const w = d < 8 ? 1 : (d < 16 ? 2 : 3);
+        ctx.globalAlpha = fade * 0.22 * (1 - k * 0.72) * (0.85 + 0.15 * Math.sin(t * 2.4 + i * 1.3));
+        ctx.fillRect(px - (w >> 1), py, w, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSunriseAuraFront(p, t) {
+    const left = Math.max(0, ((p.sunriseUntil || 0) - Date.now()));
+    if (!left) return;
+    const fade = Math.min(1, left / 3000);
+    const cx = Math.round(p.x), cy = Math.round(p.y);
+
+    // 3) 양옆을 살랑살랑 둥실 떠다니는 작은 붉은·금빛 새해 구름 2개
+    const lx = cx - 17 + Math.sin(t * 1.25 + 0.4) * 3;
+    const ly = cy - 27 + Math.sin(t * 1.9 + 0.2) * 2;
+    const rx = cx + 16 + Math.sin(t * 1.15 + 2.2) * 3;
+    const ry = cy - 22 + Math.sin(t * 1.7 + 1.1) * 2;
+    // 살랑 바람 결 — 구름 안쪽으로 짧게 이어지는 1px 꼬리
+    ctx.fillStyle = '#e98165';
+    ctx.globalAlpha = 0.45 * fade;
+    ctx.fillRect(Math.round(lx) + 5, Math.round(ly) + 1, 4, 1);
+    ctx.fillRect(Math.round(lx) + 9, Math.round(ly) + 2, 3, 1);
+    ctx.fillStyle = '#e8bc52';
+    ctx.fillRect(Math.round(rx) - 8, Math.round(ry) + 1, 4, 1);
+    ctx.fillRect(Math.round(rx) - 11, Math.round(ry) + 2, 3, 1);
+    ctx.globalAlpha = 1;
+    drawSunriseCloud(lx, ly, SUNRISE_CLOUD_RED, fade);
+    drawSunriseCloud(rx, ry, SUNRISE_CLOUD_GOLD, fade);
+
+    // 4) 위로 천천히 올라가는 금빛 입자 7개
+    for (let i = 0; i < 7; i++) {
+      const k = ((t * 0.16 + i * 0.137) % 1 + 1) % 1;
+      const px = cx + Math.sin(i * 2.1 + t * 0.7) * (8 + (i % 3) * 3);
+      const py = cy - 4 - k * 36;
+      const a = Math.sin(k * Math.PI) * fade * 0.9;
+      if (a <= 0.03) continue;
+      const sz = i % 3 === 0 ? 2 : 1;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#ffd86a';
+      ctx.fillRect(Math.round(px), Math.round(py), sz, sz);
+      if (sz === 2) {
+        ctx.fillStyle = '#fff3bf';
+        ctx.fillRect(Math.round(px) + 1, Math.round(py) + 1, 1, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // 5) 십자 별 반짝임 3개 — 왼쪽 위 · 오른쪽 가운데 · 위쪽 오른편
+    for (let i = 0; i < 3; i++) {
+      const ph = ((t * 0.24 + i * 0.31) % 1 + 1) % 1;
+      const a = Math.sin(ph * Math.PI) * fade;
+      if (a <= 0.04) continue;
+      const sx = [cx - 11, cx + 12, cx + 4][i] + Math.sin(t * 0.9 + i * 1.7) * 1.5;
+      const sy = [cy - 33, cy - 15, cy - 38][i] + Math.cos(t * 1.1 + i) * 1.5;
+      drawSunriseStar(Math.round(sx), Math.round(sy), i === 1 ? 2 : 3, a);
+    }
   }
 
   if (dom.cookClose) dom.cookClose.addEventListener('click', closeCook);
@@ -11247,6 +11477,7 @@
     const pf = spriteFrame(p.outfit || '');
     const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '');
     const px = Math.round(p.x), py = Math.round(p.y) - 15;
+    drawSunriseAuraBack(p, t);
     const ox = Math.round(px - pf.width / 2);
     const oy = py - pf.footY;
     ctx.drawImage(sp, ox, oy);
@@ -11257,6 +11488,7 @@
     const sprCart = ART.objectSprite({ kind: 'cave_cart' });
     if (sprCart) ctx.drawImage(sprCart.canvas, Math.round(p.x) - sprCart.ax, Math.round(p.y) - sprCart.ay);
     drawSparkles(p, t);
+    drawSunriseAuraFront(p, t);
   }
   function drawCartRide(t) { drawCartRideFor(self, cartRide, t); }
   // 화면 공간 — 캔 광맥 위에 다시 자라는 시간 (⛏️ 42초)
@@ -19526,6 +19758,9 @@
         // 요리를 먹은 반짝이가 아직 남아 있으면 새로 접속한 마을에도 알립니다
         const sparkle = sparkleLeftMs();
         if (sparkle > 0) send({ t: 'sparkle', leftMs: sparkle });
+        // 🌅 떡국 해오름 금빛 오라가 아직 남아 있으면 새로 접속한 마을에도 알립니다
+        const sunrise = sunriseLeftMs();
+        if (sunrise > 0) send({ t: 'sunrise', leftMs: sunrise });
       };
 
       socket.onmessage = function (ev) {
@@ -19696,6 +19931,12 @@
               self.sparkleUntil = S.sparkleUntil;
               persist();
             }
+            // 🌅 서버가 더 오래 남은 해오름 금빛 오라를 알고 있으면 그쪽을 따릅니다 (다른 기기에서 먹은 경우)
+            if (typeof msg.you.sunriseLeftMs === 'number' && msg.you.sunriseLeftMs > sunriseLeftMs()) {
+              S.sunriseUntil = Date.now() + msg.you.sunriseLeftMs;
+              self.sunriseUntil = S.sunriseUntil;
+              persist(); updateBuffHud();
+            }
             if (!hasState) {
               if (typeof msg.you.scene === 'string' && SCENES[msg.you.scene] && msg.you.scene !== sceneId) {
                 enterScene(msg.you.scene, { x: msg.you.x / TILE, y: msg.you.y / TILE }, { fade: false });
@@ -19776,6 +20017,8 @@
           }
           // 🐑 2027 정미년 새해 한정 — 1월 1일·2일(서버 시각)에 접속했으면 붉은양 코스튬을 옷장에 넣고 새해 알림창을 띄웁니다
           setTimeout(function () { maybeGrantSheepGift(); }, 360);
+          // 🍜 2027 새해 떡국 — 같은 기간에 접속했으면 가방에 떡국 1개를 1인 1회 넣어 줍니다
+          setTimeout(function () { maybeGrantTteokgukGift(); }, 420);
           // 🎣 다시 연결됐을 때 낚시 중이었다면 내 낚시 모습을 다시 알립니다
           if (fishing) sendFishState();
           ensurePetCookTitleOnBoard();
@@ -19784,6 +20027,15 @@
         // 🌦️ 실제 날씨가 바뀌면 서버가 접속 중인 모두에게 같은 날씨를 보내 줍니다
         case 'weather': {
           applyServerWeather(msg, false);
+          break;
+        }
+        // 🌅 서버가 확인한 해오름 금빛 오라 남은 시간 — 서버가 더 오래 남았다고 하면 그쪽을 따릅니다
+        case 'sunrise_ok': {
+          if (typeof msg.leftMs === 'number' && msg.leftMs > sunriseLeftMs()) {
+            S.sunriseUntil = Date.now() + msg.leftMs;
+            self.sunriseUntil = S.sunriseUntil;
+            persist(); updateBuffHud();
+          }
           break;
         }
         case 'player_join': {
@@ -19851,6 +20103,10 @@
               // 다른 사람이 요리를 먹었으면 내 화면에서도 그 사람 주변에 반짝이가 떠다닙니다
               if (typeof msg.player.sparkleLeftMs === 'number') {
                 p.sparkleUntil = msg.player.sparkleLeftMs > 0 ? Date.now() + msg.player.sparkleLeftMs : 0;
+              }
+              // 🌅 다른 사람이 떡국을 먹었으면 내 화면에서도 그 사람 옆에 해오름 금빛 오라가 빛납니다
+              if (typeof msg.player.sunriseLeftMs === 'number') {
+                p.sunriseUntil = msg.player.sunriseLeftMs > 0 ? Date.now() + msg.player.sunriseLeftMs : 0;
               }
               // 🎣 다른 사람이 낚시를 시작·입질·종료하면 낚싯대·낚싯줄·찌 모습도 바로 따라갑니다
               if (msg.player.fish !== undefined) {
@@ -20582,7 +20838,9 @@
         fish: normalizeRemoteFish(p.fish, null),
         // 🛤️ 다른 사람이 광차를 타고 있으면 레일을 따라 달리는 모습을 그립니다 (2026-12-29 ?v=20261229j)
         cartRide: p.cart ? makeRemoteCartRide(p.cart) : null,
-        sparkleUntil: (typeof p.sparkleLeftMs === 'number' && p.sparkleLeftMs > 0) ? Date.now() + p.sparkleLeftMs : 0
+        sparkleUntil: (typeof p.sparkleLeftMs === 'number' && p.sparkleLeftMs > 0) ? Date.now() + p.sparkleLeftMs : 0,
+        // 🌅 떡국 해오름 금빛 오라 — 서버가 남은 시간을 알려 주면 다른 사람 화면에도 그대로 빛납니다
+        sunriseUntil: (typeof p.sunriseLeftMs === 'number' && p.sunriseLeftMs > 0) ? Date.now() + p.sunriseLeftMs : 0
       };
       players.set(p.id, np);
       ensurePetSlots(np);
@@ -20971,12 +21229,23 @@
         dom.bagSparkle.textContent = '✨ 반짝반짝 중 · ' + (m > 0 ? m + '분 ' : '') + s + '초 남았어요';
       }
     }
+    // 🌅 떡국 해오름 금빛 오라 남은 시간 (3시간 타이머 · 2026-12-30 ?v=20261230b)
+    if (dom.bagSunrise) {
+      const left = sunriseLeftMs();
+      dom.bagSunrise.hidden = left <= 0;
+      if (left > 0) {
+        const total = Math.max(0, Math.ceil(left / 1000));
+        const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+        dom.bagSunrise.textContent = '🌅 해오름 금빛 오라 · ' + (h > 0 ? h + '시간 ' : '') + m + '분 ' + s + '초 남았어요';
+      }
+    }
 
     if (!rows.length) {
       dom.bagItemList.appendChild(el('p', 'shop-empty', '아직 가방이 비어 있어요. 마을에서 과일·야채를 캐 보세요!'));
     }
     rows.forEach(function (r) {
       const row = el('div', 'shop-row');
+      if (r.id === TEOKGUK_ID) row.dataset.newyearItem = r.id;
       const wrap = iconWrapFor(r.id, 30);
       const info = el('div', 'info');
       info.appendChild(el('div', 'name', itemName(r.kind, r.id)));
@@ -20987,6 +21256,10 @@
       const def = GATHER_ITEMS[r.id] || {};
       if (r.kind === 'churu') {
         meta.appendChild(el('span', 'desc', ' · 우물가 고양이 간식 (가방 칸을 쓰지 않아요)'));
+      } else if (r.id === TEOKGUK_ID) {
+        // 🍜 새해 떡국 — 가방 칸을 쓰지 않고 먹으면 3시간 해오름 금빛 오라
+        meta.appendChild(el('span', 'desc', ' · 새해 떡국 · 가방 칸을 쓰지 않아요'));
+        meta.appendChild(el('span', 'hot', ' · 먹으면 3시간 해오름 금빛 오라'));
       } else if (isQuestItem(r.id)) {
         meta.appendChild(el('span', 'desc', r.id === 'rum' ? ' · 고잉 울프호 해적 선장에게' : ' · 고잉 울프호 해적 퀘스트'));
       } else {
@@ -21001,11 +21274,15 @@
       info.appendChild(meta);
       row.appendChild(wrap);
       row.appendChild(info);
-      // 🍳 만든 요리와 🥖 빵은 가방에서 바로 먹을 수 있어요
-      if (def.cooked || BREAD_BY_ID[r.id]) {
+      // 🍳 만든 요리와 🥖 빵, 🍜 새해 떡국은 가방에서 바로 먹을 수 있어요
+      if (def.cooked || BREAD_BY_ID[r.id] || r.id === TEOKGUK_ID) {
         const act = el('div', 'act');
         const eat = el('button', 'mini accent', '먹기');
-        eat.addEventListener('click', function () { if (def.cooked) eatDish(r.id); else eatBread(r.id); });
+        eat.addEventListener('click', function () {
+          if (r.id === TEOKGUK_ID) eatTteokguk();
+          else if (def.cooked) eatDish(r.id);
+          else eatBread(r.id);
+        });
         act.appendChild(eat);
         row.appendChild(act);
       }
@@ -21135,7 +21412,7 @@
   function bagRowsList() {
     const rows = [];
     GATHER_ITEMS_IDS.forEach(function (id) {
-      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].event) return;   // 🐋 특별 이벤트 아이템은 보관함·선물 목록에서 제외
+      if (GATHER_ITEMS[id] && (GATHER_ITEMS[id].event || GATHER_ITEMS[id].newyear)) return;   // 🐋 특별 이벤트 아이템·🍜 새해 떡국은 보관함·선물 목록에서 제외
       const n = gatherCount(id);
       if (n > 0) rows.push({ kind: 'gather', id: id, n: n });
     });
@@ -24929,18 +25206,24 @@
     }
     // 🪑 의자·벤치에 앉은 모습, 🛏️ 침대에 누운 모습
     if (p.pose === 'sit') {
+      drawSunriseAuraBack(p, t);
       drawSeated(p, t);
       drawSparkles(p, t);
+      drawSunriseAuraFront(p, t);
       return;
     }
     if (p.pose === 'lie') {
+      drawSunriseAuraBack(p, t);
       drawLying(p, t);
       drawSparkles(p, t);
+      drawSunriseAuraFront(p, t);
       return;
     }
     const pf = spriteFrame(p.outfit || '');
     const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
     // 🪑 앉기·눕기 자세는 아래에서 따로 그립니다
+    // 🌅 떡국 해오름 금빛 오라 — 발밑 빛무리·등 뒤 빛줄기는 캐릭터보다 먼저 그립니다
+    drawSunriseAuraBack(p, t);
     // 그림자
     ctx.fillStyle = 'rgba(40,64,36,.24)';
     const sw = 12;
@@ -24963,6 +25246,8 @@
     }
     // ✨ 요리를 먹은 뒤 5분 동안 주변에 떠다니는 반짝이
     drawSparkles(p, t);
+    // 🌅 떡국 해오름 금빛 오라 — 새해 구름 2개·금빛 입자·십자 별은 캐릭터 위에 그립니다
+    drawSunriseAuraFront(p, t);
   }
 
   /* ---------------- 실내 창문 · 빛줄기 · 방 액자 · 풀새록 ---------------- */
@@ -28524,6 +28809,32 @@
     maybeGrantSheepGift();
   }, 15000);
 
+  /* ------------------------------------------------------------------ 🍜 2027 새해 떡국 — 1월 1일·2일 접속 선물 */
+  // 붉은양 코스튬과 같은 기간(2027-01-01 00:00 ~ 2027-01-03 00:00 KST, 서버 시각 기준)에 마을에 접속하면
+  // 가방에 「떡국」 1개를 1인 1회 자동으로 넣어 줍니다.
+  //  · 떡국은 가방 칸(bagTotal)을 쓰지 않아(newyear) 가방이 가득 차 있어도 지급이 빠지지 않습니다.
+  //  · 이미 받았으면(S.tteokgukGift) 재접속·새로고침해도 다시 지급하지 않습니다.
+  //  · 가방에서 [먹기]를 누르면 3시간(10800초) 동안 「해오름 금빛 오라 + 구름 띠」가 빛납니다.
+  function inTteokgukGiftWindow(ms) { return ms >= TEOKGUK_GIFT_FROM && ms < TEOKGUK_GIFT_UNTIL; }
+  function maybeGrantTteokgukGift() {
+    if (!S.joined) return false;
+    if (S.tteokgukGift) return false;                 // 이미 받음 — 다시 지급하지 않음
+    if (!SERVER_CLOCK.known) return false;            // 서버 시각을 받기 전에는 판단하지 않음
+    if (!inTteokgukGiftWindow(serverNowMs())) return false;
+    S.tteokgukGift = true;
+    if (gatherCount(TEOKGUK_ID) <= 0) S.inv[TEOKGUK_ID] = gatherCount(TEOKGUK_ID) + 1;
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    try { sfx.fanfare(); } catch (e) { /* 소리가 안 나도 지급은 그대로 */ }
+    toast('🍜 새해 떡국을 받았어요! 가방에서 먹으면 3시간 동안 해오름 금빛 오라가 빛나요 🌅');
+    return true;
+  }
+  setInterval(function () {
+    if (!S.joined || S.tteokgukGift || !SERVER_CLOCK.known) return;
+    maybeGrantTteokgukGift();
+  }, 15000);
+
   /* ------------------------------------------------------------------ 📢 업데이트 소식 */
   // 마지막으로 알림창을 확인한 버전 — 이 값이 APP_VERSION과 다르면 한 번 띄웁니다.
   function seenVersion() {
@@ -29294,6 +29605,19 @@
         shopCat: shopCat,
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null,
         sparkle: { leftMs: Math.round(sparkleLeftMs()), until: S.sparkleUntil || 0 },
+        // 🌅 떡국 해오름 금빛 오라 · 1인 1회 지급 여부 (검수용)
+        sunrise: {
+          ms: TEOKGUK_BUFF_MS, leftMs: Math.round(sunriseLeftMs()), until: S.sunriseUntil || 0,
+          onSelf: Math.round(Math.max(0, ((self.sunriseUntil || 0) - Date.now()))),
+          others: Array.from(players.values()).map(function (p) {
+            return { id: p.id, nickname: p.nickname, leftMs: Math.round(Math.max(0, ((p.sunriseUntil || 0) - Date.now()))) };
+          })
+        },
+        tteokgukGift: {
+          granted: !!S.tteokgukGift, have: gatherCount(TEOKGUK_ID),
+          from: TEOKGUK_GIFT_FROM, until: TEOKGUK_GIFT_UNTIL,
+          known: SERVER_CLOCK.known, skew: SERVER_CLOCK.skew, serverNow: serverNowMs()
+        },
         cookOpen: !!(dom.cookModal && !dom.cookModal.hidden),
         cooking: S.cooking ? { recipeId: S.cooking.recipeId, name: cookName(), leftMs: Math.round(cookLeftMs()), seconds: cookLeftSec() } : null,
         ranch: { animals: animalsOf().length, wheat: S.wheatCount },
@@ -29771,12 +30095,15 @@
         speedLeftMs: Math.round(sp), biteLeftMs: Math.round(bi),
         speedMul: speedMul(), biteMul: BITE_BUFF_MUL, speedBuffMul: SPEED_BUFF_MUL,
         sparkleLeftMs: Math.round(sparkleLeftMs()),
+        sunriseLeftMs: Math.round(sunriseLeftMs()),
         hud: {
           visible: dom.buffChip ? !dom.buffChip.hidden : false,
           speedVisible: dom.buffSpeed ? !dom.buffSpeed.hidden : false,
           biteVisible: dom.buffBite ? !dom.buffBite.hidden : false,
+          sunriseVisible: dom.buffSunrise ? !dom.buffSunrise.hidden : false,
           speedText: dom.buffSpeed ? dom.buffSpeed.textContent.replace(/\s+/g, ' ').trim() : '',
           biteText: dom.buffBite ? dom.buffBite.textContent.replace(/\s+/g, ' ').trim() : '',
+          sunriseText: dom.buffSunrise ? dom.buffSunrise.textContent.replace(/\s+/g, ' ').trim() : '',
           title: dom.buffChip ? dom.buffChip.title : ''
         }
       };
@@ -29786,9 +30113,10 @@
       const until = Math.max(0, Number(ms) || 0) > 0 ? Date.now() + Math.max(0, Number(ms) || 0) : 0;
       if (kind === 'speed') S.buffSpeedUntil = until;
       else if (kind === 'bite') S.buffBiteUntil = until;
+      else if (kind === 'sunrise') { S.sunriseUntil = until; self.sunriseUntil = until; }
       else if (kind === 'all') { S.buffSpeedUntil = until; S.buffBiteUntil = until; }
       persist(); updateBuffHud();
-      return { speedLeftMs: Math.round(speedBuffLeft()), biteLeftMs: Math.round(biteBuffLeft()) };
+      return { speedLeftMs: Math.round(speedBuffLeft()), biteLeftMs: Math.round(biteBuffLeft()), sunriseLeftMs: Math.round(sunriseLeftMs()) };
     },
     bagTotal: function () { return bagTotal(); },
     bagMax: function () { return bagMax(); },
@@ -30358,6 +30686,26 @@
       };
     },
     eat: function (id) { return eatDish(id); },
+    // 🌅 떡국 해오름 금빛 오라 검수용 — 상태·지급·먹기
+    sunrise: function () {
+      return {
+        ms: TEOKGUK_BUFF_MS,
+        until: S.sunriseUntil || 0,
+        leftMs: Math.round(sunriseLeftMs()),
+        onSelf: Math.round(Math.max(0, ((self.sunriseUntil || 0) - Date.now()))),
+        granted: !!S.tteokgukGift,
+        have: gatherCount(TEOKGUK_ID),
+        others: Array.from(players.values()).map(function (p) {
+          return { id: p.id, nickname: p.nickname, leftMs: Math.round(Math.max(0, ((p.sunriseUntil || 0) - Date.now()))) };
+        })
+      };
+    },
+    giveTteokguk: function (n) {
+      S.inv[TEOKGUK_ID] = gatherCount(TEOKGUK_ID) + Math.max(0, Math.floor(n == null ? 1 : Number(n)));
+      persist(); updateBag(); renderShopIfOpen();
+      return gatherCount(TEOKGUK_ID);
+    },
+    eatTteokguk: function () { return eatTteokguk(); },
     stove: function () {
       const ns = nearCookStation();
       return {

@@ -444,6 +444,10 @@ const WHALE_ENDS_AT = Date.parse('2026-12-28T15:00:00.000Z');    // 2026-12-29 0
 const SHEEP_GIFT_ID = 'red_sheep_suit';
 const SHEEP_GIFT_OPENS_AT = Date.parse('2026-12-31T15:00:00.000Z');    // 2027-01-01 00:00:00 KST
 const SHEEP_GIFT_ENDS_AT = Date.parse('2027-01-02T15:00:00.000Z');     // 2027-01-03 00:00:00 KST (이 시각부터 지급 안 함)
+// 🍜 2027 새해 떡국 — 가방에서 먹으면 3시간(10800초) 동안 「해오름 금빛 오라 + 구름 띠」(?v=20261230b)
+//   · 지급은 붉은양 코스튬과 같은 기간(2027-01-01 ~ 2027-01-02 KST)에 접속한 사람에게 클라이언트가 1인 1회 넣어 줍니다.
+//   · 서버는 먹은 뒤 남은 오라 시간(sunriseLeftMs)을 같은 장면 사람들에게 알려 다른 유저 화면에도 똑같이 보이게 합니다.
+const TEOKGUK_BUFF_MS = 3 * 60 * 60 * 1000;   // 3시간 = 10800초
 function sheepGiftOpenAt(t) {
   const now = (typeof t === 'number' && isFinite(t)) ? t : Date.now();
   return now >= SHEEP_GIFT_OPENS_AT && now < SHEEP_GIFT_ENDS_AT;
@@ -3092,6 +3096,8 @@ export class VillageRoom {
       lastGrill: 0,
       // 🍳 요리를 먹은 뒤 반짝이가 끝나는 시각(ms) — 같은 장면의 다른 사람 화면에도 보입니다
       sparkleUntil: 0,
+      // 🌅 떡국 해오름 금빛 오라가 끝나는 시각(ms) — 같은 장면의 다른 사람 화면에도 보입니다
+      sunriseUntil: 0,
       // 🪑 앉기·눕기 자세 — '' | 'sit' | 'lie' (같은 장면의 다른 사람 화면에도 보입니다)
       pose: '',
       // 🎣 낚시 중 모습 — { x, y, bit, at, wait } | null (같은 장면의 다른 사람 화면에도 낚싯대·줄·찌가 보입니다)
@@ -3159,6 +3165,8 @@ export class VillageRoom {
       case 'world_pick': return this.onWorldPick(ws, st, msg);
       // 🍳 요리 먹기 — 반짝이 시간을 같은 장면 사람들에게 알립니다
       case 'sparkle': return this.onSparkle(ws, st, msg);
+      // 🌅 떡국 해오름 금빛 오라 — 남은 시간을 같은 장면 사람들에게 알립니다 (?v=20261230b)
+      case 'sunrise': return this.onSunrise(ws, st, msg);
       // ⛺ 캠핑장 모닥불에 간식을 굽기 시작하면 같은 장면 사람들에게 알립니다
       case 'camp_grill': return this.onCampGrill(ws, st, msg);
       // 🪑 앉기·눕기 자세를 같은 장면 사람들에게 알립니다
@@ -3869,6 +3877,17 @@ export class VillageRoom {
     ws.serializeAttachment(st);
     this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
     this.sendTo(ws, { t: 'sparkle_ok', leftMs: left });
+  }
+
+  // 🌅 떡국 해오름 금빛 오라 — 먹은 사람이 보낸 [남은 시간]을 기억했다가 같은 장면의 모두에게 알립니다.
+  // 최대 3시간(TEOKGUK_BUFF_MS = 10800초)을 넘는 값은 받지 않습니다. (?v=20261230b)
+  onSunrise(ws, st, msg) {
+    if (!st.joined) return;
+    const left = Math.max(0, Math.min(TEOKGUK_BUFF_MS, Math.round(Number(msg.leftMs) || 0)));
+    st.sunriseUntil = left > 0 ? Date.now() + left : 0;
+    ws.serializeAttachment(st);
+    this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
+    this.sendTo(ws, { t: 'sunrise_ok', leftMs: left });
   }
 
   // ⛺ 캠핑장 모닥불 굽기 — CAMP_GRILL에 있는 생 간식만 받아, 같은 장면 사람들에게 굽는 중임을 알립니다.
@@ -10617,6 +10636,8 @@ function publicPlayer(st) {
     })(st.fish),
     // 🍳 요리를 먹은 뒤 남은 반짝이 시간(ms) — 0이면 반짝이 없음
     sparkleLeftMs: Math.max(0, (st.sparkleUntil || 0) - Date.now()),
+    // 🌅 떡국 해오름 금빛 오라 남은 시간(ms) — 0이면 오라 없음 (?v=20261230b)
+    sunriseLeftMs: Math.max(0, (st.sunriseUntil || 0) - Date.now()),
     // 🐾 데리고 다니는 반려동물 — { sp, c, n, hungry, maxBond } 또는 null · 여러 마리면 pets 배열(최대 4마리)
     pet: st.pet || null,
     pets: Array.isArray(st.pets) && st.pets.length ? st.pets : (st.pet ? [st.pet] : []),

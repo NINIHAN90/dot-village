@@ -11920,6 +11920,21 @@ window.ART = (function () {
       poly(g, [[3, -8], [4, -11], [6, -9]], '#b6bec9');
       rect(g, 2, -7, 2, 2, '#5f6670');
       rect(g, -1, -8, 1, 1, '#e8eef6');
+    } else if (id === 'tteokguk') {
+      // 🍜 떡국 — 2027 새해 1월 1일·2일 접속 선물 (?v=20261230b): 사골 국물·하얀 떡·김가루·지단 고명이 올라간 도트 그릇
+      pixelGrid(g, [
+        '......s..s....',
+        '.....s....s...',
+        '..OOOOOOOOOO..',
+        '.OBBWBBGYWBWO.',
+        '.OWBBgWBBBGWO.',
+        '.pPPPPPPPPPPp.',
+        '..pPRRRRRRRp..',
+        '..pPPPPPPPPp..',
+        '...pPPPPPPp...',
+        '....pPPPPp....',
+        '.....pppp.....'
+      ], { B: '#f6d98f', W: '#fffdf4', Y: '#f7c948', G: '#3f6b3a', g: '#6fae5b', P: '#fbf6ea', p: '#d6c7ab', R: '#d9534f', O: '#c58b3e', s: '#f2f6ef' }, '#2b2320');
     } else if (ORE_PIX[id]) {
       // ⛏️ 광물 20종 가방·도감·전시대 아이콘 — 승인 시안의 픽셀 격자 그대로
       pixelGrid(g, ORE_PIX[id][0], ORE_PIX[id][1], '#221c24');

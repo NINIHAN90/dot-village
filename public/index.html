@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261230a">
+<link rel="stylesheet" href="./style.css?v=20261230b">
 </head>
 <body>
 <div id="app">
@@ -31,9 +31,10 @@
       <span id="questBadge" class="chip quest" hidden>
         <span id="questBadgeIcon">🌾</span><b id="questCount">0</b><span class="slash" id="questMax">/10</span>
       </span>
-      <span id="buffChip" class="chip buff" hidden title="먹은 빵의 효과">
+      <span id="buffChip" class="chip buff" hidden title="먹은 빵·떡국 효과">
         <span id="buffSpeed" hidden>🥖 <b id="buffSpeedTime">10:00</b></span>
         <span id="buffBite" hidden>🥐 <b id="buffBiteTime">10:00</b></span>
+        <span id="buffSunrise" hidden>🌅 <b id="buffSunriseTime">2:59:59</b></span>
       </span>
       <span id="cookChip" class="chip cook" hidden title="조리 중인 요리">
         <span>🍳 <b id="cookChipName">요리</b> <b id="cookChipTime">0:00</b></span>
@@ -742,6 +743,7 @@
       <p class="shop-wallet">🎒 가방 아이템 <b id="bagItemCount">0</b><span id="bagItemMax" class="bag-max">/30</span> · 내 지갑 <b id="bagCoins">🪙 0</b></p>
       <p id="bagFullNote" class="bag-full-note" hidden>가방이 가득 찼어요 · 잡화점에서 팔면 비워져요</p>
       <p id="bagSparkle" class="bag-sparkle" hidden>✨ 반짝반짝 중</p>
+      <p id="bagSunrise" class="bag-sparkle bag-sunrise" hidden>🌅 해오름 금빛 오라</p>
       <!-- 🔧 도구 4종(낚시대·호미·잠자리채·곡괭이) 내구도·예비 (2026-12-29 ?v=20261229f) — 가방 칸을 쓰지 않는 도구라 아이템 위에 카드로 보여 줍니다 -->
       <div id="bagTools" class="bag-tools" hidden></div>
       <p class="price-title">가방 아이템</p>
@@ -1361,12 +1363,12 @@
 
 </div>
 
-<script src="./art.js?v=20261230a"></script>
-<script src="./avatars.js?v=20261230a"></script>
-<script src="./hats.js?v=20261230a"></script>
-<script src="./world.js?v=20261230a"></script>
-<script src="./items.js?v=20261230a"></script>
-<script src="./shop-data.js?v=20261230a"></script>
-<script src="./game.js?v=20261230a"></script>
+<script src="./art.js?v=20261230b"></script>
+<script src="./avatars.js?v=20261230b"></script>
+<script src="./hats.js?v=20261230b"></script>
+<script src="./world.js?v=20261230b"></script>
+<script src="./items.js?v=20261230b"></script>
+<script src="./shop-data.js?v=20261230b"></script>
+<script src="./game.js?v=20261230b"></script>
 </body>
 </html>

@@ -2205,6 +2205,12 @@ button.furnish-cta[disabled]:active { transform: none; }
   text-align: center;
 }
 .bag-sparkle[hidden] { display: none; }
+/* 🌅 떡국 해오름 금빛 오라 — 가방 창 남은 시간 안내 (2026-12-30 ?v=20261230b) */
+.bag-sunrise {
+  background: #fff1da;
+  border-color: #f3c98f;
+  color: #8a4a16;
+}
 /* 🔧 도구 4종 내구도·예비 (2026-12-29 ?v=20261229f) — 가방 창 맨 위 2열 카드 · 20 이하 주황 · 5 이하 빨강 */
 .bag-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: -2px 0 10px; }
 .bag-tools[hidden] { display: none; }
