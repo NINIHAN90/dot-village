@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229g';
+  const APP_VERSION = '20261229h';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -43,7 +43,8 @@
         { icon: '💎', title: '광물 20종 · 곡괭이(150코인) · 채광 칭호 4종', body: '잡화점 🔧 도구 탭에서 곡괭이(150코인)를 산 뒤 광맥 앞에서 [⛏️ 채광하기]를 눌러 보세요. 일반 6종(조약돌·석탄·화강암·구리 원석·철 원석·석회석), 고급 6종(석영·은 원석·황철석·흑요석·호박석·비취), 희귀 5종(금 원석·자수정·토파즈·청금석·오팔), 전설 3종(루비·에메랄드·다이아몬드) 중 확률대로 1종을 얻어요. 캔 광맥은 45~60초 뒤 다시 광석이 박히고요. 광물을 10·30·100·300개 캐면 🪨 견습 광부 · ⛏️ 숙련 광부 · 💎 보석 감정사 · 👑 황금 곡괭이 칭호가 열려요.' },
         { icon: '🏛️', title: '박물관 광산존 오픈 · 화석존 준비 중 · 통합 도감 87종', body: '막혀 있던 박물관 ⛏️ 광산존 문이 열렸어요! 어두운 석조 벽과 나무 지지대, 매달린 따뜻한 랜턴, 작은 레일·광차, 투명 유리 쇼케이스 2동(한 케이스에 2열×5줄 10칸)이 있어요. 큐레이터에게 광물을 기증하면 유리 쇼케이스에 전시되고 가까이 가면 기증자 이름표가 떠요(전설 3종은 은은히 반짝). 광산존 옆에는 🦴 화석존 자리도 마련해 두었어요 — 아직 준비 중! 통합 도감 📚은 87종(마을 물건 10 · 물고기 40 · 곤충 17 · 광물 20), 박물관 기증 현황은 97종이에요.' },
         { icon: '⛏️', title: '광맥은 여러 번 캐야 깨져요 · 곡괭이 내구도 100', body: '광맥 바위는 어떤 광물이 들었느냐에 따라 필요한 타격 수가 달라요! 칠수록 바위에 금이 가요. 곡괭이는 내구도 100회(터치 1번당 -1)라 다 쓰면 부서지고, 예비 곡괭이를 사 두면 자동으로 바로 바뀌어요. 광맥은 이제 마을 서버가 함께 관리해서 캔 광맥·리젠 시간이 모두에게 똑같이 보이고, 여러 주민이 같은 광맥을 함께 칠 수 있어요 — 광맥이 깨지는 마지막 터치를 한 사람이 광물을 가져가요.' },
-        { icon: '🛤️', title: '깊은 광산 출구 갱도 아치 · 박물관 광산존 새 단장', body: '깊은 광산 출구 레일 왼쪽 끝에 비밀 동굴과 같은 나무 갱도 아치 입구가 생겼어요 — 광차를 타면 아치 속으로 쏙 들어갔다가 비밀 동굴로 돌아와요. 박물관 ⛏️ 광산존은 사진 같은 투명 유리 쇼케이스 2동(한 케이스에 2열×5줄 10칸, 세로로 긴 두 줄)에 다크우드 받침대·얇은 금테·황동 명판과 따뜻한 캐노피 조명·밝은 아이보리 광원 패드, 두 케이스 사이 관람 통로, 보르도 벨벳 카펫과 관람 의자 2개, 청록·보라 수정 장식과 석조 기둥을 들였어요. 오른쪽은 금색 기둥과 붉은 벨벳 로프로 나눈 🦴 화석존 자리(준비 중)예요.' }
+        { icon: '🛤️', title: '깊은 광산 출구 갱도 아치 · 박물관 광산존 새 단장', body: '깊은 광산 출구 레일 왼쪽 끝에 비밀 동굴과 같은 나무 갱도 아치 입구가 생겼어요 — 광차를 타면 아치 속으로 쏙 들어갔다가 비밀 동굴로 돌아와요. 박물관 ⛏️ 광산존은 사진 같은 투명 유리 쇼케이스 2동(한 케이스에 2열×5줄 10칸, 세로로 긴 두 줄)에 다크우드 받침대·얇은 금테·황동 명판과 따뜻한 캐노피 조명·밝은 아이보리 광원 패드, 두 케이스 사이 관람 통로, 보르도 벨벳 카펫과 관람 의자 2개, 청록·보라 수정 장식과 석조 기둥을 들였어요. 오른쪽은 금색 기둥과 붉은 벨벳 로프로 나눈 🦴 화석존 자리(준비 중)예요.' },
+        { icon: '🪨', title: '깊은 광산 정통 탄광·폐광 리뉴얼 — 레일·기둥 랜턴·작업장 소품·봉인된 깊은 갱도 문', body: '깊은 광산 안이 정통 탄광·폐광 분위기로 바뀌었어요 — 가로줄 벽돌처럼 보이던 바닥은 거친 흙·자갈·잔돌·실금이 섞인 어두운 동굴 바닥으로, 위·좌우 암벽은 묵직한 바위 결에 철·금·청록 광맥 빛줄기가 은은하게 배어 있어요. 출구 갱도 아치에서 동서로 뻗는 나무 침목 철길은 북쪽 작업 구역으로 갈라지고 세 갈래 끝은 버퍼·돌무더기로 막혀 있어요(레일 위는 그냥 걸어 다닐 수 있어요). 공중에 떠 있던 랜턴은 모두 나무 기둥·갠목에 걸린 황동 랜턴으로 내려 바닥에 호박색 불빛 웅덩이가 번지고, 광석 담긴 상자·오크통·마대 자루·기대 둔 곡괭이·삽·광석 실은 광차 2대가 작업장 곳곳을 채웠어요. 북쪽 암벽 한가운데에는 판자와 철 격자로 봉인된 🚧 깊은 갱도 문과 경고 팻말이 생겼어요 — 가까이 가서 눌러 보세요!' }
       ]
     },
     {
@@ -2663,6 +2664,15 @@
         { x0: x + 19, x1: x + 28, y0: y - 10, y1: y }
       ];
       case 'ore_node': return { x0: x - 12, x1: x + 12, y0: y - 10, y1: y };
+      // ⛏️ 2026-12-29 ?v=20261229h 깊은 광산 정통 탄광 리뉴얼 — 소품은 딛고 선 발밑만 막습니다 (광맥 13개 접근에 지장 없게 작게)
+      case 'mine_lantern_post': return { x0: x - 4, x1: x + 4, y0: y - 6, y1: y };
+      case 'mine_buffer': return { x0: x - 9, x1: x + 9, y0: y - 7, y1: y };
+      case 'mine_crate': return { x0: x - 10, x1: x + 10, y0: y - 9, y1: y };
+      case 'mine_barrel': return { x0: x - 8, x1: x + 8, y0: y - 8, y1: y };
+      case 'mine_sack': return { x0: x - 7, x1: x + 7, y0: y - 6, y1: y };
+      case 'mine_tools': return { x0: x - 7, x1: x + 7, y0: y - 6, y1: y };
+      case 'mine_deepdoor': return null;   // 북쪽 암벽에 박힌 봉인 문 — 벽 타일이 이미 막습니다
+      case 'mine_deepsign': return { x0: x - 3, x1: x + 3, y0: y - 6, y1: y };
       case 'museum_orecase': return { x0: x - 31, x1: x + 31, y0: y - 158, y1: y - 2 };   // 2026-12-29g 유리 쇼케이스 2동(72×168 · 세로 5줄) — 벽까지 통째로 막습니다(뒤로 지나가지 못하게)
       case 'museum_fossil_gate': return { x0: x - 26, x1: x + 26, y0: y - 34, y1: y - 2 };
       case 'museum_fossilsign': return { x0: x - 5, x1: x + 5, y0: y - 6, y1: y };
@@ -10238,6 +10248,17 @@
     });
     return best;
   }
+  // 🚧 북쪽 암벽의 봉인된 「깊은 갱도 문」 — 문 앞에 바짝 다가가면 [🚧 막힌 갱도 살펴보기] (누르면 안내 토스트)
+  function nearMineDoor() {
+    if (sceneId !== 'mine') return null;
+    let best = null;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'mine_deepdoor') return;
+      const d = Math.hypot(o.x * TILE - self.x, (o.y * TILE + 16) - (self.y - 2));
+      if (d <= 46 && (!best || d < best.d)) best = { d: d, o: o };
+    });
+    return best;
+  }
   function startCartRide() {
     if (!S.joined || cartRide) return false;
     const near = nearMineCart();
@@ -10512,13 +10533,110 @@
     consumePickaxeHit();
     return true;
   }
-  // 깊은 광산 — 오브젝트 뒤(바닥 같은 층): 랜턴·수정의 은은한 빛무리
+  // 깊은 광산 — 오브젝트 뒤(바닥 같은 층): 폐광 레일 네트워크 + 랜턴·수정의 은은한 빛무리와 바닥 불빛 웅덩이
+  // 🛤️ 2026-12-29 ?v=20261229h — world.js mineRails(직선·곡선)를 픽셀 도트로 한 번 그려 캐시합니다 (밟고 자유롭게 걸어 다님)
+  let mineRailCache = null, mineRailKey = '';
+  function mineRailCanvas() {
+    const spec = scene && scene.mineRails;
+    if (!spec) return null;
+    const key = sceneId + ':' + scene.width + 'x' + scene.height;
+    if (mineRailCache && mineRailKey === key) return mineRailCache;
+    const W = scene.width * TILE, H = scene.height * TILE;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    const plot = function (x, y, col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    const RAIL_HI = '#c9d0da', RAIL_A = '#9aa2ad', RAIL_B = '#8b929c', RAIL_LO = '#747b85';
+    const RUST_HI = '#b98a5e', RUST_LO = '#8e6244';
+    const SLEEP = '#6b4a2a', SLEEP_HI = '#8f6a3e', SLEEP_LO = '#4a321c', RAIL_SH = 'rgba(8,8,12,.42)';
+    // s = 레일을 따라 잰 거리(px) · d = 레일 중심선에서의 수직 거리(px, 왼쪽이 음수)
+    //  · 레일 두 줄 d=-4,-3(밝은 쪽) / d=2,3(어두운 쪽) · 침목 15px 간격에 5px 폭 · 아래 그림자 d=4
+    //  · 폐광 철길이라 군데군데 붉은 녹이 슬어 있습니다 (시드 해시로 같은 자리에)
+    const pixel = function (s, d) {
+      const rust = ART.hash2(s, d, 620) > 0.84;
+      if (d === -4) return rust ? RUST_HI : RAIL_HI;
+      if (d === -3) return rust ? RUST_LO : RAIL_A;
+      if (d === 2) return rust ? RUST_LO : RAIL_B;
+      if (d === 3) return rust ? '#704c36' : RAIL_LO;
+      if (d >= -5 && d <= 5 && (((s + 3) % 15) + 15) % 15 < 5) return d <= -4 ? SLEEP_HI : (d >= 4 ? SLEEP_LO : SLEEP);
+      if (d === 4) return RAIL_SH;
+      return null;
+    };
+    (spec.straights || []).forEach(function (ln) {
+      if (ln.axis === 'h') {
+        const yc = Math.round(ln.y);
+        const x0 = Math.round(Math.min(ln.a, ln.b)), x1 = Math.round(Math.max(ln.a, ln.b));
+        for (let x = x0; x <= x1; x++) {
+          const s = (ln.s0 || 0) + (x - x0);
+          for (let d = -5; d <= 4; d++) {
+            const col = pixel(s, d);
+            if (col) plot(x, yc + d, col);
+          }
+        }
+      } else {
+        const xc = Math.round(ln.x);
+        const y0 = Math.round(Math.min(ln.a, ln.b)), y1 = Math.round(Math.max(ln.a, ln.b));
+        for (let y = y0; y <= y1; y++) {
+          const s = (ln.s0 || 0) + (y1 - y);   // s0 = 아래쪽 끝(이음 자리)의 s
+          for (let d = -5; d <= 4; d++) {
+            const col = pixel(s, d);
+            if (col) plot(xc + d, y, col);
+          }
+        }
+      }
+    });
+    (spec.arcs || []).forEach(function (ar) {
+      const cx = ar.cx, cy = ar.cy, R = ar.r;
+      const aHi = Math.max(ar.a0, ar.a1), aLo = Math.min(ar.a0, ar.a1);
+      for (let y = Math.floor(cy - 2); y <= Math.ceil(cy + R + 3); y++) {
+        for (let x = Math.floor(cx - 2); x <= Math.ceil(cx + R + 3); x++) {
+          const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+          const r = Math.hypot(dx, dy);
+          if (Math.abs(r - R) > 5.6) continue;
+          const ang = Math.atan2(dy, dx);
+          if (ang < aLo - 0.03 || ang > aHi + 0.03) continue;
+          const d = Math.round(r - R);
+          if (d < -5 || d > 4) continue;
+          const s = Math.floor((ar.s0 || 0) + Math.abs(ar.a0 - ang) * R);
+          const col = pixel(s, d);
+          if (col) plot(x, y, col);
+        }
+      }
+    });
+    mineRailCache = c; mineRailKey = key;
+    return c;
+  }
   function drawMineBack(t) {
     if (sceneId !== 'mine') return;
+    // 🛤️ 폐광 레일 네트워크 — 바닥에 깔리는 철길·나무 침목 (캐릭터·소품·광차 아래)
+    const rcv = mineRailCanvas();
+    if (rcv) ctx.drawImage(rcv, 0, 0);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    const lampGlow = function (fx, fy, fyFloor, seed, rad) {
+      const fl = 0.84 + 0.16 * Math.sin(t * 6.4 + seed * 3.1) * Math.sin(t * 3.6 + seed * 1.7);
+      const g = ctx.createRadialGradient(fx, fy, 2, fx, fy, rad);
+      g.addColorStop(0, 'rgba(255,206,120,' + (0.42 * fl).toFixed(3) + ')');
+      g.addColorStop(0.5, 'rgba(255,160,80,' + (0.16 * fl).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,140,70,0)');
+      ctx.fillStyle = g; ctx.fillRect(fx - rad - 4, fy - rad - 4, rad * 2 + 8, rad * 2 + 8);
+      // 바닥에 번지는 따뜻한 호박색 불빛 웅덩이
+      ctx.save();
+      ctx.translate(fx, fyFloor);
+      ctx.scale(1, 0.42);
+      const gg = ctx.createRadialGradient(0, 0, 2, 0, 0, rad * 0.84);
+      gg.addColorStop(0, 'rgba(255,196,110,' + (0.17 * fl).toFixed(3) + ')');
+      gg.addColorStop(1, 'rgba(255,150,70,0)');
+      ctx.fillStyle = gg; ctx.fillRect(-rad, -rad, rad * 2, rad * 2);
+      ctx.restore();
+    };
     scene.objects.forEach(function (o) {
-      if (o.kind === 'mine_lantern') {
+      if (o.kind === 'mine_lantern_post') {
+        // 바닥 나무 기둥에 걸어 내린 랜턴 (램프 유리 중심: x+4, y-21)
+        lampGlow(o.x * TILE + 4, o.y * TILE - 21, o.y * TILE - 2, o.x * 3.1 + o.y, 62);
+      } else if (o.kind === 'mine_beam' && o.lantern) {
+        // 갱목 지지대 들보 한가운데 매단 랜턴
+        lampGlow(o.x * TILE, o.y * TILE - 31, o.y * TILE - 8, o.x * 3.1 + o.y, 64);
+      } else if (o.kind === 'mine_lantern') {
         const fx = o.x * TILE, fy = o.y * TILE - 12;
         const fl = 0.84 + 0.16 * Math.sin(t * 6.4 + o.x * 3.1) * Math.sin(t * 3.6 + o.y);
         const g = ctx.createRadialGradient(fx, fy, 2, fx, fy, 58);
@@ -10578,7 +10696,52 @@
     ctx.fillStyle = top;
     ctx.fillRect(0, 0, viewW, viewH * 0.22);
   }
-  // ⛏️ 광맥 바위 균열 1~3단계 — 바위(원점 = 발밑) 위에 1px 픽셀 선으로 그립니다 (2026-12-29 ?v=20261229d)
+  // ⛏️ 탄광 먼지 — 랜턴 불빛마다 은은하게 떠다니는 먼지 입자 (화면 공간 · 어둠 위에 얹음 · 2026-12-29 ?v=20261229h)
+  function drawMineDust(t) {
+    if (sceneId !== 'mine') return;
+    const lights = [];
+    scene.objects.forEach(function (o) {
+      if (o.kind === 'mine_lantern_post') lights.push({ x: o.x * TILE + 4, y: o.y * TILE - 21, r: 78 });
+      else if (o.kind === 'mine_beam' && o.lantern) lights.push({ x: o.x * TILE, y: o.y * TILE - 31, r: 74 });
+      else if (o.kind === 'mine_lantern') lights.push({ x: o.x * TILE, y: o.y * TILE - 12, r: 70 });
+      else if (o.kind === 'mine_exit_arch') lights.push({ x: o.x * TILE, y: o.y * TILE - 20, r: 56 });
+    });
+    ctx.save();
+    for (let i = 0; i < 60; i++) {
+      const bx = 36 + ART.hash2(i, 11, 601) * 504;
+      const by = 84 + ART.hash2(i, 12, 602) * 376;
+      const sp = 0.55 + ART.hash2(i, 13, 603) * 0.9;
+      const wx = bx + Math.sin(t * 0.00028 * sp + i * 1.9) * (7 + 6 * ART.hash2(i, 14, 604));
+      const wy = by + Math.cos(t * 0.00022 * sp + i * 2.7) * (5 + 4 * ART.hash2(i, 15, 605));
+      const sx = Math.round((wx - cam.x) * zoom), sy = Math.round((wy - cam.y) * zoom);
+      if (sx < -4 || sx > viewW + 4 || sy < -4 || sy > viewH + 4) continue;
+      let lit = 0;
+      for (let k = 0; k < lights.length; k++) {
+        const L = lights[k];
+        const dd = Math.hypot(wx - L.x, wy - L.y);
+        if (dd < L.r) lit = Math.max(lit, 1 - dd / L.r);
+      }
+      const tw = 0.5 + 0.5 * Math.sin(t * 0.0011 * sp + i * 2.3);
+      const a = (0.16 + 0.62 * tw) * (0.28 + lit * 0.95);
+      if (a < 0.04) continue;
+      const big = i % 6 === 0;
+      ctx.fillStyle = lit > 0.12 ? 'rgba(255,226,170,' + a.toFixed(3) + ')' : 'rgba(206,200,184,' + (a * 0.8).toFixed(3) + ')';
+      ctx.fillRect(sx, sy, big ? 2 : 1, big ? 2 : 1);
+    }
+    ctx.restore();
+  }
+  // ⛏️ 깊은 갱도 문 옆 나무 팻말 판 위 글씨 ('위험 / 막힘') — 월드 좌표 그대로 그립니다
+  function drawMineDeepSignLabel(o) {
+    const x = Math.round(o.x * TILE), y = Math.round(o.y * TILE);
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 5.4px ' + FONT_STACK;
+    ctx.fillStyle = '#7a2218';
+    ctx.fillText('위험', x, y - 22.2);
+    ctx.fillStyle = '#4a3320';
+    ctx.fillText('막힘', x, y - 15.8);
+    ctx.restore();
+  }
   const ORE_CRACK_SEGS = [
     [[0, -24], [-2, -18], [1, -14], [-1, -8]],
     [[8, -18], [4, -14], [6, -10], [3, -7]],
@@ -12219,6 +12382,11 @@
       if (mcart) {
         cands.push({ d: mcart.d, make: function () { return { kind: 'minecart', label: '🛤️ 광차 타기', cart: mcart.o }; } });
       }
+      // 🚧 북쪽 암벽의 봉인된 「깊은 갱도 문」 — 가까이 가서 누르면 아직 막혀 있다는 안내 토스트
+      const mdoor = nearMineDoor();
+      if (mdoor) {
+        cands.push({ d: mdoor.d, make: function () { return { kind: 'mineDoor', label: '🚧 막힌 갱도 살펴보기' }; } });
+      }
       if (!cands.length) return null;
       cands.sort(function (a, b) { return a.d - b.d; });
       return cands[0].make();
@@ -12372,6 +12540,7 @@
       case 'bug': catchBug(it.bug); break;
       case 'minecart': startCartRide(); break;
       case 'ore': startMining(it.node); break;
+      case 'mineDoor': toast('🚧 더 깊은 갱도는 아직 막혀 있어요!'); break;
       case 'wheat': harvestWheat(it.plot); break;
       case 'animal': feedAnimal(it.animal); break;
       case 'stove': openCook(it.stove); break;
@@ -24787,6 +24956,8 @@
         ctx.drawImage(spr.canvas, ox, oy);
         // 🪧 온실 화단 구역 푯말 — 판 위에 구역 이름 글씨 (같은 순서로 그려 캐릭터가 앞에 서면 자연스럽게 가려집니다)
         if (b.o.kind === 'museum_bedsign') drawMuseumBedSignLabel(b.o);
+        // ⛏️ 깊은 갱도 문 옆 경고 팻말 — 판 위 글씨
+        if (b.o.kind === 'mine_deepsign') drawMineDeepSignLabel(b.o);
         // 🔥 모닥불 — 받침 위에 타닥타닥 흔들리는 도트 불꽃
         if (b.o.kind === 'campfire') drawCampfireFlame(b.o, t);
         // 🏕️ 텐트 안 랜턴 — 은은하게 숨 쉬는 따뜻한 불빛
@@ -24910,8 +25081,8 @@
 
     // 🪨 비밀 동굴 — 어둑한 동굴 안 (플레이어 둘레만 밝고 가장자리로 갈수록 짙어짐)
     if (sceneId === 'cave') drawCaveDarkness(t);
-    // ⛏️ 깊은 광산 — 어두운 갱도 안 (플레이어 둘레만 밝고 가장자리로 갈수록 짙어짐)
-    if (sceneId === 'mine') drawMineDarkness(t);
+    // ⛏️ 깊은 광산 — 어두운 갱도 안 (플레이어 둘레만 밝고 가장자리로 갈수록 짙어짐) + 은은하게 떠다니는 탄광 먼지
+    if (sceneId === 'mine') { drawMineDarkness(t); drawMineDust(t); }
     // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 2(발광버섯)를 마치기 전에는 어둡고 칙칙합니다
     if (sceneId === 'going_merry' && !pirateShip.lit) drawMerryDarkness(t);
 
@@ -25814,6 +25985,8 @@
       px = interaction.npc.x * TILE; py = interaction.npc.y * TILE - 42;
     } else if (interaction.kind === 'hermit') {
       px = CAVE_HERMIT_X; py = CAVE_HERMIT_Y - 62;
+    } else if (interaction.kind === 'mineDoor') {
+      px = 18.0 * TILE; py = 5.2 * TILE - 8;
     }
     const head = project(px, py);
     if (head.x < -80 || head.x > viewW + 80 || head.y < -40 || head.y > viewH + 40) return;

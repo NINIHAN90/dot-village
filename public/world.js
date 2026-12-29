@@ -1481,7 +1481,7 @@
       interior: true,
       theme: {
         wall: '#2c2620', wall2: '#231e19', trim: '#4a3a2a',
-        floor: 'stone', floorBase: '#3a332c', wallStyle: 'minewall', floorStyle: 'minefloor'
+        floor: 'stone', floorBase: '#3a332c', wallStyle: 'minecavewall', floorStyle: 'minecave'
       },
       width: 36,
       height: 30,
@@ -1490,6 +1490,20 @@
       walkableTiles: 'w',
       solidTiles: '~W',
       map: rows,
+      // 🛤️ 2026-12-29 ?v=20261229h — 폐광 레일 네트워크 (픽셀 좌표 · game.js mineRailCanvas가 도트로 그립니다 · 밟고 걸어 다닐 수 있음)
+      //   · 메인 동서 레일: 서쪽 버퍼(96px) ↔ 동쪽 버퍼(500px), y=433.6 (출구 갱도 아치·광차를 관통)
+      //   · 북쪽 지선: 메인 (312,433.6)에서 반지름 32px 곡선으로 북쪽(x=344)으로 갈라져 y=246 (막힌 버퍼·돌무더기)까지
+      //   · 침목은 15px 간격 — 출구 광차 레일 스프라이트(252~324px)와 같은 자리에 떨어집니다
+      mineRails: {
+        straights: [
+          { axis: 'h', y: 433.6, a: 96, b: 500, s0: 0 },
+          { axis: 'v', x: 344, a: 246, b: 401.6, s0: 266.265 }
+        ],
+        arcs: [
+          { cx: 312, cy: 401.6, r: 32, a0: Math.PI / 2, a1: 0, s0: 216 }
+        ],
+        buffers: [ { x: 6.0, y: 27.1 }, { x: 31.25, y: 27.1 }, { x: 21.5, y: 15.4 } ]
+      },
       objects: [
         // 출구 — 아래쪽 바닥 레일과 광차 (가까이 가서 [광차 타기] → 비밀 동굴 왼쪽 벽 앞으로 복귀)
         // 🛤️ 2026-12-29 ?v=20261229d: 레일 왼쪽 끝(252px = 15.8타일)에 비밀 동굴과 같은 나무 갱도 아치 입구를 세웠습니다.
@@ -1497,18 +1511,26 @@
         { kind: 'mine_exit_arch', x: 15.8, y: 27.15 },
         { kind: 'mine_rail', flat: true, x: 18.0, y: 27.1 },
         { kind: 'mine_cart', id: 'mine_exit_cart', x: 20.2, y: 26.8 },
-        // 나무 갱도 지지대(beam) — 좌우 기둥만 발밑을 막습니다
+        // 🚧 북쪽 암벽 한가운데 — 판자·철 격자로 봉인한 「깊은 갱도 문」과 출입 금지 팻말 (가까이 가서 누르면 안내 토스트)
+        { kind: 'mine_deepdoor', x: 18.0, y: 5.22 },
+        { kind: 'mine_deepsign', x: 20.1, y: 6.6 },
+        // 나무 갱도 지지대(beam) — 좌우 기둥만 발밑을 막습니다. 윗 들보 한가운데에 랜턴을 건 지지대는 lantern: true
         { kind: 'mine_beam', x: 4.6, y: 9.6 },
-        { kind: 'mine_beam', x: 18.0, y: 8.4 },
+        { kind: 'mine_beam', x: 18.0, y: 9.9, lantern: true },
         { kind: 'mine_beam', x: 31.4, y: 9.6 },
-        { kind: 'mine_beam', x: 4.6, y: 20.6 },
-        { kind: 'mine_beam', x: 31.4, y: 20.6 },
-        // 매달린 따뜻한 랜턴
-        { kind: 'mine_lantern', x: 9.4, y: 8.8 },
-        { kind: 'mine_lantern', x: 26.6, y: 8.8 },
-        { kind: 'mine_lantern', x: 9.4, y: 19.6 },
-        { kind: 'mine_lantern', x: 26.6, y: 19.6 },
-        { kind: 'mine_lantern', x: 18.0, y: 6.4 },
+        { kind: 'mine_beam', x: 4.6, y: 20.6, lantern: true },
+        { kind: 'mine_beam', x: 31.4, y: 20.6, lantern: true },
+        // 바닥에 세운 나무 기둥 랜턴 — 공중에 떠 있던 랜턴을 갱목 기둥에 걸어 내렸습니다 (밑동만 살짝 막음)
+        { kind: 'mine_lantern_post', x: 9.8, y: 9.6 },
+        { kind: 'mine_lantern_post', x: 26.2, y: 9.6 },
+        { kind: 'mine_lantern_post', x: 9.8, y: 20.2 },
+        { kind: 'mine_lantern_post', x: 27.4, y: 21.2 },
+        { kind: 'mine_lantern_post', x: 15.0, y: 6.3 },
+        { kind: 'mine_lantern_post', x: 21.0, y: 6.3 },
+        { kind: 'mine_lantern_post', x: 22.1, y: 24.4 },
+        { kind: 'mine_lantern_post', x: 10.4, y: 26.2 },
+        { kind: 'mine_lantern_post', x: 28.8, y: 16.6 },
+        { kind: 'mine_lantern_post', x: 17.4, y: 16.4 },
         // 반짝이는 수정 덩이 — 은은한 푸른·보라 빛
         { kind: 'cave_crystal', x: 3.6, y: 7.2 },
         { kind: 'cave_crystal', x: 32.4, y: 7.2 },
@@ -1516,6 +1538,41 @@
         { kind: 'cave_crystal', x: 32.4, y: 16.4 },
         { kind: 'cave_crystal', x: 6.2, y: 24.6 },
         { kind: 'cave_crystal', x: 29.8, y: 24.6 },
+        // 🛤️ 폐광 레일 끝 막이(버퍼) — 서쪽 끝 · 동쪽 끝 · 북쪽 지선 끝
+        { kind: 'mine_buffer', x: 6.0, y: 27.1 },
+        { kind: 'mine_buffer', x: 31.25, y: 27.1 },
+        { kind: 'mine_buffer', x: 21.5, y: 15.4 },
+        // 🛒 광석 실은 장식 광차 2대 — 북쪽 지선(16.9)과 동쪽 메인 레일(26.8). 출구 광차는 그대로 그 자리에!
+        { kind: 'mine_cart', id: 'mine_ore_cart_a', load: 'ore', x: 21.5, y: 17.9 },
+        { kind: 'mine_cart', id: 'mine_ore_cart_b', load: 'ore', x: 28.4, y: 26.8 },
+        // ⛏️ 탄광 작업장 소품 — 광맥 13개·통로를 비켜 벽가·구석·작업 구역에만 놓았습니다 (충돌은 발밑만)
+        //   ① 왼쪽 위 작업 구역 (광맥 ore1·ore2 사이 벽가)
+        { kind: 'mine_crate', x: 9.0, y: 7.1 },
+        { kind: 'mine_crate', x: 10.3, y: 7.4 },
+        { kind: 'mine_barrel', x: 11.5, y: 7.15 },
+        { kind: 'mine_sack', x: 10.6, y: 6.3 },
+        //   ② 오른쪽 위 작업 구역 (ore3·ore4 사이 벽가)
+        { kind: 'mine_crate', x: 24.6, y: 7.2 },
+        { kind: 'mine_barrel', x: 25.9, y: 7.4 },
+        { kind: 'mine_crate', x: 25.2, y: 6.3 },
+        { kind: 'mine_sack', x: 27.1, y: 7.0 },
+        //   ③ 동쪽 벽가 (ore7 아래·수정 위)
+        { kind: 'mine_crate', x: 32.1, y: 13.2 },
+        { kind: 'mine_barrel', x: 32.2, y: 14.2 },
+        //   ④ 서쪽 벽가 (빔·수정 사이)
+        { kind: 'mine_crate', x: 5.5, y: 13.0 },
+        { kind: 'mine_barrel', x: 5.5, y: 14.2 },
+        { kind: 'mine_sack', x: 6.8, y: 13.4 },
+        //   ⑤ 왼쪽 아래 구석 (서쪽 레일·수정 옆)
+        { kind: 'mine_crate', x: 8.3, y: 26.2 },
+        { kind: 'mine_barrel', x: 9.7, y: 25.6 },
+        //   ⑥ 오른쪽 아래 구석 (동쪽 레일 끝·벽가)
+        { kind: 'mine_crate', x: 32.5, y: 27.9 },
+        //   ⑦ 가운데 지선 작업 구역 (지선 레일 양옆 — 크레이트·오크통·자루·기대 둔 곡괭이/삽)
+        { kind: 'mine_crate', x: 20.2, y: 17.7 },
+        { kind: 'mine_barrel', x: 22.9, y: 18.1 },
+        { kind: 'mine_sack', x: 19.0, y: 17.2 },
+        { kind: 'mine_tools', x: 23.0, y: 15.8 },
       ].concat(ores)
     };
   })();
