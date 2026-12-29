@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229b';
+  const APP_VERSION = '20261229c';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -10082,11 +10082,15 @@
     if (fishing) { sendFishOff(); fishing = null; }
     const o = near.o;
     const ox = o.x * TILE, oy = o.y * TILE;
+    // 🛤️ 광차는 항상 갱도 입구(전진 방향) 쪽으로 달립니다 — 2026-12-29 ?v=20261229c 후진 버그 수정
+    //  · 비밀 동굴: 갱도 아치가 왼쪽 벽(1.8타일 = 28.8px)에 있고 광차는 그 오른쪽(4.0타일 = 64px)이라
+    //    왼쪽으로 달려 아치 한가운데(ox - 35 = 29px)로 들어가며 사라집니다.
+    //  · 깊은 광산: 아래쪽 가로 레일(18.0타일, 252~324px)의 오른쪽 끝에 선 광차가 왼쪽 끝까지 달려 빠져나갑니다(ox - 52 = 271px).
     if (sceneId === 'cave') {
-      cartRide = { t0: performance.now(), dur: CART_RIDE_MS, x0: ox, y0: oy, x1: ox + 24, y1: oy, dir: 'right',
+      cartRide = { t0: performance.now(), dur: CART_RIDE_MS, x0: ox, y0: oy, x1: ox - 35, y1: oy, dir: 'left',
         toScene: 'mine', at: SCENES.mine.spawn, notice: '⛏️ 광차를 타고 깊은 광산에 들어왔어요', fading: false };
     } else {
-      cartRide = { t0: performance.now(), dur: CART_RIDE_MS, x0: ox, y0: oy, x1: ox - 24, y1: oy, dir: 'left',
+      cartRide = { t0: performance.now(), dur: CART_RIDE_MS, x0: ox, y0: oy, x1: ox - 52, y1: oy, dir: 'left',
         toScene: 'cave', at: { x: 3.6, y: 18.6 }, notice: '🪨 광차를 타고 비밀 동굴로 돌아왔어요', fading: false };
     }
     walkPath = null;
