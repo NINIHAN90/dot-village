@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261228j';
+  const APP_VERSION = '20261229a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -3845,6 +3845,12 @@
     return n;
   }
 
+  // 🎒 가방 만석 안내 — 야외 채집·나무 과일·낚시·곤충·밭 수확이 모두 같은 문구로 막습니다 (2026-12-29 ?v=20261229a)
+  //    finish(서버 확인) 단계에서도 만석이면 칸을 넘겨 담지 않고 이 안내만 띄웁니다.
+  function bagFullToast(action) {
+    toast('🎒 가방이 가득 차서 ' + (action || '담을 수 없어요') + ' (' + bagTotal() + '/' + bagMax() + ') · 잡화점에서 팔거나 보관함에 넣어 비워 주세요');
+  }
+
   function updateWallet() {
     if (dom.coinCount) dom.coinCount.textContent = String(S.coins);
     if (dom.coinChip) dom.coinChip.title = '보유 코인 ' + S.coins + '코인';
@@ -5067,6 +5073,11 @@
       toast('아직 자라는 중이에요 · ' + Math.max(1, Math.ceil(regenLeftMs(plot.id) / 1000)) + '초 뒤에 열려요');
       return false;
     }
+    // 🎒 가방이 가득 차면 서버에 world_pick을 보내지 않고 그대로 멈춥니다 — 채집물과 리젠 타이머가 그대로 남아요
+    if (bagTotal() >= bagMax()) {
+      bagFullToast('채집할 수 없어요');
+      return false;
+    }
     // 서버에 알려 마을 모두에게 함께 적용합니다 (혼자 모드면 이 기기에서만)
     if (!net.send({ t: 'world_pick', id: plot.id })) { finishGatherPick(plot.id, plot.item, gatherRegenMs(plot.item)); return true; }
     setRegenLeft(plot.id, gatherRegenMs(plot.item));
@@ -5077,6 +5088,11 @@
   function finishGatherPick(id, item, leftMs) {
     setRegenLeft(id, leftMs);
     if (!GATHER_ITEMS[item]) return false;
+    // 서버가 이미 땄다고 확인한 뒤에 가방이 찬 경우에도 칸을 넘겨 담지 않습니다 (리젠은 서버와 맞춰 그대로 둡니다)
+    if (bagTotal() >= bagMax()) {
+      bagFullToast('채집물을 담지 못했어요');
+      return false;
+    }
     S.inv[item] = gatherCount(item) + 1;
     persist(); updateBag(); renderShopIfOpen();
     const plot = gatherPlots.filter(function (p) { return p.id === id; })[0];
@@ -5157,7 +5173,7 @@
       return false;
     }
     if (bagTotal() >= bagMax()) {
-      toast('가방이 가득 찼어요. 잡화점에서 비우고 오세요');
+      bagFullToast('과일을 딸 수 없어요');
       return false;
     }
     // 서버에 알려 마을 모두에게 함께 적용합니다 (혼자 모드면 이 기기에서만)
@@ -5170,6 +5186,11 @@
   function finishFruitPick(id, fruit, leftMs) {
     setRegenLeft(id, leftMs);
     if (!GATHER_ITEMS[fruit]) return false;
+    // 서버가 이미 땄다고 확인한 뒤에 가방이 찬 경우에도 칸을 넘겨 담지 않습니다
+    if (bagTotal() >= bagMax()) {
+      bagFullToast('과일을 담지 못했어요');
+      return false;
+    }
     S.inv[fruit] = gatherCount(fruit) + 1;
     persist(); updateBag(); renderShopIfOpen();
     const tree = fruitTrees.filter(function (p) { return p.id === id; })[0];
@@ -5303,6 +5324,8 @@
     if (!S.rod) { toast('상점에서 낚시대를 먼저 사야 해요'); sfx.chat(); return; }
     const spot = nearFishSpot();
     if (!spot) { toast('연못가나 바다 낚시터에 가까이 서 주세요'); return; }
+    // 🎒 가방이 가득 차면 찌를 던지기 전에 멈춥니다 — 대기 시간을 버리지 않도록
+    if (bagTotal() >= bagMax()) { bagFullToast('낚시할 수 없어요'); return; }
     walkPath = null;
     // 낚시터(물 쪽)를 바라봅니다
     self.dir = spot.y * TILE > self.y ? 'down' : 'up';
@@ -5361,6 +5384,11 @@
   }
 
   function awardFish(f) {
+    // 🎒 기다리는 사이 가방이 가득 찼다면 물고기를 어망에 넘기지 않습니다 (도감·낚시 횟수에도 세지 않아요)
+    if (bagTotal() >= bagMax()) {
+      bagFullToast('물고기를 담지 못했어요');
+      return null;
+    }
     S.fishBag[f.id] = fishBagCount(f.id) + 1;
     S.fishDex.add(f.id);
     // 🏷️ 실제로 낚아 올린 물고기 한 마리 — 낚시 기록 +1
@@ -9434,6 +9462,11 @@
       toast('🌱 아직 자라는 중이에요 · ' + left + '초 뒤에 수확할 수 있어요');
       return false;
     }
+    // 🎒 가방이 가득 차면 서버에 farm_harvest를 보내지 않습니다 — 밭 작물과 남은 수확 횟수가 그대로 남아요
+    if (bagTotal() >= bagMax()) {
+      bagFullToast('수확할 수 없어요');
+      return false;
+    }
     const sent = net.send({ t: 'farm_harvest', plot: plot.id });
     if (!sent) {
       // 혼자 둘러보는(오프라인) 중에도 밭이 그대로 동작하게
@@ -9770,6 +9803,8 @@
   function catchBug(bug) {
     if (!S.joined || !bug) return;
     if (!S.net) { toast('🦋 잡화점에서 잠자리채를 먼저 사야 해요 (120코인)'); return; }
+    // 🎒 가방이 가득 차면 서버에 bug_catch를 보내지 않습니다 — 곤충이 맵에 그대로 남아요
+    if (bagTotal() >= bagMax()) { bagFullToast('곤충을 잡을 수 없어요'); return; }
     net.send({ t: 'bug_catch', sid: bug.sid });
     burst(self.x, self.y - 12, '#ffe27a', 8);
     sfx.pickup();
@@ -9779,6 +9814,8 @@
     const def = bugDef(id);
     if (!def) return;
     bugState.list = bugState.list.filter(function (b) { return b.sid !== msg.sid; });
+    // 서버가 곤충을 잡았다고 확인한 뒤에 가방이 찬 경우에도 칸을 넘겨 담지 않습니다 (도감·포획 횟수에도 세지 않아요)
+    if (bagTotal() >= bagMax()) { bagFullToast('곤충을 담지 못했어요'); return; }
     S.bugBag[id] = bugBagCount(id) + 1;
     const isNew = !S.bugDex.has(id);
     S.bugDex.add(id);
@@ -18607,6 +18644,8 @@
             // 🏷️ 밭에 작물을 심은 것을 서버가 확인했습니다 — 농사 기록 +1 (수확으로는 세지 않습니다)
             bumpTitleCount('farm', 1);
           } else if (msg.action === 'harvest' && msg.item) {
+            // 🎒 서버가 수확을 확인한 순간 가방이 가득 찼다면 칸을 넘겨 담지 않습니다
+            if (bagTotal() >= bagMax()) { bagFullToast('수확물을 담지 못했어요'); break; }
             S.inv[msg.item] = gatherCount(msg.item) + 1;
             persist(); updateBag(); renderShopIfOpen();
             const nm = itemName('gather', msg.item);
@@ -28305,7 +28344,8 @@
     },
     awardFish: function (id) {
       const f = fishDef(id) || FISH[0];
-      return awardFish(f).id;
+      const got = awardFish(f);
+      return got ? got.id : null;
     },
     fishList: function () {
       return FISH.map(function (f) {
