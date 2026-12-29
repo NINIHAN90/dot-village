@@ -267,6 +267,13 @@ const HIDDEN_GATE_SCENE = 'cave';
 const SILPHI_SCENE = HIDDEN_SCENE;
 const SILPHI_NAME = '실피';
 
+// 🛤️ 광차 주행 (2026-12-29 ?v=20261229j) — 광차는 한 대뿐입니다.
+//  · mode: 'cave'(비밀 동굴 → 깊은 광산) · 'mineEnter'(깊은 광산에 막 들어와 아치 → 정차 지점) · 'mineExit'(깊은 광산 정차 지점 → 아치 → 비밀 동굴)
+//  · 서버가 1대 단독 운행 락(this.cartLock)을 쥐고, 주행 중에는 다른 사람이 타지 못하게 거절(cart_busy)합니다.
+//  · 락은 서버 시각(until)으로 저절로 만료됩니다 — 주행 시간 + 짧은 여유(600ms), 접속이 끊겨도 바로 풀립니다.
+const CART_RIDE_DUR = { cave: 1200, mineEnter: 2400, mineExit: 2400 };
+const CART_LOCK_GRACE_MS = 600;
+
 // 집 앞 우편함 — 집마다 최근 30통까지, 한 통은 120자까지 남길 수 있습니다.
 const MAIL_MAX = 30;
 const MAIL_TEXT_MAX = 120;
@@ -2565,6 +2572,8 @@ export class VillageRoom {
     // ⛏️ 깊은 광산 광맥 — 서버가 단일 원본 (id -> { oreId, maxHits, hits, regenAt, minerId, minerName, minerAt })
     //    리젠이 45~60초라 DO 메모리에만 둡니다 — DO가 쉬었다 깨면 광맥은 새로 채워진 상태로 시작합니다
     this.mineOres = makeMineOres();
+    // 🛤️ 광차 1대 단독 운행 락 — { id, nick, until } (서버 시각이 지나면 자동 만료 · 끊기면 해제)
+    this.cartLock = null;
     // 🏛️ 마을 박물관 기증 기록 — itemId -> { donor, at } (ctx.storage('museumDonations'))
     this.museumDonations = {};
     this.sunSpots = { sg1: null, sg2: null };   // ☀️ 낙원 한정 식물 현재 자리(후보 인덱스) — 리젠 때마다 랜덤 이동
@@ -3089,7 +3098,9 @@ export class VillageRoom {
       fish: null,
       lastFish: 0,
       // 🐾 반려동물 — { sp, c, n, hungry } (같은 장면의 다른 사람 화면에도 따라옵니다)
-      pet: null
+      pet: null,
+      // 🛤️ 광차 주행 중이면 { mode, at, dur } — 같은 장면의 다른 사람 화면에도 똑같이 그립니다
+      cart: null
     });
   }
 
@@ -3165,6 +3176,8 @@ export class VillageRoom {
       case 'ore_found': return this.onOreFound(ws, st, msg);
       // ⛏️ 깊은 광산 — 광맥 상태 동기화 · 다중 타격 (서버 검증 · 선점 락 · 동시 채광 차단)
       case 'mine_sync': return this.onMineSync(ws, st);
+      // 🛤️ 광차 타기 — 1대 단독 운행 락을 확인하고 같은 장면의 다른 사람들에게 주행을 알립니다
+      case 'cart_ride': return this.onCartRide(ws, st, msg);
       case 'mine_hit': return this.onMineHit(ws, st, msg);
       // 🦋 곤충 — 공용 스폰 동기화 · 포획(먼저 잡은 1명) · 희귀·전설 도망 신고
       case 'bug_sync': return this.onBugSync(ws, st);
@@ -3232,7 +3245,7 @@ export class VillageRoom {
         try { ws.send(JSON.stringify(this.weatherMessage())); } catch (e) {}
         return;
       }
-      // 👥 지금 마을에 있는 사람과 그 자리 — 왼쪽 위 'N명 접속'을 누르면 보여 줍니다
+      // 👥 지금 광장 어디에나 접속한 사람과 그 자리 — 왼쪽 위 'N명'을 누르면 보여 줍니다
       case 'who': return this.sendWho(ws);
       case 'ping': {
         try { ws.send(JSON.stringify({ t: 'pong', t0: msg.t0 || 0, now: Date.now() })); } catch (e) {}
@@ -3256,6 +3269,9 @@ export class VillageRoom {
       if (st && st.joined && !st.kicked) {
         this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
       }
+      // 🛤️ 광차를 타고 가던 사람이 끊겨도 락이 영영 남지 않게 바로 풀고, 남은 사람들에게 접속자 목록을 다시 알립니다
+      if (st && this.cartLock && this.cartLock.id === st.id) this.cartLock = null;
+      if (st && st.joined) this.broadcastOnline(ws);
     } catch (e) { /* 정리 중 오류가 나도 소켓 닫기는 그대로 진행 */ }
     try { ws.close(code === 1006 ? 1000 : code, reason); } catch (e) {}
   }
@@ -3269,6 +3285,8 @@ export class VillageRoom {
       if (st && st.joined && !st.kicked) {
         this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
       }
+      if (st && this.cartLock && this.cartLock.id === st.id) this.cartLock = null;
+      if (st && st.joined) this.broadcastOnline(ws);
     } catch (e) { /* 오류 소켓 정리 중 오류는 무시 */ }
   }
 
@@ -3874,27 +3892,70 @@ export class VillageRoom {
   }
 
   /* ------------------------------ 👥 지금 누가 어디에 있나 ------------------------------ */
-  // 왼쪽 위 'N명 접속'을 누르면 이 목록을 보여 줍니다 — 닉네임과 지금 있는 자리만 보냅니다.
-  sendWho(ws) {
-    const st = safeState(ws);
-    const myHidden = !!st && (st.scene || 'outside') === HIDDEN_SCENE;
-    const list = [];
+  // 왼쪽 위 'N명'을 누르면 이 목록을 보여 줍니다 — 닉네임과 지금 있는 자리만 보냅니다(좌표 없음).
+  // 숨겨진 낙원에 있는 사람만 빼고, 어느 장면에 있든 접속한 모두가 숫자·목록에 들어갑니다 (2026-12-29 ?v=20261229j).
+  //  · 숨겨진 낙원에 있는 사람은 자기 화면을 포함해 어느 화면의 숫자·목록에도 나오지 않습니다 (기존 비밀 공간 원칙 유지).
+  onlineVisible(except) {
+    const out = [];
     this.ctx.getWebSockets().forEach((w) => {
+      if (w === except) return;
       const s = safeState(w);
-      // 새 연결에게 자리를 비켜 준 소켓(kicked)은 close가 끝날 때까지 잠깐 남아 있을 수 있어
-      // 접속자 목록에 같은 닉네임이 둘로 보이지 않게 뺍니다 (2026-12-25)
       if (!s || !s.joined || s.kicked) return;
-      const isHidden = (s.scene || 'outside') === HIDDEN_SCENE;
-      // 🌙 숨겨진 낙원 — 바깥 사람에게는 보이지 않고, 안에 있는 사람은 함께 들어온 사람만 봅니다.
-      if (isHidden && !myHidden) return;
-      if (!isHidden && myHidden) return;
-      list.push({ n: s.nickname, s: s.scene || 'outside', me: w === ws });
+      if ((s.scene || 'outside') === HIDDEN_SCENE) return;   // ☀️ 숨겨진 낙원 — 숫자·목록 모두에서 완전히 제외
+      out.push({ w: w, n: s.nickname, s: s.scene || 'outside' });
     });
-    list.sort(function (a, b) {
+    out.sort(function (a, b) {
       if (a.s !== b.s) return a.s < b.s ? -1 : 1;
       return a.n < b.n ? -1 : a.n > b.n ? 1 : 0;
     });
-    this.sendTo(ws, { t: 'who_list', list: list });
+    return out;
+  }
+
+  // 한 사람에게 보낼 목록 — 받는 사람에게만 me(나) 표시를 붙입니다
+  onlineListFor(ws, except) {
+    return this.onlineVisible(except).map(function (p) { return { n: p.n, s: p.s, me: p.w === ws }; });
+  }
+
+  // 접속자가 들어오고·나가고·장소를 옮기면 모두에게 같은 목록(닉네임·장소만)을 밀어 줍니다
+  broadcastOnline(except) {
+    const base = this.onlineVisible(except);
+    this.ctx.getWebSockets().forEach(function (w) {
+      if (w === except) return;
+      const s = safeState(w);
+      if (!s || !s.joined || s.kicked) return;
+      const list = base.map(function (p) { return { n: p.n, s: p.s, me: p.w === w }; });
+      try { if (w.readyState === 1) w.send(JSON.stringify({ t: 'online_list', list: list })); } catch (e) {}
+    });
+  }
+
+  // 'who' 요청에 답합니다 — 위와 같은 전체 접속자 목록입니다
+  sendWho(ws) {
+    this.sendTo(ws, { t: 'who_list', list: this.onlineListFor(ws) });
+  }
+
+  /* ------------------------------ 🛤️ 광차 한 대 — 주행 동기화·단독 운행 락 ------------------------------ */
+  // 광차 타기는 한 사람만 — 주행 중(서버 시각 until까지)에 다른 사람이 타려 하면 cart_busy로 거절합니다.
+  // 받아들이면 같은 장면의 다른 사람들에게 cart_ride를 알려, 그들 화면에서도 광차와 캐릭터가 레일을 똑같이 달립니다.
+  onCartRide(ws, st, msg) {
+    if (!st.joined) return;
+    const mode = String(msg.mode || '');
+    const dur = CART_RIDE_DUR[mode];
+    if (!dur) return;
+    const sc = st.scene || 'outside';
+    if ((mode === 'cave' && sc !== 'cave') || (mode !== 'cave' && sc !== 'mine')) return;
+    const now = Date.now();
+    const lock = this.cartLock;
+    if (lock && lock.id !== st.id && lock.until > now) {
+      this.sendTo(ws, { t: 'cart_busy', nick: lock.nick || '', until: lock.until, now: now });
+      return;
+    }
+    this.cartLock = { id: st.id, nick: st.nickname, until: now + dur + CART_LOCK_GRACE_MS };
+    st.cart = { mode: mode, at: now, dur: dur };
+    st.pose = '';
+    st.fish = null;
+    ws.serializeAttachment(st);
+    this.sendTo(ws, { t: 'cart_ride_ok', mode: mode, at: now, dur: dur, now: now });
+    this.broadcastScene({ t: 'cart_ride', id: st.id, nickname: st.nickname, mode: mode, at: now, dur: dur, now: now }, sc, ws);
   }
 
   /* ------------------------------ 🐾 반려동물 ------------------------------ */
@@ -4276,12 +4337,16 @@ export class VillageRoom {
         bugs: this.bugPublic(st.scene === 'cave' ? 'cave' : 'outside'),
         bugMax: bugSceneCap(st.scene === 'cave' ? 'cave' : 'outside'),
         bugScene: st.scene === 'cave' ? 'cave' : 'outside',
-        museum: this.museumDonations
+        museum: this.museumDonations,
+        // 👥 지금 접속한 모두(닉네임·장면) — 숨겨진 낙원에 있는 사람만 빼고 어느 장소든 포함 (2026-12-29 ?v=20261229j)
+        online: this.onlineListFor(ws)
       }));
     } catch (e) { return; }
     if (bugChanged) this.bugBroadcast(wnow);
 
     this.broadcastScene({ t: 'player_join', player: player }, st.scene, ws);
+    // 접속자가 생기면 모두의 접속자 수·위치 목록을 바로 맞칩니다 (나에게는 state에 이미 들어 있음)
+    this.broadcastOnline(ws);
     if (st.scene === MAFIA_SCENE) { this.mafiaJoin(ws, st); this.mafiaSendState(ws, st); }
     if (st.scene === HOLDEM_SCENE) {
       // 같은 사람의 유예 자리가 있으면 그 자리·최신 스택 그대로 이어받습니다
@@ -7086,6 +7151,7 @@ export class VillageRoom {
     // 다른 공간으로 옮기면 앉기·눕기 자세와 낚시 모습은 풀립니다(가구는 그 공간에만 있으니까요)
     st.pose = '';
     st.fish = null;
+    st.cart = null;   // 🛤️ 장소를 옮기면 광차 주행 기록도 지워 잔상이 남지 않습니다
     ws.serializeAttachment(st);
     // 🛋️ 집 주인이 그 방에 처음 들어오면 world.js의 기본 바닥 가구를 가구 목록으로 1회 편입합니다
     // (빈집에 구경 온 손님은 그냥 지나가고, 집 주인만 — 옮기거나 치울 수 있게)
@@ -7137,6 +7203,8 @@ export class VillageRoom {
     if (isMuseumSceneId(next)) this.museumSync(ws);
     // ⛏️ 깊은 광산에 들어오면 광맥 상태(리젠 시각·타격 진행·선점 락)를 바로 보내 줍니다
     if (next === 'mine') this.mineSendState(ws, st);
+    // 👥 장소가 바뀌면 모두의 접속자 수·위치 목록을 바로 맞칩니다 (숨겨진 낙원 입·퇴장도 여기서 함께 반영)
+    this.broadcastOnline();
   }
 
   // 빈집 소유권 — 한 사람(닉네임 또는 id)당 최대 두 채. 첫 집은 무료, 두 번째 집은 100,000코인
@@ -10551,7 +10619,9 @@ function publicPlayer(st) {
     sparkleLeftMs: Math.max(0, (st.sparkleUntil || 0) - Date.now()),
     // 🐾 데리고 다니는 반려동물 — { sp, c, n, hungry, maxBond } 또는 null · 여러 마리면 pets 배열(최대 4마리)
     pet: st.pet || null,
-    pets: Array.isArray(st.pets) && st.pets.length ? st.pets : (st.pet ? [st.pet] : [])
+    pets: Array.isArray(st.pets) && st.pets.length ? st.pets : (st.pet ? [st.pet] : []),
+    // 🛤️ 광차 주행 중이면 { mode, at, dur } — 다른 사람 화면에서도 같은 레일을 달리는 모습을 그립니다
+    cart: (st.cart && st.cart.at + st.cart.dur > Date.now()) ? { mode: st.cart.mode, at: st.cart.at, dur: st.cart.dur } : null
   };
 }
 

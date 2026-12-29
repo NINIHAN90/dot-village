@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229i';
+  const APP_VERSION = '20261229j';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1918,6 +1918,7 @@
     superseded: false,   // 같은 사람이 다른 곳에서 다시 접속해 이 창의 연결을 비켜 준 상태
     tries: 0,
     playerCount: 1,
+    online: null,   // 👥 서버가 보내 준 전체 접속자 목록 [{ n:닉네임, s:장소, me:나 }] — 숨겨진 낙원 제외 (2026-12-29 ?v=20261229j)
     sound: save.sound !== false,
     celebrating: false,
     bookOpen: false,
@@ -10205,6 +10206,7 @@
   const MINE_CART_DISMOUNT = { x: 20.5 * TILE, y: 18.5 * TILE };  // 정차 지점 왼쪽 옆 안전한 바닥 (328, 296 — 상자·광차 충돌 없음)
   const ORE_RADIUS = 34;
   let cartRide = null;   // { kind:'cave'|'mineEnter'|'mineExit', t0, dur, pts:[{x,y,dir}], cum, total, cartId, toScene, at, notice, fading }
+  let cartPending = null;   // 🛤️ 서버 cart_ride_ok를 기다리는 내 광차 탑승 { mode, until } — 거절(cart_busy)되면 출발하지 않습니다
   // ⛏️ 광맥 상태(서버 사본) — id -> { id, alive, regenAt, maxHits, hits, minerId, minerName }. oreId·등급은 서버가 깨질 때까지 보내지 않습니다
   let mineNodes = {};
   let mineReadyServer = false;      // 서버 mine_state를 받았는지 (false면 오프라인 미리보기)
@@ -10307,6 +10309,24 @@
     }
     return pts;
   }
+  // 🛤️ 2026-12-29(?v=20261229j) 광차 주행 모양 — 나와 다른 사람이 똑같은 레일 경로를 달리도록 모드별로 한 곳에서 만듭니다
+  //   cave: 비밀 동굴 왼쪽 벽 광차 → 왼쪽 갱도 아치 안으로 35px · mineEnter: 출구 아치 → 곡선 레일 → 정차 지점 · mineExit: 그 반대
+  const CART_MODE_DUR = { cave: CART_RIDE_MS, mineEnter: MINE_CART_RIDE_MS, mineExit: MINE_CART_RIDE_MS };
+  function cartRideGeometry(kind) {
+    if (kind === 'cave') {
+      const objs = (SCENES.cave && SCENES.cave.objects) || [];
+      const o = objs.filter(function (q) { return q.kind === 'cave_cart' && q.load !== 'ore'; })[0] || { x: 4.0, y: 17.35, id: 'cave_cart' };
+      const ox = o.x * TILE, oy = o.y * TILE;
+      return { pts: [{ x: ox, y: oy }, { x: ox - 35, y: oy }], cartId: o.id || 'cave_cart' };
+    }
+    if (kind === 'mineEnter') return { pts: mineCartRailPath(false), cartId: MINE_CART_ID };
+    if (kind === 'mineExit') return { pts: mineCartRailPath(true), cartId: MINE_CART_ID };
+    return null;
+  }
+  function cartEase(k) {
+    const c = Math.max(0, Math.min(1, k));
+    return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;   // easeInOutQuad — 출발·도착은 부드럽게, 가운데는 시원하게
+  }
   // 점마다 「나가는 쪽 구간」의 진행 방향을 dir로 — 오른쪽→위쪽(입장) · 아래쪽→왼쪽(퇴장)으로 자연스럽게 바뀝니다 (두 점짜리 동굴 경로도 포함)
   function cartPathDirs(pts) {
     for (let i = 0; i < pts.length; i++) {
@@ -10341,23 +10361,33 @@
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, dir: b.dir };
   }
   function startCartRide() {
-    if (!S.joined || cartRide) return false;
+    if (!S.joined || cartRide || cartPending) return false;
     const near = nearMineCart();
     if (!near) return false;
-    if (fishing) { sendFishOff(); fishing = null; }
-    const o = near.o;
-    const ox = o.x * TILE, oy = o.y * TILE;
-    const now = performance.now();
-    if (sceneId === 'cave') {
-      // 🪨 비밀 동굴 — 광차는 왼쪽 벽 갱도 아치(28.8px) 한가운데로 달려 들어가며 사라집니다 (기존 그대로 · 1.2초)
-      setCartRide({ kind: 'cave', t0: now, dur: CART_RIDE_MS, pts: [{ x: ox, y: oy }, { x: ox - 35, y: oy }], cartId: o.id || 'cave_cart',
-        toScene: 'mine', at: SCENES.mine.spawn, notice: '', fading: false });
-    } else {
-      // ⛏️ 깊은 광산 — 북쪽 지선 정차 지점의 광차를 타면 지선을 내려와 곡선 레일 → 메인 레일 → 출구 갱도 아치 어둠 속으로 (2.4초)
-      setCartRide({ kind: 'mineExit', t0: now, dur: MINE_CART_RIDE_MS, pts: mineCartRailPath(true), cartId: o.id || '',
-        toScene: 'cave', at: { x: 3.6, y: 18.6 }, notice: '🪨 광차를 타고 비밀 동굴로 돌아왔어요', fading: false });
+    const mode = sceneId === 'cave' ? 'cave' : 'mineExit';
+    // 🛤️ 서버에 먼저 알립니다 — 다른 사람이 광차를 타고 있으면 거절(cart_busy)되고, 받아들여지면(cart_ride_ok) 그때 출발합니다
+    if (S.connected) {
+      if (!net.send({ t: 'cart_ride', mode: mode })) return false;
+      cartPending = { mode: mode, until: performance.now() + 1800 };
+      return true;
     }
-    const p0 = cartPathAt(cartRide, 0);
+    // 미리보기(오프라인) — 서버 없이 바로 출발합니다
+    return beginCartRide(mode, performance.now(), CART_MODE_DUR[mode]);
+  }
+  // 광차 주행 시작 (나와 다른 사람이 같은 함수·같은 경로를 씁니다)
+  function beginCartRide(mode, t0, dur) {
+    if (cartRide) return false;
+    const g = cartRideGeometry(mode);
+    if (!g) return false;
+    if (fishing) { sendFishOff(); fishing = null; }
+    const d = (Number(dur) > 0) ? Number(dur) : (CART_MODE_DUR[mode] || MINE_CART_RIDE_MS);
+    setCartRide({
+      kind: mode, t0: t0, dur: d, pts: g.pts, cartId: g.cartId,
+      toScene: mode === 'cave' ? 'mine' : (mode === 'mineExit' ? 'cave' : ''),
+      at: mode === 'cave' ? SCENES.mine.spawn : (mode === 'mineExit' ? { x: 3.6, y: 18.6 } : null),
+      notice: mode === 'mineExit' ? '🪨 광차를 타고 비밀 동굴로 돌아왔어요' : '', fading: false
+    });
+    const p0 = cartPathAt(cartRide, cartEase((performance.now() - t0) / d));
     walkPath = null;
     self.x = p0.x; self.y = p0.y; self.dir = p0.dir;
     self.pose = ''; self.poseKey = '';
@@ -10367,22 +10397,89 @@
   }
   // 🛤️ 비밀 동굴에서 깊은 광산으로 들어오면 — 출구 아치 안에서 광차를 탄 채 나타나 메인 레일 → 곡선 레일 → 북쪽 지선 정차 지점까지 달린 뒤 내립니다
   function startMineEnterRide() {
-    if (sceneId !== 'mine') return false;
-    setCartRide({ kind: 'mineEnter', t0: performance.now(), dur: MINE_CART_RIDE_MS, pts: mineCartRailPath(false), cartId: MINE_CART_ID,
-      toScene: '', at: null, notice: '', fading: false });
-    const p0 = cartPathAt(cartRide, 0);
-    self.x = p0.x; self.y = p0.y; self.dir = p0.dir;
-    self.pose = ''; self.poseKey = '';
-    walkPath = null;
-    sfx.cart();
-    return true;
+    if (sceneId !== 'mine' || cartRide || cartPending) return false;
+    // 🛤️ 서버에 알리고 받아들여지면 출발합니다 (다른 사람이 그 사이 광차를 탔으면 cart_busy)
+    if (S.connected) {
+      if (!net.send({ t: 'cart_ride', mode: 'mineEnter' })) return false;
+      cartPending = { mode: 'mineEnter', until: performance.now() + 1800 };
+      return true;
+    }
+    return beginCartRide('mineEnter', performance.now(), CART_MODE_DUR.mineEnter);
+  }
+  // 서버가 광차를 넘겨주었습니다 — 서버 시각(at) 기준으로 진행률을 맞춰 다른 사람 화면과 같은 순간에 같은 자리를 달립니다
+  function onCartRideOk(msg) {
+    if (!cartPending) return;
+    const mode = cartPending.mode;
+    cartPending = null;
+    if (cartRide) return;
+    // 응답이 오는 사이 장소가 바뀌었으면 무시합니다
+    if ((mode === 'cave' && sceneId !== 'cave') || (mode !== 'cave' && sceneId !== 'mine')) return;
+    const dur = (msg && Number(msg.dur) > 0) ? Number(msg.dur) : (CART_MODE_DUR[mode] || CART_RIDE_MS);
+    const at = (msg && Number(msg.at)) || 0;
+    const elapsed = at > 0 ? Math.max(0, Math.min(dur, serverNowMs() - at)) : 0;
+    beginCartRide(mode, performance.now() - elapsed, dur);
+  }
+  // 다른 사람이 광차를 타고 있어 거절됐습니다 — 상태·장소·자리는 그대로, 안내만 띄웁니다
+  function onCartBusy(msg) {
+    if (!cartPending) return;
+    cartPending = null;
+    toast('🛤️ 광차가 운행 중이에요! 잠시 뒤 다시 타 주세요');
+  }
+  // 다른 사람이 보낸 광차 주행(cart_ride / publicPlayer.cart)을 내 화면의 레일 경로로 만듭니다
+  function makeRemoteCartRide(c) {
+    if (!c || !c.mode) return null;
+    const g = cartRideGeometry(c.mode);
+    if (!g) return null;
+    const dur = (Number(c.dur) > 0) ? Number(c.dur) : (CART_MODE_DUR[c.mode] || MINE_CART_RIDE_MS);
+    const at = Number(c.at) || 0;
+    const elapsed = at > 0 ? Math.max(0, Math.min(dur, serverNowMs() - at)) : 0;
+    if (elapsed >= dur) return null;
+    const r = { kind: c.mode, t0: performance.now() - elapsed, dur: dur, pts: g.pts, cartId: g.cartId, remote: true };
+    cartPathDirs(r.pts);
+    const m = cartPathMetrics(r.pts);
+    r.cum = m.cum; r.total = m.total;
+    return r;
+  }
+  // 다른 사람의 광차 주행 — 매 프레임 같은 경로 위 자리로 옮겨 줍니다 (끝나면 깔끔하게 해제)
+  function remoteCartTick(p) {
+    const r = p.cartRide;
+    if (!r) return;
+    const k = (performance.now() - r.t0) / r.dur;
+    if (k >= 1) {
+      const e1 = cartPathAt(r, 1);
+      p.x = e1.x; p.y = e1.y; p.tx = e1.x; p.ty = e1.y; p.dir = e1.dir;
+      p.cartRide = null;
+      return;
+    }
+    const pos = cartPathAt(r, cartEase(k));
+    p.x = pos.x; p.y = pos.y; p.tx = pos.x; p.ty = pos.y; p.dir = pos.dir;
+    p.moving = true; p.animT = 0;
+  }
+  // 지금 광차 주행(나 또는 다른 사람)이 쓰고 있는 정지 광차인지 — 움직이는 광차는 cartride가 그리고 원래 자리 그림만 숨깁니다
+  function cartHiddenByRide(o) {
+    if (!o || (o.kind !== 'cave_cart' && o.kind !== 'mine_cart')) return false;
+    const key = o.id || 'cave_cart';
+    if (cartRide && (cartRide.cartId || '') === key) return true;
+    let hidden = false;
+    players.forEach(function (p) {
+      if (!p.cartRide || p.scene !== sceneId) return;
+      if ((p.cartRide.cartId || '') === key) hidden = true;
+    });
+    return hidden;
   }
   function cartRideTick() {
+    if (cartPending && performance.now() > cartPending.until) cartPending = null;
+    // 🛤️ 다른 사람들의 광차 주행 — 원격 화면에서도 같은 레일을 똑같이 달린 뒤 깔끔하게 풀립니다 (2026-12-29 ?v=20261229j)
+    players.forEach(function (p) {
+      if (!p.cartRide) return;
+      if (p.scene !== sceneId) { p.cartRide = null; return; }
+      remoteCartTick(p);
+    });
     if (!cartRide) return;
     const r = cartRide;
     const now = performance.now();
     const k = Math.min(1, (now - r.t0) / r.dur);
-    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // easeInOutQuad — 출발·도착은 부드럽게, 가운데는 시원하게
+    const e = cartEase(k);
     const pos = cartPathAt(r, e);
     self.x = pos.x; self.y = pos.y; self.dir = pos.dir;
     self.moving = true; self.animT = 0;
@@ -10922,23 +11019,25 @@
       }
     }
   }
-  // 광차를 탄 내 모습 — 광차 뒤에 상반신을 앉히고 광차를 앞에 겹쳐 그립니다
-  function drawCartRide(t) {
-    if (!cartRide) return;
-    const pf = spriteFrame(self.outfit || '');
-    const sp = SPR.canvas(self.avatar | 0, self.dir, 0, self.outfit || '', self.hair || '', self.hairColor || '');
-    const px = Math.round(self.x), py = Math.round(self.y) - 8;
+  // 광차를 탄 모습 — 나(자기 자신)든 다른 사람이든 똑같이 그립니다 (2026-12-29 ?v=20261229j: 멀티플레이 광차 동기화)
+  //  · 광차 뒤에 상반신을 앉히고 광차를 앞에 겹쳐 그려 캐릭터가 광차 안에 쏙 들어가 보입니다.
+  function drawCartRideFor(p, ride, t) {
+    if (!p || !ride) return;
+    const pf = spriteFrame(p.outfit || '');
+    const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '');
+    const px = Math.round(p.x), py = Math.round(p.y) - 8;
     const ox = Math.round(px - pf.width / 2);
     const oy = py - pf.footY;
     ctx.drawImage(sp, ox, oy);
-    if (self.hat && HAT_SPRITES && pf.hat) {
-      const hs = HAT_SPRITES.canvas(self.hat, self.dir, self.hair || '', self.hairColor || '', self.avatar | 0, 0);
+    if (p.hat && HAT_SPRITES && pf.hat) {
+      const hs = HAT_SPRITES.canvas(p.hat, p.dir, p.hair || '', p.hairColor || '', p.avatar | 0, 0);
       if (hs) ctx.drawImage(hs, ox, oy - HAT_TOP_PAD);
     }
     const sprCart = ART.objectSprite({ kind: 'cave_cart' });
-    if (sprCart) ctx.drawImage(sprCart.canvas, Math.round(self.x) - sprCart.ax, Math.round(self.y) - sprCart.ay);
-    drawSparkles(self, t);
+    if (sprCart) ctx.drawImage(sprCart.canvas, Math.round(p.x) - sprCart.ax, Math.round(p.y) - sprCart.ay);
+    drawSparkles(p, t);
   }
+  function drawCartRide(t) { drawCartRideFor(self, cartRide, t); }
   // 화면 공간 — 캔 광맥 위에 다시 자라는 시간 (⛏️ 42초)
   function drawMineLabels(t) {
     if (sceneId !== 'mine') return;
@@ -19168,6 +19267,7 @@
         S.connected = false;
         S.connecting = false;
         players.clear();
+        S.online = null;
         if (leaving || S.superseded) return;
         scheduleReconnect();
       }, SOCKET_TIMEOUT_MS);
@@ -19228,6 +19328,7 @@
         S.connecting = false;
         ws = null;
         players.clear();
+        S.online = null;
         // 🐋 연결이 끊겨 보상 자동 요청 응답을 못 받았을 수 있으니, 다시 붙었을 때 재시도할 수 있게 풀어 둡니다
         W.autoClaimSent = false;
         W.autoClaimAt = 0;
@@ -19429,7 +19530,9 @@
           players.clear();
           (msg.players || []).forEach(addPlayer);
           (msg.items || []).forEach(function (id) { hiddenItems.add(id); });
-          S.playerCount = players.size + 1;
+          // 👥 접속자 수·위치 목록 — 숨겨진 낙원을 뺀 전체 접속자 (서버가 state와 함께 내려 줍니다 · 2026-12-29 ?v=20261229j)
+          if (Array.isArray(msg.online)) applyOnlineList(msg.online);
+          else { S.online = null; S.playerCount = players.size + 1; }
           setConn('ok', connLabel(S.playerCount));
           // 🌦️ 서버가 내려준 실제 날씨(접속 공용) — 첫 동기화라 조용히 맞춥니다
           if (msg.weather) applyServerWeather({ weather: msg.weather, rainbowUntil: msg.rainbowUntil }, true);
@@ -19465,8 +19568,8 @@
             appendChat({ system: true, text: p.nickname + '님이 ' + placeName() + '에 들어왔어요' });
             sfx.join();
           }
-          S.playerCount = Math.max(S.playerCount, players.size + 1);
-          updateConnCount();
+          // 접속자 수는 서버의 전체 목록(online_list)이 기준 — 아직 못 받았으면 같은 장면 인원으로 대신합니다
+          if (!S.online) { S.playerCount = Math.max(S.playerCount, players.size + 1); updateConnCount(); }
           break;
         }
         case 'player_leave': {
@@ -19475,8 +19578,7 @@
             players.delete(msg.id);
             // 🌙 숨겨진 낙원으로 들어간 사람은 퇴장 알림 없이 조용히 사라집니다 (silent)
             if (!msg.silent && p.scene === sceneId) appendChat({ system: true, text: (msg.nickname || p.nickname) + '님이 ' + placeName() + '에서 나갔어요' });
-            S.playerCount = players.size + 1;
-            updateConnCount();
+            if (!S.online) { S.playerCount = players.size + 1; updateConnCount(); }
           }
           break;
         }
@@ -19508,6 +19610,11 @@
               if (typeof msg.player.dir === 'string') p.dir = msg.player.dir;
               // 🪑 다른 사람이 앉거나 누우면 그 자세도 바로 따라갑니다
               if (typeof msg.player.pose === 'string') p.pose = (msg.player.pose === 'sit' || msg.player.pose === 'lie') ? msg.player.pose : '';
+              // 🛤️ 다른 사람이 광차를 타기 시작하면 그 주행 정보도 따라옵니다 (2026-12-29 ?v=20261229j)
+              if (msg.player.cart) {
+                p.cartRide = makeRemoteCartRide(msg.player.cart);
+                if (p.cartRide) remoteCartTick(p);
+              }
               // 🐾 다른 사람이 반려동물을 바꾸거나 배고파지면 그 동물(들)도 따라옵니다 (2026-12-21 다중 동행)
               if (msg.player.pets !== undefined || msg.player.pet !== undefined) {
                 const src = Array.isArray(msg.player.pets) ? msg.player.pets : (msg.player.pet ? [msg.player.pet] : []);
@@ -19964,14 +20071,34 @@
           // 새 장면에 있는 사람들로 화면을 다시 채웁니다
           players.clear();
           (msg.players || []).forEach(addPlayer);
-          S.playerCount = Math.max(1, players.size + 1);
-          updateConnCount();
+          if (!S.online) { S.playerCount = Math.max(1, players.size + 1); updateConnCount(); }
           // jazz_ready가 scene_ok보다 늦게 오거나 먼저 와도 입장 인사는 한 번은 나갑니다
           if (sceneId === 'jazzbar' && jazzNeedHello && jazzKey) jazzOnReady();
           break;
         }
-        case 'who_list': {
-          renderWhoList(msg.list || []);
+        case 'who_list':
+        case 'online_list': {
+          // 서버가 닉네임·장소만 보내 줍니다(좌표 없음) — 뱃지 숫자와 열어 둔 접속자 목록을 바로 맞춥니다
+          applyOnlineList(msg.list || []);
+          break;
+        }
+        case 'cart_busy': {
+          onCartBusy(msg);
+          break;
+        }
+        case 'cart_ride_ok': {
+          onCartRideOk(msg);
+          break;
+        }
+        case 'cart_ride': {
+          // 다른 사람이 광차를 탔어요 — 같은 장면이면 그 사람도 광차에 탄 채 레일을 따라 똑같이 달립니다
+          if (msg.id && msg.id !== S.selfId) {
+            const cp = players.get(msg.id);
+            if (cp && cp.scene === sceneId) {
+              cp.cartRide = makeRemoteCartRide({ mode: msg.mode, at: msg.at, dur: msg.dur });
+              if (cp.cartRide) remoteCartTick(cp);
+            }
+          }
           break;
         }
         case 'houses': {
@@ -20194,6 +20321,8 @@
       const existing = players.get(p.id);
       if (existing) {
         if (typeof p.scene === 'string') existing.scene = p.scene;
+        // 🛤️ 다시 받은 상태에 광차 주행이 들어 있으면 그것도 맞춥니다 (2026-12-29 ?v=20261229j)
+        if (p.cart) existing.cartRide = makeRemoteCartRide(p.cart);
         return existing;
       }
       const np = {
@@ -20226,6 +20355,8 @@
         poseFlip: false,
         // 🎣 다른 사람의 낚시 모습(서버에서 받은 { x, y, bit, at, wait })
         fish: normalizeRemoteFish(p.fish, null),
+        // 🛤️ 다른 사람이 광차를 타고 있으면 레일을 따라 달리는 모습을 그립니다 (2026-12-29 ?v=20261229j)
+        cartRide: p.cart ? makeRemoteCartRide(p.cart) : null,
         sparkleUntil: (typeof p.sparkleLeftMs === 'number' && p.sparkleLeftMs > 0) ? Date.now() + p.sparkleLeftMs : 0
       };
       players.set(p.id, np);
@@ -20250,13 +20381,14 @@
   function updateConnCount() {
     if (S.connected) {
       dom.connText.textContent = window.innerWidth <= 820 ? S.playerCount + '명' : S.playerCount + '명 접속';
-      dom.conn.title = S.playerCount + '명 접속 · 누르면 지금 있는 사람을 볼 수 있어요';
+      dom.conn.title = S.playerCount + '명 접속 · 누르면 지금 있는 사람과 자리를 볼 수 있어요';
+      dom.conn.setAttribute('aria-label', '지금 ' + S.playerCount + '명 접속 · 누르면 접속자 위치 보기');
     }
   }
 
-  /* ------------------------------------------------------------------ 👥 접속자 목록 */
-  // 왼쪽 위 'N명 접속'을 누르면 지금 마을에 있는 사람과 그 자리를 보여 줍니다.
-  // (서버가 닉네임과 장면만 보내 주고, 이름은 이 화면에서 붙입니다)
+  /* ------------------------------------------------------------------ 👥 접속자 목록 (전체 위치) */
+  // 왼쪽 위 '🟢 N명'을 누르면 지금 접속한 모두와 있는 자리를 보여 줍니다 (2026-12-29 ?v=20261229j).
+  // · 서버가 닉네임·장소만 보내 주고(좌표 없음), 숨겨진 낙원에 있는 사람은 숫자·목록 모두에서 빠집니다.
   const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️' };
   let whoTimer = null;
 
@@ -20270,7 +20402,10 @@
       const where = c && c.nick ? c.nick + '의 집' : nm.replace(/\s*집$/, '') + ' 빈집';
       return floor > 1 ? where + ' ' + floor + '층' : where;
     }
-    return WHO_LABEL[sc] || '마을';
+    if (WHO_LABEL[sc]) return WHO_LABEL[sc];
+    // 아직 표에 없는 새 장소 id — 화면이 아는 장소 이름으로 부드럽게 보여 줍니다
+    const def = SCENES && SCENES[sc];
+    return (def && def.name) ? String(def.name) : '마을 어딘가';
   }
 
   const WHO_LABEL = {
@@ -20284,45 +20419,48 @@
 
   function whoIcon(sc) {
     if (isHouseScene(sc)) return '🏠';
-    return WHO_ICON[sc] || '🌳';
+    return WHO_ICON[sc] || '📍';
+  }
+
+  // 서버가 보낸 접속자 목록(닉네임·장소·나)을 정리합니다 — 뱃지 숫자는 이 목록의 인원입니다
+  function normalizeOnline(list) {
+    return (Array.isArray(list) ? list : []).map(function (p) {
+      return { n: String((p && p.n) || '이름 없음'), s: (p && p.s) ? String(p.s) : 'outside', me: !!(p && p.me) };
+    });
+  }
+
+  function applyOnlineList(list) {
+    S.online = normalizeOnline(list);
+    S.playerCount = S.online.length;
+    updateConnCount();
+    if (dom.whoPop && !dom.whoPop.hidden) renderWhoList(S.online);
   }
 
   function renderWhoList(list) {
     if (!dom.whoList || !dom.whoPop || dom.whoPop.hidden) return;
-    const groups = [];
-    const seen = {};
-    list.forEach(function (p) {
-      const where = whoWhere(p.s);
-      let g = seen[where];
-      if (!g) { g = { where: where, icon: whoIcon(p.s), names: [] }; seen[where] = g; groups.push(g); }
-      g.names.push({ n: String(p.n || '이름 없음'), me: !!p.me });
-    });
+    const rows = normalizeOnline(list);
     dom.whoList.innerHTML = '';
-    if (!groups.length) {
+    if (!rows.length) {
       const li = document.createElement('li');
       li.className = 'who-empty';
       li.textContent = '지금은 아무도 없어요';
       dom.whoList.appendChild(li);
     }
-    groups.forEach(function (g) {
+    // 한 사람마다 한 줄 — 닉네임(나는 (나) 표시) + 지금 있는 자리 아이콘·이름
+    rows.forEach(function (p) {
       const li = document.createElement('li');
-      const where = document.createElement('span');
-      where.className = 'where';
-      where.textContent = g.icon + ' ' + g.where;
-      const names = document.createElement('span');
-      names.className = 'names';
-      g.names.forEach(function (p, i) {
-        if (i) names.appendChild(document.createTextNode(', '));
-        const b = document.createElement(p.me ? 'b' : 'span');
-        if (p.me) b.className = 'me';
-        b.textContent = p.n + (p.me ? ' (나)' : '');
-        names.appendChild(b);
-      });
-      li.appendChild(where);
-      li.appendChild(names);
+      li.className = 'who-row' + (p.me ? ' me' : '');
+      const nick = document.createElement(p.me ? 'b' : 'span');
+      nick.className = 'who-nick' + (p.me ? ' me' : '');
+      nick.textContent = p.n + (p.me ? ' (나)' : '');
+      const loc = document.createElement('span');
+      loc.className = 'who-loc';
+      loc.textContent = whoIcon(p.s) + ' ' + whoWhere(p.s);
+      li.appendChild(nick);
+      li.appendChild(loc);
       dom.whoList.appendChild(li);
     });
-    if (dom.whoTitle) dom.whoTitle.textContent = '지금 ' + list.length + '명이 마을에 있어요';
+    if (dom.whoTitle) dom.whoTitle.textContent = '지금 ' + rows.length + '명 접속 중';
   }
 
   // 📴 연결이 끊긴 동안의 접속자 창 — '불러오는 중…'에 갇히지 않게 안내와 [지금 다시 연결] 버튼을 보여 줍니다
@@ -20352,24 +20490,28 @@
   function openWho() {
     if (!dom.whoPop) return;
     dom.whoPop.hidden = false;
-    if (dom.whoTitle) dom.whoTitle.textContent = '지금 마을에 있어요';
+    if (dom.conn) dom.conn.setAttribute('aria-expanded', 'true');
+    if (dom.whoTitle) dom.whoTitle.textContent = '지금 접속 중';
+    // 이미 받아 둔 목록이 있으면 기다리지 않고 바로 보여 주고, 서버에 최신 목록을 다시 청합니다
     if (S.connected) {
-      if (dom.whoList) dom.whoList.innerHTML = '<li class="who-empty">불러오는 중…</li>';
+      if (Array.isArray(S.online)) renderWhoList(S.online);
+      else if (dom.whoList) dom.whoList.innerHTML = '<li class="who-empty">불러오는 중…</li>';
       net.send({ t: 'who' });
     } else {
       renderWhoOffline();
     }
     if (whoTimer) clearInterval(whoTimer);
-    // 열어 둔 동안에는 몇 초마다 새로 고칩니다 (누가 들어오고 나가는지) — 끊겨 있으면 재연결 안내를 다시 그립니다
+    // 열어 둔 동안의 안전망 — 서버가 바뀔 때마다 밀어 주지만(online_list), 놓쳤을 때를 대비해 가끔 다시 청합니다
     whoTimer = setInterval(function () {
       if (!dom.whoPop || dom.whoPop.hidden) return;
       if (S.connected) net.send({ t: 'who' }); else renderWhoOffline();
-    }, 6000);
+    }, 10000);
   }
 
   function closeWho() {
     if (!dom.whoPop) return;
     dom.whoPop.hidden = true;
+    if (dom.conn) dom.conn.setAttribute('aria-expanded', 'false');
     if (whoTimer) { clearInterval(whoTimer); whoTimer = null; }
   }
 
@@ -20380,10 +20522,8 @@
 
   function initWhoUI() {
     if (dom.conn) {
+      // #conn은 진짜 <button> — 클릭(키보드 Enter·Space 포함)이 곧 열기/닫기입니다
       dom.conn.addEventListener('click', toggleWho);
-      dom.conn.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleWho(); }
-      });
     }
     if (dom.whoClose) dom.whoClose.addEventListener('click', closeWho);
     document.addEventListener('pointerdown', function (e) {
@@ -25057,11 +25197,13 @@
     });
     // 침대에 누운 사람은 침대 그림(발치 기준)보다 위에 그려지도록 아래쪽 정렬값을 살짝 더 줍니다
     // 🛤️ 광차를 타는 동안에는 내 자리에 타고 있는 모습(cartride)을 그립니다
-    if (cartRide) drawables.push({ sortY: self.y + 6, type: 'cartride' });
+    if (cartRide) drawables.push({ sortY: self.y + 6, type: 'cartride', p: self, ride: cartRide });
     else drawables.push({ sortY: (self.pose === 'lie' ? self.y + 40 : self.y + seatSortBoost(self)), type: 'player', p: self });
     players.forEach(function (p) {
       if (p.scene !== sceneId) return;
-      drawables.push({ sortY: (p.pose === 'lie' ? p.y + 40 : p.y + seatSortBoost(p)), type: 'player', p: p });
+      // 🛤️ 다른 사람이 광차를 타고 있으면 나와 똑같이 광차에 탄 모습을 그립니다 (2026-12-29 ?v=20261229j)
+      if (p.cartRide) drawables.push({ sortY: p.y + 6, type: 'cartride', p: p, ride: p.cartRide });
+      else drawables.push({ sortY: (p.pose === 'lie' ? p.y + 40 : p.y + seatSortBoost(p)), type: 'player', p: p });
     });
     // 🐾 반려동물 — 사람과 같은 깊이 정렬로 그립니다 (여러 마리 동행이면 동물마다 하나씩)
     if ((self.pets || []).length) pushPetDrawables(drawables, self);
@@ -25094,7 +25236,8 @@
       if (d.type === 'obj') {
         const b = d.b;
         // 🛤️ 광차를 타고 떠나는 동안에는 타고 있는 그 광차만 숨깁니다 (움직이는 광차는 cartride가 그림 · 옆의 장식 광차는 그대로)
-        if (cartRide && (b.o.kind === 'cave_cart' || b.o.kind === 'mine_cart') && (b.o.id || 'cave_cart') === (cartRide.cartId || '')) continue;
+        //    나뿐 아니라 다른 사람이 타고 있는 광차도 함께 숨깁니다 (2026-12-29 ?v=20261229j)
+        if (cartHiddenByRide(b.o)) continue;
         // 🍊 과일나무는 수확 뒤 다시 열리는 단계(풋열매 → 익은 과일)마다 그림이 달라요
         const spr = (b.o.kind === 'tree' && b.o.fruit) ? fruitTreeSprite(b.o) : b.sprite;
         const ox = Math.round(b.x - spr.ax), oy = Math.round(b.y - spr.ay);
@@ -25117,7 +25260,7 @@
       } else if (d.type === 'orenode') {
         drawOreNode(d.o, t);
       } else if (d.type === 'cartride') {
-        drawCartRide(t);
+        drawCartRideFor(d.p, d.ride, t);
       } else if (d.type === 'item') {
         drawItem(d.it, t);
       } else if (d.type === 'wheat') {
@@ -28824,6 +28967,7 @@
         connected: S.connected,
         offline: S.offline,
         playerCount: S.playerCount,
+        online: S.online ? S.online.map(function (p) { return { n: p.n, s: p.s, me: !!p.me }; }) : null,
         selfId: S.selfId,
         scene: sceneId,
         collection: Array.from(S.collection),
@@ -31142,6 +31286,17 @@
     rideCart: function () { return startCartRide(); },
     selfPos: function () { return { x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir, scene: sceneId }; },
     cartState: function () { return cartRide ? { active: true, kind: cartRide.kind, toScene: cartRide.toScene, x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir, dur: cartRide.dur, fading: !!cartRide.fading } : { active: false }; },
+    // 🛤️ 다른 사람들의 광차 주행 상태 (검수용 · 2026-12-29 ?v=20261229j)
+    otherCarts: function () {
+      const out = {};
+      players.forEach(function (p) {
+        out[p.nickname] = p.cartRide
+          ? { active: true, kind: p.cartRide.kind, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, dir: p.dir, dur: p.cartRide.dur }
+          : { active: false, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 };
+      });
+      return out;
+    },
+    cartPending: function () { return cartPending ? { mode: cartPending.mode } : null; },
     // 검수용 — 광차 주행을 원하는 진행률(0~1)에 잠깐 멈춰 스크린샷을 찍고 이어 달리게 합니다 (2026-12-29i)
     cartFreeze: function (frac) {
       if (!cartRide) return false;
