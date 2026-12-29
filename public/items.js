@@ -106,7 +106,7 @@ window.BUGS = [
 
 /* ⛏️ 광물 20종 (2026-12-29 ?v=20261229b) — 깊은 광산의 광맥을 곡괭이로 캐면 등급 확률에 따라 무작위로 얻습니다.
  *    · window.ORES : 도감(광물 도감)·가방·잡화점·박물관(광산존)·워커(src/worker.js ORES)이 같은 id를 씁니다.
- *    · rarity : common(일반 55%) · uncommon(고급 30%) · rare(희귀 13%) · legend(전설 2%) — 확률·리젠은 shop-data.js ORE_RARITY
+ *    · rarity : common(일반 65%) · uncommon(고급 26%) · rare(희귀 8%) · legend(전설 1%) — 확률·리젠은 shop-data.js ORE_RARITY
  *    · price  : 잡화점 판매가 — 일반 20~30 · 고급 42~58 · 희귀 82~105 · 전설 160~180코인 (기존 물고기·곤충 시세와 같은 수준)
  *    · 외형은 public/art.js ORE_PIX(16×16 픽셀 격자)가 그립니다. */
 window.ORES = [

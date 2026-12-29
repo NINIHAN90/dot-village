@@ -394,8 +394,8 @@ const TITLE_IDS = [
   'petcook_10', 'petcook_25', 'petcook_50', 'petcook_100', 'petcook_1000',
   // 🦋 곤충 채집 칭호 4종 (2026-12-27) — 누적 포획 10 · 30 · 100 · 300마리
   'bug_10', 'bug_30', 'bug_100', 'bug_300',
-  // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b) — 누적 채광 10 · 30 · 100 · 300개
-  'ore_10', 'ore_30', 'ore_100', 'ore_300'
+  // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b · 2026-12-29i 낚시 칭호와 같은 30·100·300·500개 기준으로 조정) — 누적 채광 30 · 100 · 300 · 500개
+  'ore_30', 'ore_100', 'ore_300', 'ore_500'
 ];
 // 🏴‍☠️ 히든 칭호 — 친밀도 100%(해적의 진심을 얻은 사람)만 달 수 있습니다.
 // 화면의 일반 칭호 목록/도감(TITLES)에는 넣지 않고, 서버도 친밀도 100%를 확인된 경우에만 통과시킵니다.
@@ -485,8 +485,8 @@ const TITLE_NAMES = {
   petcook_10: '정성 가득 집사', petcook_25: '수제 간식 셰프', petcook_50: '대가족 집사', petcook_100: '마을 강형욱', petcook_1000: '애니멀호더',
   // 🦋 곤충 채집 칭호 4종 (2026-12-27)
   bug_10: '초보 채집가', bug_30: '잠자리채 달인', bug_100: '숲속 곤충학자', bug_300: '파브르 환생',
-  // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b) — 누적 채광 10 · 30 · 100 · 300개
-  ore_10: '견습 광부', ore_30: '숙련 광부', ore_100: '보석 감정사', ore_300: '황금 곡괭이',
+  // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b · 2026-12-29i 30·100·300·500개) — 누적 채광 30 · 100 · 300 · 500개
+  ore_30: '견습 광부', ore_100: '숙련 광부', ore_300: '보석 감정사', ore_500: '황금 곡괭이',
   pirate_ally: '해적의 동료',
   // ☀️ 실피 히든 칭호 3종 (바람 표현이라 안전)
   silphi_love: '바람의 사랑', silphi_friend: '바람의 벗', silphi_outcast: '바람이 등진 자',
@@ -1580,7 +1580,7 @@ const BUGS = {
 };
 const BUG_IDS = Object.keys(BUGS);
 // ⛏️ 광물 20종 (2026-12-29 ?v=20261229b) — public/items.js window.ORES · shop-data.js ORE_RARITY와 같은 id·이름·희귀도·가격입니다.
-//   · 깊은 광산의 광맥을 캐면 등급 확률(일반 55 · 고급 30 · 희귀 13 · 전설 2)대로 1종을 얻습니다.
+//   · 깊은 광산의 광맥을 캐면 등급 확률(일반 65 · 고급 26 · 희귀 8 · 전설 1)대로 1종을 얻습니다.
 //   · 박물관 광산존 기증(MUSEUM_ITEMS · kind 'ore') · 전설 광물 게시판 소식(boardAddOre)의 서버 검증에 씁니다.
 const ORES = {
   ore_pebble: { name: '조약돌', rarity: 'common', price: 20 },
@@ -1606,13 +1606,15 @@ const ORES = {
 };
 const ORE_IDS = Object.keys(ORES);
 // ⛏️ 깊은 광산 광맥 — 서버가 단일 원본 (2026-12-29 ?v=20261229d)
-//  · 광맥 13개(world.js SCENES.mine의 ore_node id와 같음)마다 생성·리젠 때 광물 1종(일반 55·고급 30·희귀 13·전설 2)을 미리 정합니다.
+//  · 광맥 13개(world.js SCENES.mine의 ore_node id와 같음)마다 생성·리젠 때 광물 1종(일반 65·고급 26·희귀 8·전설 1 — 2026-12-29i)을 미리 정합니다.
 //  · 다중 타격 — 등급별 필요 타격 수: 일반 2 · 고급 4 · 희귀 6 · 전설 8. oreId·등급은 깨질 때까지 클라이언트에 보내지 않습니다.
 //  · 2026-12-29(?v=20261229e) — 선점 락(3초 busy)을 없앴습니다. 여러 주민이 같은 광맥을 함께 칠 수 있고,
 //    hits가 maxHits에 닿는 마지막 터치(막타)를 서버에 먼저 도착시킨 한 사람만 광물을 가져갑니다.
 const MINE_NODE_IDS = ['ore1', 'ore2', 'ore3', 'ore4', 'ore5', 'ore6', 'ore7', 'ore8', 'ore9', 'ore10', 'ore11', 'ore12', 'ore13'];
 const MINE_HIT_NEED = { common: 2, uncommon: 4, rare: 6, legend: 8 };
-const MINE_ORE_WEIGHTS = { common: 55, uncommon: 30, rare: 13, legend: 2 };
+// ⛏️ 2026-12-29i: 희귀·전설 광물이 너무 자주 나온다는 피드백으로 확률을 조정 — 일반 65 · 고급 26 · 희귀 8 · 전설 1 (합 100)
+//    (public/shop-data.js window.ORE_RARITY의 weight·game.js rollOre와 같은 값이어야 합니다 · 리젠 45~60초는 그대로)
+const MINE_ORE_WEIGHTS = { common: 65, uncommon: 26, rare: 8, legend: 1 };
 const MINE_ORE_ORDER = ['common', 'uncommon', 'rare', 'legend'];
 const MINE_REGEN_MIN = 45000;
 const MINE_REGEN_MAX = 60000;

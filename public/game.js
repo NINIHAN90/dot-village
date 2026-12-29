@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229h';
+  const APP_VERSION = '20261229i';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -39,9 +39,9 @@
       summary: '⛏️ 비밀 동굴 왼쪽 벽에 광차가 생겼어요 — [광차 타기]를 누르면 광차를 타고 레일을 따라 달려 전용 「깊은 광산」으로 들어가요! 잡화점 🔧 도구 탭의 곡괭이(150코인)로 반짝이는 광맥을 캐면 조약돌부터 다이아몬드까지 광물 20종을 랜덤으로 얻어요 · 💎 광물 20종은 가방·도감·판매·이웃 선물·보관함까지 이어져요 · 🏷️ 채광 칭호 4종 · 🏛️ 박물관 광산존이 드디어 문을 열었어요(투명 유리 쇼케이스 2동 2×5 20칸, 옆에 화석존 자리도 준비 중!) · 🔧 낚시대·호미·잠자리채·곡괭이 도구 4종이 모두 내구도 100회가 되었어요 — 예비 도구를 여러 개 사 두면 부서지는 순간 자동으로 바로 바뀌어요',
       items: [
         { icon: '🔧', title: '도구 4종 내구도 100 · 예비 여러 개 · 자동 교체', body: '낚시대·호미·잠자리채·곡괭이 4종 도구가 모두 내구도 100회예요 — 낚시 한 판 · 밭 심기/수확 · 곤충 잡기 · 채광 1타마다 1씩 닳아요. 잡화점 🔧 도구 탭에서 예비 도구를 여러 개(최대 99개) 사 둘 수 있고, 쓰던 도구가 부서지는 순간 예비 도구로 자동으로 바로 바뀌어요. 가방 창 맨 위에서 4종 도구의 남은 내구도와 예비 개수를 한눈에 볼 수 있어요.' },
-        { icon: '⛏️', title: '비밀 동굴 광차 → 깊은 광산', body: '비밀 동굴 왼쪽 벽(횃불 사이)에 갱도 아치와 가로 레일·광차가 생겼어요. 광차 가까이 가서 [광차 타기]를 누르면 캐릭터가 광차에 타고 레일을 따라 드르륵 달린 뒤 깊은 광산으로 들어가요. 광산 안에는 나무 지지대와 따뜻한 랜턴, 반짝이는 수정, 광맥 바위 13개가 있어요. 나올 때도 출구 광차를 타면 비밀 동굴 왼쪽 벽 앞으로 돌아와요.' },
-        { icon: '💎', title: '광물 20종 · 곡괭이(150코인) · 채광 칭호 4종', body: '잡화점 🔧 도구 탭에서 곡괭이(150코인)를 산 뒤 광맥 앞에서 [⛏️ 채광하기]를 눌러 보세요. 일반 6종(조약돌·석탄·화강암·구리 원석·철 원석·석회석), 고급 6종(석영·은 원석·황철석·흑요석·호박석·비취), 희귀 5종(금 원석·자수정·토파즈·청금석·오팔), 전설 3종(루비·에메랄드·다이아몬드) 중 확률대로 1종을 얻어요. 캔 광맥은 45~60초 뒤 다시 광석이 박히고요. 광물을 10·30·100·300개 캐면 🪨 견습 광부 · ⛏️ 숙련 광부 · 💎 보석 감정사 · 👑 황금 곡괭이 칭호가 열려요.' },
-        { icon: '🏛️', title: '박물관 광산존 오픈 · 화석존 준비 중 · 통합 도감 87종', body: '막혀 있던 박물관 ⛏️ 광산존 문이 열렸어요! 어두운 석조 벽과 나무 지지대, 매달린 따뜻한 랜턴, 작은 레일·광차, 투명 유리 쇼케이스 2동(한 케이스에 2열×5줄 10칸)이 있어요. 큐레이터에게 광물을 기증하면 유리 쇼케이스에 전시되고 가까이 가면 기증자 이름표가 떠요(전설 3종은 은은히 반짝). 광산존 옆에는 🦴 화석존 자리도 마련해 두었어요 — 아직 준비 중! 통합 도감 📚은 87종(마을 물건 10 · 물고기 40 · 곤충 17 · 광물 20), 박물관 기증 현황은 97종이에요.' },
+        { icon: '⛏️', title: '비밀 동굴 광차 → 깊은 광산 · 곡선 레일 주행', body: '비밀 동굴 왼쪽 벽(횃불 사이)에 갱도 아치와 가로 레일·광차가 생겼어요. 광차 가까이 가서 [광차 타기]를 누르면 캐릭터가 광차에 타고 레일을 따라 드르륵 달린 뒤 깊은 광산으로 들어가요. 광산 안에 들어오면 출구 갱도 아치에서 광차를 탄 채로 메인 레일을 쭈욱 달려 곡선 레일을 따라 북쪽 작업장 지선으로 올라가 광차에서 내려요. 나갈 때도 작업장 지선의 광차를 타면 곡선 레일을 따라 메인 레일로 내려와 출구 아치 어둠 속으로 쭈욱 빠져나가 비밀 동굴 왼쪽 벽 앞으로 돌아와요. 광산 안에는 나무 지지대와 따뜻한 랜턴, 반짝이는 수정, 광맥 바위 13개가 있어요.' },
+        { icon: '💎', title: '광물 20종 · 곡괭이(150코인) · 채광 칭호 4종', body: '잡화점 🔧 도구 탭에서 곡괭이(150코인)를 산 뒤 광맥 앞에서 [⛏️ 채광하기]를 눌러 보세요. 일반 6종(조약돌·석탄·화강암·구리 원석·철 원석·석회석), 고급 6종(석영·은 원석·황철석·흑요석·호박석·비취), 희귀 5종(금 원석·자수정·토파즈·청금석·오팔), 전설 3종(루비·에메랄드·다이아몬드) 중 등급 확률(일반 65% · 고급 26% · 희귀 8% · 전설 1%)대로 1종을 얻어요. 캔 광맥은 45~60초 뒤 다시 광석이 박히고요. 광물을 30·100·300·500개 캐면 🪨 견습 광부 · ⛏️ 숙련 광부 · 💎 보석 감정사 · 👑 황금 곡괭이 칭호가 열려요(낚시 칭호와 같은 30·100·300·500개 기준이에요).' },
+        { icon: '🏛️', title: '박물관 광산존 오픈 · 화석존 준비 중 · 통합 도감 87종', body: '막혀 있던 박물관 ⛏️ 광산존 문이 열렸어요! 어두운 석조 벽과 나무 지지대, 매달린 따뜻한 랜턴, 작은 레일·광차, 투명 유리 쇼케이스 2동(한 케이스에 2열×5줄 10칸)이 있어요. 큐레이터에게 광물을 기증하면 유리 쇼케이스에 전시되고, 가까이 가면 그 높이의 한 줄에 있는 기증자 이름표가 케이스 캐노피 위에 가로로 나란히(최대 2개) 떠요(전설 3종은 은은히 반짝). 광산존 옆에는 🦴 화석존 자리도 마련해 두었어요 — 아직 준비 중! 통합 도감 📚은 87종(마을 물건 10 · 물고기 40 · 곤충 17 · 광물 20), 박물관 기증 현황은 97종이에요.' },
         { icon: '⛏️', title: '광맥은 여러 번 캐야 깨져요 · 곡괭이 내구도 100', body: '광맥 바위는 어떤 광물이 들었느냐에 따라 필요한 타격 수가 달라요! 칠수록 바위에 금이 가요. 곡괭이는 내구도 100회(터치 1번당 -1)라 다 쓰면 부서지고, 예비 곡괭이를 사 두면 자동으로 바로 바뀌어요. 광맥은 이제 마을 서버가 함께 관리해서 캔 광맥·리젠 시간이 모두에게 똑같이 보이고, 여러 주민이 같은 광맥을 함께 칠 수 있어요 — 광맥이 깨지는 마지막 터치를 한 사람이 광물을 가져가요.' },
         { icon: '🛤️', title: '깊은 광산 출구 갱도 아치 · 박물관 광산존 새 단장', body: '깊은 광산 출구 레일 왼쪽 끝에 비밀 동굴과 같은 나무 갱도 아치 입구가 생겼어요 — 광차를 타면 아치 속으로 쏙 들어갔다가 비밀 동굴로 돌아와요. 박물관 ⛏️ 광산존은 사진 같은 투명 유리 쇼케이스 2동(한 케이스에 2열×5줄 10칸, 세로로 긴 두 줄)에 다크우드 받침대·얇은 금테·황동 명판과 따뜻한 캐노피 조명·밝은 아이보리 광원 패드, 두 케이스 사이 관람 통로, 보르도 벨벳 카펫과 관람 의자 2개, 청록·보라 수정 장식과 석조 기둥을 들였어요. 오른쪽은 금색 기둥과 붉은 벨벳 로프로 나눈 🦴 화석존 자리(준비 중)예요.' },
         { icon: '🪨', title: '깊은 광산 정통 탄광·폐광 리뉴얼 — 레일·기둥 랜턴·작업장 소품·봉인된 깊은 갱도 문', body: '깊은 광산 안이 정통 탄광·폐광 분위기로 바뀌었어요 — 가로줄 벽돌처럼 보이던 바닥은 거친 흙·자갈·잔돌·실금이 섞인 어두운 동굴 바닥으로, 위·좌우 암벽은 묵직한 바위 결에 철·금·청록 광맥 빛줄기가 은은하게 배어 있어요. 출구 갱도 아치에서 동서로 뻗는 나무 침목 철길은 북쪽 작업 구역으로 갈라지고 세 갈래 끝은 버퍼·돌무더기로 막혀 있어요(레일 위는 그냥 걸어 다닐 수 있어요). 공중에 떠 있던 랜턴은 모두 나무 기둥·갠목에 걸린 황동 랜턴으로 내려 바닥에 호박색 불빛 웅덩이가 번지고, 광석 담긴 상자·오크통·마대 자루·기대 둔 곡괭이·삽·광석 실은 광차 2대가 작업장 곳곳을 채웠어요. 북쪽 암벽 한가운데에는 판자와 철 격자로 봉인된 🚧 깊은 갱도 문과 경고 팻말이 생겼어요 — 가까이 가서 눌러 보세요!' }
@@ -1784,11 +1784,11 @@
     { id: 'bug_30',  kind: 'bug', need: 30,  emoji: '🥅', name: '잠자리채 달인' },
     { id: 'bug_100', kind: 'bug', need: 100, emoji: '🪲', name: '숲속 곤충학자' },
     { id: 'bug_300', kind: 'bug', need: 300, emoji: '👑', name: '파브르 환생' },
-    // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b) — 누적 채광 10 · 30 · 100 · 300개 (누구나 얻을 수 있는 공정한 칭호)
-    { id: 'ore_10',  kind: 'ore', need: 10,  emoji: '🪨', name: '견습 광부' },
-    { id: 'ore_30',  kind: 'ore', need: 30,  emoji: '⛏️', name: '숙련 광부' },
-    { id: 'ore_100', kind: 'ore', need: 100, emoji: '💎', name: '보석 감정사' },
-    { id: 'ore_300', kind: 'ore', need: 300, emoji: '👑', name: '황금 곡괭이' }
+    // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b · 2026-12-29i 낚시 칭호와 같은 30·100·300·500개 기준으로 조정) — 누적 채광 30 · 100 · 300 · 500개 (누구나 얻을 수 있는 공정한 칭호)
+    { id: 'ore_30',  kind: 'ore', need: 30,  emoji: '🪨', name: '견습 광부' },
+    { id: 'ore_100', kind: 'ore', need: 100, emoji: '⛏️', name: '숙련 광부' },
+    { id: 'ore_300', kind: 'ore', need: 300, emoji: '💎', name: '보석 감정사' },
+    { id: 'ore_500', kind: 'ore', need: 500, emoji: '👑', name: '황금 곡괭이' }
   ];
   const TITLE_BY_ID = {};
   TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
@@ -2006,7 +2006,8 @@
     holdemCount: Number.isFinite(save.holdemCount) ? Math.max(0, Math.floor(save.holdemCount)) : 0,
     // ♠️ 이미 세어 둔 홀덤 판 열쇠 — 같은 판을 새로고침해 다시 세지 않게
     holdemHand: typeof save.holdemHand === 'string' ? save.holdemHand : '',
-    title: (typeof save.title === 'string' && TITLE_BY_ID[save.title]) ? save.title : '',
+    // ⛏️ 2026-12-29(?v=20261229i): 예전 채광 칭호 'ore_10'은 없어졌지만, 아래(불러온 뒤 정리)에서 지금 기록에 맞는 칭호로 이행하도록 일단 살려 둡니다
+    title: (typeof save.title === 'string' && (TITLE_BY_ID[save.title] || save.title === 'ore_10')) ? save.title : '',
     titleOpen: false,
     // 🏴‍☠️ 고잉 울프호 해적 선장 — 서버(VillageRoom)가 진짜이고 여기는 화면용 사본입니다.
     //  · pirateAffinity: 친밀도 0~100% · pirateQuests: { repair, light, rum } · pirateTitleGiven: 히든 칭호 해금 알림 여부
@@ -2157,6 +2158,13 @@
     S.petIdx = S.petFollow.length ? S.petFollow[0] : -1;
   })();
   // 저장된 칭호가 지금 기록으로는 열리지 않는 것(저장 데이터 편집 등)이면 달지 않은 것으로 정리합니다.
+  // ⛏️ 2026-12-29(?v=20261229i): 채광 칭호 기준이 낚시처럼 30·100·300·500개가 되며 예전 id 'ore_10'이 없어졌습니다 —
+  //    'ore_10'을 달고 있던 저장본은 지금 기록으로 열리는 가장 높은 채광 칭호로 안전하게 옮기고(30개 미만이면 빈 칭호) 그대로 이어 갑니다.
+  if (S.title === 'ore_10') {
+    const oreNow = titleCountOf('ore');
+    const oreGot = TITLES.filter(function (t) { return t.kind === 'ore' && t.need <= oreNow; });
+    S.title = oreGot.length ? oreGot[oreGot.length - 1].id : '';
+  }
   if (S.title && !titleUnlocked(S.title)) S.title = '';
   // 🎮 게임 기록이 생기기 전에 저장한 분은 그때까지의 마피아·술래잡기 판 수를 이어받습니다
   if (!Number.isFinite(save.gameCount)) {
@@ -10178,14 +10186,25 @@
 
   /* ------------------------------------------------------------------ ⛏️ 깊은 광산 · 광차 · 광물 채광 (2026-12-29 ?v=20261229d) */
   //  · 비밀 동굴 왼쪽 벽의 광차([광차 타기]) → 레일을 따라 1.2초 달린 뒤 페이드아웃 → 「깊은 광산」(scenes.mine) 입장.
-  //  · 깊은 광산 출구 레일 왼쪽 끝의 갱도 아치(mine_exit_arch) 앞 광차([광차 타기]) → 아치 속으로 달려 들어가 비밀 동굴 왼쪽 벽 앞으로 복귀.
+  //    입장 뒤에는 출구 갱도 아치 안에서 광차를 탄 채로 메인 레일을 쭈욱 달려 곡선 레일을 따라 북쪽 지선 정차 지점(작업장 옆)까지 가서 내립니다 (2026-12-29i).
+  //  · 깊은 광산 북쪽 지선 정차 지점의 광차(mine_stop_cart) → 지선을 내려와 곡선 레일을 따라 메인 레일로 나와 출구 갱도 아치(mine_exit_arch) 어둠 속으로 쏙 → 비밀 동굴 왼쪽 벽 앞으로 복귀 (2026-12-29i · 2.4초).
   //  · 광맥 바위(ore_node) 13개 — 서버(mine_state · mine_node_hit · mine_node_break · mine_node_regen)가 단일 원본입니다.
   //    등급별 필요 터치 수: 일반 2 · 고급 4 · 희귀 6 · 전설 8. 터치 1회 = 곡괭이 내구도 -1 (S.pickaxeDur 0~100, 0이면 부서짐).
   //    서버가 유효 타격으로 인정한 응답(mine_node_hit / mine_node_break)을 받았을 때만 내구도를 깎습니다 — 거절·만석·미보유는 차감 없음.
   //    캔 광맥은 45~60초 뒤 서버가 새 광물로 되살립니다(mine_node_regen). 오프라인 미리보기만 이 기기에서 계산합니다.
-  const CART_RIDE_MS = 1200;
+  const CART_RIDE_MS = 1200;              // 비밀 동굴 안 광차 → 갱도 아치 (기존 그대로)
+  const MINE_CART_RIDE_MS = 2400;         // 깊은 광산 안 — 아치 ↔ 곡선 레일 ↔ 북쪽 지선 정차 지점 (쭈욱 길게 2.4초)
+  // 🛤️ 2026-12-29(?v=20261229i) 깊은 광산 광차 레일 경로 — world.js scenes.mine.mineRails의 실제 레일 좌표를 그대로 따라갑니다
+  //   · 출구 갱도 아치 한가운데(15.8타일 = 252.8px) ↔ 메인 동서 레일(y 433.6) ↔ 곡선 레일(중심 312, 401.6 · 반지름 32) ↔ 북쪽 지선(x 344) ↔ 정차 지점(y 286.4)
+  //   · 광차 sprite는 바퀴 밑선이 anchor(self.x, self.y)입니다 — 가로 레일에서는 정지 광차처럼 레일 중심보다 4.8px 위(바퀴가 레일 위에 얹힘),
+  //     세로 지선에서는 anchor x = 레일 중심 344. 곡선에서는 두 값을 sin(각)으로 부드럽게 이어 바퀴가 레일 밴드 안을 정확히 벗어나지 않습니다.
+  const MINE_CART_ID = 'mine_stop_cart';                         // world.js 광산 북쪽 지선 정차 지점의 타는 광차
+  const MINE_CART_STOP = { x: 21.5, y: 17.9 };                    // 정차 지점 (344, 286.4)
+  const MINE_CART_ARCH = { x: 15.8, y: 27.15 };                   // 출구 갱도 아치 (252.8)
+  const MINE_CART_RAIL = { mainY: 433.6, cx: 312, cy: 401.6, r: 32, branchX: 344, lift: 4.8 };
+  const MINE_CART_DISMOUNT = { x: 20.5 * TILE, y: 18.5 * TILE };  // 정차 지점 왼쪽 옆 안전한 바닥 (328, 296 — 상자·광차 충돌 없음)
   const ORE_RADIUS = 34;
-  let cartRide = null;   // { t0, dur, x0, y0, x1, y1, dir, toScene, at, notice, fading }
+  let cartRide = null;   // { kind:'cave'|'mineEnter'|'mineExit', t0, dur, pts:[{x,y,dir}], cum, total, cartId, toScene, at, notice, fading }
   // ⛏️ 광맥 상태(서버 사본) — id -> { id, alive, regenAt, maxHits, hits, minerId, minerName }. oreId·등급은 서버가 깨질 때까지 보내지 않습니다
   let mineNodes = {};
   let mineReadyServer = false;      // 서버 mine_state를 받았는지 (false면 오프라인 미리보기)
@@ -10233,6 +10252,7 @@
     let best = null, bd = 36;
     scene.objects.forEach(function (o) {
       if (o.kind !== 'cave_cart' && o.kind !== 'mine_cart') return;
+      if (o.load === 'ore') return;   // 🛒 광석 실은 장식 광차는 못 탑니다 (2026-12-29i)
       const d = Math.hypot(o.x * TILE - self.x, (o.y - 0.3) * TILE - (self.y - 2));
       if (d < bd) { bd = d; best = { o: o, d: d }; }
     });
@@ -10259,6 +10279,67 @@
     });
     return best;
   }
+  // 🛤️ 2026-12-29(?v=20261229i) 깊은 광산 레일을 따라가는 광차 웨이포인트
+  //   fromStop=true : 정차 지점(북쪽 지선) → 지선 아래로 → 곡선 레일 → 메인 레일 왼쪽 → 출구 아치
+  //   fromStop=false: 출구 아치 → 메인 레일 오른쪽 → 곡선 레일 → 지선 위로 → 정차 지점
+  function mineCartRailPath(fromStop) {
+    const rail = MINE_CART_RAIL, lift = rail.lift;
+    const objs = (SCENES.mine && SCENES.mine.objects) || [];
+    const archObj = objs.filter(function (q) { return q.kind === 'mine_exit_arch'; })[0];
+    const stopObj = objs.filter(function (q) { return q.kind === 'mine_cart' && q.id === MINE_CART_ID; })[0];
+    const archX = (archObj ? archObj.x : MINE_CART_ARCH.x) * TILE;   // 252.8 — world.js 출구 갱도 아치
+    const stopX = (stopObj ? stopObj.x : MINE_CART_STOP.x) * TILE;   // 344 — world.js 정차 지점 광차
+    const stopY = (stopObj ? stopObj.y : MINE_CART_STOP.y) * TILE;   // 286.4
+    const mainAnchorY = rail.mainY - lift;      // 428.8 — 가로 레일 위 광차 anchor (정지 광차와 같은 바퀴 높이)
+    const arcPt = function (th) { return { x: rail.cx + rail.r * Math.cos(th), y: rail.cy + rail.r * Math.sin(th) - lift * Math.sin(th) }; };
+    const steps = 12;
+    const pts = [];
+    if (fromStop) {
+      pts.push({ x: stopX, y: stopY });
+      pts.push({ x: rail.branchX, y: rail.cy });                 // 곡선 시작점(θ=0 → 344, 401.6)
+      for (let i = 1; i <= steps; i++) pts.push(arcPt((Math.PI / 2) * (i / steps)));
+      pts.push({ x: archX, y: mainAnchorY });
+    } else {
+      pts.push({ x: archX, y: mainAnchorY });
+      pts.push({ x: rail.cx, y: mainAnchorY });                  // 곡선 끝이 메인 레일(θ=π/2 → 312, 428.8)에 닿는 자리
+      for (let i = 1; i <= steps; i++) pts.push(arcPt((Math.PI / 2) * (1 - i / steps)));
+      pts.push({ x: stopX, y: stopY });
+    }
+    return pts;
+  }
+  // 점마다 「나가는 쪽 구간」의 진행 방향을 dir로 — 오른쪽→위쪽(입장) · 아래쪽→왼쪽(퇴장)으로 자연스럽게 바뀝니다 (두 점짜리 동굴 경로도 포함)
+  function cartPathDirs(pts) {
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[Math.min(pts.length - 1, i + 1)];
+      const c = i === 0 ? a : pts[i - 1];
+      const dx = i === pts.length - 1 ? (a.x - c.x) : (b.x - a.x);
+      const dy = i === pts.length - 1 ? (a.y - c.y) : (b.y - a.y);
+      pts[i].dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : (dx > 0 ? 'right' : 'down')) : (dy < 0 ? 'up' : 'down');
+    }
+    return pts;
+  }
+  function cartPathMetrics(pts) {
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    return { cum: cum, total: cum[cum.length - 1] };
+  }
+  function setCartRide(r) {
+    cartPathDirs(r.pts);
+    const m = cartPathMetrics(r.pts);
+    r.cum = m.cum; r.total = m.total;
+    cartRide = r;
+  }
+  // 경로 위 비율 e(0~1) 위치 — 가감속은 cartRideTick에서 전체 경로에 easeInOut으로 먹입니다
+  function cartPathAt(ride, e) {
+    const target = ride.total * Math.max(0, Math.min(1, e));
+    const pts = ride.pts, cum = ride.cum;
+    let i = 1;
+    while (i < pts.length - 1 && cum[i] < target) i++;
+    const seg = cum[i] - cum[i - 1];
+    const t = seg > 0 ? Math.max(0, Math.min(1, (target - cum[i - 1]) / seg)) : 0;
+    const a = pts[i - 1], b = pts[i];
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, dir: b.dir };
+  }
   function startCartRide() {
     if (!S.joined || cartRide) return false;
     const near = nearMineCart();
@@ -10266,43 +10347,62 @@
     if (fishing) { sendFishOff(); fishing = null; }
     const o = near.o;
     const ox = o.x * TILE, oy = o.y * TILE;
-    // 🛤️ 광차는 항상 갱도 입구(전진 방향) 쪽으로 달립니다 — 2026-12-29 ?v=20261229c 후진 버그 수정
-    //  · 비밀 동굴: 갱도 아치가 왼쪽 벽(1.8타일 = 28.8px)에 있고 광차는 그 오른쪽(4.0타일 = 64px)이라
-    //    왼쪽으로 달려 아치 한가운데(ox - 35 = 29px)로 들어가며 사라집니다.
-    //  · 깊은 광산: 아래쪽 가로 레일(18.0타일, 252~324px) 왼쪽 끝에 선 갱도 아치(mine_exit_arch, 15.8타일 = 252.8px) 한가운데로
-    //    광차가 달려 들어가 어둠 속에 쏙 사라집니다 — 2026-12-29 ?v=20261229d (사용자: "광산 내부도 나갈 때 입구 같은 모양")
+    const now = performance.now();
     if (sceneId === 'cave') {
-      cartRide = { t0: performance.now(), dur: CART_RIDE_MS, x0: ox, y0: oy, x1: ox - 35, y1: oy, dir: 'left',
-        toScene: 'mine', at: SCENES.mine.spawn, notice: '⛏️ 광차를 타고 깊은 광산에 들어왔어요', fading: false };
+      // 🪨 비밀 동굴 — 광차는 왼쪽 벽 갱도 아치(28.8px) 한가운데로 달려 들어가며 사라집니다 (기존 그대로 · 1.2초)
+      setCartRide({ kind: 'cave', t0: now, dur: CART_RIDE_MS, pts: [{ x: ox, y: oy }, { x: ox - 35, y: oy }], cartId: o.id || 'cave_cart',
+        toScene: 'mine', at: SCENES.mine.spawn, notice: '', fading: false });
     } else {
-      const archObj = SCENES.mine.objects.filter(function (q) { return q.kind === 'mine_exit_arch'; })[0];
-      const archX = archObj ? archObj.x * TILE : (ox - 70);
-      cartRide = { t0: performance.now(), dur: CART_RIDE_MS, x0: ox, y0: oy, x1: archX, y1: oy, dir: 'left',
-        toScene: 'cave', at: { x: 3.6, y: 18.6 }, notice: '🪨 광차를 타고 비밀 동굴로 돌아왔어요', fading: false };
+      // ⛏️ 깊은 광산 — 북쪽 지선 정차 지점의 광차를 타면 지선을 내려와 곡선 레일 → 메인 레일 → 출구 갱도 아치 어둠 속으로 (2.4초)
+      setCartRide({ kind: 'mineExit', t0: now, dur: MINE_CART_RIDE_MS, pts: mineCartRailPath(true), cartId: o.id || '',
+        toScene: 'cave', at: { x: 3.6, y: 18.6 }, notice: '🪨 광차를 타고 비밀 동굴로 돌아왔어요', fading: false });
     }
+    const p0 = cartPathAt(cartRide, 0);
     walkPath = null;
-    self.x = cartRide.x0; self.y = cartRide.y0;
-    self.dir = cartRide.dir;
+    self.x = p0.x; self.y = p0.y; self.dir = p0.dir;
     self.pose = ''; self.poseKey = '';
     mineSwing = null; minePending = null; clearMinePendingTimer();
     sfx.cart();
     return true;
   }
+  // 🛤️ 비밀 동굴에서 깊은 광산으로 들어오면 — 출구 아치 안에서 광차를 탄 채 나타나 메인 레일 → 곡선 레일 → 북쪽 지선 정차 지점까지 달린 뒤 내립니다
+  function startMineEnterRide() {
+    if (sceneId !== 'mine') return false;
+    setCartRide({ kind: 'mineEnter', t0: performance.now(), dur: MINE_CART_RIDE_MS, pts: mineCartRailPath(false), cartId: MINE_CART_ID,
+      toScene: '', at: null, notice: '', fading: false });
+    const p0 = cartPathAt(cartRide, 0);
+    self.x = p0.x; self.y = p0.y; self.dir = p0.dir;
+    self.pose = ''; self.poseKey = '';
+    walkPath = null;
+    sfx.cart();
+    return true;
+  }
   function cartRideTick() {
     if (!cartRide) return;
+    const r = cartRide;
     const now = performance.now();
-    const k = Math.min(1, (now - cartRide.t0) / cartRide.dur);
-    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // easeInOutQuad
-    self.x = cartRide.x0 + (cartRide.x1 - cartRide.x0) * e;
-    self.y = cartRide.y0 + (cartRide.y1 - cartRide.y0) * e;
+    const k = Math.min(1, (now - r.t0) / r.dur);
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // easeInOutQuad — 출발·도착은 부드럽게, 가운데는 시원하게
+    const pos = cartPathAt(r, e);
+    self.x = pos.x; self.y = pos.y; self.dir = pos.dir;
     self.moving = true; self.animT = 0;
-    if (k >= 1 && !cartRide.fading) {
-      cartRide.fading = true;
+    if (k >= 1 && !r.fading) {
+      r.fading = true;
+      if (r.kind === 'mineEnter') {
+        // 정차 지점 도착 — 광차에서 내려 왼쪽 옆 안전한 바닥에 섭니다
+        cartRide = null;
+        self.x = MINE_CART_DISMOUNT.x; self.y = MINE_CART_DISMOUNT.y; self.dir = 'left';
+        self.moving = false;
+        toast('⛏️ 광차를 타고 깊은 광산에 들어왔어요');
+        return;
+      }
       dom.sceneFade.classList.add('on');
-      const ride = cartRide;
+      const ride = r;
       setTimeout(function () {
         if (cartRide === ride) cartRide = null;
         enterScene(ride.toScene, ride.at, { fade: false, notice: ride.notice });
+        // 🛤️ 비밀 동굴 → 깊은 광산: 들어서자마자 출구 아치 안에서 광차를 탄 채로 곡선 레일 주행 시작
+        if (ride.toScene === 'mine') startMineEnterRide();
         setTimeout(function () { dom.sceneFade.classList.remove('on'); }, 30);
       }, 170);
     }
@@ -11151,25 +11251,60 @@
     if (e.kind === 'bug') {
       return Math.abs(e.x - self.x) <= 17 && self.y >= e.o.y * TILE - 4 && self.y <= e.o.y * TILE + 34;
     }
-    if (e.kind === 'ore') {
-      // 2026-12-29g 유리 쇼케이스 — 케이스마다 2열×5줄이라 「케이스를 기준으로 가까운 쪽 열」 하나만 보입니다
-      //   · 앞(아래)에서: 케이스 바로 앞에 서서 그 열(±16px) 앞 — · 옆 통로(케이스 사이·로프 쪽)에서: 옆면에 바짝(±22px) 서면 가까운 열
-      const caseX = e.o.x * TILE, fy = e.o.y * TILE;
-      const col = self.x >= caseX ? 1 : 0;
-      if (e.col !== col) return false;
-      const frontGap = self.y - fy;
-      if (frontGap >= -4 && frontGap <= 42 && Math.abs(e.cx - self.x) <= 16) return true;
-      const x0 = caseX - 31, x1 = caseX + 31;
-      const sideGap = self.x > x1 ? self.x - x1 : (self.x < x0 ? x0 - self.x : 0);
-      return sideGap > 0 && sideGap <= 22 && frontGap >= -176 && frontGap <= 42;
+    return false;   // ⛏️ 광물(ore)은 museumOreNearRow()가 「가까운 케이스 1동 · 플레이어 y에 맞는 1줄」로 고릅니다 (2026-12-29i)
+  }
+  // ⛏️ 2026-12-29(?v=20261229i) 광산존 유리 쇼케이스 — 가까운 케이스 1동에서 「플레이어 발밑 y에 맞는 1줄」만 고릅니다
+  //   · 케이스 앞(아래)에 서면 맨 아래 줄(row 4) · 양옆 통로를 따라 위아래로 걸으면 그 높이의 줄(row 0~4)이 차례로 바뀝니다
+  //   · 두 케이스에 똑같이 가까우면(가운데 통로 한가운데) 그 줄에 기증된 광물이 있는 케이스를 먼저 봅니다
+  function museumOreRowDonated(sc, row) {
+    const st = sc.slotStart | 0, cols = MUSEUM_ORE_GRID.cols;
+    for (let c = 0; c < cols; c++) {
+      const o = ORES[st + row * cols + c];
+      if (o && MUSEUM.donations[o.id]) return true;
     }
     return false;
   }
+  function museumOreNearRow() {
+    if (sceneId !== 'museum_mine') return null;
+    const cases = museumObj('museum_orecase');
+    if (!cases.length) return null;
+    const g = MUSEUM_ORE_GRID;
+    const cands = [];
+    cases.forEach(function (sc) {
+      const caseX = sc.x * TILE, fy = sc.y * TILE;
+      const frontGap = self.y - fy;
+      if (frontGap < -176 || frontGap > 42) return;
+      const half = 33;   // 케이스 받침대 폭(±33px) · 유리 상자(±29px)보다 살짝 넓게
+      const sideGap = self.x > caseX + half ? self.x - (caseX + half) : (self.x < caseX - half ? (caseX - half) - self.x : 0);
+      let score;
+      if (sideGap === 0) {
+        // 케이스 바로 앞(아래)에 서면 — 앞줄 범위(-4..42px)일 때만
+        if (frontGap < -4) return;
+        score = Math.abs(self.x - caseX);
+      } else if (sideGap <= 22) {
+        score = sideGap;   // 양옆 통로에 바짝 — 케이스 높이 전체를 따라 걸으며 줄이 바뀝니다
+      } else return;
+      const oy = Math.round(sc.y * TILE - MUSEUM_ORE_CASE_AY) + MUSEUM_ORE_CASE_AY;
+      const row = Math.max(0, Math.min(g.rows - 1, Math.floor((self.y - (oy + g.t)) / g.ch)));
+      cands.push({ sc: sc, row: row, score: score, has: museumOreRowDonated(sc, row) ? 1 : 0 });
+    });
+    if (!cands.length) return null;
+    cands.sort(function (a, b) {
+      if (Math.abs(a.score - b.score) > 0.5) return a.score - b.score;
+      return b.has - a.has;
+    });
+    return cands[0];
+  }
   // 가까이 선 전시품 — 🐟 물고기는 4줄이 한 열에 겹쳐 서므로 가장 가까운 한 열만 이름표를 띄웁니다
   //   (2026-12-28 ?v=20261228d: 8개(2열×4줄)가 한꺼번에 뜨며 이름표가 서로 겹치던 문제 방지)
+  //   ⛏️ 광산존은 가까운 케이스의 「그 줄」에 기증된 광물만 — 왼쪽 열·오른쪽 열 최대 2장 (2026-12-29i: 세로 5장 스택 제거)
   function museumNearEntries(t) {
     const entries = museumDisplayEntries(t);
-    const near = entries.filter(function (e) { return e.donated && museumEntryNear(e); });
+    const oreRow = museumOreNearRow();
+    const near = entries.filter(function (e) {
+      if (e.kind === 'ore') return !!oreRow && e.o === oreRow.sc && e.row === oreRow.row && e.donated;
+      return e.donated && museumEntryNear(e);
+    });
     const fish = near.filter(function (e) { return e.kind === 'fish'; });
     if (fish.length < 2) return near;
     let bestCol = -1, bestD = 1e9;
@@ -11810,58 +11945,68 @@
     else if (sceneId === 'museum_mine') drawMuseumMineFX(t);
   }
   // 화면 공간 — 다가가면 전시품 위에 '품목명 / 기증 · 닉네임' 이름표가 쏙 (겹치면 위로 쌓음)
+  // ⛏️ 2026-12-29(?v=20261229i) 광산존 — 가까운 줄의 기증 광물 이름표(최대 2장)를 유리 상자 위쪽 캐노피 바로 위에 가로로 나란히 그립니다
+  //   · 보석 16×16 도트·'?'·유리 안을 절대 가리지 않습니다 (세로 5장 스택 제거)
+  //   · 2장이면 [왼쪽 열 명판 | 오른쪽 열 명판] 한 덩어리로 케이스 가운데 정렬 · 1장이면 그 광물 열 위에 가운데 정렬
+  //   · 연결선은 캐노피 윗면까지 닿는 짧은 금장 눈금뿐 (보석 위를 가로지르는 긴 꼬리 선 없음)
+  let museumOreLabelRects = [];   // 검수용 — 마지막으로 그린 광산존 이름표 상자(CSS px)와 유리 윗선·보석 윗선
+  function drawMuseumOreRowLabels(list) {
+    museumOreLabelRects = [];
+    if (!list.length) return;
+    const sc = list[0].o;
+    const ox = Math.round(sc.x * TILE - MUSEUM_ORE_CASE_AX) + MUSEUM_ORE_CASE_AX;
+    const oy = Math.round(sc.y * TILE - MUSEUM_ORE_CASE_AY) + MUSEUM_ORE_CASE_AY;
+    const caseSx = project(ox, 0).x;
+    const bh = 21, gap = 4;
+    const bottom = Math.round(project(0, oy - 163).y);   // 케이스 스프라이트 윗끝(oy-164) 바로 위 — 캐노피 위 빈 벽면
+    if (bottom < -40 || bottom > viewH + 40 || caseSx < -120 || caseSx > viewW + 120) return;
+    const glassTopCss = project(0, oy - 148).y;          // 유리 안 첫 줄 윗선 — 이름표는 이 위에만 있어야 보석을 안 가립니다
+    const boxes = list.slice().sort(function (a, b) { return a.col - b.col; }).map(function (e) {
+      const nameTxt = e.name, donorTxt = '기증 · ' + e.donor;
+      ctx.font = '800 8px ' + FONT_STACK;
+      const w1 = ctx.measureText(nameTxt).width;
+      ctx.font = '700 7.2px ' + FONT_STACK;
+      const w2 = ctx.measureText(donorTxt).width;
+      return { e: e, nameTxt: nameTxt, donorTxt: donorTxt, w: Math.ceil(Math.max(w1, w2)) + 12 };
+    });
+    const total = boxes.reduce(function (s, b) { return s + b.w; }, 0) + gap * (boxes.length - 1);
+    let bx = boxes.length > 1 ? Math.round(caseSx - total / 2) : Math.round(project(boxes[0].e.cx, 0).x - boxes[0].w / 2);
+    bx = Math.max(3, Math.min(viewW - total - 3, bx));
+    const by = bottom - bh;
+    boxes.forEach(function (b) {
+      const x = bx, w = b.w;
+      // 짧은 금장 눈금 — 명판 아래에서 캐노피 윗면까지만 (해당 광물 열 위 · 유리 안·보석은 안 가림)
+      const tickX = Math.max(Math.round(x + 9), Math.min(Math.round(x + w - 9), Math.round(project(b.e.cx, 0).x)));
+      ctx.strokeStyle = 'rgba(255,226,170,.8)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(tickX, by + bh); ctx.lineTo(tickX, by + bh + 4); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,250,238,.98)';
+      roundRect(x, by, w, bh, 5); ctx.fill();
+      ctx.strokeStyle = 'rgba(170,130,60,.65)'; ctx.lineWidth = 1;
+      roundRect(x, by, w, bh, 5); ctx.stroke();
+      ctx.fillStyle = 'rgba(226,192,103,.6)';
+      ctx.fillRect(x + 5, by + 1.5, w - 10, 1);
+      ctx.fillStyle = '#3a2f28'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 8px ' + FONT_STACK;
+      ctx.fillText(b.nameTxt, x + w / 2, by + 7);
+      ctx.font = '700 7.2px ' + FONT_STACK;
+      ctx.fillStyle = '#8a6a48';
+      ctx.fillText(b.donorTxt, x + w / 2, by + 15);
+      museumOreLabelRects.push({ id: b.e.id, col: b.e.col, row: b.e.row, x: x, y: by, w: w, h: bh,
+        glassTop: Math.round(glassTopCss * 10) / 10, gemTop: Math.round(project(0, b.e.cy - 8).y * 10) / 10 });
+      bx += w + gap;
+    });
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
   function drawMuseumLabels(t) {
     const entries = museumNearEntries(t);
     const placed = [];
+    // ⛏️ 광산존 — 가까운 줄의 기증자 이름표는 케이스 캐노피 위에 가로로 나란히 먼저 그립니다 (최대 2장)
+    const oreList = entries.filter(function (e) { return e.kind === 'ore'; });
+    if (oreList.length) drawMuseumOreRowLabels(oreList); else museumOreLabelRects = [];
     entries.forEach(function (e) {
+      if (e.kind === 'ore') return;
       const p = project(e.kind === 'fish' ? e.cx : e.x, (e.kind === 'fish' ? e.cy : e.y) - 12);
       if (p.x < -70 || p.x > viewW + 70 || p.y < -40 || p.y > viewH + 40) return;
-      if (e.kind === 'ore') {
-        // ⛏️ 유리 쇼케이스 — 한 열에 기증된 광물이 여러 개면 유리 맨 위에서 아래로 한 장씩 쌓는 작은 명판 (유리 안 120px에 5장까지)
-        const sc = e.o;
-        const ox = Math.round(sc.x * TILE - MUSEUM_ORE_CASE_AX) + MUSEUM_ORE_CASE_AX;
-        const oy = Math.round(sc.y * TILE - MUSEUM_ORE_CASE_AY) + MUSEUM_ORE_CASE_AY;
-        const glassL = project(ox - 30, 0).x + 1;
-        const glassR = project(ox + 30, 0).x - 1;
-        const topY = Math.round(project(0, oy - 146).y);
-        const nameTxt = e.name;
-        const donorTxt = '기증 · ' + e.donor;
-        ctx.font = '800 8px ' + FONT_STACK;
-        const w1 = ctx.measureText(nameTxt).width;
-        ctx.font = '700 7.2px ' + FONT_STACK;
-        const w2 = ctx.measureText(donorTxt).width;
-        const bw = Math.min(Math.ceil(Math.max(w1, w2)) + 10, Math.round(glassR - glassL));
-        const bh = 21;
-        let bx = Math.round(project(e.cx, 0).x - bw / 2);
-        bx = Math.max(Math.round(glassL), Math.min(Math.round(glassR) - bw, bx));
-        let by = topY;
-        for (let guard = 0; guard < 8; guard++) {
-          let hit = null;
-          for (let k = 0; k < placed.length; k++) {
-            const q = placed[k];
-            if (bx < q.x + q.w + 3 && bx + bw + 3 > q.x && by < q.y + q.h + 2 && by + bh + 2 > q.y) { hit = q; break; }
-          }
-          if (!hit) break;
-          by = Math.round(hit.y + hit.h + 2);
-        }
-        placed.push({ x: bx, y: by, w: bw, h: bh });
-        // 꼬리 선 — 명판 아래에서 그 광물 칸 위쪽으로
-        const tx = Math.round(project(e.cx, 0).x);
-        ctx.strokeStyle = 'rgba(255,236,190,.5)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(tx, by + bh); ctx.lineTo(tx, Math.round(project(0, e.cy - 9).y)); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,250,238,.97)';
-        roundRect(bx, by, bw, bh, 5); ctx.fill();
-        ctx.strokeStyle = 'rgba(170,130,60,.6)';
-        roundRect(bx, by, bw, bh, 5); ctx.stroke();
-        ctx.fillStyle = '#3a2f28'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = '800 8px ' + FONT_STACK;
-        ctx.fillText(nameTxt, bx + bw / 2, by + 7);
-        ctx.font = '700 7.2px ' + FONT_STACK;
-        ctx.fillStyle = '#8a6a48';
-        ctx.fillText(donorTxt, bx + bw / 2, by + 15);
-        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-        return;
-      }
       if (e.kind === 'fish') {
         // 🐟 4줄 40칸 — 물고기 이름표는 한 줄짜리 작은 판(높이 14px)으로 수조 유리 맨 위에서 아래로 줄지어 쌓습니다
         //    (판 4장 × 16px = 64px이 유리 안 124px에 모두 들어가 겹침·잘림 없음 · 2026-12-28 ?v=20261228e 세로 확대)
@@ -24948,8 +25093,8 @@
       const d = drawables[i];
       if (d.type === 'obj') {
         const b = d.b;
-        // 🛤️ 광차를 타고 떠나는 동안에는 타던 자리의 광차를 숨깁니다 (움직이는 광차는 cartride가 그림)
-        if (cartRide && (b.o.kind === 'cave_cart' || b.o.kind === 'mine_cart')) continue;
+        // 🛤️ 광차를 타고 떠나는 동안에는 타고 있는 그 광차만 숨깁니다 (움직이는 광차는 cartride가 그림 · 옆의 장식 광차는 그대로)
+        if (cartRide && (b.o.kind === 'cave_cart' || b.o.kind === 'mine_cart') && (b.o.id || 'cave_cart') === (cartRide.cartId || '')) continue;
         // 🍊 과일나무는 수확 뒤 다시 열리는 단계(풋열매 → 익은 과일)마다 그림이 달라요
         const spr = (b.o.kind === 'tree' && b.o.fruit) ? fruitTreeSprite(b.o) : b.sprite;
         const ox = Math.round(b.x - spr.ax), oy = Math.round(b.y - spr.ay);
@@ -30898,6 +31043,7 @@
     },
     donate: donateToMuseum,
     openMuseum: openMuseum,
+    museumLabelRects: function () { return museumOreLabelRects.slice(); },
     closeMuseum: closeMuseum,
     // 📋 칭호 게시판 재전송 검수용
     syncTitlesOnce: function () { return syncUnlockedTitlesOnce(); },
@@ -30920,7 +31066,7 @@
         nearCart: nmc ? { id: nmc.o.id || '', x: nmc.o.x, y: nmc.o.y, d: Math.round(nmc.d * 10) / 10 } : null,
         mining: minePending ? { id: minePending.id, pending: true } : null,
         swing: mineSwing ? { id: mineSwing.id, elapsed: Math.round(performance.now() - mineSwing.t0) } : null,
-        cartRide: cartRide ? { active: true, toScene: cartRide.toScene, x: Math.round(self.x), y: Math.round(self.y), dur: cartRide.dur, fading: !!cartRide.fading } : { active: false },
+        cartRide: cartRide ? { active: true, kind: cartRide.kind, toScene: cartRide.toScene, x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir, dur: cartRide.dur, fading: !!cartRide.fading } : { active: false },
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null };
     },
     giveOre: function (id, n) {
@@ -30994,7 +31140,25 @@
       return { rolls: times, rarity: out, ids: list, distinct: Object.keys(list).length };
     },
     rideCart: function () { return startCartRide(); },
-    cartState: function () { return cartRide ? { active: true, toScene: cartRide.toScene, x: Math.round(self.x), y: Math.round(self.y), dur: cartRide.dur, fading: !!cartRide.fading } : { active: false }; },
+    selfPos: function () { return { x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir, scene: sceneId }; },
+    cartState: function () { return cartRide ? { active: true, kind: cartRide.kind, toScene: cartRide.toScene, x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir, dur: cartRide.dur, fading: !!cartRide.fading } : { active: false }; },
+    // 검수용 — 광차 주행을 원하는 진행률(0~1)에 잠깐 멈춰 스크린샷을 찍고 이어 달리게 합니다 (2026-12-29i)
+    cartFreeze: function (frac) {
+      if (!cartRide) return false;
+      const r = cartRide, now = performance.now();
+      const f = Math.max(0, Math.min(0.999, Number(frac) || 0));
+      r._resumeDur = r.dur; r._f = f;
+      r.dur = 1e9; r.t0 = now - f * 1e9;
+      return true;
+    },
+    cartResume: function () {
+      if (!cartRide || !cartRide._resumeDur) return false;
+      const r = cartRide;
+      r.dur = r._resumeDur; delete r._resumeDur;
+      r.t0 = performance.now() - (r._f || 0) * r.dur;
+      delete r._f;
+      return true;
+    },
     openOreBook: function () { S.bookOpen = true; dom.bookModal.hidden = false; setBookTab('ore'); return true; },
     oreBook: function () {
       return { tab: bookTab, title: dom.bookTitle ? dom.bookTitle.textContent : '',

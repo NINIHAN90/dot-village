@@ -342,13 +342,14 @@
 
   /* ------------------------------------------------------------ ⛏️ 광물 희귀도 (2026-12-29 ?v=20261229b) */
   // 광물 20종의 이름·가격·설명은 items.js의 window.ORES에 있습니다.
-  //   weight : 광맥을 캤을 때 뽑히는 등급 확률(%) — 일반 55 · 고급 30 · 희귀 13 · 전설 2 (합 100)
+  //   weight : 광맥을 캤을 때 뽑히는 등급 확률(%) — 일반 65 · 고급 26 · 희귀 8 · 전설 1 (합 100 · 2026-12-29i 조정)
   //   regenMs: 캔 광맥이 다시 광석을 품기까지 기다리는 시간 (45~60초 사이 무작위 · 기본값 50초)
+  //   · src/worker.js MINE_ORE_WEIGHTS·game.js rollOre와 같은 값이어야 합니다
   window.ORE_RARITY = {
-    common:   { label: '일반', color: '#6f8a9a', weight: 55 },
-    uncommon: { label: '고급', color: '#3f7fb0', weight: 30 },
-    rare:     { label: '희귀', color: '#8a5fc0', weight: 13 },
-    legend:   { label: '전설', color: '#c9922f', weight: 2 }
+    common:   { label: '일반', color: '#6f8a9a', weight: 65 },
+    uncommon: { label: '고급', color: '#3f7fb0', weight: 26 },
+    rare:     { label: '희귀', color: '#8a5fc0', weight: 8 },
+    legend:   { label: '전설', color: '#c9922f', weight: 1 }
   };
   window.ORE_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
   window.ORE_REGEN_MS = 50 * 1000;
