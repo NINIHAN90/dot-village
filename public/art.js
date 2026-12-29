@@ -958,16 +958,21 @@ window.ART = (function () {
     return q / k;
   }
 
-  /* ---- 🪨 2026-12-29(?v=20261229j) 동굴 물가 테두리 — 각지고 층진 슬레이트·현무암 암석 + 촉촉한 딥그린·올리브 이끼 ----
-   *  동그랗게 굴린 조약돌 대신, 깎여 나간 듯 각진 층진 암석 덩어리로 물가를 자연스럽게 두릅니다.
-   *  (밝은 윗면 + 1px 하이라이트 · 왼쪽 켜 · 오른쪽 그늘 켜 · 밑그늘 · 1px 층리·균열 · 촉촉한 이끼 점박이와 흘러내리는 줄기)
-   *  mirror=true 면 세계 X축 320px(도사님 바위 중심) 기준 거울상으로 그려 좌우가 픽셀까지 똑같이 대칭입니다. */
-  const CAVE_RIM_PAL = {
-    hi: '#9aa3c0', top2: '#6c738e', top: '#555b75', left: '#454b64', body: '#373b4f', strata: '#434960',
-    right: '#292d3f', deep: '#1d2030', crack: '#151823', shadow: '#11131c',
-    mossD: '#1f3729', moss: '#32543a', mossL: '#567c42', mossHi: '#8fa85c', olive: '#6f7a3a', oliveL: '#8f9a55',
-    wet: '#2a4f46', wetHi: '#4d8a79'
+  /* ---- 🪨 2026-12-29(?v=20261229k) 동굴 물가 — 크고 울퉁불퉁한 천연 바위 덩어리 + 촉촉한 이끼 ----
+   *  ?v=20261229j의 납작한 네모 판돌 토막 대신, 물가를 따라 서로 맞물려 이어지는 묵직한 천연 바위 능선을 그립니다.
+   *  · 회갈색·회청색 화강암 면: 위에서 드는 빛을 받은 밝은 윗면·왼쪽 능선 하이라이트, 어두운 오른쪽 그늘, 1px 균열·층리
+   *  · 바위 윗면·틈에 풍성하고 촉촉한 딥그린·올리브·연두 이끼 패치와 흘러내리는 이끼 줄기, 물가에 닿은 젖은 청록 띠
+   *  · 군데군데 작은 양치(고사리) 한 포기 — 참고 사진의 바위 틈 양치 느낌
+   *  모두 평평한 바닥 그림이라 충돌·통행에는 영향이 없습니다. */
+  const CAVE_BOULDER_PAL = {
+    rim: '#c6ccda', hi: '#a6aec3', hi2: '#8b94ad',
+    top: '#767e96', top2: '#636b84', mid: '#535a72', body: '#464c62', line: '#3d4258',
+    shade: '#323749', deep: '#252939', dark: '#1a1d2a', crack: '#0f1119', shadow: '#0b0d14',
+    mossD: '#1b3226', moss: '#2c5035', mossL: '#4d7c3f', mossHi: '#88aa50', olive: '#6d7a38', oliveL: '#98a455',
+    wet: '#213f45', wetHi: '#3a6f6c', wetD: '#172c33',
+    fernD: '#214434', fern: '#3e7948', fernHi: '#84b562'
   };
+
   // 연못 곡선(물가) 위의 점 — θ 방향으로 cavePoolQ == 1 이 되는 경계 좌표
   function cavePoolPoint(P, th) {
     const c = Math.cos(th), s = Math.sin(th);
@@ -977,157 +982,343 @@ window.ART = (function () {
     const rr = qe > 1e-6 ? k / qe : 1;
     return { x: P.cx + P.rx * rr * c, y: P.cy + P.ry * rr * s };
   }
-  // 각진 슬레이트 바위 한 덩이 — (bx, by) 밑동 가운데 · w×h · seed마다 실루엣·켜·이끼가 조금씩 다릅니다
-  function caveSlateRock(g, bx, by, w, h, seed, mossAmt, mirror, P) {
-    const pal = CAVE_RIM_PAL;
-    w = Math.max(6, Math.round(w)); h = Math.max(4, Math.round(h));
-    const rnd = function (k) { return hash2(seed, k, 617); };
-    const x0 = Math.round(bx - w / 2), ybase = Math.round(by);
-    const y0 = ybase - h;
-    // 각진 실루엣 — 평평한 윗면(살짝 기울기도), 꺾인 어깨, 넓은 몸통, 깎인 밑
-    const tl = Math.floor(rnd(1) * 2.4), tr = Math.floor(rnd(2) * 2.4);
-    const shL = Math.max(1, Math.round(h * (0.30 + rnd(3) * 0.18)));
-    const shR = Math.max(1, Math.round(h * (0.30 + rnd(4) * 0.18)));
-    const ta = Math.max(1, Math.round(w * (0.14 + rnd(5) * 0.12)));
-    const tb = Math.min(w - 2, Math.round(w * (0.70 + rnd(6) * 0.18)));
-    const cpL = x0 + (rnd(7) > 0.5 ? 1 : 0), cpR = x0 + w - 1 - (rnd(8) > 0.5 ? 1 : 0);
-    const poly = [
-      [x0 + ta, y0 + tl], [x0 + tb, y0 + tr], [x0 + w - 1, y0 + shR],
-      [cpR, ybase - 1], [cpL, ybase - 1], [x0, y0 + shL]
-    ];
-    // 행별 왼쪽·오른쪽 끝 — 픽셀마다 왼쪽 켜 / 오른쪽 그늘 켜를 가릅니다
-    const spans = [];
-    for (let r = 0; r < h; r++) {
-      const y = y0 + r + 0.5;
-      let xl = 1e9, xr = -1e9;
-      for (let i = 0; i < poly.length; i++) {
-        const a = poly[i], b = poly[(i + 1) % poly.length];
-        if ((a[1] > y) === (b[1] > y)) continue;
-        const xi = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]);
-        if (xi < xl) xl = xi;
-        if (xi > xr) xr = xi;
-      }
-      spans.push(xl <= xr ? [Math.round(xl), Math.round(xr)] : null);
-    }
-    const topN = Math.max(2, Math.round(h * 0.34));
-    const put = function (px, py, col) { rect(g, mirror ? 639 - px : px, py, 1, 1, col); };
-    const crackOn = rnd(9) > 0.34;
-    const crackX = Math.round(w * (0.34 + rnd(10) * 0.34));
-    const strataR = Math.round((h - 1) * 0.62);
-    for (let r = 0; r < spans.length; r++) {
-      const sp = spans[r];
-      if (!sp) continue;
-      const xl = sp[0], xr = sp[1];
-      for (let x = xl; x <= xr; x++) {
-        const eL = x - xl, eR = xr - x;
-        let col;
-        if (r < topN) {
-          // 밝은 윗면 — 윗모서리 왼쪽은 1px 하이라이트, 윗면 아래 단(tier)은 한 단 어둡게 (층진 느낌)
-          if (r === 0 && x <= xl + Math.floor((xr - xl) * 0.64)) col = pal.hi;
-          else if (r === 0) col = pal.top2;
-          else if (eL === 0) col = pal.top2;
-          else if (eR === 0) col = pal.left;
-          else col = (r === topN - 1) ? pal.left : pal.top;
-        } else {
-          if (eL === 0) col = pal.top2;
-          else if (eL === 1) col = pal.left;
-          else if (eR === 0) col = pal.deep;
-          else if (eR <= Math.max(1, Math.round(w * 0.20))) col = pal.right;
-          else col = pal.body;
-          if (r === strataR && eL >= 2 && eR >= 2) col = (eR > w * 0.35) ? pal.strata : pal.left;   // 1px 가로 층리
-          if (r >= h - 2 && eL >= 1) col = pal.deep;                                             // 밑그늘
-          if (crackOn && x === xl + crackX && r <= Math.min(h - 3, topN + 2)) col = pal.crack;    // 1px 균열
-        }
-        put(x, y0 + r, col);
-      }
-    }
-    // 바닥에 드리운 1px 그늘 — 물 밖(마른 바닥)에만
-    if (P) {
-      for (let x = x0 + 1; x <= x0 + w - 2; x++) {
-        if (cavePoolQ(P, x, ybase) <= 1) continue;
-        rect(g, mirror ? 639 - x : x, ybase, 1, 1, pal.shadow);
-      }
-    }
-    // 촉촉한 딥그린·올리브 이끼 — 윗면에 점박이 패치, 물 쪽으로 흘러내리는 1px 이끼 줄기·물기 (#43131·#43187)
-    if (mossAmt > 0) {
-      const thr = mossAmt >= 3 ? 0.30 : mossAmt === 2 ? 0.52 : 0.74;
-      for (let r = 0; r < Math.min(spans.length, topN + 1); r++) {
-        const sp = spans[r];
-        if (!sp) continue;
-        for (let x = sp[0] + (r === 0 ? 1 : 0); x < sp[1]; x++) {
-          const mv = hash2(seed + 3, x, 631);
-          if (mv < thr) continue;
-          let col;
-          if (mv > 0.90) col = pal.mossHi;
-          else if (mv > 0.78) col = pal.mossL;
-          else if (mv > 0.62) col = pal.olive;
-          else if (r === 0) col = pal.mossL;
-          else if (r >= topN - 1) col = pal.mossD;
-          else col = (mv > 0.5 ? pal.moss : pal.olive);
-          put(x, y0 + r, col);
-        }
-      }
-      // 흘러내리는 이끼 줄기 — 몇 줄기는 물가 쪽으로 1px로 길게 (촉촉한 느낌)
-      const drips = mossAmt >= 3 ? 2 : 1;
-      for (let d = 0; d < drips; d++) {
-        const sp = spans[topN] || spans[spans.length - 1];
-        if (!sp) break;
-        const dx0 = sp[0] + 1 + Math.floor(hash2(seed + 7, d, 633) * Math.max(1, sp[1] - sp[0] - 2));
-        const len = 1 + Math.floor(hash2(seed + 9, d, 634) * Math.max(1, spans.length - topN - 1));
-        for (let r = topN; r < Math.min(spans.length, topN + 1 + len); r++) {
-          const s2 = spans[r];
-          if (!s2 || dx0 < s2[0] || dx0 > s2[1]) continue;
-          const k = r - topN;
-          put(dx0, y0 + r, k === len ? pal.wetHi : k >= len - 1 ? pal.wet : k % 2 ? pal.mossD : pal.moss);
-        }
-      }
-      // 물가에 닿은 밑동은 촉촉한 청록 물기 1px
-      const last = spans[spans.length - 1];
-      if (last && mossAmt >= 2) {
-        for (let x = last[0] + 1; x < last[1]; x++) {
-          if (hash2(seed + 5, x, 635) > 0.72) put(x, y0 + spans.length - 1, hash2(seed + 6, x, 636) > 0.5 ? pal.wet : pal.wetHi);
+  // 연못 곡선 위의 점과 바깥쪽 법선 — 물가 선(p)과 물 밖으로 향하는 단위 벡터(nx, ny)
+  function caveRimPoint(P, th) {
+    const pt = cavePoolPoint(P, th);
+    const e = 0.02;
+    const a = cavePoolPoint(P, th - e), b = cavePoolPoint(P, th + e);
+    const tx = b.x - a.x, ty = b.y - a.y;
+    const tl = Math.hypot(tx, ty) || 1;
+    let nx = ty / tl, ny = -tx / tl;
+    if ((pt.x - P.cx) * nx + (pt.y - P.cy) * ny < 0) { nx = -nx; ny = -ny; }
+    return { x: pt.x, y: pt.y, nx: nx, ny: ny };
+  }
+  // 물가의 한 지점(θ)에 바위 밑동을 올려놓은 자리 — 좌우로는 폭의 20%, 위쪽은 물가에 바짝 · 앞쪽은 살짝 앞으로
+  function caveRimRock(P, th, w, h, seed, moss, fern, outMul) {
+    const p = caveRimPoint(P, th);
+    const om = outMul === undefined ? 1 : outMul;
+    const bx = p.x + p.nx * (w * 0.20 * om);
+    const by = p.y + p.ny * (1.5 * om) + (p.ny > 0 ? Math.min(5, w * 0.11) * om : 0);
+    return { bx: bx, by: by, w: w, h: h, seed: seed, moss: moss, wet: 2, fern: fern, P: P };
+  }
+
+  // 작은 양치 포기 — 밑동 (fx, fy)에서 잎 3~5장이 위로 부챗살처럼 뻗습니다 (1px 줄기 + 1px 잎사귀)
+  function caveFernTuft(g, fx, fy, len, seed) {
+    const pal = CAVE_BOULDER_PAL;
+    const n = 3 + Math.floor(hash2(seed, 1, 771) * 2);      // 3~4장
+    for (let f = 0; f < n; f++) {
+      const ang = (f - (n - 1) / 2) * 0.50 + (hash2(seed, f, 772) - 0.5) * 0.20;
+      const L = Math.max(3, Math.round(len * (0.80 + hash2(seed, f, 773) * 0.32)));
+      const sa = Math.sin(ang), ca = Math.cos(ang);
+      const bend = (sa >= 0 ? 1 : -1) * 0.045;
+      for (let t = 0; t <= L; t++) {
+        const px = Math.round(fx + sa * t + bend * t * t);
+        const py = Math.round(fy - ca * t);
+        rect(g, px, py, 1, 1, t === L ? pal.fernHi : (t >= L - 1 ? pal.fern : pal.fernD));
+        if (t >= 1 && t < L - 1 && (t % 2 === 1)) {
+          // 잎사귀 — 줄기 양옆으로 1px씩 (끝 쪽은 연한 연두)
+          const hi = t > L * 0.5;
+          rect(g, px - 1, py, 1, 1, hi ? pal.fernHi : pal.fern);
+          rect(g, px + 1, py, 1, 1, hi ? pal.fern : pal.fernD);
+          if (t > L * 0.35) rect(g, px, py - 1, 1, 1, hi ? pal.fern : pal.fernD);
         }
       }
     }
   }
-  // 도사님 큰 연못 테두리 — 오른쪽 반 바퀴에만 놓고 왼쪽은 거울상으로 그려 좌우 대칭.
-  // 크기·높낮이·기울기·이끼 양·틈을 조금씩 다르게 해서 인위적인 성벽/울타리가 아니라 자연 동굴 연못처럼 보이게 합니다.
-  function paintCavePondRim(g, P) {
-    const N = 15;
-    const th0 = -Math.PI / 2 + 0.13, th1 = Math.PI / 2 - 0.13;
-    const mossPattern = [2, 1, 3, 0, 2, 3, 1, 2, 0, 3, 2, 1];
-    for (let i = 0; i < N; i++) {
-      const h0 = hash2(i, 1, 641), h1 = hash2(i, 2, 642), h2 = hash2(i, 3, 643), h3 = hash2(i, 4, 644);
-      // 드문드문 빈 자리 — 물가 1px 하늘색 선이 보이는 틈 (인위적인 울타리 느낌 방지)
-      if (i % 5 === 2 && h0 < 0.60) continue;
-      const th = th0 + (th1 - th0) * ((i + 0.5 + (h0 - 0.5) * 0.6) / N);
-      const pt = cavePoolPoint(P, th);
-      const c = Math.cos(th), s = Math.sin(th);
-      const front = Math.max(0, s);                // 1에 가까울수록 앞(아래)
-      // 납작하고 긴 판돌 · 묵직한 덩어리 · 높은 조각이 조금씩 섞이게 (자연 동굴 연못처럼)
-      const tall = h3 > 0.74;
-      const w = (tall ? 12 : 15) + Math.floor(h1 * 9) + (h3 < 0.22 ? 4 : 0);   // 12~27px
-      const h = (tall ? 11 : 7) + Math.floor(h2 * 4) + (h3 < 0.3 ? 2 : 0);     // 7~16px
-      const off = 0.8 + h0 * 4.2 + front * 2.0 + (w > 22 ? 1 : 0);           // 물 밖으로 나가는 정도 (rock이 물가 선을 걸칩니다)
-      const bx = pt.x + c * off, by = pt.y + s * off;
-      const sd = i * 7 + 3, mo = mossPattern[i % mossPattern.length];
-      caveSlateRock(g, bx, by, w, h, sd, mo, false, P);
-      caveSlateRock(g, bx, by, w, h, sd, mo, true, P);
-      // 층진 느낌 — 큰 바위 위에 작은 판돌을 한 장 포개 올리기도 (왼·오른쪽 같은 거울상)
-      if (i % 3 === 0 && h >= 9) {
-        const w2 = Math.round(w * (0.50 + h1 * 0.18)), h2b = Math.max(4, Math.round(h * 0.42));
-        const bx2 = bx + (h2 - 0.5) * w * 0.26, by2 = by - h + 2;
-        caveSlateRock(g, bx2, by2, w2, h2b, sd + 17, mo >= 2 ? 2 : 1, false, null);
-        caveSlateRock(g, bx2, by2, w2, h2b, sd + 17, mo >= 2 ? 2 : 1, true, null);
+
+  // 바위 한 덩이 — (bx) 밑동 가운데 · baseY 밑변 · w×h · seed마다 굴곡·면·균열·이끼가 달라집니다
+  // opt: { moss: 0~3, wet: 0/1/2, fern: 0/1, P: 웅덩이 }
+  function caveBoulder(g, bx, baseY, w, h, seed, opt) {
+    opt = opt || {};
+    const pal = CAVE_BOULDER_PAL;
+    w = Math.max(10, Math.round(w)); h = Math.max(4, Math.round(h));
+    const rnd = function (k) { return hash2(seed, k, 719); };
+    const yb = Math.round(baseY);
+
+    // ① 울퉁불퉁한 실루엣 — 타원 덩어리에 각도별 굴곡(2·3·5차)을 더하고 밑은 바닥에 맞춰 평평하게 자릅니다
+    const p1 = rnd(1) * 6.283, p2 = rnd(2) * 6.283, p3 = rnd(3) * 6.283;
+    const a2 = 0.12 + rnd(4) * 0.10, a3 = 0.08 + rnd(5) * 0.08, a5 = 0.04 + rnd(6) * 0.05;
+    const cxp = bx, cyp = yb - h * 0.46;
+    const rx0 = w / 2 * 0.88, ry0 = h / 2;
+    const ns = 36;
+    const blob = [];
+    let minY = yb;
+    for (let i = 0; i < ns; i++) {
+      const a = i / ns * Math.PI * 2;
+      const rr = 1 + a2 * Math.sin(2 * a + p1) + a3 * Math.sin(3 * a + p2) + a5 * Math.sin(5 * a + p3);
+      let px = cxp + Math.cos(a) * rx0 * rr;
+      let py = cyp + Math.sin(a) * ry0 * rr;
+      if (py > yb) py = yb;
+      if (py < minY) minY = py;
+      blob.push([px, py]);
+    }
+    const y0 = Math.floor(minY);
+    const rows = yb - y0;                 // 실제 행 수
+    if (rows < 3) return;
+    const spans = [];
+    for (let r = 0; r < rows; r++) {
+      const yy = y0 + r + 0.5;
+      let xl = 1e9, xr = -1e9;
+      for (let i = 0; i < ns; i++) {
+        const a = blob[i], b = blob[(i + 1) % ns];
+        if ((a[1] > yy) === (b[1] > yy)) continue;
+        const xi = a[0] + (b[0] - a[0]) * (yy - a[1]) / (b[1] - a[1]);
+        if (xi < xl) xl = xi;
+        if (xi > xr) xr = xi;
       }
-      // 가끔 물가 안쪽에 작은 암석 조각 하나 더 — 같은 자리의 거울상이라 대칭
-      if (i % 4 === 1) {
-        const pt2 = cavePoolPoint(P, th - 0.05);
-        const w2 = 7 + Math.floor(h1 * 4), h2b = 4 + Math.floor(h2 * 3), sd2 = i * 11 + 5, mo2 = i % 3;
-        caveSlateRock(g, pt2.x - c * 2.5, pt2.y - s * 2.5, w2, h2b, sd2, mo2, false, P);
-        caveSlateRock(g, pt2.x - c * 2.5, pt2.y - s * 2.5, w2, h2b, sd2, mo2, true, P);
+      if (xl > xr) { spans.push(null); continue; }
+      let L = Math.round(xl), R = Math.round(xr);
+      // 가장자리 1px 흔들림 — 매끈한 타원이 아니라 깨진 바위 결
+      if (r > 0 && r < rows - 1) {
+        if (hash2(seed, r, 721) > 0.66) L += 1;
+        if (hash2(seed, r, 722) > 0.66) R -= 1;
+      }
+      if (R < L) R = L;
+      spans.push([L, R]);
+    }
+    // 굴곡 때문에 윗줄이 비면 바로 아랫줄 폭에서 이어 붙입니다
+    for (let r = 0; r < rows; r++) {
+      if (spans[r]) continue;
+      let dn = null;
+      for (let k = r + 1; k < rows; k++) if (spans[k]) { dn = spans[k]; break; }
+      if (dn) spans[r] = [dn[0] + 1, Math.max(dn[0] + 1, dn[1] - 1)];
+    }
+
+    // ② 면 갈라짐 — 두 개의 사선 경계로 윗면·옆면·그늘면 세 덩어리로 나눕니다
+    const cut1 = 0.34 + rnd(7) * 0.14, cut2 = 0.64 + rnd(8) * 0.16;
+    const slant = (rnd(9) - 0.5) * 1.1;
+    const toneX = (rnd(10) - 0.5) * 0.14;
+    // 1px 균열 — 윗면에서 시작해 아래로 꺾이며 내려가는 금
+    const crackOn = rnd(11) > 0.20;
+    const crackRow1 = Math.max(1, Math.round(rows * 0.05));
+    const crackLen = Math.max(2, Math.round(rows * (0.42 + rnd(12) * 0.42)));
+    let crackX = -999;
+    if (spans[crackRow1]) {
+      const cs = spans[crackRow1];
+      crackX = cs[0] + Math.round((cs[1] - cs[0]) * (0.28 + rnd(13) * 0.44));
+    }
+    // 가로로 난 층리 금
+    const ledgeOn = rows >= 7 && rnd(15) > 0.35;
+    const ledgeR = Math.max(2, Math.round(rows * (0.40 + rnd(16) * 0.22)));
+    const ledgeLen = 3 + Math.floor(rnd(17) * Math.max(2, w * 0.20));
+
+    // ③ 이끼 덩어리 자리 — 윗면·어깨에 1~4개
+    const mossAmt = opt.moss || 0;
+    const clumps = [];
+    if (mossAmt > 0) {
+      const cn = mossAmt + (rnd(18) > 0.5 ? 1 : 0);
+      for (let k = 0; k < cn; k++) {
+        const rr0 = Math.min(rows - 1, Math.floor(rows * (0.08 + rnd(20 + k) * 0.44)));
+        const sp = spans[Math.max(0, rr0)];
+        if (!sp) continue;
+        const sw = sp[1] - sp[0];
+        clumps.push({
+          mx: sp[0] + sw * (0.16 + rnd(30 + k) * 0.68),
+          my: y0 + rr0,
+          rx: Math.max(3.5, sw * (0.16 + rnd(40 + k) * 0.20)),
+          ry: Math.max(1.5, rows * (0.08 + rnd(50 + k) * 0.10))
+        });
       }
     }
+    const inRock = function (x, r) {
+      if (r < 0 || r >= rows) return false;
+      const sp = spans[r];
+      return !!sp && x >= sp[0] && x <= sp[1];
+    };
+
+    // ④ 바위 면 — 빛은 왼쪽 위에서: 밝은 윗면 · 왼쪽 능선 하이라이트 · 오른쪽·아래 그늘
+    const tones = [pal.hi2, pal.top, pal.top2, pal.mid, pal.body, pal.line, pal.shade, pal.deep, pal.dark];
+    const topRows = Math.max(1, Math.round(rows * 0.20));
+    for (let r = 0; r < rows; r++) {
+      const sp = spans[r];
+      if (!sp) continue;
+      const xl = sp[0], xr = sp[1], sw = Math.max(1, xr - xl);
+      const v = r / Math.max(1, rows - 1);
+      for (let x = xl; x <= xr; x++) {
+        const u = (x - xl) / sw;
+        let b = 0.92 - 0.50 * v - 0.20 * u + toneX * (u - 0.5);
+        const tv = u + (v - 0.35) * slant * 0.55;
+        if (tv < cut1) b += 0.10; else if (tv > cut2) b -= 0.13;
+        if (r <= topRows) b += 0.10;                       // 윗면은 빛을 더 받아 한 단 밝게
+        let idx = b > 0.80 ? 0 : b > 0.68 ? 1 : b > 0.57 ? 2 : b > 0.47 ? 3 : b > 0.37 ? 4 : b > 0.27 ? 5 : b > 0.17 ? 6 : 7;
+        if (x === xl && r < rows * 0.78) idx = Math.max(0, idx - 1);   // 왼쪽 능선 하이라이트
+        if (x === xr && r > 0) idx = Math.min(8, idx + 1);             // 오른쪽 그늘
+        if (r === 0) idx = u < 0.68 ? 0 : 1;                            // 맨 윗줄 1px 하이라이트
+        if (r >= rows - 2 && x > xl) idx = Math.min(8, idx + 1);
+        if (r === rows - 1) idx = Math.min(8, idx + 1);
+        let col = tones[idx];
+        if (crackOn && r >= crackRow1 && r < crackRow1 + crackLen && x === crackX) col = pal.crack;
+        if (ledgeOn && r === ledgeR && x >= xl + 1 && x <= xl + 1 + ledgeLen) col = (idx >= 4 ? pal.dark : pal.shade);
+        rect(g, x, y0 + r, 1, 1, col);
+      }
+      if (crackOn && r >= crackRow1 && r < crackRow1 + crackLen) {
+        const j = hash2(seed, r, 723);
+        if (j > 0.72) crackX += 1; else if (j < 0.26) crackX -= 1;
+      }
+    }
+
+    // ⑤ 물에 닿은 밑동 — 물가 선 안쪽으로 잠긴 밑동에만 촉촉한 짙은 청록 띠와 1px 물기 윤슬
+    //    (물 밖 바닥에 닿은 밑동은 바위 그늘 그대로 두어, 모든 바위가 청록 밑창을 단 것처럼 보이지 않게)
+    const wet = opt.wet || 0;
+    if (wet > 0) {
+      const wr = wet >= 2 ? Math.min(rows, 3) : Math.min(rows, 2);
+      for (let r = rows - wr; r < rows; r++) {
+        const sp = spans[r];
+        if (!sp) continue;
+        for (let x = sp[0]; x <= sp[1]; x++) {
+          if (opt.P && cavePoolQ(opt.P, x, y0 + r) > 1.02) continue;
+          const k = hash2(seed + 5, x, 731);
+          let col = (r === rows - 1) ? pal.wetD : (k > 0.76 ? pal.wetHi : pal.wet);
+          if (r === rows - wr) col = k > 0.55 ? pal.wetHi : pal.wet;
+          rect(g, x, y0 + r, 1, 1, col);
+        }
+      }
+    }
+
+    // ⑥ 풍성하고 촉촉한 이끼 — 윗면·어깨에 딥그린·올리브 패치, 틈으로 흘러내리는 이끼 줄기
+    for (let ci = 0; ci < clumps.length; ci++) {
+      const cl = clumps[ci];
+      const rx = cl.rx, ry = cl.ry;
+      const rA = Math.max(0, Math.floor(cl.my - y0 - ry - 1));
+      const rB = Math.min(rows - 2, Math.floor(cl.my - y0 + ry + 1));
+      for (let r = rA; r <= rB; r++) {
+        const sp = spans[r];
+        if (!sp) continue;
+        const xA = Math.max(sp[0], Math.floor(cl.mx - rx - 1)), xB = Math.min(sp[1], Math.ceil(cl.mx + rx + 1));
+        for (let x = xA; x <= xB; x++) {
+          const nx = (x - cl.mx) / rx, ny = ((y0 + r) - cl.my) / ry;
+          let d = nx * nx + ny * ny;
+          d += (hash2(seed + 11 + ci, x, 741) - 0.5) * 0.55;
+          if (d > 1) continue;
+          const hh = hash2(seed + 3 + ci, x * 3 + r, 742);
+          let col;
+          if (d < 0.30) col = hh > 0.45 ? pal.mossHi : pal.oliveL;
+          else if (d < 0.62) col = hh > 0.68 ? pal.mossL : (hh > 0.34 ? pal.moss : pal.olive);
+          else col = hh > 0.80 ? pal.moss : pal.mossD;
+          if (r === rB && d > 0.5) col = pal.mossD;
+          rect(g, x, y0 + r, 1, 1, col);
+        }
+      }
+      // 흘러내리는 이끼 줄기 — 이끼 덩어리 밑에서 1px 폭으로 2~6px
+      const dr = 1 + Math.floor(hash2(seed + 7, ci, 743) * 2);
+      for (let d = 0; d < dr; d++) {
+        const dx0 = Math.round(cl.mx + (hash2(seed + 8 + d, ci, 744) - 0.5) * rx * 1.1);
+        const dTop = Math.min(rows - 2, Math.round(cl.my - y0 + cl.ry * 0.5));
+        const dl = 2 + Math.floor(hash2(seed + 9 + d, ci, 745) * Math.max(2, rows * 0.30));
+        for (let k = 0; k < dl; k++) {
+          const r = dTop + k;
+          if (!inRock(dx0, r) || r >= rows - 1) break;
+          const col = k === dl - 1 ? pal.mossD : (k % 2 ? pal.moss : pal.mossD);
+          rect(g, dx0, y0 + r, 1, 1, col);
+        }
+      }
+    }
+
+    // ⑦ 작은 양치 한 포기 — 이끼 낀 윗면에서 잎이 부챗살처럼 뻗음
+    if (opt.fern && rows >= 8) {
+      const spT = spans[Math.max(0, Math.round(rows * 0.16))];
+      if (spT) {
+        const fx = Math.round(spT[0] + (spT[1] - spT[0]) * (0.26 + rnd(60) * 0.50));
+        const fy = y0 + Math.max(1, Math.round(rows * 0.18));
+        caveFernTuft(g, fx, fy, 6 + Math.floor(rnd(61) * 3), seed + 71);
+      }
+    }
+
+    // ⑧ 바닥에 드리운 1px 그늘 (물 밖 바닥에만)
+    const spB = spans[rows - 1];
+    if (spB) {
+      for (let x = spB[0] + 1; x <= spB[1] + 1; x++) {
+        if (opt.P && cavePoolQ(opt.P, x, yb) <= 1) continue;
+        rect(g, x, yb, 1, 1, pal.shadow);
+      }
+    }
+  }
+
+  // 큰 연못 테두리를 따라 서로 맞물려 이어지는 바위 사슬 — 한쪽 반(θ 시작→끝)의 바위들을 목록에 더합니다.
+  // 폭의 58~66%만큼만 전진시켜 이웃 바위가 34~42% 겹치며 한 덩어리 능선처럼 이어집니다.
+  function caveRimChain(P, thStart, thEnd, seedBase, out) {
+    const M = 260;
+    const pts = [];
+    let total = 0, prev = null;
+    for (let i = 0; i <= M; i++) {
+      const th = thStart + (thEnd - thStart) * i / M;
+      const rp = caveRimPoint(P, th);
+      if (prev) total += Math.hypot(rp.x - prev.x, rp.y - prev.y);
+      pts.push({ th: th, x: rp.x, y: rp.y, nx: rp.nx, ny: rp.ny, s: total });
+      prev = rp;
+    }
+    const at = function (s) {
+      let lo = 0, hi = M;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].s <= s) lo = mid; else hi = mid; }
+      const a = pts[lo], b = pts[hi];
+      const k = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0;
+      const nx = a.nx + (b.nx - a.nx) * k, ny = a.ny + (b.ny - a.ny) * k;
+      const nl = Math.hypot(nx, ny) || 1;
+      return { th: a.th + (b.th - a.th) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, nx: nx / nl, ny: ny / nl };
+    };
+    let s = 0, i = 0;
+    while (s < total - 3) {
+      const hs = function (k) { return hash2(seedBase, i, k); };
+      let w = 26 + Math.floor(hs(751) * 13);            // 26~38px — 큼직한 덩어리
+      let hh = 12 + Math.floor(hs(752) * 7);            // 12~18px
+      if (hs(753) > 0.72) { w += 6; hh += 3; }          // 가끔 더 묵직한 바위
+      const p = at(s + w * 0.30);                       // 밑동 자리(겹침을 고려해 덩어리 안쪽)
+      const front = Math.max(0, p.ny);                  // +1 에 가까울수록 앞(아래)
+      const back = Math.max(0, -p.ny);                  // +1 에 가까울수록 뒤(위)
+      const hs2 = 1 - 0.38 * Math.pow(front, 2.6) + 0.10 * back;
+      hh = Math.max(4, Math.round(hh * hs2));
+      // 양 끝(폭포 자리·앞 중앙 틈)은 조금 작게 — 틈으로 자연스럽게 낮아짐
+      const edge = Math.min(1, Math.min(s, total - s) / 26 + 0.55);
+      w = Math.round(w * (0.80 + 0.20 * edge));
+      const rk = caveRimRock(P, p.th, w, hh, seedBase * 3 + i * 17 + 5, 0, 0);
+      const mv = hs(755);
+      rk.moss = mv > 0.80 ? 0 : mv > 0.56 ? 1 : mv > 0.24 ? 2 : 3;
+      rk.fern = (hh >= 11 && rk.moss >= 2 && hs(757) > 0.72) ? 1 : 0;
+      out.push(rk);
+      s += w * (0.58 + hs(754) * 0.08);
+      i++;
+    }
+  }
+
+  // 도사님 큰 연못 테두리 — 크고 묵직한 천연 바위 능선이 좌우에서 서로 맞물려 연못을 감쌉니다.
+  //  · 위쪽은 폭포가 쏟아지는 자리를 시원하게 비우고, 앞쪽 중앙은 낮은 자연 암석턱만 이어져 도사님과 마주 보기 좋습니다.
+  //  · 물가 곡선 자체는 좌우 대칭 그대로지만, 바위 하나하나의 굴곡·균열·이끼는 좌우 seed가 달라 유기적으로 자연스럽습니다.
+  function paintCavePondRim(g, P) {
+    const rocks = [];
+    const gapTop = 0.70, gapBot = 0.15;
+    // ⓪ 바위 발치에 흘러내린 작은 돌부스러기 — 바위에 가려지도록 바위보다 먼저 그립니다
+    [1, -1].forEach(function (sgn, si) {
+      for (let k = 0; k < 6; k++) {
+        const th = si === 0
+          ? (-Math.PI / 2 + 0.95) + (Math.PI - 0.95 - 0.30) * (k + 0.5 + (hash2(k, 1, 761) - 0.5) * 0.5) / 6
+          : (Math.PI / 2 + 0.30) + (Math.PI - 0.95 - 0.30) * (k + 0.5 + (hash2(k, 2, 762) - 0.5) * 0.5) / 6;
+        const rp = caveRimPoint(P, th);
+        const dist = 27 + hash2(k + si * 9, 3, 763) * 12;
+        const px = Math.round(rp.x + rp.nx * dist), py = Math.round(rp.y + rp.ny * dist);
+        if (cavePoolQ(P, px, py) <= 1.05) continue;
+        cavePebble(g, px, py, hash2(k + si * 9, 4, 764) > 0.65 ? 1 : 0, P);
+      }
+    });
+    // ① 뒤쪽 바위 능선 — 위쪽 양어깨 뒤로 더 크고 높은 바위들이 겹겹이 솟은 큰 바위 벽
+    const ridge = [
+      [-Math.PI / 2 + 0.99, 44, 24, 3, 1, 1.55],
+      [-Math.PI / 2 + 1.36, 34, 19, 2, 0, 1.30],
+      [-Math.PI / 2 - 0.99, 44, 24, 3, 1, 1.55],
+      [-Math.PI / 2 - 1.36, 34, 19, 2, 1, 1.30]
+    ];
+    ridge.forEach(function (d, k) {
+      rocks.push(caveRimRock(P, d[0], d[1], d[2], 301 + k * 23, d[3], d[4], d[5]));
+    });
+    // ② 오른쪽 반 · 왼쪽 반을 따라 서로 맞물리는 바위 사슬
+    caveRimChain(P, -Math.PI / 2 + gapTop, Math.PI / 2 - gapBot, 11, rocks);
+    caveRimChain(P, Math.PI / 2 + gapBot, Math.PI * 1.5 - gapTop, 29, rocks);
+    // ③ 앞 중앙 — 낮은 자연 암석턱 두 장이 부드럽게 이어지며 시원하게 트여 있습니다
+    const pb = cavePoolPoint(P, Math.PI / 2);
+    rocks.push({ bx: pb.x - 12, by: pb.y + 4.5, w: 26, h: 5, seed: 101, moss: 1, wet: 2, fern: 0, P: P });
+    rocks.push({ bx: pb.x + 11, by: pb.y + 5.5, w: 24, h: 4, seed: 137, moss: 0, wet: 2, fern: 0, P: P });
+    // ④ 뒤→앞 순으로 그립니다 (밑동 y가 작은 바위부터 — 앞 바위가 뒷 바위를 자연스럽게 덮습니다)
+    rocks.sort(function (a, b) { return a.by - b.by; });
+    rocks.forEach(function (r) { caveBoulder(g, r.bx, r.by, r.w, r.h, r.seed, r); });
   }
 
   // 1px 동굴 바위 — 물가의 둥근 테두리를 끊는 평평한 바닥 데코 (충돌 없음)
@@ -1289,16 +1480,15 @@ window.ART = (function () {
   //  'algae' [x(왼쪽), y(물가 윗선), 길이(1px 점 개수의 절반)]  — 물 안쪽 가장자리 발광 이끼
   //  'pile'  [x, y, 0, 큰 무더기 0/1]
   const CAVE_POOL_DECOR = [
-    // 0 — 폭포 아래 큰 웅덩이: 2026-12-29(?v=20261229j) 동그란 조약돌 데코를 모두 걷어내고,
-    //    각진 슬레이트 암석 + 이끼 테두리를 paintCavePondRim이 연못 전체(좌우 대칭)에 그립니다.
+    // 0 — 폭포 아래 큰 웅덩이: 2026-12-29(?v=20261229k) 큰 천연 바위 능선 + 이끼 테두리를 paintCavePondRim이 연못 전체에 그립니다.
     [],
-    // 1 — 왼쪽 통로 작은 웅덩이: 듬성듬성 각진 암석 몇 덩이만 (#43176)
+    // 1 — 왼쪽 통로 작은 웅덩이: 듬성듬성 울퉁불퉁한 천연 이끼 바위 2~3덩이만 (#43176)
     [
-      ['slate', 151, 470, 14, 8, 2], ['slate', 98, 477, 12, 7, 1], ['slate', 113, 449, 9, 5, 1]
+      ['rim', 0.10, 23, 11, 2, 0], ['rim', 2.25, 20, 9, 1, 0], ['rim', -2.25, 17, 6, 1, 0]
     ],
-    // 2 — 오른쪽 통로 작은 웅덩이: 듬성듬성 각진 암석 몇 덩이만 (#43176)
+    // 2 — 오른쪽 통로 작은 웅덩이: 듬성듬성 울퉁불퉁한 천연 이끼 바위 2~3덩이만 (#43176)
     [
-      ['slate', 413, 563, 13, 8, 1], ['slate', 469, 572, 14, 7, 3], ['slate', 453, 545, 9, 5, 1]
+      ['rim', Math.PI - 0.10, 23, 11, 1, 0], ['rim', 0.70, 20, 9, 3, 0], ['rim', -0.80, 16, 6, 1, 0]
     ]
   ];
 
@@ -1382,12 +1572,15 @@ window.ART = (function () {
         }
       }
 
-      // ⑤ 물가 안팎의 암석·이끼 — 2026-12-29(?v=20261229j) 큰 연못은 각진 슬레이트 암석 테두리(paintCavePondRim),
-      //    작은 웅덩이는 듬성듬성 각진 암석(slate)만 놓습니다.
+      // ⑤ 물가 안팎의 암석·이끼 — 2026-12-29(?v=20261229k) 큰 연못은 크고 울퉁불퉁한 천연 바위 능선 테두리(paintCavePondRim),
+      //    작은 웅덩이는 듬성듬성 같은 천연 이끼 바위(rim)만 놓습니다.
       if (pi === 0) paintCavePondRim(g, P);
       (CAVE_POOL_DECOR[pi] || []).forEach(function (d) {
         const kind = d[0];
-        if (kind === 'slate') caveSlateRock(g, d[1], d[2], d[3], d[4], d[1] + pi * 31 + d[2], d[5] || 0, false, P);
+        if (kind === 'rim') {
+          const rk = caveRimRock(P, d[1], d[2], d[3], d[1] * 100 + pi * 31 + d[2], d[4] || 0, d[5] || 0);
+          caveBoulder(g, rk.bx, rk.by, rk.w, rk.h, rk.seed + 7, rk);
+        }
         else if (kind === 'rock') caveFloorRock(g, d[1], d[2], d[3], d[4]);
         else if (kind === 'moss') caveMossPatch(g, d[1], d[2], false, d[3] + pi * 7 + d[1], d[4], P);
         else if (kind === 'glow') caveMossPatch(g, d[1], d[2], true, d[3] + pi * 7 + d[1], d[4], P);
