@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229n';
+  const APP_VERSION = '20261230a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -26595,6 +26595,12 @@
     ctx.restore();
   }
 
+  // 🏠 이 집에 주인이 있는지 (빈집이면 false) — 밤·해질녘 창문 불빛은 주인 있는 집에만 켭니다 (2026-12-30)
+  function houseOwned(id) {
+    const c = S.claims && S.claims[id];
+    return !!(c && c.nick);
+  }
+
   // 집·빵집·잡화점 창문 자리 (스프라이트 그린 자리와 같은 좌표)
   function windowRects(o) {
     // ♠️ 홀덤펍 — 벽에 난 창문 두 개의 위치 (art.js의 holdemPub와 같은 자리)
@@ -26690,6 +26696,9 @@
         ctx.fillRect(x - 3, y - 3, 6, 6);
       } else if (o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'holdem_pub' ||
                  o.kind === 'workshop' || o.kind === 'shelter' || o.kind === 'salon') {
+        // 🏠 주인 없는 빈집은 밤·해질녘에도 창문 불빛·빛무리·문 앞 등불을 끄고 어둡게 둡니다 (2026-12-30)
+        //    주인이 있는 집과 가게(빵집·잡화점·공방·분양소·미용실·홀덤펍)만 불을 켭니다.
+        if (o.kind === 'house' && !houseOwned(o.id)) continue;
         // 창문 노란 불빛 — 집·빵집·잡화점과 같은 따뜻한 불빛을 가게(공방·분양소·미용실) 창에도 켭니다.
         // 미용실 쇼윈도는 창이 커서 빛무리를 조금 넓게 잡아요.
         const winGlow = o.kind === 'holdem_pub' ? 34 : o.kind === 'salon' ? 38 : 30;
