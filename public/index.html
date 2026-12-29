@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261229l">
+<link rel="stylesheet" href="./style.css?v=20261229m">
 </head>
 <body>
 <div id="app">
@@ -822,11 +822,22 @@
         </div>
         <button class="close" id="furnishClose" aria-label="닫기">✕</button>
       </div>
-      <p class="shop-tip">빈 바닥을 눌러 놓을 자리를 골라요. 기본으로 놓인 가구도 옮기거나 회수할 수 있어요.</p>
-      <p class="price-title">내가 가진 가구</p>
-      <div id="ownList" class="shop-list"></div>
-      <p class="price-title">방에 놓인 가구</p>
-      <div id="placedList" class="shop-list"></div>
+      <div class="furnish-tabs" role="tablist" aria-label="가구 목록">
+        <button id="furnishTabOwn" class="furnish-tab active" type="button" role="tab" aria-selected="true" aria-controls="ownList">보유 가구 <b id="furnishOwnCount">0</b></button>
+        <button id="furnishTabPlaced" class="furnish-tab" type="button" role="tab" aria-selected="false" aria-controls="placedList">놓인 가구 <b id="furnishPlacedCount">0</b></button>
+      </div>
+      <div id="furnishPills" class="furnish-pills" role="tablist" aria-label="가구 종류"></div>
+      <div id="furnishTools" class="furnish-tools">
+        <label class="furnish-switch" for="furnishOnly">
+          <input type="checkbox" id="furnishOnly">
+          <span class="furnish-switch-track" aria-hidden="true"></span>
+          <span class="furnish-switch-text">놓을 수 있는 것만</span>
+        </label>
+        <span id="furnishSummary" class="furnish-summary"></span>
+      </div>
+      <div id="ownList" class="furnish-grid" role="tabpanel" aria-labelledby="furnishTabOwn"></div>
+      <div id="placedList" class="furnish-grid" role="tabpanel" aria-labelledby="furnishTabPlaced" hidden></div>
+      <p class="shop-tip furnish-tip">빈 바닥을 눌러 놓을 자리를 골라요. 기본으로 놓인 가구도 옮기거나 회수할 수 있어요.</p>
     </div>
   </div>
 
@@ -1350,12 +1361,12 @@
 
 </div>
 
-<script src="./art.js?v=20261229l"></script>
-<script src="./avatars.js?v=20261229l"></script>
-<script src="./hats.js?v=20261229l"></script>
-<script src="./world.js?v=20261229l"></script>
-<script src="./items.js?v=20261229l"></script>
-<script src="./shop-data.js?v=20261229l"></script>
-<script src="./game.js?v=20261229l"></script>
+<script src="./art.js?v=20261229m"></script>
+<script src="./avatars.js?v=20261229m"></script>
+<script src="./hats.js?v=20261229m"></script>
+<script src="./world.js?v=20261229m"></script>
+<script src="./items.js?v=20261229m"></script>
+<script src="./shop-data.js?v=20261229m"></script>
+<script src="./game.js?v=20261229m"></script>
 </body>
 </html>

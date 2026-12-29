@@ -1436,7 +1436,8 @@
       { kind: 'cave_crystal', x: 17.8, y: 41.4 },
       { kind: 'cave_crystal', x: 22.2, y: 41.6 },
       // 물웅덩이 한가운데 바위 — 폭포 물줄기를 맞고 그 위에 도인이 가부좌를 틉니다
-      { kind: 'cave_rock', x: 20, y: 12 },
+      // 🪨 2026-12-29(?v=20261229m) 도사님·바위·물결 링을 함께 12px(0.75칸) 위로 — 발밑 192px → 180px
+      { kind: 'cave_rock', x: 20, y: 11.25 },
       // ✨🍄 동굴 바닥 채집물 — 발광 버섯 4곳 · 석순 4곳 (1분마다 다시 자랍니다)
       { kind: 'gather', id: 'c1', item: 'glow_mushroom', x: 8.4, y: 8.6 },
       { kind: 'gather', id: 'c2', item: 'glow_mushroom', x: 31.6, y: 8.4 },

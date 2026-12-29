@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261229l';
+  const APP_VERSION = '20261229m';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -1572,6 +1572,10 @@
     decorBtn: $('#decorBtn'), decorModal: $('#decorModal'), decorClose: $('#decorClose'),
     decorTabWall: $('#decorTabWall'), decorTabFloor: $('#decorTabFloor'),
     decorList: $('#decorList'), decorNote: $('#decorNote'),
+    furnishTabOwn: $('#furnishTabOwn'), furnishTabPlaced: $('#furnishTabPlaced'),
+    furnishOwnCount: $('#furnishOwnCount'), furnishPlacedCount: $('#furnishPlacedCount'),
+    furnishPills: $('#furnishPills'), furnishTools: $('#furnishTools'),
+    furnishOnly: $('#furnishOnly'), furnishSummary: $('#furnishSummary'),
     ownList: $('#ownList'), placedList: $('#placedList'), hotNote: $('#hotNote'),
     placeBanner: $('#placeBanner'), placeBannerName: $('#placeBannerName'),
     placeRotate: $('#placeRotate'), placeCancel: $('#placeCancel'),
@@ -6337,14 +6341,65 @@
     return true;
   }
 
+  /* ------------------------------------------------------------------ 🪑 가구 배치 창 (2026-12-29 ?v=20261229m)
+     상단 2탭(보유/놓인) · 종류별 알약 탭 · 3~4열 카드 그리드 · '놓을 수 있는 것만' 스위치 */
+  let furnishTab = 'owned';           // 'owned' | 'placed'
+  let furnishCat = 'all';             // FURNISH_CATS의 id
+  let furnishOnlyPlaceable = false;   // 보유 가구 탭 — 이미 다 놓은 가구 숨기기
+  const FURNISH_CATS = [
+    { id: 'all', name: '전체' },
+    { id: 'bed', name: '침대/소파' },
+    { id: 'table', name: '테이블/의자' },
+    { id: 'storage', name: '수납/주방' },
+    { id: 'decor', name: '조명/장식' },
+    { id: 'plantrug', name: '식물/러그' },
+    { id: 'wall', name: '벽/칸막이' }
+  ];
+  // FURNITURE 58종을 빠짐없이 한 곳에만 — 실제 id·특성(flat·petHouse·boundary 등) 기준
+  const FURNISH_CAT_ITEMS = {
+    bed: ['show_bed', 'bed', 'canopy_bed', 'sofa', 'plush_sofa', 'rocking_armchair', 'wood_hammock', 'pastel_bench'],
+    table: ['show_table', 'show_chair', 'table', 'chair', 'desk', 'round_table', 'rattan_round_table'],
+    storage: ['show_night', 'show_shelf', 'shelf', 'bookshelf', 'wardrobe', 'hanger', 'vanity', 'tv', 'box', 'wood_cabinet', 'rattan_basket_set',
+      'fridge', 'sink', 'coffee', 'stove', 'ceramic_bathtub', 'bathroom_sink', 'toilet'],
+    decor: ['lamp_floor', 'moon_lamp', 'arch_mirror', 'retro_audio', 'vintage_turntable', 'fireplace', 'upright_piano', 'giant_teddy', 'mini_aquarium', 'teatime_tray',
+      'cat_tower', 'dog_house', 'hamster_cage', 'rabbit_hutch', 'light_perch'],
+    plantrug: ['plant', 'pot', 'hanging_vine_pot', 'mini_terrarium', 'show_rug_apricot', 'show_rug_sage', 'show_rug_runner', 'rug', 'cloud_rug'],
+    wall: ['partition_wall']
+  };
+  const FURNISH_CAT_OF = (function () {
+    const map = {};
+    Object.keys(FURNISH_CAT_ITEMS).forEach(function (cat) {
+      FURNISH_CAT_ITEMS[cat].forEach(function (id) { map[id] = cat; });
+    });
+    return map;
+  })();
+  // 분류표에 없는 새 가구가 생겨도 성격에 맞는 알약으로 들어가게
+  function furnishCatOf(id) {
+    if (FURNISH_CAT_OF[id]) return FURNISH_CAT_OF[id];
+    if (isBoundaryWall(id)) return 'wall';
+    const def = FURN[id];
+    if (def && def.flat) return 'plantrug';
+    if (isPetFurniture(id)) return 'decor';
+    if (def && (def.sit === 'lie' || def.sit === 'sit')) return 'bed';
+    return 'decor';
+  }
+
   function openFurnish() {
     if (!S.joined) return;
     if (!canDecorate()) { toast('내가 소유한 집에서만 가구를 놓을 수 있어요'); return; }
     if (placing) cancelPlace(true);
+    // 창을 열 때마다 기본 상태 — 보유 가구 탭 · 전체 종류 · 스위치 꺼짐
+    furnishTab = 'owned';
+    furnishCat = 'all';
+    furnishOnlyPlaceable = false;
     renderFurnish();
     dom.furnishModal.hidden = false;
     S.furnishOpen = true;
     walkPath = null;
+    // 창을 보여 준 뒤에 스크롤을 처음으로 — 숨겨진 동안에는 scrollLeft가 먹지 않아 이전 스크롤이 남습니다
+    if (dom.furnishPills) dom.furnishPills.scrollLeft = 0;
+    if (dom.ownList) dom.ownList.scrollTop = 0;
+    if (dom.placedList) dom.placedList.scrollTop = 0;
   }
 
   function closeFurnish() {
@@ -6352,77 +6407,155 @@
     S.furnishOpen = false;
   }
 
+  function renderFurnishPills() {
+    if (!dom.furnishPills) return;
+    dom.furnishPills.innerHTML = '';
+    FURNISH_CATS.forEach(function (c) {
+      const b = el('button', 'furnish-pill' + (furnishCat === c.id ? ' active' : ''), c.name);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', furnishCat === c.id ? 'true' : 'false');
+      b.dataset.cat = c.id;
+      b.addEventListener('click', function () {
+        if (furnishCat === c.id) return;
+        furnishCat = c.id;
+        renderFurnish();
+        const grid = furnishTab === 'owned' ? dom.ownList : dom.placedList;
+        if (grid) grid.scrollTop = 0;
+      });
+      dom.furnishPills.appendChild(b);
+    });
+  }
+
   function renderFurnish() {
-    dom.ownList.innerHTML = '';
-    dom.placedList.innerHTML = '';
     const house = sceneId;
     const ownedIds = Object.keys(FURN).filter(function (id) { return (S.owned[id] || 0) > 0; });
-    if (!ownedIds.length) {
-      dom.ownList.appendChild(el('p', 'shop-empty', '아직 산 가구가 없어요. 마을 북쪽 공방 가구점에서 가구를 사 보세요.'));
+    const rawList = placedFor(house);
+    const list = rawList.filter(function (f) { return !!FURN[f.id]; });
+    const ownTab = furnishTab === 'owned';
+
+    // 상단 탭 건수 — 보유 가구는 가진 종류 수, 놓인 가구는 이 방에 놓인 개수
+    if (dom.furnishOwnCount) dom.furnishOwnCount.textContent = String(ownedIds.length);
+    if (dom.furnishPlacedCount) dom.furnishPlacedCount.textContent = String(list.length);
+    if (dom.furnishTabOwn) {
+      dom.furnishTabOwn.classList.toggle('active', ownTab);
+      dom.furnishTabOwn.setAttribute('aria-selected', ownTab ? 'true' : 'false');
     }
-    ownedIds.forEach(function (id) {
-      const def = FURN[id];
+    if (dom.furnishTabPlaced) {
+      dom.furnishTabPlaced.classList.toggle('active', !ownTab);
+      dom.furnishTabPlaced.setAttribute('aria-selected', !ownTab ? 'true' : 'false');
+    }
+    renderFurnishPills();
+
+    // 스위치·요약 줄은 보유 가구 탭에서만
+    if (dom.furnishTools) dom.furnishTools.hidden = !ownTab;
+    if (dom.furnishOnly) dom.furnishOnly.checked = furnishOnlyPlaceable;
+    if (dom.furnishSummary) {
+      if (ownTab) {
+        const placeable = ownedIds.filter(function (id) {
+          return Math.max(0, (S.owned[id] || 0) - housePlacedCount(id, house)) > 0;
+        }).length;
+        dom.furnishSummary.textContent = placeable ? '놓을 수 있는 가구 ' + placeable + '종' : '모두 다 놓았어요';
+      } else {
+        dom.furnishSummary.textContent = '';
+      }
+    }
+    dom.ownList.hidden = !ownTab;
+    dom.placedList.hidden = ownTab;
+    dom.ownList.innerHTML = '';
+    dom.placedList.innerHTML = '';
+
+    // ── 보유 가구 탭 ──
+    const inCat = function (id) { return furnishCat === 'all' || furnishCatOf(id) === furnishCat; };
+    const ready = [];   // 아직 놓을 수 있는 가구 (남은 수 > 0)
+    const done = [];    // 다 놓은 가구 (남은 수 0 → 반투명·맨 뒤·비활성)
+    ownedIds.filter(inCat).forEach(function (id) {
       const total = S.owned[id] || 0;
       const used = housePlacedCount(id, house);
-      const row = el('div', 'shop-row');
-      const wrap = el('div', 'icon-wrap');
-      const c = furnCanvas(id, 30);
-      if (c) wrap.appendChild(c);
-      const info = el('div', 'info');
-      info.appendChild(el('div', 'name', def.name));
       const remain = Math.max(0, total - used);
-      info.appendChild(el('div', 'meta', isBoundaryWall(id) ? '경계선 벽 · 바닥 0칸 · 보유 ' + total + '개 · 놓인 ' + used + '개 · 남은 ' + remain + '개'
-        : def.w + '×' + def.h + '칸 · 보유 ' + total + '개 · 놓인 ' + used + '개 · 남은 ' + remain + '개'));
-      const act = el('div', 'act');
-      const b = el('button', 'mini accent', '놓기');
-      b.disabled = used >= total;
-      b.addEventListener('click', function () { beginPlace(id, null); });
-      act.appendChild(b);
-      row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
-      dom.ownList.appendChild(row);
+      if (remain > 0) ready.push({ id: id, total: total, used: used, remain: remain });
+      else done.push({ id: id, total: total, used: used, remain: 0 });
     });
-
-    const list = placedFor(house);
-    if (!list.length) {
-      dom.placedList.appendChild(el('p', 'shop-empty', '아직 방에 놓인 가구가 없어요.'));
+    const showOwn = ready.concat(done).filter(function (o) { return !(furnishOnlyPlaceable && o.remain <= 0); });
+    if (!ownedIds.length) {
+      dom.ownList.appendChild(el('p', 'shop-empty furnish-empty', '아직 산 가구가 없어요. 마을 북쪽 공방 가구점에서 가구를 사 보세요.'));
+    } else if (!showOwn.length) {
+      dom.ownList.appendChild(el('p', 'shop-empty furnish-empty', furnishCat === 'all'
+        ? '놓을 수 있는 가구가 없어요. 이미 다 놓았어요.'
+        : '이 종류의 가구는 아직 없어요.'));
+    } else {
+      showOwn.forEach(function (o) {
+        const def = FURN[o.id];
+        const card = el('button', 'furnish-card' + (o.remain <= 0 ? ' is-done' : ''));
+        card.type = 'button';
+        card.dataset.id = o.id;
+        card.dataset.cat = furnishCatOf(o.id);
+        card.setAttribute('aria-label', def.name + (o.remain > 0 ? ' · 남은 ' + o.remain + '개 · 놓기' : ' · 다 놓음'));
+        if (o.remain <= 0) card.disabled = true;
+        const thumb = el('span', 'furnish-thumb');
+        const c = furnCanvas(o.id, window.innerWidth >= 620 ? 60 : 52);
+        if (c) thumb.appendChild(c);
+        card.appendChild(thumb);
+        card.appendChild(el('span', 'furnish-badge' + (o.remain > 0 ? '' : ' zero'), o.remain > 0 ? '×' + o.remain : '0'));
+        card.appendChild(el('span', 'furnish-name', def.name));
+        card.appendChild(el('span', 'furnish-meta', isBoundaryWall(o.id) ? '경계선 · 0칸' : def.w + '×' + def.h));
+        card.appendChild(el('span', 'furnish-cta', o.remain > 0 ? '놓기' : '다 놓음'));
+        if (o.remain > 0) card.addEventListener('click', function () { beginPlace(o.id, null); });
+        dom.ownList.appendChild(card);
+      });
     }
-    list.forEach(function (f, i) {
-      const def = FURN[f.id];
-      if (!def) return;
-      const span = furnSize(f);
-      const row = el('div', 'shop-row');
-      const wrap = el('div', 'icon-wrap');
-      const c = furnCanvas(f.id, 30, furnRot(f.rot));
-      if (c) wrap.appendChild(c);
-      const info = el('div', 'info');
-      info.appendChild(el('div', 'name', def.name));
-      const rotTag = furnRot(f.rot) % 2 ? ' · 세로' : '';
-      if (isBoundaryWall(f.id)) {
-        const v = wallVertical(f.rot);
-        info.appendChild(el('div', 'meta', (v ? '세로 경계선 (가로 ' + (f.x + 1) + '번째 선)' : '가로 경계선 (세로 ' + (f.y + 1) + '번째 선)') + ' · 바닥 0칸' + (furnRot(f.rot) >= 2 ? ' · 뒤집힘' : '')));
-      } else {
-        info.appendChild(el('div', 'meta', '가로 ' + (f.x + 1) + ' · 세로 ' + (f.y + 1) + '칸 · ' + span.w + '×' + span.h + rotTag));
-      }
-      // 🐾 동물 집 가구 — 지금 배정된 반려동물을 보여 줍니다
-      if (isPetFurniture(f.id)) {
-        info.appendChild(el('div', 'meta', f.assignedPet
-          ? '🐾 ' + f.assignedPet.n + '이(가) 이 집에 머물러요'
-          : '🐾 반려동물을 배정할 수 있어요'));
-      }
-      const act = el('div', 'act');
-      if (isPetFurniture(f.id)) {
-        const ab = el('button', 'mini', f.assignedPet ? '🐾 바꾸기' : '🐾 배정');
-        ab.addEventListener('click', function () { openPetHouse(i); });
-        act.appendChild(ab);
-      }
-      const move = el('button', 'mini', '옮기기');
-      move.addEventListener('click', function () { beginPlace(f.id, { x: f.x, y: f.y, rot: furnRot(f.rot) }); });
-      const take = el('button', 'mini accent', '회수');
-      take.addEventListener('click', function () { removePlaced(i); });
-      act.appendChild(move); act.appendChild(take);
-      row.appendChild(wrap); row.appendChild(info); row.appendChild(act);
-      dom.placedList.appendChild(row);
+
+    // ── 놓인 가구 탭 ── (i는 원래 placedFor 배열의 순서 그대로 — 옮기기·회수·반려동물 배정에 씀)
+    const placedInCat = [];
+    rawList.forEach(function (f, i) {
+      if (!FURN[f.id]) return;
+      if (furnishCat !== 'all' && furnishCatOf(f.id) !== furnishCat) return;
+      placedInCat.push({ f: f, i: i });
     });
+    if (!list.length) {
+      dom.placedList.appendChild(el('p', 'shop-empty furnish-empty', '아직 방에 놓인 가구가 없어요.'));
+    } else if (!placedInCat.length) {
+      dom.placedList.appendChild(el('p', 'shop-empty furnish-empty', '이 종류로 놓인 가구는 없어요.'));
+    } else {
+      placedInCat.forEach(function (o) {
+        const f = o.f, def = FURN[f.id];
+        const card = el('div', 'furnish-card is-placed');
+        card.dataset.id = f.id;
+        card.dataset.cat = furnishCatOf(f.id);
+        const thumb = el('span', 'furnish-thumb');
+        const c = furnCanvas(f.id, window.innerWidth >= 620 ? 58 : 50, furnRot(f.rot));
+        if (c) thumb.appendChild(c);
+        card.appendChild(thumb);
+        card.appendChild(el('span', 'furnish-name', def.name));
+        if (isBoundaryWall(f.id)) {
+          const v = wallVertical(f.rot);
+          card.appendChild(el('span', 'furnish-meta', (v ? '세로벽 ' : '가로벽 ') + (v ? (f.x + 1) : (f.y + 1)) + '번째' + (furnRot(f.rot) >= 2 ? ' · 뒤집힘' : '')));
+        } else {
+          card.appendChild(el('span', 'furnish-meta', 'x' + (f.x + 1) + '·y' + (f.y + 1) + (furnRot(f.rot) % 2 ? ' · 세로' : '')));
+        }
+        // 🐾 동물 집 가구 — 배정 여부 표시 + 배정/바꾸기 버튼 유지
+        if (isPetFurniture(f.id)) {
+          card.appendChild(el('span', 'furnish-pet' + (f.assignedPet ? '' : ' off'), f.assignedPet ? '🐾 배정됨' : '🐾 배정 전'));
+        }
+        const acts = el('div', 'furnish-acts');
+        if (isPetFurniture(f.id)) {
+          const ab = el('button', 'pet', f.assignedPet ? '🐾 바꾸기' : '🐾 배정');
+          ab.type = 'button';
+          ab.title = f.assignedPet && f.assignedPet.n ? f.assignedPet.n + ' 배정됨' : '반려동물 배정';
+          ab.addEventListener('click', function () { openPetHouse(o.i); });
+          acts.appendChild(ab);
+        }
+        const move = el('button', 'move', '옮기기');
+        move.type = 'button';
+        move.addEventListener('click', function () { beginPlace(f.id, { x: f.x, y: f.y, rot: furnRot(f.rot) }); });
+        const take = el('button', 'take', '회수');
+        take.type = 'button';
+        take.addEventListener('click', function () { removePlaced(o.i); });
+        acts.appendChild(move); acts.appendChild(take);
+        card.appendChild(acts);
+        dom.placedList.appendChild(card);
+      });
+    }
   }
 
   // 지금 옮기려고 들고 있는 가구인지 (원래 자리에는 그리지 않습니다)
@@ -6849,6 +6982,23 @@
   dom.furnishBtn.addEventListener('click', openFurnish);
   dom.furnishClose.addEventListener('click', closeFurnish);
   dom.furnishModal.addEventListener('click', function (e) { if (e.target === dom.furnishModal) closeFurnish(); });
+  if (dom.furnishTabOwn) dom.furnishTabOwn.addEventListener('click', function () {
+    if (furnishTab === 'owned') return;
+    furnishTab = 'owned';
+    renderFurnish();
+    if (dom.ownList) dom.ownList.scrollTop = 0;
+  });
+  if (dom.furnishTabPlaced) dom.furnishTabPlaced.addEventListener('click', function () {
+    if (furnishTab === 'placed') return;
+    furnishTab = 'placed';
+    renderFurnish();
+    if (dom.placedList) dom.placedList.scrollTop = 0;
+  });
+  if (dom.furnishOnly) dom.furnishOnly.addEventListener('change', function () {
+    furnishOnlyPlaceable = !!dom.furnishOnly.checked;
+    renderFurnish();
+    if (dom.ownList) dom.ownList.scrollTop = 0;
+  });
   if (dom.decorBtn) dom.decorBtn.addEventListener('click', openDecor);
   if (dom.decorClose) dom.decorClose.addEventListener('click', closeDecor);
   if (dom.decorModal) dom.decorModal.addEventListener('click', function (e) { if (e.target === dom.decorModal) closeDecor(); });
@@ -13735,15 +13885,19 @@
   //  · 멀리 있으면 폭포 물보라·안개만 보이고 도인은 숨어 있다가, 웅덩이 테두리 앞(HERMIT_REVEAL_DIST)까지
   //    가까이 가면 안개가 걷히며 도인이 모습을 드러냅니다. 멀어지면 다시 물보라 속으로 사라집니다.
   //  · 도인 앞에서 [🙏 도인에게 묻기] → 도인 창(오늘의 운세 200코인 · 사주+로또번호 500코인)
-  // 2026-12-19 동굴을 40×44로 넓히며 좌표를 다시 잡았습니다 — 웅덩이는 6~15행(96~256px),
-  // 바위는 그 한가운데(20칸째, 발밑 192px), 도인은 바위 위(180px)에 앉습니다.
+  // 2026-12-19 동굴을 40×44로 넓히며 좌표를 다시 잡았습니다 — 웅덩이는 6~15행(96~256px).
+  // 2026-12-29(?v=20261229m) 바위·도인·물결 링을 12px 위로 — 바위 발밑 180px, 도인 168px.
+  // 🪨 2026-12-29(?v=20261229m) 도사님 + 앉은 바위 + 물결 링을 함께 12px(0.75칸) 위로 — 폭포 물줄기 중앙 위쪽으로
+  //    (world.js의 cave_rock 오브젝트 y 12 → 11.25, 바위 발밑 192px → 180px · 물결 링·도인·후광·물보라도 같이 따라 올라갑니다)
+  //    도인이 12px 올라간 만큼 인식·상호작용 거리도 12px 늘려 웅덩이 테두리 앞에서 같은 느낌으로 다가가게 합니다.
+  const CAVE_ROCK_LIFT = 12;
   const CAVE_WATER_Y = 6 * TILE;           // 물웅덩이 맨 윗줄 (96px) — 바위 벽 밑단과 맞닿습니다
   const CAVE_ROCK_X = 20 * TILE;           // 물웅덩이 한가운데 바위 (320px)
-  const CAVE_ROCK_Y = 12 * TILE;           // 바위 발밑 (192px)
+  const CAVE_ROCK_Y = 12 * TILE - CAVE_ROCK_LIFT;   // 바위 발밑 (180px · 원래 192px)
   const CAVE_HERMIT_X = 20 * TILE;         // 도인·웅덩이 중심 (거리 재는 기준점)
-  const CAVE_HERMIT_Y = 11.25 * TILE;      // 180px (바위 위에 앉은 도인의 몸통 높이)
-  const HERMIT_REVEAL_DIST = 100;          // 이 안(약 6칸)까지 오면 물보라가 걷히고 도인이 나타납니다
-  const HERMIT_ASK_DIST = 118;             // [🙏 도인에게 묻기]가 뜨는 거리 (웅덩이 테두리 앞까지 여유 있게)
+  const CAVE_HERMIT_Y = CAVE_ROCK_Y - 12;  // 168px (바위 위에 앉은 도인의 몸통 높이 · 원래 180px)
+  const HERMIT_REVEAL_DIST = 112;          // 이 안까지 오면 물보라가 걷히고 도인이 나타납니다 (100 + 12)
+  const HERMIT_ASK_DIST = 130;             // [🙏 도인에게 묻기]가 뜨는 거리 (118 + 12 · 웅덩이 테두리 앞까지 여유 있게)
   const HERMIT_FORTUNE_COST = 200;
   const HERMIT_SAJU_COST = 500;
   const HERMIT_LOTTO_COST = 200;           // 🎱 로또 번호만 뽑기 — 사주와 별개(2026-12-19)
@@ -26273,7 +26427,8 @@
     } else if (interaction.kind === 'craftsman') {
       px = interaction.npc.x * TILE; py = interaction.npc.y * TILE - 42;
     } else if (interaction.kind === 'hermit') {
-      px = CAVE_HERMIT_X; py = CAVE_HERMIT_Y - 62;
+      // 도사님이 12px 올라간 만큼 말풍선 기준 높이도 함께 보정해 — 상단 HUD에 가리지 않고 원래 자리에 뜨게
+      px = CAVE_HERMIT_X; py = CAVE_HERMIT_Y - 50;
     } else if (interaction.kind === 'mineDoor') {
       px = 18.0 * TILE; py = 5.2 * TILE - 8;
     }
@@ -30316,10 +30471,28 @@
     },
     furnish: function () {
       const rows = function (root) {
-        return Array.prototype.map.call(root.querySelectorAll('.shop-row'), function (r) {
+        return Array.prototype.map.call(root.querySelectorAll('.furnish-card'), function (r) {
           return r.textContent.replace(/\s+/g, ' ').trim();
         });
       };
+      const cards = function (root) {
+        return Array.prototype.map.call(root.querySelectorAll('.furnish-card'), function (c) {
+          return {
+            id: c.dataset.id || '',
+            cat: c.dataset.cat || '',
+            name: ((c.querySelector('.furnish-name') || {}).textContent || ''),
+            badge: ((c.querySelector('.furnish-badge') || {}).textContent || ''),
+            meta: ((c.querySelector('.furnish-meta') || {}).textContent || ''),
+            pet: ((c.querySelector('.furnish-pet') || {}).textContent || ''),
+            done: c.classList.contains('is-done'),
+            disabled: !!c.disabled,
+            buttons: Array.prototype.map.call(c.querySelectorAll('button'), function (b) { return b.textContent.trim(); })
+          };
+        });
+      };
+      const pillInfo = dom.furnishPills ? Array.prototype.map.call(dom.furnishPills.querySelectorAll('.furnish-pill'), function (b) {
+        return { id: b.dataset.cat || '', label: b.textContent.trim(), active: b.classList.contains('active') };
+      }) : [];
       return {
         open: !dom.furnishModal.hidden,
         placing: placing ? { id: placing.id, rot: furnRot(placing.rot) } : null,
@@ -30333,6 +30506,18 @@
           if (f.assignedPet) out.assignedPet = { sp: f.assignedPet.sp, c: f.assignedPet.c, n: f.assignedPet.n };
           return out;
         }),
+        tab: furnishTab,
+        cat: furnishCat,
+        onlyPlaceable: furnishOnlyPlaceable,
+        tabs: dom.furnishTabOwn ? [
+          { id: 'owned', label: dom.furnishTabOwn.textContent.replace(/\s+/g, ' ').trim(), active: dom.furnishTabOwn.classList.contains('active'), count: dom.furnishOwnCount ? Number(dom.furnishOwnCount.textContent) : 0 },
+          { id: 'placed', label: dom.furnishTabPlaced.textContent.replace(/\s+/g, ' ').trim(), active: dom.furnishTabPlaced.classList.contains('active'), count: dom.furnishPlacedCount ? Number(dom.furnishPlacedCount.textContent) : 0 }
+        ] : [],
+        pills: pillInfo,
+        toolsVisible: !!(dom.furnishTools && !dom.furnishTools.hidden),
+        summary: dom.furnishSummary ? dom.furnishSummary.textContent : '',
+        ownCards: cards(dom.ownList),
+        placedCards: cards(dom.placedList),
         ownRows: rows(dom.ownList),
         placedRows: rows(dom.placedList)
       };
