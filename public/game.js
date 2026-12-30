@@ -1043,6 +1043,82 @@
       desc: '목장의 닭에게 밀 2개를 먹이면 닭고기를 받아요. 두 조각이면 충분해요.' }
   ];
 
+  /* ------------------------------------------------------------------ 🧢 마을 안내원 — 시설 길잡이 · 소소한 팁 · 혼잣말 (2026-12-30 ?v=20261230h) */
+  // 🚨 스포일러 금지 — 여기 적는 시설·팁·대사에는 히든/이스터에그(해변·펫 발자국, 굴뚝 연기, 물웅덩이,
+  //    깊은 광산, 떡국, 해오름 오라, 숨겨진 낙원 등)를 절대 넣지 않습니다. 모두 화면에 공개된 시설·기능만 안내합니다.
+  // 위치는 우물 옆 광장(안내원이 서 있는 곳)에서 본 방향입니다.
+  const GUIDE_FACILITIES = [
+    { icon: '🪧', name: '광장 · 마을 게시판', where: '지금 여기 · 우물 옆',
+      desc: '마을 한가운데 돌광장이에요. 우물 오른쪽 게시판에서 마을 소식·기여 순위·오늘의 날씨를 볼 수 있어요.' },
+    { icon: '🥖', name: '빵집', where: '광장 왼쪽 위 (서북쪽)',
+      desc: '제빵사에게 말을 걸면 빵을 구워요. 바게트(빨리 걷기)·소금빵(입질이 빨라져요)은 250코인에 팔아요.' },
+    { icon: '🛒', name: '잡화점', where: '광장 오른쪽 아래 (남동쪽)',
+      desc: '도구·가구·악세서리·잡화를 사고팔 수 있어요. 상인에게 가방의 물건을 넘기면 코인으로 바꿔 줘요.' },
+    { icon: '🪑', name: '공방 가구점', where: '광장 위쪽 · 분양소 오른쪽',
+      desc: '가구·벽지·바닥재를 팔고, 집 2층·3층 올리는 일도 맡아요.' },
+    { icon: '🐾', name: '유기동물 분양소', where: '광장 위쪽 · 빵집과 공방 사이',
+      desc: '강아지·고양이 같은 반려동물을 입양하고 밥·간식을 살 수 있어요.' },
+    { icon: '💇', name: '동네 미용실', where: '광장 아래쪽 · 해변 가는 길',
+      desc: '미용사에게 부탁하면 머리 모양과 염색을 바꿀 수 있어요.' },
+    { icon: '♠️', name: '홀덤펍', where: '광장 오른쪽 위 · 밤 거리',
+      desc: '하루 한 번 200코인으로 카드 한 판을 즐겨요. 딜러가 규칙을 알려 줘요.' },
+    { icon: '🥃', name: '재즈바 「로우 타이드」', where: '광장 왼쪽 아래 · 해변 왼쪽 끝',
+      desc: '느린 피아노 재즈와 칵테일·음료 5종이 있어요. 바텐더 마스터와 이야기를 나눠 보세요.' },
+    { icon: '🏴‍☠️', name: '해적선 「고잉 울프호」', where: '남쪽 해변 부두 끝',
+      desc: '부두 끝 발판에서 배에 올라 선장과 이야기할 수 있어요.' },
+    { icon: '🏛️', name: '마을 박물관', where: '광장 오른쪽 끝 · 9번 집 옆',
+      desc: '로비 큐레이터에게 식물·물고기·곤충·광물을 기증하고, 식물 온실·수족관·곤충관·광산존을 구경해요.' },
+    { icon: '🪨', name: '비밀 동굴', where: '광장 오른쪽 위 구석 · 숲 끝',
+      desc: '바위 절벽 아치 안 동굴이에요. 폭포 아래 도인에게 오늘의 운세·사주·로또 번호를 물어볼 수 있어요.' },
+    { icon: '⛺', name: '캠핑장', where: '광장 오른쪽 아래 · 해변 위 잔디',
+      desc: '텐트·모닥불·해먹·자판기가 있어요. 모닥불에 생선을 구워 먹고, 텐트 침낭에서 쉬어요.' },
+    { icon: '🏖️', name: '남쪽 해변', where: '마을 맨 아래 · 바다',
+      desc: '모래사장 산책과 조개 줍기, 바다 낚시를 즐겨요. 나무 부두가 바다로 이어져요.' },
+    { icon: '🌱', name: '텃밭', where: '광장 오른쪽 12칸 · 왼쪽 8칸',
+      desc: '호미로 밭을 갈아 채집물을 심어요. 60초마다 자라며 5번 수확하고, 매일 아침 8시에 새로 시작해요.' },
+    { icon: '🐄', name: '목장 · 밀밭', where: '광장 왼쪽 아래 (남서쪽)',
+      desc: '밀밭에서 밀을 캐 목장의 닭(2개)·소(3개)에게 먹이면 계란·우유·고기 같은 재료를 줘요.' },
+    { icon: '🎣', name: '연못 낚시터', where: '광장 왼쪽 · 연못 두 곳',
+      desc: '연못가에 서서 낚싯대로 낚시해요. 연못(민물)과 남쪽 바다에서는 서로 다른 물고기가 나와요.' }
+  ];
+
+  const GUIDE_TIPS = [
+    { icon: '🎣', text: '낚싯대를 들고 연못가나 바다 물가에 서서 [낚시하기]를 누르면 찌를 던져요. 물고기는 저절로 올라와요.' },
+    { icon: '🥐', text: '소금빵을 먹으면 10분 동안 낚시 입질을 기다리는 시간이 절반으로 줄어요.' },
+    { icon: '🥖', text: '바게트를 먹으면 10분 동안 걷는 속도가 1.4배 빨라져요.' },
+    { icon: '🎣', text: '민물 연못과 남쪽 바다에서는 서로 다른 물고기가 나와요.' },
+    { icon: '🧺', text: '풀밭·나무 그늘·해변의 채집물은 하나 캐 가면 60초 뒤에 다시 자라요.' },
+    { icon: '🍊', text: '나무에서 과일을 따면 60초 뒤에 다시 열려요 — 처음엔 연두색 풋열매였다가 익어요.' },
+    { icon: '🌱', text: '텃밭에 심은 작물은 60초마다 자라서 한 번 심으면 모두 5번 수확할 수 있어요.' },
+    { icon: '🌅', text: '텃밭은 매일 아침 8시(한국 시간)에 새로 시작해요 — 자란 작물은 그 전에 수확해 두세요.' },
+    { icon: '🍳', text: '집 부엌 가스레인지와 커피머신으로 요리 10종을 만들 수 있어요 · 조리 중에는 다른 곳에 다녀와도 돼요.' },
+    { icon: '⛺', text: '캠핑장 모닥불에서는 잡은 생선을 7종까지 구워 먹을 수 있어요.' },
+    { icon: '🦋', text: '잠자리채를 들고 곤충 가까이 다가가 [🦋 잡기]를 누르면 잡을 수 있어요.' },
+    { icon: '🦋', text: '잡은 곤충은 가방·곤충 도감·박물관 기증·잡화점 판매까지 이어져요.' },
+    { icon: '🏛️', text: '박물관 로비에서 큐레이터에게 말을 걸면 식물·물고기·곤충·광물을 기증할 수 있어요.' },
+    { icon: '🏛️', text: '같은 자료는 한 번만 기증돼요 — 기증한 자료는 전시관에 바로 전시돼요.' },
+    { icon: '🔧', text: '도구 4종(낚싯대·호미·잠자리채·곡괭이)은 모두 내구도 100회예요.' },
+    { icon: '🔧', text: '잡화점 도구 탭에서 예비 도구를 사 두면 쓰던 도구가 부서지는 순간 자동으로 바뀌어요.' },
+    { icon: '🐄', text: '목장의 닭은 밀 2개, 소는 밀 3개를 먹이면 계란·우유·고기 같은 재료를 줘요.' },
+    { icon: '🐾', text: '분양소에서 입양한 반려동물은 🐾 창에서 산책·밥·간식을 챙겨요.' },
+    { icon: '🛏️', text: '캠핑장 텐트 침낭이나 해먹에서 누워서 쉴 수 있어요.' },
+    { icon: '📋', text: '우물 옆 게시판에는 마을 소식·기여 순위·오늘의 날씨가 올라와요.' }
+  ];
+
+  // 🗣️ 혼잣말 말풍선 — 주기적으로(12~16초 간격 · 3.8~4.5초 표시 · 끝에 페이드아웃) 머리 위에 뜹니다. 전부 로컬 렌더(서버 부담 0)
+  const GUIDE_SAY_MIN_MS = 12000, GUIDE_SAY_MAX_MS = 16000;
+  const GUIDE_SAY_HOLD_MIN_MS = 3800, GUIDE_SAY_HOLD_MAX_MS = 4500;
+  const GUIDE_SAY_FADE_MS = 450;
+  const GUIDE_SAY_FIRST_MS = 3200;
+  const GUIDE_SAY_LINES = [
+    '궁금한 거 있으면 저 눌러보세요!',
+    '길 잃으셨나요? 안내해 드릴게요~',
+    '오늘의 마을 소식 챙겨 가세요!',
+    '소소한 꿀팁도 하나 듣고 가세요~',
+    '오늘도 평화로운 마을이에요!',
+    '시설이 어디 있는지 궁금하면 저를 눌러 주세요!'
+  ];
+
   /* ------------------------------------------------------------------ 🌙 실제 시간 (낮·노을·밤) */
   // 서울(Asia/Seoul) 벽시계를 기준으로 마을의 시간대·계절을 정합니다.
   // 검수용 훅(setTestHour·setTestDate, 주소의 ?testDate=)을 쓰면 그 값이 시계보다 우선합니다.
@@ -1722,6 +1798,10 @@
     dailyItemLabel: $('#dailyItemLabel'), dailyProgressText: $('#dailyProgressText'), dailyBar: $('#dailyBar'),
     dailyReward: $('#dailyReward'), dailyAccept: $('#dailyAccept'), dailyClaim: $('#dailyClaim'),
     dailyNote: $('#dailyNote'),
+    // 🧢 마을 안내원 — 탭 · 시설 길잡이 · 소소한 팁 · 마을 소식 (2026-12-30 ?v=20261230h)
+    guideTabs: $('#guideTabs'), guideFacilityList: $('#guideFacilityList'),
+    guideTipIcon: $('#guideTipIcon'), guideTipText: $('#guideTipText'), guideTipNext: $('#guideTipNext'),
+    guideNews: $('#guideNews'), guideNewsRefresh: $('#guideNewsRefresh'),
     // 🏷️ 누적 기록 · 칭호 (농사·낚시·제빵·게임)
     btnTitle: $('#btnTitle'), titleModal: $('#titleModal'), titleClose: $('#titleClose'),
     titleFarmCount: $('#titleFarmCount'), titleFishCount: $('#titleFishCount'),
@@ -8830,11 +8910,157 @@
     }
   }
 
+  /* ------------------------------------------------------------------ 🧢 마을 안내원 — 탭형 안내원 창 (2026-12-30 ?v=20261230h)
+   *  📋 일일 의뢰(기존 그대로) · 🗺️ 마을 시설 길잡이 · 💡 오늘의 소소한 팁 · 🌦️ 오늘의 마을 소식
+   *  실시간 값은 모두 클라이언트가 이미 가진 상태(시간대·날씨·S.claims·S.playerCount·일일 의뢰)만 읽습니다. */
+  const GUIDE_TAB_NAMES = ['daily', 'guide', 'tips', 'news'];
+  let guideTab = 'daily';
+  let guideTipIdx = -1;
+  let guideNewsTimer = 0;
+
+  function guideTabButtons() {
+    if (!dom.guideTabs) return [];
+    return Array.prototype.slice.call(dom.guideTabs.querySelectorAll('.guide-tab'));
+  }
+  function guidePanes() {
+    if (!dom.dailyModal) return [];
+    return Array.prototype.slice.call(dom.dailyModal.querySelectorAll('.guide-pane'));
+  }
+
+  function selectGuideTab(name) {
+    if (GUIDE_TAB_NAMES.indexOf(name) === -1) name = 'daily';
+    guideTab = name;
+    guideTabButtons().forEach(function (b) {
+      const on = b.getAttribute('data-tab') === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    guidePanes().forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== name; });
+    if (name === 'daily') renderDailyQuest();
+    else if (name === 'guide') renderGuideFacilities();
+    else if (name === 'tips') showGuideTip(false);
+    else if (name === 'news') renderGuideNews();
+    return guideTab;
+  }
+
+  function renderGuideFacilities() {
+    const box = dom.guideFacilityList;
+    if (!box) return;
+    box.textContent = '';
+    GUIDE_FACILITIES.forEach(function (f) {
+      const row = el('div', 'guide-facility');
+      row.appendChild(el('span', 'g-ico', f.icon));
+      const body = el('div', 'g-body');
+      const head = el('div', 'g-head');
+      head.appendChild(el('b', 'g-name', f.name));
+      head.appendChild(el('span', 'g-where', f.where));
+      body.appendChild(head);
+      body.appendChild(el('p', 'g-desc', f.desc));
+      row.appendChild(body);
+      box.appendChild(row);
+    });
+  }
+
+  function showGuideTip(advance) {
+    if (!GUIDE_TIPS.length) return null;
+    let i = guideTipIdx;
+    if (i < 0 || advance) {
+      if (GUIDE_TIPS.length === 1) i = 0;
+      else { do { i = Math.floor(Math.random() * GUIDE_TIPS.length); } while (i === guideTipIdx); }
+    }
+    guideTipIdx = i;
+    const tip = GUIDE_TIPS[i];
+    if (dom.guideTipIcon) dom.guideTipIcon.textContent = tip.icon;
+    if (dom.guideTipText) dom.guideTipText.textContent = tip.text;
+    return { index: i, icon: tip.icon, text: tip.text };
+  }
+
+  function guideTimeName() {
+    refreshTime();
+    if (TIME.phase === 'dusk') return { key: 'dusk', icon: '🌇', label: '해질녘' };
+    if (TIME.phase === 'night') return { key: 'night', icon: '🌙', label: '밤' };
+    if (TIME.hour < 12) return { key: 'morning', icon: '🌅', label: '아침' };
+    return { key: 'day', icon: '☀️', label: '낮' };
+  }
+
+  function guideWeatherInfo() {
+    const k = TIME.snowy ? 'snow' : weatherKind();
+    if (k === 'rain') return { key: 'rain', icon: '🌧️', label: '비', sub: '우산 챙기세요 · 빗소리가 들려요' };
+    if (k === 'snow') return { key: 'snow', icon: '❄️', label: '눈', sub: '하얀 눈이 소복소복 내려요' };
+    if (k === 'cloudy') return { key: 'cloudy', icon: '☁️', label: '흐림', sub: '구름이 마을을 덮었어요' };
+    return { key: 'clear', icon: '🌤️', label: '맑음', sub: '하늘이 맑게 개었어요' };
+  }
+
+  function guideHouseInfo() {
+    let owned = 0;
+    HOUSE_IDS.forEach(function (id) { if (houseOwned(id)) owned++; });
+    return { owned: owned, empty: HOUSE_IDS.length - owned, total: HOUSE_IDS.length };
+  }
+
+  function guideNewsData() {
+    refreshTime();
+    const tn = guideTimeName();
+    const wi = guideWeatherInfo();
+    const hs = guideHouseInfo();
+    const d = dailyState();
+    const have = Math.min(dailyHave(d.def), d.def.n);
+    let quest;
+    if (d.st.done) quest = { icon: '✅', label: '오늘의 의뢰', value: '완료! 보상 ' + DAILY_COINS + '코인 받음', sub: '자정(00:00)에 새 의뢰가 걸려요' };
+    else if (d.st.accepted) quest = { icon: '📋', label: '오늘의 의뢰', value: '진행 중 · ' + have + ' / ' + d.def.n, sub: d.def.title };
+    else quest = { icon: '📋', label: '오늘의 의뢰', value: '아직 안 받았어요', sub: d.def.title };
+    const count = Math.max(1, S.playerCount || 1);
+    const rows = [
+      { icon: tn.icon, label: '지금 시간대', value: tn.label, sub: '서울 시각 기준 · ' + dailyDateLabel(d.key) },
+      { icon: wi.icon, label: '마을 날씨', value: wi.label, sub: wi.sub },
+      { icon: '🏠', label: '마을의 집', value: '주인 있는 집 ' + hs.owned + '채 · 빈집 ' + hs.empty + '채', sub: '마을 집 ' + hs.total + '채 중' },
+      { icon: '👥', label: '지금 접속', value: count + '명 함께하고 있어요', sub: S.nickname ? (S.nickname + '님 포함') : '지금 마을에 있는 사람' },
+      quest
+    ];
+    return {
+      date: d.key, dateLabel: dailyDateLabel(d.key),
+      time: tn, weather: wi, houses: hs,
+      online: count, onlineNames: S.online ? S.online.map(function (p) { return p.n; }) : null,
+      quest: { accepted: !!d.st.accepted, done: !!d.st.done, have: have, need: d.def.n, title: d.def.title },
+      rows: rows
+    };
+  }
+
+  function renderGuideNews() {
+    const box = dom.guideNews;
+    if (!box) return null;
+    const data = guideNewsData();
+    box.textContent = '';
+    data.rows.forEach(function (r) {
+      const row = el('div', 'guide-news-row');
+      row.appendChild(el('span', 'n-ico', r.icon));
+      const body = el('div', 'n-body');
+      body.appendChild(el('div', 'n-label', r.label));
+      body.appendChild(el('div', 'n-value', r.value));
+      if (r.sub) body.appendChild(el('div', 'n-sub', r.sub));
+      row.appendChild(body);
+      box.appendChild(row);
+    });
+    return data;
+  }
+
+  function stopGuideNewsTimer() {
+    if (guideNewsTimer) { clearInterval(guideNewsTimer); guideNewsTimer = 0; }
+  }
+  function startGuideNewsTimer() {
+    stopGuideNewsTimer();
+    guideNewsTimer = setInterval(function () {
+      if (!dom.dailyModal || dom.dailyModal.hidden) { stopGuideNewsTimer(); return; }
+      if (guideTab === 'news') renderGuideNews();
+    }, 1000);
+  }
+
   function openDailyQuest() {
     if (!S.joined || !dom.dailyModal) return false;
     // 창을 먼저 띄운 뒤 그립니다 (renderDailyQuest는 창이 열려 있을 때만 그립니다)
     dom.dailyModal.hidden = false;
+    selectGuideTab('daily');   // 열 때는 늘 📋 오늘의 의뢰 탭부터
     renderDailyQuest();
+    startGuideNewsTimer();
     walkPath = null;
     setChatOpen(false);
     return true;
@@ -8842,6 +9068,7 @@
   function closeDailyQuest() {
     if (!dom.dailyModal) return;
     dom.dailyModal.hidden = true;
+    stopGuideNewsTimer();
   }
 
   function acceptDailyQuest() {
@@ -9157,6 +9384,13 @@
   if (dom.dailyModal) dom.dailyModal.addEventListener('click', function (e) { if (e.target === dom.dailyModal) closeDailyQuest(); });
   if (dom.dailyAccept) dom.dailyAccept.addEventListener('click', function () { acceptDailyQuest(); });
   if (dom.dailyClaim) dom.dailyClaim.addEventListener('click', function () { claimDailyQuest(); });
+  // 🧢 마을 안내원 탭 · 다른 팁 · 마을 소식 새로고침 (2026-12-30 ?v=20261230h)
+  if (dom.guideTabs) dom.guideTabs.addEventListener('click', function (e) {
+    const b = (e.target && e.target.closest) ? e.target.closest('.guide-tab') : null;
+    if (b) selectGuideTab(b.getAttribute('data-tab'));
+  });
+  if (dom.guideTipNext) dom.guideTipNext.addEventListener('click', function () { showGuideTip(true); });
+  if (dom.guideNewsRefresh) dom.guideNewsRefresh.addEventListener('click', function () { renderGuideNews(); toast('🔄 마을 소식을 새로 고쳤어요'); });
   if (dom.petFeedNear) dom.petFeedNear.addEventListener('click', function () { feedPet(petFeedNearTarget()); });
   if (dom.petRenameBtn) dom.petRenameBtn.addEventListener('click', function () { openPetRename(); });
   if (dom.petFeedNow) dom.petFeedNow.addEventListener('click', function () {
@@ -15506,6 +15740,171 @@
     lines.forEach(function (l, i) { ctx.fillText(l, p.x, by + 5 + i * lineH + lineH / 2); });
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ------------------------------------------------------------------ 🧢 마을 안내원 혼잣말 말풍선 (2026-12-30 ?v=20261230h)
+   *  안 눌러 본 사람도 눈길을 끌도록 안내원 머리 위에 12~16초마다 3.8~4.5초 짧게 떴다가 페이드아웃합니다.
+   *  대사는 날씨(비·눈·흐림)와 오늘 의뢰 상태를 반영하고, 모두 로컬 렌더라 서버 부담은 0입니다. */
+  let guideSay = null;          // { text, start, hold, fade, until }
+  let guideSayNextAt = 0;       // 다음 혼잣말 시각 (performance.now)
+  let guideSayLast = '';        // 바로 전 대사 (연속 중복 방지)
+  let guideSayCount = 0;
+  const guideSayLog = [];       // 검수용 — 최근 대사 기록 (최대 12개)
+
+  function guideNpcObj() {
+    if (sceneId !== 'outside' || !window.SCENES || !SCENES.outside) return null;
+    const list = SCENES.outside.objects;
+    for (let i = 0; i < list.length; i++) if (list[i].kind === 'quest_npc') return list[i];
+    return null;
+  }
+
+  function pickGuideSay() {
+    const pool = [];
+    const wk = TIME.snowy ? 'snow' : weatherKind();
+    if (wk === 'rain') { pool.push('비 오는 날엔 빗소리도 참 좋죠~', '비 오는 날엔 빗소리도 참 좋죠~'); }
+    if (wk === 'snow') pool.push('눈 내리는 마을도 참 곱죠~');
+    if (wk === 'cloudy') pool.push('구름 낀 날 마을도 나름 운치 있죠~');
+    const d = dailyState();
+    if (!d.st.done) pool.push('오늘의 의뢰가 걸려 있어요!', '오늘의 의뢰가 걸려 있어요!');
+    else pool.push('오늘 의뢰를 마치셨네요, 수고하셨어요!');
+    GUIDE_SAY_LINES.forEach(function (l) { pool.push(l); });
+    let out = pool[Math.floor(Math.random() * pool.length)];
+    for (let i = 0; i < 6 && out === guideSayLast && pool.length > 1; i++) out = pool[Math.floor(Math.random() * pool.length)];
+    return out;
+  }
+
+  function guideSayAlpha(now) {
+    if (!guideSay) return 0;
+    const t = now - guideSay.start;
+    if (t < 0) return 0;
+    if (t < 160) return Math.min(1, t / 160);       // 살짝 떠오르며 나타남
+    if (t <= guideSay.hold) return 1;
+    return Math.max(0, Math.min(1, 1 - (t - guideSay.hold) / guideSay.fade));
+  }
+
+  function updateGuideSay(now) {
+    const npc = guideNpcObj();
+    if (!npc || !S.joined) { guideSay = null; guideSayNextAt = 0; return; }
+    if (guideSay) {
+      if (now >= guideSay.until) {
+        guideSay = null;
+        const gap = GUIDE_SAY_MIN_MS + Math.random() * (GUIDE_SAY_MAX_MS - GUIDE_SAY_MIN_MS);
+        guideSayNextAt = now + gap;
+      }
+      return;
+    }
+    if (!guideSayNextAt) { guideSayNextAt = now + GUIDE_SAY_FIRST_MS; return; }
+    if (now < guideSayNextAt) return;
+    const text = pickGuideSay();
+    const hold = GUIDE_SAY_HOLD_MIN_MS + Math.random() * (GUIDE_SAY_HOLD_MAX_MS - GUIDE_SAY_HOLD_MIN_MS);
+    guideSay = { text: text, start: now, hold: hold, fade: GUIDE_SAY_FADE_MS, until: now + hold + GUIDE_SAY_FADE_MS };
+    guideSayLast = text;
+    guideSayCount++;
+    guideSayLog.push({ text: text, at: Math.round(now), hold: Math.round(hold), fade: GUIDE_SAY_FADE_MS });
+    if (guideSayLog.length > 12) guideSayLog.shift();
+  }
+
+  function drawGuideSay() {
+    const now = performance.now();
+    updateGuideSay(now);
+    if (!guideSay) return;
+    if (dom.dailyModal && !dom.dailyModal.hidden) return;   // 안내원 창이 열려 있으면 캔버스 말풍선은 쉽니다
+    const npc = guideNpcObj();
+    if (!npc) return;
+    const alpha = guideSayAlpha(now);
+    if (alpha <= 0.01) return;
+    // 안내원 머리 위 — 스프라이트 꼭대기(발밑 -22)보다 살짝 위, 상시 이름표·안내 문구와 겹치지 않게
+    const p = project(npc.x * TILE, npc.y * TILE - 31);
+    if (p.x < -170 || p.x > viewW + 170 || p.y < -70 || p.y > viewH + 70) return;
+    const font = '700 11px ' + FONT_STACK;
+    const lines = wrapText(guideSay.text, Math.min(168, viewW - 28), font);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = font;
+    let maxW = 0;
+    lines.forEach(function (l) { maxW = Math.max(maxW, ctx.measureText(l).width); });
+    const padX = 9, lineH = 14.5;
+    const bw = Math.min(viewW - 12, maxW + padX * 2), bh = lines.length * lineH + 9;
+    const t0 = now - guideSay.start;
+    const rise = t0 < 160 ? (1 - t0 / 160) * 3 : 0;
+    const bx = Math.max(6, Math.min(viewW - bw - 6, p.x - bw / 2));
+    const by = p.y - bh - rise;
+    // 말풍선 본체 — 안내원 제복과 어울리는 초록 테두리 · 크림 바탕
+    ctx.fillStyle = 'rgba(255,253,244,.97)';
+    ctx.strokeStyle = 'rgba(63,138,90,.72)';
+    ctx.lineWidth = 1;
+    roundRect(bx, by, bw, bh, 8);
+    ctx.fill();
+    ctx.stroke();
+    // 꼬리 (안내원 정수리 쪽)
+    const tx = Math.max(bx + 9, Math.min(bx + bw - 9, p.x));
+    ctx.beginPath();
+    ctx.moveTo(tx - 4.5, by + bh);
+    ctx.lineTo(tx, by + bh + 5.5);
+    ctx.lineTo(tx + 4.5, by + bh);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,253,244,.97)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(63,138,90,.72)';
+    ctx.beginPath();
+    ctx.moveTo(tx - 4.5, by + bh);
+    ctx.lineTo(tx, by + bh + 5.5);
+    ctx.lineTo(tx + 4.5, by + bh);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,253,244,.97)';
+    ctx.fillRect(tx - 3.5, by + bh - 0.5, 7, 1.2);   // 꼬리 입구의 밑선을 지워 자연스럽게 잇기
+    // 글씨
+    ctx.fillStyle = '#29453a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lines.forEach(function (l, i) { ctx.fillText(l, bx + bw / 2, by + 4.5 + i * lineH + lineH / 2); });
+    ctx.restore();
+  }
+
+  // 검수용 — 안내원 창 탭·혼잣말 상태를 한 번에 돌려줍니다
+  function guideState() {
+    refreshTime();
+    const now = performance.now();
+    const npc = guideNpcObj();
+    const paneHidden = {};
+    guidePanes().forEach(function (p) { paneHidden[p.getAttribute('data-pane')] = !!p.hidden; });
+    const activeTabBtn = guideTabButtons().filter(function (b) { return b.classList.contains('active'); })[0];
+    let head = null;
+    if (npc) head = project(npc.x * TILE, npc.y * TILE - 31);
+    return {
+      tab: guideTab,
+      activeTabDom: activeTabBtn ? activeTabBtn.getAttribute('data-tab') : null,
+      tabs: GUIDE_TAB_NAMES.slice(),
+      sayLines: GUIDE_SAY_LINES.slice(),
+      paneHidden: paneHidden,
+      modalOpen: !!(dom.dailyModal && !dom.dailyModal.hidden),
+      facilities: GUIDE_FACILITIES.map(function (f) { return { icon: f.icon, name: f.name, where: f.where, desc: f.desc }; }),
+      facilityCount: GUIDE_FACILITIES.length,
+      facilityDomCount: dom.guideFacilityList ? dom.guideFacilityList.querySelectorAll('.guide-facility').length : 0,
+      tips: GUIDE_TIPS.map(function (t) { return { icon: t.icon, text: t.text }; }),
+      tipCount: GUIDE_TIPS.length,
+      tip: (guideTipIdx >= 0 && GUIDE_TIPS[guideTipIdx]) ? { index: guideTipIdx, icon: GUIDE_TIPS[guideTipIdx].icon, text: GUIDE_TIPS[guideTipIdx].text } : null,
+      tipDom: dom.guideTipText ? dom.guideTipText.textContent : '',
+      tipDomIcon: dom.guideTipIcon ? dom.guideTipIcon.textContent : '',
+      news: guideNewsData(),
+      newsDomRows: dom.guideNews ? dom.guideNews.querySelectorAll('.guide-news-row').length : 0,
+      newsDomText: dom.guideNews ? dom.guideNews.textContent : '',
+      bubble: {
+        active: !!guideSay,
+        text: guideSay ? guideSay.text : null,
+        alpha: Math.round(guideSayAlpha(now) * 1000) / 1000,
+        ageMs: guideSay ? Math.round(now - guideSay.start) : 0,
+        holdMs: guideSay ? Math.round(guideSay.hold) : 0,
+        fadeMs: GUIDE_SAY_FADE_MS,
+        nextInMs: guideSay ? 0 : Math.max(0, Math.round(guideSayNextAt - now)),
+        count: guideSayCount,
+        log: guideSayLog.slice(),
+        minGapMs: GUIDE_SAY_MIN_MS, maxGapMs: GUIDE_SAY_MAX_MS,
+        holdMinMs: GUIDE_SAY_HOLD_MIN_MS, holdMaxMs: GUIDE_SAY_HOLD_MAX_MS,
+        firstMs: GUIDE_SAY_FIRST_MS,
+        npc: npc ? { x: npc.x, y: npc.y, sx: Math.round(head.x), sy: Math.round(head.y), onScreen: head.x > -40 && head.x < viewW + 40 && head.y > -40 && head.y < viewH + 40 } : null
+      }
+    };
   }
 
   // 카운터 위 조명 — 벽과 마스터 주변을 따뜻하게 밝혀 얼굴이 묻히지 않게
@@ -27139,6 +27538,7 @@
     if (sceneId === 'going_merry') drawPirateCaptain();
     if (sceneId === 'sun_garden') { drawSilphiBubble(); drawSunOwlLabel(); }
     drawNpcTalk();
+    if (sceneId === 'outside') drawGuideSay();   // 🧢 마을 안내원 혼잣말 말풍선 (2026-12-30 ?v=20261230h)
     if (sceneId === 'holdem') holdemDealerIdle();
     if (sceneId === 'outside') drawAnimalBubble(t);
     if (sceneId === 'outside') drawRanchLabel(t);
@@ -32838,6 +33238,14 @@
       renderDailyQuest();
       return d.st;
     },
+    /* ----- 🧢 마을 안내원 — 탭 · 시설 길잡이 · 소소한 팁 · 마을 소식 · 혼잣말 (검수용, 2026-12-30 ?v=20261230h) ----- */
+    guide: function () { return guideState(); },
+    guideTab: function (name) { return selectGuideTab(name); },
+    openGuideTab: function (name) { if (!openDailyQuest()) return null; selectGuideTab(name); return guideTab; },
+    guideNextTip: function () { return showGuideTip(true); },
+    guideRefreshNews: function () { return renderGuideNews(); },
+    guideBubbleReset: function () { guideSay = null; guideSayNextAt = 0; guideSayCount = 0; guideSayLog.length = 0; return true; },
+    guideBubbleTick: function () { updateGuideSay(performance.now()); return guideState().bubble; },
     /* ----- 🏴‍☠️ 고잉 울프호 해적 선장 · 로우 타이드 럼주 (검수용) ----- */
     pirate: function () {
       return {

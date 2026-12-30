@@ -5136,12 +5136,78 @@ window.ART = (function () {
     });
   }
 
+  /* 🧢 마을 안내원 제복 (2026-12-30 ?v=20261230h) — 초록/네이비 제복 모자(챙·금빛 뱃지) · 단정한 제복 · 가슴 명찰 · 안내판 */
+  function guideCap(g) {
+    const green = '#3f8a5a', greenL = '#5fae7a', greenD = '#2c6645';
+    const navy = '#2f4763', navyL = '#48698e', navyD = '#1f3148';
+    const gold = '#e8b84a', goldL = '#ffe9a8', goldD = '#b8862a';
+    // 둥근 모자 윗통 (초록)
+    rect(g, -2, -22, 4, 1, greenL);
+    rect(g, -4, -21, 8, 1, greenL);
+    rect(g, -5, -20, 10, 2, green);
+    rect(g, -5, -20, 1, 2, greenL);
+    rect(g, -5, -18, 10, 1, greenD);
+    // 네이비 띠
+    rect(g, -5, -17, 10, 1, navy);
+    rect(g, -5, -17, 2, 1, navyL);
+    // 정면 금빛 뱃지
+    rect(g, -1, -19, 2, 2, gold);
+    rect(g, 0, -19, 1, 1, goldL);
+    rect(g, -1, -18, 2, 1, goldD);
+    // 앞으로 살짝 나온 네이비 챙
+    rect(g, -6, -16, 12, 1, navyL);
+    rect(g, -5, -15, 10, 1, navyD);
+    rect(g, -4, -16, 3, 1, '#6f90b5');
+  }
+
+  function guideUniform(g) {
+    const green = '#3f8a5a', greenL = '#5fae7a', greenD = '#2c6645';
+    const navy = '#2f4763', navyL = '#48698e', navyD = '#1f3148';
+    const gold = '#e8b84a';
+    // 제복 상의
+    rect(g, -4, -9, 8, 9, green);
+    rect(g, -4, -9, 1, 9, greenD);
+    rect(g, 3, -9, 1, 9, greenD);
+    rect(g, -4, -9, 2, 1, greenL);
+    // 단정한 흰 셔츠 깃 + 네이비 라펠
+    rect(g, -1, -9, 2, 9, '#fdf6e6');
+    rect(g, -2, -9, 1, 2, navy);
+    rect(g, 1, -9, 1, 2, navy);
+    rect(g, -1, -7, 2, 1, navyD);
+    // 금빛 단추 두 개
+    rect(g, -1, -5, 1, 1, gold); rect(g, 0, -5, 1, 1, gold);
+    rect(g, -1, -3, 1, 1, gold); rect(g, 0, -3, 1, 1, gold);
+    // 어깨 견장
+    rect(g, -4, -9, 2, 1, navyL);
+    rect(g, 2, -9, 2, 1, navyL);
+    // 밑단 네이비 띠
+    rect(g, -4, -1, 8, 1, navy);
+    // 가슴 명찰 (흰 바탕 + 네이비 머리 + 초록 점)
+    rect(g, 1, -8, 3, 2, '#fffdf5');
+    rect(g, 1, -8, 3, 1, navyL);
+    rect(g, 2, -7, 1, 1, green);
+  }
+
+  function guideBoard(g) {
+    // 손에 든 마을 안내판 (네이비 테두리 · 크림 종이 · 금빛 집게 · 초록 지도 핀)
+    rect(g, 5, -10, 6, 9, '#2f4763');
+    rect(g, 5, -10, 6, 1, '#48698e');
+    rect(g, 6, -9, 4, 7, '#fdf6e6');
+    rect(g, 7, -11, 2, 2, '#e8b84a');
+    rect(g, 7, -11, 1, 1, '#ffe9a8');
+    rect(g, 6, -8, 4, 1, '#6f90b5');
+    rect(g, 6, -6, 2, 1, '#3f8a5a');
+    rect(g, 8, -6, 2, 1, '#c3b393');
+    rect(g, 6, -4, 3, 1, '#c3b393');
+    rect(g, 6, -2, 2, 1, '#c3b393');
+  }
+
   function questNpc() {
     return npcSprite('quest-npc', 4, function (g) {
-      vest(g, '#6f9a88', '#56806f');
-      strawHat(g, '#b0695a');
-      clipboard(g, 5, -7);
-      rect(g, 1, -8, 2, 2, '#fdf4dd');
+      guideUniform(g);
+      guideCap(g);
+      guideBoard(g);
+      rect(g, 5, -2, 2, 2, '#f4cfb0');   // 안내판을 잡은 손
     });
   }
 
