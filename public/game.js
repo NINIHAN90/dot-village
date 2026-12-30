@@ -26401,6 +26401,336 @@
       ctx.restore();
     }
   }
+
+  /* ------------------------------------------------------------------ 🌧️ 비 오는 날 마을 물웅덩이 (2026-12-30 ?v=20261230g) */
+  // 비(weatherKind()==='rain' · 크리스마스 눈 제외)가 마을 야외에 내릴 때만 흙길·돌광장·잔디 빈터에
+  // 조그만 도트 물웅덩이들이 고정 시드로 듬성듬성 나타납니다. 충돌은 전혀 없어 밟고 지나갈 수 있어요.
+  // 밟고 지나가면 도트 물방울이 포물선으로 톡톡 튀고 도트 잔물결 파문 링이 퍼지며 사라집니다(글자·말풍선 없음).
+  // 전부 클라이언트 로컬 장식 — 서버·프로토콜 변경 없음.
+  const PUDDLE_MAX = 15;                 // 물웅덩이 최대(목표) 개수
+  const PUDDLE_COOLDOWN_MS = 210;        // 같은 사람이 연달아 밟을 때의 짧은 쿨다운
+  const PUDDLE_PET_COOLDOWN_MS = 260;    // 동행 펫은 조금 더 길게
+  const PUDDLE_DROP_G = 170;             // 물방울 포물선 중력(px/s²)
+  const puddleSpots = [];                // { tx, ty, tile, x, y, w, h, rx, ry, phase, seed, spr }
+  const puddleRipples = [];              // { x, y, born, dur, maxR, alpha }
+  const puddleDrops = [];                // { x, y, vx, vy, born, life, size }
+  const puddleStep = new Map();          // 'self' | 상대 id | 펫 키 → { x, y, cd, seen }
+  const puddleSplashLog = [];            // 밟은 순간 기록(검수용) — { small, x, y, at }
+  let puddleWet = 0;                     // 비가 오면 1로 서서히, 그치면 0으로 서서히 (맑음·눈·실내는 0)
+  let puddleLastNow = 0;
+  let puddlesBuilt = false;
+
+  function puddleTileOk(col, tx, ty) {
+    const sc = SCENES.outside;
+    const cx = (tx + 0.5) * TILE, cy = (ty + 0.5) * TILE;
+    // 건물·나무·가구 그림자에 가리지 않도록 웅덩이 둘레(±10×±6)보다 넉넉하게, 위쪽은 지붕·가지 높이까지 비워 둡니다
+    const L = cx - 12, R = cx + 12, T = cy - 24, B = cy + 10;
+    for (let i = 0; i < col.boxes.length; i++) {
+      const b = col.boxes[i];
+      if (L < b.x1 && R > b.x0 && T < b.y1 && B > b.y0) return false;
+    }
+    // 웅덩이가 걸칠 만한 22×13px 안이 모두 걸어 다닐 수 있는 흙길·돌광장·잔디여야 합니다
+    for (let dy = -6; dy <= 6; dy += 3) {
+      for (let dx = -10; dx <= 10; dx += 2) {
+        const px = cx + dx, py = cy + dy;
+        const row = sc.map[Math.floor(py / TILE)] || '';
+        const ch = row.charAt(Math.floor(px / TILE));
+        if (ch !== '#' && ch !== '=' && ch !== '.') return false;   // 물·모래·부두·텃밭·밭 제외
+      }
+    }
+    return true;
+  }
+
+  function buildPuddleSprite(w, h, rnd) {
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d');
+    const mask = new Uint8Array(w * h);
+    const cx = (w - 1) / 2, cy = (h - 1) / 2;
+    const p1 = rnd() * 6.283, p2 = rnd() * 6.283, p3 = rnd() * 6.283;
+    const base = 0.9 + rnd() * 0.09;
+    // 정타원이 아니라 가장자리가 살짝 물결치는 자연스러운 도트 웅덩이 모양
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const nx = (x - cx) / (w * 0.5), ny = (y - cy) / (h * 0.5);
+        const d = Math.sqrt(nx * nx + ny * ny);
+        const th = Math.atan2(ny, nx);
+        const lim = base * (1 + 0.11 * Math.sin(3 * th + p1) + 0.07 * Math.sin(5 * th + p2) + 0.05 * Math.sin(2 * th + p3));
+        if (d <= lim && d < 0.98) mask[y * w + x] = 1;
+      }
+    }
+    // 반투명 연하늘·청회색 도트 물빛 — 가장자리 1px는 또렷한 청회색 경계
+    const rim = 'rgba(112,146,184,0.68)';
+    const body = 'rgba(158,196,228,0.46)';
+    const deep = 'rgba(130,170,208,0.44)';
+    const hi = 'rgba(214,236,251,0.50)';
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (!mask[i]) continue;
+        const up = y > 0 && mask[i - w], dn = y < h - 1 && mask[i + w];
+        const lf = x > 0 && mask[i - 1], rt = x < w - 1 && mask[i + 1];
+        let color;
+        if (!up || !dn || !lf || !rt) color = rim;
+        else {
+          const nx = (x - cx) / (w * 0.5), ny = (y - cy) / (h * 0.5);
+          if (ny > 0.38) color = deep;                                              // 아래쪽은 살짝 짙은 물빛
+          else if (nx < 0 && ny < 0 && ((x + y) % 3 !== 0)) color = hi;              // 위-왼쪽 반사 하이라이트(도트 점무늬)
+          else color = body;
+        }
+        g.fillStyle = color;
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+    // 반짝임 점 1~2개
+    const sparkles = w >= 18 ? 2 : 1;
+    for (let k = 0; k < sparkles; k++) {
+      const sx = 1 + Math.floor(rnd() * (w - 2));
+      const sy = 1 + Math.floor(rnd() * Math.max(1, Math.floor(h * 0.6)));
+      if (sx < w - 1 && sy < h - 1 && mask[sy * w + sx]) {
+        g.fillStyle = 'rgba(248,253,255,0.86)';
+        g.fillRect(sx, sy, 1, 1);
+      }
+    }
+    return cv;
+  }
+
+  // 고정 시드로 마을 야외 물웅덩이 자리를 한 번만 정합니다 (매 비마다 같은 곳에 고여요)
+  function buildPuddles() {
+    if (puddlesBuilt) return;
+    puddlesBuilt = true;
+    puddleSpots.length = 0;
+    const sc = SCENES.outside;
+    if (!sc) return;
+    const col = makeCollision(sc);
+    let seed = 0x1A2B3C4D;
+    const rnd = function () {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const cands = [], grassCands = [];
+    for (let ty = 2; ty < sc.height - 1; ty++) {
+      for (let tx = 1; tx < sc.width - 1; tx++) {
+        const ch = (sc.map[ty] || '').charAt(tx);
+        if (ch !== '#' && ch !== '=' && ch !== '.') continue;
+        if (!puddleTileOk(col, tx, ty)) continue;
+        if (ch === '#') cands.push([tx, ty]);        // 흙길·돌광장을 먼저 듬성듬성
+        else if (ch === '=') cands.push([tx, ty]);
+        else grassCands.push([tx, ty]);              // 잔디 빈터는 나머지
+      }
+    }
+    const shuffle = function (arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+    };
+    shuffle(cands); shuffle(grassCands);
+    const picked = [];
+    const take = function (arr, minD, limit) {
+      for (let i = 0; i < arr.length && picked.length < limit; i++) {
+        const c = arr[i];
+        let ok = true;
+        for (let k = 0; k < picked.length; k++) {
+          const dx = picked[k][0] - c[0], dy = picked[k][1] - c[1];
+          if (dx * dx + dy * dy < minD * minD) { ok = false; break; }
+        }
+        if (ok) picked.push(c);
+      }
+    };
+    const PATH_TARGET = 7;   // 흙길·돌광장에 절반 가까이
+    take(cands, 4, PATH_TARGET);
+    take(grassCands, 5, PUDDLE_MAX);
+    if (picked.length < PUDDLE_MAX) take(cands, 2, PUDDLE_MAX);
+    if (picked.length < PUDDLE_MAX) take(grassCands, 2, PUDDLE_MAX);
+    for (let i = 0; i < picked.length; i++) {
+      const tx = picked[i][0], ty = picked[i][1];
+      const w = 15 + Math.floor(rnd() * 7);        // 15~21px
+      const h = 9 + Math.floor(rnd() * 4);         // 9~12px
+      const x = (tx + 0.5) * TILE + (rnd() - 0.5) * 5;
+      const y = (ty + 0.5) * TILE + (rnd() - 0.5) * 3;
+      puddleSpots.push({
+        tx: tx, ty: ty, tile: (sc.map[ty] || '').charAt(tx),
+        x: x, y: y, w: w, h: h,
+        rx: w * 0.5 - 1.5, ry: h * 0.5 - 1.5,
+        phase: rnd() * 1.9, seed: rnd() * 6.28,
+        spr: buildPuddleSprite(w, h, rnd)
+      });
+    }
+  }
+
+  function puddleAt(x, y, padX, padY) {
+    const px0 = padX || 0, py0 = padY || 0;
+    for (let i = 0; i < puddleSpots.length; i++) {
+      const p = puddleSpots[i];
+      const dx = (x - p.x) / (p.rx + px0), dy = (y - p.y) / (p.ry + py0);
+      if (dx * dx + dy * dy <= 1) return p;
+    }
+    return null;
+  }
+
+  // 도트 잔물결 파문 링 — 점 하나하나가 또렷한 픽셀 점선 원(물결처럼 살짝 납작하게)
+  // 밝은 돌바닥 위에서도 읽히도록 청회색 아래 그림자 한 줄 + 흰 물빛 점을 한 점에 묶어 그립니다
+  function drawPuddleRing(x, y, r, alpha, big) {
+    if (r <= 0.5 || alpha <= 0.01) return;
+    const n = Math.max(6, Math.round(r * 3.6));
+    const w = (big && r >= 4.5) ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      if (r > 6 && (i % 2 === 1)) continue;   // 큰 링은 한 점씩 건너뛰어 도트 점선 느낌
+      const a = (i / n) * Math.PI * 2;
+      const px = Math.round(x + Math.cos(a) * r);
+      const py = Math.round(y + Math.sin(a) * r * 0.7);
+      ctx.fillStyle = 'rgba(72,116,168,' + Math.min(1, alpha * 0.9).toFixed(3) + ')';
+      ctx.fillRect(px, py + 1, w, 1);
+      ctx.fillStyle = 'rgba(242,251,255,' + alpha.toFixed(3) + ')';
+      ctx.fillRect(px, py, w, 1);
+    }
+  }
+
+  // 밟았을 때 — 도트 잔물결 파문 링 1~2겹 + 도트 물방울이 포물선으로 톡톡 (글자·말풍선 없음)
+  function spawnPuddleSplash(p, x, y, nowMs, small) {
+    puddleRipples.push({ x: x, y: y + 0.5, born: nowMs, dur: small ? 540 : 660, maxR: small ? 7.5 : 12, alpha: small ? 0.78 : 0.95 });
+    if (!small) puddleRipples.push({ x: x, y: y + 0.5, born: nowMs + 130, dur: 620, maxR: 16, alpha: 0.72 });
+    const cnt = small ? 4 : 6;
+    for (let i = 0; i < cnt; i++) {
+      // 위쪽으로 부채꼴로 흩어져 포물선을 그리며 톡톡
+      const a = -Math.PI * 0.88 + ((i + 0.5) / cnt) * Math.PI * 0.76;
+      const sp = 12 + Math.random() * 18;
+      puddleDrops.push({
+        x: x + (Math.random() - 0.5) * 5, y: y - 1,
+        vx: Math.cos(a) * sp + (Math.random() - 0.5) * 6,
+        vy: -Math.abs(Math.sin(a)) * (34 + Math.random() * 16) - 12,
+        born: nowMs + (i % 2) * 20,
+        life: 0.5 + Math.random() * 0.22,
+        size: (small ? (i === 0) : (i % 3 === 0)) ? 2 : 1
+      });
+    }
+    if (puddleDrops.length > 90) puddleDrops.splice(0, puddleDrops.length - 90);
+    if (puddleRipples.length > 40) puddleRipples.splice(0, puddleRipples.length - 40);
+    puddleSplashLog.push({ small: !!small, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, at: nowMs });
+    if (puddleSplashLog.length > 60) puddleSplashLog.splice(0, puddleSplashLog.length - 60);
+  }
+
+  function puddleStepEntity(key, x, y, nowMs, small) {
+    let st = puddleStep.get(key);
+    if (!st) { puddleStep.set(key, { x: x, y: y, cd: 0, seen: nowMs }); return; }
+    const moved = Math.hypot(x - st.x, y - st.y);
+    st.x = x; st.y = y; st.seen = nowMs;
+    if (moved < 0.05 || moved > 14) return;   // 서 있거나 순간이동·장면 전환
+    if (puddleWet < 0.3) return;              // 웅덩이가 보이지 않을 만큼 옅으면 안 튐
+    // 펫은 주인 옆·뒤 반 걸음에 작게 붙어 다니니 가장자리에 닿아도 물가로 봐 줍니다
+    const p = small ? puddleAt(x, y - 1, 4, 10) : puddleAt(x, y - 1);
+    if (!p) return;
+    const cd = small ? PUDDLE_PET_COOLDOWN_MS : PUDDLE_COOLDOWN_MS;
+    if (nowMs - st.cd < cd) return;
+    st.cd = nowMs;
+    spawnPuddleSplash(p, x, y - 1, nowMs, small);
+  }
+
+  function updatePuddles(nowMs) {
+    const dt = puddleLastNow ? Math.min(0.1, Math.max(0, (nowMs - puddleLastNow) / 1000)) : 0.016;
+    puddleLastNow = nowMs;
+    // 지난 파문·물방울 정리
+    for (let i = puddleRipples.length - 1; i >= 0; i--) {
+      const r = puddleRipples[i];
+      if (nowMs - r.born >= r.dur + 120) puddleRipples.splice(i, 1);
+    }
+    for (let i = puddleDrops.length - 1; i >= 0; i--) {
+      if (nowMs - puddleDrops[i].born >= puddleDrops[i].life * 1000 + 60) puddleDrops.splice(i, 1);
+    }
+    if (sceneId !== 'outside') {
+      // 실내에서는 물웅덩이 0개 — 바로 지웁니다
+      puddleWet = 0; puddleRipples.length = 0; puddleDrops.length = 0; puddleStep.clear();
+      return;
+    }
+    const raining = weatherKind() === 'rain' && !TIME.snowy;
+    const target = raining ? 1 : 0;
+    const tau = raining ? 0.6 : 1.0;   // 비가 오면 ~1.5초 만에 고이고, 그치면 ~4.5초에 걸쳐 서서히 사라짐
+    puddleWet += (target - puddleWet) * (1 - Math.exp(-dt / tau));
+    if (puddleWet < 0.01) puddleWet = 0;
+    if (puddleWet > 0.995) puddleWet = 1;
+    if (puddleWet <= 0) { puddleRipples.length = 0; puddleDrops.length = 0; puddleStep.clear(); return; }
+    buildPuddles();
+    puddleStep.forEach(function (st) { st.seen = nowMs; });
+    puddleStepEntity('self', self.x, self.y, nowMs, false);
+    players.forEach(function (p) {
+      if (p.scene !== sceneId) return;
+      puddleStepEntity(p.id || p.nickname, p.x, p.y, nowMs, false);
+    });
+    // 🐾 동행 펫 — 날아다니는 빛 올빼미는 제외
+    const owners = [];
+    if ((self.pets || []).length) owners.push({ who: 'self', p: self });
+    players.forEach(function (p) { if (p.scene === sceneId && (p.pets || []).length) owners.push({ who: p.id || p.nickname, p: p }); });
+    owners.forEach(function (it) {
+      const pets = it.p.pets || [], slots = it.p.petSlots || [];
+      for (let j = 0; j < pets.length; j++) {
+        if (!slots[j] || pets[j].sp === 'owl') continue;
+        puddleStepEntity(it.who + ':' + (slots[j].petKey || ('p' + j)), slots[j].x, slots[j].y, nowMs, true);
+      }
+    });
+    puddleStep.forEach(function (st, k) { if (st.seen !== nowMs) puddleStep.delete(k); });
+  }
+
+  function drawPuddles(t) {
+    if (sceneId !== 'outside' || puddleWet <= 0.005 || !puddleSpots.length) return;
+    ctx.save();
+    ctx.globalAlpha = puddleWet;
+    for (let i = 0; i < puddleSpots.length; i++) {
+      const p = puddleSpots[i];
+      ctx.drawImage(p.spr, Math.round(p.x - p.w / 2), Math.round(p.y - p.h / 2));
+    }
+    ctx.restore();
+    // 은은한 빗방울 흔적 — 웅덩이 위에 잔물결이 작게 퍼지며 반짝입니다
+    for (let i = 0; i < puddleSpots.length; i++) {
+      const p = puddleSpots[i];
+      const cyc = (t + p.phase) / 1.9;
+      const n = Math.floor(cyc);
+      const k = cyc - n;
+      const lt = k / 0.42;
+      if (lt >= 1) continue;
+      const a = (1 - lt) * (1 - lt) * 0.46 * puddleWet;
+      if (a <= 0.02) continue;
+      const ox = Math.sin(p.seed + n * 2.1) * p.w * 0.22;
+      const oy = Math.cos(p.seed * 1.3 + n * 1.7) * p.h * 0.18;
+      drawPuddleRing(p.x + ox, p.y + oy, 1.6 + lt * 4.2, a, false);
+    }
+  }
+
+  // 밟았을 때 나오는 파문 링·튀는 물방울 — 캐릭터 위(월드 공간)에 그립니다
+  function drawPuddleFx(t) {
+    if (sceneId !== 'outside') return;
+    if (!puddleRipples.length && !puddleDrops.length) return;
+    const nowMs = t * 1000;
+    ctx.save();
+    for (let i = 0; i < puddleRipples.length; i++) {
+      const r = puddleRipples[i];
+      const age = nowMs - r.born;
+      if (age < 0 || age >= r.dur) continue;
+      const k = age / r.dur;
+      const e = 1 - Math.pow(1 - k, 2.0);
+      const rad = 1.4 + (r.maxR - 1.4) * e;
+      const a = r.alpha * Math.min(1, (1 - k) * 1.35);
+      drawPuddleRing(r.x, r.y, rad, a, true);
+    }
+    for (let i = 0; i < puddleDrops.length; i++) {
+      const d = puddleDrops[i];
+      const age = (nowMs - d.born) / 1000;
+      if (age < 0 || age >= d.life) continue;
+      const k = age / d.life;
+      const px = Math.round(d.x + d.vx * age);
+      const py = Math.round(d.y + d.vy * age + 0.5 * PUDDLE_DROP_G * age * age);
+      const a = (k < 0.18) ? 1 : Math.max(0, 1 - (k - 0.18) / 0.82);
+      ctx.fillStyle = 'rgba(146,192,230,' + (a * 0.8).toFixed(3) + ')';
+      ctx.fillRect(px, py + (d.size > 1 ? 1 : 0), d.size, d.size);
+      ctx.fillStyle = 'rgba(242,251,255,' + a.toFixed(3) + ')';
+      ctx.fillRect(px, py, d.size === 2 ? 2 : 1, 1);
+      if (d.size > 1) ctx.fillRect(px, py + 1, 1, 1);
+    }
+    ctx.restore();
+  }
+
   function render(t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -26468,6 +26798,7 @@
       if (!TIME.snowy) drawGrassSway(t);   // 눈이 쌓인 동안엔 잔디가 흔들리지 않습니다
       drawWaterSparkles(t);
       drawWhaleEvent(t);   // 🐋 남쪽 바다의 거대한 고래 (머리 앞부분+눈 한쪽, 멀리 꼬리 일부만 수면 위로)
+      if (sceneId === 'outside') drawPuddles(t);   // 🌧️ 비 오는 날 도트 물웅덩이 (땅 위·오브젝트 아래)
     }
 
     // 바닥에 깔리는 것(러그)은 먼저
@@ -26723,6 +27054,8 @@
     drawFishingLine(t);
     // 🦋 마을 공용 곤충 — 서버가 정한 자리에 도트로 그립니다 (날개 팔랑팔랑 · 살살 기어 다님 · 비밀 동굴 안도)
     if (sceneId === 'outside' || sceneId === 'cave') drawBugs(t);
+    // 🌧️ 물웅덩이를 밟았을 때 튀는 도트 물방울 + 잔물결 파문 링 (캐릭터 위)
+    if (sceneId === 'outside') drawPuddleFx(t);
 
     // 걸어갈 목표 표시
     if (walkMark && walkMark.until > performance.now()) {
@@ -28141,6 +28474,7 @@
     cartRideTick(); // ⛏️ 광차 타기 — 레일을 따라 이동한 뒤 깊은 광산 ↔ 비밀 동굴 전환
     updatePlayers(dt);
     updateBeachFootprints(now);
+    updatePuddles(now);   // 🌧️ 비 오는 날 마을 물웅덩이 — 비·장면 조건과 밟기 판정
     updateParticles(dt);
     mafiaTick();
     holdemTick();
@@ -32762,6 +33096,39 @@
     },
     clearBeachDetails: function () { petFootprints.length = 0; petFootTrail.clear(); beachFootprints.length = 0; beachFootTrail.clear(); return true; },
     clearHouseSmoke: function () { houseSmoke.length = 0; Object.keys(houseSmokeWait).forEach(function (k) { delete houseSmokeWait[k]; }); return true; },
+    // 🌧️ 비 오는 날 물웅덩이 검수용 (2026-12-30 ?v=20261230g)
+    puddles: function () {
+      const nowMs = performance.now();
+      buildPuddles();
+      const active = (sceneId === 'outside' && puddleWet > 0.005) ? puddleSpots.length : 0;
+      return {
+        scene: sceneId, kind: weatherKind(), snowy: !!TIME.snowy,
+        wet: Math.round(puddleWet * 1000) / 1000, active: active, total: puddleSpots.length,
+        cooldownMs: PUDDLE_COOLDOWN_MS, petCooldownMs: PUDDLE_PET_COOLDOWN_MS, max: PUDDLE_MAX,
+        ripples: puddleRipples.length,
+        ripplesAlive: puddleRipples.filter(function (r) { const a = nowMs - r.born; return a >= 0 && a < r.dur; }).length,
+        drops: puddleDrops.length,
+        dropsAlive: puddleDrops.filter(function (d) { const a = (nowMs - d.born) / 1000; return a >= 0 && a < d.life; }).length,
+        rippleList: puddleRipples.slice(-8).map(function (r) {
+          const age = nowMs - r.born;
+          const k = Math.max(0, Math.min(1, age / r.dur));
+          return { x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10, ageMs: Math.round(age), k: Math.round(k * 1000) / 1000,
+            alpha: age < 0 ? 0 : Math.round(r.alpha * Math.min(1, (1 - k) * 1.35) * 1000) / 1000 };
+        }),
+        dropList: puddleDrops.slice(-12).map(function (d) {
+          const age = (nowMs - d.born) / 1000;
+          const k = Math.max(0, Math.min(1, age / d.life));
+          return { x: Math.round(d.x * 10) / 10, y: Math.round(d.y * 10) / 10, ageMs: Math.round(age * 1000), k: Math.round(k * 1000) / 1000,
+            size: d.size, alpha: age < 0 ? 0 : Math.round(((k < 0.18) ? 1 : Math.max(0, 1 - (k - 0.18) / 0.82)) * 1000) / 1000 };
+        }),
+        list: puddleSpots.map(function (p) {
+          return { tx: p.tx, ty: p.ty, tile: p.tile, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, w: p.w, h: p.h, rx: Math.round(p.rx * 10) / 10, ry: Math.round(p.ry * 10) / 10 };
+        }),
+        splashLog: puddleSplashLog.slice(-12)
+      };
+    },
+    puddleAt: function (x, y) { buildPuddles(); return !!puddleAt(Number(x), Number(y)); },
+    clearPuddleFx: function () { puddleRipples.length = 0; puddleDrops.length = 0; puddleSplashLog.length = 0; puddleStep.clear(); return true; },
     boardTitlesSent: function () { return (S.boardTitlesSent || []).slice(); },
     /* ----- ⛏️ 광물·깊은 광산·광차·광산존 검수용 (2026-12-29 ?v=20261229b · ?v=20261229d 다중 타격·내구도·서버 동기화) ----- */
     oreState: function () {
