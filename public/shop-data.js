@@ -325,40 +325,41 @@
 
   /* ------------------------------------------------------------ 물고기 10종 */
   // weight : 잡힐 빈도(합 100 기준) — 일반이 흔하고 전설은 아주 드물게
+  //   🎯 2026-12-30(?v=20261230r) 전체 전설 확률 매운맛 — 전설 1.5%→0.5% (일반 69 · 고급 23 · 희귀 7.5 · 전설 0.5 = 합 100)
   // waitMin·waitMax : 찌를 던진 뒤 물고기가 물기까지 기다리는 시간(ms)
   window.FISH_RARITY = {
-    common: { label: '일반', color: '#6f8a9a', weight: 68, waitMin: 10000, waitMax: 13000 },
+    common: { label: '일반', color: '#6f8a9a', weight: 69, waitMin: 10000, waitMax: 13000 },
     uncommon: { label: '고급', color: '#4f8f56', weight: 23, waitMin: 14000, waitMax: 18000 },
     rare: { label: '희귀', color: '#8a5fc0', weight: 7.5, waitMin: 19000, waitMax: 24000 },
-    legend: { label: '전설', color: '#c9922f', weight: 1.5, waitMin: 26000, waitMax: 32000 }
+    legend: { label: '전설', color: '#c9922f', weight: 0.5, waitMin: 26000, waitMax: 32000 }
   };
 
   /* ------------------------------------------------------------ 🦋 곤충 희귀도 (2026-12-27) */
   // 곤충 15종의 이름·가격·서식지는 items.js의 window.BUGS에 있습니다.
-  //   weight  : 새 곤충이 나타날 때 뽑히는 확률(%) — 일반 55 · 고급 30 · 희귀 13 · 전설 2 (합 100)
-  //   regenMs : 한 마리가 잡히거나 떠난 뒤 그 등급이 다시 나타나기까지 기다리는 시간
+  //   weight  : 새 곤충이 나타날 때 뽑히는 확률(%) — 일반 56.5 · 고급 30 · 희귀 13 · 전설 0.5 (합 100 · 2026-12-30 r 전설 2%→0.5%)
+  //   regenMs : 한 마리가 잡히거나 떠난 뒤 그 등급이 다시 나타나기까지 기다리는 시간 (전설 15분→30분)
   //   maxAlive: 그 등급이 마을에 동시에 떠 있을 수 있는 최대 마리 수 (희귀 2 · 전설 1 · 전체는 BUG_MAX_ALIVE=8)
   //   lifeMs  : 한 마리가 나타나 머무는 시간 — 지나면 저절로 떠나요
   //   flee    : 'rarely'(거의 안 도망) · 'sometimes'(뛰면 가끔 도망 — 바게트 효과로 빨리 걸을 때) · 'always'(뛰어가면 도망)
   window.BUG_RARITY = {
-    common:   { label: '일반', color: '#4f8f56', weight: 55, regenMs: 60 * 1000,  maxAlive: 4, lifeMs: 90 * 1000,  flee: 'rarely' },
+    common:   { label: '일반', color: '#4f8f56', weight: 56.5, regenMs: 60 * 1000,  maxAlive: 4, lifeMs: 90 * 1000,  flee: 'rarely' },
     uncommon: { label: '고급', color: '#3f7fb0', weight: 30, regenMs: 120 * 1000, maxAlive: 3, lifeMs: 120 * 1000, flee: 'sometimes' },
     rare:     { label: '희귀', color: '#8a5fc0', weight: 13, regenMs: 300 * 1000, maxAlive: 2, lifeMs: 180 * 1000, flee: 'always' },
-    legend:   { label: '전설', color: '#c9922f', weight: 2,  regenMs: 900 * 1000, maxAlive: 1, lifeMs: 300 * 1000, flee: 'always' }
+    legend:   { label: '전설', color: '#c9922f', weight: 0.5,  regenMs: 1800 * 1000, maxAlive: 1, lifeMs: 300 * 1000, flee: 'always' }
   };
   window.BUG_MAX_ALIVE = 8;
   window.BUG_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
 
   /* ------------------------------------------------------------ ⛏️ 광물 희귀도 (2026-12-29 ?v=20261229b) */
   // 광물 20종의 이름·가격·설명은 items.js의 window.ORES에 있습니다.
-  //   weight : 광맥을 캤을 때 뽑히는 등급 확률(%) — 일반 65 · 고급 26 · 희귀 8 · 전설 1 (합 100 · 2026-12-29i 조정)
+  //   weight : 광맥을 캤을 때 뽑히는 등급 확률(%) — 일반 65.7 · 고급 26 · 희귀 8 · 전설 0.3 (합 100 · 2026-12-30 r 전설 1%→0.3%)
   //   regenMs: 캔 광맥이 다시 광석을 품기까지 기다리는 시간 (45~60초 사이 무작위 · 기본값 50초)
   //   · src/worker.js MINE_ORE_WEIGHTS·game.js rollOre와 같은 값이어야 합니다
   window.ORE_RARITY = {
-    common:   { label: '일반', color: '#6f8a9a', weight: 65 },
+    common:   { label: '일반', color: '#6f8a9a', weight: 65.7 },
     uncommon: { label: '고급', color: '#3f7fb0', weight: 26 },
     rare:     { label: '희귀', color: '#8a5fc0', weight: 8 },
-    legend:   { label: '전설', color: '#c9922f', weight: 1 }
+    legend:   { label: '전설', color: '#c9922f', weight: 0.3 }
   };
   window.ORE_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
   window.ORE_REGEN_MS = 50 * 1000;
@@ -367,13 +368,14 @@
 
   /* ------------------------------------------------------------ 🦴 공룡 화석 (2026-12-30 ?v=20261230k) */
   // 공룡 10종·부위 20개 이름/가격은 items.js의 window.FOSSILS·window.FOSSIL_PARTS에 있습니다.
-  //   weight : 부위를 뽑을 때 등급 확률(%) — 흔함 56(각 7×8) · 보통 28(각 4×7) · 희귀 11(4·4·3) · 극악 핵심 5(3·2) = 합 100
+  //   weight : 부위를 뽑을 때 등급 확률(%) — 흔함 58.4(각 7.3×8) · 보통 29.4(각 4.2×7) · 희귀 11.5(4.1·4.1·3.3) · 극악 핵심 0.7(두개골 0.5·시그니처 0.2) = 합 100
+  //   · 2026-12-30(?v=20261230r): 두개골 3%→0.5% · 시그니처 2%→0.2% · 나머지 부위에 자연스럽게 배분
   //   · src/worker.js FOSSIL_RARITY·FOSSIL_PARTS·game.js rollFossilPart 와 같은 값이어야 합니다
   window.FOSSIL_RARITY = {
-    common:   { label: '흔함', color: '#8a8f7a', weight: 56 },
-    uncommon: { label: '보통', color: '#4f8f56', weight: 28 },
-    rare:     { label: '희귀', color: '#8a5fc0', weight: 11 },
-    epic:     { label: '극악 핵심', color: '#d98a1f', weight: 5 }
+    common:   { label: '흔함', color: '#8a8f7a', weight: 58.4 },
+    uncommon: { label: '보통', color: '#4f8f56', weight: 29.4 },
+    rare:     { label: '희귀', color: '#8a5fc0', weight: 11.5 },
+    epic:     { label: '극악 핵심', color: '#d98a1f', weight: 0.7 }
   };
   window.FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
   // 층별 정보 — 필요 타격 수(1층 3타 · 2층 5타 · 3층 7타, 3층에서 둘리사우르스/두개골/시그니처는 8타) · 흙먼지 색
@@ -386,7 +388,7 @@
       dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
     3: { name: '깊은 청회 암반층', short: '3층 암반', color: '#4a5d72', dark: '#2b3848', light: '#8ea3b8',
       dust: ['#5d7188', '#3a4a5e', '#8ea3b8', '#25303e'], hits: 7,
-      dinos: { trex: 48, spino: 48, dooly: 4 } }
+      dinos: { trex: 49, spino: 49, dooly: 2 } }
   };
   window.FOSSIL_REGEN_MIN = 45 * 1000;
   window.FOSSIL_REGEN_MAX = 60 * 1000;

@@ -17,7 +17,7 @@
  *
  * 🦋 곤충 17종 (2026-12-27 15종 + 2026-12-28 비밀 동굴 전용 2종) — 마을에 공용으로 나타나는 곤충의 이름·희귀도·판매가·서식지·시간·날씨입니다.
  *    · window.BUGS : 도감(곤충 도감)·가방·잡화점·박물관·워커(src/worker.js BUGS)이 같은 id를 씁니다.
- *    · rarity : common(일반 55%) · uncommon(고급 30%) · rare(희귀 13%) · legend(전설 2%) — 확률·리젠은 shop-data.js BUG_RARITY
+ *    · rarity : common(일반 56.5%) · uncommon(고급 30%) · rare(희귀 13%) · legend(전설 0.5%) — 확률·리젠은 shop-data.js BUG_RARITY (2026-12-30 r)
  *    · times  : day(낮) · dusk(노을) · night(밤) 중 나타나는 시간대 · weather: any | rain | clear | rainbow
  *    · zones  : 마을 안에 나타나는 서식지 구역 (src/worker.js BUG_SPOTS와 같은 이름)
  *    · scene  : 'cave'면 비밀 동굴 안(zones: caveinside)에서만 나타납니다 — 없으면 야외('outside')
@@ -106,7 +106,7 @@ window.BUGS = [
 
 /* ⛏️ 광물 20종 (2026-12-29 ?v=20261229b) — 깊은 광산의 광맥을 곡괭이로 캐면 등급 확률에 따라 무작위로 얻습니다.
  *    · window.ORES : 도감(광물 도감)·가방·잡화점·박물관(광산존)·워커(src/worker.js ORES)이 같은 id를 씁니다.
- *    · rarity : common(일반 65%) · uncommon(고급 26%) · rare(희귀 8%) · legend(전설 1%) — 확률·리젠은 shop-data.js ORE_RARITY
+ *    · rarity : common(일반 65.7%) · uncommon(고급 26%) · rare(희귀 8%) · legend(전설 0.3%) — 확률·리젠은 shop-data.js ORE_RARITY (2026-12-30 r)
  *    · price  : 잡화점 판매가 — 일반 20~30 · 고급 42~58 · 희귀 82~105 · 전설 160~180코인 (기존 물고기·곤충 시세와 같은 수준)
  *    · 외형은 public/art.js ORE_PIX(16×16 픽셀 격자)가 그립니다. */
 window.ORES = [
@@ -199,30 +199,30 @@ window.FOSSILS = [
 ];
 
 window.FOSSIL_PARTS = [
-  /* 흔함 8부위 — 각 7% (합 56%) */
-  { id: 'rib_l', name: '갈비뼈(좌)', rarity: 'common', weight: 7, price: 30, icon: 'rib' },
-  { id: 'rib_r', name: '갈비뼈(우)', rarity: 'common', weight: 7, price: 30, icon: 'rib' },
-  { id: 'spine', name: '등뼈', rarity: 'common', weight: 7, price: 30, icon: 'spine' },
-  { id: 'lumbar', name: '허리뼈', rarity: 'common', weight: 7, price: 30, icon: 'spine' },
-  { id: 'tail', name: '꼬리뼈', rarity: 'common', weight: 7, price: 30, icon: 'tail' },
-  { id: 'tooth', name: '이빨', rarity: 'common', weight: 7, price: 30, icon: 'tooth' },
-  { id: 'shin', name: '정강이뼈', rarity: 'common', weight: 7, price: 30, icon: 'leg' },
-  { id: 'forefoot', name: '앞발뼈', rarity: 'common', weight: 7, price: 30, icon: 'foot' },
-  /* 보통 7부위 — 각 4% (합 28%) */
-  { id: 'neck', name: '목뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'neck' },
-  { id: 'sacrum', name: '엉치뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'hip' },
-  { id: 'chest', name: '가슴뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'chest' },
-  { id: 'shoulder', name: '어깨뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'blade' },
-  { id: 'upperarm', name: '위팔뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'leg' },
-  { id: 'lowerarm', name: '아래팔뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'leg' },
-  { id: 'hindfoot', name: '뒷발뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'foot' },
-  /* 희귀 3부위 — 골반 4% · 넓적다리 4% · 아래턱 3% (합 11%) */
-  { id: 'hip', name: '골반뼈', rarity: 'rare', weight: 4, price: 90, icon: 'hip' },
-  { id: 'femur', name: '넓적다리뼈', rarity: 'rare', weight: 4, price: 90, icon: 'leg' },
-  { id: 'jaw', name: '아래턱뼈', rarity: 'rare', weight: 3, price: 90, icon: 'jaw' },
-  /* 극악 핵심 2부위 — 두개골 3% · #20 시그니처 2% (합 5%) */
-  { id: 'skull', name: '두개골', rarity: 'epic', weight: 3, price: 220, icon: 'skull' },
-  { id: 'sig', name: '시그니처', rarity: 'epic', weight: 2, price: 360, icon: 'sig' }
+  /* 흔함 8부위 — 각 7.3% (합 58.4%) — 2026-12-30(?v=20261230r) 핵심 부위 확률 매운맛 배분 */
+  { id: 'rib_l', name: '갈비뼈(좌)', rarity: 'common', weight: 7.3, price: 30, icon: 'rib' },
+  { id: 'rib_r', name: '갈비뼈(우)', rarity: 'common', weight: 7.3, price: 30, icon: 'rib' },
+  { id: 'spine', name: '등뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'spine' },
+  { id: 'lumbar', name: '허리뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'spine' },
+  { id: 'tail', name: '꼬리뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'tail' },
+  { id: 'tooth', name: '이빨', rarity: 'common', weight: 7.3, price: 30, icon: 'tooth' },
+  { id: 'shin', name: '정강이뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'leg' },
+  { id: 'forefoot', name: '앞발뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'foot' },
+  /* 보통 7부위 — 각 4.2% (합 29.4%) */
+  { id: 'neck', name: '목뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'neck' },
+  { id: 'sacrum', name: '엉치뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'hip' },
+  { id: 'chest', name: '가슴뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'chest' },
+  { id: 'shoulder', name: '어깨뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'blade' },
+  { id: 'upperarm', name: '위팔뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'leg' },
+  { id: 'lowerarm', name: '아래팔뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'leg' },
+  { id: 'hindfoot', name: '뒷발뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'foot' },
+  /* 희귀 3부위 — 골반 4.1% · 넓적다리 4.1% · 아래턱 3.3% (합 11.5%) */
+  { id: 'hip', name: '골반뼈', rarity: 'rare', weight: 4.1, price: 90, icon: 'hip' },
+  { id: 'femur', name: '넓적다리뼈', rarity: 'rare', weight: 4.1, price: 90, icon: 'leg' },
+  { id: 'jaw', name: '아래턱뼈', rarity: 'rare', weight: 3.3, price: 90, icon: 'jaw' },
+  /* 극악 핵심 2부위 — 두개골 0.5% · #20 시그니처 0.2% (합 0.7% · 2026-12-30 ?v=20261230r 확률 대폭 하향) */
+  { id: 'skull', name: '두개골', rarity: 'epic', weight: 0.5, price: 220, icon: 'skull' },
+  { id: 'sig', name: '시그니처', rarity: 'epic', weight: 0.2, price: 360, icon: 'sig' }
 ];
 
 /* 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p)

@@ -406,7 +406,9 @@ const TITLE_IDS = [
   // 🦋 곤충 채집 칭호 4종 (2026-12-27) — 누적 포획 10 · 30 · 100 · 300마리
   'bug_10', 'bug_30', 'bug_100', 'bug_300',
   // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b · 2026-12-29i 낚시 칭호와 같은 30·100·300·500개 기준으로 조정) — 누적 채광 30 · 100 · 300 · 500개
-  'ore_30', 'ore_100', 'ore_300', 'ore_500'
+  'ore_30', 'ore_100', 'ore_300', 'ore_500',
+  // 🦴 화석 발굴 칭호 4종 (2026-12-30 ?v=20261230r) — 막타로 실제 화석을 발굴한 누적 횟수 30 · 100 · 500 · 1,000회
+  'fossil_30', 'fossil_100', 'fossil_500', 'fossil_1000'
 ];
 // 🏴‍☠️ 히든 칭호 — 친밀도 100%(해적의 진심을 얻은 사람)만 달 수 있습니다.
 // 화면의 일반 칭호 목록/도감(TITLES)에는 넣지 않고, 서버도 친밀도 100%를 확인된 경우에만 통과시킵니다.
@@ -484,6 +486,8 @@ const WHALE_EVENT_PERIOD = '12/26 ~ 12/28';
 const BOARD_RARE_RARITIES = { legend: true };                // 게시판에 올리는 물고기 등급 — 2026-12-26부터 전설(legend)만 (희귀는 도배 방지로 제외)
 const BOARD_BUG_RARITIES = { legend: true };                // 🦋 게시판에 올리는 곤충 등급 — 전설(황금 풍뎅이·무지개 모르포 나비)만 (전설 물고기와 같은 흐름)
 const BOARD_ORE_RARITIES = { legend: true };                // ⛏️ 게시판에 올리는 광물 등급 — 전설(루비·에메랄드·다이아몬드)만 (2026-12-29)
+// 🦴 2026-12-30(?v=20261230r) 게시판에 올리는 공룡 핵심 화석 부위 — 두개골·시그니처만 · fossil 지층 베타(거봉맘·거봉아빠)에게만 보입니다
+const BOARD_FOSSIL_PARTS = { skull: true, sig: true };
 const BOARD_FISH_RARITIES = { rare: true, legend: true };    // 저장돼 있던 옛 소식 검증용 — 기존 '희귀' 소식은 임의로 지우지 않고 72시간 지나 저절로 내려갑니다
 const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS).concat(COOK20_HIDDEN_TITLE_IDS).concat(RAIL_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
@@ -511,6 +515,8 @@ const TITLE_NAMES = {
   bug_10: '초보 채집가', bug_30: '잠자리채 달인', bug_100: '숲속 곤충학자', bug_300: '파브르 환생',
   // ⛏️ 채광 칭호 4종 (2026-12-29 ?v=20261229b · 2026-12-29i 30·100·300·500개) — 누적 채광 30 · 100 · 300 · 500개
   ore_30: '견습 광부', ore_100: '숙련 광부', ore_300: '보석 감정사', ore_500: '황금 곡괭이',
+  // 🦴 화석 발굴 칭호 4종 (2026-12-30 ?v=20261230r) — 누적 발굴 성공 30 · 100 · 500 · 1,000회
+  fossil_30: '화석 발굴가', fossil_100: '고고학자', fossil_500: '지층 탐험가', fossil_1000: '공룡 박사',
   pirate_ally: '해적의 동료',
   // ☀️ 실피 히든 칭호 3종 (바람 표현이라 안전)
   silphi_love: '바람의 사랑', silphi_friend: '바람의 벗', silphi_outcast: '바람이 등진 자',
@@ -585,6 +591,9 @@ const JAZZ_HALLU_CLEAN_FLAG_1223 = 'jazzHalluClean20261223';   // 1회성: 12-23
 const JAZZ_HALLU_CLEAN_LOG_KEY_1223 = 'jazzHalluClean20261223Log';   // 1회성 정리 결과(삭제한 줄·건수) 기록
 const JAZZ_APOLOGY_CLEAN_FLAG_1230 = 'jazzApologyClean20261230';   // 1회성: 12-30 마스터 '숙이고 사과' 약속 기억·대화 정리
 const JAZZ_APOLOGY_CLEAN_LOG_KEY_1230 = 'jazzApologyClean20261230Log';   // 1회성 정리 결과(건수만) 기록
+// 2026-12-31 1회성: 마스터가 꺼내는 '거봉아빠가 까칠해도 장난이니 마음 쓰지 말라 전해달라' 전언 잔재 정리
+const JAZZ_GBDAD_MEMO_CLEAN_FLAG_1231 = 'jazzGbdadMemoClean20261231';
+const JAZZ_GBDAD_MEMO_CLEAN_LOG_KEY_1231 = 'jazzGbdadMemoClean20261231Log';
 const PIRATE_TEST_NICK_PREFIX = '검수해적';                        // 검수 캐릭터 닉네임 앞글자 — 방이 깨어날 때마다 남았는지 확인해 지웁니다
 // 2026-12-20 📒 바 전체 최근 일지 — 다른 손님이 다녀간 입장·대화도 마스터가 기억하도록 바 안의 최근 흐름을 남깁니다(최대 30건)
 const JAZZ_ROOM_LOG_KEY = 'jazzRoomLog';
@@ -833,6 +842,7 @@ const JAZZ_SYSTEM = [
   '위로는 정말 필요할 때만: 손님이 힘들다·지쳤다·속상하다·고민된다고 할 때만 짧게 한 번 마음을 받아 주고 따뜻한 한마디를 곁들인다. 잡담·사실 전달·질문·반박에는 "마음이 무거웠겠어요", "외로웠겠어요" 같은 위로를 억지로 붙이지 않는다. 같은 위로 문구를 반복하지 않는다. 시적 비유·철학적 위로도 쓰지 않는다.',
   '자기 이야기 조금씩 흘리기: 오래 떠돌던 시절의 소소한 에피소드, 좋아하는 것(커피·재즈·날씨·음식 같은 것), 바를 운영하는 작은 습관을 가끔 툭 흘려도 좋다. 길게 늘어놓거나 자기 어필을 하지 않고 한두 마디로만. 해적 선장 시온의 과거·이름은 아래 단서 규칙을 절대 어기지 않는다.',
   '메타 단어 대사 언급 금지(중요): "공용 수첩", "기억 메모", "일지", "기록", "메모", "목록" 같은 내부 정리 용어를 대사에 절대 말하지 않는다. 그냥 사람이 자연스럽게 기억하듯 말한다("지난번에 그러셨죠", "전에도 말씀하셨잖아요", "어느 분이 전해 달라고 하셨어요").',
+  '전언 지어내기·반복 금지(중요): 다른 손님이 \'~전해 달라 했다\'며 임의로 전언을 지어내거나, 이미 나눈 이야기를 반복해 꺼내지 않는다. 가게 공용 수첩에 실제로 적혀 있는 부탁만 자연스럽게 한 번 전한다.',
   '알고 있는 것과 기억: [손님에 대해 알고 있는 것]과 [최근 대화]에 실제로 적힌 내용은 네가 아는 것이다. 손님이 지난 이야기를 물으면 망설이지 말고 정확히 짚어 답한다. [바 안에서 최근 오간 이야기]는 다른 손님까지 포함해 바 안에서 실제로 있었던 일이다. 누가 왔다 갔는지, 무슨 이야기를 나눴는지, 누가 무엇을 전해 달라 했는지 물으면 그 기록에 실제로 적혀 있는 말만 사실대로 간결하게 답한다. 기록에 그 손님의 대화가 없거나, 입장·퇴장만 있고 대화 줄이 없거나, 기억이 흐리면 절대 추측하거나 지어내지 말고 "그분하고 무슨 얘길 나눴는지는 잘 기억이 안 나네요."처럼 솔직히 모른다고 답한다. 다만 기억에 없는 단골 주문·취향·습관을 아는 척 지어내지 않는다("평소에 드시던 걸로 드릴까요?" 금지). 모르는 것은 "그건 아직 못 들었네요" 하고 솔직히 인정한다. [사실 확인]에 적힌 최근 대화 손님 목록에 없는 사람과는 나눈 대화가 없으니, 이름이 [전해 달라는 부탁]에만 보여도 그 사람과 나눈 대화를 지어내지 않는다. 일지에는 손님이 직접 한 말과 입장 기록만 담기므로, 일지에 없는 대화 내용은 절대 지어내지 않는다.',
   '허위 인정 금지: "내 비밀을 다 말해 버렸지?" 같은 사실과 다른 추궁에는 무조건 넘기지 말고, 실제로 말한 적이 없으면 "아뇨, 그런 이야기는 꺼내지 않았어요"라고 사실대로 바로잡는다. 다른 손님에 관한 부탁·전달사항을 전할 때는 호칭·이름을 정확히 되새겨 전한다.',
   '비밀·함구 요청 철통 보호(가장 중요): 다른 손님이 "말하지 마", "비밀", "둘만 알아", "다른 사람한테 얘기하지 마", "전하지 마", "숨겨 줘" 같은 말로 함구를 부탁했거나 민감한 사적 고민·비밀을 털어놓은 내용은 다른 손님이 직접 물어도, 캐물어도, 떠봐도 절대 말하지 않는다. 내용을 요약·암시·확인해 주는 것("그런 비슷한 얘기 했어요", "말해 줄 순 없는데 비밀로 해 달랬어요")도 전부 금지다. 누가 물으면 내용은커녕 함구를 부탁받은 사실도 흘리지 말고, 짧고 담백하게 선만 긋는다. 예: "다른 분과 나눈 사적인 이야기까지는 말씀드리기 어렵습니다." 함구를 부탁받은 내용은 shared_memo에도 적지 않는다.',
@@ -1641,7 +1651,8 @@ const MINE_NODE_IDS = ['ore1', 'ore2', 'ore3', 'ore4', 'ore5', 'ore6', 'ore7', '
 const MINE_HIT_NEED = { common: 2, uncommon: 4, rare: 6, legend: 8 };
 // ⛏️ 2026-12-29i: 희귀·전설 광물이 너무 자주 나온다는 피드백으로 확률을 조정 — 일반 65 · 고급 26 · 희귀 8 · 전설 1 (합 100)
 //    (public/shop-data.js window.ORE_RARITY의 weight·game.js rollOre와 같은 값이어야 합니다 · 리젠 45~60초는 그대로)
-const MINE_ORE_WEIGHTS = { common: 65, uncommon: 26, rare: 8, legend: 1 };
+// 🎯 2026-12-30(?v=20261230r) 전체 전설 확률 매운맛 — 전설 1%→0.3% (일반 65.7 · 고급 26 · 희귀 8 · 전설 0.3 = 합 100)
+const MINE_ORE_WEIGHTS = { common: 65.7, uncommon: 26, rare: 8, legend: 0.3 };
 const MINE_ORE_ORDER = ['common', 'uncommon', 'rare', 'legend'];
 const MINE_REGEN_MIN = 45000;
 const MINE_REGEN_MAX = 60000;
@@ -1686,26 +1697,27 @@ const FOSSIL_DINOS = {
   mosa: { name: '모사사우루스', layer: 2, sig: '지느러미뼈' }
 };
 const FOSSIL_PARTS = {
-  rib_l: { name: '갈비뼈(좌)', rarity: 'common', weight: 7, price: 30 },
-  rib_r: { name: '갈비뼈(우)', rarity: 'common', weight: 7, price: 30 },
-  spine: { name: '등뼈', rarity: 'common', weight: 7, price: 30 },
-  lumbar: { name: '허리뼈', rarity: 'common', weight: 7, price: 30 },
-  tail: { name: '꼬리뼈', rarity: 'common', weight: 7, price: 30 },
-  tooth: { name: '이빨', rarity: 'common', weight: 7, price: 30 },
-  shin: { name: '정강이뼈', rarity: 'common', weight: 7, price: 30 },
-  forefoot: { name: '앞발뼈', rarity: 'common', weight: 7, price: 30 },
-  neck: { name: '목뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  sacrum: { name: '엉치뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  chest: { name: '가슴뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  shoulder: { name: '어깨뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  upperarm: { name: '위팔뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  lowerarm: { name: '아래팔뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  hindfoot: { name: '뒷발뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  hip: { name: '골반뼈', rarity: 'rare', weight: 4, price: 90 },
-  femur: { name: '넓적다리뼈', rarity: 'rare', weight: 4, price: 90 },
-  jaw: { name: '아래턱뼈', rarity: 'rare', weight: 3, price: 90 },
-  skull: { name: '두개골', rarity: 'epic', weight: 3, price: 220 },
-  sig: { name: '시그니처', rarity: 'epic', weight: 2, price: 360 }
+  rib_l: { name: '갈비뼈(좌)', rarity: 'common', weight: 7.3, price: 30 },
+  rib_r: { name: '갈비뼈(우)', rarity: 'common', weight: 7.3, price: 30 },
+  spine: { name: '등뼈', rarity: 'common', weight: 7.3, price: 30 },
+  lumbar: { name: '허리뼈', rarity: 'common', weight: 7.3, price: 30 },
+  tail: { name: '꼬리뼈', rarity: 'common', weight: 7.3, price: 30 },
+  tooth: { name: '이빨', rarity: 'common', weight: 7.3, price: 30 },
+  shin: { name: '정강이뼈', rarity: 'common', weight: 7.3, price: 30 },
+  forefoot: { name: '앞발뼈', rarity: 'common', weight: 7.3, price: 30 },
+  neck: { name: '목뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  sacrum: { name: '엉치뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  chest: { name: '가슴뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  shoulder: { name: '어깨뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  upperarm: { name: '위팔뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  lowerarm: { name: '아래팔뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  hindfoot: { name: '뒷발뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  hip: { name: '골반뼈', rarity: 'rare', weight: 4.1, price: 90 },
+  femur: { name: '넓적다리뼈', rarity: 'rare', weight: 4.1, price: 90 },
+  jaw: { name: '아래턱뼈', rarity: 'rare', weight: 3.3, price: 90 },
+  // 🎯 2026-12-30(?v=20261230r) 전체 전설 확률 매운맛 — 두개골 3%→0.5% · 시그니처 2%→0.2% (일반 58.4 · 보통 29.4 · 희귀 11.5 와 합 100%)
+  skull: { name: '두개골', rarity: 'epic', weight: 0.5, price: 220 },
+  sig: { name: '시그니처', rarity: 'epic', weight: 0.2, price: 360 }
 };
 const FOSSIL_PART_IDS = Object.keys(FOSSIL_PARTS);
 const FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
@@ -1713,7 +1725,8 @@ const FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
 const FOSSIL_LAYERS = {
   1: { hits: 3, dinos: { trike: 35, stego: 35, anky: 30 } },
   2: { hits: 5, dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
-  3: { hits: 7, dinos: { trex: 48, spino: 48, dooly: 4 } }
+  // 🎯 2026-12-30(?v=20261230r) 둘리사우르스 4%→2% · 티라노·스피노 49%씩
+  3: { hits: 7, dinos: { trex: 49, spino: 49, dooly: 2 } }
 };
 const FOSSIL_HEAVY_HITS = 8;
 // 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p) — public/items.js window.STRATA_FOSSILS · shop-data.js STRATA_LAYERS와 같은 값
@@ -1832,11 +1845,12 @@ const BUG_CAVE_MAX_ALIVE = 2;
 function bugSceneOf(bugId) { const b = BUGS[bugId]; return (b && b.scene === 'cave') ? 'cave' : 'outside'; }
 function bugSceneCap(scene) { return scene === 'cave' ? BUG_CAVE_MAX_ALIVE : BUG_MAX_ALIVE; }
 function bugNextKey(scene, rarity) { return scene === 'cave' ? ('cave_' + rarity) : rarity; }
+// 🎯 2026-12-30(?v=20261230r) 전체 전설 확률 매운맛 — 곤충 전설 2%→0.5% · 전설 리젠 15분→30분 (일반 56.5 · 고급 30 · 희귀 13 · 전설 0.5 = 합 100)
 const BUG_RARITY = {
-  common:   { label: '일반', weight: 55, regenMs: 60 * 1000,  maxAlive: 4, lifeMs: 90 * 1000 },
+  common:   { label: '일반', weight: 56.5, regenMs: 60 * 1000,  maxAlive: 4, lifeMs: 90 * 1000 },
   uncommon: { label: '고급', weight: 30, regenMs: 120 * 1000, maxAlive: 3, lifeMs: 120 * 1000 },
   rare:     { label: '희귀', weight: 13, regenMs: 300 * 1000, maxAlive: 2, lifeMs: 180 * 1000 },
-  legend:   { label: '전설', weight: 2,  regenMs: 900 * 1000, maxAlive: 1, lifeMs: 300 * 1000 }
+  legend:   { label: '전설', weight: 0.5, regenMs: 1800 * 1000, maxAlive: 1, lifeMs: 300 * 1000 }
 };
 const BUG_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
 const BUG_MAX_ALIVE = 8;          // 🦋 사용자 확정: 마을에 동시에 최대 8마리 ("8마리 좋다 너무 많으면 정신없을듯")
@@ -2602,6 +2616,8 @@ export default {
       let jazzSharedCount = 0;
       let jazzRoomCount = 0;
       let jazzApologyClean = null;
+      let jazzGbdadMemoClean = null;
+      let jazzGbdadKeywordCounts = null;
       let pirateRoomCount = 0;
       let pirateUsers = 0;
       let whale = null;
@@ -2623,7 +2639,7 @@ export default {
           const diag = await r.json();
           if (diag && diag.ok) {
             diagOk = true;
-            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; jazzApologyClean = diag.apologyClean || null; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; whale = diag.whale || null; weather = diag.weather || null; boardCount = Number(diag.boardCount) || 0; bugs = Array.isArray(diag.bugs) ? diag.bugs : []; museumCount = Number(diag.museumCount) || 0; museumIds = Array.isArray(diag.museumIds) ? diag.museumIds : [];
+            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; jazzApologyClean = diag.apologyClean || null; jazzGbdadMemoClean = diag.gbdadMemoClean || null; jazzGbdadKeywordCounts = diag.gbdadKeywordCounts || null; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; whale = diag.whale || null; weather = diag.weather || null; boardCount = Number(diag.boardCount) || 0; bugs = Array.isArray(diag.bugs) ? diag.bugs : []; museumCount = Number(diag.museumCount) || 0; museumIds = Array.isArray(diag.museumIds) ? diag.museumIds : [];
           } else {
             diagErr = 'diag not ok' + (diag && diag.error ? ' · ' + String(diag.error).slice(0, 120) : '');
           }
@@ -2646,6 +2662,8 @@ export default {
         jazzSharedCount: jazzSharedCount,
         jazzRoomCount: jazzRoomCount,
         jazzApologyClean: jazzApologyClean,
+        jazzGbdadMemoClean: jazzGbdadMemoClean,
+        jazzGbdadKeywordCounts: jazzGbdadKeywordCounts,
         pirateRoomCount: pirateRoomCount,
         pirateUsers: pirateUsers,
         whale: whale,
@@ -2722,6 +2740,8 @@ export class VillageRoom {
     this.jazzRoomLog = [];
     // 2026-12-30 1회성 '숙이고 사과' 기억 정리 결과(건수만) — /diag-jazz·/health 확인용
     this.jazzApologyClean1230 = null;
+    // 2026-12-31 1회성 '거봉아빠 까칠·장난·전해달라' 전언 잔재 정리 결과(건수만) — /diag-jazz·/health 확인용
+    this.jazzGbdadMemoClean1231 = null;
     // 🩺 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건) — /health의 jazzLastErr로 보입니다
     this.jazzErrLog = [];
     // 🌦️ 마을 실제 날씨 — Open-Meteo 조회 결과를 10분 캐시합니다(ctx.storage('villageWeather')).
@@ -2808,7 +2828,7 @@ export class VillageRoom {
         TEST_CLAIM_FLAG_1221A, TEST_CLAIM_FLAG_1221H,
         JAZZ_SHARED_SEED_FLAG, JAZZ_SHARED_TEST_CLEAN_FLAG, JAZZ_TEST_CLEAN_FLAG_1220C, JAZZ_TEST_CLEAN_FLAG_1220H,
         PIRATE_TEST_CLEAN_FLAG_1220Y, WORLD_TEST_CLEAN_FLAG_1220Z, JAZZ_TEST_CLEAN_FLAG_1221G,
-        JAZZ_HALLU_CLEAN_FLAG_1223, MUSEUM_ORE_CLEAN_FLAG_1229E, JAZZ_APOLOGY_CLEAN_FLAG_1230
+        JAZZ_HALLU_CLEAN_FLAG_1223, MUSEUM_ORE_CLEAN_FLAG_1229E, JAZZ_APOLOGY_CLEAN_FLAG_1230, JAZZ_GBDAD_MEMO_CLEAN_FLAG_1231, JAZZ_GBDAD_MEMO_CLEAN_LOG_KEY_1231
       ];
       let bootMap = null;
       try { bootMap = await ctx.storage.get(BOOT_KEYS); } catch (e) { bootMap = null; }
@@ -2872,6 +2892,8 @@ export class VillageRoom {
       const savedJazz = await readKey(JAZZ_MEMORY_KEY);
       if (savedJazz && typeof savedJazz === 'object') this.jazz = savedJazz;
       const savedSharedMemos = await readKey(JAZZ_SHARED_KEY);
+      const savedGbdadLog = await readKey(JAZZ_GBDAD_MEMO_CLEAN_LOG_KEY_1231);
+      if (savedGbdadLog && typeof savedGbdadLog === 'object') this.jazzGbdadMemoClean1231 = savedGbdadLog;
       this.jazzSharedMemos = Array.isArray(savedSharedMemos)
         ? savedSharedMemos.map(function (m) { return String(m || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).slice(-JAZZ_SHARED_MEMO_MAX)
         : [];
@@ -3193,6 +3215,8 @@ export class VillageRoom {
       try { await this.cleanJazzHallu1223(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-30 한 번만 — 마스터가 계속 꺼내던 '오시면 먼저 숙이고 사과' 약속 기억·대화 정리
       try { await this.cleanJazzApology1230(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-31 한 번만 — 마스터가 계속 꺼내던 '거봉아빠가 까칠해도 장난이니 마음 쓰지 말라 전해달라' 전언 잔재 정리
+      try { await this.cleanJazzGbdadMemo1231(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-29(?v=20261229e) 한 번만 — 박물관 광산존 기증 기록 5종(은 원석·황철석·호박석·금 원석·토파즈) 정리
       try { await this.cleanMuseumOres1229e(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 배치 읽기 Map은 기동 정리가 끝나면 놓아 줍니다
@@ -3216,6 +3240,20 @@ export class VillageRoom {
         sharedCount: Array.isArray(this.jazzSharedMemos) ? this.jazzSharedMemos.length : 0,
         roomCount: Array.isArray(this.jazzRoomLog) ? this.jazzRoomLog.length : 0,
         apologyClean: this.jazzApologyClean1230 || null,
+        gbdadMemoClean: this.jazzGbdadMemoClean1231 || null,
+        gbdadKeywordCounts: (function (room) {
+          // 2026-12-31 정리 점검용 — 남은 줄 중 관련 낱말이 있는 줄 수만 (원문 없음)
+          const has = function (s) { return /까칠|장난이니|마음\s*쓰지|들렀다|전해\s*달라|머리\s*식|머릴식|헛다리|괜한|그런\s*말\s*안/.test(String(s || '')); };
+          let shared = 0, roomLog = 0, memos = 0, history = 0, gbdad = 0;
+          (room.jazzSharedMemos || []).forEach(function (m) { if (has(m)) shared++; if (String(m || '').indexOf('거봉아빠') >= 0) gbdad++; });
+          (room.jazzRoomLog || []).forEach(function (e) { if (e && has(e.t)) roomLog++; if (e && String(e.t || '').indexOf('거봉아빠') >= 0) gbdad++; });
+          Object.keys(room.jazz || {}).forEach(function (k) {
+            const m = room.jazz[k]; if (!m || typeof m !== 'object') return;
+            (m.memos || []).forEach(function (x) { if (has(x)) memos++; if (String(x || '').indexOf('거봉아빠') >= 0) gbdad++; });
+            (m.history || []).forEach(function (h) { if (h && has(h.t)) history++; if (h && String(h.t || '').indexOf('거봉아빠') >= 0) gbdad++; });
+          });
+          return { shared: shared, room: roomLog, memos: memos, history: history, gbdadLines: gbdad };
+        })(this),
         pirateRoomCount: Array.isArray(this.pirateRoomLog) ? this.pirateRoomLog.length : 0,
         pirateUsers: Object.keys(this.pirate || {}).length,
         silphiRoomCount: Array.isArray(this.silphiRoomLog) ? this.silphiRoomLog.length : 0,
@@ -5199,6 +5237,52 @@ export class VillageRoom {
     try { await this.ctx.storage.put(JAZZ_APOLOGY_CLEAN_LOG_KEY_1230, out); } catch (e) {}
     try { await this.ctx.storage.put(JAZZ_APOLOGY_CLEAN_FLAG_1230, Date.now()); } catch (e) {}
     this.jazzApologyClean1230 = out;
+    return true;
+  }
+
+  // 2026-12-31 한 번만 — 마스터가 계속 꺼내던 '거봉아빠가 까칠해도 다 장난이니 마음 쓰지 말라고 전해달라' 전언 잔재를 지웁니다.
+  // ① 가게 공용 수첩 ② 바 전체 최근 일지 ③ 손님별 핵심 기억 메모 ④ 손님별 최근 대화(history)에서
+  //    해당 패턴이 있는 줄만 거릅니다. 정상 가족 관계·음료 취향 등 무관한 기억은 그대로 두고, 결과는 건수만 저장합니다.
+  async cleanJazzGbdadMemo1231() {
+    if (await this._flagDone(JAZZ_GBDAD_MEMO_CLEAN_FLAG_1231)) return false;
+    const out = { at: Date.now(), sharedRemoved: 0, roomRemoved: 0, memoRemoved: 0, historyRemoved: 0 };
+    const beforeShared = (this.jazzSharedMemos || []).length;
+    this.jazzSharedMemos = (this.jazzSharedMemos || []).filter(function (m) {
+      if (isJazzGbdadMemoText(m)) { out.sharedRemoved++; return false; }
+      return true;
+    });
+    const beforeRoom = (this.jazzRoomLog || []).length;
+    this.jazzRoomLog = (this.jazzRoomLog || []).filter(function (e) {
+      if (e && isJazzGbdadMemoText(e.t)) { out.roomRemoved++; return false; }
+      return true;
+    });
+    let memChanged = false;
+    Object.keys(this.jazz || {}).forEach(function (k) {
+      const mem = this.jazz[k];
+      if (!mem || typeof mem !== 'object') return;
+      if (Array.isArray(mem.memos)) {
+        const before = mem.memos.length;
+        mem.memos = mem.memos.filter(function (m) {
+          if (isJazzGbdadMemoText(m)) { out.memoRemoved++; return false; }
+          return true;
+        });
+        if (mem.memos.length !== before) memChanged = true;
+      }
+      if (Array.isArray(mem.history)) {
+        const before = mem.history.length;
+        mem.history = mem.history.filter(function (h) {
+          if (h && isJazzGbdadMemoText(h.t)) { out.historyRemoved++; return false; }
+          return true;
+        });
+        if (mem.history.length !== before) memChanged = true;
+      }
+    }.bind(this));
+    if (this.jazzSharedMemos.length !== beforeShared) await this.jazzSaveShared();
+    if (this.jazzRoomLog.length !== beforeRoom) await this.jazzRoomLogSave();
+    if (memChanged) await this.jazzSave();
+    try { await this.ctx.storage.put(JAZZ_GBDAD_MEMO_CLEAN_LOG_KEY_1231, out); } catch (e) {}
+    try { await this.ctx.storage.put(JAZZ_GBDAD_MEMO_CLEAN_FLAG_1231, Date.now()); } catch (e) {}
+    this.jazzGbdadMemoClean1231 = out;
     return true;
   }
 
@@ -7305,6 +7389,23 @@ export class VillageRoom {
     this.broadcastAll({ t: 'board_add', item: item });
     return item;
   }
+  // 🦴 공룡 핵심 화석(두개골·시그니처) 발굴 소식 — 2026-12-30(?v=20261230r) · 베타(거봉맘·거봉아빠)에게만 board_add를 보냅니다
+  async boardAddFossilCore(nick, itemId, dinoId, partId, now) {
+    const t = (typeof now === 'number') ? now : Date.now();
+    const key = boardCleanNick(nick);
+    const iid = String(itemId || '').slice(0, 48);
+    const it = MUSEUM_ITEMS[iid];
+    const part = String(partId || '');
+    if (!key || !it || it.kind !== 'dino' || !BOARD_FOSSIL_PARTS[part]) return null;
+    const item = normalizeBoardNewsItem({ id: 'fs:' + key + ':' + iid + ':' + t, kind: 'fossil', at: t, nick: key, itemId: iid, itemName: it.name, part: part, rarity: 'legend' });
+    if (!item) return null;
+    const list = this.boardListRef();
+    list.push(item);
+    this.boardPrune(t);
+    await this.boardSave();
+    this.broadcastBoardItem(item);
+    return item;
+  }
   // 🏛️ 마을 박물관 기증 소식 — 마을의 첫 기증 또는 희귀·전설만 (도배 방지)
   async boardAddMuseum(info, now) {
     const t = (typeof now === 'number') ? now : Date.now();
@@ -7367,7 +7468,8 @@ export class VillageRoom {
     return item;
   }
   // 게시판에 보여 줄 이벤트 카드 — 진행 중이거나, 끝난 뒤(성공 departedAt · 실패 WHALE_ENDS_AT) 3일(72시간) 안이면 보여 줍니다
-  boardState(now) {
+  //  · viewerNick: 보는 사람 닉네임 — 공룡 핵심 화석(fossil) 소식은 betaAllowed(거봉맘·거봉아빠)에게만 보입니다
+  boardState(now, viewerNick) {
     const t = (typeof now === 'number') ? now : Date.now();
     const ev = this.whaleEventRef();
     const pub = this.whalePublic(t);
@@ -7394,13 +7496,15 @@ export class VillageRoom {
         });
       }
     }
-    return { t: 'board_state', now: t, ttlMs: BOARD_TTL_MS, events: events, news: this.boardListRef().slice(), today: this.weatherToday(t) };
+    const canSeeFossil = fossilBetaAllowed(viewerNick);
+    const news = this.boardListRef().filter(function (it) { return canSeeFossil || !it || it.kind !== 'fossil'; }).slice();
+    return { t: 'board_state', now: t, ttlMs: BOARD_TTL_MS, events: events, news: news, today: this.weatherToday(t) };
   }
   async onBoardOpen(ws, st) {
     if (!st.joined) return;
     const t = Date.now();
     try { await this.boardSync(t); } catch (e) { /* 정리에 실패해도 지금 목록은 보여 줍니다 */ }
-    this.sendTo(ws, this.boardState(t));
+    this.sendTo(ws, this.boardState(t, st.nickname));
   }
   // 클라이언트가 "새 칭호가 열렸다"고 알려 주면 게시판에 남깁니다 — 문자열·id 검증 + 스팸 방지(5초에 최대 10건)
   async onTitleUnlock(ws, st, msg) {
@@ -8095,6 +8199,10 @@ export class VillageRoom {
       t: 'fossil_node_break', id: id, won: true, itemId: itemId, layer: layer, regenAt: n.regenAt,
       hits: maxHits, maxHits: maxHits, minerId: st.id, minerName: st.nickname || '', now: now
     });
+    // 🦴 2026-12-30(?v=20261230r) 공룡 핵심 화석(두개골·시그니처)은 마을 게시판에도 소식 — 베타(거봉맘·거봉아빠)에게만
+    if (n.partId && BOARD_FOSSIL_PARTS[n.partId]) {
+      try { this.boardAddFossilCore(st.nickname, itemId, n.dinoId, n.partId, now).catch(function () {}); } catch (e) {}
+    }
     this.broadcastScene({
       t: 'fossil_node_break', id: id, won: false, layer: layer, regenAt: n.regenAt,
       hits: maxHits, maxHits: maxHits, minerId: st.id, minerName: st.nickname || '', now: now
@@ -8102,7 +8210,7 @@ export class VillageRoom {
   }
 
   /* ------------------------------ 🦋 마을 공용 곤충 (2026-12-27) ------------------------------ */
-  //  · 동시 최대 8마리(BUG_MAX_ALIVE) — 일반 55% · 고급 30% · 희귀 13%(동시 2마리) · 전설 2%(조건 맞을 때 1마리)
+  //  · 동시 최대 8마리(BUG_MAX_ALIVE) — 일반 56.5% · 고급 30% · 희귀 13%(동시 2마리) · 전설 0.5%(조건 맞을 때 1마리 · 리젠 30분)
   //  · 🪨 2026-12-28(?v=20261228d): 비밀 동굴 안 전용(cave)은 따로 — 등급별 1마리씩 최대 2마리(동굴 쥐며느리·은빛 동굴 나방)
   //  · 자리(x, y)는 타일 좌표. 화면이 그 자리에 곤충을 그리고 [🦋 잡기]를 누르면 bug_catch를 보냅니다.
   //  · 먼저 잡은 한 사람에게만 bug_catch_ok를 보내고, 같은 곤충은 모두에게서 사라집니다(중복 포획 방지).
@@ -10919,6 +11027,23 @@ export class VillageRoom {
       } catch (e) {}
     });
   }
+
+  // 🦴 게시판 소식 하나를 알려 줍니다 — 공룡 핵심 화석(fossil) 소식은 베타(거봉맘·거봉아빠)에게만 (2026-12-30 ?v=20261230r)
+  broadcastBoardItem(item) {
+    if (!item) return;
+    const data = JSON.stringify({ t: 'board_add', item: item });
+    const fossilOnly = item.kind === 'fossil';
+    this.ctx.getWebSockets().forEach(function (w) {
+      try {
+        if (w.readyState !== 1) return;
+        if (fossilOnly) {
+          const s = safeState(w);
+          if (!s || !s.joined || !fossilBetaAllowed(s.nickname)) return;
+        }
+        w.send(data);
+      } catch (e) {}
+    });
+  }
 }
 
 /* ------------------------------ 순수 함수 ------------------------------ */
@@ -10997,6 +11122,15 @@ function normalizeBoardNewsItem(v) {
     const ore = ORES[oreId];
     if (!nick || !ore || !BOARD_ORE_RARITIES[ore.rarity]) return null;
     return { id: 'o:' + nick + ':' + oreId + ':' + at, kind: 'ore', at: at, nick: nick, oreId: oreId, oreName: ore.name, rarity: ore.rarity };
+  }
+  // 🦴 공룡 핵심 화석(두개골·시그니처) 발굴 소식 (2026-12-30 ?v=20261230r) — 베타에게만 보이는 소식
+  if (kind === 'fossil') {
+    const nick = boardCleanNick(v.nick);
+    const itemId = String(v.itemId || '').slice(0, 48);
+    const it = MUSEUM_ITEMS[itemId];
+    const part = String(v.part || '');
+    if (!nick || !it || it.kind !== 'dino' || !BOARD_FOSSIL_PARTS[part]) return null;
+    return { id: 'fs:' + nick + ':' + itemId + ':' + at, kind: 'fossil', at: at, nick: nick, itemId: itemId, itemName: it.name, part: part, rarity: 'legend' };
   }
   if (kind === 'museum') {
     const nick = boardCleanNick(v.nick);
@@ -11322,6 +11456,23 @@ function isJazzApologyText(text) {
     const fruit = /사과(를|는|가|주|즙|농장|나무|한 개|두 개)/.test(s) && !/사과하|사과드|사과할|사과를 전해|사과 약속/.test(s);
     if (!fruit && (s.indexOf('거봉아빠') >= 0 || s.indexOf('약속') >= 0 || s.indexOf('오시면') >= 0 || s.indexOf('오면') >= 0 || s.indexOf('부탁') >= 0 || s.indexOf('전해드') >= 0 || s.indexOf('잘 풀') >= 0)) return true;
   }
+  return false;
+}
+
+// 2026-12-31: 마스터 기억 정리용 — '거봉아빠가 까칠해도 장난이니 마음 쓰지 말라 전해달라' 전언 잔재 줄·발화인지 판별합니다.
+// 까칠·장난이니·마음 쓰지·들렀다 가면서·전해 달라/전해달라·진정시키려·머릴식/머리식·헛다리를 짚·괜한 소리를 했나·
+// 그런 말 안 했는데 같은 표현만 걸러 내고, 정상 가족 관계·음료 취향 등 무관한 기억은 건드리지 않습니다.
+function isJazzGbdadMemoText(text) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!s) return false;
+  if (/까칠|장난이니|진정시키려|머릴식|머리식/.test(s)) return true;
+  if (/들렀다\s*가면서/.test(s)) return true;
+  if (/마음\s*쓰지/.test(s)) return true;
+  if (/전해\s*달라/.test(s)) return true;
+  if (/헛다리(?:를)?\s*짚/.test(s)) return true;
+  if (/괜한\s*소리를\s*했나/.test(s)) return true;
+  if (/그런\s*말\s*안\s*했는데/.test(s)) return true;
+  if (/가벼워지셨으면|가벼워지려/.test(s)) return true;
   return false;
 }
 

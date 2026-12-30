@@ -4946,6 +4946,9 @@ button.hermit-q-go {
 /* ⛏️ 광물·깊은 광산·광산존 (2026-12-29) */
 .title-stat.ore { background: #f6efe0; border-color: #e3d3b0; }
 .board-news-item.kind-ore { border-color: #e6d6b4; background: linear-gradient(180deg, #fffaf0 0%, #fff 100%); }
+/* 🦴 화석 발굴 칭호·공룡 핵심 화석 소식 (2026-12-30 ?v=20261230r) */
+.title-stat.fossil { background: #f7f0df; border-color: #e4d4ae; }
+.board-news-item.kind-fossil { border-color: #e6d6b4; background: linear-gradient(180deg, #fff9ee 0%, #fff 100%); }
 
 /* 🦴 공룡 화석 도감 — 공룡 10종 아코디언 (2026-12-30 ?v=20261230k) */
 #fossilGrid { grid-template-columns: 1fr; }

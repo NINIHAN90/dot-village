@@ -34,6 +34,17 @@
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
     {
+      date: '2026-12-30',
+      title: '🎉 새해 이벤트 — 1월 1일·2일 접속하면 정미년 붉은양 코스튬 + 새해 떡국 무료 지급!',
+      summary: '🐑 2027 정미년 새해를 맞아 1월 1일~2일(한국 시간) 마을에 접속하면 정미년 붉은양 코스튬 한 벌과 새해 떡국을 무료로 드려요! · 🍜 떡국은 가방에서 먹을 수 있어요 · 새해 첫날과 다음 날 이틀 동안만 받을 수 있으니 꼭 들러 주세요',
+      items: [
+        { icon: '🐑', title: '1월 1일 ~ 2일 접속 시 정미년 붉은양 코스튬 + 새해 떡국 무료 지급',
+          body: '2027년 정미년, 붉은 양의 해를 맞아 1월 1일·2일(한국 시간) 이틀 동안 마을에 접속하면 정미년 붉은양 코스튬 한 벌과 새해 떡국을 한 번씩 무료로 드려요. 접속할 때 새해 인사 알림창이 한 번 뜨고, 기간 밖에는 지급되지 않아요. 받은 붉은양 코스튬은 [내 캐릭터] 창의 옷장(코디)에서 언제든 입고 벗을 수 있어요.' },
+        { icon: '🍜', title: '새해 떡국 — 가방에서 먹기',
+          body: '새해 떡국은 가방 칸을 쓰지 않아요. 가방에서 [먹기]를 누르면 사골 국물에 하얀 떡과 김가루·지단 고명을 올린 새해 떡국을 먹을 수 있어요. 새해 접속 선물이라 잡화점 판매·시세표·보관함·선물 목록에는 나오지 않아요.' }
+      ]
+    },
+    {
       date: '2026-12-29',
       title: '12월 29일 업데이트 — ⛏️ 광물 20종 · 도구 4종 내구도 100 · 박물관 광산존 오픈',
       summary: '⛏️ 잡화점 🔧 도구 탭의 곡괭이(150코인)로 반짝이는 광맥을 캐면 조약돌부터 다이아몬드까지 광물 20종을 랜덤으로 얻어요 · 💎 광물 20종은 가방·도감·판매·이웃 선물·보관함까지 이어져요 · 🏷️ 채광 칭호 4종 · 🏛️ 박물관 광산존이 드디어 문을 열었어요(투명 유리 쇼케이스 2동 2×5 20칸, 옆에 화석존 자리도 준비 중!) · 🔧 낚시대·호미·잠자리채·곡괭이 도구 4종이 모두 내구도 100회가 되었어요 — 예비 도구를 여러 개 사 두면 부서지는 순간 자동으로 바로 바뀌어요',
@@ -764,8 +775,8 @@
   const FOSSIL_PART_BY_ID = {};
   FOSSIL_PARTS.forEach(function (p) { FOSSIL_PART_BY_ID[p.id] = p; });
   const FOSSIL_RARITY = window.FOSSIL_RARITY || {
-    common: { label: '흔함', color: '#8a8f7a', weight: 56 }, uncommon: { label: '보통', color: '#4f8f56', weight: 28 },
-    rare: { label: '희귀', color: '#8a5fc0', weight: 11 }, epic: { label: '극악 핵심', color: '#d98a1f', weight: 5 }
+    common: { label: '흔함', color: '#8a8f7a', weight: 58.4 }, uncommon: { label: '보통', color: '#4f8f56', weight: 29.4 },
+    rare: { label: '희귀', color: '#8a5fc0', weight: 11.5 }, epic: { label: '극악 핵심', color: '#d98a1f', weight: 0.7 }
   };
   const FOSSIL_RARITY_ORDER = window.FOSSIL_RARITY_ORDER || ['common', 'uncommon', 'rare', 'epic'];
   const FOSSIL_LAYERS = window.FOSSIL_LAYERS || {};
@@ -1531,6 +1542,8 @@
         oreBag: S.oreBag,
         oreDex: Array.from(S.oreDex),
         oreCount: S.oreCount || 0,
+        // 🦴 화석 발굴 — 막타로 실제 화석을 발굴한 누적 횟수(칭호) (2026-12-30 ?v=20261230r)
+        fossilCount: S.fossilCount || 0,
         // 🦴 공룡 화석 — 가방(조각별 중복 개수) · 도감(200조각)
         fossilBag: S.fossilBag,
         fossilDex: Array.from(S.fossilDex),
@@ -1887,6 +1900,7 @@
     titleBakeCount: $('#titleBakeCount'), titleGameCount: $('#titleGameCount'),
     titleHoldemCount: $('#titleHoldemCount'),
     titlePetCookCount: $('#titlePetCookCount'), titleBugCount: $('#titleBugCount'), titleOreCount: $('#titleOreCount'),
+    titleFossilCount: $('#titleFossilCount'),
     // 🏛️ 마을 박물관 기증 창 (2026-12-27)
     museumModal: $('#museumModal'), museumClose: $('#museumClose'), museumCount: $('#museumCount'),
     museumList: $('#museumList'), museumNote: $('#museumNote'), museumTabs: $('#museumTabs'),
@@ -1939,6 +1953,8 @@
     bug: { key: 'bugCatchCount', icon: '🦋', name: '곤충 채집', unit: '마리 포획', short: '마리', badge: '#3f7a5e', bar: 'linear-gradient(90deg, #b8e6a8, #6fb56a)' },
     // ⛏️ 채광 — 누적 캔 광물 수 (2026-12-29 ?v=20261229b)
     ore: { key: 'oreCount', icon: '⛏️', name: '채광', unit: '개 캠', short: '개', badge: '#6b5a3c', bar: 'linear-gradient(90deg, #e8d4a0, #b8915a)' },
+    // 🦴 화석 발굴 — 막타로 실제 화석을 발굴한 누적 횟수 (2026-12-30 ?v=20261230r · 지층화석 20종 + 공룡 조각 200종 모두 포함 · 브러시 단순 타격 미포함)
+    fossil: { key: 'fossilCount', icon: '🦴', name: '화석 발굴', unit: '회 발굴', short: '회', badge: '#7a5a2a', bar: 'linear-gradient(90deg, #ecd9a8, #c79a5a)' },
     // 🏴‍☠️ 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     pirate: { key: 'pirateAffinity', icon: '🏴‍☠️', name: '해적', unit: '% 친밀도', short: '%', badge: '#7a3b2e', bar: 'linear-gradient(90deg, #e0a94a, #c9464c)' },
     // ☀️ 실피 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
@@ -1950,7 +1966,7 @@
     // 🛒 레일 폭주족 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     rail: { key: 'railCount', icon: '🛒', name: '광차', unit: '회', short: '회', badge: '#5a4636', bar: 'linear-gradient(90deg, #d9c3a5, #8a6a4a)' }
   };
-  const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook', 'bug', 'ore'];
+  const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook', 'bug', 'ore', 'fossil'];
   const TITLES = [
     { id: 'farm_30',   kind: 'farm', need: 30,   emoji: '🌱', name: '새싹 농부' },
     { id: 'farm_100',  kind: 'farm', need: 100,  emoji: '🌾', name: '성실한 농부' },
@@ -1988,7 +2004,12 @@
     { id: 'ore_30',  kind: 'ore', need: 30,  emoji: '🪨', name: '견습 광부' },
     { id: 'ore_100', kind: 'ore', need: 100, emoji: '⛏️', name: '숙련 광부' },
     { id: 'ore_300', kind: 'ore', need: 300, emoji: '💎', name: '보석 감정사' },
-    { id: 'ore_500', kind: 'ore', need: 500, emoji: '👑', name: '황금 곡괭이' }
+    { id: 'ore_500', kind: 'ore', need: 500, emoji: '👑', name: '황금 곡괭이' },
+    // 🦴 화석 발굴 칭호 4종 (2026-12-30 ?v=20261230r) — 막타로 실제 화석을 발굴한 누적 30 · 100 · 500 · 1,000회 (누구나 다 얻을 수 있는 공정한 칭호)
+    { id: 'fossil_30',   kind: 'fossil', need: 30,   emoji: '🦴', name: '화석 발굴가' },
+    { id: 'fossil_100',  kind: 'fossil', need: 100,  emoji: '🏺', name: '고고학자' },
+    { id: 'fossil_500',  kind: 'fossil', need: 500,  emoji: '🗺️', name: '지층 탐험가' },
+    { id: 'fossil_1000', kind: 'fossil', need: 1000, emoji: '🦕', name: '공룡 박사' }
   ];
   const TITLE_BY_ID = {};
   TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
@@ -2203,6 +2224,8 @@
     oreBag: (save.oreBag && typeof save.oreBag === 'object') ? save.oreBag : {},
     oreDex: new Set(Array.isArray(save.oreDex) ? save.oreDex : []),
     oreCount: Number.isFinite(save.oreCount) ? Math.max(0, Math.floor(save.oreCount)) : 0,
+    // 🦴 화석 발굴 성공 누적 횟수(칭호) — 2026-12-30 ?v=20261230r · 지층화석·공룡 뼈 조각 막타 발굴 모두 +1
+    fossilCount: Number.isFinite(save.fossilCount) ? Math.max(0, Math.floor(save.fossilCount)) : 0,
     pickaxe: savedToolDur.pickaxe > 0,
     pickaxeDur: savedToolDur.pickaxe,
     // 🦴 공룡 화석 — 가방(S.fossilBag: itemId -> 개수, 중복 누적) · 도감(S.fossilDex: Set of itemId, 200조각)
@@ -6561,6 +6584,7 @@
     if (dom.titlePetCookCount) dom.titlePetCookCount.textContent = String(titleCountOf('petcook'));
     if (dom.titleBugCount) dom.titleBugCount.textContent = String(titleCountOf('bug'));
     if (dom.titleOreCount) dom.titleOreCount.textContent = String(titleCountOf('ore'));
+    if (dom.titleFossilCount) dom.titleFossilCount.textContent = String(titleCountOf('fossil'));
     dom.titleList.innerHTML = '';
     // 달고 있는 칭호가 있으면 맨 위에 [칭호 없음]으로 벗을 수 있게
     if (S.title) {
@@ -12581,6 +12605,8 @@
       sfx.pickup();
       fossilDustBurst(bx, by, f.dino.layer, 9);
     }
+    // 🦴 2026-12-30(?v=20261230r): 막타로 실제 공룡 화석 조각을 발굴할 때마다 누적 +1 (브러시 단순 타격은 세지 않음) — 달성 토스트가 아이템 토스트에 덮이지 않게 뒤에 올립니다
+    bumpTitleCount('fossil', 1);
     return true;
   }
   // 🐚 일반 지층화석 1종 반영 — 공룡 조각과 같은 가방(S.fossilBag)·도감(S.fossilDex)에 쌓습니다 (2026-12-30 ?v=20261230p)
@@ -12612,6 +12638,8 @@
       sfx.pickup();
       fossilDustBurst(bx, by, s.layer, 9);
     }
+    // 🦴 2026-12-30(?v=20261230r): 지층화석도 막타 발굴 성공 시 누적 +1 — 달성 토스트가 뒤에 남도록 마지막에 올립니다
+    bumpTitleCount('fossil', 1);
     return true;
   }
   function consumeBrushHit() { consumeToolDur('brush'); }
@@ -13002,12 +13030,12 @@
     museum_dino1: { key: 'dino1', title: '🦕 공룡 화석존 · 제1홀', sub: '제1홀 · 초식·하늘 공룡관', dinos: ['trike', 'brachio', 'stego', 'anky', 'ptera'] },
     museum_dino2: { key: 'dino2', title: '🦕 공룡 화석존 · 제2홀', sub: '제2홀 · 육식·바다·전설 공룡관', dinos: ['trex', 'raptor', 'spino', 'mosa', 'dooly'] }
   };
-  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🐚 화석존', museum_dino1: '🦕 공룡 화석존 제1홀', museum_dino2: '🦕 공룡 화석존 제2홀' };
+  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🦴 광산 화석존', museum_dino1: '🦕 공룡 화석존 제1홀', museum_dino2: '🦕 공룡 화석존 제2홀' };
   // 접속자 목록·채팅·지도 현재 위치에 쓰는 박물관 씬 이름 (예전엔 '마을'로 떴습니다)
-  const MUSEUM_SCENE_LABEL = { museum: '🏛️ 마을 박물관', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🐚 화석존', museum_dino1: '🦕 공룡 화석존 제1홀', museum_dino2: '🦕 공룡 화석존 제2홀' };
-  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', ore: '⛏️ 광산존', fossil: '🐚 화석존', dino1: '🦕 공룡 화석존 · 제1홀', dino2: '🦕 공룡 화석존 · 제2홀', dino: '🦕 공룡 화석존', lobby: '🏛️ 중앙 로비' };
-  const MUSEUM_ARCH_NAMES = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존', fossil: '🐚 화석존', dino: '🦕 공룡 화석존', dino1: '⬅️ 제1홀', dino2: '➡️ 제2홀' };
-  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기', mine: '⛏️ 광산존 들어가기', fossil: '🐚 화석존 들어가기', dino: '🦕 공룡 화석존 들어가기', dino1: '⬅️ 제1홀 들어가기', dino2: '➡️ 제2홀 들어가기' };
+  const MUSEUM_SCENE_LABEL = { museum: '🏛️ 마을 박물관', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🦴 광산 화석존', museum_dino1: '🦕 공룡 화석존 제1홀', museum_dino2: '🦕 공룡 화석존 제2홀' };
+  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', ore: '⛏️ 광산존', fossil: '🦴 광산 화석존', dino1: '🦕 공룡 화석존 · 제1홀', dino2: '🦕 공룡 화석존 · 제2홀', dino: '🦕 공룡 화석존', lobby: '🏛️ 중앙 로비' };
+  const MUSEUM_ARCH_NAMES = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존', fossil: '🦴 광산 화석존', dino: '🦕 공룡 화석존', dino1: '⬅️ 제1홀', dino2: '➡️ 제2홀' };
+  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기', mine: '⛏️ 광산존 들어가기', fossil: '🦴 광산 화석존 들어가기', dino: '🦕 공룡 화석존 들어가기', dino1: '⬅️ 제1홀 들어가기', dino2: '➡️ 제2홀 들어가기' };
   // 유리 전시관 6칸×3줄(곤충 17마리 + 빈 표본 카드 1칸) · 대형 수조 10칸×4줄(물고기 40칸) — ART.museumBugcase / museumBigTank 안쪽 좌표와 같은 자리
   //   🦋 곤충관은 모든 칸이 똑같은 크기: 안쪽 214×74 · 칸막이 1px · cellW (214-1×5)/6 ≈ 34.83px · cellH (74-1×2)/3 = 24px (2026-12-28 17종)
   const MUSEUM_BUG_GRID = { l: -107, t: -96, cw: 214 / 6 - 5 / 6, ch: 24, gap: 1 };
@@ -13116,7 +13144,10 @@
     if (sceneId !== 'museum' && sceneId !== 'museum_mine' && sceneId !== 'museum_dino1' && sceneId !== 'museum_dino2') return null;
     let best = null, bestD = 34;
     museumObj('museum_arch').forEach(function (o) {
-      const d = Math.hypot(o.x * TILE - self.x, (o.y * TILE - 14) - (self.y - 2));
+      // 오른쪽 벽에 일부 잘린 아치(🦕 공룡 화석존 · 2026-12-31)는 doorAt(보이는 입구 쪽)을 기준으로 판정
+      const ax = (o.doorAt ? o.doorAt.x : o.x) * TILE;
+      const ay = (o.doorAt ? o.doorAt.y : o.y) * TILE - 14;
+      const d = Math.hypot(ax - self.x, ay - (self.y - 2));
       if (d < bestD) { bestD = d; best = { o: o, d: d }; }
     });
     return best;
@@ -13128,7 +13159,7 @@
       : o.to === 'museum_fish' ? '🐟 대형 수족관에 들어왔어요'
       : o.to === 'museum_bug' ? '🦋 곤충관에 들어왔어요'
       : o.to === 'museum_mine' ? '⛏️ 광산존에 들어왔어요'
-      : o.to === 'museum_fossil' ? '🐚 화석존에 들어왔어요'
+      : o.to === 'museum_fossil' ? '🦴 광산 화석존에 들어왔어요'
       : o.to === 'museum_dino1' ? '🦕 공룡 화석존 제1홀 — 초식·하늘 공룡관에 들어왔어요'
       : o.to === 'museum_dino2' ? '🦕 공룡 화석존 제2홀 — 육식·바다·전설 공룡관에 들어왔어요' : '';
     enterScene(o.to, target.spawn, { notice: notice });
@@ -13473,10 +13504,12 @@
       museumObj('museum_arch').forEach(function (o) {
         const label = MUSEUM_ARCH_NAMES[o.v];
         if (!label) return;
-        // 바닥에 서 있는 아치(로비 오른쪽 🦕 공룡 화석존 입구)는 발밑 이름표가 캐릭터·명찰에 가리지 않게 조금 더 아래에 그립니다
-        const x = o.x * TILE, y = o.y * TILE + (o.v === 'dino' ? 27 : 14);
+        // 바닥에 서 있는 아치(로비 오른쪽 🦕 공룡 화석존 입구)는 발밑 이름표가 캐릭터·명찰에 가리지 않게 조금 더 아래에 그리고,
+        // 오른쪽 벽에 일부 잘려도 바닥 라벨은 방 안에 반짝 들어오게 왼쪽으로 살짝 당깁니다 (2026-12-31 ?v=20261230r)
+        let x = o.x * TILE, y = o.y * TILE + (o.v === 'dino' ? 27 : 14);
         ctx.font = '900 7.5px ' + FONT_STACK;
         const w = ctx.measureText(label).width + 10;
+        if (o.v === 'dino' && sceneId === 'museum') x = Math.min(x, scene.width * TILE - w / 2 - 4);
         ctx.fillStyle = 'rgba(255,251,240,.92)';
         roundRect(x - w / 2, y - 5.5, w, 11, 4); ctx.fill();
         ctx.strokeStyle = 'rgba(150,124,88,.45)'; ctx.lineWidth = 1;
@@ -15193,7 +15226,7 @@
   function openMuseum() {
     if (!S.joined) return;
     const st = museumStats();
-    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충·광물·지층화석, 그리고 공룡 화석존의 공룡 뼈까지 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
+    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충·광물, 광산 화석존의 지층화석, 그리고 공룡 화석존의 공룡 뼈까지 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
     if (!S.offline) net.send({ t: 'museum_sync' });
     renderMuseumModal();
     if (dom.museumModal) dom.museumModal.hidden = false;
@@ -15309,7 +15342,7 @@
       dom.museumList.appendChild(el('p', 'shop-empty', emptyTxt));
     }
     if (dom.museumNote) {
-      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관·광산존·화석존·공룡 화석존)에 바로 전시되고, 공룡 뼈는 20부위 중 기증된 부위부터 차례로 채워져요 · 같은 자료는 한 번만 기증할 수 있어요';
+      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관·광산존·광산 화석존·공룡 화석존)에 바로 전시되고, 공룡 뼈는 20부위 중 기증된 부위부터 차례로 채워져요 · 같은 자료는 한 번만 기증할 수 있어요';
     }
   }
   function donateToMuseum(itemId) {
@@ -15353,7 +15386,7 @@
     npcSay('museum_curator', '귀한 전시품을 기증해 주셔서 정말 감사해요! 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요');
     const nm = String(msg.name || '자료');
     const din = parseFossilId(id);
-    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : msg.kind === 'ore' ? '광산존' : msg.kind === 'fossil' ? '화석존' : msg.kind === 'dino' ? '🦕 공룡 화석존' : '박물관';
+    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : msg.kind === 'ore' ? '광산존' : msg.kind === 'fossil' ? '광산 화석존' : msg.kind === 'dino' ? '🦕 공룡 화석존' : '박물관';
     toast('🏛️ ' + nm + josa(nm, '을', '를') + ' 기증했어요! ' + roomName + '에 전시됐어요');
     sfx.fanfare();
     // 🦕 공룡 한 마리가 20/20 완성이 됐으면 완성 축하!
@@ -16077,7 +16110,7 @@
         : leaving === 'museum_plant' ? '🌿 식물 온실에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_fish' ? '🐟 대형 수족관에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_bug' ? '🦋 곤충관에서 나와 중앙 로비로 돌아왔어요'
-        : leaving === 'museum_fossil' ? '🐚 화석존에서 나와 광산존으로 돌아왔어요'
+        : leaving === 'museum_fossil' ? '🦴 광산 화석존에서 나와 광산존으로 돌아왔어요'
         : leaving === 'museum_dino1' ? '🦕 공룡 화석존 제1홀에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_dino2' ? '🦕 공룡 화석존 제2홀에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum' ? '🏛️ 마을 박물관에서 나왔어요'
@@ -23976,7 +24009,7 @@
   /* ------------------------------------------------------------------ 👥 접속자 목록 (전체 위치) */
   // 왼쪽 위 '🟢 N명'을 누르면 지금 접속한 모두와 있는 자리를 보여 줍니다 (2026-12-29 ?v=20261229j).
   // · 서버가 닉네임·장소만 보내 주고(좌표 없음), 숨겨진 낙원에 있는 사람은 숫자·목록 모두에서 빠집니다.
-  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', fossil: '🦴', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️', museum_fossil: '🐚', museum_dino1: '🦕', museum_dino2: '🦕' };
+  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', fossil: '🦴', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️', museum_fossil: '🦴', museum_dino1: '🦕', museum_dino2: '🦕' };
   let whoTimer = null;
 
   function whoWhere(sc) {
@@ -24002,7 +24035,7 @@
     fossil: '화석 발굴터',
     sun_garden: '숨겨진 낙원',
     // 접속자 목록은 앞의 아이콘(WHO_ICON)을 붙여 보여 주므로 이름만 넣습니다 → "🏛️ 마을 박물관·🌿 식물 온실·🐟 대형 수족관·🦋 곤충관·⛏️ 깊은 광산·⛏️ 광산존"
-    museum: '마을 박물관', museum_plant: '식물 온실', museum_fish: '대형 수족관', museum_bug: '곤충관', museum_mine: '광산존', museum_fossil: '화석존',
+    museum: '마을 박물관', museum_plant: '식물 온실', museum_fish: '대형 수족관', museum_bug: '곤충관', museum_mine: '광산존', museum_fossil: '광산 화석존',
     museum_dino1: '공룡 화석존 제1홀', museum_dino2: '공룡 화석존 제2홀'
   };
 
@@ -32353,6 +32386,8 @@
     { id: 'bug', label: '곤충' },
     // ⛏️ 전설 광물 채광 소식 (2026-12-29)
     { id: 'ore', label: '광물' },
+    // 🦴 공룡 핵심 화석(두개골·시그니처) 발굴 소식 (2026-12-30 ?v=20261230r) — 발굴터 베타에게만 탭이 보입니다
+    { id: 'fossil', label: '화석' },
     { id: 'museum', label: '박물관' }
   ];
   const BOARD_WEATHER_ICON = { clear: '☀️', cloudy: '☁️', rain: '🌧️', snow: '❄️' };
@@ -32475,6 +32510,10 @@
     if (kind === 'ore') {
       return { id: id, kind: 'ore', at: at, nick: String(v.nick || ''), oreId: String(v.oreId || ''), oreName: String(v.oreName || ''), rarity: (v.rarity === 'legend') ? 'legend' : 'rare' };
     }
+    // 🦴 공룡 핵심 화석(두개골·시그니처) 발굴 소식 (2026-12-30 ?v=20261230r)
+    if (kind === 'fossil') {
+      return { id: id, kind: 'fossil', at: at, nick: String(v.nick || ''), itemId: String(v.itemId || ''), itemName: String(v.itemName || ''), part: (v.part === 'sig') ? 'sig' : 'skull', rarity: 'legend' };
+    }
     if (kind === 'museum') {
       return { id: id, kind: 'museum', at: at, nick: String(v.nick || ''), itemId: String(v.itemId || ''), itemName: String(v.itemName || ''), text: String(v.text || '') };
     }
@@ -32543,7 +32582,7 @@
         endedAt: Number(e.endedAt) || 0, rewardRevealed: !!e.rewardRevealed
       };
     }) : [];
-    BD.news = pruneBoardNews(Array.isArray(msg.news) ? msg.news : [], Date.now() + BD.skew);
+    BD.news = pruneBoardNews(Array.isArray(msg.news) ? msg.news.filter(function (it) { return fossilBetaAllowed(S.nickname) || !it || it.kind !== 'fossil'; }) : [], Date.now() + BD.skew);
     BD.today = normalizeBoardToday(msg.today);
     ensurePetCookTitleOnBoard();
     if (isBoardOpen()) renderBoard();
@@ -32551,6 +32590,8 @@
   function onBoardAddMsg(msg) {
     const it = normalizeBoardNewsItem(msg && msg.item);
     if (!it) return;
+    // 🦴 공룡 핵심 화석 소식은 발굴터 베타(거봉맘·거봉아빠)에게만 — 일반 유저 화면에는 스포일러를 내리지 않습니다
+    if (it.kind === 'fossil' && !fossilBetaAllowed(S.nickname)) return;
     const oldIdx = BD.news.findIndex(function (x) { return x.id === it.id; });
     if (oldIdx >= 0) {
       // 같은 id — 내용이 그대로면 무시하고, 날씨 소식처럼 내용이 바뀌었으면 새로 추가하지 않고 자리만 바꿉니다
@@ -32717,6 +32758,7 @@
     if (it.kind === 'fish') return '🎣';
     if (it.kind === 'bug') return '🦋';
     if (it.kind === 'ore') return '⛏️';
+    if (it.kind === 'fossil') return '🦴';
     if (it.kind === 'museum') return '🏛️';
     if (it.kind === 'house') return '🏡';
     if (it.kind === 'holdem') return '♠️';
@@ -32770,6 +32812,12 @@
       p.appendChild(el('span', 'board-rarity ' + it.rarity, it.rarity === 'legend' ? '전설' : '희귀'));
       p.appendChild(document.createTextNode(' ' + it.oreName + josa(it.oreName, '을', '를') + ' 캤어요!'));
       main.appendChild(p);
+    } else if (it.kind === 'fossil') {
+      const p = el('p', 'board-news-text');
+      p.appendChild(document.createTextNode(it.nick + '님이 '));
+      p.appendChild(el('span', 'board-rarity legend', '전설'));
+      p.appendChild(document.createTextNode(' ' + it.itemName + josa(it.itemName, '을', '를') + ' 발굴했어요!'));
+      main.appendChild(p);
     } else if (it.kind === 'museum') {
       main.appendChild(el('p', 'board-news-text', it.text || (it.nick + '님이 마을 박물관에 ' + it.itemName + josa(it.itemName, '을', '를') + ' 기증했어요!')));
     } else if (it.kind === 'house' || it.kind === 'holdem') {
@@ -32810,7 +32858,7 @@
     body.appendChild(newsHead);
     const tabs = el('div', 'board-tabs');
     tabs.setAttribute('role', 'tablist');
-    BOARD_TABS.forEach(function (t) {
+    BOARD_TABS.filter(function (t) { return t.id !== 'fossil' || fossilBetaAllowed(S.nickname); }).forEach(function (t) {
       const b = el('button', 'board-tab' + (BD.tab === t.id ? ' active' : ''), t.label);
       b.type = 'button';
       b.setAttribute('role', 'tab');
@@ -34575,7 +34623,7 @@
         farmCount: titleCountOf('farm'), fishCount: titleCountOf('fish'),
         bakeCount: titleCountOf('bake'), gameCount: titleCountOf('game'),
         holdemCount: titleCountOf('holdem'), petCookFeedCount: titleCountOf('petcook'), petCookFedCount: titleCountOf('petcook'),
-        bugCatchCount: titleCountOf('bug'), oreCount: titleCountOf('ore'), cook20Count: S.cook20Count || 0, equipped: S.title,
+        bugCatchCount: titleCountOf('bug'), oreCount: titleCountOf('ore'), fossilCount: titleCountOf('fossil'), cook20Count: S.cook20Count || 0, equipped: S.title,
         mafiaGames: S.mafiaGames || 0, tagPlays: S.tagPlays || 0, holdemHand: S.holdemHand || '',
         list: TITLES.map(function (t) {
           return { id: t.id, kind: t.kind, need: t.need, label: t.emoji + ' ' + t.name, unlocked: titleUnlocked(t.id) };
@@ -34612,6 +34660,7 @@
         gameCount: dom.titleGameCount ? dom.titleGameCount.textContent : null,
         holdemCount: dom.titleHoldemCount ? dom.titleHoldemCount.textContent : null,
         petCookCount: dom.titlePetCookCount ? dom.titlePetCookCount.textContent : null,
+        fossilCount: dom.titleFossilCount ? dom.titleFossilCount.textContent : null,
         note: dom.titleNote ? dom.titleNote.textContent : null,
         rows: Array.prototype.map.call(dom.titleList ? dom.titleList.querySelectorAll('.title-row') : [], function (r) {
           const b = r.querySelector('button.mini');
@@ -36347,6 +36396,7 @@
       }) : [];
       return { brush: !!S.brush, brushDur: Math.max(0, S.brushDur | 0), toolMax: TOOL_MAX_DUR,
         bag: Object.assign({}, S.fossilBag), bagTotalFossil: fossilBagTotal(), dex: Array.from(S.fossilDex), dexSize: S.fossilDex.size, dexMax: FOSSILS.length * FOSSIL_PARTS.length,
+        count: S.fossilCount || 0,
         bagTotal: bagTotal(), bagMax: bagMax(), nodes: nodes, server: fossilReadyServer,
         fossilNodes: Object.keys(fossilNodes).map(function (k) { return Object.assign({ id: k }, fossilNodes[k]); }),
         nearNode: nn ? { id: nn.o.id, d: Math.round(nn.d * 10) / 10 } : null,
