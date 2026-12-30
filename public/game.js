@@ -756,15 +756,56 @@
   const ORE_RARITY_ORDER = window.ORE_RARITY_ORDER || ['common', 'uncommon', 'rare', 'legend'];
   const ORE_REGEN_MIN = window.ORE_REGEN_MIN || 45000;
   const ORE_REGEN_MAX = window.ORE_REGEN_MAX || 60000;
-  // 🔧 2026-12-29 ?v=20261229f — 도구 4종(낚시대·호미·잠자리채·곡괭이) 공통 내구도 100 · 예비 도구 자동 교체 · 여러 개 보유
+  // 🦴 공룡 화석 10종 × 20부위 = 200조각 (2026-12-30 ?v=20261230k) — items.js FOSSILS·FOSSIL_PARTS · shop-data.js FOSSIL_RARITY·FOSSIL_LAYERS 와 같은 값
+  const FOSSILS = window.FOSSILS || [];
+  const FOSSIL_BY_ID = {};
+  FOSSILS.forEach(function (d) { FOSSIL_BY_ID[d.id] = d; });
+  const FOSSIL_PARTS = window.FOSSIL_PARTS || [];
+  const FOSSIL_PART_BY_ID = {};
+  FOSSIL_PARTS.forEach(function (p) { FOSSIL_PART_BY_ID[p.id] = p; });
+  const FOSSIL_RARITY = window.FOSSIL_RARITY || {
+    common: { label: '흔함', color: '#8a8f7a', weight: 56 }, uncommon: { label: '보통', color: '#4f8f56', weight: 28 },
+    rare: { label: '희귀', color: '#8a5fc0', weight: 11 }, epic: { label: '극악 핵심', color: '#d98a1f', weight: 5 }
+  };
+  const FOSSIL_RARITY_ORDER = window.FOSSIL_RARITY_ORDER || ['common', 'uncommon', 'rare', 'epic'];
+  const FOSSIL_LAYERS = window.FOSSIL_LAYERS || {};
+  const FOSSIL_REGEN_MIN = window.FOSSIL_REGEN_MIN || 45000;
+  const FOSSIL_REGEN_MAX = window.FOSSIL_REGEN_MAX || 60000;
+  const FOSSIL_HEAVY_HITS = window.FOSSIL_HEAVY_HITS || 8;
+  // 🚧 화석 발굴터 임시 베타 — 지금은 거봉맘·거봉아빠 2명만 들어가 발굴할 수 있습니다 (전체 오픈 때 이 배열만 비우면 됨)
+  const FOSSIL_BETA_NICKS = ['거봉맘', '거봉아빠'];
+  function fossilBetaAllowed(nick) {
+    if (!FOSSIL_BETA_NICKS.length) return true;
+    return FOSSIL_BETA_NICKS.indexOf(String(nick || '').trim()) !== -1;
+  }
+  const FOSSIL_BETA_MSG = '🚧 아직 발굴터 점검 중이에요!';
+  const FOSSIL_HIT_CD_MS = 240;       // 발굴 브러시 연타 쿨다운
+  const FOSSIL_PENDING_MS = 1800;     // fossil_hit 응답 대기 최대 시간
+  function fossilItemId(dinoId, partId) { return 'fossil_' + dinoId + '_' + partId; }
+  function fossilPartDef(id) { return FOSSIL_PART_BY_ID[id] || null; }
+  function parseFossilId(id) {
+    const m = /^fossil_([a-z]+)_([a-z_]+)$/.exec(String(id || ''));
+    if (!m) return null;
+    const dino = FOSSIL_BY_ID[m[1]] || null, part = FOSSIL_PART_BY_ID[m[2]] || null;
+    if (!dino || !part) return null;
+    return { itemId: 'fossil_' + dino.id + '_' + part.id, dinoId: dino.id, partId: part.id, dino: dino, part: part };
+  }
+  function fossilPieceName(id) {
+    const f = parseFossilId(id);
+    if (!f) return '화석';
+    return f.dino.name + ' ' + (f.part.id === 'sig' ? f.dino.sig : f.part.name);
+  }
+  function fossilLayerInfo(layer) { return FOSSIL_LAYERS[layer] || FOSSIL_LAYERS[1] || {}; }
+  // 🔧 도구 5종(낚시대·호미·잠자리채·곡괭이·발굴 브러시) 공통 내구도 100 · 예비 도구 자동 교체 · 여러 개 보유
   const TOOL_MAX_DUR = 100;
   const TOOL_SPARE_MAX = 99;
-  const TOOL_KEYS = ['rod', 'hoe', 'net', 'pickaxe'];
+  const TOOL_KEYS = ['rod', 'hoe', 'net', 'pickaxe', 'brush'];
   const TOOL_INFO = {
     rod: { name: '낚시대', emoji: '🎣' },
     hoe: { name: '호미', emoji: '🌱' },
     net: { name: '잠자리채', emoji: '🦋' },
-    pickaxe: { name: '곡괭이', emoji: '⛏️' }
+    pickaxe: { name: '곡괭이', emoji: '⛏️' },
+    brush: { name: '발굴 브러시', emoji: '🪶' }
   };
   // ⛏️ 2026-12-29 ?v=20261229d — 곡괭이 내구도(터치 1회 = -1) · 등급별 필요 타격 수(일반 2·고급 4·희귀 6·전설 8)
   const PICKAXE_MAX_DUR = TOOL_MAX_DUR;
@@ -1453,13 +1494,16 @@
         bugDex: Array.from(S.bugDex),
         bugCatchCount: S.bugCatchCount || 0,
         net: !!S.net,
-        // 🔧 도구 4종 내구도·예비 (2026-12-29 ?v=20261229f)
-        toolDur: { rod: S.toolDur.rod | 0, hoe: S.toolDur.hoe | 0, net: S.toolDur.net | 0, pickaxe: S.toolDur.pickaxe | 0 },
-        toolSpare: { rod: toolSpareCount('rod'), hoe: toolSpareCount('hoe'), net: toolSpareCount('net'), pickaxe: toolSpareCount('pickaxe') },
+        // 🔧 도구 5종 내구도·예비 (2026-12-30 ?v=20261230k: 발굴 브러시 추가)
+        toolDur: { rod: S.toolDur.rod | 0, hoe: S.toolDur.hoe | 0, net: S.toolDur.net | 0, pickaxe: S.toolDur.pickaxe | 0, brush: S.toolDur.brush | 0 },
+        toolSpare: { rod: toolSpareCount('rod'), hoe: toolSpareCount('hoe'), net: toolSpareCount('net'), pickaxe: toolSpareCount('pickaxe'), brush: toolSpareCount('brush') },
         // ⛏️ 광물 — 가방(종류별 개수) · 도감 · 누적 채광(칭호) · 곡괭이(영구 보유)
         oreBag: S.oreBag,
         oreDex: Array.from(S.oreDex),
         oreCount: S.oreCount || 0,
+        // 🦴 공룡 화석 — 가방(조각별 중복 개수) · 도감(200조각)
+        fossilBag: S.fossilBag,
+        fossilDex: Array.from(S.fossilDex),
         pickaxe: !!S.pickaxe,
         pickaxeDur: S.pickaxe ? Math.max(0, Math.min(PICKAXE_MAX_DUR, Math.floor(Number(S.pickaxeDur) || 0))) : 0,
         boardTitlesSent: (S.boardTitlesSent || []).slice(-60),
@@ -1629,6 +1673,8 @@
     // ⛏️ 광물 도감 탭 (2026-12-29)
     bookTabOre: $('#bookTabOre'), bookProgressOre: $('#bookProgressOre'), oreGrid: $('#oreGrid'),
     bookOreCount: $('#bookOreCount'), bookOreMax: $('#bookOreMax'), bookOreHint: $('#bookOreHint'),
+    bookTabFossil: $('#bookTabFossil'), bookProgressFossil: $('#bookProgressFossil'), fossilGrid: $('#fossilGrid'),
+    bookFossilCount: $('#bookFossilCount'), bookFossilMax: $('#bookFossilMax'), bookFossilHint: $('#bookFossilHint'),
     shopModal: $('#shopModal'), shopClose: $('#shopClose'), shopCoins: $('#shopCoins'),
     walletModal: $('#walletModal'), walletClose: $('#walletClose'), walletCoins: $('#walletCoins'),
     walletBuyList: $('#walletBuyList'), walletPriceTable: $('#walletPriceTable'), walletHot: $('#walletHot'),
@@ -1967,8 +2013,14 @@
       rod: fromFlag('rod', !!save.rod),
       hoe: fromFlag('hoe', !!save.hoe),
       net: fromFlag('net', !!save.net),
-      pickaxe: 0
+      pickaxe: 0,
+      brush: 0
     };
+    // 🦴 발굴 브러시 — 새 도구(2026-12-30 ?v=20261230k). 저장에 있으면 그 내구도, 없으면 0
+    {
+      const bd = readDur('brush');
+      out.brush = bd === null ? 0 : bd;
+    }
     if (save.pickaxe) {
       if (Number.isFinite(save.pickaxeDur)) out.pickaxe = Math.max(0, Math.min(TOOL_MAX_DUR, Math.floor(save.pickaxeDur)));
       else {
@@ -2116,6 +2168,11 @@
     oreCount: Number.isFinite(save.oreCount) ? Math.max(0, Math.floor(save.oreCount)) : 0,
     pickaxe: savedToolDur.pickaxe > 0,
     pickaxeDur: savedToolDur.pickaxe,
+    // 🦴 공룡 화석 — 가방(S.fossilBag: itemId -> 개수, 중복 누적) · 도감(S.fossilDex: Set of itemId, 200조각)
+    fossilBag: (save.fossilBag && typeof save.fossilBag === 'object') ? save.fossilBag : {},
+    fossilDex: new Set(Array.isArray(save.fossilDex) ? save.fossilDex : []),
+    brush: savedToolDur.brush > 0,
+    brushDur: savedToolDur.brush,
     // 📋 이미 게시판에 소식을 보낸 칭호 id (2026-12-27 칭호 게시판 재전송 안전망)
     boardTitlesSent: Array.isArray(save.boardTitlesSent) ? save.boardTitlesSent.filter(function (x) { return typeof x === 'string'; }).slice(0, 60) : [],
     rod: savedToolDur.rod > 0,
@@ -2808,6 +2865,17 @@
         { x0: x + 19, x1: x + 28, y0: y - 10, y1: y }
       ];
       case 'ore_node': return { x0: x - 12, x1: x + 12, y0: y - 10, y1: y };
+      // 🦴 공룡 화석 발굴터 (2026-12-30 ?v=20261230k) — 절벽 입구는 동굴처럼 좌우 절벽·위 턱만 막고 가운데 계단은 열어 둡니다
+      case 'fossil_entrance': return [
+        { x0: x - 62, x1: x - 16, y0: y - 76, y1: y - 1 },
+        { x0: x + 16, x1: x + 62, y0: y - 76, y1: y - 1 },
+        { x0: x - 16, x1: x + 16, y0: y - 76, y1: y - 30 }
+      ];
+      case 'fossil_node': return { x0: x - 13, x1: x + 13, y0: y - 10, y1: y };
+      case 'fossil_lantern': case 'fossil_layersign': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
+      case 'fossil_crate': return { x0: x - 10, x1: x + 10, y0: y - 9, y1: y };
+      case 'fossil_rock': return { x0: x - 9, x1: x + 9, y0: y - 7, y1: y };
+      case 'fossil_steps': case 'fossil_bones': case 'fossil_stairs': return null;
       // ⛏️ 2026-12-29 ?v=20261229h 깊은 광산 정통 탄광 리뉴얼 — 소품은 딛고 선 발밑만 막습니다 (광맥 13개 접근에 지장 없게 작게)
       case 'mine_lantern_post': return { x0: x - 4, x1: x + 4, y0: y - 6, y1: y };
       case 'mine_buffer': return { x0: x - 9, x1: x + 9, y0: y - 7, y1: y };
@@ -3256,6 +3324,11 @@
   }
 
   function enterScene(id, at, opts) {
+    // 🚧 화석 발굴터는 아직 거봉맘·거봉아빠만 — 다른 닉네임은 장면 전환 자체를 막습니다
+    if (id === 'fossil' && !fossilBetaAllowed(S.nickname)) {
+      if (sceneId !== 'fossil') toast(FOSSIL_BETA_MSG);
+      return;
+    }
     const sc = SCENES[id];
     if (!sc || id === sceneId && !(opts && opts.force)) return;
     // ♠️ 홀덤펍을 떠날 때는 자리를 정리하고, 남은 칩은 서버가 holdem_cashout으로 지갑에 정확히 정산합니다
@@ -3328,6 +3401,7 @@
     interaction = null;
     if (fishing) { sendFishOff(); fishing = null; }
     mineSwing = null; minePending = null; clearMinePendingTimer();   // ⛏️ 장소를 옮기면 타격 대기·스윙 연출은 풀립니다
+    fossilSwing = null; fossilPending = null; clearFossilPendingTimer();   // 🦴 화석 발굴 대기·스윙 연출도 함께 풀립니다
     if (placing) cancelPlace(true);
     if (bgmSceneHook) bgmSceneHook(id);
 
@@ -3405,6 +3479,11 @@
       if (id === 'mine') {
         mineNodes = {}; mineReadyServer = false; mineLocal = {};
         net.send({ t: 'mine_sync' });
+      }
+      // 🦴 공룡 화석 발굴터 — 들어서면 화석 노드 14개의 상태를 서버에서 새로 받습니다
+      if (id === 'fossil') {
+        fossilNodes = {}; fossilReadyServer = false; fossilLocal = {}; fossilDust.length = 0;
+        net.send({ t: 'fossil_sync' });
       }
     }
     // 🏪 상가에 들어서면 점원·주인이 짧게 인사합니다 (마피아 회관은 인사 없이 조용히)
@@ -4110,6 +4189,16 @@
     const n = Number(S.oreBag[id] || 0);
     return isFinite(n) && n > 0 ? Math.floor(n) : 0;
   }
+  // 🦴 발굴한 공룡 화석 조각 — 같은 공룡+같은 부위가 계속 나와도 S.fossilBag[itemId]에 중복으로 쌓입니다
+  function fossilBagCount(id) {
+    const n = Number(S.fossilBag[id] || 0);
+    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+  function fossilBagTotal() {
+    let n = 0;
+    Object.keys(S.fossilBag || {}).forEach(function (id) { n += fossilBagCount(id); });
+    return n;
+  }
 
   function fishDef(id) {
     for (let i = 0; i < FISH.length; i++) if (FISH[i].id === id) return FISH[i];
@@ -4120,6 +4209,7 @@
     if (kind === 'fish') { const f = fishDef(id); return f ? f.name : '물고기'; }
     if (kind === 'bug') { const b = bugDef(id); return b ? b.name : '곤충'; }
     if (kind === 'ore') { const o = oreDef(id); return o ? o.name : '광물'; }
+    if (kind === 'fossil') { return fossilPieceName(id); }
     if (kind === 'bread') { const b = BREAD_BY_ID[id]; return b ? b.name : '빵'; }
     if (id === CHURU) return '고양이 간식 츄르';
     return (GATHER_ITEMS[id] || {}).name || '채집물';
@@ -4154,6 +4244,7 @@
     FISH.forEach(function (f) { n += fishBagCount(f.id); });
     BUGS.forEach(function (b) { n += bugBagCount(b.id); });
     ORES.forEach(function (o) { n += oreBagCount(o.id); });   // ⛏️ 캔 광물도 가방 한 칸씩
+    FOSSILS.forEach(function (d) { FOSSIL_PARTS.forEach(function (p) { n += fossilBagCount(fossilItemId(d.id, p.id)); }); });   // 🦴 화석 조각도 가방 한 칸씩 (중복 포함)
     n += breadCount();
     return n;
   }
@@ -4171,14 +4262,14 @@
     if (dom.walletCoins) dom.walletCoins.textContent = '🪙 ' + S.coins;
     // 📚 상단 도감 버튼(#btnFish) — 마을 물건 + 물고기 + 곤충 전체 수집 수 (2026-12-28 ?v=20261228d부터 분모도 /67로 자동 반영)
     // ⛏️ 2026-12-29(?v=20261229b): 물고기 40 · 곤충 17 · 광물 20 · 마을 물건 10 = 87종 자동 반영
-    const bookGotAll = S.collection.size + S.fishDex.size + S.bugDex.size + S.oreDex.size;
-    const bookMaxAll = TOTAL_ITEMS + FISH.length + BUGS.length + ORES.length;
+    const bookGotAll = S.collection.size + S.fishDex.size + S.bugDex.size + S.oreDex.size + S.fossilDex.size;
+    const bookMaxAll = TOTAL_ITEMS + FISH.length + BUGS.length + ORES.length + FOSSILS.length * FOSSIL_PARTS.length;
     if (dom.fishHudCount) dom.fishHudCount.textContent = String(bookGotAll);
     if (dom.btnFish) {
       const slashEl = dom.btnFish.querySelector('.slash');
       if (slashEl) slashEl.textContent = '/' + bookMaxAll;
     }
-    if (dom.btnFish) dom.btnFish.title = '도감 ' + bookGotAll + '/' + bookMaxAll + ' (물고기 ' + S.fishDex.size + '/' + FISH.length + ' · 곤충 ' + S.bugDex.size + '/' + BUGS.length + ' · 광물 ' + S.oreDex.size + '/' + ORES.length + ' · 마을 물건 ' + S.collection.size + '/' + TOTAL_ITEMS + ')';
+    if (dom.btnFish) dom.btnFish.title = '도감 ' + bookGotAll + '/' + bookMaxAll + ' (물고기 ' + S.fishDex.size + '/' + FISH.length + ' · 곤충 ' + S.bugDex.size + '/' + BUGS.length + ' · 광물 ' + S.oreDex.size + '/' + ORES.length + ' · 화석 ' + S.fossilDex.size + '/' + (FOSSILS.length * FOSSIL_PARTS.length) + ' · 마을 물건 ' + S.collection.size + '/' + TOTAL_ITEMS + ')';
   }
 
   function addCoins(n) {
@@ -4202,6 +4293,7 @@
     if (kind === 'fish') { const f = fishDef(id); return f ? f.price : 0; }
     if (kind === 'bug') { const b = bugDef(id); return b ? b.price : 0; }
     if (kind === 'ore') { const o = oreDef(id); return o ? o.price : 0; }
+    if (kind === 'fossil') { const f = parseFossilId(id); return f ? (f.part.price || 0) : 0; }
     if (kind === 'bread') { const b = BREAD_BY_ID[id]; return b ? b.price : 0; }
     return (GATHER_ITEMS[id] || {}).price || 0;
   }
@@ -4218,6 +4310,7 @@
     if (BREAD_BY_ID[id]) return 'bread';
     if (BUG_BY_ID[id]) return 'bug';
     if (ORE_BY_ID[id]) return 'ore';
+    if (parseFossilId(id)) return 'fossil';
     return 'fish';
   }
 
@@ -4227,12 +4320,14 @@
     const have = kind === 'fish' ? fishBagCount(id)
       : kind === 'bug' ? bugBagCount(id)
       : kind === 'ore' ? oreBagCount(id)
+      : kind === 'fossil' ? fossilBagCount(id)
       : kind === 'bread' ? breadCount(id) : gatherCount(id);
     if (have <= 0) { toast('가방에 없는 물건이에요'); return 0; }
     const price = sellPrice(kind, id);
     if (kind === 'fish') S.fishBag[id] = have - 1;
     else if (kind === 'bug') S.bugBag[id] = have - 1;
     else if (kind === 'ore') S.oreBag[id] = have - 1;
+    else if (kind === 'fossil') { if (have - 1 > 0) S.fossilBag[id] = have - 1; else delete S.fossilBag[id]; }
     else S.inv[id] = have - 1;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -4247,12 +4342,14 @@
     const c = kind === 'fish' ? fishBagCount(id)
       : kind === 'bug' ? bugBagCount(id)
       : kind === 'ore' ? oreBagCount(id)
+      : kind === 'fossil' ? fossilBagCount(id)
       : kind === 'bread' ? breadCount(id) : gatherCount(id);
     if (!c) return 0;
     const price = sellPrice(kind, id) * c;
     if (kind === 'fish') S.fishBag[id] = 0;
     else if (kind === 'bug') S.bugBag[id] = 0;
     else if (kind === 'ore') S.oreBag[id] = 0;
+    else if (kind === 'fossil') delete S.fossilBag[id];
     else S.inv[id] = 0;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
@@ -4296,6 +4393,15 @@
       n += c;
       S.oreBag[o.id] = 0;
     });
+    // 🦴 발굴한 화석 조각도 함께 팔아요 (중복 조각 포함)
+    Object.keys(S.fossilBag || {}).forEach(function (id) {
+      if (!parseFossilId(id)) { delete S.fossilBag[id]; return; }
+      const c = fossilBagCount(id);
+      if (!c) return;
+      total += sellPrice('fossil', id) * c;
+      n += c;
+      delete S.fossilBag[id];
+    });
     // 🥖 빵도 가방에 든 물건이라 '가방 전부 팔기'에 함께 포함합니다.
     BREADS.forEach(function (b) {
       const c = gatherCount(b.id);
@@ -4321,7 +4427,7 @@
       return false;
     }
     // 🔧 도구 4종(2026-12-29 ?v=20261229f) — 언제든 추가 구매(예비) 가능 · 예비는 99개까지 보관
-    const isToolRow = row.kind === 'rod' || row.kind === 'hoe' || row.kind === 'net' || row.kind === 'pickaxe';
+    const isToolRow = row.kind === 'rod' || row.kind === 'hoe' || row.kind === 'net' || row.kind === 'pickaxe' || row.kind === 'brush';
     if (isToolRow && toolOwned(row.kind) && toolSpareCount(row.kind) >= TOOL_SPARE_MAX) {
       toast(TOOL_INFO[row.kind].name + ' 예비는 ' + TOOL_SPARE_MAX + '개까지 보관할 수 있어요');
       return false;
@@ -4376,6 +4482,9 @@
     } else if (row.kind === 'pickaxe') {
       sfx.fanfare();
       toast('⛏️ 곡괭이를 샀어요! (내구도 ' + PICKAXE_MAX_DUR + '/' + PICKAXE_MAX_DUR + ') 비밀 동굴 광차를 타고 깊은 광산에서 [⛏️ 채광하기]를 눌러 보세요');
+    } else if (row.kind === 'brush') {
+      sfx.fanfare();
+      toast('🪶 발굴 브러시를 샀어요! (내구도 ' + TOOL_MAX_DUR + '/' + TOOL_MAX_DUR + ') 거봉아빠 집 옆 오솔길을 따라 내려간 화석 발굴터에서 [🪶 발굴하기]를 눌러 보세요');
     } else if (row.kind === 'churu') {
       sfx.pickup();
       toast('🐱 츄르를 샀어요 (가방 ' + gatherCount(CHURU) + '개)');
@@ -4571,6 +4680,14 @@
       const c = oreBagCount(o.id);
       if (c > 0) rows.push({ kind: 'ore', id: o.id, count: c });
     });
+    // 🦴 발굴한 화석 조각 200종 (중복 누적 — 희귀도별 가격 차등)
+    FOSSILS.forEach(function (d) {
+      FOSSIL_PARTS.forEach(function (p) {
+        const fid = fossilItemId(d.id, p.id);
+        const c = fossilBagCount(fid);
+        if (c > 0) rows.push({ kind: 'fossil', id: fid, count: c });
+      });
+    });
     // 빵집에서 구운 바게트·소금빵은 잡화점 상인에게 1개 250코인(고정가)에 팔 수 있어요.
     breadRows().forEach(function (r) { rows.push(r); });
 
@@ -4590,6 +4707,7 @@
       if (r.kind === 'bread') meta.appendChild(el('span', 'desc', ' · 고정가'));
       if (r.kind === 'bug') meta.appendChild(el('span', 'desc', ' · ' + ((BUG_RARITY[bugDef(r.id).rarity] || {}).label || '') + ' 곤충'));
       if (r.kind === 'ore') meta.appendChild(el('span', 'desc', ' · ' + ((ORE_RARITY[(oreDef(r.id) || {}).rarity] || {}).label || '') + ' 광물'));
+      if (r.kind === 'fossil') meta.appendChild(el('span', 'desc', ' · ' + ((FOSSIL_RARITY[(parseFossilId(r.id) || { part: {} }).part.rarity] || {}).label || '') + ' 화석'));
       if (r.kind === 'gather' && GATHER_ITEMS[r.id] && GATHER_ITEMS[r.id].event) meta.appendChild(el('span', 'desc', ' · 특별 이벤트 아이템'));
       meta.appendChild(el('span', 'have', ' · 가방 ' + r.count + '개'));
       info.appendChild(meta);
@@ -5469,41 +5587,150 @@
     }
   }
 
+  // 🦴 공룡 화석 도감 (2026-12-30 ?v=20261230k) — 공룡 10종 아코디언(접기/펼치기) × 부위 20 = 200조각
+  //  · 기본은 모두 접힘 → 공룡 10종 헤더(아이콘·이름·층·N/20 진행률·▸)가 한눈에 보임
+  //  · 헤더를 누르면 그 공룡의 20부위 체크 그리드(모은 뼈 vs 빈 칸·희귀도)가 펼쳐집니다
+  const fossilBookOpen = {};
+  function renderFossilBook() {
+    if (!dom.fossilGrid) return;
+    dom.fossilGrid.innerHTML = '';
+    const totalAll = FOSSILS.length * FOSSIL_PARTS.length;
+    FOSSILS.forEach(function (d) {
+      const total = FOSSIL_PARTS.length;
+      let gotN = 0;
+      FOSSIL_PARTS.forEach(function (p) { if (S.fossilDex.has(fossilItemId(d.id, p.id))) gotN++; });
+      const open = !!fossilBookOpen[d.id];
+      const item = el('div', 'fossil-acc' + (open ? ' open' : ''));
+      item.dataset.dino = d.id;
+      const head = el('button', 'fossil-acc-head' + (open ? ' open' : ''));
+      head.type = 'button';
+      head.setAttribute('aria-expanded', String(open));
+      head.dataset.dino = d.id;
+      const emoji = el('span', 'fossil-acc-emoji', d.emoji || '🦴');
+      const info = el('span', 'fossil-acc-info');
+      info.appendChild(el('span', 'fossil-acc-name', d.name + (d.hidden ? ' ✨' : '')));
+      const lay = fossilLayerInfo(d.layer);
+      info.appendChild(el('span', 'fossil-acc-sub', (d.layer + '층 · ' + (lay.name || '')) + ' · #20 ' + d.sig));
+      const right = el('span', 'fossil-acc-right');
+      const prog = el('span', 'fossil-acc-prog');
+      prog.appendChild(el('b', null, String(gotN)));
+      prog.appendChild(document.createTextNode('/' + total));
+      const bar = el('span', 'fossil-acc-bar');
+      const fill = el('i');
+      fill.style.width = Math.round(gotN / total * 100) + '%';
+      fill.style.background = lay.color || '#c9974a';
+      bar.appendChild(fill);
+      const arrow = el('span', 'fossil-acc-arrow', open ? '▾' : '▸');
+      right.appendChild(prog); right.appendChild(bar); right.appendChild(arrow);
+      head.appendChild(emoji); head.appendChild(info); head.appendChild(right);
+      item.appendChild(head);
+      const body = el('div', 'fossil-acc-body');
+      body.dataset.dino = d.id;
+      body.hidden = !open;
+      FOSSIL_PARTS.forEach(function (p) {
+        const fid = fossilItemId(d.id, p.id);
+        const got = S.fossilDex.has(fid);
+        const rarity = FOSSIL_RARITY[p.rarity] || { label: '', color: '#8a8a8a' };
+        const card = el('div', 'book-card fossil-part ' + (got ? 'got' : 'locked') + (p.rarity === 'epic' ? ' fossil-epic' : ''));
+        card.dataset.fossilId = fid;
+        card.dataset.part = p.id;
+        card.dataset.rarity = p.rarity;
+        const wrap = el('div', 'icon-wrap');
+        wrap.appendChild(iconCanvas(fid, 28));
+        const txt = el('div', 'txt');
+        const pname = p.id === 'sig' ? d.sig : p.name;
+        const name = el('div', 'name', got ? pname : '???');
+        const dot = el('span', 'fossil-rar-dot');
+        dot.style.background = rarity.color;
+        dot.title = rarity.label || '';
+        txt.appendChild(name);
+        const meta = el('div', 'where', got ? (p.price + '코인') : (rarity.label || ''));
+        meta.style.color = got ? '' : rarity.color;
+        meta.appendChild(dot);
+        txt.appendChild(meta);
+        card.appendChild(wrap); card.appendChild(txt);
+        body.appendChild(card);
+      });
+      head.addEventListener('click', function () { toggleFossilAcc(d.id); });
+      item.appendChild(body);
+      dom.fossilGrid.appendChild(item);
+    });
+    if (dom.bookFossilCount) dom.bookFossilCount.textContent = String(S.fossilDex.size);
+    if (dom.bookFossilMax) dom.bookFossilMax.textContent = String(totalAll);
+    if (dom.bookFossilHint) {
+      dom.bookFossilHint.textContent = S.fossilDex.size >= totalAll
+        ? '공룡 화석 200조각을 모두 모았어요!'
+        : (S.brush ? '공룡 이름을 눌러 20조각 체크 그리드를 펼쳐 보세요 · 화석 발굴터의 3단 지층에서 [🪶 발굴하기]'
+          : '잡화점 🔧 도구 탭에서 발굴 브러시를 먼저 사야 화석을 발굴할 수 있어요');
+    }
+  }
+  // 공룡 한 마리 아코디언 열기/닫기 (DOM을 직접 토글해 200장을 다시 그리지 않습니다)
+  function toggleFossilAcc(dinoId, forceOpen) {
+    if (!FOSSIL_BY_ID[dinoId] || !dom.fossilGrid) return false;
+    const next = (typeof forceOpen === 'boolean') ? forceOpen : !fossilBookOpen[dinoId];
+    fossilBookOpen[dinoId] = next;
+    const wrapEl = dom.fossilGrid.querySelector('.fossil-acc[data-dino="' + dinoId + '"]');
+    if (!wrapEl) return next;
+    wrapEl.classList.toggle('open', next);
+    const head = wrapEl.querySelector('.fossil-acc-head');
+    const body = wrapEl.querySelector('.fossil-acc-body');
+    const arrow = wrapEl.querySelector('.fossil-acc-arrow');
+    if (head) { head.classList.toggle('open', next); head.setAttribute('aria-expanded', String(next)); }
+    if (body) body.hidden = !next;
+    if (arrow) arrow.textContent = next ? '▾' : '▸';
+    return next;
+  }
+
   function setBookTab(tab) {
-    // 🐟 물고기 도감 · 🦋 곤충 도감 · ⛏️ 광물 도감 · 🏠 마을 물건 4탭 — 순서/기본 탭은 물고기 (2026-12-29 광물 추가)
-    bookTab = tab === 'bugs' ? 'bugs' : tab === 'ore' ? 'ore' : tab === 'items' ? 'items' : 'fish';
+    // 🐟 물고기 도감 · 🦋 곤충 도감 · ⛏️ 광물 도감 · 🦴 공룡 화석 도감 · 🏠 마을 물건 5탭 — 기본 탭은 물고기
+    bookTab = tab === 'bugs' ? 'bugs' : tab === 'ore' ? 'ore' : tab === 'fossil' ? 'fossil' : tab === 'items' ? 'items' : 'fish';
     const fish = bookTab === 'fish';
     const bugs = bookTab === 'bugs';
     const ore = bookTab === 'ore';
+    const fossil = bookTab === 'fossil';
     const items = bookTab === 'items';
     dom.bookTabFish.classList.toggle('active', fish);
     if (dom.bookTabBug) dom.bookTabBug.classList.toggle('active', bugs);
     if (dom.bookTabOre) dom.bookTabOre.classList.toggle('active', ore);
+    if (dom.bookTabFossil) dom.bookTabFossil.classList.toggle('active', fossil);
     if (dom.bookTabItems) dom.bookTabItems.classList.toggle('active', items);
     dom.bookTabFish.setAttribute('aria-selected', String(fish));
     if (dom.bookTabBug) dom.bookTabBug.setAttribute('aria-selected', String(bugs));
     if (dom.bookTabOre) dom.bookTabOre.setAttribute('aria-selected', String(ore));
+    if (dom.bookTabFossil) dom.bookTabFossil.setAttribute('aria-selected', String(fossil));
     if (dom.bookTabItems) dom.bookTabItems.setAttribute('aria-selected', String(items));
     dom.fishGrid.hidden = !fish;
     if (dom.bugGrid) dom.bugGrid.hidden = !bugs;
     if (dom.oreGrid) dom.oreGrid.hidden = !ore;
+    if (dom.fossilGrid) dom.fossilGrid.hidden = !fossil;
     if (dom.bookGrid) dom.bookGrid.hidden = !items;
     dom.bookProgressFish.hidden = !fish;
     if (dom.bookProgressBug) dom.bookProgressBug.hidden = !bugs;
     if (dom.bookProgressOre) dom.bookProgressOre.hidden = !ore;
+    if (dom.bookProgressFossil) dom.bookProgressFossil.hidden = !fossil;
     if (dom.bookProgressItems) dom.bookProgressItems.hidden = !items;
     dom.bookTitle.textContent = fish ? '연못과 바다의 물고기들' : bugs ? '마을의 곤충 친구들'
-      : ore ? '깊은 광산의 광물들' : '마을의 소소한 물건들';
+      : ore ? '깊은 광산의 광물들' : fossil ? '공룡 화석 200조각' : '마을의 소소한 물건들';
     if (fish) renderFishBook();
     else if (bugs) renderBugBook();
     else if (ore) renderOreBook();
+    else if (fossil) renderFossilBook();
     else renderBook();
+    // 탭이 많아 모바일에서 가로 스크롤될 때 활성 탭이 보이도록 가운데로 맞춥니다
+    try {
+      const tabBtn = fossil ? dom.bookTabFossil : ore ? dom.bookTabOre : bugs ? dom.bookTabBug : items ? dom.bookTabItems : dom.bookTabFish;
+      const tabsEl = tabBtn && tabBtn.parentElement;
+      if (tabsEl && tabsEl.scrollWidth > tabsEl.clientWidth) {
+        tabsEl.scrollLeft = Math.max(0, tabBtn.offsetLeft - (tabsEl.clientWidth - tabBtn.offsetWidth) / 2);
+      }
+    } catch (e) {}
   }
 
   dom.bookTabFish.addEventListener('click', function () { setBookTab('fish'); });
   if (dom.bookTabItems) dom.bookTabItems.addEventListener('click', function () { setBookTab('items'); });
   if (dom.bookTabBug) dom.bookTabBug.addEventListener('click', function () { setBookTab('bugs'); });
   if (dom.bookTabOre) dom.bookTabOre.addEventListener('click', function () { setBookTab('ore'); });
+  if (dom.bookTabFossil) dom.bookTabFossil.addEventListener('click', function () { setBookTab('fossil'); });
   dom.btnFish.addEventListener('click', function () {
     S.bookOpen = true;
     dom.bookModal.hidden = false;
@@ -11340,6 +11567,8 @@
     S.net = (S.toolDur.net | 0) > 0;
     S.pickaxe = (S.toolDur.pickaxe | 0) > 0;
     S.pickaxeDur = S.pickaxe ? (S.toolDur.pickaxe | 0) : 0;
+    S.brush = (S.toolDur.brush | 0) > 0;
+    S.brushDur = S.brush ? (S.toolDur.brush | 0) : 0;
   }
   function consumeToolDur(key) {
     const info = TOOL_INFO[key];
@@ -11849,6 +12078,558 @@
       ctx.fillStyle = '#ffeeb8';
       ctx.fillText(label, pt.x, pt.y + 0.5);
     });
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------ 🦴 공룡 화석 발굴터 · 발굴 연출 (2026-12-30 ?v=20261230k) */
+  //  · 지하 3단 퇴적 지층 scene 'fossil' — 화석 노드 14개(fn1~fn14)는 서버(fossil_state·fossil_node_hit·fossil_node_break·fossil_node_regen)가 단일 원본
+  //  · 필요 타격 수: 1층 황토 3타 · 2층 사암 5타 · 3층 청회 7타(둘리사우르스/두개골/시그니처는 8타) — 매 타격마다 흔들림·층 색 흙먼지·균열 단계·진행률 바(hits/maxHits)
+  //  · 발굴 브러시 내구도 100 · 서버가 유효 타격을 인정했을 때만 −1 (거절·만석·미보유는 차감 없음)
+  const FOSSIL_RADIUS = 36;
+  let fossilNodes = {};
+  let fossilReadyServer = false;
+  const fossilShakeAt = {};
+  const fossilCoolAt = {};
+  let fossilPending = null;
+  let fossilPendingTimer = null;
+  let fossilSwing = null;
+  let fossilLocal = {};
+  const fossilDust = [];
+
+  function clearFossilPendingTimer() {
+    if (fossilPendingTimer) { clearTimeout(fossilPendingTimer); fossilPendingTimer = null; }
+  }
+  function fossilRegenLeftMs(id) {
+    const n = fossilNodes[id];
+    if (n && n.regenAt > 0) {
+      const left = n.regenAt - serverNowMs();
+      return left > 0 ? left : 0;
+    }
+    return 0;
+  }
+  function fossilNodeReady(id) {
+    const n = fossilNodes[id];
+    if (n) {
+      if (n.alive === false || (n.regenAt > 0 && n.regenAt > serverNowMs())) return false;
+      return true;
+    }
+    return true;   // 서버 동기화 전·아직 목록에 없는 노드는 발굴 가능한 모습으로
+  }
+  function fossilNodeView(id) {
+    const n = fossilNodes[id];
+    if (!n) return null;
+    if (n.alive === false || (n.regenAt > 0 && n.regenAt > serverNowMs())) {
+      return { id: id, alive: false, regenAt: n.regenAt || 0, maxHits: n.maxHits || 0, hits: n.hits || 0, layer: n.layer || 0, minerId: null, minerName: '' };
+    }
+    if (n.regenAt > 0) return { id: id, alive: true, regenAt: 0, maxHits: n.maxHits || 0, hits: 0, layer: n.layer || 0, minerId: null, minerName: '' };
+    return { id: id, alive: true, regenAt: 0, maxHits: n.maxHits || 0, hits: n.hits || 0, layer: n.layer || 0, minerId: n.minerId || null, minerName: n.minerName || '' };
+  }
+  function fossilNodeObj(id) {
+    if (sceneId !== 'fossil') return null;
+    return scene.objects.filter(function (o) { return o.kind === 'fossil_node' && o.id === id; })[0] || null;
+  }
+  function nearFossilNode() {
+    if (sceneId !== 'fossil') return null;
+    let best = null, bd = FOSSIL_RADIUS;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'fossil_node') return;
+      const d = Math.hypot(o.x * TILE - self.x, (o.y - 0.6) * TILE - (self.y - 2));
+      if (d < bd) { bd = d; best = { o: o, d: d }; }
+    });
+    return best;
+  }
+  function rollFossilDino(layer) {
+    const spec = (fossilLayerInfo(layer).dinos) || { trike: 35, stego: 35, anky: 30 };
+    const ids = Object.keys(spec);
+    let total = 0;
+    ids.forEach(function (id) { total += spec[id] || 0; });
+    let roll = Math.random() * Math.max(1, total);
+    for (let i = 0; i < ids.length; i++) {
+      roll -= spec[ids[i]] || 0;
+      if (roll <= 0) return ids[i];
+    }
+    return ids[ids.length - 1];
+  }
+  function rollFossilPart() {
+    let total = 0;
+    FOSSIL_PARTS.forEach(function (p) { total += p.weight || 0; });
+    let roll = Math.random() * Math.max(1, total);
+    for (let i = 0; i < FOSSIL_PARTS.length; i++) {
+      roll -= FOSSIL_PARTS[i].weight || 0;
+      if (roll <= 0) return FOSSIL_PARTS[i];
+    }
+    return FOSSIL_PARTS[FOSSIL_PARTS.length - 1];
+  }
+  function rollFossilPiece(layer) {
+    const lv = (layer === 2 || layer === 3) ? layer : 1;
+    const dinoId = rollFossilDino(lv);
+    const part = rollFossilPart();
+    return { itemId: fossilItemId(dinoId, part.id), dinoId: dinoId, partId: part.id, layer: lv };
+  }
+  function fossilMaxHitsFor(layer, dinoId, partId) {
+    const lv = (layer === 2 || layer === 3) ? layer : 1;
+    let hits = fossilLayerInfo(lv).hits || 3;
+    if (lv === 3 && (dinoId === 'dooly' || partId === 'skull' || partId === 'sig')) hits = FOSSIL_HEAVY_HITS;
+    return hits;
+  }
+  // 층 색 흙먼지·자갈 도트 파티클
+  function fossilDustBurst(x, y, layer, n) {
+    const cols = fossilLayerInfo(layer).dust || ['#d8a95c', '#b9833c', '#e7c584'];
+    const cnt = Math.max(1, n || 7);
+    for (let i = 0; i < cnt; i++) {
+      const a = -Math.PI * (0.15 + Math.random() * 0.7);   // 위쪽 반원으로 흙먼지가 튐
+      const sp = 18 + Math.random() * 46;
+      fossilDust.push({
+        x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 6,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 8,
+        life: 0.42 + Math.random() * 0.36, max: 0.78,
+        color: cols[Math.floor(Math.random() * cols.length)],
+        size: Math.random() < 0.35 ? 2 : 1
+      });
+    }
+  }
+  // 반짝 스파크 — 희귀는 보라·은빛, 극악 핵심/둘리사우르스는 금빛·무지개
+  function fossilSparkBurst(x, y, kind) {
+    const cols = kind === 'epic'
+      ? ['#ffd84a', '#fff2a8', '#ff9d5c', '#ff6fae', '#7fe0ff', '#b6ff8a', '#ffffff']
+      : ['#c9a8ff', '#e4d2ff', '#fff6c8', '#9f7ae0'];
+    const n = kind === 'epic' ? 30 : 16;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 16 + Math.random() * 44;
+      particles.push({
+        kind: 'spark', x: x, y: y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 26,
+        life: 0.7 + Math.random() * 0.55, max: 1.25,
+        color: cols[Math.floor(Math.random() * cols.length)], size: Math.random() < 0.45 ? 2 : 1
+      });
+    }
+  }
+  // 🎁 발굴한 화석 1조각 반영 — 가방(중복 누적)·도감·토스트·등급별 연출
+  function grantFossilPiece(itemId, px, py) {
+    const f = parseFossilId(itemId);
+    if (!f) return false;
+    if (bagTotal() >= bagMax()) { bagFullToast('화석을 담을 수 없어요'); return false; }
+    S.fossilBag[f.itemId] = fossilBagCount(f.itemId) + 1;
+    const isNew = !S.fossilDex.has(f.itemId);
+    S.fossilDex.add(f.itemId);
+    persist(); updateBag();
+    if (S.shopOpen) renderShop();
+    if (S.bookOpen && bookTab === 'fossil') renderFossilBook();
+    const rarity = f.part.rarity;
+    const rw = FOSSIL_RARITY[rarity] || {};
+    const nm = fossilPieceName(f.itemId);
+    const bx = (typeof px === 'number') ? px : self.x, by = (typeof py === 'number') ? py : (self.y - 20);
+    const dup = ' · 가방 ' + S.fossilBag[f.itemId] + '개' + (isNew ? ' (도감 새 기록!)' : ' (중복 조각)');
+    if (rarity === 'epic' || f.dinoId === 'dooly') {
+      toast('🌟✨ ' + (f.dinoId === 'dooly' ? '전설의 ' : '') + (rw.label || '극악 핵심') + ' 화석 — ' + nm + josa(nm, '을', '를') + ' 발굴했어요!!' + dup);
+      sfx.fanfare();
+      fossilSparkBurst(bx, by, 'epic');
+      fossilDustBurst(bx, by, f.dino.layer, 14);
+      if (f.dinoId === 'dooly' && !S.offline && S.connected) {
+        appendChat({ system: true, text: '🌟 ' + (self.nickname || '누군가') + '님이 화석 발굴터에서 전설의 둘리사우르스 조각 ' + nm + josa(nm, '을', '를') + ' 발굴했어요! 🦴' });
+      }
+    } else if (rarity === 'rare') {
+      toast('💎 ' + (rw.label || '희귀') + ' 화석 — ' + nm + josa(nm, '을', '를') + ' 발굴했어요!' + dup);
+      sfx.fanfare();
+      fossilSparkBurst(bx, by, 'rare');
+      fossilDustBurst(bx, by, f.dino.layer, 10);
+    } else {
+      toast('🦴 ' + (rw.label || '') + ' 화석 — ' + nm + josa(nm, '을', '를') + ' 발굴했어요!' + dup);
+      sfx.pickup();
+      fossilDustBurst(bx, by, f.dino.layer, 9);
+    }
+    return true;
+  }
+  function consumeBrushHit() { consumeToolDur('brush'); }
+  function applyFossilState(nodes, now) {
+    if (typeof now === 'number' && now > 0) setServerNow(now);
+    fossilReadyServer = true;
+    fossilPending = null; clearFossilPendingTimer();
+    const map = {};
+    (Array.isArray(nodes) ? nodes : []).forEach(function (n) {
+      if (!n || typeof n.id !== 'string') return;
+      map[n.id] = {
+        id: n.id, alive: n.alive !== false,
+        regenAt: Number(n.regenAt) || 0,
+        maxHits: Math.max(0, Math.floor(Number(n.maxHits) || 0)),
+        hits: Math.max(0, Math.floor(Number(n.hits) || 0)),
+        layer: Math.max(0, Math.floor(Number(n.layer) || 0)),
+        minerId: n.minerId || null, minerName: String(n.minerName || '')
+      };
+    });
+    fossilNodes = map;
+  }
+  function onFossilNodeHit(msg) {
+    if (typeof msg.now === 'number' && msg.now > 0) setServerNow(msg.now);
+    const id = String(msg.id || '');
+    if (!id) return;
+    const o = fossilNodeObj(id);
+    const layer = Math.floor(Number(msg.layer) || (o && o.layer) || 1);
+    fossilNodes[id] = {
+      id: id, alive: true, regenAt: 0,
+      hits: Math.max(0, Math.floor(Number(msg.hits) || 0)),
+      maxHits: Math.max(0, Math.floor(Number(msg.maxHits) || 0)),
+      layer: layer,
+      minerId: msg.minerId || null, minerName: String(msg.minerName || '')
+    };
+    fossilShakeAt[id] = performance.now();
+    if (o) fossilDustBurst(o.x * TILE, o.y * TILE - 15, layer, 8);
+    if (msg.minerId && msg.minerId === S.selfId) {
+      fossilPending = null; clearFossilPendingTimer();
+      consumeBrushHit();
+    }
+  }
+  function onFossilNodeBreak(msg) {
+    if (typeof msg.now === 'number' && msg.now > 0) setServerNow(msg.now);
+    const id = String(msg.id || '');
+    if (!id) return;
+    const cur = fossilNodes[id] || { id: id };
+    const o = fossilNodeObj(id);
+    const layer = Math.floor(Number(msg.layer) || cur.layer || (o && o.layer) || 1);
+    const regenAt = Number(msg.regenAt) || (serverNowMs() + FOSSIL_REGEN_MIN);
+    const maxHits = Math.max(0, Math.floor(Number(msg.maxHits) || cur.maxHits || 0));
+    fossilNodes[id] = {
+      id: id, alive: false, regenAt: regenAt, maxHits: maxHits,
+      hits: Math.max(0, Math.floor(Number(msg.hits) || maxHits)), layer: layer,
+      minerId: null, minerName: ''
+    };
+    fossilShakeAt[id] = performance.now();
+    const mine = msg.won === true || (!!msg.minerId && msg.minerId === S.selfId);
+    const px = o ? o.x * TILE : self.x, py = o ? o.y * TILE - 15 : self.y - 20;
+    fossilDustBurst(px, py, layer, mine ? 16 : 9);
+    if (!mine) return;
+    fossilPending = null; clearFossilPendingTimer();
+    grantFossilPiece(msg.itemId, px, py);
+    consumeBrushHit();
+  }
+  function onFossilNodeRegen(msg) {
+    if (typeof msg.now === 'number' && msg.now > 0) setServerNow(msg.now);
+    const id = String(msg.id || '');
+    if (!id) return;
+    const cur = fossilNodes[id] || {};
+    fossilNodes[id] = { id: id, alive: true, regenAt: 0, maxHits: 0, hits: 0, layer: cur.layer || 0, minerId: null, minerName: '' };
+    delete fossilShakeAt[id];
+  }
+  function onFossilHitFail(msg) {
+    fossilPending = null; clearFossilPendingTimer();
+    if (msg.reason === 'beta') { toast(FOSSIL_BETA_MSG); return; }
+    const id = String(msg.id || '');
+    if (msg.reason === 'depleted' && id) {
+      const cur = fossilNodes[id] || { id: id };
+      fossilNodes[id] = Object.assign({}, cur, { alive: false, regenAt: Number(msg.regenAt) || (serverNowMs() + 1000), minerId: null, minerName: '' });
+      toast('🦴 흙이 다시 덮이는 중이에요 · ' + Math.max(1, Math.ceil(fossilRegenLeftMs(id) / 1000)) + '초 뒤에 발굴할 수 있어요');
+    }
+  }
+  // 🪶 발굴하기 = 발굴 브러시 터치 1회 — 서버가 유효 타격(fossil_node_hit / fossil_node_break)으로 인정했을 때만 내구도 −1
+  function startDigging(node) {
+    if (!S.joined || !node) return false;
+    if (!fossilBetaAllowed(S.nickname)) { toast(FOSSIL_BETA_MSG); return false; }
+    if (!S.brush || (S.brushDur | 0) <= 0) { toast('🪶 잡화점에서 발굴 브러시를 먼저 사야 해요 (180코인)'); return false; }
+    if (!fossilNodeReady(node.id)) {
+      toast('🦴 흙이 다시 덮이는 중이에요 · ' + Math.max(1, Math.ceil(fossilRegenLeftMs(node.id) / 1000)) + '초 뒤에 발굴할 수 있어요');
+      return false;
+    }
+    if (bagTotal() >= bagMax()) { bagFullToast('화석을 발굴할 수 없어요'); return false; }
+    const now = performance.now();
+    if (fossilPending) return false;
+    if (now - (fossilCoolAt[node.id] || -1e9) < FOSSIL_HIT_CD_MS) return false;
+    fossilCoolAt[node.id] = now;
+    fossilSwing = { id: node.id, t0: now };
+    sfx.pick();
+    if (!S.connected || S.offline) return localFossilHit(node);
+    if (!net.send({ t: 'fossil_hit', id: node.id })) { toast('연결이 잠시 끊겼어요 · 잠시 뒤 다시 시도해 주세요'); return false; }
+    fossilPending = { id: node.id, at: Date.now() };
+    clearFossilPendingTimer();
+    fossilPendingTimer = setTimeout(function () {
+      fossilPendingTimer = null;
+      if (fossilPending) fossilPending = null;
+    }, FOSSIL_PENDING_MS);
+    return true;
+  }
+  // 📴 오프라인 미리보기 — 노드마다 조각을 미리 정하고 층별 필요 타격 수만큼 발굴합니다
+  function localFossilHit(node) {
+    const id = node.id;
+    let m = fossilLocal[id];
+    if (!m) {
+      const layer = node.layer || 1;
+      const piece = rollFossilPiece(layer);
+      m = fossilLocal[id] = { itemId: piece.itemId, maxHits: fossilMaxHitsFor(layer, piece.dinoId, piece.partId), hits: 0, layer: layer };
+    }
+    m.hits += 1;
+    fossilNodes[id] = { id: id, alive: true, regenAt: 0, maxHits: m.maxHits, hits: m.hits, layer: m.layer, minerId: S.selfId || 'me', minerName: self.nickname || '' };
+    fossilShakeAt[id] = performance.now();
+    fossilDustBurst(node.x * TILE, node.y * TILE - 15, m.layer, 8);
+    if (m.hits >= m.maxHits) {
+      const itemId = m.itemId;
+      const leftMs = FOSSIL_REGEN_MIN + Math.floor(Math.random() * Math.max(1, FOSSIL_REGEN_MAX - FOSSIL_REGEN_MIN + 1));
+      delete fossilLocal[id];
+      fossilNodes[id] = { id: id, alive: false, regenAt: serverNowMs() + leftMs, maxHits: m.maxHits, hits: m.maxHits, layer: m.layer, minerId: null, minerName: '' };
+      fossilDustBurst(node.x * TILE, node.y * TILE - 15, m.layer, 16);
+      grantFossilPiece(itemId, node.x * TILE, node.y * TILE - 15);
+      consumeBrushHit();
+      return true;
+    }
+    consumeBrushHit();
+    return true;
+  }
+
+  // 🏮 발굴터 뒤 레이어 — 랜턴 빛무리와 바닥 불빛 웅덩이
+  function drawFossilBack(t) {
+    if (sceneId !== 'fossil') return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const glow = function (fx, fy, fyFloor, seed, rad, warm) {
+      const fl = 0.84 + 0.16 * Math.sin(t * 6.2 + seed * 3.1) * Math.sin(t * 3.4 + seed * 1.7);
+      const g = ctx.createRadialGradient(fx, fy, 2, fx, fy, rad);
+      g.addColorStop(0, (warm ? 'rgba(255,214,130,' : 'rgba(200,226,255,') + (0.36 * fl).toFixed(3) + ')');
+      g.addColorStop(0.5, (warm ? 'rgba(255,176,90,' : 'rgba(160,196,240,') + (0.13 * fl).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,150,70,0)');
+      ctx.fillStyle = g; ctx.fillRect(fx - rad - 4, fy - rad - 4, rad * 2 + 8, rad * 2 + 8);
+      ctx.save();
+      ctx.translate(fx, fyFloor); ctx.scale(1, 0.42);
+      const gg = ctx.createRadialGradient(0, 0, 2, 0, 0, rad * 0.82);
+      gg.addColorStop(0, 'rgba(255,202,120,' + (0.15 * fl).toFixed(3) + ')');
+      gg.addColorStop(1, 'rgba(255,160,80,0)');
+      ctx.fillStyle = gg; ctx.fillRect(-rad, -rad, rad * 2, rad * 2);
+      ctx.restore();
+    };
+    scene.objects.forEach(function (o) {
+      if (o.kind === 'fossil_lantern') glow(o.x * TILE + 4, o.y * TILE - 21, o.y * TILE - 2, o.x * 3.1 + o.y, 58, true);
+      else if (o.kind === 'fossil_node') {
+        const ready = fossilNodeReady(o.id);
+        if (ready) glow(o.x * TILE, o.y * TILE - 14, o.y * TILE - 2, o.x * 2.3 + o.y, 30, false);   // 미발굴 노드의 은은한 흙빛
+      }
+    });
+    ctx.restore();
+  }
+  function drawFossilFrame(rw, rh) {
+    const ft = 7;
+    ctx.fillStyle = '#241a12';
+    ctx.fillRect(-ft, -ft, rw + ft * 2, ft);
+    ctx.fillRect(-ft, rh, rw + ft * 2, ft);
+    ctx.fillRect(-ft, -ft, ft, rh + ft * 2);
+    ctx.fillRect(rw, -ft, ft, rh + ft * 2);
+    ctx.fillStyle = 'rgba(230,196,140,.3)';
+    ctx.fillRect(-ft, -ft, rw + ft * 2, 2);
+    ctx.fillRect(-ft, -ft, 2, rh + ft * 2);
+    ctx.fillStyle = 'rgba(8,5,3,.6)';
+    ctx.fillRect(-ft, rh + ft - 2, rw + ft * 2, 2);
+    ctx.fillRect(rw + ft - 2, -ft, 2, rh + ft * 2);
+  }
+  // 발굴터 어둑함 — 광산보다 밝게(지층 색이 잘 보이도록) 가장자리만 부드럽게 어둡힙니다
+  function drawFossilDarkness(t) {
+    const px = (self.x - cam.x) * zoom, py = (self.y - 6 - cam.y) * zoom;
+    const r0 = Math.min(viewW, viewH) * 0.3, r1 = Math.max(viewW, viewH) * 0.86;
+    const g = ctx.createRadialGradient(px, py, r0, px, py, r1);
+    g.addColorStop(0, 'rgba(16,10,6,0)');
+    g.addColorStop(0.5, 'rgba(16,10,6,.14)');
+    g.addColorStop(1, 'rgba(10,6,4,.38)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
+  // 랜턴 둘레를 떠다니는 먼지·머리카락 같은 흙가루
+  function drawFossilDustMotes(t) {
+    if (sceneId !== 'fossil') return;
+    const lights = [];
+    scene.objects.forEach(function (o) { if (o.kind === 'fossil_lantern') lights.push({ x: o.x * TILE + 4, y: o.y * TILE - 21, r: 70 }); });
+    ctx.save();
+    for (let i = 0; i < 36; i++) {
+      const bx = 36 + ART.hash2(i, 21, 641) * 504;
+      const by = 84 + ART.hash2(i, 22, 642) * 420;
+      const sp = 0.5 + ART.hash2(i, 23, 643) * 0.8;
+      const wx = bx + Math.sin(t * 0.00026 * sp + i * 1.7) * (6 + 5 * ART.hash2(i, 24, 644));
+      const wy = by + Math.cos(t * 0.0002 * sp + i * 2.3) * (5 + 4 * ART.hash2(i, 25, 645));
+      const sx = Math.round((wx - cam.x) * zoom), sy = Math.round((wy - cam.y) * zoom);
+      if (sx < -4 || sx > viewW + 4 || sy < -4 || sy > viewH + 4) continue;
+      let lit = 0;
+      for (let k = 0; k < lights.length; k++) { const L = lights[k]; const dd = Math.hypot(wx - L.x, wy - L.y); if (dd < L.r) lit = Math.max(lit, 1 - dd / L.r); }
+      const tw = 0.5 + 0.5 * Math.sin(t * 0.001 + sp + i * 2.1);
+      const a = (0.12 + 0.5 * tw) * (0.3 + lit * 0.85);
+      if (a < 0.04) continue;
+      ctx.fillStyle = lit > 0.12 ? 'rgba(255,232,184,' + a.toFixed(3) + ')' : 'rgba(226,206,172,' + (a * 0.7).toFixed(3) + ')';
+      ctx.fillRect(sx, sy, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1);
+    }
+    ctx.restore();
+  }
+  // 발굴 흙먼지·자갈 도트 파티클 (월드 좌표 · drawParticles 옆에 그림)
+  function drawFossilDust() {
+    for (let i = 0; i < fossilDust.length; i++) {
+      const p = fossilDust[i];
+      const a = Math.max(0, Math.min(1, p.life / 0.35));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function updateFossilDust(dt) {
+    for (let i = fossilDust.length - 1; i >= 0; i--) {
+      const p = fossilDust[i];
+      p.life -= dt;
+      if (p.life <= 0) { fossilDust.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 260 * dt;
+      p.vx *= Math.max(0, 1 - 1.6 * dt);
+    }
+  }
+  const FOSSIL_CRACK_SEGS = [
+    [[-2, -26], [1, -20], [-2, -15], [1, -9]],
+    [[9, -20], [4, -16], [7, -11], [3, -7]],
+    [[-11, -18], [-6, -14], [-9, -10]],
+    [[4, -24], [7, -19], [2, -16]],
+    [[-5, -23], [-8, -20], [-4, -18]]
+  ];
+  function drawFossilCracks(x, y, stage) {
+    ctx.save();
+    ctx.lineWidth = 1;
+    const n = stage >= 4 ? 5 : (stage === 3 ? 4 : (stage === 2 ? 3 : 2));
+    for (let i = 0; i < n; i++) {
+      const pts = FOSSIL_CRACK_SEGS[i];
+      ctx.strokeStyle = 'rgba(20,12,8,.88)';
+      ctx.beginPath();
+      ctx.moveTo(x + pts[0][0] + 0.5, y + pts[0][1] + 0.5);
+      for (let k = 1; k < pts.length; k++) ctx.lineTo(x + pts[k][0] + 0.5, y + pts[k][1] + 0.5);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,240,214,.4)';
+      ctx.beginPath();
+      ctx.moveTo(x + pts[0][0] + 1.5, y + pts[0][1] + 0.5);
+      for (let k = 1; k < pts.length; k++) ctx.lineTo(x + pts[k][0] + 1.5, y + pts[k][1] + 0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // 화석 노드 한 개 — 내구도·흔들림·균열·진행률 바(hits/maxHits)·스윙(발굴 브러시)
+  function drawFossilNode(o, t) {
+    const ready = fossilNodeReady(o.id);
+    const view = fossilNodeView(o.id);
+    const now = performance.now();
+    const layer = (view && view.layer) || o.layer || 1;
+    let shx = 0, shy = 0;
+    const sh = fossilShakeAt[o.id];
+    if (sh && now - sh < 190) {
+      const k = 1 - (now - sh) / 190;
+      shx = Math.round(Math.sin((now - sh) * 0.09) * 2.4 * k);
+      shy = Math.round(Math.sin((now - sh) * 0.14) * 1.2 * k);
+    }
+    const sp = ART.objectSprite({ kind: 'fossil_node', layer: layer, v: o.v || 0, empty: !ready });
+    if (!sp) return;
+    const x = Math.round(o.x * TILE) + shx, y = Math.round(o.y * TILE) + shy;
+    // 바닥 그림자 + 노드
+    ctx.drawImage(sp.canvas, x - sp.ax, y - sp.ay);
+    if (ready) {
+      const linfo = fossilLayerInfo(layer);
+      // 은은하게 반짝이는 뼈·흙먼지
+      for (let i = 0; i < 3; i++) {
+        const ph = ((t * 0.0006 + i * 0.37 + o.x * 0.11) % 1 + 1) % 1;
+        const a = Math.sin(ph * Math.PI);
+        if (a > 0.25) {
+          const sx = x - 10 + ((i * 7 + (o.v || 0) * 3 + Math.floor(o.x)) % 18);
+          const sy = y - 26 + ((i * 5 + Math.floor(o.y)) % 14) - ph * 3;
+          ctx.fillStyle = 'rgba(255,248,224,' + (0.85 * a).toFixed(3) + ')';
+          ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+          ctx.fillStyle = (linfo.color || '#e7c584');
+          ctx.fillRect(Math.round(sx) - 2, Math.round(sy) + 1, 1, 1);
+        }
+      }
+      const hits = view ? (view.hits || 0) : 0;
+      const maxHits = view ? (view.maxHits || 0) : 0;
+      if (hits > 0 && maxHits > 1) {
+        const ratio = Math.min(1, hits / maxHits);
+        const stage = ratio >= 0.85 ? 4 : (ratio >= 0.6 ? 3 : (ratio >= 0.35 ? 2 : 1));
+        drawFossilCracks(x, y, stage);
+        // 진행률 바 + hits/maxHits — 또렷하게 노드 위에 표시
+        const bw = 40, bh = 6.5;
+        const bx = x - bw / 2, by = y - 52;
+        ctx.save();
+        ctx.fillStyle = 'rgba(24,16,10,.86)';
+        ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
+        ctx.fillStyle = linfo.color || '#c9974a';
+        ctx.fillRect(bx, by, Math.max(1, Math.round(bw * ratio)), bh);
+        ctx.fillStyle = 'rgba(255,244,214,.5)';
+        ctx.fillRect(bx, by, Math.max(1, Math.round(bw * ratio)), 1.5);
+        ctx.strokeStyle = 'rgba(255,238,204,.9)';
+        ctx.lineWidth = 0.7;
+        ctx.strokeRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
+        ctx.font = '900 7.2px ' + FONT_STACK;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#1a110b';
+        ctx.fillText(hits + '/' + maxHits, x + 0.5, by - 6.4 + 0.6);
+        ctx.fillStyle = '#fff6e0';
+        ctx.fillText(hits + '/' + maxHits, x, by - 6.4);
+        ctx.restore();
+      }
+      // 내 스윙 — 발굴 브러시가 짧게 노드를 향해 쓸어 내립니다
+      if (fossilSwing && fossilSwing.id === o.id) {
+        const el = now - fossilSwing.t0;
+        if (el >= 0 && el < 200) {
+          const k = el / 200;
+          const cv = ART.itemCanvas('brush');
+          const px = self.x + (x - self.x) * k * 0.6;
+          const py = (self.y - 20) + (y - 12 - (self.y - 20)) * k * 0.6;
+          ctx.save();
+          ctx.translate(Math.round(px), Math.round(py));
+          ctx.rotate(-0.6 + k * 1.8);
+          ctx.drawImage(cv, -8, -8);
+          ctx.restore();
+          // 쓸어 내리는 잔흔
+          ctx.strokeStyle = 'rgba(255,240,210,' + (0.5 * (1 - k)).toFixed(3) + ')';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(x, y - 12, 12 + k * 6, -2.4 + k, -1.2 + k);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+  // 다시 덮이는 중인 노드 위 카운트다운 (화면 공간)
+  function drawFossilLabels(t) {
+    if (sceneId !== 'fossil') return;
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'fossil_node' || fossilNodeReady(o.id)) return;
+      const pt = project(o.x * TILE, o.y * TILE - 34);
+      if (pt.x < -40 || pt.x > viewW + 40 || pt.y < -30 || pt.y > viewH + 30) return;
+      const left = Math.max(1, Math.ceil(fossilRegenLeftMs(o.id) / 1000));
+      const label = '🦴 ' + left + '초';
+      ctx.font = FONT_11B;
+      const w = ctx.measureText(label).width + 12;
+      ctx.fillStyle = 'rgba(30,20,12,.78)';
+      roundRect(pt.x - w / 2, pt.y - 9, w, 18, 9); ctx.fill();
+      ctx.fillStyle = '#ffefc6';
+      ctx.fillText(label, pt.x, pt.y + 0.5);
+    });
+    ctx.restore();
+  }
+  // 마을 입구 절벽 표지판 글씨 ('화석 / 발굴터') — 판 중심 o.x*TILE+43, o.y*TILE-44
+  function drawFossilEntranceLabel(o) {
+    const x = Math.round(o.x * TILE) + 43, y = Math.round(o.y * TILE);
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 5.6px ' + FONT_STACK;
+    ctx.fillStyle = '#6b3f1c';
+    ctx.fillText('화석', x, y - 46.2);
+    ctx.fillStyle = '#3f2a16';
+    ctx.fillText('발굴터', x, y - 40.0);
+    ctx.restore();
+  }
+  // 발굴터 안 층 표지판 글씨 — '1층 황토 / 황토 흙층' 등
+  function drawFossilLayerSignLabel(o) {
+    const info = fossilLayerInfo(o.layer || 1);
+    const x = Math.round(o.x * TILE), y = Math.round(o.y * TILE);
+    const line2 = o.layer === 3 ? '청회 암반층' : (o.layer === 2 ? '붉은 사암층' : '황토 흙층');
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(120,80,36,.9)';
+    ctx.fillRect(x - 11, y - 28, 22, 2);
+    ctx.font = '900 5.2px ' + FONT_STACK;
+    ctx.fillStyle = '#4a2f16';
+    ctx.fillText(info.short || ('제' + (o.layer || 1) + '층'), x, y - 24.2);
+    ctx.font = '900 4px ' + FONT_STACK;
+    ctx.fillStyle = '#5a3a1c';
+    ctx.fillText(line2, x, y - 19.0);
     ctx.restore();
   }
 
@@ -13428,6 +14209,29 @@
       cands.sort(function (a, b) { return a.d - b.d; });
       return cands[0].make();
     }
+    if (sceneId === 'fossil') {
+      // 🦴 화석 발굴터 — 화석 노드 발굴([🪶 발굴하기]) · 출구 계단 중 가장 가까운 것
+      const cands = [];
+      const fn = nearFossilNode();
+      if (fn) {
+        let fLabel;
+        if (!fossilNodeReady(fn.o.id)) {
+          fLabel = '🦴 흙이 다시 덮이는 중';
+        } else {
+          const dur = Math.max(0, S.brushDur | 0);
+          fLabel = (S.brush && dur > 0) ? ('🪶 발굴하기 (' + dur + ')') : '🪶 발굴 브러시가 필요해요';
+        }
+        cands.push({ d: fn.d, make: function () { return { kind: 'fossil', label: fLabel, node: fn.o }; } });
+      }
+      const exF = nearExit();
+      if (exF) {
+        cands.push({ d: Math.hypot(exF.x * TILE - self.x, exF.y * TILE - (self.y - 2)),
+          make: function () { return { kind: 'exit', label: '⬆️ 계단으로 올라가기', exit: exF }; } });
+      }
+      if (!cands.length) return null;
+      cands.sort(function (a, b) { return a.d - b.d; });
+      return cands[0].make();
+    }
     if (sceneId === 'sun_garden') {
       // ☀️ 숨겨진 낙원 — 나가기 · 한정 식물 채집 · 🦉 빛 올빼미 먹이 주기 중 가까운 것
       const cands = [];
@@ -13577,6 +14381,7 @@
       case 'bug': catchBug(it.bug); break;
       case 'minecart': startCartRide(); break;
       case 'ore': startMining(it.node); break;
+      case 'fossil': startDigging(it.node); break;
       case 'mineDoor': toast('🚧 더 깊은 갱도는 아직 막혀 있어요!'); break;
       case 'wheat': harvestWheat(it.plot); break;
       case 'animal': feedAnimal(it.animal); break;
@@ -13630,6 +14435,11 @@
 
   function enterBuilding(o) {
     if (!o || !o.scene) return;
+    // 🚧 화석 발굴터는 아직 거봉맘·거봉아빠만 입장 (다른 닉네임은 부드럽게 막아요)
+    if (o.scene === 'fossil' && !fossilBetaAllowed(S.nickname)) {
+      toast(FOSSIL_BETA_MSG);
+      return;
+    }
     // 🏃 술래잡기 중에는 참가자가 건물로 숨을 수 없어요 (구경하는 사람은 평소처럼 출입)
     if (tagBuildingLocked()) {
       toast('🏃 술래잡기 중엔 건물에 들어갈 수 없어요!');
@@ -13649,6 +14459,7 @@
         : o.scene === 'cave' ? '🪨 비밀 동굴에 들어왔어요'
         : o.scene === 'going_merry' ? '🏴‍☠️ 고잉 울프호에 올랐어요'
         : o.scene === 'museum' ? '🏛️ 마을 박물관에 들어왔어요'
+        : o.scene === 'fossil' ? '🦴 절벽 계단을 내려가 화석 발굴터에 들어왔어요'
         : '집 안으로 들어왔어요'
     });
     sfx.door();
@@ -13676,6 +14487,7 @@
         : leaving === 'museum_fish' ? '🐟 대형 수족관에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_bug' ? '🦋 곤충관에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum' ? '🏛️ 마을 박물관에서 나왔어요'
+        : leaving === 'fossil' ? '🦴 화석 발굴터에서 계단으로 올라왔어요'
         : '집 밖으로 나왔어요'
     });
     sfx.door();
@@ -16123,6 +16935,7 @@
   }
 
   function updateParticles(dt) {
+    updateFossilDust(dt);
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
@@ -20872,6 +21685,13 @@
         case 'mine_node_break': { onMineNodeBreak(msg); break; }
         case 'mine_node_regen': { onMineNodeRegen(msg); break; }
         case 'mine_hit_fail': { onMineHitFail(msg); break; }
+        // 🦴 공룡 화석 발굴터 — 서버가 단일 원본인 화석 노드 상태 · 발굴 타격 · 막타 · 리젠 · 거절
+        case 'fossil_state': { applyFossilState(msg.nodes, msg.now); break; }
+        case 'fossil_node_hit': { onFossilNodeHit(msg); break; }
+        case 'fossil_node_break': { onFossilNodeBreak(msg); break; }
+        case 'fossil_node_regen': { onFossilNodeRegen(msg); break; }
+        case 'fossil_hit_fail': { onFossilHitFail(msg); break; }
+        case 'fossil_blocked': { toast(FOSSIL_BETA_MSG); break; }
         // 🦋 곤충 — 서버 공용 스폰 목록 · 먼저 잡은 사람만 지급 · 도망/중복 포획 실패
         case 'bug_state': { applyBugList(msg.bugs, msg.now, msg.scene || 'outside'); break; }
         case 'bug_catch_ok': { onBugCatchOk(msg); break; }
@@ -21059,13 +21879,14 @@
             } else { ok = false; reason = 'amount'; }
           } else {
             const n = Math.max(1, Math.min(99, Math.floor(Number(msg.n) || 0)));
-            const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : (msg.itemKind === 'bug' ? 'bug' : (msg.itemKind === 'ore' ? 'ore' : 'gather')));
+            const ik = mergeGiftKind(msg.itemKind);
             const id = String(msg.item || '').slice(0, 24);
             if (!n || !id) { ok = false; reason = 'item'; }
             else if (bagTotal() + n > bagMax()) { ok = false; reason = 'bagfull'; }
             else {
               bagAddOf(ik, id, n);
               if (ik === 'ore' && oreDef(id)) S.oreDex.add(id);
+              if (ik === 'fossil' && parseFossilId(id)) S.fossilDex.add(id);
               label = itemName(ik, id) + ' ' + n + '개';
             }
           }
@@ -21430,6 +22251,7 @@
               if (id) {
                 bagAddOf(ik, id, n);
                 if (ik === 'ore' && oreDef(id)) S.oreDex.add(id);
+                if (ik === 'fossil' && parseFossilId(id)) S.fossilDex.add(id);
                 updateBag();
               }
             }
@@ -21549,7 +22371,7 @@
   /* ------------------------------------------------------------------ 👥 접속자 목록 (전체 위치) */
   // 왼쪽 위 '🟢 N명'을 누르면 지금 접속한 모두와 있는 자리를 보여 줍니다 (2026-12-29 ?v=20261229j).
   // · 서버가 닉네임·장소만 보내 주고(좌표 없음), 숨겨진 낙원에 있는 사람은 숫자·목록 모두에서 빠집니다.
-  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️' };
+  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', fossil: '🦴', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️' };
   let whoTimer = null;
 
   function whoWhere(sc) {
@@ -21572,6 +22394,7 @@
     bakery: '동네 빵집', shop: '동네 잡화점', workshop: '공방 가구점', shelter: '분양소',
     salon: '동네 미용실', holdem: '홀덤펍', mafia: '마피아 회관', jazzbar: '로우 타이드',
     tent: '캠핑장 텐트', cave: '비밀 동굴', mine: '깊은 광산', going_merry: '고잉 울프호',
+    fossil: '화석 발굴터',
     sun_garden: '숨겨진 낙원',
     // 접속자 목록은 앞의 아이콘(WHO_ICON)을 붙여 보여 주므로 이름만 넣습니다 → "🏛️ 마을 박물관·🌿 식물 온실·🐟 대형 수족관·🦋 곤충관·⛏️ 깊은 광산·⛏️ 광산존"
     museum: '마을 박물관', museum_plant: '식물 온실', museum_fish: '대형 수족관', museum_bug: '곤충관', museum_mine: '광산존'
@@ -21717,6 +22540,7 @@
     if (sceneId === 'tent') return '캠핑장 텐트';
     if (sceneId === 'cave') return '비밀 동굴';
     if (sceneId === 'mine') return '깊은 광산';
+    if (sceneId === 'fossil') return '화석 발굴터';
     if (sceneId === 'going_merry') return '고잉 울프호';
     if (sceneId === 'sun_garden') return '숨겨진 낙원';
     if (MUSEUM_SCENE_LABEL[sceneId]) return MUSEUM_SCENE_LABEL[sceneId];
@@ -21894,6 +22718,8 @@
     BUGS.forEach(function (b) { const c = bugBagCount(b.id); if (c > 0) rows.push({ id: b.id, kind: 'bug', count: c }); });
     // ⛏️ 캔 광물 — 잡화점에서 팔거나 박물관 광산존에 기증해요
     ORES.forEach(function (o) { const c = oreBagCount(o.id); if (c > 0) rows.push({ id: o.id, kind: 'ore', count: c }); });
+    // 🦴 발굴한 화석 조각 — 잡화점에서 팔거나 이웃에게 선물해요 (중복 누적)
+    FOSSILS.forEach(function (d) { FOSSIL_PARTS.forEach(function (p) { const fid = fossilItemId(d.id, p.id); const c = fossilBagCount(fid); if (c > 0) rows.push({ id: fid, kind: 'fossil', count: c }); }); });
     const churu = gatherCount(CHURU);
     if (churu > 0) rows.push({ id: CHURU, kind: 'churu', count: churu });
 
@@ -21930,6 +22756,7 @@
       meta.appendChild(el('span', 'have', r.count + '개'));
       if (r.kind === 'bug') meta.appendChild(el('span', 'desc', ' · ' + ((BUG_RARITY[(bugDef(r.id) || {}).rarity] || {}).label || '') + ' 곤충'));
       if (r.kind === 'ore') meta.appendChild(el('span', 'desc', ' · ' + ((ORE_RARITY[(oreDef(r.id) || {}).rarity] || {}).label || '') + ' 광물'));
+      if (r.kind === 'fossil') meta.appendChild(el('span', 'desc', ' · ' + ((FOSSIL_RARITY[(parseFossilId(r.id) || { part: {} }).part.rarity] || {}).label || '') + ' 화석'));
       const def = GATHER_ITEMS[r.id] || {};
       if (r.kind === 'churu') {
         meta.appendChild(el('span', 'desc', ' · 우물가 고양이 간식 (가방 칸을 쓰지 않아요)'));
@@ -22052,6 +22879,7 @@
     if (fishDef(id)) return 'fish';
     if (bugDef(id)) return 'bug';
     if (oreDef(id)) return 'ore';
+    if (parseFossilId(id)) return 'fossil';
     return 'gather';
   }
 
@@ -22059,6 +22887,7 @@
     if (kind === 'fish') return fishBagCount(id);
     if (kind === 'bug') return bugBagCount(id);
     if (kind === 'ore') return oreBagCount(id);
+    if (kind === 'fossil') return fossilBagCount(id);
     if (kind === 'bread') return breadCount(id);
     return gatherCount(id);
   }
@@ -22068,6 +22897,7 @@
     if (kind === 'fish') S.fishBag[id] = fishBagCount(id) + n;
     else if (kind === 'bug') S.bugBag[id] = bugBagCount(id) + n;
     else if (kind === 'ore') S.oreBag[id] = oreBagCount(id) + n;
+    else if (kind === 'fossil') S.fossilBag[id] = fossilBagCount(id) + n;
     else S.inv[id] = gatherCount(id) + n;
   }
 
@@ -22080,6 +22910,8 @@
       if (left) S.bugBag[id] = left; else delete S.bugBag[id];
     } else if (kind === 'ore') {
       if (left) S.oreBag[id] = left; else delete S.oreBag[id];
+    } else if (kind === 'fossil') {
+      if (left) S.fossilBag[id] = left; else delete S.fossilBag[id];
     } else {
       if (left) S.inv[id] = left; else delete S.inv[id];
     }
@@ -22107,6 +22939,14 @@
     ORES.forEach(function (o) {
       const n = oreBagCount(o.id);
       if (n > 0) rows.push({ kind: 'ore', id: o.id, n: n });
+    });
+    // 🦴 발굴한 화석 조각 — 잡화점 판매·보관함·이웃 선물에 함께 씁니다 (중복 누적)
+    FOSSILS.forEach(function (d) {
+      FOSSIL_PARTS.forEach(function (p) {
+        const fid = fossilItemId(d.id, p.id);
+        const n = fossilBagCount(fid);
+        if (n > 0) rows.push({ kind: 'fossil', id: fid, n: n });
+      });
     });
     return rows;
   }
@@ -24842,7 +25682,7 @@
   }
 
   function mergeGiftKind(k) {
-    return k === 'fish' ? 'fish' : (k === 'bread' ? 'bread' : (k === 'bug' ? 'bug' : (k === 'ore' ? 'ore' : 'gather')));
+    return k === 'fish' ? 'fish' : (k === 'bread' ? 'bread' : (k === 'bug' ? 'bug' : (k === 'ore' ? 'ore' : (k === 'fossil' ? 'fossil' : 'gather'))));
   }
 
   function mailGiftShort(g) {
@@ -27216,7 +28056,7 @@
 
     if (scene.interior) {
       const rw = scene.width * TILE, rh = scene.height * TILE;
-      if (sceneId !== 'cave' && sceneId !== 'mine' && sceneId !== 'sun_garden' && !isMuseumScene(sceneId)) {
+      if (sceneId !== 'cave' && sceneId !== 'mine' && sceneId !== 'fossil' && sceneId !== 'sun_garden' && !isMuseumScene(sceneId)) {
         const glow = ctx.createRadialGradient(rw / 2, rh / 2, Math.min(rw, rh) * 0.2, rw / 2, rh / 2, Math.max(rw, rh) * 0.85);
         glow.addColorStop(0, 'rgba(255,214,150,.16)');
         glow.addColorStop(1, 'rgba(255,214,150,0)');
@@ -27235,6 +28075,10 @@
         // ⛏️ 깊은 광산 — 랜턴·수정 빛무리(오브젝트 뒤)와 어두운 바위 테두리
         drawMineBack(t);
         drawMineFrame(rw, rh);
+      } else if (sceneId === 'fossil') {
+        // 🦴 화석 발굴터 — 랜턴 빛무리(오브젝트 뒤)와 흙빛 테두리
+        drawFossilBack(t);
+        drawFossilFrame(rw, rh);
       } else if (sceneId === 'sun_garden') {
         // ☀️ 숨겨진 낙원 — 햇살·연못 윤슬·꽃덤불/석등 빛무리 (오브젝트 뒤)
         drawSunGardenBack(t);
@@ -27319,6 +28163,13 @@
         if (o.kind === 'ore_node') drawables.push({ sortY: o.y * TILE, type: 'orenode', o: o });
       }
     }
+    // 🦴 화석 발굴터 — 화석 노드(흔들림·균열·진행률 바는 drawFossilNode가 그립니다)
+    if (sceneId === 'fossil') {
+      for (let i = 0; i < scene.objects.length; i++) {
+        const o = scene.objects[i];
+        if (o.kind === 'fossil_node') drawables.push({ sortY: o.y * TILE, type: 'fossilnode', o: o });
+      }
+    }
     // ☀️ 숨겨진 낙원 — 한정 식물(햇살꽃·이슬 열매)과 석등 위 빛 올빼미
     if (sceneId === 'sun_garden') {
       for (let i = 0; i < gatherPlots.length; i++) {
@@ -27382,6 +28233,7 @@
     // 🏛️ 마을 박물관 — 구역 이름표(바닥)를 오브젝트·캐릭터 아래에 깔고
     if (isMuseumScene(sceneId)) drawMuseumFloorLabels(t);
     drawParticles();
+    if (sceneId === 'fossil') drawFossilDust();
 
     // 🏠 이번 프레임에 그릴 캐릭터·반려동물의 자리를 모았다가, 다 그린 뒤 가려진 것만 실루엣으로 덧그립니다
     seenThisFrame = [];
@@ -27400,6 +28252,9 @@
         if (b.o.kind === 'museum_bedsign') drawMuseumBedSignLabel(b.o);
         // ⛏️ 깊은 갱도 문 옆 경고 팻말 — 판 위 글씨
         if (b.o.kind === 'mine_deepsign') drawMineDeepSignLabel(b.o);
+        // 🦴 화석 발굴터 입구 표지판·내부 층 표지판 — 판 위 글씨
+        if (b.o.kind === 'fossil_entrance') drawFossilEntranceLabel(b.o);
+        if (b.o.kind === 'fossil_layersign') drawFossilLayerSignLabel(b.o);
         // 🔥 모닥불 — 받침 위에 타닥타닥 흔들리는 도트 불꽃
         if (b.o.kind === 'campfire') drawCampfireFlame(b.o, t);
         // 🏕️ 텐트 안 랜턴 — 은은하게 숨 쉬는 따뜻한 불빛
@@ -27413,6 +28268,8 @@
         }
       } else if (d.type === 'orenode') {
         drawOreNode(d.o, t);
+      } else if (d.type === 'fossilnode') {
+        drawFossilNode(d.o, t);
       } else if (d.type === 'cartride') {
         drawCartRideFor(d.p, d.ride, t);
       } else if (d.type === 'item') {
@@ -27527,6 +28384,8 @@
     if (sceneId === 'cave') drawCaveDarkness(t);
     // ⛏️ 깊은 광산 — 어두운 갱도 안 (플레이어 둘레만 밝고 가장자리로 갈수록 짙어짐) + 은은하게 떠다니는 탄광 먼지
     if (sceneId === 'mine') { drawMineDarkness(t); drawMineDust(t); }
+    // 🦴 화석 발굴터 — 은은한 어둑함 + 랜턴 둘레를 떠다니는 흙가루
+    if (sceneId === 'fossil') { drawFossilDarkness(t); drawFossilDustMotes(t); }
     // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 2(발광버섯)를 마치기 전에는 어둡고 칙칙합니다
     if (sceneId === 'going_merry' && !pirateShip.lit) drawMerryDarkness(t);
 
@@ -27583,6 +28442,7 @@
     // 🏛️ 마을 박물관 — 전시품 가까이 다가가면 뜨는 기증자 이름표
     if (isMuseumScene(sceneId)) drawMuseumLabels(t);
     if (sceneId === 'mine') drawMineLabels(t);
+    if (sceneId === 'fossil') drawFossilLabels(t);
     if (sceneId === 'outside') drawCatBubble(t);
     if (sceneId === 'outside') drawWhaleBubble(t);   // 🐋 고래 이름표·먹이 감사 말풍선
     if (sceneId === 'jazzbar') drawJazzMaster();
@@ -33645,9 +34505,9 @@
     toolState: function () {
       return {
         max: TOOL_MAX_DUR, spareMax: TOOL_SPARE_MAX,
-        dur: { rod: S.toolDur.rod | 0, hoe: S.toolDur.hoe | 0, net: S.toolDur.net | 0, pickaxe: S.toolDur.pickaxe | 0 },
-        spare: { rod: toolSpareCount('rod'), hoe: toolSpareCount('hoe'), net: toolSpareCount('net'), pickaxe: toolSpareCount('pickaxe') },
-        owned: { rod: !!S.rod, hoe: !!S.hoe, net: !!S.net, pickaxe: !!S.pickaxe }
+        dur: { rod: S.toolDur.rod | 0, hoe: S.toolDur.hoe | 0, net: S.toolDur.net | 0, pickaxe: S.toolDur.pickaxe | 0, brush: S.toolDur.brush | 0 },
+        spare: { rod: toolSpareCount('rod'), hoe: toolSpareCount('hoe'), net: toolSpareCount('net'), pickaxe: toolSpareCount('pickaxe'), brush: toolSpareCount('brush') },
+        owned: { rod: !!S.rod, hoe: !!S.hoe, net: !!S.net, pickaxe: !!S.pickaxe, brush: !!S.brush }
       };
     },
     setToolDur: function (key, n) {
@@ -33737,6 +34597,86 @@
       const slash = dom.btnFish.querySelector('.slash');
       return { count: dom.fishHudCount ? dom.fishHudCount.textContent : '', slash: slash ? slash.textContent : '',
         title: dom.btnFish ? dom.btnFish.title : '' };
+    },
+    /* ----- 🦴 공룡 화석 발굴터 검수용 (2026-12-30 ?v=20261230k) ----- */
+    fossilState: function () {
+      const nn = nearFossilNode();
+      const nodes = sceneId === 'fossil' ? scene.objects.filter(function (o) { return o.kind === 'fossil_node'; }).map(function (o) {
+        const v = fossilNodeView(o.id);
+        return { id: o.id, layer: o.layer, x: o.x, y: o.y, ready: fossilNodeReady(o.id), leftMs: Math.round(fossilRegenLeftMs(o.id)),
+          hits: v ? (v.hits || 0) : 0, maxHits: v ? (v.maxHits || 0) : 0, minerId: v ? (v.minerId || null) : null, minerName: v ? (v.minerName || '') : '' };
+      }) : [];
+      return { brush: !!S.brush, brushDur: Math.max(0, S.brushDur | 0), toolMax: TOOL_MAX_DUR,
+        bag: Object.assign({}, S.fossilBag), bagTotalFossil: fossilBagTotal(), dex: Array.from(S.fossilDex), dexSize: S.fossilDex.size, dexMax: FOSSILS.length * FOSSIL_PARTS.length,
+        bagTotal: bagTotal(), bagMax: bagMax(), nodes: nodes, server: fossilReadyServer,
+        fossilNodes: Object.keys(fossilNodes).map(function (k) { return Object.assign({ id: k }, fossilNodes[k]); }),
+        nearNode: nn ? { id: nn.o.id, d: Math.round(nn.d * 10) / 10 } : null,
+        pending: fossilPending ? { id: fossilPending.id } : null,
+        swing: fossilSwing ? { id: fossilSwing.id, elapsed: Math.round(performance.now() - fossilSwing.t0) } : null,
+        dust: fossilDust.length,
+        dustColors: fossilDust.slice(-14).map(function (p) { return p.color; }),
+        interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null };
+    },
+    giveFossil: function (id, n) {
+      const f = parseFossilId(id);
+      if (!f) return 0;
+      const v = Math.max(1, Math.floor(Number(n) || 1));
+      S.fossilBag[f.itemId] = fossilBagCount(f.itemId) + v;
+      S.fossilDex.add(f.itemId);
+      persist(); updateBag(); if (S.bookOpen && bookTab === 'fossil') renderFossilBook();
+      return S.fossilBag[f.itemId];
+    },
+    setBrush: function (v) {
+      S.toolDur.brush = v !== false ? TOOL_MAX_DUR : 0;
+      syncToolFlags();
+      persist(); renderShopIfOpen(); updateBag(); updateActionButton();
+      return !!S.brush;
+    },
+    setBrushDur: function (n) {
+      S.toolDur.brush = Math.max(0, Math.min(TOOL_MAX_DUR, Math.floor(Number(n) || 0)));
+      syncToolFlags();
+      persist(); renderShopIfOpen(); updateBag(); updateActionButton();
+      return S.brushDur;
+    },
+    setFossilNodeAge: function (id, ms) {
+      if (fossilNodes[id]) {
+        fossilNodes[id] = Object.assign({}, fossilNodes[id], { alive: true, regenAt: 0, hits: 0, maxHits: 0, minerId: null, minerName: '' });
+        return 0;
+      }
+      return 0;
+    },
+    fossilDustList: function () { return fossilDust.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), color: p.color, life: Math.round(p.life * 1000) / 1000 } }); },
+    openFossilBook: function () { S.bookOpen = true; dom.bookModal.hidden = false; setBookTab('fossil'); return true; },
+    toggleFossil: function (dinoId, open) { return toggleFossilAcc(dinoId, open); },
+    fossilBook: function () {
+      const accs = dom.fossilGrid ? Array.prototype.map.call(dom.fossilGrid.querySelectorAll('.fossil-acc'), function (a) {
+        const head = a.querySelector('.fossil-acc-head');
+        const body = a.querySelector('.fossil-acc-body');
+        const cards = body ? Array.prototype.map.call(body.querySelectorAll('.fossil-part'), function (c) {
+          return { id: c.dataset.fossilId, part: c.dataset.part, rarity: c.dataset.rarity, got: c.classList.contains('got'), text: (c.textContent || '').replace(/\s+/g, ' ').trim() };
+        }) : [];
+        return { dino: a.dataset.dino, open: a.classList.contains('open'), expanded: head ? head.getAttribute('aria-expanded') : '',
+          headText: head ? (head.textContent || '').replace(/\s+/g, ' ').trim() : '', arrow: a.querySelector('.fossil-acc-arrow') ? a.querySelector('.fossil-acc-arrow').textContent : '',
+          bodyHidden: body ? body.hidden : null, cards: cards };
+      }) : [];
+      return { tab: bookTab, title: dom.bookTitle ? dom.bookTitle.textContent : '',
+        progress: dom.bookFossilCount ? dom.bookFossilCount.textContent : '', max: dom.bookFossilMax ? dom.bookFossilMax.textContent : '',
+        hint: dom.bookFossilHint ? dom.bookFossilHint.textContent : '',
+        accordions: accs,
+        openCount: accs.filter(function (a) { return a.open; }).length,
+        tabs: Array.prototype.map.call(dom.bookModal ? dom.bookModal.querySelectorAll('.book-tab') : [], function (b) {
+          return { id: b.id, text: b.textContent, active: b.classList.contains('active') };
+        }) };
+    },
+    fossilSampleRolls: function (layer, n) {
+      const out = {};
+      FOSSILS.forEach(function (d) { out[d.id] = 0; });
+      const partOut = {};
+      FOSSIL_PARTS.forEach(function (p) { partOut[p.id] = 0; });
+      const times = Math.max(1, Math.min(20000, Math.floor(Number(n) || 1000)));
+      const lv = (layer === 2 || layer === 3) ? layer : 1;
+      for (let i = 0; i < times; i++) { const piece = rollFossilPiece(lv); out[piece.dinoId]++; partOut[piece.partId]++; }
+      return { layer: lv, rolls: times, dinos: out, parts: partOut };
     }
   };
   // 🦋 곤충 도망 판정·광산존 안내·bug_sync 주기 (1.2초마다)

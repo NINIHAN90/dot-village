@@ -1784,6 +1784,47 @@ window.ART = (function () {
         }
         if (hash2(tx, ty, 411) > 0.94) rect(g, x + 2 + Math.floor(hash2(tx, ty, 412) * 12), y + 3 + Math.floor(hash2(tx, ty, 413) * 9), 1, 1, 'rgba(232,206,150,.5)');
         if (hash2(tx, ty, 414) > 0.7) rect(g, x + 1 + Math.floor(hash2(tx, ty, 415) * 13), y + 2 + Math.floor(hash2(tx, ty, 416) * 12), 2, 1, 'rgba(150,128,100,.13)');
+      } else if (wallStyle === 'fossilwall') {
+        // 🦴 화석 발굴터 상단 암벽 — 퇴적 지층 단면: 흙·황토·붉은 사암·깊은 청회 암반이 가로로 겹겹이 쌓인 벽 (광산의 검은 바위 벽과 확실히 다른 색)
+        const wy = ty * TILE + 8;                 // 벽 맨 위(0)부터 잰 높이 (벽 높이 80px = 5타일)
+        const wob = Math.round((hash2(tx >> 1, ty, 470) - 0.5) * 4);
+        let band, base2;
+        if (ty === 0) { band = 0; base2 = '#6c5032'; }
+        else if (wy < 30) { band = 1; base2 = '#8a6a44'; }
+        else if (wy < 46) { band = 2; base2 = '#b1834a'; }
+        else if (wy < 62) { band = 3; base2 = '#a3503a'; }
+        else { band = 4; base2 = '#4f6278'; }
+        rect(g, x, y, TILE, TILE, shade(base2, (hash2(tx, ty, 471) - 0.5) * 0.08));
+        // 가로 퇴적 줄 — 층마다 결이 다르게
+        if (band === 1) {
+          if ((ty + tx) % 2 === 0) rect(g, x, y + 4 + wob, TILE, 1, 'rgba(60,42,24,.34)');
+          if (hash2(tx, ty, 472) > 0.6) rect(g, x + 2 + Math.floor(hash2(tx, ty, 473) * 8), y + 9, 4, 1, 'rgba(224,196,148,.24)');
+        } else if (band === 2) {
+          rect(g, x, y + wob + 4, TILE, 2, 'rgba(116,82,38,.32)');
+          rect(g, x, y + wob + 6, TILE, 1, 'rgba(240,210,150,.28)');
+          if (hash2(tx, ty, 474) > 0.72) rect(g, x + 3, y + 12, 2, 1, 'rgba(90,62,30,.5)');
+        } else if (band === 3) {
+          rect(g, x, y + wob + 3, TILE, 2, 'rgba(96,40,28,.38)');
+          rect(g, x, y + wob + 5, TILE, 1, 'rgba(232,150,118,.26)');
+          if (hash2(tx, ty, 475) > 0.66) rect(g, x + 2 + Math.floor(hash2(tx, ty, 476) * 9), y + 10, 3, 1, 'rgba(240,176,150,.3)');
+        } else if (band === 4) {
+          rect(g, x, y + wob + 2, TILE, 2, 'rgba(26,36,50,.42)');
+          rect(g, x, y + wob + 4, TILE, 1, 'rgba(150,176,204,.24)');
+          if (hash2(tx, ty, 477) > 0.7) rect(g, x + 3, y + 10, 2, 2, 'rgba(160,186,214,.3)');
+        }
+        // 층 경계 물결 줄눈
+        if (ty === 1) { rect(g, x, y, TILE, 1, 'rgba(40,26,14,.5)'); rect(g, x, y + 1, TILE, 1, 'rgba(240,212,160,.22)'); }
+        if (ty === 3) { rect(g, x, y - 2, TILE, 2, 'rgba(40,26,14,.46)'); rect(g, x, y, TILE, 1, 'rgba(240,212,160,.2)'); }
+        if (ty === 4) { rect(g, x, y - 1, TILE, 1, 'rgba(18,22,32,.5)'); }
+        // 박힌 뼈 조각·자갈 반점
+        if (hash2(tx, ty, 478) > 0.86) {
+          const bx = x + 2 + Math.floor(hash2(tx, ty, 479) * 9);
+          const by = y + 3 + Math.floor(hash2(tx, ty, 480) * 8);
+          rect(g, bx, by, 4, 1, 'rgba(246,236,212,.72)');
+          rect(g, bx + 1, by - 1, 1, 3, 'rgba(246,236,212,.62)');
+          rect(g, bx, by + 1, 4, 1, 'rgba(60,44,28,.4)');
+        }
+        if (hash2(tx, ty, 481) > 0.78) rect(g, x + 3 + Math.floor(hash2(tx, ty, 482) * 9), y + 6 + Math.floor(hash2(tx, ty, 483) * 6), 2, 1, 'rgba(30,22,16,.36)');
       } else if (wallStyle === 'minewall') {
         // ⛏️ 박물관 광산존 — 거친 어두운 바위 벽, 광석 가루 반짝임, 드문드문 마른 이끼
         rect(g, x, y, TILE, TILE, shade(base, (hash2(tx, ty, 301) - 0.5) * 0.10));
@@ -1834,7 +1875,7 @@ window.ART = (function () {
       }
       // 벽 아래 걸레받이(몰딩) — 두 단으로 도드라지게
       // (🪨 동굴 바위 벽·깊은 광산 암석 벽은 곧은 몰딩 대신 각각의 디테일 페인터가 울퉁불퉁한 돌 밑단을 그립니다)
-      if (ty === (scene.wallRows || 3) - 1 && wallStyle !== 'cavewall' && wallStyle !== 'minewall' && wallStyle !== 'minecavewall') {
+      if (ty === (scene.wallRows || 3) - 1 && wallStyle !== 'cavewall' && wallStyle !== 'minewall' && wallStyle !== 'minecavewall' && wallStyle !== 'fossilwall') {
         const trim = th.trim || '#a0784f';
         rect(g, x, y + TILE - 9, TILE, 9, trim);
         rect(g, x, y + TILE - 9, TILE, 2, shade(trim, .24));
@@ -2044,6 +2085,32 @@ window.ART = (function () {
         const sx = x + 2 + Math.floor(hash2(tx, ty, 427) * 5), sy = y + 2 + Math.floor(hash2(tx, ty, 428) * 8);
         rect(g, sx, sy, 4, 1, 'rgba(12,10,12,.34)');
         rect(g, sx + 3, sy + 1, 3, 1, 'rgba(12,10,12,.26)');
+      }
+    } else if (floorStyle === 'fossilstrata') {
+      // 🦴 화석 발굴터 바닥 — 가로 3단 퇴적 지층: 위 황토 흙 → 가운데 붉은 사암 → 아래 깊은 청회 암반 (y 경계 200px · 328px)
+      const py = ty * TILE;
+      const band = py < 200 ? 1 : (py < 328 ? 2 : 3);
+      const base = band === 1 ? '#c49a5e' : (band === 2 ? '#a85943' : '#4f6378');
+      rect(g, x, y, TILE, TILE, shade(base, (hash2(tx >> 1, ty >> 1, 451) - 0.5) * 0.05 + (hash2(tx, ty, 452) - 0.5) * 0.03));
+      // 퇴적 결 — 가늘게 흐르는 가로 줄
+      rect(g, x, y + 4 + Math.floor(hash2(tx, ty, 453) * 4), TILE, 1, band === 3 ? 'rgba(26,36,50,.26)' : 'rgba(90,60,30,.18)');
+      if (hash2(tx, ty, 454) > 0.62) rect(g, x + 2 + Math.floor(hash2(tx, ty, 455) * 8), y + 10, 4, 1, band === 3 ? 'rgba(150,176,204,.2)' : 'rgba(240,214,166,.24)');
+      // 잔자갈·모래 알갱이
+      for (let i = 0; i < 5; i++) {
+        const px = x + Math.floor(hash2(tx, ty, 460 + i) * 15);
+        const py2 = y + Math.floor(hash2(tx, ty, 465 + i) * 15);
+        rect(g, px, py2, 1, 1, i % 2 ? (band === 3 ? 'rgba(30,40,54,.5)' : 'rgba(60,38,20,.34)') : (band === 3 ? 'rgba(160,186,214,.3)' : 'rgba(248,226,180,.32)'));
+      }
+      if (hash2(tx, ty, 456) > 0.7) {
+        const px = x + 1 + Math.floor(hash2(tx, ty, 457) * 10);
+        const py3 = y + 1 + Math.floor(hash2(tx, ty, 458) * 11);
+        rect(g, px, py3, 2, 1, band === 3 ? 'rgba(118,140,166,.62)' : 'rgba(126,92,58,.58)');
+        rect(g, px, py3 - 1, 1, 1, band === 3 ? 'rgba(190,212,236,.4)' : 'rgba(230,204,158,.42)');
+      }
+      if (hash2(tx, ty, 459) > 0.9) {
+        const fx = x + 3 + Math.floor(hash2(tx, ty, 469) * 8), fy2 = y + 3 + Math.floor(hash2(tx, ty, 470) * 8);
+        rect(g, fx, fy2, 3, 1, 'rgba(244,232,206,.5)');
+        rect(g, fx + 1, fy2 - 1, 1, 3, 'rgba(244,232,206,.42)');
       }
     } else if (floorStyle === 'minefloor') {
       // ⛏️ 박물관 광산존 바닥 — 마른 흙먼지가 앉은 어두운 바위 돌바닥
@@ -2642,6 +2709,84 @@ window.ART = (function () {
     }
   }
 
+  /* ---------------- 🦴 화석 발굴터 — 3단 퇴적 지층 큰 디테일 (2026-12-30 ?v=20261230k) ---------------- */
+  //  · 위(5~12.5행, y 80~200): 황토 흙층 · 가운데(12.5~20.5행, y 200~328): 붉은 사암층 · 아래(20.5~30행, y 328~480): 깊은 청회 암반층
+  //  · 층 경계(y 200 · y 328)마다 굽이치는 지층 이음매·그을린 그늘·튀어나온 자갈을 그려 "가로로 겹겹이 쌓인" 단면을 또렷하게
+  function paintFossilStrata(g, world) {
+    const W = world.width * TILE, H = world.height * TILE;
+    const wallH = (world.wallRows || 5) * TILE;
+    const map = world.map || [];
+    const isFloor = function (px, py) {
+      const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
+      const row = map[ty];
+      return !!(row && row.charAt(tx) === 'w');
+    };
+    const rand = function (a, b, c) { return hash2(a, b, c); };
+    // ① 큰 퇴적 얼룩 — 층마다 밝고 어두운 흙결 번짐
+    const bandTone = [{ light: 'rgba(244,216,160,.16)', dark: 'rgba(86,56,24,.16)' },
+      { light: 'rgba(240,168,138,.16)', dark: 'rgba(84,28,18,.18)' },
+      { light: 'rgba(150,178,208,.15)', dark: 'rgba(16,24,36,.22)' }];
+    for (let i = 0; i < 50; i++) {
+      const cx = 40 + rand(i, 1, 701) * (W - 80);
+      const cy = wallH + 10 + rand(i, 2, 702) * (H - wallH - 24);
+      if (!isFloor(cx, cy)) continue;
+      const band = cy < 200 ? 0 : (cy < 328 ? 1 : 2);
+      const rx = 18 + rand(i, 3, 703) * 36, ry = 6 + rand(i, 4, 704) * 9;
+      const light = rand(i, 5, 705) > 0.5;
+      for (let k = 0; k < 46; k++) {
+        const a = rand(i * 37 + k, 6, 706) * Math.PI * 2;
+        const rr = Math.sqrt(rand(i * 37 + k, 7, 707));
+        const px = Math.round(cx + Math.cos(a) * rr * rx);
+        const py = Math.round(cy + Math.sin(a) * rr * ry);
+        if (!isFloor(px, py)) continue;
+        const big = rand(i * 37 + k, 8, 708) > 0.72;
+        rect(g, px, py, big ? 2 : 1, 1, light ? bandTone[band].light : bandTone[band].dark);
+      }
+    }
+    // ② 동글동글 자갈·박힌 돌 (층 색에 맞춰)
+    const stoneCols = [['#b8894e', '#8f6a36', '#e6c88c'], ['#b25a42', '#823826', '#e79e80'], ['#5d738a', '#3a4c60', '#9db4cc']];
+    for (let i = 0; i < 54; i++) {
+      const cx = 42 + rand(i, 11, 711) * (W - 84);
+      const cy = wallH + 12 + rand(i, 12, 712) * (H - wallH - 28);
+      if (!isFloor(cx, cy) || !isFloor(cx - 8, cy) || !isFloor(cx + 8, cy)) continue;
+      const band = cy < 200 ? 0 : (cy < 328 ? 1 : 2);
+      const cols = stoneCols[band];
+      const rx = 2.4 + rand(i, 13, 713) * 3.4, ry = 1.6 + rand(i, 14, 714) * 2;
+      ellipse(g, cx, cy + 1, rx + 1, ry + 1, 'rgba(24,16,12,.28)');
+      ellipse(g, cx, cy, rx, ry, cols[rand(i, 15, 715) > 0.5 ? 0 : 1]);
+      ellipse(g, cx - rx * 0.3, cy - ry * 0.4, rx * 0.5, ry * 0.5, cols[2]);
+    }
+    // ③ 층 경계 이음매 (y = 200 · y = 328) — 굽이치는 퇴적 경계선 + 그늘 + 튀어나온 지층 턱
+    [200, 328].forEach(function (by, bi) {
+      const cols = bi === 0 ? ['rgba(64,34,18,.62)', 'rgba(255,226,180,.34)', 'rgba(154,74,52,.3)']
+        : ['rgba(14,20,32,.66)', 'rgba(190,214,240,.3)', 'rgba(62,80,104,.34)'];
+      for (let x = 26; x < W - 26; x++) {
+        let wy = by + Math.round(Math.sin(x * 0.075) * 1.6 + Math.sin(x * 0.19 + 1.3) * 1.1 + (rand(x >> 2, bi, 721) - 0.5) * 1.4);
+        if (!isFloor(x, wy)) continue;
+        rect(g, x, wy - 2, 1, 1, cols[1]);
+        rect(g, x, wy - 1, 1, 1, cols[2]);
+        rect(g, x, wy, 1, 2, cols[0]);
+        rect(g, x, wy + 2, 1, 1, 'rgba(20,14,10,.34)');
+        if (rand(x, bi, 722) > 0.9) rect(g, x, wy + 3 + Math.floor(rand(x, bi, 723) * 3), 2, 1, 'rgba(20,14,10,.24)');
+      }
+      // 턱에 걸린 자갈 두엉이
+      for (let i = 0; i < 14; i++) {
+        const px = Math.round(46 + rand(i, 31 + bi, 731) * (W - 92));
+        const py = Math.round(by + (rand(i, 33 + bi, 733) - 0.5) * 6);
+        if (!isFloor(px, py)) continue;
+        ellipse(g, px, py, 3.2, 1.8, bi === 0 ? '#7d4a2c' : '#3a4c60');
+        rect(g, px - 2, py - 1, 3, 1, bi === 0 ? '#d8a468' : '#8ea6c0');
+        rect(g, px - 2, py + 1, 5, 1, 'rgba(16,12,10,.36)');
+      }
+    });
+    // ④ 벽 바로 아래 바닥 그늘
+    for (let x = 0; x < W; x++) {
+      if (!isFloor(x, wallH + 1)) continue;
+      rect(g, x, wallH, 1, 3, 'rgba(36,22,12,.28)');
+      rect(g, x, wallH, 1, 1, 'rgba(22,14,8,.36)');
+    }
+  }
+
   function paintSunGarden(world) {
     const W = world.width * TILE, H = world.height * TILE;
     const c = document.createElement('canvas');
@@ -2774,6 +2919,8 @@ window.ART = (function () {
       if (th.floorStyle === 'cavefloor') paintCaveDetails(g, world);
       // ⛏️ 깊은 광산 — 거친 흙·자갈 바닥의 큰 결과 암벽 광맥·울퉁불퉁한 바위 밑단을 한 장에 덮어 그립니다
       if (th.floorStyle === 'minecave') paintMineCaveDetails(g, world);
+      // 🦴 화석 발굴터 — 3단 퇴적 지층 얼룩·자갈·층 경계 이음매를 한 장에 덮어 그립니다
+      if (th.floorStyle === 'fossilstrata') paintFossilStrata(g, world);
       return c;
     }
     // 🏞️ 자연 지형 큰 곡선 — 연못은 하나의 매끄러운 타원으로, 남쪽 해변은 큰 곡선 해안선으로 덮어 그립니다
@@ -10563,6 +10710,178 @@ window.ART = (function () {
     filled.forEach(function (p) { rect(g, p[0], p[1], 1, 1, p[2]); });
   }
 
+  /* 🦴 공룡 화석 200조각 아이콘 (2026-12-30 ?v=20261230k)
+     16×16 픽셀 격자 — 부위 모양(icon)은 12가지 픽셀 격자로 그리고, 공룡마다 뼈 밑빛·장식 색을 바꿉니다.
+     · 뼈 색 : B/H/S(뼈·하이라이트·그늘) — 공룡 color/dark/light를 살짝 섞어 종마다 다르게 보입니다
+     · C/D/L : 공룡 고유 색(장식·관절·시그니처) — 둘리사우르스 분홍, 티라노 붉은 주황 등
+     · sig(시그니처)는 공룡 색 뿔·장식 1종, skull(두개골)은 큰 해골 실루엣. */
+  const FOSSIL_ICON_PIX = {
+    rib: [
+      '...BBBBB..',
+      '..BHBBBB..',
+      '..BB.BBB..',
+      '.BB...BB..',
+      '.B....BB..',
+      'BB.....B..',
+      'BB.....B..',
+      'BC.....C..',
+      '..........'
+    ],
+    chest: [
+      '..BBBBBB..',
+      '.BHBBBBBB.',
+      '.BBBBBBBB.',
+      '..B.BB.B..',
+      '..B.BB.B..',
+      '..B.BB.B..',
+      '..C.CC.C..',
+      '..........',
+      '..........'
+    ],
+    spine: [
+      '...BBBB...',
+      '..BHHBB...',
+      '...BBBB...',
+      '...SSSS...',
+      '...BBBB...',
+      '..BHBBBB..',
+      '...BBBB...',
+      '...SSSS...',
+      '...CCCC...'
+    ],
+    tail: [
+      'BB........',
+      'BBBB......',
+      '.BHBBBB...',
+      '..BBBHBB..',
+      '...BBBBBB.',
+      '....BBBBBB',
+      '.....CCCC.',
+      '..........',
+      '..........'
+    ],
+    tooth: [
+      '...BBBB...',
+      '...BHBB...',
+      '...BHBB...',
+      '..BBHBB...',
+      '..BBHBBB..',
+      '..BBBBB...',
+      '...BBB....',
+      '....C.....',
+      '..........'
+    ],
+    leg: [
+      '..BBBB....',
+      '..BHHB....',
+      '...BB.....',
+      '...BB.....',
+      '...BB.....',
+      '...BB.....',
+      '...BB.....',
+      '..BBBB....',
+      '..CCCC....'
+    ],
+    foot: [
+      '..BB..BB..',
+      '..BB..BB..',
+      '..B....B..',
+      '..B....B..',
+      '.BBB..BBB.',
+      '.BHBBBBBB.',
+      '..BBBBBB..',
+      '..CCCCCC..',
+      '..........'
+    ],
+    neck: [
+      '......BB..',
+      '.....BHBB.',
+      '....BBBB..',
+      '...BBBB...',
+      '..BBBB....',
+      '.BBBB.....',
+      '.BBBB.....',
+      'CCCC......',
+      '..........'
+    ],
+    hip: [
+      'BB......BB',
+      'BBBB.BBBB.',
+      '.BBBBBBB..',
+      '..BHHBB...',
+      '..BBBBB...',
+      '.BB...BB..',
+      '.BB...BB..',
+      '.CC...CC..',
+      '..........'
+    ],
+    blade: [
+      '....BBBB..',
+      '..BBBHBB..',
+      '.BBBHBB...',
+      'BBBBBB....',
+      '.BBBB.....',
+      '..BBB.....',
+      '...BB.....',
+      '...CC.....',
+      '..........'
+    ],
+    jaw: [
+      '.BBBBBBBB.',
+      'BBHBBBBBBB',
+      'BBBBBBBBBB',
+      '.BKBKBKBK.',
+      '.BBBBBBBB.',
+      '..CCCCCC..',
+      '..........',
+      '..........',
+      '..........'
+    ],
+    skull: [
+      '..BBBBBB..',
+      '.BHHBBBBB.',
+      'BBHKKBBKKB',
+      'BBBKKBBKKB',
+      'BBBBBBBBBB',
+      '.BBBBBBBB.',
+      '..BKBKBKB.',
+      '..BBBBBB..',
+      '...CCCC...'
+    ],
+    sig: [
+      '.....CC...',
+      '....CCLC..',
+      '...CCLLC..',
+      '..CCLLCC..',
+      '.CCHLLCC..',
+      'CCHCCCC...',
+      'CCHC......',
+      '.CC.......',
+      '...H...H..'
+    ]
+  };
+  function drawFossilIcon(g, id) {
+    const m = /^fossil_([a-z]+)_([a-z_]+)$/.exec(String(id || ''));
+    if (!m) return;
+    const dinos = window.FOSSILS || [];
+    const parts = window.FOSSIL_PARTS || [];
+    let dino = null, part = null;
+    for (let i = 0; i < dinos.length; i++) if (dinos[i].id === m[1]) { dino = dinos[i]; break; }
+    for (let i = 0; i < parts.length; i++) if (parts[i].id === m[2]) { part = parts[i]; break; }
+    if (!dino || !part) return;
+    const col = dino.color || '#c9974a', dk = dino.dark || '#8a6428', lt = dino.light || '#f0d6a0';
+    let rows = FOSSIL_ICON_PIX[part.icon] || FOSSIL_ICON_PIX.rib;
+    if (part.id === 'rib_r') rows = rows.map(function (r) { return r.split('').reverse().join(''); });
+    const pal = {
+      B: '#f2e6ca', H: '#fffaf0', S: '#c8b48c',
+      C: col, D: dk, L: lt
+    };
+    pixelGrid(g, rows, pal, '#33281f');
+    // 공룡 구분 색띠 — 아이콘 아래쪽 1px (극악 핵심은 금빛 반짝)
+    rect(g, -4, 6, 8, 1, col);
+    if (part.rarity === 'epic') rect(g, 4, -7, 1, 1, '#fff6c8');
+  }
+
   /* 🐟 새 물고기 20종 픽셀 격자 (2026-12-28 ?v=20261228d) — 사용자 승인 시안
      downloads/fish_20_new_preview.png · fish_oct_saury_zoom.png 그대로 (#2b2320 외곽선은 pixelGrid가 그림).
      · 문어(octopus): 다리가 길게 쭉쭉 뻗어 내려오는 실루엣 (16×9)
@@ -11994,6 +12313,18 @@ window.ART = (function () {
       poly(g, [[3, -8], [4, -11], [6, -9]], '#b6bec9');
       rect(g, 2, -7, 2, 2, '#5f6670');
       rect(g, -1, -8, 1, 1, '#e8eef6');
+    } else if (id === 'brush') {
+      // 🪶 발굴 브러시 — 나무 손잡이와 부드러운 부채살 턀（회색-크림）, 옛 유물 발굴가의 붓 (2026-12-30 ?v=20261230k)
+      line(g, -6, 7, 2, -2, '#c9a469'); line(g, -5, 6, 3, -3, '#a8825a');
+      rect(g, -7, 5, 3, 3, '#8a5f3f'); rect(g, -7, 5, 3, 1, '#a3744d');
+      // 털 뭉치 — 부채살 모양으로 펼쳐진 크림색 털
+      poly(g, [[0, -3], [3, -6], [7, -8], [9, -6], [8, -3], [5, -1], [2, -1]], '#f4e8cc');
+      poly(g, [[2, -4], [5, -7], [8, -7], [6, -4], [4, -2]], '#fffaf0');
+      poly(g, [[1, -2], [4, -1], [6, -1], [4, 1], [2, 1]], '#e2cfa4');
+      rect(g, 0, -4, 2, 4, '#b9c2cc'); rect(g, 0, -4, 2, 1, '#e0e7ee');
+      // 털 결
+      rect(g, 4, -5, 3, 1, '#d8c8a4'); rect(g, 5, -3, 3, 1, '#d8c8a4');
+      rect(g, 8, -7, 1, 1, '#fff6d8'); rect(g, 2, -7, 1, 1, '#fff6d8');
     } else if (id === 'tteokguk') {
       // 🍜 떡국 — 2027 새해 1월 1일·2일 접속 선물 (?v=20261230b): 사골 국물·하얀 떡·김가루·지단 고명이 올라간 도트 그릇
       pixelGrid(g, [
@@ -12009,6 +12340,9 @@ window.ART = (function () {
         '....pPPPPp....',
         '.....pppp.....'
       ], { B: '#f6d98f', W: '#fffdf4', Y: '#f7c948', G: '#3f6b3a', g: '#6fae5b', P: '#fbf6ea', p: '#d6c7ab', R: '#d9534f', O: '#c58b3e', s: '#f2f6ef' }, '#2b2320');
+    } else if (id.indexOf('fossil_') === 0) {
+      // 🦴 공룡 화석 200조각 아이콘 — 부위 모양 + 공룡 고유 색 (2026-12-30 ?v=20261230k)
+      drawFossilIcon(g, id);
     } else if (ORE_PIX[id]) {
       // ⛏️ 광물 20종 가방·도감·전시대 아이콘 — 승인 시안의 픽셀 격자 그대로
       pixelGrid(g, ORE_PIX[id][0], ORE_PIX[id][1], '#221c24');
@@ -18062,6 +18396,217 @@ window.ART = (function () {
     }, 4);
   }
 
+  /* ------------------------------------------------------------------ 🦴 공룡 화석 발굴터 (2026-12-30 ?v=20261230k) */
+  // (A) 절벽 절개 입구 — 계단식으로 깎인 흙 절벽 단면(황토·붉은 사암·청회 암반) + 노란 안전 로프 + 나무 계단 + 표지판
+  //     표지판 글씨('🦴 화석 발굴터')는 game.js drawFossilEntranceLabel이 판 위에 그립니다 (판 중심: x+43, y-45)
+  function fossilEntrance() {
+    return sprite('fossil_entrance', 128, 86, function (g) {
+      ellipse(g, 0, -2, 52, 6, 'rgba(30,20,12,.34)');
+      // 절벽 실루엣(계단식으로 깎인 흙더미)
+      g.save();
+      g.beginPath();
+      g.moveTo(-60, -2); g.lineTo(-58, -34); g.lineTo(-46, -44); g.lineTo(-42, -56);
+      g.lineTo(-20, -70); g.lineTo(0, -74); g.lineTo(20, -70); g.lineTo(42, -56);
+      g.lineTo(46, -44); g.lineTo(58, -34); g.lineTo(60, -2); g.closePath();
+      g.clip();
+      // 퇴적 층 단면 — 위 황토·가운데 붉은 사암·아래 청회 암반
+      g.fillStyle = '#c9974a'; g.fillRect(-62, -76, 124, 32);
+      g.fillStyle = '#b4553c'; g.fillRect(-62, -44, 124, 20);
+      g.fillStyle = '#4a5d72'; g.fillRect(-62, -24, 124, 24);
+      // 층 경계 굽이침
+      for (let x = -60; x < 60; x++) {
+        const y1 = -44 + Math.round(Math.sin(x * 0.18) * 1.4);
+        rect(g, x, y1 - 1, 1, 1, 'rgba(255,226,180,.36)');
+        rect(g, x, y1, 1, 2, 'rgba(64,34,18,.58)');
+        const y2 = -24 + Math.round(Math.sin(x * 0.15 + 1.2) * 1.3);
+        rect(g, x, y2 - 1, 1, 1, 'rgba(200,220,244,.3)');
+        rect(g, x, y2, 1, 2, 'rgba(14,20,32,.6)');
+      }
+      // 층별 흙결·자갈 반점
+      for (let i = 0; i < 46; i++) {
+        const px = -56 + Math.floor(hash2(i, 1, 811) * 112);
+        const py = -72 + Math.floor(hash2(i, 2, 812) * 68);
+        const top = py < -44;
+        rect(g, px, py, hash2(i, 3, 813) > 0.65 ? 2 : 1, 1, top ? (i % 2 ? 'rgba(96,62,28,.4)' : 'rgba(246,216,160,.4)') : (py < -24 ? (i % 2 ? 'rgba(104,40,26,.4)' : 'rgba(240,170,140,.34)') : (i % 2 ? 'rgba(20,28,42,.44)' : 'rgba(160,188,218,.32)')));
+      }
+      // 절벽 위 잔디·풀더미
+      g.fillStyle = '#5a9a54'; g.fillRect(-62, -78, 124, 6);
+      for (let x = -60; x < 60; x += 3) rect(g, x, -78, 2, 3 + Math.floor(hash2(x, 5, 814) * 3), x % 2 ? '#6fb268' : '#4f8f4c');
+      // 단면에 박힌 중립색 뼈 조각 두 곳
+      [[-36, -54], [34, -30]].forEach(function (p) {
+        rect(g, p[0], p[1], 10, 2, '#f2e6ca'); rect(g, p[0] + 2, p[1] - 2, 2, 6, '#f2e6ca');
+        rect(g, p[0], p[1] + 2, 10, 1, 'rgba(40,26,14,.36)');
+      });
+      g.restore();
+      // 계단식 절개 턱 — 좌우 지지 터(나무 말뚝벽)
+      [-56, 44].forEach(function (bx) {
+        for (let i = 0; i < 4; i++) { rect(g, bx + i * 4, -34, 3, 32, '#7a5630'); rect(g, bx + i * 4, -34, 1, 32, '#a47c4a'); rect(g, bx + i * 4, -6, 3, 2, '#4a321c'); }
+      });
+      // 한가운데 절개 구멍 — 어둠
+      poly(g, [[-17, -2], [-15, -34], [15, -34], [17, -2]], '#221810');
+      // 나무 계단 — 위(뒤)는 좁고 아래(앞)는 넓은 6단
+      for (let s = 0; s < 6; s++) {
+        const k = s / 5;                              // 0 = 맨 위 · 1 = 맨 아래
+        const yy = -32 + s * 5;
+        const half = 9 + s * 1.5;
+        rect(g, -half, yy, half * 2, 4, s % 2 ? '#a67a48' : '#b98c56');
+        rect(g, -half, yy, half * 2, 1, '#dcb47a');
+        rect(g, -half, yy + 4, half * 2, 1, '#6b4a28');
+        rect(g, Math.round(-half * 0.25), yy + 1, 1, 3, 'rgba(70,46,24,.5)');
+        rect(g, Math.round(half * 0.3), yy + 1, 1, 3, 'rgba(70,46,24,.5)');
+      }
+      // 계단 양쪽 나무 난간 기둥 + 노란 안전 로프
+      [[-19, -32], [-21, -10], [19, -32], [21, -10]].forEach(function (p) {
+        rect(g, p[0] - 1, p[1] - 10, 3, 12, '#6b4a2a'); rect(g, p[0] - 1, p[1] - 10, 1, 12, '#93703e');
+        rect(g, p[0] - 2, p[1] - 12, 5, 3, '#e2b93c'); rect(g, p[0] - 2, p[1] - 12, 5, 1, '#ffe28a');
+      });
+      // 노란 로프 — 계단 양옆으로 축 처지는 밧줄
+      g.strokeStyle = '#f2c94c'; g.lineWidth = 2; g.lineCap = 'round';
+      [[-19, -20, -21, -4], [19, -20, 21, -4]].forEach(function (q) {
+        g.beginPath(); g.moveTo(q[0], q[1]); g.quadraticCurveTo(q[0] + (q[0] < 0 ? -6 : 6), q[1] + 9, q[2], q[3]); g.stroke();
+      });
+      // 절벽 위 노란 안전 로프 울타리 — 말뚝 4개와 밧줄
+      [[-44, -46, -26, -60], [26, -60, 44, -46]].forEach(function (q) {
+        const p0 = q[0], y0 = q[1], p1 = q[2], y1 = q[3];
+        [[p0, y0], [p1, y1]].forEach(function (p) {
+          rect(g, p[0] - 1, p[1] - 8, 3, 9, '#6b4a2a'); rect(g, p[0] - 1, p[1] - 8, 1, 9, '#93703e');
+          rect(g, p[0] - 2, p[1] - 10, 5, 3, '#e2b93c'); rect(g, p[0] - 2, p[1] - 10, 5, 1, '#ffe28a');
+        });
+        g.beginPath(); g.moveTo(p0, y0 - 6); g.quadraticCurveTo((p0 + p1) / 2, (y0 + y1) / 2 - 3, p1, y1 - 6); g.stroke();
+      });
+      g.lineWidth = 1;
+      // 표지판 — 오른쪽 기둥에 세운 나무 판 (글씨는 game.js)
+      rect(g, 42, -34, 3, 32, '#6b4a2a'); rect(g, 42, -34, 1, 32, '#93703e');
+      rect(g, 30, -54, 27, 20, '#8a6238'); rect(g, 30, -54, 27, 2, '#b08654'); rect(g, 30, -36, 27, 2, '#5f4124');
+      rect(g, 32, -51, 23, 14, '#f4ead2'); rect(g, 32, -51, 23, 1, 'rgba(255,255,255,.5)');
+      rect(g, 31, -53, 2, 2, '#3a2c1c'); rect(g, 54, -53, 2, 2, '#3a2c1c');
+      // 판 위 작은 뼈 아이콘(왼쪽)
+      rect(g, 34, -44, 6, 2, '#6b4a2a'); rect(g, 35, -46, 2, 6, '#6b4a2a'); rect(g, 38, -46, 2, 6, '#6b4a2a');
+      // 바닥에 흘린 흙더미
+      ellipse(g, -44, -2, 8, 3, '#b8894e'); ellipse(g, 48, -2, 7, 2.6, '#a8793e');
+    }, 4);
+  }
+
+  // (B) 화석 노드 — 층 색 흙덩이/암반에 중립색 뼈 조각이 살짝 드러난 모습 (어떤 공룡·부위인지는 깨질 때까지 모름)
+  //     empty=true면 발굴해 낸 뒤의 움푹한 구덩이
+  function fossilNode(layer, v, empty) {
+    const lv = layer === 2 ? 2 : (layer === 3 ? 3 : 1);
+    const k = Math.abs(Number(v) | 0) % 3;
+    const dark = !!empty;
+    const pal = lv === 1 ? { base: dark ? '#8f6c3c' : '#c08e4c', lit: dark ? '#a37e4a' : '#dcae68', hi: dark ? '#b89258' : '#f0d090', deep: '#7a5628' }
+      : (lv === 2 ? { base: dark ? '#7d3a2a' : '#a9503a', lit: dark ? '#934834' : '#c46a50', hi: dark ? '#a85a44' : '#e59070', deep: '#5e281c' }
+        : { base: dark ? '#324254' : '#4a5d72', lit: dark ? '#40526a' : '#60778f', hi: dark ? '#526880' : '#8ea3b8', deep: '#24303e' });
+    return sprite('fossil_node:' + lv + ':' + k + (dark ? ':e' : ''), 42, 38, function (g) {
+      ellipse(g, 0, -1, 16, 4, 'rgba(18,12,10,.4)');
+      if (dark) {
+        // 발굴한 구덩이 — 움푹 파인 흙 구멍과 자갈
+        ellipse(g, 0, -3, 14, 4.6, pal.deep);
+        ellipse(g, 0, -2, 11, 3.2, '#3a2a1e');
+        ellipse(g, -7, -1, 3, 1.6, pal.base); ellipse(g, 7, -2, 2.6, 1.4, pal.lit);
+        rect(g, -6, -5, 3, 1, pal.hi); rect(g, 5, -4, 2, 1, pal.hi);
+        return;
+      }
+      const top = k === 1 ? -27 : (k === 2 ? -30 : -28);
+      const peak = k === 2 ? 4 : (k === 1 ? -3 : 1);
+      // 층 색 흙·암반 덩이 (뾰족한 정도만 바뀜)
+      poly(g, [[-17, -2], [-16, -13], [-10, -23], [peak - 5, top], [peak + 5, top - 1], [12, -22], [17, -12], [16, -2]], pal.base);
+      poly(g, [[-13, -4], [-12, -14], [-7, -21], [peak - 4, top + 3], [peak + 2, top + 4], [7, -18], [4, -12], [-4, -9], [-9, -4]], pal.lit);
+      // 층 가로 결·입자
+      [[-11, -10, 5], [-3, -14, 6], [3, -8, 7], [-8, -5, 4], [6, -19, 4]].forEach(function (q, i) {
+        rect(g, q[0], q[1], q[2], 1, i % 2 ? pal.deep : 'rgba(255,240,210,.26)');
+      });
+      // 종류를 알 수 없는 중립색 뼈 조각 — 흙 밖으로 살짝
+      rect(g, -7, -16, 8, 2, '#f2e6ca'); rect(g, -7, -16, 3, 1, '#fffaf0');
+      rect(g, -3, -19, 2, 8, '#f2e6ca');
+      rect(g, 3, -22, 6, 2, '#e6d8b8'); rect(g, 7, -24, 2, 5, '#e6d8b8');
+      rect(g, -11, -24, 2, 2, '#fffaf0'); rect(g, 9, -12, 1, 1, '#fffaf0');
+      // 바닥 흙더미
+      ellipse(g, -15, -2, 4, 1.8, pal.base); ellipse(g, 15, -1.5, 3.6, 1.6, pal.base);
+      ellipse(g, 12, -2, 2.4, 1.2, pal.hi);
+    }, 4);
+  }
+
+  // (C) 발굴터 안 층 표지판 — 나무 기둥 + 층 색 띠가 들어간 판 (글씨는 game.js drawFossilLayerSignLabel)
+  function fossilLayerSign() {
+    return sprite('fossil_layersign', 30, 34, function (g) {
+      ellipse(g, 0, -1, 8, 2, 'rgba(18,12,10,.34)');
+      rect(g, -2, -13, 4, 13, '#6b4a2a'); rect(g, -2, -13, 1, 13, '#93703e'); rect(g, -3, -2, 6, 2, '#4a321c');
+      rect(g, -14, -30, 28, 18, '#8a6238'); rect(g, -14, -30, 28, 2, '#b08654'); rect(g, -14, -14, 28, 2, '#5f4124');
+      rect(g, -12, -28, 24, 12, '#f4ead2'); rect(g, -12, -28, 24, 1, 'rgba(255,255,255,.5)');
+      rect(g, -13, -29, 2, 2, '#3a2c1c'); rect(g, 11, -29, 2, 2, '#3a2c1c');
+    }, 4);
+  }
+
+  // (D) 층 경계 나무 발판 계단 — 밟고 지나가는 평면 장식 (3단 판자)
+  function fossilSteps() {
+    return sprite('fossil_steps', 34, 20, function (g) {
+      ellipse(g, 0, 0, 16, 5, 'rgba(20,14,10,.3)');
+      for (let s = 0; s < 3; s++) {
+        const yy = -11 + s * 4;
+        rect(g, -14 + s, yy, 28 - s * 2, 4, s % 2 ? '#a67a48' : '#b98c56');
+        rect(g, -14 + s, yy, 28 - s * 2, 1, '#dcb47a');
+        rect(g, -14 + s, yy + 3, 28 - s * 2, 1, '#6b4a28');
+      }
+      rect(g, -15, -13, 2, 4, '#5f4124'); rect(g, 13, -13, 2, 4, '#5f4124');
+      rect(g, -12, -12, 1, 8, '#f2c94c'); rect(g, 11, -12, 1, 8, '#f2c94c');
+    }, 2);
+  }
+
+  // (E) 발굴 도구 상자 — 나무 상자에 발굴 브러시·삽자루가 기대어 있음
+  function fossilCrate() {
+    return sprite('fossil_crate', 28, 26, function (g) {
+      ellipse(g, 0, -1, 11, 2.6, 'rgba(18,12,10,.36)');
+      rect(g, 5, -22, 3, 12, '#c9a469'); rect(g, 5, -22, 3, 1, '#e6c88c');
+      rect(g, 4, -25, 5, 4, '#f2e6ca'); rect(g, 5, -26, 3, 2, '#fffaf0');
+      rect(g, -12, -18, 22, 18, '#8a6238'); rect(g, -12, -18, 22, 2, '#b08654');
+      rect(g, -12, -10, 22, 1, 'rgba(60,40,22,.42)'); rect(g, -12, -4, 22, 1, 'rgba(60,40,22,.38)');
+      rect(g, -12, -18, 2, 18, '#6b4a2a'); rect(g, 8, -18, 2, 18, '#5f4124'); rect(g, -12, -2, 22, 2, '#4a321c');
+      rect(g, -7, -12, 12, 2, '#a07848');
+    }, 4);
+  }
+
+  // (F) 층 색 바위 — 벽가 장식
+  function fossilRock(layer) {
+    const lv = layer === 2 ? 2 : (layer === 3 ? 3 : 1);
+    const pal = lv === 1 ? ['#b8894e', '#8f6a36', '#e6c88c'] : (lv === 2 ? ['#b25a42', '#823826', '#e79e80'] : ['#5d738a', '#3a4c60', '#9db4cc']);
+    return sprite('fossil_rock:' + lv, 26, 22, function (g) {
+      ellipse(g, 0, -1, 10, 2.6, 'rgba(18,12,10,.34)');
+      ellipse(g, -1, -6, 9, 6, pal[0]); ellipse(g, -3, -8, 5.6, 3.6, pal[2]);
+      ellipse(g, 5, -4, 4.4, 3, pal[1]);
+      rect(g, -7, -6, 6, 1, pal[1]); rect(g, -2, -10, 1, 4, pal[1]);
+    }, 4);
+  }
+
+  // (G) 흙 속에 반쯤 묻힌 뼈 조각 장식 (평면)
+  function fossilBones() {
+    return sprite('fossil_bones', 30, 14, function (g) {
+      ellipse(g, 0, 0, 13, 3, 'rgba(18,12,10,.22)');
+      rect(g, -10, -5, 12, 2, '#e6d8b8'); rect(g, -7, -7, 2, 6, '#e6d8b8');
+      rect(g, -1, -3, 10, 2, '#f2e6ca'); rect(g, 5, -6, 2, 6, '#f2e6ca');
+      rect(g, 6, -4, 4, 1, '#fffaf0');
+      rect(g, -9, -3, 9, 1, 'rgba(60,44,28,.3)');
+      ellipse(g, -3, -1, 5, 1.6, 'rgba(184,137,78,.3)');
+    }, 2);
+  }
+
+  // (H) 발굴터 출입 계단 — 아래쪽 벽에 난 밝은 흙 계단(위로 올라가 마을로 나감)
+  function fossilStairs() {
+    return sprite('fossil_stairs', 46, 32, function (g) {
+      poly(g, [[-16, 0], [-13, -26], [13, -26], [16, 0]], '#2a1e14');
+      for (let s = 0; s < 5; s++) {
+        const yy = -24 + s * 5;
+        const half = 10 + s * 1.3;
+        rect(g, -half, yy, half * 2, 4, s % 2 ? '#a67a48' : '#b98c56');
+        rect(g, -half, yy, half * 2, 1, '#dcb47a');
+        rect(g, -half, yy + 4, half * 2, 1, '#6b4a28');
+      }
+      rect(g, -16, -28, 3, 10, '#6b4a2a'); rect(g, 13, -28, 3, 10, '#6b4a2a');
+      rect(g, -17, -30, 5, 3, '#e2b93c'); rect(g, 12, -30, 5, 3, '#e2b93c');
+      rect(g, -22, -10, 4, 12, '#6b4a2a'); rect(g, 18, -10, 4, 12, '#6b4a2a');
+      rect(g, -23, -12, 6, 3, '#e2b93c'); rect(g, 17, -12, 6, 3, '#e2b93c');
+    }, 4);
+  }
+
   // (6) 광맥 바위 — 안에 박힌 광석 반점은 중립적인 청회색·금빛이라 캐기 전에는 어떤 광물인지 알 수 없습니다
   //     empty=true면 캐낸 뒤의 거친 자국만 남은 바위 (45~60초 뒤 다시 광석이 박힙니다)
   function oreNode(v, empty) {
@@ -18594,6 +19139,16 @@ window.ART = (function () {
       case 'mine_deepdoor': return mineDeepDoor();
       case 'mine_deepsign': return mineDeepSign();
       case 'ore_node': return oreNode(o.v || 0, !!o.empty);
+      // 🦴 공룡 화석 발굴터 (2026-12-30 ?v=20261230k)
+      case 'fossil_entrance': return fossilEntrance();
+      case 'fossil_node': return fossilNode(o.layer || 1, o.v || 0, !!o.empty);
+      case 'fossil_layersign': return fossilLayerSign();
+      case 'fossil_steps': return fossilSteps();
+      case 'fossil_lantern': return mineLanternPost();
+      case 'fossil_crate': return fossilCrate();
+      case 'fossil_rock': return fossilRock(o.layer || 1);
+      case 'fossil_bones': return fossilBones();
+      case 'fossil_stairs': return fossilStairs();
       case 'museum_orecase': return museumOreCase();
       case 'museum_fossil_gate': return museumFossilGate();
       case 'museum_fossilsign': return museumFossilSign();
@@ -18611,7 +19166,8 @@ window.ART = (function () {
       // 밀·채집물·텃밭 밭칸·고양이·목장 동물은 자라는 단계나 움직임마다 그림이 달라서 game.js가 그때그때 그립니다
       // (배 구멍·발광버섯 램프도 퀘스트 진행에 따라 그림/빛이 달라져 game.js가 그립니다)
       if (o.kind === 'wheat' || o.kind === 'gather' || o.kind === 'plot' || o.kind === 'cat' ||
-          o.kind === 'cow' || o.kind === 'chicken' || o.kind === 'merry_hole' || o.kind === 'merry_lamp') return null;
+          o.kind === 'cow' || o.kind === 'chicken' || o.kind === 'merry_hole' || o.kind === 'merry_lamp' ||
+          o.kind === 'fossil_node') return null;   // 🦴 화석 노드는 game.js가 상태(타격·균열·진행률)에 따라 직접 그립니다
       const s = objectSprite(o);
       return {
         o: o,

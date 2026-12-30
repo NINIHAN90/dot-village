@@ -365,6 +365,34 @@
   window.ORE_REGEN_MIN = 45 * 1000;
   window.ORE_REGEN_MAX = 60 * 1000;
 
+  /* ------------------------------------------------------------ 🦴 공룡 화석 (2026-12-30 ?v=20261230k) */
+  // 공룡 10종·부위 20개 이름/가격은 items.js의 window.FOSSILS·window.FOSSIL_PARTS에 있습니다.
+  //   weight : 부위를 뽑을 때 등급 확률(%) — 흔함 56(각 7×8) · 보통 28(각 4×7) · 희귀 11(4·4·3) · 극악 핵심 5(3·2) = 합 100
+  //   · src/worker.js FOSSIL_RARITY·FOSSIL_PARTS·game.js rollFossilPart 와 같은 값이어야 합니다
+  window.FOSSIL_RARITY = {
+    common:   { label: '흔함', color: '#8a8f7a', weight: 56 },
+    uncommon: { label: '보통', color: '#4f8f56', weight: 28 },
+    rare:     { label: '희귀', color: '#8a5fc0', weight: 11 },
+    epic:     { label: '극악 핵심', color: '#d98a1f', weight: 5 }
+  };
+  window.FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
+  // 층별 정보 — 필요 타격 수(1층 3타 · 2층 5타 · 3층 7타, 3층에서 둘리사우르스/두개골/시그니처는 8타) · 흙먼지 색
+  window.FOSSIL_LAYERS = {
+    1: { name: '황토 흙층', short: '1층 황토', color: '#c9974a', dark: '#8f6428', light: '#e7c584',
+      dust: ['#d8a95c', '#b9833c', '#e7c584', '#8f6428'], hits: 3,
+      dinos: { trike: 35, stego: 35, anky: 30 } },
+    2: { name: '붉은 사암층', short: '2층 사암', color: '#b4553c', dark: '#7d3322', light: '#e09070',
+      dust: ['#c76a4c', '#9a4532', '#e09070', '#7d3322'], hits: 5,
+      dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
+    3: { name: '깊은 청회 암반층', short: '3층 암반', color: '#4a5d72', dark: '#2b3848', light: '#8ea3b8',
+      dust: ['#5d7188', '#3a4a5e', '#8ea3b8', '#25303e'], hits: 7,
+      dinos: { trex: 48, spino: 48, dooly: 4 } }
+  };
+  window.FOSSIL_REGEN_MIN = 45 * 1000;
+  window.FOSSIL_REGEN_MAX = 60 * 1000;
+  // 3층에서 이 부위/공룡이 나오면 8타(더 묵직하게) — 2026-12-30 추가 지시
+  window.FOSSIL_HEAVY_HITS = 8;
+
   window.FISH = [
     { id: 'crucian', name: '붕어', rarity: 'common', price: 22,
       desc: '동네 연못에서 가장 흔한 얼굴. 통통하고 얌전해요.' },
@@ -729,7 +757,7 @@
   // 2026-12-18 — 가구·벽지·바닥재 판매는 새로 생긴 「공방 가구점」으로 옮겼습니다.
   // 잡화점에는 도구·의상·액세서리·생활용품(보관함)·잡화만 남깁니다.
   window.SHOP_CATS = [
-    { id: 'tool', name: '🔧 도구', desc: '도구 4종 내구도 100회 · 예비 구매 가능' },
+    { id: 'tool', name: '🔧 도구', desc: '도구 5종 내구도 100회 · 예비 구매 가능' },
     { id: 'outfit', name: '👕 의상', desc: '한 번 사면 평생 보유 · 언제든 갈아입어요' },
     { id: 'hat', name: '🎩 액세서리', desc: '한 번 사면 평생 보유' },
     { id: 'home', name: '📦 생활용품', desc: '집에 놓고 쓰는 살림살이' },
@@ -801,6 +829,9 @@
     // ⛏️ 곡괭이 — 깊은 광산의 광맥을 캐는 도구 (2026-12-29 ?v=20261229b · ?v=20261229d 내구도 100 · ?v=20261229f 예비 자동 교체)
     { id: 'pickaxe', kind: 'pickaxe', cat: 'tool', name: '곡괭이', price: 150,
       desc: '깊은 광산의 광맥을 캐요 · 내구도 100회 · 부서지면 예비 자동 교체' },
+    // 🦴 발굴 브러시 — 거봉아빠 집 옆 오솔길 끝 화석 발굴터의 지층을 부드럽게 발굴하는 도구 (2026-12-30 ?v=20261230k)
+    { id: 'brush', kind: 'brush', cat: 'tool', name: '발굴 브러시', price: 180,
+      desc: '화석 발굴터의 지층을 발굴해요 · 내구도 100회 · 부서지면 예비 자동 교체' },
     // 🎒 도구 — 살 때마다 가방 최대 칸 수가 10칸씩 늘어요(반복 구매 가능, once 아님)
     { id: 'bag_plus', kind: 'bagplus', cat: 'tool', name: '가방 확장 주머니', price: 5000,
       desc: '살 때마다 가방 최대 칸 수를 10칸 늘려요' },

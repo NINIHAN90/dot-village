@@ -256,7 +256,7 @@ const MAX_HOUSE_LEVEL = 3;
 // ⛏️ 2026-12-29(?v=20261229b): 광산존(museum_mine) 오픈 + 깊은 광산(mine) 맵 추가
 const MUSEUM_SCENES = ['museum', 'museum_plant', 'museum_fish', 'museum_bug', 'museum_mine'];
 function isMuseumSceneId(id) { return MUSEUM_SCENES.indexOf(id) !== -1; }
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden', 'mine'].concat(MUSEUM_SCENES)
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden', 'mine', 'fossil'].concat(MUSEUM_SCENES)
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
 
 // ☀️ 숨겨진 낙원 — 비밀 동굴 오른쪽 벽 뒤의 비밀 공간. 아무에게도 알리지 않는 곳입니다.
@@ -1666,6 +1666,110 @@ function makeMineOres() {
   MINE_NODE_IDS.forEach(function (id) { out[id] = makeMineNode(); });
   return out;
 }
+// 🦴 공룡 화석 발굴터 — 서버가 단일 원본 (2026-12-30 ?v=20261230k)
+//  · 공룡 10종 × 부위 20개 = 200조각(public/items.js window.FOSSILS·FOSSIL_PARTS와 같은 id·이름·가격).
+//  · 노드 14개(world.js SCENES.fossil의 fossil_node id) — 1층 5 · 2층 5 · 3층 4. 리젠 때 층에 맞는 공룡·부위·필요 타격 수를 미리 정합니다.
+//  · 필요 타격 수(추가 지시 [#44712]) — 1층 황토 3타 · 2층 사암 5타 · 3층 청회 7타(3층에 둘리사우르스/두개골/시그니처가 배정되면 8타).
+//  · itemId·등급은 깨질 때까지 클라이언트에 보내지 않습니다(광산과 같은 미스터리).
+const FOSSIL_DINOS = {
+  trex: { name: '티라노사우루스', layer: 3, sig: '거대 발톱' },
+  trike: { name: '트리케라톱스', layer: 1, sig: '뿔·프릴' },
+  brachio: { name: '브라키오사우루스', layer: 2, sig: '초장신 목뼈' },
+  stego: { name: '스테고사우루스', layer: 1, sig: '등 골판' },
+  raptor: { name: '벨로키랍토르', layer: 2, sig: '낫 발톱' },
+  anky: { name: '안킬로사우루스', layer: 1, sig: '꼬리 곤봉' },
+  spino: { name: '스피노사우루스', layer: 3, sig: '등 돛뼈' },
+  dooly: { name: '둘리사우르스', layer: 3, sig: '초능력 코뿔', hidden: true, legend: true },
+  ptera: { name: '프테라노돈', layer: 2, sig: '날개뼈' },
+  mosa: { name: '모사사우루스', layer: 2, sig: '지느러미뼈' }
+};
+const FOSSIL_PARTS = {
+  rib_l: { name: '갈비뼈(좌)', rarity: 'common', weight: 7, price: 30 },
+  rib_r: { name: '갈비뼈(우)', rarity: 'common', weight: 7, price: 30 },
+  spine: { name: '등뼈', rarity: 'common', weight: 7, price: 30 },
+  lumbar: { name: '허리뼈', rarity: 'common', weight: 7, price: 30 },
+  tail: { name: '꼬리뼈', rarity: 'common', weight: 7, price: 30 },
+  tooth: { name: '이빨', rarity: 'common', weight: 7, price: 30 },
+  shin: { name: '정강이뼈', rarity: 'common', weight: 7, price: 30 },
+  forefoot: { name: '앞발뼈', rarity: 'common', weight: 7, price: 30 },
+  neck: { name: '목뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  sacrum: { name: '엉치뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  chest: { name: '가슴뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  shoulder: { name: '어깨뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  upperarm: { name: '위팔뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  lowerarm: { name: '아래팔뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  hindfoot: { name: '뒷발뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  hip: { name: '골반뼈', rarity: 'rare', weight: 4, price: 90 },
+  femur: { name: '넓적다리뼈', rarity: 'rare', weight: 4, price: 90 },
+  jaw: { name: '아래턱뼈', rarity: 'rare', weight: 3, price: 90 },
+  skull: { name: '두개골', rarity: 'epic', weight: 3, price: 220 },
+  sig: { name: '시그니처', rarity: 'epic', weight: 2, price: 360 }
+};
+const FOSSIL_PART_IDS = Object.keys(FOSSIL_PARTS);
+const FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
+// 층별 필요 타격 수와 공룡 확률(%) — public/shop-data.js window.FOSSIL_LAYERS와 같은 값
+const FOSSIL_LAYERS = {
+  1: { hits: 3, dinos: { trike: 35, stego: 35, anky: 30 } },
+  2: { hits: 5, dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
+  3: { hits: 7, dinos: { trex: 48, spino: 48, dooly: 4 } }
+};
+const FOSSIL_HEAVY_HITS = 8;
+// 화석 노드 14개 — id -> 층 (world.js SCENES.fossil의 fossil_node.layer와 정확히 같아야 합니다)
+const FOSSIL_NODE_LAYERS = {
+  fn1: 1, fn2: 1, fn3: 1, fn4: 1, fn5: 1,
+  fn6: 2, fn7: 2, fn8: 2, fn9: 2, fn10: 2,
+  fn11: 3, fn12: 3, fn13: 3, fn14: 3
+};
+const FOSSIL_NODE_IDS = Object.keys(FOSSIL_NODE_LAYERS);
+const FOSSIL_REGEN_MIN = 45000;
+const FOSSIL_REGEN_MAX = 60000;
+// 🚧 화석 발굴터 임시 베타 — 지금은 거봉맘·거봉아빠 2명만 입장·발굴할 수 있습니다 (전체 오픈 때 이 배열만 비우면 됨)
+const FOSSIL_BETA_NICKS = ['거봉맘', '거봉아빠'];
+function fossilBetaAllowed(nick) {
+  if (!FOSSIL_BETA_NICKS.length) return true;
+  return FOSSIL_BETA_NICKS.indexOf(String(nick || '').trim()) !== -1;
+}
+function fossilItemId(dinoId, partId) { return 'fossil_' + dinoId + '_' + partId; }
+function fossilItemIdsAll() {
+  const out = [];
+  Object.keys(FOSSIL_DINOS).forEach(function (d) { FOSSIL_PART_IDS.forEach(function (p) { out.push(fossilItemId(d, p)); }); });
+  return out;
+}
+function rollFossilDino(layer) {
+  const spec = (FOSSIL_LAYERS[layer] || FOSSIL_LAYERS[1]).dinos;
+  const ids = Object.keys(spec);
+  let total = 0;
+  ids.forEach(function (id) { total += spec[id] || 0; });
+  let roll = Math.random() * Math.max(1, total);
+  for (let i = 0; i < ids.length; i++) {
+    roll -= spec[ids[i]] || 0;
+    if (roll <= 0) return ids[i];
+  }
+  return ids[ids.length - 1];
+}
+function rollFossilPart() {
+  let total = 0;
+  FOSSIL_PART_IDS.forEach(function (id) { total += FOSSIL_PARTS[id].weight || 0; });
+  let roll = Math.random() * Math.max(1, total);
+  for (let i = 0; i < FOSSIL_PART_IDS.length; i++) {
+    roll -= FOSSIL_PARTS[FOSSIL_PART_IDS[i]].weight || 0;
+    if (roll <= 0) return FOSSIL_PART_IDS[i];
+  }
+  return FOSSIL_PART_IDS[FOSSIL_PART_IDS.length - 1];
+}
+function makeFossilNode(layer) {
+  const lv = (layer === 2 || layer === 3) ? layer : 1;
+  const dinoId = rollFossilDino(lv);
+  const partId = rollFossilPart();
+  let maxHits = FOSSIL_LAYERS[lv].hits;
+  if (lv === 3 && (dinoId === 'dooly' || partId === 'skull' || partId === 'sig')) maxHits = FOSSIL_HEAVY_HITS;
+  return { itemId: fossilItemId(dinoId, partId), dinoId: dinoId, partId: partId, layer: lv, maxHits: maxHits, hits: 0, regenAt: 0, minerId: null, minerName: '', minerAt: 0 };
+}
+function makeFossilNodes() {
+  const out = {};
+  FOSSIL_NODE_IDS.forEach(function (id) { out[id] = makeFossilNode(FOSSIL_NODE_LAYERS[id]); });
+  return out;
+}
 // 🪨 곤충이 사는 장소 — 야외('outside', 동시 최대 8마리) · 비밀 동굴('cave', 전용 2종 · 등급별 1마리씩 최대 2마리)
 const BUG_SCENES = ['outside', 'cave'];
 const BUG_CAVE_MAX_ALIVE = 2;
@@ -2596,6 +2700,9 @@ export class VillageRoom {
     // ⛏️ 깊은 광산 광맥 — 서버가 단일 원본 (id -> { oreId, maxHits, hits, regenAt, minerId, minerName, minerAt })
     //    리젠이 45~60초라 DO 메모리에만 둡니다 — DO가 쉬었다 깨면 광맥은 새로 채워진 상태로 시작합니다
     this.mineOres = makeMineOres();
+    // 🦴 공룡 화석 발굴터 노드 14개 — 서버가 단일 원본 (id -> { itemId, dinoId, partId, layer, maxHits, hits, regenAt, minerId, minerName, minerAt })
+    //    광맥과 같이 리젠이 45~60초라 DO 메모리에만 둡니다
+    this.fossilNodes = makeFossilNodes();
     // 🛤️ 광차 1대 단독 운행 락 — { id, nick, until } (서버 시각이 지나면 자동 만료 · 끊기면 해제)
     this.cartLock = null;
     // 🏛️ 마을 박물관 기증 기록 — itemId -> { donor, at } (ctx.storage('museumDonations'))
@@ -3168,6 +3275,12 @@ export class VillageRoom {
         const rt = Date.now();
         mineRevived.forEach((id) => this.broadcastScene({ t: 'mine_node_regen', id: id, now: rt }, 'mine'));
       }
+      // 🦴 공룡 화석 발굴터도 리젠 시간이 지난 노드를 새 조각으로 되살려 발굴터 사람들에게 알립니다
+      const fossilRevived = this.fossilTick(Date.now());
+      if (fossilRevived.length) {
+        const ft = Date.now();
+        fossilRevived.forEach((id) => this.broadcastScene({ t: 'fossil_node_regen', id: id, now: ft }, 'fossil'));
+      }
     } catch (e) {}
     // 🌦️ 마을 실제 날씨 — 캐시가 10분 넘었으면 조용히 새로 조회해 바뀌면 모두에게 알립니다
     if (!this.weatherBusy && (!this.weather.at || Date.now() - this.weather.at >= WEATHER_TTL_MS)) {
@@ -3234,6 +3347,9 @@ export class VillageRoom {
       // 🛤️ 광차 타기 — 1대 단독 운행 락을 확인하고 같은 장면의 다른 사람들에게 주행을 알립니다
       case 'cart_ride': return this.onCartRide(ws, st, msg);
       case 'mine_hit': return this.onMineHit(ws, st, msg);
+      // 🦴 공룡 화석 발굴터 — 노드 상태 동기화 · 다중 타격 · 막타 1명 획득
+      case 'fossil_sync': return this.onFossilSync(ws, st);
+      case 'fossil_hit': return this.onFossilHit(ws, st, msg);
       // 🦋 곤충 — 공용 스폰 동기화 · 포획(먼저 잡은 1명) · 희귀·전설 도망 신고
       case 'bug_sync': return this.onBugSync(ws, st);
       case 'bug_catch': return this.onBugCatch(ws, st, msg);
@@ -4160,7 +4276,7 @@ export class VillageRoom {
     } else {
       const item = String(msg.item || '').slice(0, 24).replace(/[^a-z_]/g, '');
       if (!item) return fail('item');
-      const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : (msg.itemKind === 'bug' ? 'bug' : (msg.itemKind === 'ore' ? 'ore' : 'gather')));
+      const ik = msg.itemKind === 'fish' ? 'fish' : (msg.itemKind === 'bread' ? 'bread' : (msg.itemKind === 'bug' ? 'bug' : (msg.itemKind === 'ore' ? 'ore' : (msg.itemKind === 'fossil' ? 'fossil' : 'gather'))));
       const n = clampInt(msg.n, 1, GIFT_MAX_ITEMS, 0);
       if (!n) return fail('item');
       out.item = item;
@@ -4333,6 +4449,7 @@ export class VillageRoom {
     const rejoinHidden = !!(msg.rejoin && msg.scene === HIDDEN_SCENE);
     const reqScene = rejoinHidden ? HIDDEN_GATE_SCENE
       : (msg.rejoin && typeof msg.scene === 'string' && SCENES.indexOf(msg.scene) !== -1 &&
+        (msg.scene !== 'fossil' || fossilBetaAllowed(nickname)) &&
         (houseFloorNum(msg.scene) <= 1 || houseFloorNum(msg.scene) <= (this.levels[houseBaseId(msg.scene)] || 1)))
         ? msg.scene : 'outside';
     const reqX = Number(msg.x), reqY = Number(msg.y);
@@ -4440,6 +4557,8 @@ export class VillageRoom {
     if (st.scene === TAG_SCENE) { this.tagAdoptReconnect(st); this.tagSendState(ws, st); }
     // ⛏️ 깊은 광산으로 바로 이어 들어온 사람에게 광맥 상태를 보내 줍니다 (2026-12-29 ?v=20261229d)
     if (st.scene === 'mine') this.mineSendState(ws, st);
+    // 🦴 공룡 화석 발굴터로 바로 이어 들어온 사람에게 화석 노드 상태를 보내 줍니다
+    if (st.scene === 'fossil') this.fossilSendState(ws, st);
     // 🥴 재즈바로 바로 이어 들어온 손님에게 주정뱅이 칭호 해금 여부를 조용히 알려 줍니다
     if (st.scene === JAZZ_SCENE) this.jazzSendTitleState(ws, st.nickname);
     // 🌦️ 접속자가 생겼으니 10분 뒤 날씨 갱신 알람을 걸어 둡니다
@@ -4681,6 +4800,8 @@ export class VillageRoom {
 
   onMove(ws, st, msg) {
     if (!st.joined) return;
+    // 🚧 화석 발굴터 베타 — 허용 닉네임이 아니면 발굴터 안 위치 이동도 거절
+    if (st.scene === 'fossil' && !fossilBetaAllowed(st.nickname)) return;
     const now = Date.now();
     // 🏃 술래잡기 — 5초 카운트다운 동안 술래는 제자리에 대기합니다(서버에서도 이동을 받지 않아요)
     if (this.tag.phase === 'countdown' && this.tag.taggerId === st.id) return;
@@ -7333,6 +7454,11 @@ export class VillageRoom {
     if (!st.joined) return;
     const next = String(msg.scene || '');
     if (SCENES.indexOf(next) === -1 || st.scene === next) return;
+    // 🚧 화석 발굴터 임시 베타 — 거봉맘·거봉아빠가 아니면 장면 전환을 거절하고 안내를 보냅니다
+    if (next === 'fossil' && !fossilBetaAllowed(st.nickname)) {
+      this.sendTo(ws, { t: 'fossil_blocked', reason: 'beta' });
+      return;
+    }
     // 🏡 위층 방은 그 집이 그 층까지 올라가 있어야 들어갈 수 있습니다
     const nextFloor = houseFloorNum(next);
     if (nextFloor > 1) {
@@ -7399,6 +7525,8 @@ export class VillageRoom {
     if (isMuseumSceneId(next)) this.museumSync(ws);
     // ⛏️ 깊은 광산에 들어오면 광맥 상태(리젠 시각·타격 진행·선점 락)를 바로 보내 줍니다
     if (next === 'mine') this.mineSendState(ws, st);
+    // 🦴 공룡 화석 발굴터에 들어오면 화석 노드 상태를 바로 보내 줍니다
+    if (next === 'fossil') this.fossilSendState(ws, st);
     // 👥 장소가 바뀌면 모두의 접속자 수·위치 목록을 바로 맞칩니다 (숨겨진 낙원 입·퇴장도 여기서 함께 반영)
     this.broadcastOnline();
   }
@@ -7806,6 +7934,104 @@ export class VillageRoom {
     }, 'mine', ws);
   }
 
+  /* ------------------------------ 🦴 공룡 화석 발굴터 — 서버 권위 동기화 (2026-12-30 ?v=20261230k) ------------------------------ */
+  //  · 화석 노드 14개 상태는 이 DO가 단일 원본입니다 — 방 안 모든 사람이 같은 지층 노드를 보고 함께 발굴합니다.
+  //  · fossil_state / fossil_node_hit / fossil_node_break / fossil_hit_fail / fossil_node_regen — 광산 프로토콜과 같은 모양.
+  //  · itemId(공룡·부위)는 깨질 때까지 클라이언트에 보내지 않고, 막타를 친 한 사람에게만 won:true + itemId를 보냅니다.
+  fossilNodesEnsure() {
+    if (!this.fossilNodes) this.fossilNodes = makeFossilNodes();
+    return this.fossilNodes;
+  }
+  fossilRollNode(layer) { return makeFossilNode(layer || 1); }   // 검수용
+  fossilTick(now) {
+    const t = Number.isFinite(now) ? now : Date.now();
+    const nodes = this.fossilNodesEnsure();
+    const revived = [];
+    FOSSIL_NODE_IDS.forEach(function (id) {
+      const n = nodes[id];
+      if (n && n.regenAt > 0 && t >= n.regenAt) {
+        nodes[id] = makeFossilNode(FOSSIL_NODE_LAYERS[id]);
+        revived.push(id);
+      }
+    });
+    return revived;
+  }
+  fossilPublicNode(id, n, now) {
+    const alive = !(n.regenAt > 0 && n.regenAt > now);
+    const maxHits = n.maxHits || 3;
+    const hits = alive ? (n.hits || 0) : maxHits;
+    return {
+      id: id, layer: n.layer || FOSSIL_NODE_LAYERS[id] || 1, alive: alive,
+      regenAt: alive ? 0 : n.regenAt,
+      maxHits: maxHits, hits: hits,
+      ratio: Math.round(Math.min(1, hits / Math.max(1, maxHits)) * 100) / 100,
+      minerId: null, minerName: ''
+    };
+  }
+  fossilStatePayload() {
+    const now = Date.now();
+    this.fossilTick(now);
+    const nodes = this.fossilNodesEnsure();
+    const self = this;
+    return { t: 'fossil_state', nodes: FOSSIL_NODE_IDS.map(function (id) { return self.fossilPublicNode(id, nodes[id], now); }), now: now };
+  }
+  fossilSendState(ws, st) {
+    if (!st || st.scene !== 'fossil') return;
+    if (!fossilBetaAllowed(st.nickname)) return;
+    this.sendTo(ws, this.fossilStatePayload());
+  }
+  onFossilSync(ws, st) {
+    if (!st.joined) return;
+    if (!fossilBetaAllowed(st.nickname)) { this.sendTo(ws, { t: 'fossil_blocked', reason: 'beta' }); return; }
+    this.fossilSendState(ws, st);
+  }
+  onFossilHit(ws, st, msg) {
+    if (!st.joined || st.scene !== 'fossil') return;
+    const id = String((msg && msg.id) || '');
+    if (!fossilBetaAllowed(st.nickname)) { this.sendTo(ws, { t: 'fossil_hit_fail', id: id, reason: 'beta', now: Date.now() }); return; }
+    if (FOSSIL_NODE_IDS.indexOf(id) === -1) return;
+    const now = Date.now();
+    this.fossilTick(now);
+    const nodes = this.fossilNodesEnsure();
+    const n = nodes[id];
+    if (!n) return;
+    if (n.regenAt > 0 && n.regenAt > now) {
+      this.sendTo(ws, { t: 'fossil_hit_fail', id: id, reason: 'depleted', regenAt: n.regenAt, now: now });
+      return;
+    }
+    // 선점 락 없음 — 여러 주민이 같은 화석 노드를 함께 부드럽게 털어 냅니다(타격마다 hits +1 누적)
+    n.hits = (n.hits || 0) + 1;
+    n.minerId = st.id;
+    n.minerName = st.nickname || '';
+    n.minerAt = now;
+    const maxHits = n.maxHits || 3;
+    const layer = n.layer || FOSSIL_NODE_LAYERS[id] || 1;
+    if (n.hits < maxHits) {
+      this.broadcastScene({
+        t: 'fossil_node_hit', id: id, layer: layer, hits: n.hits, maxHits: maxHits,
+        ratio: Math.round((n.hits / maxHits) * 100) / 100,
+        minerId: st.id, minerName: st.nickname || '', now: now
+      }, 'fossil');
+      return;
+    }
+    // 막타 — 마지막 터치를 보낸 한 사람에게만 itemId(공룡+부위 조각)를 줍니다
+    const itemId = n.itemId;
+    const regenMs = FOSSIL_REGEN_MIN + Math.floor(Math.random() * Math.max(1, FOSSIL_REGEN_MAX - FOSSIL_REGEN_MIN + 1));
+    n.regenAt = now + regenMs;
+    n.hits = maxHits;
+    n.minerId = null;
+    n.minerName = '';
+    n.minerAt = 0;
+    this.sendTo(ws, {
+      t: 'fossil_node_break', id: id, won: true, itemId: itemId, layer: layer, regenAt: n.regenAt,
+      hits: maxHits, maxHits: maxHits, minerId: st.id, minerName: st.nickname || '', now: now
+    });
+    this.broadcastScene({
+      t: 'fossil_node_break', id: id, won: false, layer: layer, regenAt: n.regenAt,
+      hits: maxHits, maxHits: maxHits, minerId: st.id, minerName: st.nickname || '', now: now
+    }, 'fossil', ws);
+  }
+
   /* ------------------------------ 🦋 마을 공용 곤충 (2026-12-27) ------------------------------ */
   //  · 동시 최대 8마리(BUG_MAX_ALIVE) — 일반 55% · 고급 30% · 희귀 13%(동시 2마리) · 전설 2%(조건 맞을 때 1마리)
   //  · 🪨 2026-12-28(?v=20261228d): 비밀 동굴 안 전용(cave)은 따로 — 등급별 1마리씩 최대 2마리(동굴 쥐며느리·은빛 동굴 나방)
@@ -8121,7 +8347,7 @@ export class VillageRoom {
         gift = { kind: 'coin', coins: coins, claimed: false, claimedAt: 0 };
       } else if (rawGift.kind === 'item') {
         const item = String(rawGift.item || '').slice(0, 24).replace(/[^a-z_]/g, '');
-        const ik = rawGift.itemKind === 'fish' ? 'fish' : (rawGift.itemKind === 'bread' ? 'bread' : (rawGift.itemKind === 'bug' ? 'bug' : (rawGift.itemKind === 'ore' ? 'ore' : 'gather')));
+        const ik = rawGift.itemKind === 'fish' ? 'fish' : (rawGift.itemKind === 'bread' ? 'bread' : (rawGift.itemKind === 'bug' ? 'bug' : (rawGift.itemKind === 'ore' ? 'ore' : (rawGift.itemKind === 'fossil' ? 'fossil' : 'gather'))));
         const n = Number(rawGift.n);
         if (!item || !isFinite(n) || Math.floor(n) !== n || n < 1 || n > GIFT_MAX_ITEMS || MAIL_GIFT_BLOCKED_ITEMS.indexOf(item) !== -1) return fail('item');
         gift = { kind: 'item', itemKind: ik, item: item, n: n, claimed: false, claimedAt: 0 };

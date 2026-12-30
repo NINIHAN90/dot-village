@@ -159,6 +159,72 @@ window.ORES = [
     desc: '빛을 받으면 눈이 부실 만큼 번쩍이는 전설의 보석. 깊은 광산의 주인공이에요.' }
 ];
 
+/* 🦴 공룡 화석 10종 × 20부위 = 200조각 (2026-12-30 ?v=20261230k)
+ *    · window.FOSSILS : 공룡 10종 — id·name·layer(1 황토 / 2 붉은 사암 / 3 깊은 청회)·sig(#20 시그니처 이름)·color/dark/light(아이콘 색)
+ *    · window.FOSSIL_PARTS : 부위 20개 — id·name·rarity(common/uncommon/rare/epic)·weight(%)·price(코인). 합계 100%
+ *    · 조각 하나의 id = 'fossil_' + dino.id + '_' + part.id (예: fossil_trex_skull · fossil_dooly_sig)
+ *    · src/worker.js FOSSILS·FOSSIL_PARTS·shop-data.js FOSSIL_RARITY·FOSSIL_LAYERS 와 같은 값이어야 합니다.
+ *    · 외형(16×16 아이콘)은 public/art.js drawItem의 fossil 아이콘 생성기가 그립니다. */
+window.FOSSILS = [
+  { id: 'trex', name: '티라노사우루스', layer: 3, sig: '거대 발톱', rarity: 'legend', emoji: '🦖',
+    color: '#c8563a', dark: '#7c2f20', light: '#f08e68',
+    desc: '깊은 청회 암반층에 잠든 백악기의 왕. 거대한 두개골과 낫처럼 굽은 거대 발톱이 트레이드마크예요.' },
+  { id: 'trike', name: '트리케라톱스', layer: 1, sig: '뿔·프릴', rarity: 'rare', emoji: '🦏',
+    color: '#d09a3c', dark: '#8a5f1c', light: '#f4cc7a',
+    desc: '황토 흙층에서 가장 먼저 만나는 세 뿔 공룡. 커다란 프릴과 코뿔 세 개가 멋져요.' },
+  { id: 'brachio', name: '브라키오사우루스', layer: 2, sig: '초장신 목뼈', rarity: 'rare', emoji: '🦕',
+    color: '#5f9b6a', dark: '#35603f', light: '#9ed4a8',
+    desc: '붉은 사암층에 길게 누운 초장신 목 공룡. 목뼈 하나만도 사람 키를 훌쩍 넘어요.' },
+  { id: 'stego', name: '스테고사우루스', layer: 1, sig: '등 골판', rarity: 'rare', emoji: '🦎',
+    color: '#4f86b8', dark: '#2c5278', light: '#94c2e8',
+    desc: '등을 따라 빼곡한 골판과 꼬리 가시가 인상적인 황토층의 초식 공룡.' },
+  { id: 'raptor', name: '벨로키랍토르', layer: 2, sig: '낫 발톱', rarity: 'rare', emoji: '🦅',
+    color: '#b9853f', dark: '#77501f', light: '#e8bc7a',
+    desc: '날렵한 몸집에 낫처럼 휘어진 발톱. 사암층을 민첩하게 누비던 사냥꾼이에요.' },
+  { id: 'anky', name: '안킬로사우루스', layer: 1, sig: '꼬리 곤봉', rarity: 'rare', emoji: '🐢',
+    color: '#8f7a55', dark: '#5a4a30', light: '#c9b48c',
+    desc: '등딱지 갑옷과 커다란 꼬리 곤봉을 가진 황토층의 탱크 같은 공룡.' },
+  { id: 'spino', name: '스피노사우루스', layer: 3, sig: '등 돛뼈', rarity: 'legend', emoji: '🐊',
+    color: '#7a5aa8', dark: '#4a316e', light: '#b596e0',
+    desc: '깊은 청회 암반층의 거대한 어룡 사냥꾼. 등에 돛처럼 솟은 골격이 웅장해요.' },
+  { id: 'dooly', name: '둘리사우르스', layer: 3, sig: '초능력 코뿔', rarity: 'legend', emoji: '🦕',
+    color: '#e27aa8', dark: '#9c3f6c', light: '#ffc0dc', hidden: true, legend: true,
+    desc: '깊은 청회 암반층에서 아주 가끔만 모습을 드러내는 전설의 공룡. 초능력 코뿔이 빛나요!' },
+  { id: 'ptera', name: '프테라노돈', layer: 2, sig: '날개뼈', rarity: 'rare', emoji: '🦇',
+    color: '#4fa7b5', dark: '#2a6773', light: '#9ce0ea',
+    desc: '하늘을 가르던 익룡. 사암층에 길게 접혀 누운 날개뼈가 시원하게 펼쳐져요.' },
+  { id: 'mosa', name: '모사사우루스', layer: 2, sig: '지느러미뼈', rarity: 'rare', emoji: '🐋',
+    color: '#3f7a9a', dark: '#234a60', light: '#86bcd8',
+    desc: '옛 바다를 지배하던 해룡. 사암층의 지느러미뼈가 거대한 노처럼 길어요.' }
+];
+
+window.FOSSIL_PARTS = [
+  /* 흔함 8부위 — 각 7% (합 56%) */
+  { id: 'rib_l', name: '갈비뼈(좌)', rarity: 'common', weight: 7, price: 30, icon: 'rib' },
+  { id: 'rib_r', name: '갈비뼈(우)', rarity: 'common', weight: 7, price: 30, icon: 'rib' },
+  { id: 'spine', name: '등뼈', rarity: 'common', weight: 7, price: 30, icon: 'spine' },
+  { id: 'lumbar', name: '허리뼈', rarity: 'common', weight: 7, price: 30, icon: 'spine' },
+  { id: 'tail', name: '꼬리뼈', rarity: 'common', weight: 7, price: 30, icon: 'tail' },
+  { id: 'tooth', name: '이빨', rarity: 'common', weight: 7, price: 30, icon: 'tooth' },
+  { id: 'shin', name: '정강이뼈', rarity: 'common', weight: 7, price: 30, icon: 'leg' },
+  { id: 'forefoot', name: '앞발뼈', rarity: 'common', weight: 7, price: 30, icon: 'foot' },
+  /* 보통 7부위 — 각 4% (합 28%) */
+  { id: 'neck', name: '목뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'neck' },
+  { id: 'sacrum', name: '엉치뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'hip' },
+  { id: 'chest', name: '가슴뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'chest' },
+  { id: 'shoulder', name: '어깨뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'blade' },
+  { id: 'upperarm', name: '위팔뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'leg' },
+  { id: 'lowerarm', name: '아래팔뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'leg' },
+  { id: 'hindfoot', name: '뒷발뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'foot' },
+  /* 희귀 3부위 — 골반 4% · 넓적다리 4% · 아래턱 3% (합 11%) */
+  { id: 'hip', name: '골반뼈', rarity: 'rare', weight: 4, price: 90, icon: 'hip' },
+  { id: 'femur', name: '넓적다리뼈', rarity: 'rare', weight: 4, price: 90, icon: 'leg' },
+  { id: 'jaw', name: '아래턱뼈', rarity: 'rare', weight: 3, price: 90, icon: 'jaw' },
+  /* 극악 핵심 2부위 — 두개골 3% · #20 시그니처 2% (합 5%) */
+  { id: 'skull', name: '두개골', rarity: 'epic', weight: 3, price: 220, icon: 'skull' },
+  { id: 'sig', name: '시그니처', rarity: 'epic', weight: 2, price: 360, icon: 'sig' }
+];
+
 window.ITEMS = [
   {
     id: 'clover',

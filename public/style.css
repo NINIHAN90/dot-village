@@ -4946,3 +4946,28 @@ button.hermit-q-go {
 /* ⛏️ 광물·깊은 광산·광산존 (2026-12-29) */
 .title-stat.ore { background: #f6efe0; border-color: #e3d3b0; }
 .board-news-item.kind-ore { border-color: #e6d6b4; background: linear-gradient(180deg, #fffaf0 0%, #fff 100%); }
+
+/* 🦴 공룡 화석 도감 — 공룡 10종 아코디언 (2026-12-30 ?v=20261230k) */
+#fossilGrid { grid-template-columns: 1fr; }
+.fossil-acc { grid-column: 1 / -1; border: 1px solid #e3d5bd; border-radius: 12px; background: #fffaf0; overflow: hidden; margin-bottom: 7px; }
+.fossil-acc-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 10px; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.fossil-acc-head.open { background: #f7ecd7; }
+.fossil-acc-emoji { font-size: 22px; line-height: 1; flex: none; }
+.fossil-acc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fossil-acc-name { font-size: 13px; font-weight: 900; letter-spacing: -.01em; color: #3d2f20; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fossil-acc-sub { font-size: 10px; font-weight: 700; color: #8a7760; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fossil-acc-right { flex: none; display: flex; align-items: center; gap: 6px; }
+.fossil-acc-prog { font-size: 11px; font-weight: 800; color: #6b5a44; min-width: 38px; text-align: right; }
+.fossil-acc-prog b { font-size: 13px; color: #b46a28; }
+.fossil-acc-bar { width: 42px; height: 6px; border-radius: 4px; background: #e7dac4; overflow: hidden; display: inline-block; }
+.fossil-acc-bar i { display: block; height: 100%; border-radius: 4px; }
+.fossil-acc-arrow { width: 14px; text-align: center; font-size: 13px; font-weight: 900; color: #8a7760; }
+.fossil-acc-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding: 6px 7px 9px; border-top: 1px dashed #e6d8c0; background: #fffdf7; }
+.fossil-acc-body[hidden] { display: none; }
+.fossil-acc-body .book-card { padding: 5px 6px; gap: 6px; border-radius: 9px; }
+.fossil-acc-body .book-card .icon-wrap { width: 28px; height: 28px; }
+.fossil-acc-body .book-card canvas { width: 26px; height: 26px; }
+.fossil-acc-body .book-card .name { font-size: 11px; }
+.fossil-acc-body .book-card .where { font-size: 9.5px; display: flex; align-items: center; gap: 4px; }
+.fossil-rar-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.fossil-acc-body .book-card.fossil-epic.got { background: #fff4d6; border-color: #e8c25a; }
