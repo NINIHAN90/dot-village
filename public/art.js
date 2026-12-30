@@ -12749,17 +12749,22 @@ window.ART = (function () {
       rect(g, 2, -7, 2, 2, '#5f6670');
       rect(g, -1, -8, 1, 1, '#e8eef6');
     } else if (id === 'brush') {
-      // 🪶 발굴 브러시 — 나무 손잡이와 부드러운 부채살 턀（회색-크림）, 옛 유물 발굴가의 붓 (2026-12-30 ?v=20261230k)
-      line(g, -6, 7, 2, -2, '#c9a469'); line(g, -5, 6, 3, -3, '#a8825a');
-      rect(g, -7, 5, 3, 3, '#8a5f3f'); rect(g, -7, 5, 3, 1, '#a3744d');
-      // 털 뭉치 — 부채살 모양으로 펼쳐진 크림색 털
-      poly(g, [[0, -3], [3, -6], [7, -8], [9, -6], [8, -3], [5, -1], [2, -1]], '#f4e8cc');
-      poly(g, [[2, -4], [5, -7], [8, -7], [6, -4], [4, -2]], '#fffaf0');
-      poly(g, [[1, -2], [4, -1], [6, -1], [4, 1], [2, 1]], '#e2cfa4');
-      rect(g, 0, -4, 2, 4, '#b9c2cc'); rect(g, 0, -4, 2, 1, '#e0e7ee');
-      // 털 결
-      rect(g, 4, -5, 3, 1, '#d8c8a4'); rect(g, 5, -3, 3, 1, '#d8c8a4');
-      rect(g, 8, -7, 1, 1, '#fff6d8'); rect(g, 2, -7, 1, 1, '#fff6d8');
+      // 🪶 발굴 브러시 — 따뜻한 나무 손잡이 + 금속 밴드 + 크림색 솔모 (2026-12-30 ?v=20261230n: 잡화점 도구 탭·가방·선물 어디서나 또렷하게 보이는 14×13 픽셀 격자)
+      pixelGrid(g, [
+        '..........cc..',
+        '.........cCWc.',
+        '........cCWCCc',
+        '.......cCCWCCC',
+        '......cCCCCCCc',
+        '.....cCCCCcc..',
+        '....mMMmm.....',
+        '...mMMm.......',
+        '..dBBd........',
+        '.dBBd.........',
+        'dBBd..........',
+        'HHd...........',
+        'HH............'
+      ], { W: '#fffaf0', C: '#f7ecd2', c: '#d8c49c', B: '#c9a469', d: '#a8825a', H: '#8a5f3f', m: '#8fa0b0', M: '#c8d2dc' }, '#3a2c1c');
     } else if (id === 'tteokguk') {
       // 🍜 떡국 — 2027 새해 1월 1일·2일 접속 선물 (?v=20261230b): 사골 국물·하얀 떡·김가루·지단 고명이 올라간 도트 그릇
       pixelGrid(g, [
@@ -18832,223 +18837,149 @@ window.ART = (function () {
   }
 
   /* ------------------------------------------------------------------ 🦴 공룡 화석 발굴터 (2026-12-30 ?v=20261230l) */
-  // (A) 노천 발굴터 입구 — 잔디 덮인 흙·바위 언덕을 탁 트인 노천 계단으로 깎아 낸 절개면.
-  //     검은 갱도 아치 대신: 활짝 열린 나무 계단(5단) + 좌우 나무 난간 기둥·노란 안전 로프 + 기둥에 매단 따뜻한 랜턴
-  //     + 노란 안전 깃발 + 삽·발굴 솔·흙 자루·돌무더기·들꽃, 그리고 넉넉한 나무 표지판('화석 / 발굴터' 글씨는 game.js drawFossilEntranceLabel)
-  //     · 116×66 스프라이트 (ax 58 · ay 62) — 발치는 (o.x*TILE, o.y*TILE). 내용은 x -43..+43 · y -62..0.
-  //     · 표지판 판 안쪽(크림색) 범위 x +16..+40 · y -57..-41 → 판 중심 x +28, 두 줄 중심 y -52.3 · -45.6 (game.js와 같은 좌표)
-  //     · 랜턴 유리 중심 로컬 (-13, -34) → 밤 빛무리 위치 (game.js drawNightLights)
+  // (A) 화석 발굴터 입구 — 3안 · 동숲 느낌 심플 구덩이 (2026-12-30 ?v=20261230n)
+  //     평평한 잔디 위에 단정한 사각 돌 테두리 구덩이 + 돌계단 3단, 낮은 나무 기둥 4개와 처진 밧줄 울타리(앞쪽은 열림),
+  //     오른쪽에 작은 나무 팻말 하나만 — 소품 과밀 없는 초미니멀 입구 ('화석 발굴터' 글씨는 game.js drawFossilEntranceLabel).
+  //     · 112×80 스프라이트 (ax 56 · ay 69 ← anchorY 11) — 발치는 (o.x*TILE, o.y*TILE) = 구덩이 돌 테두리 맨 아랫줄.
+  //     · 캔버스 좌표(px,py) → 그리기 좌표(gx,gy) = (px-56, py-69). 배경 투명 — 맵 잔디 타일이 그대로 비칩니다.
+  //     · 팻말 크림 판넬 px 89..106 · py 45..55 → 판 중심 로컬 (+42, -18.5) · 판 안쪽 폭 18 (game.js와 같은 좌표)
   function fossilEntrance() {
-    return sprite('fossil_entrance', 116, 66, function (g) {
-      // ── 잔디 언덕 실루엣 (행 단위 스팬으로 그리는 또렷한 픽셀 윤곽) ──
-      const prof = [[-62, -4, 6], [-58, -12, 14], [-54, -19, 20], [-50, -24, 24], [-46, -28, 28], [-40, -32, 32],
-        [-34, -35, 36], [-28, -38, 39], [-22, -40, 41], [-16, -42, 37], [-10, -43, 29], [-4, -43, 27], [0, -43, 26]];
-      const profAt = function (y) {
-        for (let i = 0; i < prof.length - 1; i++) {
-          const a = prof[i], b = prof[i + 1];
-          if (y <= a[0] && y >= b[0]) {
-            const k = (a[0] - y) / (a[0] - b[0]);
-            return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    return sprite('fossil_entrance', 112, 80, function (g) {
+      const CW = 112, CH = 80, OX = 56, OY = 69;
+      const inb = function (x, y) { return x >= 0 && x < CW && y >= 0 && y < CH; };
+      const put = function (x, y, col) { if (!inb(x, y)) return; g.fillStyle = col; g.fillRect(x - OX, y - OY, 1, 1); };
+      const mk = function () { return new Uint8Array(CW * CH); };
+      const rectM = function (x0, y0, x1, y1) {
+        const m = mk();
+        x0 = Math.max(0, Math.round(x0)); y0 = Math.max(0, Math.round(y0));
+        x1 = Math.min(CW - 1, Math.round(x1)); y1 = Math.min(CH - 1, Math.round(y1));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m[y * CW + x] = 1;
+        return m;
+      };
+      const rrectM = function (x0, y0, x1, y1, r) {
+        const m = mk();
+        for (let y = Math.max(0, y0); y <= Math.min(CH - 1, y1); y++) {
+          for (let x = Math.max(0, x0); x <= Math.min(CW - 1, x1); x++) {
+            const cx = Math.max(x0 + r, Math.min(x1 + 1 - r, x + 0.5));
+            const cy = Math.max(y0 + r, Math.min(y1 + 1 - r, y + 0.5));
+            const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+            if (dx * dx + dy * dy <= r * r) m[y * CW + x] = 1;
           }
         }
-        return null;
+        return m;
       };
-      // 언덕 바닥 옅은 그림자 (잔디 위에서 언덕이 도드라지게)
-      ellipse(g, -8, 0.5, 41, 3.4, 'rgba(20,34,14,.30)');
-      ellipse(g, 30, 0, 12, 2, 'rgba(20,34,14,.2)');
-      for (let y = -62; y <= 0; y++) {
-        const pr = profAt(y); if (!pr) continue;
-        const jx = Math.round((hash2(y, 1, 1201) - 0.5) * 2.4);
-        const x0 = Math.round(pr[0]) + (jx > 0 ? jx : 0);
-        const x1 = Math.round(pr[1]) + (jx < 0 ? jx : 0);
-        for (let x = x0; x <= x1; x++) {
-          const top = y < -46 ? 0 : (y < -24 ? 1 : 2);
-          let col = top === 0 ? '#90d975' : (top === 1 ? '#72c163' : '#509a4d');
-          const n = hash2(x >> 1, y >> 1, 1202), n2 = hash2(x, y, 1203);
-          if (n > 0.68) col = top === 2 ? '#5da857' : '#82cf6e';
-          else if (n < 0.26) col = top === 0 ? '#79c768' : '#458c44';
-          if (n2 > 0.958) col = '#a8e28c';
-          else if (n2 < 0.03) col = '#3b7c3c';
-          // 가장자리 짙은 윤곽 (윗면 빛)
-          if (x === x0 || x === x1) col = '#2f7236';
-          if (y === -62) col = '#4f9a4c';
-          rect(g, x, y, 1, 1, col);
+      const andM = function (a, b) { const m = mk(); for (let i = 0; i < m.length; i++) m[i] = (a[i] && b[i]) ? 1 : 0; return m; };
+      const fillM = function (m, col, clip) {
+        g.fillStyle = col;
+        for (let i = 0; i < m.length; i++) {
+          if (!m[i] || (clip && !clip[i])) continue;
+          g.fillRect((i % CW) - OX, Math.floor(i / CW) - OY, 1, 1);
         }
-        // 잔디 윗면 하이라이트
-        if (y < -44) rect(g, x0 + 2, y, Math.max(1, x1 - x0 - 4), 1, 'rgba(216,246,170,.32)');
-        // 발치 그늘 한 줄
-        if (y === 0) rect(g, x0 + 1, y, Math.max(1, x1 - x0 - 2), 1, 'rgba(30,60,28,.45)');
-      }
-      // 잔디 언덕 위 풀포기·들꽃·작은 흙바위 (절개면·표지판 자리는 비켜)
-      for (let i = 0; i < 64; i++) {
-        const px = Math.round(-41 + hash2(i, 3, 1204) * 80);
-        const py = Math.round(-60 + hash2(i, 4, 1205) * 56);
-        const pr = profAt(py); if (!pr) continue;
-        if (px > -28 && px < 15 && py > -41) continue;                 // 절개면·계단
-        if (px > 12 && px < 44 && py > -62) continue;                  // 표지판
-        if (px < pr[0] + 2 || px > pr[1] - 2) continue;
-        const k = hash2(i, 5, 1206);
-        if (k > 0.42) {
-          const bh = 2 + Math.floor(hash2(i, 6, 1207) * 3);
-          rect(g, px, py - bh, 1, bh, k > 0.75 ? '#a8e28c' : '#76c765');
-          rect(g, px + 1, py - bh + 1, 1, bh - 1, '#4a8d45');
+      };
+      // 4방향 1px 외곽선(stamp) + 칠하기
+      const stampM = function (m, fill, oc) {
+        if (oc) {
+          g.fillStyle = oc;
+          for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+            const i = y * CW + x;
+            if (m[i]) continue;
+            if ((x > 0 && m[i - 1]) || (x < CW - 1 && m[i + 1]) || (y > 0 && m[i - CW]) || (y < CH - 1 && m[i + CW])) {
+              g.fillRect(x - OX, y - OY, 1, 1);
+            }
+          }
+        }
+        fillM(m, fill);
+      };
+      const rectF = function (x0, y0, x1, y1, col, clip) { fillM(rectM(x0, y0, x1, y1), col, clip); };
+      const shadowE = function (cx, cy, rx, ry) { ellipse(g, cx - OX, cy - OY, rx, ry, 'rgba(20,34,14,.24)'); };
+
+      // ── 돌 테두리 구덩이 ──
+      const rim = rrectM(34, 40, 78, 69, 3);
+      stampM(rim, '#b6b09e', '#57524a');
+      rectF(34, 40, 78, 41, '#dbd5c2', rim);        // 윗면 빛
+      rectF(34, 40, 35, 69, '#c9c3b0', rim);        // 왼쪽 밝은 면
+      rectF(77, 40, 78, 69, '#928c7b', rim);        // 오른쪽 그늘
+      rectF(34, 68, 78, 69, '#8a8474', rim);        // 아래 그늘
+      [[34, 48], [34, 58], [78, 46], [78, 60], [50, 40], [64, 40]].forEach(function (q) { put(q[0], q[1], '#7c7666'); });
+
+      // ── 구멍 + 돌계단 3단 (아래로 갈수록 밝게) ──
+      const hole = rrectM(39, 44, 73, 67, 2);
+      stampM(hole, '#3a2c1e', '#3a342b');
+      rectF(39, 44, 73, 48, '#2f2317', hole);       // 위쪽 그늘
+      rectF(39, 44, 40, 67, '#2b2015', hole);       // 좌벽
+      rectF(72, 44, 73, 67, '#2b2015', hole);       // 우벽
+      [[44, 68, 49, 53, '#8f8876'], [41, 71, 54, 59, '#aba490'], [40, 72, 60, 67, '#c6bfa9']].forEach(function (s) {
+        const sm = andM(rectM(s[0], s[2], s[1], s[3]), hole);
+        stampM(sm, s[4], '#4e493d');
+        rectF(s[0], s[2], s[1], s[2], '#e2dcc9', sm);       // 디딤판 윗면 빛
+        rectF(s[0], s[3], s[1], s[3], '#77715f', sm);       // 앞턱 그늘
+        const mid = Math.floor((s[0] + s[1]) / 2) + (s[4] === '#c6bfa9' ? 2 : 0);
+        rectF(mid, s[2] + 1, mid, s[3] - 1, '#5d5748', sm); // 돌 이음매 1px
+      });
+
+      // ── 낮은 나무 기둥 4개 + 처진 밧줄 울타리 (앞쪽은 열어 둠) ──
+      const woodPost = function (x, top, base, w, fill, hi, dk) {
+        const m = rectM(x, top, x + w - 1, base);
+        stampM(m, fill, '#4a3018');
+        rectF(x, top, x, base, hi, m);
+        rectF(x + w - 2, top, x + w - 1, base, dk, m);
+        rectF(x, top, x + w - 1, top, hi, m);
+        return m;
+      };
+      const fencePost = function (x, top, base) {
+        shadowE(x + 1.5, base + 1.0, 4.4, 1.4);
+        const m = woodPost(x, top, base, 4, '#b0824e', '#d3a770', '#805a32');
+        const cap = rectM(x - 1, top - 2, x + 4, top);
+        stampM(cap, '#d8b17c', '#4a3018');
+        rectF(x - 1, top - 2, x + 4, top - 2, '#f0d5a4', cap);
+        rectF(x, top + 2, x + 3, top + 3, '#e6d2a2', m);     // 밧줄 묶임 띠
+        rectF(x, top + 3, x + 3, top + 3, '#94734a', m);
+        return [x + 1.5, top + 2.5];
+      };
+      const kbl = fencePost(27, 30, 42), kbr = fencePost(81, 30, 42);
+      const kfl = fencePost(25, 51, 66), kfr = fencePost(80, 51, 66);
+      const rope = function (p0, p1, sag) {
+        let x0 = p0[0], y0 = p0[1], x1 = p1[0], y1 = p1[1];
+        const dx = x1 - x0, dy = y1 - y0;
+        let n, i, t, u, x, y, tx, ty;
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          if (x0 > x1) { tx = x0; x0 = x1; x1 = tx; ty = y0; y0 = y1; y1 = ty; }
+          n = Math.max(1, Math.round(Math.abs(x1 - x0)));
+          for (i = 0; i <= n; i++) {
+            t = i / n; u = 1 - t;
+            x = Math.floor(x0 + (x1 - x0) * t + 0.5);
+            y = Math.floor(u * u * y0 + 2 * u * t * ((y0 + y1) / 2 + sag) + t * t * y1 + 0.5);
+            put(x, y, '#edd9aa'); put(x, y + 1, '#bd9665');
+          }
         } else {
-          const col = k > 0.26 ? '#fff6de' : (k > 0.14 ? '#ffe27a' : '#f6a9bf');
-          rect(g, px, py, 1, 1, col); rect(g, px - 1, py, 1, 1, col); rect(g, px + 1, py, 1, 1, col);
-          rect(g, px, py - 1, 1, 1, col); rect(g, px, py, 1, 1, '#ffe9a0');
-        }
-      }
-      // 언덕 왼쪽 어깨의 작은 바위 노출
-      ellipse(g, -34, -24, 6, 4, '#8f8a7a'); ellipse(g, -35, -26, 3.6, 1.8, '#b8b19c'); rect(g, -35, -22, 5, 1, '#6f6a5c');
-      ellipse(g, -34, -25, 3, 1.2, 'rgba(110,165,96,.8)');
-
-      // ── 절개면 (흙·바위 단면) — x -27..+13, 위로 갈수록 좁아지는 사다리꼴 절개 (y -41..0) ──
-      const cutAt = function (y) {
-        const k = Math.max(0, Math.min(1, (-y) / 41));
-        const half = 20 - k * 3;
-        return [Math.round(-7 - half), Math.round(-7 + half)];
-      };
-      for (let y = -41; y <= 0; y++) {
-        const c0 = cutAt(y)[0], c1 = cutAt(y)[1];
-        for (let x = c0; x <= c1; x++) {
-          // 지층 경계 (굽이치는 곡선)
-          const b1 = -32 + Math.round(Math.sin(x * 0.24) * 1.4);   // 표토/황토
-          const b2 = -22 + Math.round(Math.sin(x * 0.2 + 1.2) * 1.3);  // 황토/사암
-          const b3 = -11 + Math.round(Math.sin(x * 0.18 + 2.3) * 1.1);  // 사암/청회
-          let col;
-          const v = hash2(Math.floor(x / 2), Math.floor(y / 3), 1210);
-          if (y < b1) col = v > 0.65 ? '#7c5a38' : '#6b4c2f';                 // 표토 (맨 위)
-          else if (y < b2) col = v > 0.62 ? '#d3a263' : (v < 0.2 ? '#b5844c' : '#c59558');  // 황토
-          else if (y < b3) col = v > 0.62 ? '#c2765a' : (v < 0.2 ? '#9c5540' : '#ad624b');  // 붉은 사암
-          else col = v > 0.62 ? '#60728a' : (v < 0.2 ? '#445670' : '#506278');              // 청회 암반 (맨 아래)
-          if (y === b1 || y === b2 || y === b3) col = 'rgba(36,24,14,.6)';
-          if (y === b1 + 1 || y === b2 + 1 || y === b3 + 1) col = 'rgba(255,236,196,.3)';
-          if (x === c0) col = '#e2bb84';
-          else if (x === c0 + 1) col = 'rgba(255,240,206,.36)';
-          else if (x === c1) col = 'rgba(28,18,10,.62)';
-          rect(g, x, y, 1, 1, col);
-        }
-        // 절개면 윗턱으로 잔디가 흘러내린 단
-        if (y >= -41 && y <= -39) rect(g, c0, y, c1 - c0 + 1, 1, 'rgba(98,166,86,.72)');
-      }
-      // 절개면 안쪽 위 그늘 (낮에도 계단이 산처럼 보이지 않게 은은하게)
-      for (let y = -40; y <= -34; y++) {
-        const w = Math.round((y + 41) / 7 * 10);
-        rect(g, -10 - w, y, w * 2 + 16, 1, 'rgba(30,20,12,' + (0.52 - (y + 40) * 0.02).toFixed(2) + ')');
-      }
-
-      // ── 탁 트인 나무 계단 — 5단 널계단 (아래로 갈수록 넓고 환한 밤나무빛) ──
-      for (let s = 0; s < 6; s++) {
-        // s=0 맨 위(안쪽) → s=5 맨 아래 입구
-        const yy = -33 + s * 5.4;
-        const half = 9 + s * 1.7;
-        const cx = -4;
-        // 단 사이 틈 그림자
-        rect(g, Math.round(cx - half), Math.round(yy) + 4, Math.round(half * 2), 1, 'rgba(24,16,10,.58)');
-        // 디딤판
-        rect(g, Math.round(cx - half), Math.round(yy), Math.round(half * 2), 4, s % 2 ? '#b98c56' : '#c79a62');
-        rect(g, Math.round(cx - half), Math.round(yy), Math.round(half * 2), 1, '#e8c78e');
-        rect(g, Math.round(cx - half), Math.round(yy) + 3, Math.round(half * 2), 1, '#7a5630');
-        // 깊이 그늘 (위 단은 살짝 어둡게)
-        if (s < 3) rect(g, Math.round(cx - half), Math.round(yy), Math.round(half * 2), 4, 'rgba(40,26,14,' + (0.3 - s * 0.08).toFixed(2) + ')');
-        // 널 못 자국
-        rect(g, Math.round(cx - half + 3), Math.round(yy) + 1, 1, 2, 'rgba(80,52,26,.6)');
-        rect(g, Math.round(cx + half - 4), Math.round(yy) + 1, 1, 2, 'rgba(80,52,26,.6)');
-      }
-      // 계단 양옆 흙 턱 그림자
-      rect(g, -13, -34, 2, 34, 'rgba(40,26,14,.4)');
-      rect(g, 4, -34, 2, 34, 'rgba(40,26,14,.5)');
-
-      // ── 좌우 나무 난간 기둥 + 노란 안전 로프 (탁 트인 입구 · 위를 가로지르는 들보 없음) ──
-      const post = function (px, py, h) {
-        rect(g, px, py, 4, h, '#7a5432');
-        rect(g, px, py, 1, h, '#b08654');
-        rect(g, px + 3, py, 1, h, '#55381f');
-        for (let k = 5; k < h; k += 8) rect(g, px + 1, py + k, 2, 1, 'rgba(70,46,24,.45)');
-        rect(g, px - 1, py - 2, 6, 3, '#c9a24a'); rect(g, px - 1, py - 2, 6, 1, '#f0d58a');
-      };
-      post(-21, -44, 43); post(2, -44, 43);
-      const sagRope = function (x0, y0, x1, y1, bulge) {
-        for (let i = 0; i <= 20; i++) {
-          const t = i / 20, u = 1 - t;
-          const x = Math.round(u * u * x0 + 2 * u * t * ((x0 + x1) / 2 + bulge) + t * t * x1);
-          const y = Math.round(u * u * y0 + 2 * u * t * ((y0 + y1) / 2 + 3) + t * t * y1);
-          rect(g, x, y, 1, 1, '#f2cd64'); rect(g, x, y + 1, 1, 1, 'rgba(96,66,24,.5)');
+          if (y0 > y1) { tx = x0; x0 = x1; x1 = tx; ty = y0; y0 = y1; y1 = ty; }
+          n = Math.max(1, Math.round(Math.abs(y1 - y0)));
+          for (i = 0; i <= n; i++) {
+            t = i / n; u = 1 - t;
+            y = Math.floor(y0 + (y1 - y0) * t + 0.5);
+            x = Math.floor(u * u * x0 + 2 * u * t * ((x0 + x1) / 2 + sag) + t * t * x1 + 0.5);
+            put(x, y, '#edd9aa'); put(x + 1, y, '#bd9665');
+          }
         }
       };
-      sagRope(-20, -40, -19, -8, -6);
-      sagRope(3, -40, 4, -8, 6);
+      rope(kbl, kbr, 3.5);
+      rope(kbl, kfl, 2.0);
+      rope(kbr, kfr, 2.0);
 
-      // ── 왼쪽 기둥에 매단 따뜻한 랜턴 (노란 로프에 걸린 황동 랜턴) ──
-      rect(g, -18, -43, 6, 2, '#5f4124'); rect(g, -18, -43, 6, 1, '#8a6238');    // 팔걸이 나무
-      rect(g, -14, -41, 1, 4, '#5a5a66'); rect(g, -15, -39, 3, 1, '#8a8a98');
-      rect(g, -18, -38, 9, 2, '#4f4f58'); rect(g, -17, -39, 7, 1, '#6a6a74');
-      rect(g, -17, -36, 7, 10, '#4f4f58');
-      rect(g, -16, -35, 5, 8, '#ffd27a');
-      rect(g, -16, -35, 5, 2, '#fff0b8'); rect(g, -14, -34, 2, 6, '#fffbe6');
-      rect(g, -18, -35, 1, 8, '#7a5a2c'); rect(g, -10, -35, 1, 8, '#7a5a2c');
-      rect(g, -18, -27, 9, 2, '#4f4f58'); rect(g, -16, -25, 5, 1, '#3a3a44');
-      rect(g, -11, -39, 1, 1, 'rgba(255,230,170,.8)');
-
-      // ── 노란 안전 깃발 (언덕 능선 왼쪽 어깨·오른쪽 위) ──
-      const flag = function (px, py, col) {
-        rect(g, px, py, 1, 7, '#6b4a2a');
-        for (let k = 0; k < 5; k++) rect(g, px + 1, py + k, 5 - k, 1, k === 0 ? 'rgba(255,255,255,.35)' : col);
-      };
-      rect(g, -36, -30, 2, 12, '#6b4a2a'); rect(g, -36, -30, 1, 12, '#9a7244'); rect(g, -37, -32, 4, 2, '#e2b93c');
-      flag(-35, -30, '#e8b84a');
-      rect(g, -12, -58, 2, 10, '#6b4a2a'); rect(g, -12, -58, 1, 10, '#9a7244'); rect(g, -13, -60, 4, 2, '#e2b93c');
-      flag(-11, -58, '#f2e3ba');
-
-      // ── 표지판 (나무 기둥 + 넉넉한 나무 판 + 크림색 판넬) — 글씨는 game.js ──
-      rect(g, 26, -40, 4, 39, '#6d4a2a');
-      rect(g, 26, -40, 1, 39, '#9a7244');
-      rect(g, 29, -40, 1, 39, '#4f3520');
-      ellipse(g, 28, -1, 8, 2.4, 'rgba(24,18,10,.36)');
-      // 판 바깥 나무 테두리 x 13..43 · y -60..-38
-      rect(g, 13, -60, 31, 23, '#7a5432');
-      rect(g, 13, -60, 31, 2, '#a97a4a');
-      rect(g, 13, -60, 2, 23, '#936c42');
-      rect(g, 42, -60, 2, 23, '#55381f');
-      rect(g, 13, -39, 31, 2, '#55381f');
-      for (let k = -56; k < -39; k += 5) rect(g, 14, k, 2, 1, 'rgba(70,46,24,.34)');
-      rect(g, 40, -57, 2, 1, 'rgba(70,46,24,.34)'); rect(g, 40, -45, 2, 1, 'rgba(70,46,24,.34)');
-      // 크림색 판넬 x 16..40 · y -57..-41
-      rect(g, 16, -57, 25, 17, '#f6ecd4');
-      rect(g, 16, -57, 25, 1, 'rgba(255,255,255,.68)');
-      rect(g, 16, -42, 25, 1, 'rgba(150,130,98,.42)');
-      rect(g, 16, -57, 1, 17, 'rgba(190,168,128,.4)');
-      rect(g, 40, -57, 1, 17, 'rgba(190,168,128,.4)');
-      // 모서리 못
-      rect(g, 14, -59, 2, 2, '#3a2c1c'); rect(g, 41, -59, 2, 2, '#3a2c1c');
-      rect(g, 14, -40, 2, 2, '#3a2c1c'); rect(g, 41, -40, 2, 2, '#3a2c1c');
-
-      // ── 발굴 소품 — 삽·브러시·흙 자루·돌무더기·흙더미 ──
-      // 삽 (왼쪽에 기대어 세운)
-      line(g, -37, -26, -32, -6, '#8a6238'); line(g, -36, -26, -31, -6, '#b98c56');
-      rect(g, -40, -27, 5, 2, '#6b4a2a');
-      for (let k = 0; k < 7; k++) rect(g, -38 + Math.floor(k * 0.35), -7 + k, 6 - Math.floor(k * 0.4), 1, k < 2 ? '#c8d2da' : (k < 5 ? '#9aa4ac' : '#6d7680'));
-      rect(g, -35, -4, 2, 1, '#e8eef2');
-      // 작은 발굴 솔
-      rect(g, -29, -3, 8, 2, '#8a6238'); rect(g, -29, -3, 8, 1, '#c99e68');
-      rect(g, -21, -4, 4, 4, '#f2e6ca'); rect(g, -21, -2, 4, 1, '#c9b78c');
-      // 흙 자루 두 포대 (오른쪽 앞)
-      ellipse(g, 13, -5, 6, 4.8, '#c9b082'); ellipse(g, 12, -7, 4, 3, '#e2cc9e');
-      rect(g, 11, -10, 4, 2, '#8a6a42'); rect(g, 12, -11, 2, 1, '#6b4f30');
-      ellipse(g, 19, -3.6, 5.2, 4, '#b89c70'); ellipse(g, 18, -5, 3.2, 2.2, '#d9c49c');
-      rect(g, 18, -8, 3, 2, '#7a5c38');
-      // 돌무더기 (왼쪽 발치)
-      ellipse(g, -41, -3, 4.6, 3, '#77736a'); ellipse(g, -42, -4.4, 2.8, 1.8, '#a8a294');
-      ellipse(g, -36, -2, 3.2, 2, '#8a8578'); ellipse(g, -37, -3, 1.8, 1, '#b5ae9c');
-      // 바닥 흙더미
-      ellipse(g, -25, -1, 6, 1.8, '#b8894e'); ellipse(g, 6, -1, 6, 1.8, '#a8793e');
-      ellipse(g, -25, -1.6, 3.6, 0.9, '#d8a868');
-      // 입구 앞 밟은 흙길
-      for (let i = 0; i < 26; i++) {
-        const px = Math.round(-16 + (hash2(i, 11, 1220) - 0.5) * 22), py = Math.round(-4 + hash2(i, 12, 1221) * 4);
-        if (px > -22 && px < 1) rect(g, px, py, 2, 1, i % 3 ? 'rgba(196,150,92,.85)' : 'rgba(120,86,48,.7)');
-      }
-    }, 4);
+      // ── 작은 나무 팻말 하나 (오른쪽 앞) — 크림 판넬 위 '화석 발굴터' 글씨는 game.js ──
+      shadowE(97.5, 69.5, 6.4, 1.8);
+      woodPost(96, 56, 69, 4, '#a37244', '#cb9763', '#7b5330');
+      const board = rrectM(86, 42, 109, 58, 2);
+      stampM(board, '#8a5b33', '#4a3018');
+      rectF(86, 42, 109, 42, '#b3814f', board);
+      rectF(86, 58, 109, 58, '#5f3f22', board);
+      rectF(108, 43, 108, 57, '#6a4526', board);
+      [[87, 43], [108, 43], [87, 56], [108, 56]].forEach(function (q) { put(q[0], q[1], '#3d2814'); });
+      const panel = rectM(89, 45, 106, 55);
+      rectF(89, 45, 106, 55, '#f7eeda');
+      rectF(89, 55, 106, 55, '#ddcaa6', panel);
+      rectF(89, 45, 106, 45, '#fffaf0', panel);
+    }, 11);
   }
   // 16진 색을 shade()가 받는 '#rrggbb' 형태로 — 'rgb(...)' 문자열도 받아 16진으로 되돌립니다
   function hexTo6(col) {

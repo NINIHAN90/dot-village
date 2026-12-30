@@ -2867,8 +2867,9 @@
         { x0: x + 19, x1: x + 28, y0: y - 10, y1: y }
       ];
       case 'ore_node': return { x0: x - 12, x1: x + 12, y0: y - 10, y1: y };
-      // 🦴 공룡 화석 발굴터 (2026-12-30 ?v=20261230l) — 잔디 언덕 입구 전체(발치 남쪽 y-58..y-1)를 발밑 상자로 막고, 앞 흙 마당(남쪽)에 서서 [들어가기]
-      case 'fossil_entrance': return { x0: x - 41, x1: x + 42, y0: y - 58, y1: y - 1 };
+      // 🦴 공룡 화석 발굴터 입구 3안(2026-12-30 ?v=20261230n) — 낮은 밧줄 울타리+돌 구덩이(왼쪽 기둥 x-32 .. 팻말 오른끝 x+54 · 위 y-42 .. 구덩이 아랫줄 y+0.5)를 막습니다.
+      //    26행 가로길(416..432) 끝자락은 구덩이 뒤쪽 절반만 덮고, 27행 앞 잔디는 열어 둬 돌계단 앞에 서서 [들어가기]
+      case 'fossil_entrance': return { x0: x - 32, x1: x + 54, y0: y - 42, y1: y + 0.5 };
       case 'fossil_node': return { x0: x - 13, x1: x + 13, y0: y - 10, y1: y };
       case 'fossil_lantern': case 'fossil_layersign': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
       case 'fossil_crate': return { x0: x - 10, x1: x + 10, y0: y - 9, y1: y };
@@ -4808,11 +4809,11 @@
       const wrap = el('div', 'icon-wrap');
       const ownedHat = s.kind === 'hat' && S.hats.has(s.id);
       const ownedOutfit = s.kind === 'outfit' && S.outfits.has(s.id);
-      const isTool = s.kind === 'rod' || s.kind === 'hoe' || s.kind === 'net' || s.kind === 'pickaxe';
+      const isTool = s.kind === 'rod' || s.kind === 'hoe' || s.kind === 'net' || s.kind === 'pickaxe' || s.kind === 'brush';
       const ownedTool = isTool && toolOwned(s.kind);
       const ownedDecor = (s.kind === 'wall' && S.wallOwned.has(s.item)) ||
         (s.kind === 'floor' && S.floorOwned.has(s.item));
-      if (s.kind === 'rod' || s.kind === 'hoe' || s.kind === 'net' || s.kind === 'pickaxe') wrap.appendChild(iconCanvas(s.id, 30));
+      if (s.kind === 'rod' || s.kind === 'hoe' || s.kind === 'net' || s.kind === 'pickaxe' || s.kind === 'brush') wrap.appendChild(iconCanvas(s.id === 'brush' ? 'brush' : s.id, 30));
       else if (s.kind === 'bagplus') wrap.appendChild(iconCanvas('bag_plus', 30));
       else if (s.kind === 'churu') wrap.appendChild(iconCanvas('churu', 30));
       else if (s.kind === 'ticket') {
@@ -12478,7 +12479,7 @@
     }
     ctx.restore();
   }
-  // 화석 노드 한 개 — 내구도·흔들림·균열·진행률 바(hits/maxHits)·스윙(발굴 브러시)
+  // 화석 노드 한 개 — 내구도·흔들림·균열(4단계, 숫자·막대 없음)·스윙(발굴 브러시)
   function drawFossilNode(o, t) {
     const ready = fossilNodeReady(o.id);
     const view = fossilNodeView(o.id);
@@ -12513,30 +12514,11 @@
       }
       const hits = view ? (view.hits || 0) : 0;
       const maxHits = view ? (view.maxHits || 0) : 0;
+      // 🪶 광물(깊은 광산)과 같은 방식 — 맞은 만큼 균열만 깊어지고, 타격 횟수 숫자·진행 막대는 띄우지 않습니다 (2026-12-30 ?v=20261230n)
       if (hits > 0 && maxHits > 1) {
         const ratio = Math.min(1, hits / maxHits);
         const stage = ratio >= 0.85 ? 4 : (ratio >= 0.6 ? 3 : (ratio >= 0.35 ? 2 : 1));
         drawFossilCracks(x, y, stage);
-        // 진행률 바 + hits/maxHits — 또렷하게 노드 위에 표시
-        const bw = 40, bh = 6.5;
-        const bx = x - bw / 2, by = y - 52;
-        ctx.save();
-        ctx.fillStyle = 'rgba(24,16,10,.86)';
-        ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
-        ctx.fillStyle = linfo.color || '#c9974a';
-        ctx.fillRect(bx, by, Math.max(1, Math.round(bw * ratio)), bh);
-        ctx.fillStyle = 'rgba(255,244,214,.5)';
-        ctx.fillRect(bx, by, Math.max(1, Math.round(bw * ratio)), 1.5);
-        ctx.strokeStyle = 'rgba(255,238,204,.9)';
-        ctx.lineWidth = 0.7;
-        ctx.strokeRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
-        ctx.font = '900 7.2px ' + FONT_STACK;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#1a110b';
-        ctx.fillText(hits + '/' + maxHits, x + 0.5, by - 6.4 + 0.6);
-        ctx.fillStyle = '#fff6e0';
-        ctx.fillText(hits + '/' + maxHits, x, by - 6.4);
-        ctx.restore();
       }
       // 내 스윙 — 발굴 브러시가 짧게 노드를 향해 쓸어 내립니다
       if (fossilSwing && fossilSwing.id === o.id) {
@@ -12581,24 +12563,23 @@
     });
     ctx.restore();
   }
-  // 마을 입구 표지판 글씨 ('화석 / 발굴터') — art.js fossilEntrance(): 크림 판넬 x +16..+40 · y -57..-41 → 판 중심 x +28, 두 줄 중심 y -52.3 · -45.6
-  //  · 글자 폭을 재서 판넬 안쪽(양옆 2px 여백)에 1px도 삐져나오지 않게 글씨 크기를 자동으로 맞춥니다
+  // 마을 입구 표지판 글씨 ('화석 발굴터') — art.js fossilEntrance() 3안: 크림 판넬 px 89..106 · py 45..55 → 판 중심 로컬 (+42, -18.5) · 판 안쪽 폭 18
+  //  · 한 줄 정중앙 — 글자 폭을 재서 판넬 안쪽(양옆 1px 여백 = 16px)에 1px도 삐져나오지 않게 글씨 크기를 자동으로 맞춥니다
   function drawFossilEntranceLabel(o) {
-    const cx = Math.round(o.x * TILE) + 28, cy = Math.round(o.y * TILE);
-    const maxW = 19.5;
+    const cx = Math.round(o.x * TILE) + 42, cy = Math.round(o.y * TILE) - 18.5;
+    const maxW = 16;
+    const text = '화석 발굴터';
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    let size = 5.9;
+    let size = 4.2;
     ctx.font = '900 ' + size + 'px ' + FONT_STACK;
-    const wBig = Math.max(ctx.measureText('화석').width, ctx.measureText('발굴터').width);
-    if (wBig > maxW) {
-      size = Math.floor(size * maxW / wBig * 20) / 20;
+    const w0 = ctx.measureText(text).width;
+    if (w0 > maxW) {
+      size = Math.floor(size * maxW / w0 * 20) / 20;
       ctx.font = '900 ' + size + 'px ' + FONT_STACK;
     }
-    ctx.fillStyle = '#7a4a20';
-    ctx.fillText('화석', cx, cy - 52.3);
     ctx.fillStyle = '#42280f';
-    ctx.fillText('발굴터', cx, cy - 45.6);
+    ctx.fillText(text, cx, cy + 0.4);
     ctx.restore();
   }
   // 발굴터 안 테라스 표지판 글씨 — '1층 황토 / 황토 흙층' 등 (art.js fossilLayerSign(): 판넬 x -13..+13 · y -33..-16)
@@ -24397,6 +24378,22 @@
     });
   }
 
+  function mapFossilSprite() {
+    return mapPx('mfossil', 22, 15, function (p) {
+      // 🦴 화석 발굴터 입구(3안) — 돌 테두리 구덩이 + 돌계단 3단 + 낮은 나무 기둥 4개 + 오른쪽 크림 팻말
+      // 팻말 (오른쪽)
+      p(17, 4, 4, 7, '#8a5b33'); p(18, 5, 2, 5, '#f7eeda'); p(18, 11, 2, 3, '#a37244');
+      // 돌 테두리 + 어두운 구멍
+      p(2, 3, 12, 10, '#b6b09e'); p(3, 4, 10, 8, '#3a2c1e');
+      p(2, 3, 12, 1, '#dbd5c2'); p(13, 4, 1, 8, '#928c7b'); p(2, 12, 12, 1, '#8a8474');
+      // 돌계단 3단 (아래로 갈수록 밝게)
+      p(4, 6, 8, 1, '#8f8876'); p(4, 8, 8, 1, '#aba490'); p(3, 10, 10, 2, '#c6bfa9');
+      // 낮은 나무 기둥 4개 (앞쪽은 열림)
+      p(1, 1, 1, 4, '#b0824e'); p(14, 1, 1, 4, '#b0824e'); p(1, 10, 1, 3, '#b0824e'); p(14, 10, 1, 3, '#b0824e');
+      p(2, 2, 12, 1, '#edd9aa');
+    });
+  }
+
   function mapFountainSprite() {
     return mapPx('mfountain', 18, 15, function (p) {
       // 작은 돌 분수 — 둥근 수반 + 물결 + 꼭지
@@ -24627,6 +24624,17 @@
       for (let k = 0; k < 3; k++) sg.fillRect(rig(cx - sc * 0.3), rig(cy + sc * (1.5 + k * 1.1)), Math.max(1, sc * 0.6), Math.max(1, sc * 0.6));
     });
 
+    // ---- 🦴 화석 발굴터 입구 (26행 가로길 왼쪽 끝 · 3안 심플 구덩이) ----
+    outside.objects.forEach(function (o) {
+      if (o.kind !== 'fossil_entrance') return;
+      const spr = mapFossilSprite();
+      const cx = ox + (o.x + 0.72) * sc, by = oy + o.y * sc;
+      const wt = 4.9 * sc, ht = wt * spr.height / spr.width;   // 맵 왼쪽 경계에 잘리지 않게 4.9칸 폭으로 살짝 줄여 안쪽에 앉힘
+      sg.fillStyle = 'rgba(40,32,22,.16)';
+      sg.beginPath(); sg.ellipse(cx, by, wt * 0.44, Math.max(1.3, sc * 0.5), 0, 0, Math.PI * 2); sg.fill();
+      sg.drawImage(spr, Math.round(cx - wt / 2), Math.round(by - ht + sc * 0.25), Math.round(wt), Math.round(ht));
+    });
+
     // ---- 건물 — 도트 픽셀 미니 건물 ----
     const labels = [];
     const BUILD_W = {
@@ -24670,6 +24678,7 @@
     labels.push({ x: 33.4, y: 38.9, text: '🐄 목장', kind: 'ranch' });
     labels.push({ x: 78.4, y: 41.2, text: '⛺ 캠핑장', kind: 'camp' });
     labels.push({ x: 77.4, y: 9.2, text: '🪨 비밀 동굴', kind: 'cave' });
+    labels.push({ x: 3.4, y: 29.4, text: '🦴 발굴터', kind: 'fossil' });   // 🦴 26행 가로길 왼쪽 끝 입구 (2.0, 27.0) — 집2·연못 이름표와 안 겹치게 살짝 아래
 
     // ---- 이름표 — 겹치지 않게 자리를 비켜 앉히고, 비킨 것만 가는 선으로 이어 줍니다 ----
     const fs = Math.max(7.2, Math.min(10, Math.round(sc * 1.85 * 10) / 10));
@@ -29675,15 +29684,6 @@
         gg.addColorStop(1, 'rgba(255,160,80,0)');
         ctx.fillStyle = gg; ctx.fillRect(-34, -34, 68, 68);
         ctx.restore();
-      } else if (o.kind === 'fossil_entrance') {
-        // 🦴 마을 쪽 노천 입구 — 들보에 매단 랜턴이 밤에 따뜻하게 빛납니다
-        const ex = o.x * TILE - 13, ey = o.y * TILE - 34;
-        const fl2 = 0.86 + 0.14 * Math.sin(t * 5.2 + o.x * 1.9) * Math.sin(t * 3.3 + o.y * 1.3);
-        glowAt(ex, ey, 44 * (0.94 + 0.06 * fl2), 0.42 * fl2 * strength);
-        ctx.fillStyle = 'rgba(255,236,176,' + (0.6 * fl2 * strength).toFixed(2) + ')';
-        ctx.fillRect(ex - 2.5, ey - 4, 5, 8);
-        ctx.fillStyle = 'rgba(255,250,222,' + (0.46 * fl2 * strength).toFixed(2) + ')';
-        ctx.fillRect(ex - 1, ey - 2, 2, 4);
       }
     }
 
@@ -32717,7 +32717,7 @@
     timeOfDay: function () {
       refreshTime();
       const lights = (TIME.phase === 'day' || !outdoorLighting()) ? 0 : scene.objects.filter(function (o) {
-        return !seasonHidden(o) && ['lamp', 'house', 'bakery', 'shop', 'mafia_hall', 'xmas_tree', 'campfire', 'garland', 'vending', 'tent', 'fossil_lantern', 'fossil_entrance'].indexOf(o.kind) !== -1;
+        return !seasonHidden(o) && ['lamp', 'house', 'bakery', 'shop', 'mafia_hall', 'xmas_tree', 'campfire', 'garland', 'vending', 'tent', 'fossil_lantern'].indexOf(o.kind) !== -1;
       }).length;
       return {
         phase: TIME.phase, hour: Math.round(TIME.hour * 100) / 100,
