@@ -29885,6 +29885,10 @@
     if (kind === 'bug') {
       return { id: id, kind: 'bug', at: at, nick: String(v.nick || ''), bugId: String(v.bugId || ''), bugName: String(v.bugName || ''), rarity: (v.rarity === 'legend') ? 'legend' : 'rare' };
     }
+    // ⛏️ 전설 광물 채광 소식 (루비·에메랄드·다이아몬드 · 2026-12-30)
+    if (kind === 'ore') {
+      return { id: id, kind: 'ore', at: at, nick: String(v.nick || ''), oreId: String(v.oreId || ''), oreName: String(v.oreName || ''), rarity: (v.rarity === 'legend') ? 'legend' : 'rare' };
+    }
     if (kind === 'museum') {
       return { id: id, kind: 'museum', at: at, nick: String(v.nick || ''), itemId: String(v.itemId || ''), itemName: String(v.itemName || ''), text: String(v.text || '') };
     }
