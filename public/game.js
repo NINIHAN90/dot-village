@@ -1248,6 +1248,8 @@
   }
   function weatherIsSnowy() { return TIME.snowy || weatherKind() === 'snow'; }
   function weatherIsCloudy() { const k = weatherKind(); return k === 'cloudy' || k === 'rain'; }
+  // 🏞️ 야외 조명·날씨(낮·해질녘·밤·비·눈)가 적용되는 장면 — 마을(outside)과 탁 트인 야외 화석 발굴터(fossil · scene.outdoor)
+  function outdoorLighting() { return !scene.interior || !!scene.outdoor; }
   function cloudPhaseScale() {
     return TIME.phase === 'night' ? 0.55 : TIME.phase === 'dusk' ? 0.7 : 1;
   }
@@ -1362,7 +1364,7 @@
     ctx.restore();
   }
   function drawRain(t) {
-    if (scene.interior) return;
+    if (!outdoorLighting()) return;
     const lvl = weatherRainLevel();
     if (lvl <= 0.01) return;
     ctx.save();
@@ -1400,7 +1402,7 @@
   }
   const RAINBOW_COLORS = ['#ff7b7b', '#ffb86b', '#ffe680', '#86e08c', '#6bc6ff', '#a48cff'];
   function drawRainbow(t) {
-    if (scene.interior) return;
+    if (!outdoorLighting()) return;
     const a = weatherRainbowAlpha();
     if (a <= 0.01) return;
     ctx.save();
@@ -2865,17 +2867,15 @@
         { x0: x + 19, x1: x + 28, y0: y - 10, y1: y }
       ];
       case 'ore_node': return { x0: x - 12, x1: x + 12, y0: y - 10, y1: y };
-      // 🦴 공룡 화석 발굴터 (2026-12-30 ?v=20261230k) — 절벽 입구는 동굴처럼 좌우 절벽·위 턱만 막고 가운데 계단은 열어 둡니다
-      case 'fossil_entrance': return [
-        { x0: x - 62, x1: x - 16, y0: y - 76, y1: y - 1 },
-        { x0: x + 16, x1: x + 62, y0: y - 76, y1: y - 1 },
-        { x0: x - 16, x1: x + 16, y0: y - 76, y1: y - 30 }
-      ];
+      // 🦴 공룡 화석 발굴터 (2026-12-30 ?v=20261230l) — 잔디 언덕 입구 전체(발치 남쪽 y-58..y-1)를 발밑 상자로 막고, 앞 흙 마당(남쪽)에 서서 [들어가기]
+      case 'fossil_entrance': return { x0: x - 41, x1: x + 42, y0: y - 58, y1: y - 1 };
       case 'fossil_node': return { x0: x - 13, x1: x + 13, y0: y - 10, y1: y };
       case 'fossil_lantern': case 'fossil_layersign': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
       case 'fossil_crate': return { x0: x - 10, x1: x + 10, y0: y - 9, y1: y };
       case 'fossil_rock': return { x0: x - 9, x1: x + 9, y0: y - 7, y1: y };
-      case 'fossil_steps': case 'fossil_bones': case 'fossil_stairs': return null;
+      case 'fossil_table': return { x0: x - 21, x1: x + 21, y0: y - 14, y1: y - 2 };
+      case 'fossil_sack': return { x0: x - 10, x1: x + 10, y0: y - 10, y1: y };
+      case 'fossil_steps': case 'fossil_bones': case 'fossil_stairs': case 'fossil_flag': return null;
       // ⛏️ 2026-12-29 ?v=20261229h 깊은 광산 정통 탄광 리뉴얼 — 소품은 딛고 선 발밑만 막습니다 (광맥 13개 접근에 지장 없게 작게)
       case 'mine_lantern_post': return { x0: x - 4, x1: x + 4, y0: y - 6, y1: y };
       case 'mine_buffer': return { x0: x - 9, x1: x + 9, y0: y - 7, y1: y };
@@ -12374,28 +12374,29 @@
     return true;
   }
 
-  // 🏮 발굴터 뒤 레이어 — 랜턴 빛무리와 바닥 불빛 웅덩이
+  // 🏮 발굴터 뒤 레이어 — 랜턴 빛무리와 바닥 불빛 웅덩이 (낮에는 은은하게, 해질녘·밤에는 환하게 — 밤에는 drawNightLights가 한 번 더 얹습니다)
   function drawFossilBack(t) {
     if (sceneId !== 'fossil') return;
+    const phaseK = TIME.phase === 'night' ? 0.42 : (TIME.phase === 'dusk' ? 0.72 : 0.34);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const glow = function (fx, fy, fyFloor, seed, rad, warm) {
       const fl = 0.84 + 0.16 * Math.sin(t * 6.2 + seed * 3.1) * Math.sin(t * 3.4 + seed * 1.7);
       const g = ctx.createRadialGradient(fx, fy, 2, fx, fy, rad);
-      g.addColorStop(0, (warm ? 'rgba(255,214,130,' : 'rgba(200,226,255,') + (0.36 * fl).toFixed(3) + ')');
-      g.addColorStop(0.5, (warm ? 'rgba(255,176,90,' : 'rgba(160,196,240,') + (0.13 * fl).toFixed(3) + ')');
+      g.addColorStop(0, (warm ? 'rgba(255,214,130,' : 'rgba(200,226,255,') + (0.4 * fl * phaseK).toFixed(3) + ')');
+      g.addColorStop(0.5, (warm ? 'rgba(255,176,90,' : 'rgba(160,196,240,') + (0.14 * fl * phaseK).toFixed(3) + ')');
       g.addColorStop(1, 'rgba(255,150,70,0)');
       ctx.fillStyle = g; ctx.fillRect(fx - rad - 4, fy - rad - 4, rad * 2 + 8, rad * 2 + 8);
       ctx.save();
       ctx.translate(fx, fyFloor); ctx.scale(1, 0.42);
       const gg = ctx.createRadialGradient(0, 0, 2, 0, 0, rad * 0.82);
-      gg.addColorStop(0, 'rgba(255,202,120,' + (0.15 * fl).toFixed(3) + ')');
+      gg.addColorStop(0, 'rgba(255,202,120,' + (0.17 * fl * phaseK).toFixed(3) + ')');
       gg.addColorStop(1, 'rgba(255,160,80,0)');
       ctx.fillStyle = gg; ctx.fillRect(-rad, -rad, rad * 2, rad * 2);
       ctx.restore();
     };
     scene.objects.forEach(function (o) {
-      if (o.kind === 'fossil_lantern') glow(o.x * TILE + 4, o.y * TILE - 21, o.y * TILE - 2, o.x * 3.1 + o.y, 58, true);
+      if (o.kind === 'fossil_lantern') glow(o.x * TILE + 4, o.y * TILE - 22, o.y * TILE - 2, o.x * 3.1 + o.y, 58, true);
       else if (o.kind === 'fossil_node') {
         const ready = fossilNodeReady(o.id);
         if (ready) glow(o.x * TILE, o.y * TILE - 14, o.y * TILE - 2, o.x * 2.3 + o.y, 30, false);   // 미발굴 노드의 은은한 흙빛
@@ -12403,31 +12404,8 @@
     });
     ctx.restore();
   }
-  function drawFossilFrame(rw, rh) {
-    const ft = 7;
-    ctx.fillStyle = '#241a12';
-    ctx.fillRect(-ft, -ft, rw + ft * 2, ft);
-    ctx.fillRect(-ft, rh, rw + ft * 2, ft);
-    ctx.fillRect(-ft, -ft, ft, rh + ft * 2);
-    ctx.fillRect(rw, -ft, ft, rh + ft * 2);
-    ctx.fillStyle = 'rgba(230,196,140,.3)';
-    ctx.fillRect(-ft, -ft, rw + ft * 2, 2);
-    ctx.fillRect(-ft, -ft, 2, rh + ft * 2);
-    ctx.fillStyle = 'rgba(8,5,3,.6)';
-    ctx.fillRect(-ft, rh + ft - 2, rw + ft * 2, 2);
-    ctx.fillRect(rw + ft - 2, -ft, 2, rh + ft * 2);
-  }
-  // 발굴터 어둑함 — 광산보다 밝게(지층 색이 잘 보이도록) 가장자리만 부드럽게 어둡힙니다
-  function drawFossilDarkness(t) {
-    const px = (self.x - cam.x) * zoom, py = (self.y - 6 - cam.y) * zoom;
-    const r0 = Math.min(viewW, viewH) * 0.3, r1 = Math.max(viewW, viewH) * 0.86;
-    const g = ctx.createRadialGradient(px, py, r0, px, py, r1);
-    g.addColorStop(0, 'rgba(16,10,6,0)');
-    g.addColorStop(0.5, 'rgba(16,10,6,.14)');
-    g.addColorStop(1, 'rgba(10,6,4,.38)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, viewW, viewH);
-  }
+  // (2026-12-30 ?v=20261230l) 예전 검은 나무 테두리(drawFossilFrame)는 탁 트인 야외 노천 협곡 풍경으로 바뀌며 제거했습니다.
+  // (2026-12-30 ?v=20261230l) 예전 어둑함 비네트(drawFossilDarkness)는 야외 조명(drawDayNight)에 맡기고 제거했습니다.
   // 랜턴 둘레를 떠다니는 먼지·머리카락 같은 흙가루
   function drawFossilDustMotes(t) {
     if (sceneId !== 'fossil') return;
@@ -12603,33 +12581,51 @@
     });
     ctx.restore();
   }
-  // 마을 입구 절벽 표지판 글씨 ('화석 / 발굴터') — 판 중심 o.x*TILE+43, o.y*TILE-44
+  // 마을 입구 표지판 글씨 ('화석 / 발굴터') — art.js fossilEntrance(): 크림 판넬 x +16..+40 · y -57..-41 → 판 중심 x +28, 두 줄 중심 y -52.3 · -45.6
+  //  · 글자 폭을 재서 판넬 안쪽(양옆 2px 여백)에 1px도 삐져나오지 않게 글씨 크기를 자동으로 맞춥니다
   function drawFossilEntranceLabel(o) {
-    const x = Math.round(o.x * TILE) + 43, y = Math.round(o.y * TILE);
+    const cx = Math.round(o.x * TILE) + 28, cy = Math.round(o.y * TILE);
+    const maxW = 19.5;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '900 5.6px ' + FONT_STACK;
-    ctx.fillStyle = '#6b3f1c';
-    ctx.fillText('화석', x, y - 46.2);
-    ctx.fillStyle = '#3f2a16';
-    ctx.fillText('발굴터', x, y - 40.0);
+    let size = 5.9;
+    ctx.font = '900 ' + size + 'px ' + FONT_STACK;
+    const wBig = Math.max(ctx.measureText('화석').width, ctx.measureText('발굴터').width);
+    if (wBig > maxW) {
+      size = Math.floor(size * maxW / wBig * 20) / 20;
+      ctx.font = '900 ' + size + 'px ' + FONT_STACK;
+    }
+    ctx.fillStyle = '#7a4a20';
+    ctx.fillText('화석', cx, cy - 52.3);
+    ctx.fillStyle = '#42280f';
+    ctx.fillText('발굴터', cx, cy - 45.6);
     ctx.restore();
   }
-  // 발굴터 안 층 표지판 글씨 — '1층 황토 / 황토 흙층' 등
+  // 발굴터 안 테라스 표지판 글씨 — '1층 황토 / 황토 흙층' 등 (art.js fossilLayerSign(): 판넬 x -13..+13 · y -33..-16)
   function drawFossilLayerSignLabel(o) {
     const info = fossilLayerInfo(o.layer || 1);
     const x = Math.round(o.x * TILE), y = Math.round(o.y * TILE);
     const line2 = o.layer === 3 ? '청회 암반층' : (o.layer === 2 ? '붉은 사암층' : '황토 흙층');
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(120,80,36,.9)';
-    ctx.fillRect(x - 11, y - 28, 22, 2);
-    ctx.font = '900 5.2px ' + FONT_STACK;
+    // 층 색 띠
+    ctx.fillStyle = info.color || '#c9974a';
+    ctx.fillRect(x - 9, y - 32.5, 18, 2);
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    ctx.fillRect(x - 9, y - 32.5, 18, 0.7);
+    // 판넬(안쪽 폭 26) 안에 1px도 넘치지 않게 글씨 크기를 자동으로 맞춥니다
+    const t1 = info.short || ('제' + (o.layer || 1) + '층');
+    let s1 = 5.0, s2 = 4.1;
+    ctx.font = '900 ' + s1 + 'px ' + FONT_STACK;
+    const w1 = ctx.measureText(t1).width;
+    if (w1 > 22) { s1 = Math.max(3.8, s1 * 22 / w1); ctx.font = '900 ' + s1.toFixed(2) + 'px ' + FONT_STACK; }
+    const w2 = ctx.measureText(line2).width;
+    if (w2 > 22) { s2 = Math.max(3.4, s2 * 22 / w2); }
     ctx.fillStyle = '#4a2f16';
-    ctx.fillText(info.short || ('제' + (o.layer || 1) + '층'), x, y - 24.2);
-    ctx.font = '900 4px ' + FONT_STACK;
+    ctx.fillText(t1, x, y - 26.4);
+    ctx.font = '700 ' + s2.toFixed(2) + 'px ' + FONT_STACK;
     ctx.fillStyle = '#5a3a1c';
-    ctx.fillText(line2, x, y - 19.0);
+    ctx.fillText(line2, x, y - 20.3);
     ctx.restore();
   }
 
@@ -26433,7 +26429,7 @@
     // 🪨 비밀 동굴은 집보다 훨씬 넓은(40×44) 동굴이라, 방 전체를 한 화면에 맞추면 글씨만큼 작아집니다.
     //    야외처럼 캐릭터를 따라 스크롤하도록 기본 줌을 그대로 씁니다(입구에서 걸어 올라가면 폭포가 나타남).
     // ☀️ 숨겨진 낙원도 마찬가지 — 넓은 낮 정원을 캐릭터를 따라 스크롤하며 둘러봅니다
-    if (sceneId === 'cave' || sceneId === 'mine' || sceneId === 'sun_garden' || isMuseumScene(sceneId)) return base;
+    if (sceneId === 'cave' || sceneId === 'mine' || sceneId === 'fossil' || sceneId === 'sun_garden' || isMuseumScene(sceneId)) return base;
     const w = scene.width * TILE, h = scene.height * TILE;
     const fit = Math.min(viewW / w, viewH / (h * 0.96));
     const zz = Math.floor(Math.min(base, fit) * 4) / 4;
@@ -28029,6 +28025,10 @@
         // ☀️ 숨겨진 낙원 — 하늘빛에 이어지는 밝은 낮 풍경 배경
         ctx.fillStyle = '#a9e3ff';
         ctx.fillRect(0, 0, viewW, viewH);
+      } else if (sceneId === 'fossil') {
+        // 🦴 야외 노천 화석 발굴터 — 하늘빛 배경 (실내 어두운 판자 배경이 아닙니다)
+        ctx.fillStyle = '#a6d6f0';
+        ctx.fillRect(0, 0, viewW, viewH);
       } else {
         // 실내 — 어두운 판자 배경 위에 방 하나가 불 켜진 것처럼
         const pat = ctx.createPattern(ART.backdrop(), 'repeat');
@@ -28063,8 +28063,7 @@
         ctx.fillStyle = glow;
         ctx.fillRect(rw / 2 - Math.max(rw, rh) * 0.9, rh / 2 - Math.max(rw, rh) * 0.9, Math.max(rw, rh) * 1.8, Math.max(rw, rh) * 1.8);
       }
-      ctx.shadowColor = 'rgba(0,0,0,.6)';
-      ctx.shadowBlur = 18;
+      if (sceneId !== 'fossil') { ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 18; }
       ctx.drawImage(GFX.ground, 0, 0);
       ctx.shadowBlur = 0;
       if (sceneId === 'cave') {
@@ -28076,9 +28075,8 @@
         drawMineBack(t);
         drawMineFrame(rw, rh);
       } else if (sceneId === 'fossil') {
-        // 🦴 화석 발굴터 — 랜턴 빛무리(오브젝트 뒤)와 흙빛 테두리
+        // 🦴 야외 화석 발굴터 — 랜턴 빛무리만 (검은 실내 테두리 없음 — 잔디 턱·하늘은 바닥 그림에 이미 들어 있습니다)
         drawFossilBack(t);
-        drawFossilFrame(rw, rh);
       } else if (sceneId === 'sun_garden') {
         // ☀️ 숨겨진 낙원 — 햇살·연못 윤슬·꽃덤불/석등 빛무리 (오브젝트 뒤)
         drawSunGardenBack(t);
@@ -28385,7 +28383,7 @@
     // ⛏️ 깊은 광산 — 어두운 갱도 안 (플레이어 둘레만 밝고 가장자리로 갈수록 짙어짐) + 은은하게 떠다니는 탄광 먼지
     if (sceneId === 'mine') { drawMineDarkness(t); drawMineDust(t); }
     // 🦴 화석 발굴터 — 은은한 어둑함 + 랜턴 둘레를 떠다니는 흙가루
-    if (sceneId === 'fossil') { drawFossilDarkness(t); drawFossilDustMotes(t); }
+    if (sceneId === 'fossil') drawFossilDustMotes(t);   // (야외라 어둑함 비네트 없음 — 낮·해질녘·밤은 drawDayNight가 칠합니다)
     // 🏴‍☠️ 고잉 울프호 선실 — 퀘스트 2(발광버섯)를 마치기 전에는 어둡고 칙칙합니다
     if (sceneId === 'going_merry' && !pirateShip.lit) drawMerryDarkness(t);
 
@@ -29348,7 +29346,7 @@
   }
 
   function drawSnow(t) {
-    if (scene.interior) return;   // 실내·마피아방에는 내리지 않습니다
+    if (!outdoorLighting()) return;   // 실내·마피아방에는 내리지 않습니다 (야외 화석 발굴터에는 내립니다)
     const xmasSnow = !!TIME.snowy;              // 🎄 12월 23~25일 크리스마스 눈 — 실제 날씨와 별개로 우선
     const realSnow = weatherKind() === 'snow';  // ❄️ 실제로 눈이 오는 날 — 가볍게 눈송이
     if (!xmasSnow && !realSnow) return;
@@ -29659,6 +29657,33 @@
         // 꼭대기 별빛
         const st = 0.6 + 0.4 * Math.sin(t * 2.2);
         glowAt(bx, by - 100, 22 + st * 5, 0.3 * st * strength);
+      } else if (o.kind === 'fossil_lantern') {
+        // 🦴 야외 화석 발굴터 랜턴 기둥 — 밤이 오면 유리 안이 환하게 켜지고 둘레·바닥에 따뜻한 빛무리
+        const lx = o.x * TILE + 4, ly = o.y * TILE - 22;
+        const fl = 0.86 + 0.14 * Math.sin(t * 5.6 + o.x * 2.1) * Math.sin(t * 3.1 + o.y * 1.7);
+        glowAt(lx, ly, 56 * (0.94 + 0.06 * fl), 0.44 * fl * strength);
+        glowAt(lx, ly, 24 * (0.94 + 0.06 * fl), 0.34 * fl * strength);
+        ctx.fillStyle = 'rgba(255,236,176,' + (0.62 * fl * strength).toFixed(2) + ')';
+        ctx.fillRect(lx - 2.5, ly - 4, 5, 8);
+        ctx.fillStyle = 'rgba(255,250,222,' + (0.5 * fl * strength).toFixed(2) + ')';
+        ctx.fillRect(lx - 1, ly - 2, 2, 4);
+        // 랜턴 발밑 바닥에 떨어지는 따뜻한 빛 웅덩이
+        ctx.save();
+        ctx.translate(o.x * TILE, o.y * TILE - 2); ctx.scale(1, 0.42);
+        const gg = ctx.createRadialGradient(0, 0, 2, 0, 0, 34);
+        gg.addColorStop(0, 'rgba(255,206,128,' + (0.24 * fl * strength).toFixed(3) + ')');
+        gg.addColorStop(1, 'rgba(255,160,80,0)');
+        ctx.fillStyle = gg; ctx.fillRect(-34, -34, 68, 68);
+        ctx.restore();
+      } else if (o.kind === 'fossil_entrance') {
+        // 🦴 마을 쪽 노천 입구 — 들보에 매단 랜턴이 밤에 따뜻하게 빛납니다
+        const ex = o.x * TILE - 13, ey = o.y * TILE - 34;
+        const fl2 = 0.86 + 0.14 * Math.sin(t * 5.2 + o.x * 1.9) * Math.sin(t * 3.3 + o.y * 1.3);
+        glowAt(ex, ey, 44 * (0.94 + 0.06 * fl2), 0.42 * fl2 * strength);
+        ctx.fillStyle = 'rgba(255,236,176,' + (0.6 * fl2 * strength).toFixed(2) + ')';
+        ctx.fillRect(ex - 2.5, ey - 4, 5, 8);
+        ctx.fillStyle = 'rgba(255,250,222,' + (0.46 * fl2 * strength).toFixed(2) + ')';
+        ctx.fillRect(ex - 1, ey - 2, 2, 4);
       }
     }
 
@@ -29667,7 +29692,7 @@
   }
 
   function drawDayNight(t) {
-    if (scene.interior) return;
+    if (!outdoorLighting()) return;
     if (TIME.phase === 'dusk') {
       const g = ctx.createLinearGradient(0, 0, 0, viewH);
       g.addColorStop(0, 'rgba(255,178,110,.12)');
@@ -29705,7 +29730,7 @@
     }
     // ☁️ 흐림·비 날씨 — 차분한 구름 그늘 톤 (불빛들보다 먼저 깔아 창문·가로등은 톤 위로 빛납니다)
     drawCloudTone();
-    if (sceneId !== 'outside') return;
+    if (!outdoorLighting()) return;
     const strength = TIME.phase === 'night' ? 1 : TIME.phase === 'dusk' ? 0.42 : 0;
     if (strength > 0) drawNightLights(t, strength);
   }
@@ -32691,15 +32716,17 @@
     /* ----- 🌙 실제 시간·🎄 크리스마스·🍊 나무 과일 (검수용) ----- */
     timeOfDay: function () {
       refreshTime();
-      const lights = (TIME.phase === 'day' || sceneId !== 'outside') ? 0 : scene.objects.filter(function (o) {
-        return !seasonHidden(o) && ['lamp', 'house', 'bakery', 'shop', 'mafia_hall', 'xmas_tree', 'campfire', 'garland', 'vending', 'tent'].indexOf(o.kind) !== -1;
+      const lights = (TIME.phase === 'day' || !outdoorLighting()) ? 0 : scene.objects.filter(function (o) {
+        return !seasonHidden(o) && ['lamp', 'house', 'bakery', 'shop', 'mafia_hall', 'xmas_tree', 'campfire', 'garland', 'vending', 'tent', 'fossil_lantern', 'fossil_entrance'].indexOf(o.kind) !== -1;
       }).length;
       return {
         phase: TIME.phase, hour: Math.round(TIME.hour * 100) / 100,
         year: TIME.year, month: TIME.month, day: TIME.day,
         xmas: TIME.xmas, snowy: TIME.snowy,
         testHour: testHour, testDate: testDate ? dateLabel(testDate) : null,
-        snowScene: sceneId === 'outside' && TIME.snowy,
+        outdoorLighting: outdoorLighting(),
+        nightTintOn: outdoorLighting() && TIME.phase !== 'day',
+        snowScene: outdoorLighting() && TIME.snowy,
         snowflakes: snowFlakes.length,
         litObjects: lights,
         seoulHour: (function () {
@@ -32730,12 +32757,13 @@
         rainbowUntil: WEATHER.rainbowUntil || 0,
         rainbowLeftMs: Math.max(0, Math.round((WEATHER.rainbowUntil || 0) - Date.now())),
         snowy: !!TIME.snowy, realSnow: k === 'snow',
-        snowVisible: !scene.interior && (TIME.snowy || k === 'snow'),
+        outdoorLighting: outdoorLighting(),
+        snowVisible: outdoorLighting() && (TIME.snowy || k === 'snow'),
         phase: TIME.phase, scene: sceneId, interior: !!scene.interior,
-        drops: rainDrops.length, dropsVisible: (!scene.interior && rainLevel > 0.01),
-        rainbowVisible: (!scene.interior && rainbow > 0.01),
+        drops: rainDrops.length, dropsVisible: (outdoorLighting() && rainLevel > 0.01),
+        rainbowVisible: (outdoorLighting() && rainbow > 0.01),
         fireflies: FIREFLY_COUNT,
-        firefliesOn: (!scene.interior && sceneId === 'outside' && TIME.phase === 'night' && !weatherIsSnowy())
+        firefliesOn: (outdoorLighting() && sceneId === 'outside' && TIME.phase === 'night' && !weatherIsSnowy())
       };
     },
     // 검수용 — 'auto'(실제 날씨) | 'clear' | 'cloudy' | 'rain' | 'snow' | 'rainbow'
