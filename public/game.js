@@ -2987,6 +2987,16 @@
       case 'museum_brasslamp': case 'museum_runner': return null;
       // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 발밑 충돌 — 스프라이트 56×52 · 받침·작업대 폭만 막습니다
       case 'museum_gembench': return { x0: x - 24, x1: x + 24, y0: y - 18, y1: y - 2 };
+      // 💎 2026-12-31(?v=20261231c) 광산화석존 오른쪽 「보석 세공 공방 & 거대 광석 전시 코너」 — 딛고 선 발밑만 막고 통로는 넓게
+      case 'museum_gemrug': case 'museum_gemchart': return null;   // 바닥 큰 러그(flat)·벽면 보석 세공 도면
+      case 'museum_gemstool': return { x0: x - 6, x1: x + 6, y0: y - 6, y1: y - 1 };
+      case 'museum_orebasket': return { x0: x - 10, x1: x + 10, y0: y - 8, y1: y - 1 };
+      case 'museum_orecrate': return { x0: x - 12, x1: x + 12, y0: y - 8, y1: y - 1 };
+      case 'museum_jewelstand': return { x0: x - 12, x1: x + 12, y0: y - 8, y1: y - 1 };
+      case 'museum_gemlamp': return { x0: x - 5, x1: x + 5, y0: y - 5, y1: y - 1 };
+      case 'museum_gemshelf': return { x0: x - 22, x1: x + 22, y0: y - 8, y1: y - 1 };
+      case 'museum_geode': return { x0: x - 27, x1: x + 27, y0: y - 14, y1: y - 2 };
+      case 'museum_gemsign': return { x0: x - 5, x1: x + 5, y0: y - 5, y1: y - 1 };
       case 'museum_exitlamp': return { x0: x - 4, x1: x + 4, y0: y - 5, y1: y };
       case 'museum_rope': {
         const span = Math.max(0, Number(o.span) || 0) * TILE;
@@ -13871,6 +13881,76 @@
         ctx.fillStyle = 'rgba(255,236,170,' + (0.45 * a).toFixed(3) + ')';
         ctx.fillRect(Math.round(sx) - 1, Math.round(sy), 3, 1);
         ctx.fillRect(Math.round(sx), Math.round(sy) - 1, 1, 3);
+      }
+    });
+    // 💎 2026-12-31(?v=20261231c) 보석 세공 공방 & 거대 광석 전시 코너 — 스탠딩 황동 램프 불빛 · 보석 반짝임 · 거대 원석 스포트라이트
+    museumObj('museum_gemlamp').forEach(function (o, i) {
+      const x = o.x * TILE, y = o.y * TILE;
+      const fl = 0.84 + 0.16 * Math.sin(t * 0.0023 + i * 1.7);
+      museumGlow(x, y - 44, 54, '255,196,110', 0.22 * fl);
+      museumGlow(x, y - 45, 22, '255,232,170', 0.34 * fl);
+    });
+    // 보석 진열대·원석 바구니·광석 상자·표본 진열장 — 보석 반짝 별가루
+    [['museum_orebasket', 3, 9, 22], ['museum_orecrate', 4, 11, 22], ['museum_jewelstand', 3, 12, 36], ['museum_gemshelf', 5, 18, 58]].forEach(function (spec) {
+      museumObj(spec[0]).forEach(function (o, oi) {
+        const x = o.x * TILE, y = o.y * TILE;
+        for (let k = 0; k < spec[1]; k++) {
+          const ph = ((t * 0.00034 + k * 0.29 + oi * 0.37 + spec[3] * 0.013) % 1 + 1) % 1;
+          const a = Math.sin(ph * Math.PI);
+          if (a <= 0.06) continue;
+          const sx = x + (ART.hash2(k, oi, 71) - 0.5) * 2 * spec[2];
+          const sy = y - 6 - ART.hash2(k, oi, 73) * spec[3];
+          ctx.fillStyle = 'rgba(255,246,214,' + (0.8 * a).toFixed(3) + ')';
+          ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+          if (a > 0.45) {
+            ctx.fillStyle = 'rgba(255,236,170,' + (0.5 * a).toFixed(3) + ')';
+            ctx.fillRect(Math.round(sx) - 1, Math.round(sy), 3, 1);
+            ctx.fillRect(Math.round(sx), Math.round(sy) - 1, 1, 3);
+          }
+        }
+      });
+    });
+    // 🪨 거대 원석 전시대 — 천장에서 내려오는 부드러운 황금 스포트라이트 빛줄기 + 바닥 빛 웅덩이 + 반짝이는 별가루
+    museumObj('museum_geode').forEach(function (o, i) {
+      const x = o.x * TILE, y = o.y * TILE;
+      const fl = 0.88 + 0.12 * Math.sin(t * 0.0015 + i * 1.3);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // 1) 천장(벽 아래 끝)에서 원석 위로 내려오는 빛줄기
+      const beamTop = 66, beamBottom = y - 30;
+      const bg = ctx.createLinearGradient(0, beamTop, 0, beamBottom);
+      bg.addColorStop(0, 'rgba(255,200,110,' + (0.30 * fl).toFixed(3) + ')');
+      bg.addColorStop(0.5, 'rgba(255,208,126,' + (0.13 * fl).toFixed(3) + ')');
+      bg.addColorStop(1, 'rgba(255,208,126,0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(x - 9, beamTop); ctx.lineTo(x + 9, beamTop);
+      ctx.lineTo(x + 34, beamBottom); ctx.lineTo(x - 34, beamBottom);
+      ctx.closePath(); ctx.fill();
+      // 2) 천장 스포트라이트 발광 점
+      const cg = ctx.createRadialGradient(x, beamTop, 1, x, beamTop, 15);
+      cg.addColorStop(0, 'rgba(255,236,170,' + (0.72 * fl).toFixed(3) + ')');
+      cg.addColorStop(1, 'rgba(255,220,130,0)');
+      ctx.fillStyle = cg; ctx.fillRect(x - 15, beamTop - 15, 30, 30);
+      ctx.restore();
+      // 3) 원석 뒤 은은한 보랏빛·바닥 빛 웅덩이
+      museumGlow(x, y - 58, 40, '196,150,255', 0.16 * fl);
+      museumGlow(x, y - 18, 30, '255,214,150', 0.16 * fl);
+      museumGlow(x, y - 3, 34, '255,198,110', 0.20 * fl);
+      // 4) 반짝이는 별가루 (자수정·수정 위)
+      for (let k = 0; k < 8; k++) {
+        const ph = ((t * 0.00030 + k * 0.31 + i * 0.23) % 1 + 1) % 1;
+        const a = Math.sin(ph * Math.PI);
+        if (a <= 0.06) continue;
+        const sx = x + (ART.hash2(k, i, 81) - 0.5) * 56 + Math.sin(t * 0.0016 + k * 1.3) * 2;
+        const sy = y - 44 - ART.hash2(k, i, 83) * 40;
+        ctx.fillStyle = 'rgba(255,246,224,' + (0.85 * a).toFixed(3) + ')';
+        ctx.fillRect(Math.round(sx), Math.round(sy), 1, 2);
+        if (a > 0.4) {
+          ctx.fillStyle = 'rgba(246,226,255,' + (0.55 * a).toFixed(3) + ')';
+          ctx.fillRect(Math.round(sx) - 1, Math.round(sy), 3, 1);
+          ctx.fillRect(Math.round(sx), Math.round(sy) - 1, 1, 3);
+        }
       }
     });
   }
