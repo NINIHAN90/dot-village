@@ -1469,6 +1469,9 @@
         // 🐲 요리왕비룡 히든 칭호 — 20초 이상 요리 완성 횟수 · 해금 목록
         cook20Count: S.cook20Count || 0,
         cook20Titles: S.cook20Titles || [],
+        // 🛒 레일 폭주족 히든 칭호 — 광차 탑승 누적 횟수 · 해금 목록
+        railCount: S.railCount || 0,
+        railTitles: S.railTitles || [],
         owlFed: S.owlFed || 0,
         owlAdopted: !!S.owlAdopted,
         sunSpots: S.sunSpots || {},
@@ -1780,7 +1783,9 @@
     // 🥴 로우 타이드 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     jazz: { key: 'jazzDrinkCount', icon: '🥃', name: '로우 타이드', unit: '잔', short: '잔', badge: '#7a4a2e', bar: 'linear-gradient(90deg, #f0c58b, #c97b3c)' },
     // 🐋 고래의 은인 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
-    whale: { key: 'whaleTitles', icon: '🐋', name: '고래', unit: '마리', short: '마리', badge: '#2f6b8e', bar: 'linear-gradient(90deg, #a6d6ee, #4b86b0)' }
+    whale: { key: 'whaleTitles', icon: '🐋', name: '고래', unit: '마리', short: '마리', badge: '#2f6b8e', bar: 'linear-gradient(90deg, #a6d6ee, #4b86b0)' },
+    // 🛒 레일 폭주족 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
+    rail: { key: 'railCount', icon: '🛒', name: '광차', unit: '회', short: '회', badge: '#5a4636', bar: 'linear-gradient(90deg, #d9c3a5, #8a6a4a)' }
   };
   const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook', 'bug', 'ore'];
   const TITLES = [
@@ -1838,7 +1843,9 @@
     // 🐋 고래가 나타났다! — 물고기 50마리 이상을 모아 고래를 보내 준 은인에게만 (따기 전에는 목록·개수 어디에도 안 보임)
     { id: 'whale_savior', kind: 'whale', emoji: '🐋', name: '고래의 은인' },
     // 🐲 히든 칭호 '요리왕비룡' — 조리 시간 20초 이상인 부엌 요리를 100번 완성하면 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
-    { id: 'cook_master_dragon', kind: 'cook20', emoji: '🐲', name: '요리왕비룡' }
+    { id: 'cook_master_dragon', kind: 'cook20', emoji: '🐲', name: '요리왕비룡' },
+    // 🛒 히든 칭호 '레일 폭주족' — 광차를 100번 타면 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
+    { id: 'rail_racer', kind: 'rail', emoji: '🛒', name: '레일 폭주족' }
   ];
   HIDDEN_TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
   function isSilphiHiddenTitle(id) { return id === 'silphi_love' || id === 'silphi_friend' || id === 'silphi_outcast'; }
@@ -1850,6 +1857,11 @@
   const COOK20_MIN_MS = 20000;
   const COOK20_COUNT_MAX = 999999;
   function isCook20HiddenTitle(id) { return id === COOK20_HIDDEN_TITLE_ID; }
+  // 🛒 레일 폭주족 — 받아들여진 광차 탑승 1회당 1씩 세어 100회에서 해금
+  const RAIL_HIDDEN_TITLE_ID = 'rail_racer';
+  const RAIL_TITLE_NEED = 100;
+  const RAIL_COUNT_MAX = 999999;
+  function isRailHiddenTitle(id) { return id === RAIL_HIDDEN_TITLE_ID; }
 
   // 🍽️ 저장된 직접 만든 요리 먹인 횟수를 먼저 읽어 둡니다 — 1,000번 이상이면 불러올 때도 입양 마리 수 제한이 없습니다
   const savedPetCookFedCount = Number.isFinite(save.petCookFedCount) ? Math.max(0, Math.min(999999, Math.floor(Number(save.petCookFedCount)))) : 0;
@@ -2170,6 +2182,12 @@
     cook20Titles: (function () {
       const arr = Array.isArray(save.cook20Titles) ? save.cook20Titles : [];
       return arr.filter(function (id, i) { return isCook20HiddenTitle(id) && arr.indexOf(id) === i; });
+    })(),
+    // 🛒 레일 폭주족 히든 칭호 — 광차 탑승 누적 횟수 · 해금 목록 (서버와 동기화)
+    railCount: Number.isFinite(save.railCount) ? Math.max(0, Math.min(RAIL_COUNT_MAX, Math.floor(Number(save.railCount)))) : 0,
+    railTitles: (function () {
+      const arr = Array.isArray(save.railTitles) ? save.railTitles : [];
+      return arr.filter(function (id, i) { return isRailHiddenTitle(id) && arr.indexOf(id) === i; });
     })(),
     // 🦉 빛 올빼미 교감 횟수(0~100)와 입양 여부 (서버 저장이 진짜, 화면은 사본)
     owlFed: Number.isFinite(save.owlFed) ? Math.max(0, Math.min(100, Math.floor(Number(save.owlFed)))) : 0,
@@ -5799,6 +5817,8 @@
     if (isWhaleHiddenTitle(id)) return Array.isArray(S.whaleTitles) && S.whaleTitles.indexOf(id) !== -1;
     // 🐲 요리왕비룡 — 20초 이상 부엌 요리 100개 완성(로컬) 또는 서버 해금 확인
     if (isCook20HiddenTitle(id)) return (S.cook20Count || 0) >= COOK20_TITLE_NEED || (Array.isArray(S.cook20Titles) && S.cook20Titles.indexOf(id) !== -1);
+    // 🛒 레일 폭주족 — 광차 100회 탑승(로컬) 또는 서버 해금 확인
+    if (isRailHiddenTitle(id)) return (S.railCount || 0) >= RAIL_TITLE_NEED || (Array.isArray(S.railTitles) && S.railTitles.indexOf(id) !== -1);
     const t = TITLE_BY_ID[id];
     return !!t && titleCountOf(t.kind) >= t.need;
   }
@@ -5814,9 +5834,9 @@
   function syncUnlockedTitlesOnce() {
     if (!S.connected || !S.joined) return [];
     if (!Array.isArray(S.boardTitlesSent)) S.boardTitlesSent = [];
-    // 🐲 요리왕비룡 히든 칭호도 해금됐는데 게시판 소식이 빠졌으면 함께 재전송합니다 (다른 히든 칭호는 기존처럼 서버가 직접 기록)
-    const cook20Hidden = HIDDEN_TITLES.filter(function (t) { return isCook20HiddenTitle(t.id); });
-    const todo = TITLES.concat(cook20Hidden).filter(function (t) { return titleUnlocked(t.id) && S.boardTitlesSent.indexOf(t.id) === -1; });
+    // 🐲 요리왕비룡·🛒 레일 폭주족 히든 칭호도 해금됐는데 게시판 소식이 빠졌으면 함께 재전송합니다 (다른 히든 칭호는 기존처럼 서버가 직접 기록)
+    const backfillHidden = HIDDEN_TITLES.filter(function (t) { return isCook20HiddenTitle(t.id) || isRailHiddenTitle(t.id); });
+    const todo = TITLES.concat(backfillHidden).filter(function (t) { return titleUnlocked(t.id) && S.boardTitlesSent.indexOf(t.id) === -1; });
     if (!todo.length) return [];
     const sentIds = [];
     todo.forEach(function (t) {
@@ -5986,6 +6006,93 @@
     toast('🏅 숨겨진 칭호 「' + names.join('」 · 「') + '」' + josa(names[names.length - 1], '을', '를') + ' 얻었어요!');
   }
 
+  /* ------------------------------------------------------------------ 🛒 히든 칭호 '레일 폭주족' */
+  // 받아들여진 광차 탑승 1회마다 1씩 셉니다 (비밀 동굴→깊은 광산 입장 광차 · 광산 안 곡선 레일 광차 · 광산→동굴 복귀 광차).
+  // 다른 사람이 타고 있어 거절(cart_busy)된 탑승은 세지 않습니다.
+  function railTitleUnlocked() { return titleUnlocked(RAIL_HIDDEN_TITLE_ID); }
+  function sendRailProgress() {
+    if (!S.connected) return false;
+    return net.send({ t: 'rail_sync', count: S.railCount || 0 });
+  }
+  function grantRailTitleLocal() {
+    const t = TITLE_BY_ID[RAIL_HIDDEN_TITLE_ID];
+    if (!t) return false;
+    if (!Array.isArray(S.railTitles)) S.railTitles = [];
+    if (S.railTitles.indexOf(t.id) !== -1) return false;
+    S.railTitles.push(t.id);
+    persist();
+    updateTitleChip();
+    if (S.titleOpen) renderTitlePanel();
+    sfx.fanfare();
+    if (!S.title) equipTitle(t.id);
+    toast('🏅 숨겨진 칭호 「' + t.name + '」을 얻었어요!');
+    return true;
+  }
+  function announceRailTitleIfNeeded() {
+    if (!railTitleUnlocked()) return false;
+    if (!Array.isArray(S.boardTitlesSent)) S.boardTitlesSent = [];
+    if (S.boardTitlesSent.indexOf(RAIL_HIDDEN_TITLE_ID) !== -1) return false;
+    const t = TITLE_BY_ID[RAIL_HIDDEN_TITLE_ID];
+    if (!t) return false;
+    if (net.send({ t: 'title_unlock', titleId: t.id, titleName: t.name })) {
+      markTitleSent(t.id);
+      return true;
+    }
+    return false;
+  }
+  // 서버가 해금을 확인해 알려 준 경우 — 보통은 화면이 이미 100회째에 먼저 열어 두어 중복 알림이 나지 않습니다
+  function onRailTitleUnlock(titles) {
+    if (!Array.isArray(titles)) return;
+    if (!Array.isArray(S.railTitles)) S.railTitles = [];
+    const fresh = [];
+    titles.forEach(function (id) {
+      if (!isRailHiddenTitle(id)) return;
+      if (S.railTitles.indexOf(id) === -1) { S.railTitles.push(id); fresh.push(id); }
+    });
+    if (!fresh.length) return;
+    persist();
+    updateTitleChip();
+    if (S.titleOpen) renderTitlePanel();
+    const names = fresh.map(function (id) { const t = TITLE_BY_ID[id]; return t ? t.name : id; });
+    sfx.fanfare();
+    if (!S.title) equipTitle(fresh[fresh.length - 1]);
+    toast('🏅 숨겨진 칭호 「' + names.join('」 · 「') + '」' + josa(names[names.length - 1], '을', '를') + ' 얻었어요!');
+  }
+  // 서버 state의 rail { count, titles } — 새 기기·다른 접속에서도 진행도·해금을 이어받습니다
+  function applyRailState(src) {
+    if (!src || typeof src !== 'object') return;
+    let changed = false;
+    const sc = Math.max(0, Math.min(RAIL_COUNT_MAX, Math.floor(Number(src.count) || 0)));
+    if (sc > (S.railCount || 0)) { S.railCount = sc; changed = true; }
+    if (!Array.isArray(S.railTitles)) S.railTitles = [];
+    const serverTitles = Array.isArray(src.titles) ? src.titles : [];
+    serverTitles.forEach(function (id) {
+      if (isRailHiddenTitle(id) && S.railTitles.indexOf(id) === -1) { S.railTitles.push(id); changed = true; }
+    });
+    if ((S.railCount || 0) >= RAIL_TITLE_NEED && S.railTitles.indexOf(RAIL_HIDDEN_TITLE_ID) === -1) {
+      S.railTitles.push(RAIL_HIDDEN_TITLE_ID); changed = true;
+    }
+    if (changed) { persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel(); }
+    // 이 기기에 더 많이 기록돼 있으면(오프라인 탑승 등) 서버로 올려 맞춥니다
+    if (S.connected && (S.railCount || 0) > sc) sendRailProgress();
+    if (railTitleUnlocked() && serverTitles.indexOf(RAIL_HIDDEN_TITLE_ID) === -1) announceRailTitleIfNeeded();
+  }
+  // 광차 탑승 1회 반영 — 서버 시각의 count(있으면)와 이 기기 기록 중 큰 쪽을 쓰고, 100회째에 해금
+  function bumpRailCount(serverCount) {
+    const before = S.railCount || 0;
+    const sc = Math.floor(Number(serverCount));
+    let after = before + 1;
+    if (isFinite(sc) && sc > after) after = sc;
+    S.railCount = Math.max(0, Math.min(RAIL_COUNT_MAX, after));
+    persist();
+    if ((S.railCount || 0) >= RAIL_TITLE_NEED && (!Array.isArray(S.railTitles) || S.railTitles.indexOf(RAIL_HIDDEN_TITLE_ID) === -1)) {
+      grantRailTitleLocal();
+      sendRailProgress();
+    }
+    announceRailTitleIfNeeded();
+    return S.railCount;
+  }
+
   function updateTitleChip() {
     if (!dom.btnTitle) return;
     const t = TITLE_BY_ID[S.title] || null;
@@ -6055,7 +6162,7 @@
       });
     });
     // 🏴‍☠️ ☀️ 히든 칭호 — 해금된 뒤에만 목록에 나타납니다 (달성 전에는 존재 자체를 보여 주지 않음)
-    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }, { kind: 'jazz', label: '🥃 로우 타이드 칭호' }, { kind: 'whale', label: '🐋 고래 칭호' }, { kind: 'cook20', label: '🐲 요리 칭호' }].forEach(function (hk) {
+    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }, { kind: 'jazz', label: '🥃 로우 타이드 칭호' }, { kind: 'whale', label: '🐋 고래 칭호' }, { kind: 'cook20', label: '🐲 요리 칭호' }, { kind: 'rail', label: '🛒 광차 칭호' }].forEach(function (hk) {
       const got = HIDDEN_TITLES.filter(function (t) { return t.kind === hk.kind && titleUnlocked(t.id); });
       if (!got.length) return;
       dom.titleList.appendChild(el('p', 'title-group', hk.label));
@@ -10809,12 +10916,14 @@
     const mode = sceneId === 'cave' ? 'cave' : 'mineExit';
     // 🛤️ 서버에 먼저 알립니다 — 다른 사람이 광차를 타고 있으면 거절(cart_busy)되고, 받아들여지면(cart_ride_ok) 그때 출발합니다
     if (S.connected) {
-      if (!net.send({ t: 'cart_ride', mode: mode })) return false;
+      if (!net.send({ t: 'cart_ride', mode: mode, count: (S.railCount || 0) + 1 })) return false;   // count = 이번 탑승까지 포함한 누적 횟수
       cartPending = { mode: mode, until: performance.now() + 1800 };
       return true;
     }
     // 미리보기(오프라인) — 서버 없이 바로 출발합니다
-    return beginCartRide(mode, performance.now(), CART_MODE_DUR[mode]);
+    if (!beginCartRide(mode, performance.now(), CART_MODE_DUR[mode])) return false;
+    bumpRailCount();   // 🛒 레일 폭주족 — 오프라인 탑승도 1회로 셉니다
+    return true;
   }
   // 광차 주행 시작 (나와 다른 사람이 같은 함수·같은 경로를 씁니다)
   function beginCartRide(mode, t0, dur) {
@@ -10842,11 +10951,13 @@
     if (sceneId !== 'mine' || cartRide || cartPending) return false;
     // 🛤️ 서버에 알리고 받아들여지면 출발합니다 (다른 사람이 그 사이 광차를 탔으면 cart_busy)
     if (S.connected) {
-      if (!net.send({ t: 'cart_ride', mode: 'mineEnter' })) return false;
+      if (!net.send({ t: 'cart_ride', mode: 'mineEnter', count: (S.railCount || 0) + 1 })) return false;
       cartPending = { mode: 'mineEnter', until: performance.now() + 1800 };
       return true;
     }
-    return beginCartRide('mineEnter', performance.now(), CART_MODE_DUR.mineEnter);
+    if (!beginCartRide('mineEnter', performance.now(), CART_MODE_DUR.mineEnter)) return false;
+    bumpRailCount();   // 🛒 레일 폭주족 — 오프라인 탑승도 1회로 셉니다
+    return true;
   }
   // 서버가 광차를 넘겨주었습니다 — 서버 시각(at) 기준으로 진행률을 맞춰 다른 사람 화면과 같은 순간에 같은 자리를 달립니다
   function onCartRideOk(msg) {
@@ -10859,7 +10970,9 @@
     const dur = (msg && Number(msg.dur) > 0) ? Number(msg.dur) : (CART_MODE_DUR[mode] || CART_RIDE_MS);
     const at = (msg && Number(msg.at)) || 0;
     const elapsed = at > 0 ? Math.max(0, Math.min(dur, serverNowMs() - at)) : 0;
-    beginCartRide(mode, performance.now() - elapsed, dur);
+    if (!beginCartRide(mode, performance.now() - elapsed, dur)) return;
+    bumpRailCount(msg && msg.count);   // 🛒 레일 폭주족 — 서버가 받아들인 탑승 1회 (cart_busy 거절은 여기 오지 않음)
+    if (railTitleUnlocked()) announceRailTitleIfNeeded();
   }
   // 다른 사람이 광차를 타고 있어 거절됐습니다 — 상태·장소·자리는 그대로, 안내만 띄웁니다
   function onCartBusy(msg) {
@@ -15654,6 +15767,78 @@
         });
       }
     }
+    // 🏠 주인 있는 집 굴뚝 연기 — 빈집에서는 절대 나오지 않습니다 (2026-12-30 ?v=20261230f)
+    updateHouseSmoke(dt);
+  }
+
+  /* ------------------------------------------------------------------ 🏠 주인 있는 집 굴뚝 연기 (2026-12-30 ?v=20261230f) */
+  // 주인 있는 집(houseOwned)의 굴뚝 꼭대기에서만 은은한 도트 연기 알갱이가 낮·밤 상관없이 모락모락 올라가 흩어지며 사라집니다.
+  // 전부 클라이언트 로컬 장식 — 서버·프로토콜 변경 없음. 빈집은 houseOwned가 false라 알갱이를 만들지 않습니다.
+  const houseSmoke = [];                // { x, y, vx, vy, life, max, size, seed }
+  const houseSmokeWait = {};            // 집 id → 다음 알갱이까지 남은 시간(초)
+  function houseChimneyTop(o) {
+    // art.js house() 스프라이트의 굴뚝 꼭대기와 같은 자리 (벽 반지름 50 · 굴뚝 가운데 half-21=29 · 꼭대기 rTopY-6)
+    const level = Math.max(1, Math.min(3, Math.round(Number(o.level) || 1)));
+    const wallH = 46 + (level - 1) * 30;
+    const rTopY = (-wallH + 1) - 34;
+    const cx = o.flip ? -29 : 29;       // 집이 좌우 반전(flip)되면 굴뚝도 반대쪽
+    return { x: o.x * TILE + cx, y: o.y * TILE + rTopY - 8 };
+  }
+  function updateHouseSmoke(dt) {
+    for (let i = houseSmoke.length - 1; i >= 0; i--) {
+      const p = houseSmoke[i];
+      p.life -= dt;
+      if (p.life <= 0) { houseSmoke.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx += Math.sin(p.life * 2.6 + p.seed) * 3.4 * dt;   // 살랑살랑 흔들리며 흩어짐
+      p.vy *= Math.max(0, 1 - 0.16 * dt);                    // 올라갈수록 천천히
+    }
+    if (sceneId !== 'outside') { houseSmoke.length = 0; return; }
+    for (let i = 0; i < scene.objects.length; i++) {
+      const o = scene.objects[i];
+      if (o.kind !== 'house') continue;
+      const key = o.id || ('h' + i);
+      if (!houseOwned(o.id)) { delete houseSmokeWait[key]; continue; }   // 🏠 빈집 — 연기 없음
+      const prev = houseSmokeWait[key];
+      // 집마다 시작 시각을 조금씩 엇갈리게 해 차례로 모락모락
+      let wait = (typeof prev === 'number') ? prev - dt : 0.2 + ((i * 37) % 11) * 0.07;
+      if (wait > 0) { houseSmokeWait[key] = wait; continue; }
+      const top = houseChimneyTop(o);
+      houseSmokeWait[key] = 0.52 + Math.random() * 0.36;
+      houseSmoke.push({
+        x: top.x + (Math.random() - 0.5) * 3, y: top.y + (Math.random() - 0.5) * 2,
+        vx: (Math.random() - 0.5) * 2.6 + (o.flip ? -1.4 : 1.4), vy: -8.5 - Math.random() * 3.5,
+        life: 2.5 + Math.random() * 0.8, max: 3.3, size: 3 + (Math.random() < 0.45 ? 1 : 0), seed: Math.random() * 6.28
+      });
+      if (houseSmoke.length > 90) houseSmoke.splice(0, houseSmoke.length - 90);
+    }
+  }
+  // 밤 어둡게 톤을 입힌 뒤에 그려 낮에도 밤에도 은은하게 보이도록 합니다 (화면 공간에서 월드 좌표로 이동해 그립니다)
+  function drawHouseSmoke(t) {
+    if (sceneId !== 'outside' || !houseSmoke.length) return;
+    ctx.save();
+    ctx.scale(zoom, zoom);
+    ctx.translate(-cam.x, -cam.y);
+    for (let i = 0; i < houseSmoke.length; i++) {
+      const p = houseSmoke[i];
+      const k = Math.max(0, Math.min(1, p.life / p.max));      // 1 → 0
+      const grow = (1 - k) * 2.0;
+      const a = Math.min(1, (1 - k) * 7) * Math.pow(k, 0.8) * 0.62;
+      const s = p.size + grow;
+      const rx = Math.round(p.x - s / 2), ry = Math.round(p.y - s / 2), ss = Math.round(s);
+      // 아래쪽 살짝 그늘진 회색 테두리 — 밝은 잔디 위에서도 연기 윤곽이 읽힙니다
+      ctx.fillStyle = 'rgba(176,184,196,' + (a * 0.5).toFixed(3) + ')';
+      ctx.fillRect(rx, ry + 1, ss, ss);
+      ctx.fillStyle = 'rgba(244,242,236,' + a.toFixed(3) + ')';
+      ctx.fillRect(rx + 1, ry, Math.max(1, ss - 1), Math.max(1, ss - 1));
+      // 가운데 살짝 더 밝은 점 — 뭉게뭉게 도트 느낌
+      if (ss >= 4) {
+        ctx.fillStyle = 'rgba(255,254,250,' + (a * 0.7).toFixed(3) + ')';
+        ctx.fillRect(rx + Math.max(1, Math.round(ss / 4)), ry + 1, Math.max(1, Math.round(ss / 2)), Math.max(1, Math.round(ss / 2)));
+      }
+    }
+    ctx.restore();
   }
 
   /* ------------------------------------------------------------------ 소리 */
@@ -20001,6 +20186,8 @@
           if (msg.museum && typeof msg.museum === 'object') applyMuseumState(msg.museum);
           // 🐲 요리왕비룡 — 서버에 저장된 20초 이상 요리 완성 횟수·해금 칭호 (count · titles)
           if (msg.cook20 && typeof msg.cook20 === 'object') applyCook20State(msg.cook20);
+          // 🛒 레일 폭주족 — 서버에 저장된 광차 탑승 누적 횟수·해금 칭호 (count · titles)
+          if (msg.rail && typeof msg.rail === 'object') applyRailState(msg.rail);
           // 📋 접속할 때 한 번 — 아직 게시판에 안 알린 칭호(예전 해금 포함)를 재전송합니다
           scheduleTitleBackfill();
           // 🐋 고래가 나타났다! — 전 마을 공용 진행률 + 내 기여도·수령 여부 (업데이트 공지와 별도로 이벤트 창을 띄움)
@@ -20241,6 +20428,25 @@
         }
         case 'cook20_title_unlock': {
           onCook20TitleUnlock(msg.titles);
+          break;
+        }
+        // 🛒 히든 칭호 '레일 폭주족' — 광차 탑승 누적 횟수 동기화・서버 해금 확인
+        case 'rail_ok': {
+          if (typeof msg.count === 'number' && isFinite(msg.count)) {
+            const sc = Math.max(0, Math.min(RAIL_COUNT_MAX, Math.floor(msg.count)));
+            if (sc > (S.railCount || 0)) {
+              S.railCount = sc;
+              if (sc >= RAIL_TITLE_NEED && (!Array.isArray(S.railTitles) || S.railTitles.indexOf(RAIL_HIDDEN_TITLE_ID) === -1)) {
+                if (!Array.isArray(S.railTitles)) S.railTitles = [];
+                S.railTitles.push(RAIL_HIDDEN_TITLE_ID);
+              }
+              persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel();
+            }
+          }
+          break;
+        }
+        case 'rail_title_unlock': {
+          onRailTitleUnlock(msg.titles);
           break;
         }
         case 'sun_owl_feed_ok': {
@@ -26017,6 +26223,13 @@
   const BEACH_FOOT_MAX = 150;          // 최대 개수(오래된 것부터 버림)
   const beachFootprints = [];          // { x, y, ang, wet, born }
   const beachFootTrail = new Map();    // 'self' | 상대 id → { x, y, acc, side, seen }
+  // 🐾 펫 모래 발자국 (2026-12-30 ?v=20261230f) — 사람 발자국보다 조금 더 작은 발바닥 패드가 콕콕, 간격 ~6.5px
+  const PET_FOOT_STEP = 6.5;           // 펫 발자국 간격(px 이동)
+  const PET_FOOT_HOLD_MS = 3600;       // 유지 시간
+  const PET_FOOT_FADE_MS = 1200;       // 페이드아웃 시간
+  const PET_FOOT_MAX = 180;            // 최대 개수
+  const petFootprints = [];            // { x, y, ang, wet, born }
+  const petFootTrail = new Map();      // 'self:petKey' | '상대 id:petKey' → { x, y, acc, side, seen }
 
   // 이 자리가 실제로 그려지는 해변 모래사장인지 — art.js의 해변 곡선(coastTopY·coastSeaY)과 같은 판정
   function beachSandAt(x, y) {
@@ -26033,6 +26246,14 @@
     if (age <= 0) return 1;
     if (age <= BEACH_FOOT_HOLD_MS) return 1;
     const k = (age - BEACH_FOOT_HOLD_MS) / BEACH_FOOT_FADE_MS;
+    if (k >= 1) return 0;
+    return 1 - k * k * (3 - 2 * k);
+  }
+  function petFootAlpha(f, nowMs) {
+    const age = nowMs - f.born;
+    if (age <= 0) return 1;
+    if (age <= PET_FOOT_HOLD_MS) return 1;
+    const k = (age - PET_FOOT_HOLD_MS) / PET_FOOT_FADE_MS;
     if (k >= 1) return 0;
     return 1 - k * k * (3 - 2 * k);
   }
@@ -26064,20 +26285,71 @@
       if (beachFootprints.length > BEACH_FOOT_MAX) beachFootprints.splice(0, beachFootprints.length - BEACH_FOOT_MAX);
     }
   }
+  // 🐾 동행 펫 발자국 — 사람 발자국과 같은 방식으로 슬롯 위치 변화만 보고 찍습니다 (빛 올빼미는 날아다니니 제외)
+  function petFootStep(key, owner, pet, slot, nowMs) {
+    if (!pet || !slot || pet.sp === 'owl') return;
+    let st = petFootTrail.get(key);
+    if (!st) { petFootTrail.set(key, { x: slot.x, y: slot.y, acc: 0, side: 1, seen: nowMs }); return; }
+    const dx = slot.x - st.x, dy = slot.y - st.y;
+    const dist = Math.hypot(dx, dy);
+    // 순간이동·재합류·장면 전환은 흔적을 끊습니다
+    if (dist > 12) { st.x = slot.x; st.y = slot.y; st.acc = 0; return; }
+    if (dist < 0.02) return;
+    const nx = dx / dist, ny = dy / dist;
+    st.x = slot.x; st.y = slot.y;
+    if (!beachSandAt(slot.x, slot.y)) { st.acc = 0; return; }   // 물속·잔디·부두·실내에서는 안 찍힘
+    st.acc += dist;
+    while (st.acc >= PET_FOOT_STEP) {
+      st.acc -= PET_FOOT_STEP;
+      const px = slot.x - nx * (st.acc + 0.5), py = slot.y - ny * (st.acc + 0.5);
+      if (!beachSandAt(px, py)) continue;
+      const side = st.side;
+      st.side = -side;
+      // 왼발·오른발 번갈이 — 이동 방향에 수직으로 살짝 오프셋 (사람 발자국보다 좁게)
+      const off = side * 1.0 + (Math.random() - 0.5) * 0.35;
+      const bx = px - ny * off + nx * (Math.random() - 0.5) * 0.4;
+      const by = py + nx * off + ny * (Math.random() - 0.5) * 0.4;
+      const wet = py >= ART.coastSeaY(px) - 7;
+      petFootprints.push({ x: bx, y: by, ang: Math.atan2(ny, nx), wet: wet, born: nowMs, owner: owner });
+      if (petFootprints.length > PET_FOOT_MAX) petFootprints.splice(0, petFootprints.length - PET_FOOT_MAX);
+    }
+  }
   function updateBeachFootprints(nowMs) {
     for (let i = beachFootprints.length - 1; i >= 0; i--) {
       if (nowMs - beachFootprints[i].born >= BEACH_FOOT_HOLD_MS + BEACH_FOOT_FADE_MS) beachFootprints.splice(i, 1);
     }
-    if (sceneId !== 'outside') { beachFootTrail.clear(); beachFootprints.length = 0; return; }
+    for (let i = petFootprints.length - 1; i >= 0; i--) {
+      if (nowMs - petFootprints[i].born >= PET_FOOT_HOLD_MS + PET_FOOT_FADE_MS) petFootprints.splice(i, 1);
+    }
+    if (sceneId !== 'outside') {
+      beachFootTrail.clear(); beachFootprints.length = 0;
+      petFootTrail.clear(); petFootprints.length = 0;
+      return;
+    }
     beachFootTrail.forEach(function (st) { st.seen = nowMs; });
+    petFootTrail.forEach(function (st) { st.seen = nowMs; });
     beachFootStep('self', self, nowMs);
     players.forEach(function (p) {
       if (p.scene !== sceneId) return;
       beachFootStep(p.id || p.nickname, p, nowMs);
     });
-    // 장면을 떠났거나 접속이 끊긴 사람의 흔적 상태 정리
+    // 🐾 본인·다른 사람의 동행 펫 발자국
+    const owners = [];
+    if ((self.pets || []).length) owners.push({ who: 'self', p: self });
+    players.forEach(function (p) { if (p.scene === sceneId && (p.pets || []).length) owners.push({ who: p.id || p.nickname, p: p }); });
+    owners.forEach(function (it) {
+      const pets = it.p.pets || [], slots = it.p.petSlots || [];
+      for (let j = 0; j < pets.length; j++) {
+        if (!slots[j]) continue;
+        petFootStep(it.who + ':' + (slots[j].petKey || ('p' + j)), it.who, pets[j], slots[j], nowMs);
+      }
+    });
+    // 장면을 떠났거나 접속이 끊긴 사람·펫의 흔적 상태 정리
     beachFootTrail.forEach(function (st, k) {
       if (k !== 'self' && st.seen !== nowMs) beachFootTrail.delete(k);
+    });
+    petFootTrail.forEach(function (st, k) {
+      if (st.seen !== nowMs) petFootTrail.delete(k);
     });
   }
   function drawBeachFootprints(t) {
@@ -26104,7 +26376,31 @@
       ctx.restore();
     }
   }
-
+  // 🐾 펫 모래 발자국 — 작고 동글한 발바닥 패드 + 앞쪽 발가락 콕콕 3개
+  function drawPetFootprints(t) {
+    if (sceneId !== 'outside' || !petFootprints.length) return;
+    const nowMs = t * 1000;
+    for (let i = 0; i < petFootprints.length; i++) {
+      const f = petFootprints[i];
+      const a = petFootAlpha(f, nowMs);
+      if (a <= 0.01) continue;
+      const r = f.wet ? 104 : 146, g = f.wet ? 80 : 108, b = f.wet ? 54 : 66;
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.ang);
+      // 가운데 발바닥 패드
+      ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (0.44 * a).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 0.95, 0.75, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 앞쪽 발가락 3개 — 콕콕 찍힌 작은 점
+      ctx.fillStyle = 'rgba(' + (r - 20) + ',' + (g - 18) + ',' + (b - 14) + ',' + (0.42 * a).toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(0.95, -0.64, 0.36, 0.32, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(1.22, 0, 0.4, 0.34, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0.95, 0.64, 0.36, 0.32, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
   function render(t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -26192,8 +26488,8 @@
         Math.round((f.y + span.h) * TILE - sp.ay));
     });
 
-    // 👣 해변 모래 발자국 — 모래 위, 캐릭터·오브젝트·소품 발밑 레이어
-    if (sceneId === 'outside') drawBeachFootprints(t);
+    // 👣 해변 모래 발자국·🐾 펫 발자국 — 모래 위, 캐릭터·오브젝트·소품 발밑 레이어
+    if (sceneId === 'outside') { drawBeachFootprints(t); drawPetFootprints(t); }
 
     // 깊이 정렬: 오브젝트 + 물건 + 밀 + 채집물 + 가구 + 캐릭터
     const drawables = [];
@@ -26471,6 +26767,8 @@
 
     // 마을의 실제 시간(낮·노을·밤) 색조와 가로등·창문·트리 불빛, 겨울 눈송이
     drawDayNight(t);
+    // 🏠 주인 있는 집 굴뚝 연기 — 어둡게 톤 위에 얹어 밤에도 은은하게 보입니다 (빈집은 0개)
+    drawHouseSmoke(t);
     drawSnow(t);
     // ✨ 밤 반딧불이 · 🌦️ 소나기 빗줄기 · 🌈 무지개 (2026-12-21)
     drawFireflies(t);
@@ -30133,6 +30431,8 @@
         // 👣 해변 모래 발자국 (검수용)
         footprints: {
           count: beachFootprints.length,
+          petCount: petFootprints.length, petStep: PET_FOOT_STEP, petHoldMs: PET_FOOT_HOLD_MS, petFadeMs: PET_FOOT_FADE_MS, petMax: PET_FOOT_MAX,
+          houseSmokeCount: houseSmoke.length,
           step: BEACH_FOOT_STEP, holdMs: BEACH_FOOT_HOLD_MS, fadeMs: BEACH_FOOT_FADE_MS, max: BEACH_FOOT_MAX,
           list: beachFootprints.map(function (f) {
             return { x: Math.round(f.x * 10) / 10, y: Math.round(f.y * 10) / 10, alpha: Math.round(beachFootAlpha(f, performance.now()) * 1000) / 1000,
@@ -32305,6 +32605,16 @@
     simulateCook20Unlock: function (titles) { onCook20TitleUnlock(titles); return (S.cook20Titles || []).slice(); },
     cook20State: function () { return { count: S.cook20Count || 0, titles: (S.cook20Titles || []).slice(), unlocked: titleUnlocked('cook_master_dragon'), equipped: S.title }; },
     applyCook20State: function (m) { applyCook20State(m); return { count: S.cook20Count || 0, titles: (S.cook20Titles || []).slice(), unlocked: titleUnlocked('cook_master_dragon'), equipped: S.title }; },
+    // 🛒 레일 폭주족 히든 칭호 검수용
+    simulateRailUnlock: function (titles) { onRailTitleUnlock(titles); return (S.railTitles || []).slice(); },
+    railState: function () { return { count: S.railCount || 0, titles: (S.railTitles || []).slice(), unlocked: titleUnlocked('rail_racer'), equipped: S.title }; },
+    applyRailState: function (m) { applyRailState(m); return { count: S.railCount || 0, titles: (S.railTitles || []).slice(), unlocked: titleUnlocked('rail_racer'), equipped: S.title }; },
+    // 검수용 — 광차 탑승 횟수를 원하는 값으로 (99로 두고 한 번 더 타 100회 해금 확인)
+    setRailCount: function (n) {
+      S.railCount = Math.max(0, Math.min(RAIL_COUNT_MAX, Math.floor(Number(n) || 0)));
+      persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel();
+      return S.railCount;
+    },
     openSilphi: function () { talkToSilphi(); return false; },
     closeSilphi: function () { setChatOpen(false); return true; },
     silphiAsk: function (text) { appendSilphiLine('me', text); silphiEngageUntil = Date.now() + 8000; silphiAsk(text); return true; },
@@ -32432,6 +32742,26 @@
     closeMuseum: closeMuseum,
     // 📋 칭호 게시판 재전송 검수용
     syncTitlesOnce: function () { return syncUnlockedTitlesOnce(); },
+    // 🐾 펫 발자국·🏠 굴뚝 연기 검수용 (2026-12-30 ?v=20261230f)
+    beachDetails: function () {
+      const nowMs = performance.now();
+      return {
+        petFootprints: petFootprints.length,
+        petList: petFootprints.slice(-30).map(function (f) {
+          return { x: Math.round(f.x * 10) / 10, y: Math.round(f.y * 10) / 10, wet: f.wet, owner: f.owner || '', alpha: Math.round(petFootAlpha(f, nowMs) * 1000) / 1000 };
+        })
+      };
+    },
+    chimneyState: function () {
+      const houses = sceneId === 'outside' ? scene.objects.filter(function (o) { return o.kind === 'house'; }).map(function (o) {
+        const top = houseChimneyTop(o);
+        return { id: o.id, owned: houseOwned(o.id), x: Math.round(top.x), y: Math.round(top.y),
+          smokeNear: houseSmoke.filter(function (p) { return Math.abs(p.x - top.x) < 14 && p.y > top.y - 45 && p.y <= top.y + 4; }).length };
+      }) : [];
+      return { count: houseSmoke.length, houses: houses };
+    },
+    clearBeachDetails: function () { petFootprints.length = 0; petFootTrail.clear(); beachFootprints.length = 0; beachFootTrail.clear(); return true; },
+    clearHouseSmoke: function () { houseSmoke.length = 0; Object.keys(houseSmokeWait).forEach(function (k) { delete houseSmokeWait[k]; }); return true; },
     boardTitlesSent: function () { return (S.boardTitlesSent || []).slice(); },
     /* ----- ⛏️ 광물·깊은 광산·광차·광산존 검수용 (2026-12-29 ?v=20261229b · ?v=20261229d 다중 타격·내구도·서버 동기화) ----- */
     oreState: function () {

@@ -3524,6 +3524,14 @@ window.ART = (function () {
       // 용마루
       rect(g, -half * 0.5, rTopY - 1, half, 3, roof[2]);
       rect(g, -6, rTopY - 4, 12, 3, roof[1]);
+      // 🏠 집 굴뚝 (2026-12-30 ?v=20261230f) — 주인 있는 집은 여기서 연기가 모락모락 (game.js houseChimneyTop 과 같은 자리: half-21=29 · 꼭대기 rTopY-6)
+      //    뒤집힌 집(flip)은 g.scale(-1,1)을 그대로 따라 반대쪽에 섭니다
+      if (!big) {
+        rect(g, half - 26, rTopY - 4, 10, 14, '#b0695a');
+        rect(g, half - 24, rTopY + 0, 3, 2, '#8f5245');
+        rect(g, half - 20, rTopY + 4, 3, 2, '#8f5245');
+        rect(g, half - 28, rTopY - 6, 14, 3, '#8f5245');
+      }
       // 처마 그늘
       rect(g, -half - 9, rBottom, wallW + 18, 2, 'rgba(60,40,30,.24)');
 

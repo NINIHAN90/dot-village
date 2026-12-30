@@ -427,6 +427,15 @@ const COOK20_COUNT_MAX = 999999;
 const COOK20_COUNTS_KEY = 'cook20Counts';
 const COOK20_HIDDEN_TITLES_KEY = 'cook20HiddenTitles';
 const COOK20_HIDDEN_TITLE_IDS = [COOK20_TITLE_ID];
+// 🛒 히든 칭호 '레일 폭주족' — 광차를 100번 타면 해금 (한 번 해금하면 계속 유지·장착)
+//    · 서버가 광차 탑승(cart_ride)을 받아들일 때마다 1회씩 셉니다 — 다른 사람이 타고 있어 거절(cart_busy)된 요청은 세지 않습니다.
+//    · 화면이 함께 보내는 누적 횟수(msg.count)가 더 크면 그쪽을 따릅니다(오프라인 탑승·다른 기기 이어받기).
+const RAIL_TITLE_ID = 'rail_racer';
+const RAIL_TITLE_NEED = 100;
+const RAIL_COUNT_MAX = 999999;
+const RAIL_COUNTS_KEY = 'railRideCounts';
+const RAIL_HIDDEN_TITLES_KEY = 'railHiddenTitles';
+const RAIL_HIDDEN_TITLE_IDS = [RAIL_TITLE_ID];
 // 🐋 고래가 나타났다! 특별 이벤트 — 남쪽 바다의 거대한 고래에게 마을 사람들이 힘을 합쳐 물고기 500마리를 먹이는 공용 협동 이벤트.
 //   전 마을 공용 상태는 ctx.storage('whaleEvent')에 저장합니다.
 //   · contributions: 닉네임(플레이어 키) -> 먹인 물고기 누적 수 · claimed: 닉네임 -> 용연향 선물 수령 여부
@@ -474,7 +483,7 @@ const BOARD_RARE_RARITIES = { legend: true };                // 게시판에 올
 const BOARD_BUG_RARITIES = { legend: true };                // 🦋 게시판에 올리는 곤충 등급 — 전설(황금 풍뎅이·무지개 모르포 나비)만 (전설 물고기와 같은 흐름)
 const BOARD_ORE_RARITIES = { legend: true };                // ⛏️ 게시판에 올리는 광물 등급 — 전설(루비·에메랄드·다이아몬드)만 (2026-12-29)
 const BOARD_FISH_RARITIES = { rare: true, legend: true };    // 저장돼 있던 옛 소식 검증용 — 기존 '희귀' 소식은 임의로 지우지 않고 72시간 지나 저절로 내려갑니다
-const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS).concat(COOK20_HIDDEN_TITLE_IDS);
+const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS).concat(COOK20_HIDDEN_TITLE_IDS).concat(RAIL_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
 const SILPHI_HIDDEN_TITLE_RULES = [
   { id: 'silphi_love', test: function (aff) { return aff >= 90; } },      // 🌷 바람의 사랑 (90 이상)
@@ -508,7 +517,9 @@ const TITLE_NAMES = {
   // 🐋 고래가 나타났다! — 물고기 500마리를 모아 고래를 보내 준 기여자 모두에게 주는 히든 칭호
   whale_savior: '고래의 은인',
   // 🐲 20초 이상 부엌 요리 100개 완성 → 요리왕비룡
-  cook_master_dragon: '요리왕비룡'
+  cook_master_dragon: '요리왕비룡',
+  // 🛒 광차 100번 탑승 → 레일 폭주족
+  rail_racer: '레일 폭주족'
 };
 // 🐾 데리고 다니는 반려동물(종류 + 색) → 사람이 읽는 이름 (shop-data.js의 PET_SPECIES와 같은 동물)
 const PET_DISPLAY = {
@@ -2571,6 +2582,8 @@ export class VillageRoom {
     this.jazzTitles = {};        // 🥴 닉네임 -> { jazz_drunk } 한 번 해금하면 계속 유지
     this.cook20Counts = {};     // 🐲 닉네임 -> 20초 이상 부엌 요리 완성 누적 횟수 (100에서 요리왕비룡 해금)
     this.cook20Titles = {};      // 🐲 닉네임 -> { cook_master_dragon } 한 번 해금하면 계속 유지
+    this.railCounts = {};       // 🛒 닉네임 -> 광차 탑승 누적 횟수 (100에서 레일 폭주족 해금)
+    this.railTitles = {};        // 🛒 닉네임 -> { rail_racer } 한 번 해금하면 계속 유지
     this.sunOwl = {};            // 닉네임 -> { fed: 0~100, adopted: bool } 빛 올빼미 교감·입양.
     // 🐋 고래가 나타났다! 특별 이벤트 — 전 마을 공용 상태 (ctx.storage('whaleEvent'))
     this.whaleEvent = whaleEventEmpty();
@@ -2609,7 +2622,7 @@ export class VillageRoom {
         JAZZ_MEMORY_KEY, JAZZ_SHARED_KEY, JAZZ_ROOM_LOG_KEY, JAZZ_ERR_KEY, WEATHER_KEY,
         PIRATE_MEMORY_KEY, PIRATE_ROOM_LOG_KEY, PIRATE_AFFINITY_KEY, PIRATE_VIBE_KEY, PIRATE_QUESTS_KEY, PIRATE_ACCEPTED_KEY,
         SILPHI_MEMORY_KEY, SILPHI_ROOM_LOG_KEY, SILPHI_AFFINITY_KEY, 'silphiHiddenTitles',
-        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, COOK20_COUNTS_KEY, COOK20_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
+        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, COOK20_COUNTS_KEY, COOK20_HIDDEN_TITLES_KEY, RAIL_COUNTS_KEY, RAIL_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
         HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY, BUG_KEY, MUSEUM_KEY,
         JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
         FURN_SELL_LOG_KEY,
@@ -2831,6 +2844,30 @@ export class VillageRoom {
         if (this.cook20Counts[k] >= COOK20_TITLE_NEED) {
           if (!this.cook20Titles[k] || typeof this.cook20Titles[k] !== 'object') this.cook20Titles[k] = {};
           this.cook20Titles[k][COOK20_TITLE_ID] = true;
+        }
+      });
+      // 🛒 레일 폭주족 히든 칭호 — 광차 탑승 누적 횟수 · 해금 기록
+      const savedRailCounts = await readKey(RAIL_COUNTS_KEY);
+      if (savedRailCounts && typeof savedRailCounts === 'object') {
+        Object.keys(savedRailCounts).forEach((k) => {
+          const n = Math.max(0, Math.min(RAIL_COUNT_MAX, Math.floor(Number(savedRailCounts[k]) || 0)));
+          if (n > 0) this.railCounts[k] = n;
+        });
+      }
+      const savedRailTitles = await readKey(RAIL_HIDDEN_TITLES_KEY);
+      if (savedRailTitles && typeof savedRailTitles === 'object') {
+        Object.keys(savedRailTitles).forEach((k) => {
+          const v = savedRailTitles[k];
+          if (!v || typeof v !== 'object') return;
+          const rec = {};
+          RAIL_HIDDEN_TITLE_IDS.forEach(function (id) { if (v[id]) rec[id] = true; });
+          if (Object.keys(rec).length) this.railTitles[k] = rec;
+        });
+      }
+      Object.keys(this.railCounts).forEach((k) => {
+        if (this.railCounts[k] >= RAIL_TITLE_NEED) {
+          if (!this.railTitles[k] || typeof this.railTitles[k] !== 'object') this.railTitles[k] = {};
+          this.railTitles[k][RAIL_TITLE_ID] = true;
         }
       });
       const savedSunOwl = await readKey(SUN_OWL_KEY);
@@ -3242,6 +3279,8 @@ export class VillageRoom {
       case 'jazz_drink': return this.onJazzDrink(ws, st, msg);
       // 🐲 20초 이상 부엌 요리 완성 횟수 동기화 — 100개째에 히든 칭호 '요리왕비룡' 해금
       case 'cook20': return this.onCook20(ws, st, msg);
+      // 🛒 광차 탑승 누적 횟수 동기화 — 100번째에 히든 칭호 '레일 폭주족' 해금 (탑승 자체는 cart_ride가 셉니다)
+      case 'rail_sync': return this.onRailSync(ws, st, msg);
       // 🏴‍☠️ 고잉 울프호 해적 선장 — 대화 열쇠·인사, 퀘스트 제출
       case 'pirate_hello': return this.pirateIssueKey(ws, st, true);
       case 'pirate_key': return this.pirateIssueKey(ws, st, false);
@@ -3966,7 +4005,7 @@ export class VillageRoom {
   /* ------------------------------ 🛤️ 광차 한 대 — 주행 동기화·단독 운행 락 ------------------------------ */
   // 광차 타기는 한 사람만 — 주행 중(서버 시각 until까지)에 다른 사람이 타려 하면 cart_busy로 거절합니다.
   // 받아들이면 같은 장면의 다른 사람들에게 cart_ride를 알려, 그들 화면에서도 광차와 캐릭터가 레일을 똑같이 달립니다.
-  onCartRide(ws, st, msg) {
+  async onCartRide(ws, st, msg) {
     if (!st.joined) return;
     const mode = String(msg.mode || '');
     const dur = CART_RIDE_DUR[mode];
@@ -3984,8 +4023,16 @@ export class VillageRoom {
     st.pose = '';
     st.fish = null;
     ws.serializeAttachment(st);
-    this.sendTo(ws, { t: 'cart_ride_ok', mode: mode, at: now, dur: dur, now: now });
+    // 🛒 히든 칭호 '레일 폭주족' — 받아들여진 탑승 1회당 +1 (거절된 cart_busy는 여기까지 오지 않습니다)
+    const pr = await this.railApplyProgress(ws, st, msg && msg.count, true, now);
+    const extra = pr ? { count: pr.count, unlocked: this.railHiddenTitleUnlocked(st.nickname, RAIL_TITLE_ID) || pr.count >= RAIL_TITLE_NEED } : {};
+    this.sendTo(ws, Object.assign({ t: 'cart_ride_ok', mode: mode, at: now, dur: dur, now: now }, extra));
     this.broadcastScene({ t: 'cart_ride', id: st.id, nickname: st.nickname, mode: mode, at: now, dur: dur, now: now }, sc, ws);
+    if (pr && pr.opened.length) {
+      this.sendTo(ws, { t: 'rail_title_unlock', titles: pr.opened });
+      // 📋 서버가 직접 연 히든 칭호 — 마을 게시판에도 바로 기록합니다 (boardAddTitle이 중복을 걸러 냅니다)
+      for (let i = 0; i < pr.opened.length; i++) await this.boardAddTitle(pr.key, pr.opened[i], now);
+    }
   }
 
   /* ------------------------------ 🐾 반려동물 ------------------------------ */
@@ -4358,6 +4405,8 @@ export class VillageRoom {
         whale: this.whaleStateFor(nickname),
         // 🐲 요리왕비룡 — 내 20초 이상 부엌 요리 완성 횟수 · 해금된 히든 칭호
         cook20: this.cook20StateFor(nickname),
+        // 🛒 레일 폭주족 — 내 광차 탑승 누적 횟수 · 해금된 히든 칭호
+        rail: this.railStateFor(nickname),
         // 🐑 서버 시각(ms) — 기기 시계가 틀려도 새해 붉은양 코스튬 지급 기간을 서버 시각 기준으로 판단하게 합니다
         now: wnow,
         sheepGift: sheepGiftOpenAt(wnow),
@@ -4618,6 +4667,7 @@ export class VillageRoom {
     if (SILPHI_HIDDEN_TITLE_IDS.indexOf(v) !== -1 && this.silphiHiddenTitleUnlocked(nick, v)) return v;
     if (JAZZ_HIDDEN_TITLE_IDS.indexOf(v) !== -1 && this.jazzHiddenTitleUnlocked(nick, v)) return v;
     if (v === COOK20_TITLE_ID && (this.cook20HiddenTitleUnlocked(nick, v) || this.cook20CountOf(nick) >= COOK20_TITLE_NEED)) return v;
+    if (v === RAIL_TITLE_ID && (this.railHiddenTitleUnlocked(nick, v) || this.railCountOf(nick) >= RAIL_TITLE_NEED)) return v;
     // 🐋 고래를 도와준(기여 1마리 이상) 사람만 — 고래가 떠난 뒤에만 '고래의 은인'을 달 수 있습니다
     if (v === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(nick)) return v;
     return '';
@@ -6346,6 +6396,86 @@ export class VillageRoom {
     }
   }
 
+  // 🛒 레일 폭주족 히든 칭호 — 광차 탑승 누적 횟수·해금 기록 (서버 저장, '검수' 이름은 저장 제외)
+  railCountOf(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    if (!key) return 0;
+    const n = Math.floor(Number((this.railCounts || {})[key]) || 0);
+    return Math.max(0, Math.min(RAIL_COUNT_MAX, n));
+  }
+
+  railTitlesFor(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    const rec = key && this.railTitles ? this.railTitles[key] : null;
+    const out = [];
+    if (!rec) return out;
+    RAIL_HIDDEN_TITLE_IDS.forEach(function (id) { if (rec[id]) out.push(id); });
+    return out;
+  }
+
+  railHiddenTitleUnlocked(nick, id) {
+    return this.railTitlesFor(nick).indexOf(id) !== -1;
+  }
+
+  railStateFor(nick) {
+    return { count: this.railCountOf(nick), titles: this.railTitlesFor(nick) };
+  }
+
+  railSaveCounts() {
+    const out = {};
+    Object.keys(this.railCounts || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.railCounts[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(RAIL_COUNTS_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  railSaveTitles() {
+    const out = {};
+    Object.keys(this.railTitles || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.railTitles[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(RAIL_HIDDEN_TITLES_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  // 탑승(또는 화면이 보낸 누적 횟수)을 반영하고 100 이상이면 '레일 폭주족'을 한 번만 열어 줍니다.
+  //  · addRide=true : 받아들여진 광차 탑승 1회 — 무조건 +1 (줄어들지 않음) · msg.count가 더 크면 그쪽을 따릅니다
+  //  · addRide=false: rail_sync — 저장된 누적 횟수와 큰 쪽만 취합니다
+  async railApplyProgress(ws, st, rawCount, addRide, now) {
+    const key = String(st.nickname || '').trim().slice(0, 10);
+    if (!key) return null;
+    if (!this.railCounts || typeof this.railCounts !== 'object') this.railCounts = {};
+    const before = Math.max(0, Math.min(RAIL_COUNT_MAX, Math.floor(Number(this.railCounts[key]) || 0)));
+    const raw = Math.floor(Number(rawCount));
+    let next = before + (addRide ? 1 : 0);
+    if (isFinite(raw) && raw > next) next = raw;
+    const count = Math.max(0, Math.min(RAIL_COUNT_MAX, next));
+    if (count !== before) { this.railCounts[key] = count; await this.railSaveCounts(); }
+    const opened = [];
+    if (count >= RAIL_TITLE_NEED) {
+      if (!this.railTitles || typeof this.railTitles !== 'object') this.railTitles = {};
+      let rec = this.railTitles[key];
+      if (!rec || typeof rec !== 'object') rec = this.railTitles[key] = {};
+      if (!rec[RAIL_TITLE_ID]) { rec[RAIL_TITLE_ID] = true; opened.push(RAIL_TITLE_ID); await this.railSaveTitles(); }
+    }
+    return { key: key, count: count, opened: opened };
+  }
+
+  // 화면이 접속·재접속 때 보내는 누적 횟수 동기화 (오프라인 탑승·다른 기기 이어받기)
+  async onRailSync(ws, st, msg) {
+    if (!st.joined) return;
+    const raw = Math.floor(Number(msg && msg.count));
+    if (!isFinite(raw) || raw < 0) return;
+    const now = Date.now();
+    const pr = await this.railApplyProgress(ws, st, raw, false, now);
+    if (!pr) return;
+    const unlocked = this.railHiddenTitleUnlocked(st.nickname, RAIL_TITLE_ID) || pr.count >= RAIL_TITLE_NEED;
+    this.sendTo(ws, { t: 'rail_ok', count: pr.count, unlocked: unlocked });
+    if (pr.opened.length) {
+      this.sendTo(ws, { t: 'rail_title_unlock', titles: pr.opened });
+      for (let i = 0; i < pr.opened.length; i++) await this.boardAddTitle(pr.key, pr.opened[i], now);
+    }
+  }
+
   // 🦉 빛 올빼미 교감(먹이 주기)·입양 상태 — 교감 횟수는 100에서 멈추고, 입양은 한 번 하면 계속 유지됩니다
   sunOwlFor(nick) {
     const key = String(nick || '').trim().slice(0, 10);
@@ -7093,7 +7223,8 @@ export class VillageRoom {
     // 🐲 요리왕비룡은 서버에 저장된 완성 횟수가 100 이상이거나 이미 해금된 사람만 게시판에 올릴 수 있습니다.
     const allowed = TITLE_IDS.indexOf(titleId) !== -1 || titleId === 'pirate_ally'
       || (titleId === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(st.nickname))
-      || (titleId === COOK20_TITLE_ID && (this.cook20HiddenTitleUnlocked(nick, titleId) || this.cook20CountOf(nick) >= COOK20_TITLE_NEED));
+      || (titleId === COOK20_TITLE_ID && (this.cook20HiddenTitleUnlocked(nick, titleId) || this.cook20CountOf(nick) >= COOK20_TITLE_NEED))
+      || (titleId === RAIL_TITLE_ID && (this.railHiddenTitleUnlocked(nick, titleId) || this.railCountOf(nick) >= RAIL_TITLE_NEED));
     if (!allowed) return;
     const now = Date.now();
     if (!(now - (st.titleNewsAt || 0) < 5000)) { st.titleNewsAt = now; st.titleNewsCount = 0; }
