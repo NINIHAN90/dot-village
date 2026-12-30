@@ -4998,3 +4998,26 @@ button.hermit-q-go {
 .book-card.strata-card .where { font-size: 9.5px; display: flex; align-items: center; gap: 4px; }
 .book-card.strata-card .desc { font-size: 9.6px; }
 .book-card.strata-card.legend.got { background: #fff4d6; border-color: #e8c25a; }
+
+/* 🦕 공룡 화석존 — 전시대 조립 현황·기증 모달 (2026-12-30 ?v=20261230q) */
+.museum-tabs { flex-wrap: wrap; }
+.museum-tab[data-kind="dino"] { flex: 1 1 100%; }
+.dino-panel { max-width: 540px; }
+.dino-progress { display: flex; align-items: center; gap: 10px; margin: 8px 0 10px; }
+.dino-bar { flex: 1; height: 12px; border-radius: 999px; background: #efe3cb; border: 1px solid #dcc9a4; overflow: hidden; }
+.dino-bar-fill { height: 100%; background: linear-gradient(90deg, #e2c067 0%, #c9922f 100%); border-radius: 999px; transition: width .25s ease; }
+.dino-bar-fill.complete { background: linear-gradient(90deg, #f6dc8a 0%, #d9a53c 100%); }
+.dino-prog-text { flex: none; font-size: 12px; font-weight: 900; color: #6b4a24; }
+.dino-prog-text.complete { color: #9c6b1c; }
+.dino-parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px; }
+.dino-part { border: 1.5px dashed #d8c6a2; border-radius: 10px; padding: 6px 4px; background: #fbf5e8; text-align: center; min-height: 42px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.dino-part.done { border: 1.5px solid #e2c067; border-style: solid; background: linear-gradient(180deg, #fff8e2 0%, #f8e9c2 100%); box-shadow: 0 2px 6px rgba(180,140,60,.16); }
+.dino-part-name { font-size: 10.5px; font-weight: 900; color: #6b5b43; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dino-part.done .dino-part-name { color: #4a3318; }
+.dino-part-state { font-size: 9.5px; font-weight: 800; color: #a08f75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dino-part.done .dino-part-state { color: #9c6b1c; }
+.dino-bag-title { margin: 8px 2px 6px; font-size: 12px; font-weight: 900; color: #6b5b43; }
+.dino-list { max-height: 210px; overflow-y: auto; }
+@media (max-width: 420px) {
+  .dino-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

@@ -1890,6 +1890,10 @@
     // 🏛️ 마을 박물관 기증 창 (2026-12-27)
     museumModal: $('#museumModal'), museumClose: $('#museumClose'), museumCount: $('#museumCount'),
     museumList: $('#museumList'), museumNote: $('#museumNote'), museumTabs: $('#museumTabs'),
+    // 🦕 공룡 화석존 — 전시대 조립 현황·기증 모달 (2026-12-30 ?v=20261230q)
+    dinoModal: $('#dinoModal'), dinoClose: $('#dinoClose'), dinoHeading: $('#dinoHeading'), dinoEyebrow: $('#dinoEyebrow'),
+    dinoTip: $('#dinoTip'), dinoProgress: $('#dinoProgress'), dinoParts: $('#dinoParts'), dinoBag: $('#dinoBag'),
+    dinoBagCount: $('#dinoBagCount'), dinoNote: $('#dinoNote'),
     titleList: $('#titleList'), titleNote: $('#titleNote')
   };
 
@@ -2927,6 +2931,7 @@
       case 'mine_deepdoor': return null;   // 북쪽 암벽에 박힌 봉인 문 — 벽 타일이 이미 막습니다
       case 'mine_deepsign': return { x0: x - 3, x1: x + 3, y0: y - 6, y1: y };
       case 'museum_orecase': return { x0: x - 31, x1: x + 31, y0: y - 158, y1: y - 2 };   // 2026-12-29g 유리 쇼케이스 2동(72×168 · 세로 5줄) — 벽까지 통째로 막습니다(뒤로 지나가지 못하게)
+      case 'museum_dinostand': return { x0: x - 46, x1: x + 46, y0: y - 14, y1: y - 2 };   // 🦕 2026-12-30(?v=20261230q) 공룡 전시대 받침 — 앞에서 관람·기증하도록 받침만 막음
       case 'museum_fossilcase': return { x0: x - 31, x1: x + 31, y0: y - 138, y1: y - 2 };   // 🐚 2026-12-30(?v=20261230p) 화석존 유리 쇼케이스 3동(72×144 · 2열×4줄)
       case 'museum_stratasign': case 'museum_fossil_pit': return null;   // 벽면 층별 명판·바닥 발굴 흙 (통행 막지 않음)
       case 'museum_fossil_gate': return { x0: x - 26, x1: x + 26, y0: y - 34, y1: y - 2 };
@@ -3596,6 +3601,7 @@
       if (isBoardOpen()) { closeBoard(); return; }
       if (dom.hermitModal && !dom.hermitModal.hidden) { closeHermit(); return; }
       if (dom.museumModal && !dom.museumModal.hidden) { closeMuseum(); return; }
+      if (dom.dinoModal && !dom.dinoModal.hidden) { closeDinoModal(); return; }
     }
     if (anyOverlayOpen()) return;
     const dir = KEYMAP[e.key];
@@ -12988,13 +12994,20 @@
     'glow_mushroom', 'stalagmite', 'sun_bloom', 'dew_berry', 'shell', 'starfish', 'coral', 'conch', 'urchin', 'pearl', 'driftwood'];
   // ⛏️ 2026-12-29(?v=20261229b): 식물 20 + 물고기 40 + 곤충 17 + 광물 20 = 97종
   // 🐚 2026-12-30(?v=20261230p): + 일반 지층화석 20종 = 117종
-  const MUSEUM_TOTAL = MUSEUM_PLANT_IDS.length + FISH.length + BUGS.length + ORES.length + STRATA_FOSSILS.length;
-  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🐚 화석존' };
-  // 접속자 목록·채팅·지도 현재 위치에 쓰는 박물관 5개 씬 이름 (예전엔 '마을'로 떴습니다)
-  const MUSEUM_SCENE_LABEL = { museum: '🏛️ 마을 박물관', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🐚 화석존' };
-  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', ore: '⛏️ 광산존', fossil: '🐚 화석존', lobby: '🏛️ 중앙 로비' };
-  const MUSEUM_ARCH_NAMES = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존', fossil: '🐚 화석존' };
-  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기', mine: '⛏️ 광산존 들어가기', fossil: '🐚 화석존 들어가기' };
+  // 🦕 2026-12-30(?v=20261230q): + 공룡 뼈 10종 × 20부위 = 200조각 → 317종
+  const MUSEUM_DINO_TOTAL = FOSSILS.length * FOSSIL_PARTS.length;
+  const MUSEUM_TOTAL = MUSEUM_PLANT_IDS.length + FISH.length + BUGS.length + ORES.length + STRATA_FOSSILS.length + MUSEUM_DINO_TOTAL;
+  // 🦕 공룡 화석존 대형 홀 2개 (2026-12-30 ?v=20261230q) — 제1홀 초식·하늘 / 제2홀 육식·바다·전설(둘리사우르스 포함) · 홀당 5마리
+  const DINO_HALLS = {
+    museum_dino1: { key: 'dino1', title: '🦕 공룡 화석존 · 제1홀', sub: '제1홀 · 초식·하늘 공룡관', dinos: ['trike', 'brachio', 'stego', 'anky', 'ptera'] },
+    museum_dino2: { key: 'dino2', title: '🦕 공룡 화석존 · 제2홀', sub: '제2홀 · 육식·바다·전설 공룡관', dinos: ['trex', 'raptor', 'spino', 'mosa', 'dooly'] }
+  };
+  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🐚 화석존', museum_dino1: '🦕 공룡 화석존 제1홀', museum_dino2: '🦕 공룡 화석존 제2홀' };
+  // 접속자 목록·채팅·지도 현재 위치에 쓰는 박물관 씬 이름 (예전엔 '마을'로 떴습니다)
+  const MUSEUM_SCENE_LABEL = { museum: '🏛️ 마을 박물관', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🐚 화석존', museum_dino1: '🦕 공룡 화석존 제1홀', museum_dino2: '🦕 공룡 화석존 제2홀' };
+  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', ore: '⛏️ 광산존', fossil: '🐚 화석존', dino1: '🦕 공룡 화석존 · 제1홀', dino2: '🦕 공룡 화석존 · 제2홀', dino: '🦕 공룡 화석존', lobby: '🏛️ 중앙 로비' };
+  const MUSEUM_ARCH_NAMES = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존', fossil: '🐚 화석존', dino: '🦕 공룡 화석존', dino1: '⬅️ 제1홀', dino2: '➡️ 제2홀' };
+  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기', mine: '⛏️ 광산존 들어가기', fossil: '🐚 화석존 들어가기', dino: '🦕 공룡 화석존 들어가기', dino1: '⬅️ 제1홀 들어가기', dino2: '➡️ 제2홀 들어가기' };
   // 유리 전시관 6칸×3줄(곤충 17마리 + 빈 표본 카드 1칸) · 대형 수조 10칸×4줄(물고기 40칸) — ART.museumBugcase / museumBigTank 안쪽 좌표와 같은 자리
   //   🦋 곤충관은 모든 칸이 똑같은 크기: 안쪽 214×74 · 칸막이 1px · cellW (214-1×5)/6 ≈ 34.83px · cellH (74-1×2)/3 = 24px (2026-12-28 17종)
   const MUSEUM_BUG_GRID = { l: -107, t: -96, cw: 214 / 6 - 5 / 6, ch: 24, gap: 1 };
@@ -13013,26 +13026,49 @@
   //      안쪽 54×96 · 칸 26×24 · 유리 상자 x -29..29 · y -126..-26 (72×144 스프라이트 art.js museumFossilCase와 같은 자리)
   const MUSEUM_FOSSIL_GRID = { l: -26, t: -124, cw: 26, ch: 24, cols: 2, rows: 4 };
   const MUSEUM_FOSSIL_CASE_AX = 36, MUSEUM_FOSSIL_CASE_AY = 140;
-  // 🦕 로비 오른쪽 기둥 옆「공룡 화석존」입구 자리 (다음 버전 ver. 20261230q 대형 홀 2개 예정 — 지금은 준비 중 푯말만)
-  const MUSEUM_FOSSIL_ZONE = { icon: '🦕', name: '공룡 화석존', note: '준비 중' };
+  // 🦕 로비 오른쪽 기둥 옆「공룡 화석존」입구 — 2026-12-30(?v=20261230q) 준비 중 푯말을 실제 아치 문(museum_arch v:'dino')으로 열었습니다
+  const MUSEUM_FOSSIL_ZONE = { icon: '🦕', name: '공룡 화석존', note: '오픈' };
   const MUSEUM_FOSSIL_ZONE_TITLE = MUSEUM_FOSSIL_ZONE.icon + ' ' + MUSEUM_FOSSIL_ZONE.name;   // '🦕 공룡 화석존'
-  function isMuseumScene(id) { return id === 'museum' || id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug' || id === 'museum_mine' || id === 'museum_fossil'; }
+  function isDinoScene(id) { return id === 'museum_dino1' || id === 'museum_dino2'; }
+  function isMuseumScene(id) { return id === 'museum' || id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug' || id === 'museum_mine' || id === 'museum_fossil' || id === 'museum_dino1' || id === 'museum_dino2'; }
+  function dinoHallOfDino(dinoId) { return DINO_HALLS.museum_dino1.dinos.indexOf(dinoId) !== -1 ? 'museum_dino1' : (DINO_HALLS.museum_dino2.dinos.indexOf(dinoId) !== -1 ? 'museum_dino2' : ''); }
+  // 공룡 한 마리의 조립 현황 — { got, total, complete, parts: { partId: donor } }
+  function dinoAssembled(dinoId) {
+    const parts = {};
+    let got = 0;
+    FOSSIL_PARTS.forEach(function (p) {
+      const rec = MUSEUM.donations['fossil_' + dinoId + '_' + p.id];
+      if (rec) { got++; parts[p.id] = rec.donor; }
+    });
+    return { got: got, total: FOSSIL_PARTS.length, complete: got >= FOSSIL_PARTS.length, parts: parts };
+  }
   let museumPendingId = '';
   let museumMineToastAt = 0;
   let museumTab = 'plant';
+  let dinoModalId = '';
 
   function museumStats() {
-    let plant = 0, fish = 0, bug = 0, ore = 0, fossil = 0;
+    let plant = 0, fish = 0, bug = 0, ore = 0, fossil = 0, dino = 0;
+    const dinoMap = {};
     Object.keys(MUSEUM.donations || {}).forEach(function (id) {
       if (MUSEUM_PLANT_IDS.indexOf(id) !== -1) plant++;
       else if (fishDef(id)) fish++;
       else if (bugDef(id)) bug++;
       else if (oreDef(id)) ore++;
       else if (strataDef(id)) fossil++;
+      else { const f = parseFossilId(id); if (f) { dino++; dinoMap[f.dinoId] = (dinoMap[f.dinoId] || 0) + 1; } }
     });
-    const total = plant + fish + bug + ore + fossil;
-    return { plant: plant, fish: fish, bug: bug, ore: ore, fossil: fossil, total: total, max: MUSEUM_TOTAL,
-      pct: Math.round(total / Math.max(1, MUSEUM_TOTAL) * 100) };
+    const total = plant + fish + bug + ore + fossil + dino;
+    const dinoDone = FOSSILS.filter(function (d) { return (dinoMap[d.id] || 0) >= FOSSIL_PARTS.length; }).length;
+    return { plant: plant, fish: fish, bug: bug, ore: ore, fossil: fossil, dino: dino, dinoMap: dinoMap, dinoDone: dinoDone,
+      total: total, max: MUSEUM_TOTAL, pct: Math.round(total / Math.max(1, MUSEUM_TOTAL) * 100) };
+  }
+  function dinoHallStats(sceneKey) {
+    const hall = DINO_HALLS[sceneKey];
+    const st = museumStats();
+    let pieces = 0, done = 0;
+    hall.dinos.forEach(function (id) { const n = st.dinoMap[id] || 0; pieces += n; if (n >= FOSSIL_PARTS.length) done++; });
+    return { pieces: pieces, done: done, maxPieces: hall.dinos.length * FOSSIL_PARTS.length, maxDone: hall.dinos.length };
   }
   function applyMuseumState(donations) {
     const out = {};
@@ -13075,9 +13111,9 @@
     // 🐚 화석존이 전체 오픈되어 「준비 중」 안내 토스트는 없어졌습니다 (베타 제한은 발굴터 지층 'fossil'에만 유지)
     if (sceneId !== 'museum_mine') { museumMineToastAt = 0; return; }
   }
-  // 아치형 문 앞에 바짝 서면 [들어가기] — 가장 가까운 문 하나 (로비 4관 · 광산존의 🐚 화석존 아치)
+  // 아치형 문 앞에 바짝 서면 [들어가기] — 가장 가까운 문 하나 (로비 5관 · 광산존의 🐚 화석존 아치 · 공룡 화석존 제1·제2홀 아치)
   function nearMuseumArch() {
-    if (sceneId !== 'museum' && sceneId !== 'museum_mine') return null;
+    if (sceneId !== 'museum' && sceneId !== 'museum_mine' && sceneId !== 'museum_dino1' && sceneId !== 'museum_dino2') return null;
     let best = null, bestD = 34;
     museumObj('museum_arch').forEach(function (o) {
       const d = Math.hypot(o.x * TILE - self.x, (o.y * TILE - 14) - (self.y - 2));
@@ -13092,9 +13128,22 @@
       : o.to === 'museum_fish' ? '🐟 대형 수족관에 들어왔어요'
       : o.to === 'museum_bug' ? '🦋 곤충관에 들어왔어요'
       : o.to === 'museum_mine' ? '⛏️ 광산존에 들어왔어요'
-      : o.to === 'museum_fossil' ? '🐚 화석존에 들어왔어요' : '';
+      : o.to === 'museum_fossil' ? '🐚 화석존에 들어왔어요'
+      : o.to === 'museum_dino1' ? '🦕 공룡 화석존 제1홀 — 초식·하늘 공룡관에 들어왔어요'
+      : o.to === 'museum_dino2' ? '🦕 공룡 화석존 제2홀 — 육식·바다·전설 공룡관에 들어왔어요' : '';
     enterScene(o.to, target.spawn, { notice: notice });
     sfx.door();
+  }
+  // 🦕 공룡 화석존 — 전시대(명판) 가까이 서면 [조립 현황·기증] — 가장 가까운 전시대 하나
+  function dinoStandDist(o) { return Math.hypot(o.x * TILE - self.x, (o.y * TILE - 6) - (self.y - 2)); }
+  function nearDinoStand() {
+    if (!isDinoScene(sceneId)) return null;
+    let best = null, bestD = 48;
+    museumObj('museum_dinostand').forEach(function (o) {
+      const d = dinoStandDist(o);
+      if (d < bestD) { bestD = d; best = { o: o, d: d }; }
+    });
+    return best;
   }
   // 기증된 자료 — kind: 'plant' | 'fish' | 'bug' → 기증한 순서대로 [{ id, donor, at, def }]
   function museumDonatedList(kind) {
@@ -13278,6 +13327,16 @@
             cx: p.cx, cy: p.cy, x: p.cx, y: p.cy });
         });
       }
+    } else if (isDinoScene(sceneId)) {
+      // 🦕 공룡 화석존 — 대형 홀마다 거대 골격 전시대 5개 (slot 0..4) · 20부위 중 한 개라도 기증되면 donated
+      museumObj('museum_dinostand').sort(function (a, b) { return (a.slot | 0) - (b.slot | 0); }).forEach(function (o) {
+        const def = FOSSIL_BY_ID[o.dino];
+        if (!def) return;
+        const asm = dinoAssembled(def.id);
+        out.push({ kind: 'dino', o: o, idx: o.slot | 0, id: def.id, name: def.name, dinoId: def.id,
+          donor: asm.got + '/' + asm.total, at: 0, donated: asm.got > 0, got: asm.got, complete: asm.complete, parts: asm.parts,
+          x: o.x * TILE, y: o.y * TILE - 34 });
+      });
     }
     return out;
   }
@@ -13385,9 +13444,11 @@
     const entries = museumDisplayEntries(t);
     const oreRow = museumOreNearRow();
     const fossilRow = museumFossilNearRow();
+    const dinoStand = nearDinoStand();
     const near = entries.filter(function (e) {
       if (e.kind === 'ore') return !!oreRow && e.o === oreRow.sc && e.row === oreRow.row && e.donated;
       if (e.kind === 'fossil') return !!fossilRow && e.o === fossilRow.sc && e.row === fossilRow.row && e.donated;
+      if (e.kind === 'dino') return !!dinoStand && e.o === dinoStand.o;
       return e.donated && museumEntryNear(e);
     });
     const fish = near.filter(function (e) { return e.kind === 'fish'; });
@@ -13408,18 +13469,19 @@
     if (!isMuseumScene(sceneId)) return;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (sceneId === 'museum' || sceneId === 'museum_mine') {
+    if (sceneId === 'museum' || sceneId === 'museum_mine' || isDinoScene(sceneId)) {
       museumObj('museum_arch').forEach(function (o) {
         const label = MUSEUM_ARCH_NAMES[o.v];
         if (!label) return;
-        const x = o.x * TILE, y = o.y * TILE + 14;
+        // 바닥에 서 있는 아치(로비 오른쪽 🦕 공룡 화석존 입구)는 발밑 이름표가 캐릭터·명찰에 가리지 않게 조금 더 아래에 그립니다
+        const x = o.x * TILE, y = o.y * TILE + (o.v === 'dino' ? 27 : 14);
         ctx.font = '900 7.5px ' + FONT_STACK;
         const w = ctx.measureText(label).width + 10;
         ctx.fillStyle = 'rgba(255,251,240,.92)';
         roundRect(x - w / 2, y - 5.5, w, 11, 4); ctx.fill();
         ctx.strokeStyle = 'rgba(150,124,88,.45)'; ctx.lineWidth = 1;
         roundRect(x - w / 2, y - 5.5, w, 11, 4); ctx.stroke();
-        ctx.fillStyle = o.v === 'mine' ? '#8a5a2a' : (o.v === 'fossil' ? '#7a5630' : '#3f4e3c');
+        ctx.fillStyle = o.v === 'mine' ? '#8a5a2a' : (o.v === 'fossil' ? '#7a5630' : (o.v === 'dino' || o.v === 'dino1' || o.v === 'dino2' ? '#7a4a24' : '#3f4e3c'));
         ctx.fillText(label, x, y + 0.5);
       });
     }
@@ -13529,6 +13591,46 @@
         pg.addColorStop(0, 'rgba(255,214,150,.16)'); pg.addColorStop(1, 'rgba(255,214,150,0)');
         ctx.fillStyle = pg; ctx.fillRect(bx - 60, by - 32, 120, 60);
       });
+    } else if (isDinoScene(sceneId)) {
+      // 🦕 2026-12-30(?v=20261230q) 공룡 화석존 대형 홀 — 따뜻한 대리석 홀 반사광 + 천장 스포트라이트 빛줄기 + 떠도는 먼지
+      //    (골격 뒤에 깔리는 빛이라 뼈대 위에 덮이지 않습니다 · 까만 그림자 없이 밝은 석회빛 마감)
+      const gr = ctx.createLinearGradient(0, 0, rw, rh);
+      gr.addColorStop(0, 'rgba(255,240,208,.16)'); gr.addColorStop(0.5, 'rgba(255,246,224,.06)'); gr.addColorStop(1, 'rgba(255,232,196,.12)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, rw, rh);
+      // 전시대마다 천장(벽 위)에서 내려오는 따뜻한 스포트라이트 빛줄기
+      museumObj('museum_dinostand').forEach(function (o, i) {
+        const key = DINO_HALLS[sceneId].key;
+        const sx = o.x * TILE, sy = o.y * TILE - 34;   // 전시대 윗면
+        const beamTop = 22, beamW = 13, baseW = 50;
+        const fl = 0.86 + 0.14 * Math.sin(t * 0.0015 + i * 1.7 + (key === 'dino2' ? 2.1 : 0));
+        // 밝은 석회벽·대리석 위에서도 빛줄기가 보이도록 'lighter' 합성으로 따뜻한 호박빛을 더합니다
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const bgr = ctx.createLinearGradient(0, beamTop, 0, sy + 4);
+        bgr.addColorStop(0, 'rgba(255,186,84,' + (0.40 * fl).toFixed(3) + ')');
+        bgr.addColorStop(0.45, 'rgba(255,196,96,' + (0.17 * fl).toFixed(3) + ')');
+        bgr.addColorStop(1, 'rgba(255,196,96,0)');
+        ctx.fillStyle = bgr;
+        ctx.beginPath(); ctx.moveTo(sx - beamW, beamTop); ctx.lineTo(sx + beamW, beamTop); ctx.lineTo(sx + baseW, sy + 8); ctx.lineTo(sx - baseW, sy + 8); ctx.closePath(); ctx.fill();
+        // 천장 스포트라이트 발광 점
+        const cg = ctx.createRadialGradient(sx, beamTop, 1, sx, beamTop, 16);
+        cg.addColorStop(0, 'rgba(255,236,170,' + (0.75 * fl).toFixed(3) + ')');
+        cg.addColorStop(1, 'rgba(255,220,130,0)');
+        ctx.fillStyle = cg; ctx.fillRect(sx - 16, beamTop - 16, 32, 32);
+        // 바닥에 내려앉는 빛 웅덩이 — 전시대 앞 대리석
+        const by = o.y * TILE + 16;
+        const pg = ctx.createRadialGradient(sx, by, 4, sx, by, 62);
+        pg.addColorStop(0, 'rgba(255,198,104,.26)'); pg.addColorStop(1, 'rgba(255,198,104,0)');
+        ctx.fillStyle = pg; ctx.fillRect(sx - 66, by - 28, 132, 56);
+        ctx.restore();
+      });
+      // 떠도는 먼지
+      for (let i = 0; i < 26; i++) {
+        const px = (ART.hash2(i, 31, 71) * rw + Math.sin(t * 0.0004 + i * 1.3) * 10 + rw) % rw;
+        const py = (ART.hash2(i, 33, 73) * (rh - 40) + 10 + Math.cos(t * 0.0003 + i * 1.1) * 7 + rh) % rh;
+        const a = 0.14 + 0.30 * Math.abs(Math.sin(t * 0.0011 + i * 0.8));
+        ctx.fillStyle = 'rgba(255,246,220,' + a.toFixed(2) + ')';
+        ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+      }
     }
     ctx.restore();
     // 💂 금장 스탠션 사이로 처지는 붉은 벨벳 로프 — 로비(카펫 양옆)
@@ -13739,6 +13841,734 @@
       ctx.restore();
     });
   }
+  /* ------------------------------------------------------------------ 🦕 공룡 화석존 — 거대 골격 조립 전시 (2026-12-30 ?v=20261230q) */
+  //  · 홀 2개(제1홀 museum_dino1 · 제2홀 museum_dino2) × 5마리 = 10종 · 공룡 1마리 = 20부위(FOSSIL_PARTS).
+  //  · 서버 museumDonations['fossil_<공룡>_<부위>'] 가 있는 부위만 따뜻하고 선명한 아이보리 뼈로 채우고,
+  //    아직 기증 안 된 부위는 옅은 회백 반투명 점선 실루엣으로 남깁니다. 20/20 이면 황금 명판·은은한 빛무리·'20/20 완성!' 배지.
+  //  · 외곽선은 까만/초진갈색 금지 — 따뜻한 황토빛 동색(#a88c64)만 씁니다 (석회·호두나무·황동·이보리 한 세트).
+  const DINO_STAND_H = 34;                    // 전시대 높이(받침 바닥 → 윗면) — 골격은 윗면(0,0) 기준 위로(y 음수) 그립니다
+  let dinoDrawProbe = {};                     // 검수용 — 홀별·공룡별 마지막 프레임 부위 draw 상태(done/ghost)
+  const SKEL = {
+    ink: '#a88c64', fill: '#f3e8cf', hi: 'rgba(255,252,240,.85)',
+    inkFar: '#b9a27c', fillFar: '#e7d8b6', hiFar: 'rgba(255,250,236,.55)',
+    ghostFill: 'rgba(236,228,212,.16)', ghostInk: 'rgba(176,160,134,.62)',
+    hole: 'rgba(128,102,68,.58)',
+    goldInk: '#b8903c', goldFill: '#f0d27c', goldHi: 'rgba(255,250,214,.95)'
+  };
+  function skelSpline(pts, steps) {
+    // pts → 부드러운 곡선 점 목록 (Catmull-Rom 근사)
+    const out = [];
+    const n = pts.length;
+    if (n < 2) return pts.slice();
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)];
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps, t2 = t * t, t3 = t2 * t;
+        const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+        const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+        out.push([x, y]);
+      }
+    }
+    out.push([pts[n - 1][0], pts[n - 1][1]]);
+    return out;
+  }
+  // 한 뼈 — 양 끝 관절 혹이 있는 대퇴골 모양 (직선)
+  function skelBone(ax, ay, bx, by, r, done, opt) {
+    const ink = (opt && opt.ink) || SKEL.ink, fill = (opt && opt.fill) || SKEL.fill, hi = (opt && opt.hi) || SKEL.hi;
+    ctx.save(); ctx.lineCap = 'round';
+    if (done) {
+      ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = r * 2 + 2;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ax, ay, r + 1, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx, by, r + 1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = fill; ctx.fillStyle = fill; ctx.lineWidth = r * 2;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ax, ay, r, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = hi; ctx.lineWidth = Math.max(0.8, r * 0.5);
+      ctx.beginPath(); ctx.moveTo(ax, ay - r * 0.35); ctx.lineTo(bx, by - r * 0.35); ctx.stroke();
+    } else {
+      ctx.fillStyle = SKEL.ghostFill; ctx.strokeStyle = SKEL.ghostInk; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ax, ay, r + 0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(bx, by, r + 0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // 척추 사슬 — 연결된 마디 + 관절 혹 (목·등·꼬리)
+  function skelChain(pts, r0, r1, done) {
+    const n = pts.length - 1;
+    if (n < 1) return;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (done) {
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < n; i++) {
+          const r = r0 + (r1 - r0) * ((i + 0.5) / n);
+          ctx.strokeStyle = pass === 0 ? SKEL.ink : SKEL.fill;
+          ctx.lineWidth = r * 2 + (pass === 0 ? 2 : 0);
+          ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
+        }
+      }
+      for (let i = 0; i <= n; i++) {
+        const r = r0 + (r1 - r0) * (i / n);
+        ctx.fillStyle = SKEL.ink; ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], r + 1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = SKEL.fill; ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = SKEL.hi; ctx.beginPath(); ctx.arc(pts[i][0] - r * 0.3, pts[i][1] - r * 0.35, Math.max(0.6, r * 0.32), 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      ctx.strokeStyle = SKEL.ghostInk; ctx.fillStyle = SKEL.ghostFill; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i <= n; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.stroke();
+      for (let i = 0; i <= n; i++) {
+        const r = r0 + (r1 - r0) * (i / n);
+        ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], r + 0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  // 굽은 뼈 — ribs · 발톱 · 뿔 등 (build()가 ctx 경로를 그림)
+  function skelPath(build, thick, done, opt) {
+    const ink = (opt && opt.ink) || SKEL.ink, fill = (opt && opt.fill) || SKEL.fill, hi = (opt && opt.hi) || SKEL.hi;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (done) {
+      build(); ctx.strokeStyle = ink; ctx.lineWidth = thick + 2; ctx.stroke();
+      build(); ctx.strokeStyle = fill; ctx.lineWidth = thick; ctx.stroke();
+      build(); ctx.strokeStyle = hi; ctx.lineWidth = Math.max(0.8, thick * 0.32); ctx.stroke();
+    } else {
+      ctx.setLineDash([2, 2]);
+      build(); ctx.strokeStyle = SKEL.ghostInk; ctx.lineWidth = Math.max(1, Math.min(2, thick * 0.65)); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // 판 모양 — 두개골·골반·골판·프릴 등 (build()가 닫힌 경로를 그림)
+  function skelShape(build, done, opt) {
+    const ink = (opt && opt.ink) || SKEL.ink, fill = (opt && opt.fill) || SKEL.fill, lw = (opt && opt.lw) || 1.6;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (done) {
+      build(); ctx.fillStyle = fill; ctx.fill();
+      build(); ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
+    } else {
+      build(); ctx.fillStyle = SKEL.ghostFill; ctx.fill();
+      ctx.setLineDash([2, 2]);
+      build(); ctx.strokeStyle = SKEL.ghostInk; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function skelEllipse(cx, cy, rx, ry, done, opt) {
+    skelShape(function () { ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); }, done, opt);
+  }
+  // 눈구멍·비강 — 뼈 판 안의 따뜻한 갈색 홈
+  function skelHole(cx, cy, rx, ry) {
+    ctx.save();
+    ctx.fillStyle = SKEL.hole; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,248,232,.20)'; ctx.beginPath(); ctx.ellipse(cx - rx * 0.22, cy - ry * 0.28, rx * 0.48, ry * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // 작은 이빨 — done 이면 이보리 삼각 이빨, 아니면 점선 씨앗 자국
+  function skelTeeth(list, done) {
+    ctx.save();
+    list.forEach(function (t) {
+      const x = t[0], y = t[1], s = t[2] || 1;
+      if (done) {
+        ctx.fillStyle = SKEL.fill; ctx.strokeStyle = SKEL.ink; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.moveTo(x - 1.1 * s, y); ctx.lineTo(x + 1.1 * s, y); ctx.lineTo(x, y + 2.6 * s); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(236,228,212,.20)'; ctx.strokeStyle = SKEL.ghostInk; ctx.lineWidth = 0.8; ctx.setLineDash([1.5, 1.5]);
+        ctx.beginPath(); ctx.moveTo(x - 1.1 * s, y); ctx.lineTo(x + 1.1 * s, y); ctx.lineTo(x, y + 2.6 * s); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+    });
+    ctx.restore();
+  }
+  // 발가락 — 발목(base)에서 각 발끝(toes)으로 짧은 뼈
+  function skelFoot(base, toes, done, r) {
+    (toes || []).forEach(function (t) { skelBone(base[0], base[1], t[0], t[1], r, done); });
+  }
+  // 등뼈 곡선 (엉치→어깨 · arch 만큼 중간이 위로 볼록) — 17점
+  function dinoSpinePts(sp) {
+    const h = sp.hip, s = sp.sh;
+    const mx = (h[0] + s[0]) / 2, my = (h[1] + s[1]) / 2 + (sp.arch || 0);
+    const pts = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16, u = 1 - t;
+      pts.push([u * u * h[0] + 2 * u * t * mx + t * t * s[0], u * u * h[1] + 2 * u * t * my + t * t * s[1]]);
+    }
+    return pts;
+  }
+  function dinoSpineYAt(pts, x) {
+    let best = pts[0], bd = 1e9;
+    for (let i = 0; i < pts.length; i++) { const d = Math.abs(pts[i][0] - x); if (d < bd) { bd = d; best = pts[i]; } }
+    return best[1];
+  }
+
+  /* 공룡 10종 골격 배치 — 좌표는 전시대 윗면(0,0) 기준, y는 위로 음수, 머리는 오른쪽(+x) */
+  const DINO_SKEL = {
+    // 🦏 트리케라톱스 — 네발 초식 · 프릴과 세 뿔
+    trike: {
+      hip: [-28, -46], sh: [14, -50], arch: -4, r: 2.8,
+      pelvis: [-26, -45], tailR: [2.6, 1.4], neckR: [2.5, 2.1],
+      neck: [[16, -52], [22, -54], [28, -55]],
+      tail: [[-31, -46], [-40, -42], [-49, -37], [-55, -31]],
+      ribL: [[-8, -50], [-3, -52], [2, -52.5], [7, -52]], ribR: [[-10.5, -49.5], [-5.5, -51], [-0.5, -51.5], [4.5, -51]],
+      ribLen: 14, ribBulge: 6,
+      sternum: [[-8, -37], [-1, -35], [7, -37]],
+      scap: [13, -49, 4, -59],
+      legH: { a: [-26, -45], b: [-31, -27], c: [-29, -10], toes: [[-20, -1], [-25, -1], [-30, -1]], r: 3.0 },
+      legF: { a: [12, -46], b: [18, -29], c: [16, -11], toes: [[25, -1], [20, -1], [15, -1]], r: 2.8 },
+      skull: { type: 'ceratops', x: 44, y: -55 }, sigBack: true
+    },
+    // 🦕 브라키오사우루스 — 초장신 목 · 네발
+    brachio: {
+      hip: [-28, -47], sh: [8, -50], arch: -6, r: 3.0,
+      pelvis: [-26, -46], tailR: [3.0, 1.4], neckR: [3.0, 2.6],
+      neck: [[10, -52], [14, -59], [17, -66], [19, -73], [20, -79], [21, -84]],
+      tail: [[-31, -46], [-39, -43], [-47, -39], [-54, -34], [-60, -29]],
+      ribL: [[-10, -51], [-4, -53], [2, -53.5], [7, -52.5]], ribR: [[-12.5, -50], [-7, -51.5], [0, -52], [5, -52]],
+      ribLen: 16, ribBulge: 6.5,
+      sternum: [[-10, -36], [-1, -34], [7, -36]],
+      scap: [9, -48, 1, -58],
+      legH: { a: [-26, -45], b: [-32, -26], c: [-30, -9], toes: [[-20, -1], [-25, -1], [-30, -1]], r: 3.4 },
+      legF: { a: [8, -46], b: [14, -27], c: [12, -10], toes: [[21, -1], [16, -1], [11, -1]], r: 3.2 },
+      skull: { type: 'sauropod', x: 25, y: -100 },
+      sigPts: [[21, -84], [22, -90], [23, -95]], sigR: [3.2, 2.6], sigBack: false
+    },
+    // 🦎 스테고사우루스 — 등 골판 · 네발
+    stego: {
+      hip: [-28, -44], sh: [14, -46], arch: -16, r: 2.8,
+      pelvis: [-26, -43], tailR: [2.4, 1.2], neckR: [2.3, 1.9],
+      neck: [[16, -49], [22, -50], [27, -49]],
+      tail: [[-31, -43], [-38, -41], [-45, -37], [-51, -32], [-56, -26]],
+      ribL: [[-4, -49], [1, -52], [6, -52.5], [10, -51]], ribR: [[-6.5, -48], [-1.5, -50.5], [3.5, -51.5], [8, -51]],
+      ribLen: 12, ribBulge: 5,
+      sternum: [[-5, -38], [1, -36], [8, -38]],
+      scap: [13, -45, 4, -56],
+      legH: { a: [-26, -42], b: [-30, -25], c: [-28, -9], toes: [[-19, -1], [-24, -1], [-29, -1]], r: 3.0 },
+      legF: { a: [12, -43], b: [18, -26], c: [16, -10], toes: [[25, -1], [20, -1], [15, -1]], r: 2.8 },
+      skull: { type: 'small', x: 36, y: -48 }, sigBack: true,
+      plates: [[-24, -47, 11, 10], [-15, -51.5, 13, 15], [-6, -53.5, 15, 19], [3, -52.5, 13, 15], [11, -48.5, 10, 10]]
+    },
+    // 🐢 안킬로사우루스 — 낮고 넓은 갑옷 · 꼬리 곤봉
+    anky: {
+      hip: [-28, -32], sh: [14, -34], arch: -8, r: 2.6,
+      pelvis: [-26, -31], tailR: [2.2, 1.2], neckR: [2.1, 1.7],
+      neck: [[16, -36], [21, -37], [26, -36]],
+      tail: [[-31, -31], [-38, -29], [-44, -27], [-49, -25]],
+      ribL: [[-4, -36], [1, -38], [6, -38], [10, -37.5]], ribR: [[-6.5, -35], [-1.5, -37], [3.5, -37], [7.5, -37]],
+      ribLen: 10, ribBulge: 4.5,
+      sternum: [[-5, -28], [1, -26.5], [8, -28]],
+      scap: [13, -33, 4, -43],
+      legH: { a: [-26, -30], b: [-29, -19], c: [-27, -8], toes: [[-18, -1], [-23, -1], [-28, -1]], r: 2.8 },
+      legF: { a: [12, -31], b: [17, -20], c: [15, -9], toes: [[24, -1], [19, -1], [14, -1]], r: 2.6 },
+      skull: { type: 'small', x: 35, y: -34 }, sigBack: false
+    },
+    // 🦇 프테라노돈 — 하늘을 나는 익룡 · 양 날개 펼침
+    ptera: {
+      hip: [-4, -58], sh: [4, -58], arch: -1, r: 1.9,
+      pelvis: [-4, -57], tailR: [1.5, 0.9], neckR: [1.8, 1.4],
+      neck: [[6, -60], [12, -62], [18, -62]],
+      tail: [[-6, -57], [-14, -55], [-20, -53]],
+      ribL: [[-5, -59], [0, -60]], ribR: [[-7, -58], [-2, -59]],
+      ribLen: 8, ribBulge: 3.5,
+      sternum: [[-6, -51], [0, -50], [5, -52]],
+      scap: [4, -58, -2, -65],
+      legH: { a: [-3, -55], b: [-7, -43], c: [-3, -30], toes: [[3, -20], [0, -19], [-6, -19]], r: 1.8 },
+      legF: { a: [4, -59], b: [18, -67], c: [30, -84], toes: [[36, -87], [33, -90], [29, -90]], r: 2.0,
+        far: { a: [-4, -59], b: [-16, -66], c: [-26, -81] } },
+      skull: { type: 'ptera', x: 26, y: -62 }, sigBack: false,
+      wingWrists: [[30, -84], [-26, -81]]
+    },
+    // 🦖 티라노사우루스 — 백악기의 왕 · 두 발 · 거대 발톱
+    trex: {
+      hip: [-4, -60], sh: [20, -56], arch: -1, r: 3.2,
+      pelvis: [-4, -58], tailR: [3.2, 1.4], neckR: [2.8, 2.4],
+      neck: [[22, -58], [28, -63], [33, -66]],
+      tail: [[-8, -60], [-18, -58], [-28, -55], [-38, -50], [-48, -44], [-55, -38]],
+      ribL: [[2, -60], [7, -61], [12, -61], [17, -60]], ribR: [[-0.5, -59], [4.5, -60], [9.5, -60], [14.5, -60]],
+      ribLen: 17, ribBulge: 7,
+      sternum: [[1, -44], [9, -42], [17, -45]],
+      scap: [20, -56, 10, -66],
+      legH: { a: [-2, -56], b: [6, -32], c: [-4, -13], toes: [[8, -1], [2, -1], [-4, -1]], r: 3.6 },
+      legF: { a: [20, -54], b: [27, -48], c: [33, -50], toes: [[39, -47], [37, -45], [35, -44]], r: 1.8 },
+      skull: { type: 'theropod', x: 45, y: -68 }, sigBack: false
+    },
+    // 🦅 벨로키랍토르 — 날렵한 두 발 사냥꾼 · 낫 발톱
+    raptor: {
+      hip: [2, -52], sh: [20, -50], arch: 0, r: 2.2,
+      pelvis: [2, -50], tailR: [2.2, 1.0], neckR: [2.0, 1.7],
+      neck: [[22, -51], [26, -55], [29, -57]],
+      tail: [[-2, -52], [-12, -51], [-22, -50], [-32, -49], [-42, -48], [-50, -46]],
+      ribL: [[8, -52], [12, -53], [16, -52]], ribR: [[5.5, -51], [9.5, -52], [13.5, -51.5]],
+      ribLen: 12, ribBulge: 4.5,
+      sternum: [[7, -42], [12, -41], [17, -43]],
+      scap: [20, -50, 12, -58],
+      legH: { a: [4, -48], b: [10, -28], c: [2, -12], toes: [[14, -1], [8, -1], [2, -1]], r: 2.6 },
+      legF: { a: [20, -48], b: [27, -41], c: [33, -39], toes: [[39, -35], [37, -33], [35, -31]], r: 1.6 },
+      skull: { type: 'theropodSmall', x: 36, y: -57 }, sigBack: false
+    },
+    // 🐊 스피노사우루스 — 등 돛뼈 · 어룡 사냥꾼
+    spino: {
+      hip: [-2, -50], sh: [20, -48], arch: -2, r: 3.0,
+      pelvis: [-2, -48], tailR: [3.0, 1.2], neckR: [2.6, 2.2],
+      neck: [[22, -50], [27, -53], [32, -55]],
+      tail: [[-6, -50], [-16, -48], [-26, -45], [-36, -41], [-44, -36], [-51, -31]],
+      ribL: [[4, -51], [9, -52.5], [14, -52.5], [18, -52]], ribR: [[1.5, -50], [6.5, -51.5], [11.5, -52], [15.5, -51.5]],
+      ribLen: 15, ribBulge: 6,
+      sternum: [[3, -38], [11, -36], [18, -39]],
+      scap: [20, -48, 11, -58],
+      legH: { a: [0, -46], b: [7, -27], c: [-2, -12], toes: [[10, -1], [4, -1], [-2, -1]], r: 3.2 },
+      legF: { a: [20, -46], b: [27, -36], c: [31, -25], toes: [[36, -19], [34, -17], [31, -16]], r: 2.0 },
+      skull: { type: 'spino', x: 41, y: -56 }, sigBack: false,
+      sailXs: [-16, -11, -6, -1, 4, 9, 14], sailHs: [11, 19, 27, 32, 31, 25, 17]
+    },
+    // 🐋 모사사우루스 — 옛 바다의 해룡 · 지느러미뼈
+    mosa: {
+      hip: [-22, -46], sh: [12, -48], arch: -3, r: 3.0,
+      pelvis: [-20, -45], tailR: [3.0, 1.2], neckR: [2.6, 2.2],
+      neck: [[14, -48], [20, -48], [25, -48]],
+      tail: [[-25, -46], [-32, -43], [-39, -39], [-45, -34], [-51, -29], [-56, -25]],
+      ribL: [[-8, -49], [-3, -51], [2, -51], [7, -50.5]], ribR: [[-10.5, -48], [-5.5, -50], [-0.5, -50], [4.5, -50]],
+      ribLen: 13, ribBulge: 5.5,
+      sternum: [[-8, -37], [0, -35], [8, -37]],
+      scap: [12, -48, 3, -57],
+      legH: { a: [-20, -44], b: [-26, -35], c: [-28, -27], toes: [[-38, -21], [-40, -15], [-33, -10]], r: 2.6 },
+      legF: { a: [10, -46], b: [16, -39], c: [12, -31], toes: [[17, -27], [12, -26], [7, -27]], r: 2.2 },
+      skull: { type: 'mosa', x: 36, y: -47 }, sigBack: false,
+      flipperWrist: [12, -31]
+    },
+    // 🦕 둘리사우르스 — 마을 오리지널 · 전설의 초능력 코뿔
+    dooly: {
+      hip: [-24, -44], sh: [10, -46], arch: -5, r: 2.8,
+      pelvis: [-22, -42], tailR: [2.8, 1.3], neckR: [2.8, 2.4],
+      neck: [[12, -50], [16, -56], [19, -62], [21, -67]],
+      tail: [[-27, -43], [-33, -41], [-39, -37], [-44, -33], [-49, -28]],
+      ribL: [[-5, -48], [0, -50], [5, -50], [9, -49]], ribR: [[-7.5, -47], [-2.5, -49], [2.5, -49], [7, -48.5]],
+      ribLen: 13, ribBulge: 5.5,
+      sternum: [[-6, -36], [0, -34], [8, -36]],
+      scap: [10, -44, 2, -55],
+      legH: { a: [-22, -42], b: [-26, -25], c: [-24, -9], toes: [[-15, -1], [-20, -1], [-25, -1]], r: 3.0 },
+      legF: { a: [10, -43], b: [16, -26], c: [14, -10], toes: [[23, -1], [18, -1], [13, -1]], r: 2.8 },
+      skull: { type: 'dooly', x: 28, y: -71 }, sigBack: false
+    }
+  };
+
+  /* 두개골 · 아래턱 · 이빨 — 7가지 머리 모양 (모두 이보리 뼈 + 따뜻한 동색 외곽선) */
+  const DINO_HEAD = {
+    ceratops: function (sk, dSk, dJaw, dTooth) {
+      const x = sk.x, y = sk.y;
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 11, y - 4); ctx.lineTo(x - 2, y - 8); ctx.lineTo(x + 7, y - 6);
+        ctx.lineTo(x + 13, y - 3); ctx.lineTo(x + 14, y + 1); ctx.lineTo(x + 8, y + 2);
+        ctx.lineTo(x - 2, y + 3); ctx.lineTo(x - 11, y + 2); ctx.closePath();
+      }, dSk);
+      if (dSk) { skelHole(x - 1, y - 2, 2.4, 2.1); skelHole(x + 8, y - 2, 1.2, 1); }
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x - 9, y + 3); ctx.quadraticCurveTo(x + 2, y + 7, x + 12, y + 2); }, 2.4, dJaw);
+      skelTeeth([[x + 2, y + 2.4], [x + 4.4, y + 2.4], [x + 6.8, y + 2.2], [x + 9, y + 1.8]], dTooth);
+    },
+    sauropod: function (sk, dSk, dJaw, dTooth) {
+      const x = sk.x, y = sk.y;
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 7, y - 3); ctx.lineTo(x - 2, y - 5); ctx.lineTo(x + 4, y - 5);
+        ctx.lineTo(x + 8, y - 3); ctx.lineTo(x + 9, y); ctx.lineTo(x + 5, y + 2);
+        ctx.lineTo(x - 2, y + 2); ctx.lineTo(x - 7, y + 1); ctx.closePath();
+      }, dSk);
+      if (dSk) { skelHole(x - 1, y - 1.8, 1.6, 1.5); skelHole(x + 6, y - 2.4, 0.9, 0.8); }
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x - 6, y + 2); ctx.quadraticCurveTo(x + 1, y + 4.6, x + 8, y + 1.4); }, 2.0, dJaw);
+      skelTeeth([[x + 4, y + 1.9], [x + 5.8, y + 1.9], [x + 7.4, y + 1.5]], dTooth);
+    },
+    small: function (sk, dSk, dJaw, dTooth) {
+      const x = sk.x, y = sk.y;
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 7, y - 3); ctx.lineTo(x, y - 4.5); ctx.lineTo(x + 6, y - 3.5);
+        ctx.lineTo(x + 9, y - 1); ctx.lineTo(x + 8, y + 1); ctx.lineTo(x + 2, y + 2);
+        ctx.lineTo(x - 5, y + 2); ctx.closePath();
+      }, dSk);
+      if (dSk) { skelHole(x, y - 1.6, 1.5, 1.4); skelHole(x + 6, y - 1.2, 0.8, 0.7); }
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x - 5, y + 2); ctx.quadraticCurveTo(x + 1, y + 4.2, x + 8, y + 1.4); }, 1.9, dJaw);
+      skelTeeth([[x + 3, y + 1.9], [x + 5, y + 1.7], [x + 7, y + 1.3]], dTooth);
+    },
+    theropod: function (sk, dSk, dJaw, dTooth) {
+      const x = sk.x, y = sk.y;
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 13, y - 5); ctx.lineTo(x - 6, y - 10); ctx.lineTo(x + 5, y - 10);
+        ctx.lineTo(x + 12, y - 7); ctx.lineTo(x + 16, y - 3); ctx.lineTo(x + 15, y);
+        ctx.lineTo(x + 8, y + 2); ctx.lineTo(x - 4, y + 2); ctx.lineTo(x - 13, y + 1); ctx.closePath();
+      }, dSk);
+      if (dSk) { skelHole(x + 1, y - 4, 2.6, 2.6); skelHole(x + 12, y - 4, 1.2, 1.2); }
+      // 벌린 아래턱 — 큰 턱뼈 판
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 12, y + 1.5); ctx.lineTo(x - 4, y + 5.5); ctx.lineTo(x + 15, y + 6.5);
+        ctx.lineTo(x + 16, y + 3.5); ctx.lineTo(x + 6, y + 2.6); ctx.closePath();
+      }, dJaw);
+      skelTeeth([[x - 1, y + 2], [x + 2, y + 2], [x + 5, y + 1.7], [x + 8, y + 1.3], [x + 11, y + 0.7],
+        [x + 2, y + 4.4, 0.9], [x + 6, y + 5.2, 0.9], [x + 10, y + 5.6, 0.9]], dTooth);
+    },
+    theropodSmall: function (sk, dSk, dJaw, dTooth) {
+      const x = sk.x, y = sk.y;
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 9, y - 4); ctx.lineTo(x - 2, y - 6.5); ctx.lineTo(x + 6, y - 5.5);
+        ctx.lineTo(x + 11, y - 3); ctx.lineTo(x + 13, y); ctx.lineTo(x + 9, y + 1);
+        ctx.lineTo(x, y + 1.5); ctx.lineTo(x - 9, y + 1); ctx.closePath();
+      }, dSk);
+      if (dSk) { skelHole(x, y - 2.6, 1.9, 1.8); skelHole(x + 8, y - 2.4, 0.9, 0.8); }
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x - 8, y + 1.6); ctx.quadraticCurveTo(x - 1, y + 4.4, x + 11, y + 1.4); }, 2.0, dJaw);
+      skelTeeth([[x + 2, y + 1.4], [x + 4.4, y + 1.2], [x + 6.8, y + 1], [x + 9, y + 0.6]], dTooth);
+    },
+    spino: function (sk, dSk, dJaw, dTooth) {
+      const x = sk.x, y = sk.y;
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 11, y - 4); ctx.lineTo(x - 2, y - 6); ctx.lineTo(x + 10, y - 5);
+        ctx.lineTo(x + 19, y - 2); ctx.lineTo(x + 21, y + 0.5); ctx.lineTo(x + 16, y + 2);
+        ctx.lineTo(x + 2, y + 2); ctx.lineTo(x - 11, y + 1.5); ctx.closePath();
+      }, dSk);
+      if (dSk) { skelHole(x - 3, y - 1.8, 1.8, 1.6); skelHole(x + 17, y - 1.6, 1.0, 0.8); }
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x - 10, y + 2.2); ctx.quadraticCurveTo(x + 4, y + 5.2, x + 20, y + 1.7); }, 2.2, dJaw);
+      skelTeeth([[x + 3, y + 1.9], [x + 6, y + 1.9], [x + 9, y + 1.8], [x + 12, y + 1.6], [x + 15, y + 1.3], [x + 18, y + 0.9]], dTooth);
+    },
+    mosa: function (sk, dSk, dJaw, dTooth) {
+      const x = sk.x, y = sk.y;
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 12, y - 3); ctx.lineTo(x - 2, y - 4.5); ctx.lineTo(x + 12, y - 3);
+        ctx.lineTo(x + 23, y); ctx.lineTo(x + 24, y + 1.4); ctx.lineTo(x + 14, y + 2);
+        ctx.lineTo(x - 12, y + 2); ctx.closePath();
+      }, dSk);
+      if (dSk) { skelHole(x - 4, y - 1.4, 1.7, 1.3); skelHole(x + 19, y - 1, 0.9, 0.7); }
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x - 11, y + 2.3); ctx.quadraticCurveTo(x + 6, y + 4.8, x + 23, y + 1.8); }, 2.2, dJaw);
+      skelTeeth([[x + 2, y + 1.9], [x + 5, y + 1.9], [x + 8, y + 1.8], [x + 11, y + 1.7], [x + 14, y + 1.5], [x + 17, y + 1.2], [x + 20, y + 0.8]], dTooth);
+    },
+    ptera: function (sk, dSk, dJaw, dTooth) {
+      const x = sk.x, y = sk.y;
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 6, y - 4); ctx.lineTo(x, y - 5.5); ctx.lineTo(x + 6, y - 3.5);
+        ctx.lineTo(x + 10, y - 1); ctx.lineTo(x + 22, y - 0.2); ctx.lineTo(x + 22, y + 1.2);
+        ctx.lineTo(x + 9, y + 1.2); ctx.lineTo(x + 4, y + 1.6); ctx.lineTo(x - 5, y + 1.6); ctx.lineTo(x - 7, y - 1);
+        ctx.closePath();
+      }, dSk);
+      // 뒤로 솟은 긴 머리 뼈 볏
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 3, y - 4); ctx.lineTo(x - 7, y - 8.5); ctx.lineTo(x - 18, y - 13);
+        ctx.lineTo(x - 15, y - 8.5); ctx.lineTo(x - 7, y - 3); ctx.closePath();
+      }, dSk);
+      if (dSk) { skelHole(x + 1, y - 2.2, 1.8, 1.6); }
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x - 5, y + 1.8); ctx.quadraticCurveTo(x + 4, y + 2.9, x + 21, y + 1.3); }, 1.5, dJaw);
+      skelTeeth([[x + 10, y + 0.9], [x + 13, y + 0.8], [x + 16, y + 0.5]], dTooth);
+    },
+    dooly: function (sk, dSk, dJaw, dTooth) {
+      const x = sk.x, y = sk.y;
+      // 동글동글한 큰 머리 + 앞으로 튀어나온 주둥이
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 11, y + 1); ctx.lineTo(x - 9, y - 5); ctx.lineTo(x - 3, y - 9);
+        ctx.lineTo(x + 5, y - 9); ctx.lineTo(x + 10, y - 5); ctx.lineTo(x + 16, y - 1);
+        ctx.lineTo(x + 15, y + 3); ctx.lineTo(x + 9, y + 5); ctx.lineTo(x + 1, y + 6);
+        ctx.lineTo(x - 6, y + 5); ctx.closePath();
+      }, dSk);
+      if (dSk) { skelHole(x + 3, y - 2.2, 2.9, 3.2); skelHole(x + 11, y + 0.2, 1.0, 0.9); }
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x - 1, y + 4); ctx.quadraticCurveTo(x + 5, y + 7.2, x + 12, y + 3.6); }, 2.2, dJaw);
+      skelTeeth([[x + 8, y + 4.4], [x + 10.4, y + 3.8]], dTooth);
+    }
+  };
+
+  /* 시그니처 부위(#20) — 공룡마다 다른 트레이드마크 뼈 */
+  function drawDinoSig(dinoId, sp, done) {
+    const sk = sp.skull;
+    if (dinoId === 'trike') {
+      // 뿔·프릴 — 부채꼴 프릴 판 + 눈썹 뿔 2개 + 콧등 뿔
+      const x = sk.x, y = sk.y;
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(x - 5, y - 9); ctx.quadraticCurveTo(x - 14, y - 15, x - 22, y - 10);
+        ctx.quadraticCurveTo(x - 28, y - 3, x - 23, y + 5); ctx.quadraticCurveTo(x - 16, y + 11, x - 7, y + 8);
+        ctx.lineTo(x - 2, y + 4); ctx.lineTo(x - 2, y - 4); ctx.closePath();
+      }, done);
+      if (done) {
+        // 프릴 가장자리 물결 홈
+        ctx.save(); ctx.strokeStyle = 'rgba(168,140,100,.55)'; ctx.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {
+          const a = -2.6 + i * 0.5;
+          ctx.beginPath(); ctx.moveTo(x - 8 + Math.cos(a) * 3, y - 1 + Math.sin(a) * 3);
+          ctx.lineTo(x - 8 + Math.cos(a) * 12, y - 1 + Math.sin(a) * 10); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x + 1, y - 7); ctx.quadraticCurveTo(x + 8, y - 12, x + 13, y - 17); }, 2.6, done);
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x - 4, y - 7); ctx.quadraticCurveTo(x + 2, y - 13, x + 6, y - 18); }, 2.6, done);
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(x + 9, y - 5); ctx.quadraticCurveTo(x + 13, y - 7, x + 15, y - 10); }, 2.0, done);
+    } else if (dinoId === 'brachio') {
+      // 초장신 목뼈 — 목 위쪽을 잇는 굵은 대형 경추 사슬
+      skelChain(skelSpline(sp.sigPts, 2), sp.sigR[0], sp.sigR[1], done);
+    } else if (dinoId === 'stego') {
+      // 등 골판 — 등줄기를 따라 선 5장의 나뭇잎 모양 골판
+      (sp.plates || []).forEach(function (pl) {
+        const x = pl[0], yb = pl[1], w = pl[2], h = pl[3];
+        skelShape(function () {
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2, yb + 1);
+          ctx.quadraticCurveTo(x - w * 0.42, yb - h * 0.55, x, yb - h);
+          ctx.quadraticCurveTo(x + w * 0.42, yb - h * 0.55, x + w / 2, yb + 1);
+          ctx.quadraticCurveTo(x, yb + 3.4, x - w / 2, yb + 1);
+          ctx.closePath();
+        }, done);
+        if (done) { ctx.save(); ctx.strokeStyle = 'rgba(168,140,100,.5)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(x, yb); ctx.lineTo(x, yb - h + 2.6); ctx.stroke(); ctx.restore(); }
+      });
+    } else if (dinoId === 'anky') {
+      // 꼬리 곤봉 — 꼬리 끝의 커다란 뼈 뭉치 + 옆 혹
+      const tp = sp.tail[sp.tail.length - 1];
+      skelEllipse(tp[0] - 8, tp[1] - 0.5, 9.5, 7, done);
+      skelEllipse(tp[0] - 10, tp[1] - 6, 3.4, 2.6, done);
+      skelEllipse(tp[0] - 10, tp[1] + 5, 3.4, 2.6, done);
+      if (done) { ctx.save(); ctx.fillStyle = 'rgba(168,140,100,.5)'; ctx.beginPath(); ctx.arc(tp[0] - 12, tp[1] - 0.5, 1.4, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(tp[0] - 6, tp[1] - 2.5, 1.1, 0, 6.283); ctx.fill(); ctx.restore(); }
+    } else if (dinoId === 'trex') {
+      // 거대 발톱 — 앞발에서 낫처럼 굽은 커다란 발톱
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(8, -1.4); ctx.lineTo(13, -2.6); ctx.lineTo(18.5, -5.6); ctx.lineTo(21, -11.4);
+        ctx.lineTo(18.2, -10.6); ctx.lineTo(15, -6.6); ctx.lineTo(9.5, -4.4); ctx.closePath();
+      }, done);
+    } else if (dinoId === 'raptor') {
+      // 낫 발톱 — 발에서 날카롭게 휘어 오른 낫 모양 발톱
+      skelShape(function () {
+        ctx.beginPath();
+        ctx.moveTo(8, -1.4); ctx.lineTo(11.4, -2.4); ctx.lineTo(15, -5.4); ctx.lineTo(16.4, -9.2);
+        ctx.lineTo(13.8, -8.2); ctx.lineTo(11.6, -5); ctx.lineTo(8.6, -3.6); ctx.closePath();
+      }, done);
+    } else if (dinoId === 'spino') {
+      // 등 돛뼈 — 등줄기 위로 솟은 긴 신경돌기(돛) 7개
+      const pts = dinoSpinePts(sp);
+      (sp.sailXs || []).forEach(function (sx, i) {
+        const h = sp.sailHs[i], yb = dinoSpineYAt(pts, sx) + 1;
+        skelPath(function () {
+          ctx.beginPath(); ctx.moveTo(sx + 1.5, yb);
+          ctx.quadraticCurveTo(sx - 0.5, yb - h * 0.55, sx - 1.5, yb - h);
+        }, 2.3, done);
+      });
+    } else if (dinoId === 'ptera') {
+      // 날개뼈 — 양쪽 손목에서 부채꼴로 뻗은 긴 날개 손가락 뼈
+      const wr = sp.wingWrists || [];
+      const fans = [
+        [[[54, -78], [53, -68], [48, -58]], [[54, -72], [48, -62], [40, -52]], [[46, -64], [39, -55], [31, -46]]],
+        [[[-50, -75], [-49, -65], [-44, -56]], [[-50, -69], [-44, -60], [-36, -51]], [[-42, -61], [-36, -53], [-28, -45]]]
+      ];
+      wr.forEach(function (w, wi) {
+        (fans[wi] || []).forEach(function (f) {
+          const path = [[w[0], w[1]]].concat(f);
+          skelChain(skelSpline(path, 1), 1.5, 1.0, done);
+        });
+      });
+    } else if (dinoId === 'mosa') {
+      // 지느러미뼈 — 앞다리 손목에서 부채꼴로 뻗은 긴 노 모양 지느러미
+      const w = sp.flipperWrist || [12, -31];
+      const rays = [
+        [[2, -19], [-4, -10]], [[8, -15], [4, -6]], [[15, -14], [13, -4]], [[22, -17], [25, -7]]
+      ];
+      rays.forEach(function (r) {
+        skelChain(skelSpline([[w[0], w[1]], r[0], r[1]], 1), 1.9, 1.2, done);
+      });
+      skelEllipse(w[0], w[1] + 1.5, 4.2, 2.6, done);
+    } else if (dinoId === 'dooly') {
+      // 초능력 코뿔 — 이마 위로 솟은 황금빛 나선 뿔
+      const opt = { ink: SKEL.goldInk, fill: SKEL.goldFill, hi: SKEL.goldHi };
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(sk.x + 1, sk.y - 8.5); ctx.quadraticCurveTo(sk.x - 2, sk.y - 16, sk.x + 5, sk.y - 24); }, 4.2, done, opt);
+      skelPath(function () { ctx.beginPath(); ctx.moveTo(sk.x + 1, sk.y - 8.5); ctx.quadraticCurveTo(sk.x - 2, sk.y - 16, sk.x + 5, sk.y - 24); }, 1.2, done, { ink: 'rgba(255,246,200,.0)', fill: 'rgba(255,250,220,.75)', hi: 'rgba(255,252,230,.85)' });
+      skelEllipse(sk.x + 0.5, sk.y - 8.2, 3.6, 1.9, done, opt);
+    }
+  }
+
+  function drawDinoHip(sp, done) {
+    const p = sp.pelvis || sp.hip;
+    skelBone(p[0] + 1, p[1], p[0] - 10, p[1] - 8, 2.6, done);   // 장골 날개 (위·뒤)
+    skelBone(p[0], p[1], p[0] - 9, p[1] + 7, 2.0, done);        // 좌골 (아래·뒤)
+    skelBone(p[0] + 1, p[1] + 1, p[0] + 5, p[1] + 6, 1.8, done); // 치골 (아래·앞)
+    skelEllipse(p[0], p[1] + 0.5, 3.0, 2.6, done);               // 관절와
+  }
+  function drawDinoRibs(sp, side, done) {
+    const list = side === 'r' ? sp.ribR : sp.ribL;
+    if (!list) return;
+    const len = sp.ribLen || 14, bulge = sp.ribBulge || 6;
+    const opt = side === 'r' ? { ink: SKEL.inkFar, fill: SKEL.fillFar, hi: SKEL.hiFar } : null;
+    list.forEach(function (p) {
+      const x = p[0], y = p[1];
+      skelPath(function () {
+        ctx.beginPath(); ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x - bulge, y + len * 0.5, x + 1.5, y + len);
+      }, side === 'r' ? 2.0 : 2.4, done, opt);
+    });
+  }
+  function drawDinoChest(sp, done) {
+    const pts = sp.sternum;
+    if (!pts) return;
+    skelPath(function () {
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      if (pts.length === 3) ctx.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
+      else for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    }, 2.4, done);
+    // 복장뼈(가슴 한가운데 세로 판)
+    const mx = (pts[0][0] + pts[2][0]) / 2, my = (pts[0][1] + pts[2][1]) / 2;
+    skelEllipse(mx, my - 1, 3.2, 2.6, done);
+  }
+  function drawDinoSkeleton(dinoId, parts, t, slot) {
+    const sp = DINO_SKEL[dinoId];
+    if (!sp) return;
+    const probe = {};   // 검수용 — 이번 프레임에 부위별로 done/ghost 중 어느 상태로 그렸는지
+    const D = function (p) { const v = !!parts[p]; probe[p] = v ? 'done' : 'ghost'; return v; };
+    if (sp.sigBack) drawDinoSig(dinoId, sp, D('sig'));
+    // 등뼈 3구간 (엉치 → 허리 → 등)
+    const spineAll = dinoSpinePts(sp);
+    skelChain(spineAll.slice(0, 4), sp.r + 0.4, sp.r + 0.2, D('sacrum'));
+    skelChain(spineAll.slice(3, 8), sp.r + 0.1, sp.r, D('lumbar'));
+    skelChain(spineAll.slice(7, 14), sp.r, sp.r, D('spine'));
+    // 꼬리 · 골반 · 목
+    skelChain(skelSpline(sp.tail, 2), sp.tailR[0], sp.tailR[1], D('tail'));
+    drawDinoHip(sp, D('hip'));
+    skelChain(skelSpline(sp.neck, 2), sp.neckR[0], sp.neckR[1], D('neck'));
+    // 갈비뼈 — 먼쪽(rib_r) 먼저, 가까운쪽(rib_l) 나중
+    drawDinoRibs(sp, 'r', D('rib_r'));
+    // 가슴뼈 · 어깨뼈
+    drawDinoChest(sp, D('chest'));
+    skelBone(sp.scap[0], sp.scap[1], sp.scap[2], sp.scap[3], 2.2, D('shoulder'));
+    // 앞다리 (위팔 · 아래팔 · 앞발)
+    const lf = sp.legF;
+    skelBone(lf.a[0], lf.a[1], lf.b[0], lf.b[1], lf.r || 2.4, D('upperarm'));
+    skelBone(lf.b[0], lf.b[1], lf.c[0], lf.c[1], (lf.r || 2.4) - 0.3, D('lowerarm'));
+    if (lf.far) {   // 익룡 반대쪽 날개 뼈도 같은 부위
+      skelBone(lf.far.a[0], lf.far.a[1], lf.far.b[0], lf.far.b[1], lf.r || 2.4, D('upperarm'));
+      skelBone(lf.far.b[0], lf.far.b[1], lf.far.c[0], lf.far.c[1], (lf.r || 2.4) - 0.3, D('lowerarm'));
+    }
+    skelFoot(lf.c, lf.toes, D('forefoot'), lf.footR || 1.1);
+    // 뒷다리 (넓적다리 · 정강이 · 뒷발)
+    const lh = sp.legH;
+    skelBone(lh.a[0], lh.a[1], lh.b[0], lh.b[1], lh.r || 2.8, D('femur'));
+    skelBone(lh.b[0], lh.b[1], lh.c[0], lh.c[1], (lh.r || 2.8) - 0.3, D('shin'));
+    skelFoot(lh.c, lh.toes, D('hindfoot'), lh.footR || 1.2);
+    // 가까운쪽 갈비뼈는 어깨·위팔 위로 살짝 겹치게 마지막에
+    drawDinoRibs(sp, 'l', D('rib_l'));
+    // 머리 — 두개골 · 아래턱 · 이빨
+    const hd = DINO_HEAD[sp.skull.type];
+    if (hd) hd(sp.skull, D('skull'), D('jaw'), D('tooth'));
+    if (!sp.sigBack) drawDinoSig(dinoId, sp, D('sig'));
+    if (!dinoDrawProbe[sceneId]) dinoDrawProbe[sceneId] = {};
+    dinoDrawProbe[sceneId][dinoId] = probe;
+  }
+
+  // 전시대 + 거대 골격 + 명판 + 진행/완성 배지 한 벌 — 깊이 정렬(drawables) 속에서 캐릭터와 함께 그립니다
+  function drawDinoStand(o, t) {
+    const def = FOSSIL_BY_ID[o.dino];
+    if (!def) return;
+    const bx = Math.round(o.x * TILE), by = Math.round(o.y * TILE);
+    const asm = dinoAssembled(def.id);
+    const complete = asm.complete;
+    ctx.save();
+    // 바닥 그림자 (따뜻한 회갈색 — 검정 금지)
+    ctx.fillStyle = 'rgba(120,98,70,.26)';
+    ctx.beginPath(); ctx.ellipse(bx, by - 1.5, 50, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+    // 아래 단 (석회 계단)
+    ctx.fillStyle = '#d6c5a4'; ctx.fillRect(bx - 50, by - 8, 100, 6);
+    ctx.fillStyle = '#eee2c8'; ctx.fillRect(bx - 50, by - 8, 100, 1);
+    ctx.fillStyle = '#b7a382'; ctx.fillRect(bx - 50, by - 3, 100, 1);
+    // 몸체 (호두나무)
+    ctx.fillStyle = '#7d6244'; ctx.fillRect(bx - 44, by - 28, 88, 20);
+    ctx.fillStyle = '#a98a60'; ctx.fillRect(bx - 44, by - 28, 88, 1.5);
+    ctx.fillStyle = '#957757'; ctx.fillRect(bx - 44, by - 28, 3, 20);
+    ctx.fillStyle = '#6c5439'; ctx.fillRect(bx + 36, by - 28, 8, 20);
+    // 윗 상판 (밝은 석회)
+    ctx.fillStyle = '#f3e8cf'; ctx.fillRect(bx - 47, by - 34, 94, 6);
+    ctx.fillStyle = '#fffaf0'; ctx.fillRect(bx - 47, by - 34, 94, 1);
+    ctx.fillStyle = '#c8b38e'; ctx.fillRect(bx - 47, by - 29, 94, 1);
+    ctx.fillStyle = '#e2c067'; ctx.fillRect(bx - 44, by - 28, 88, 1);   // 황동 띠
+    // 모서리 금장 못
+    ctx.fillStyle = '#e2c067';
+    ctx.fillRect(bx - 46, by - 27, 2, 2); ctx.fillRect(bx + 44, by - 27, 2, 2);
+    ctx.fillRect(bx - 46, by - 11, 2, 2); ctx.fillRect(bx + 44, by - 11, 2, 2);
+    // 명판 — 완성하면 황금 명판, 아니면 이보리 명판
+    ctx.fillStyle = complete ? '#b88a2e' : '#c9b48e';
+    roundRect(bx - 39, by - 27.5, 78, 11.5, 2.5); ctx.fill();
+    ctx.fillStyle = complete ? '#f4d57e' : '#f7ead0';
+    roundRect(bx - 38, by - 26.5, 76, 9.5, 2); ctx.fill();
+    ctx.strokeStyle = complete ? 'rgba(255,244,190,.95)' : 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;
+    roundRect(bx - 38, by - 26.5, 76, 9.5, 2); ctx.stroke();
+    ctx.fillStyle = complete ? '#52320e' : '#4a3318'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 7.4px ' + FONT_STACK;
+    ctx.fillText(complete ? '★ ' + def.name : def.name, bx, by - 21.4);
+    // 이름표 아래 배지 — 진행 막대 + 'N / 20 조립' 또는 황금 '20/20 완성!'
+    const badgeY = by - 14.2;
+    if (complete) {
+      const gl = 0.7 + 0.3 * Math.sin(t * 0.005 + (o.slot | 0) * 1.3);
+      ctx.fillStyle = '#d9ad4a'; roundRect(bx - 31, badgeY, 62, 9.8, 4.8); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,170,' + (0.85 * gl).toFixed(2) + ')'; roundRect(bx - 30, badgeY + 0.8, 60, 3, 2); ctx.fill();
+      ctx.fillStyle = '#f6d982'; roundRect(bx - 29, badgeY + 4, 58, 4.6, 2.2); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,108,36,.8)'; ctx.lineWidth = 1; roundRect(bx - 31, badgeY, 62, 9.8, 4.8); ctx.stroke();
+      ctx.fillStyle = '#4a2f10'; ctx.font = '900 6.5px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('20/20 완성!', bx, badgeY + 5.4);
+    } else {
+      ctx.fillStyle = 'rgba(255,250,236,.97)'; roundRect(bx - 28, badgeY, 56, 9.8, 4.8); ctx.fill();
+      ctx.strokeStyle = 'rgba(160,124,70,.62)'; ctx.lineWidth = 1; roundRect(bx - 28, badgeY, 56, 9.8, 4.8); ctx.stroke();
+      const bw = Math.round(48 * (asm.got / Math.max(1, asm.total)));
+      ctx.fillStyle = 'rgba(188,164,126,.5)'; ctx.fillRect(bx - 24, badgeY + 7.6, 48, 1.4);
+      if (bw > 0) { ctx.fillStyle = '#c9922f'; ctx.fillRect(bx - 24, badgeY + 7.6, bw, 1.4); }
+      ctx.fillStyle = '#6b4a24'; ctx.font = '900 6.3px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(asm.got + ' / ' + asm.total + ' 조립', bx, badgeY + 3.6);
+    }
+    ctx.restore();
+
+    // ── 20부위 거대 골격 ──
+    ctx.save();
+    ctx.translate(bx, by - DINO_STAND_H);
+    if (complete) {
+      // 완성 연출 — 은은한 황금빛 빛무리 (밝은 홀 위에서도 빛나도록 'lighter' 합성)
+      const gl = 0.55 + 0.25 * Math.sin(t * 0.0022 + (o.slot | 0) * 1.3);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(0, -50, 6, 0, -50, 88);
+      gr.addColorStop(0, 'rgba(255,190,70,' + (0.30 * gl).toFixed(3) + ')');
+      gr.addColorStop(0.55, 'rgba(255,196,86,' + (0.14 * gl).toFixed(3) + ')');
+      gr.addColorStop(1, 'rgba(255,196,86,0)');
+      ctx.fillStyle = gr; ctx.fillRect(-92, -142, 184, 162);
+      ctx.restore();
+    }
+    drawDinoSkeleton(def.id, asm.parts, t, o.slot | 0);
+    ctx.restore();
+  }
+  // 완성된 공룡 위로 떠오르는 금빛 반짝임 (골격·캐릭터 위 레이어)
+  function drawMuseumDinoFX(t) {
+    if (!isDinoScene(sceneId)) return;
+    museumObj('museum_dinostand').forEach(function (o, i) {
+      const def = FOSSIL_BY_ID[o.dino];
+      if (!def) return;
+      const asm = dinoAssembled(def.id);
+      if (!asm.complete) return;
+      const bx = o.x * TILE, top = o.y * TILE - DINO_STAND_H - 52;
+      for (let k = 0; k < 4; k++) {
+        const ph = ((t * 0.0005 + k * 0.25 + i * 0.17) % 1 + 1) % 1;
+        const px = bx + Math.sin(ph * 6.283 + k * 1.7 + i) * (26 + k * 4);
+        const py = top + Math.cos(ph * 6.283 + k * 0.9) * 22 - 6;
+        const a = Math.sin(ph * Math.PI) * 0.85;
+        if (a > 0.1) {
+          ctx.fillStyle = 'rgba(255,240,180,' + a.toFixed(2) + ')';
+          ctx.fillRect(Math.round(px) - 1, Math.round(py), 3, 1);
+          ctx.fillRect(Math.round(px), Math.round(py) - 1, 1, 3);
+        }
+      }
+      for (let k = 0; k < 3; k++) {
+        const a2 = 0.35 + 0.35 * Math.sin(t * 0.004 + k * 2.1 + i);
+        if (a2 <= 0.05) continue;
+        const sx2 = bx - 26 + k * 24 + Math.sin(t * 0.001 + i + k) * 3;
+        const sy2 = top + 10 + k * 9;
+        ctx.fillStyle = 'rgba(255,250,220,' + a2.toFixed(2) + ')';
+        ctx.fillRect(Math.round(sx2), Math.round(sy2), 1.5, 1.5);
+      }
+    });
+  }
+
   // 🪧 온실 화단 구역 푯말 글씨 (2026-12-28 ?v=20261228b) — 화단 앞 왼쪽 모서리에 세운 원목 푯말(museum_bedsign) 판 안쪽 중앙에 구역 이름을 씁니다
   //    drawables 루프에서 푯말 스프라이트 바로 뒤에 그려서, 앞에 선 캐릭터가 푯말을 자연스럽게 가립니다
   const MUSEUM_BED_SIGN_NAMES = { crop: '과일·작물 화단', moss: '버섯·희귀 식물', sand: '산호·조개 수반' };
@@ -14128,7 +14958,8 @@
         : o.v === 'fish' ? st.fish + ' / ' + FISH.length + '종'
         : o.v === 'bug' ? st.bug + ' / ' + BUGS.length + '종'
         : o.v === 'ore' ? st.ore + ' / ' + ORES.length + '종'
-        : o.v === 'fossil' ? st.fossil + ' / ' + STRATA_FOSSILS.length + '종' : '';
+        : o.v === 'fossil' ? st.fossil + ' / ' + STRATA_FOSSILS.length + '종'
+        : (o.v === 'dino1' || o.v === 'dino2') ? (function () { const hs = dinoHallStats(o.v === 'dino1' ? 'museum_dino1' : 'museum_dino2'); return '완성 ' + hs.done + '/' + hs.maxDone + '마리 · ' + hs.pieces + '/' + hs.maxPieces + '조각'; })() : '';
       if (o.st === 'board') {
         // 🏛️ 로비 중앙 벽면 기증 현황판 — MUSEUM 헤더 아래 두 줄 + 진행 막대
         ctx.fillStyle = '#f7e6ae';
@@ -14167,6 +14998,8 @@
     else if (sceneId === 'museum_mine') drawMuseumMineFX(t);
     // 🐚 2026-12-30(?v=20261230p): 화석존 — 유리 쇼케이스 3동 핀조명·층별 빛줄기
     else if (sceneId === 'museum_fossil') drawMuseumFossilFX(t);
+    // 🦕 2026-12-30(?v=20261230q): 공룡 화석존 대형 홀 — 천장 스포트라이트 빛줄기·떠도는 먼지
+    else if (isDinoScene(sceneId)) drawMuseumDinoFX(t);
   }
   // 화면 공간 — 다가가면 전시품 위에 '품목명 / 기증 · 닉네임' 이름표가 쏙 (겹치면 위로 쌓음)
   // ⛏️ 2026-12-29(?v=20261229i) 광산존 — 가까운 줄의 기증 광물 이름표(최대 2장)를 유리 상자 위쪽 캐노피 바로 위에 가로로 나란히 그립니다
@@ -14279,7 +15112,7 @@
     const fossilList = entries.filter(function (e) { return e.kind === 'fossil'; });
     if (fossilList.length) drawMuseumFossilRowLabels(fossilList); else museumFossilLabelRects = [];
     entries.forEach(function (e) {
-      if (e.kind === 'ore' || e.kind === 'fossil') return;
+      if (e.kind === 'ore' || e.kind === 'fossil' || e.kind === 'dino') return;   // 광물·지층화석(케이스 위 이름표) · 공룡(전시대 배지·모달)은 따로 그립니다
       const p = project(e.kind === 'fish' ? e.cx : e.x, (e.kind === 'fish' ? e.cy : e.y) - 12);
       if (p.x < -70 || p.x > viewW + 70 || p.y < -40 || p.y > viewH + 40) return;
       if (e.kind === 'fish') {
@@ -14360,7 +15193,7 @@
   function openMuseum() {
     if (!S.joined) return;
     const st = museumStats();
-    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충·광물·지층화석 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
+    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충·광물·지층화석, 그리고 공룡 화석존의 공룡 뼈까지 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
     if (!S.offline) net.send({ t: 'museum_sync' });
     renderMuseumModal();
     if (dom.museumModal) dom.museumModal.hidden = false;
@@ -14374,7 +15207,7 @@
     S.museumOpen = false;
   }
   function setMuseumTab(kind) {
-    if (kind !== 'plant' && kind !== 'fish' && kind !== 'bug' && kind !== 'ore' && kind !== 'fossil') return;
+    if (kind !== 'plant' && kind !== 'fish' && kind !== 'bug' && kind !== 'ore' && kind !== 'fossil' && kind !== 'dino') return;
     museumTab = kind;
     renderMuseumModal();
   }
@@ -14403,6 +15236,14 @@
       const c = fossilBagCount(s.id);
       if (c > 0) rows.push({ kind: 'fossil', id: s.id, n: c, name: s.name });
     });
+    // 🦕 공룡 뼈 조각 200종 — 2026-12-30(?v=20261230q) 공룡 화석존 대형 홀 2개 오픈 (가방 S.fossilBag · 공룡·부위 순서)
+    FOSSILS.forEach(function (d) {
+      FOSSIL_PARTS.forEach(function (p) {
+        const fid = fossilItemId(d.id, p.id);
+        const c = fossilBagCount(fid);
+        if (c > 0) rows.push({ kind: 'dino', id: fid, n: c, name: fossilPieceName(fid) });
+      });
+    });
     return rows;
   }
   function renderMuseumModal() {
@@ -14414,12 +15255,13 @@
     if (dom.museumTabs) {
       Array.prototype.forEach.call(dom.museumTabs.querySelectorAll('.museum-tab'), function (b) {
         const k = b.dataset.kind || '';
-        const base = k === 'plant' ? '🌿 식물' : k === 'fish' ? '🐟 물고기' : k === 'bug' ? '🦋 곤충' : k === 'ore' ? '⛏️ 광물' : k === 'fossil' ? '🐚 화석' : '';
+        const base = k === 'plant' ? '🌿 식물' : k === 'fish' ? '🐟 물고기' : k === 'bug' ? '🦋 곤충' : k === 'ore' ? '⛏️ 광물' : k === 'fossil' ? '🐚 화석' : k === 'dino' ? '🦕 공룡 뼈' : '';
         const cnt = k === 'plant' ? st.plant + '/' + MUSEUM_PLANT_IDS.length
           : k === 'fish' ? st.fish + '/' + FISH.length
           : k === 'bug' ? st.bug + '/' + BUGS.length
           : k === 'ore' ? st.ore + '/' + ORES.length
-          : k === 'fossil' ? st.fossil + '/' + STRATA_FOSSILS.length : '';
+          : k === 'fossil' ? st.fossil + '/' + STRATA_FOSSILS.length
+          : k === 'dino' ? st.dino + '/' + MUSEUM_DINO_TOTAL : '';
         b.textContent = base + ' ' + cnt;
         b.classList.toggle('active', k === museumTab);
         b.setAttribute('aria-selected', k === museumTab ? 'true' : 'false');
@@ -14462,11 +15304,12 @@
         : museumTab === 'fish' ? '가방에 기증할 물고기가 없어요. 부두에서 낚시를 해 보세요!'
         : museumTab === 'ore' ? '가방에 기증할 광물이 없어요. 비밀 동굴 광차를 타고 깊은 광산에서 캐 보세요!'
         : museumTab === 'fossil' ? '가방에 기증할 지층화석이 없어요. 화석 발굴터의 3단 지층에서 발굴 브러시로 캐 보세요!'
+        : museumTab === 'dino' ? '가방에 기증할 공룡 뼈 조각이 없어요. 화석 발굴터의 3단 지층에서 발굴 브러시로 캐 보세요!'
         : '가방에 기증할 곤충이 없어요. 잠자리채로 곤충을 잡아 보세요!';
       dom.museumList.appendChild(el('p', 'shop-empty', emptyTxt));
     }
     if (dom.museumNote) {
-      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관·광산존·화석존)에 바로 전시되고, 가까이 가면 기증자 이름표가 보여요 · 같은 자료는 한 번만 기증할 수 있어요';
+      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관·광산존·화석존·공룡 화석존)에 바로 전시되고, 공룡 뼈는 20부위 중 기증된 부위부터 차례로 채워져요 · 같은 자료는 한 번만 기증할 수 있어요';
     }
   }
   function donateToMuseum(itemId) {
@@ -14475,7 +15318,8 @@
     museumPendingId = itemId;
     net.send({ t: 'museum_donate', itemId: itemId });
     renderMuseumModal();
-    setTimeout(function () { if (museumPendingId === itemId) { museumPendingId = ''; renderMuseumModal(); } }, 5000);
+    if (dinoModalId) renderDinoModal();
+    setTimeout(function () { if (museumPendingId === itemId) { museumPendingId = ''; renderMuseumModal(); if (dinoModalId) renderDinoModal(); } }, 5000);
   }
   function onMuseumDonateOk(msg) {
     museumPendingId = '';
@@ -14497,6 +15341,10 @@
       // 🐚 지층화석 — 가방(S.fossilBag)에서 1개 차감 (2026-12-30 ?v=20261230p)
       const left = fossilBagCount(id) - 1;
       if (left > 0) S.fossilBag[id] = left; else delete S.fossilBag[id];
+    } else if (parseFossilId(id)) {
+      // 🦕 공룡 뼈 조각 — 같은 가방(S.fossilBag)에서 1개 차감 (2026-12-30 ?v=20261230q)
+      const left = fossilBagCount(id) - 1;
+      if (left > 0) S.fossilBag[id] = left; else delete S.fossilBag[id];
     }
     const donor = String(msg.donor || S.nickname || '이웃').slice(0, 10);
     MUSEUM.donations[id] = { donor: donor, at: Date.now() };
@@ -14504,10 +15352,20 @@
     const st = museumStats();
     npcSay('museum_curator', '귀한 전시품을 기증해 주셔서 정말 감사해요! 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요');
     const nm = String(msg.name || '자료');
-    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : msg.kind === 'ore' ? '광산존' : msg.kind === 'fossil' ? '화석존' : '박물관';
+    const din = parseFossilId(id);
+    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : msg.kind === 'ore' ? '광산존' : msg.kind === 'fossil' ? '화석존' : msg.kind === 'dino' ? '🦕 공룡 화석존' : '박물관';
     toast('🏛️ ' + nm + josa(nm, '을', '를') + ' 기증했어요! ' + roomName + '에 전시됐어요');
     sfx.fanfare();
+    // 🦕 공룡 한 마리가 20/20 완성이 됐으면 완성 축하!
+    if (din) {
+      const asm = dinoAssembled(din.dinoId);
+      if (asm.complete) {
+        toast('🎉✨ ' + din.dino.name + ' 20/20 완성! 거대 골격이 다 채워졌어요!');
+        sfx.fanfare();
+      }
+    }
     if (S.museumOpen) renderMuseumModal();
+    if (dinoModalId) renderDinoModal();
   }
   function onMuseumDonateFail(msg) {
     museumPendingId = '';
@@ -14519,6 +15377,101 @@
       toast('🏛️ 박물관에 기증할 수 없는 물건이에요');
     }
     if (S.museumOpen) renderMuseumModal();
+    if (dinoModalId) renderDinoModal();
+  }
+
+  /* 🦕 공룡 화석존 — 전시대에서 여는 조립 현황 · 기증 모달 (2026-12-30 ?v=20261230q)
+     20부위 칸에 기증 완료(기증자 이름) / 미기증을 한눈에 · 가방에 든 이 공룡 뼈 조각은 [기증하기] 버튼으로 바로 기증 */
+  function openDinoModal(dinoId) {
+    if (!S.joined) return;
+    if (!FOSSIL_BY_ID[dinoId]) return;
+    dinoModalId = dinoId;
+    if (!S.offline) net.send({ t: 'museum_sync' });
+    renderDinoModal();
+    if (dom.dinoModal) dom.dinoModal.hidden = false;
+    walkPath = null;
+    setChatOpen(false);
+  }
+  function closeDinoModal() {
+    if (!dom.dinoModal) return;
+    dom.dinoModal.hidden = true;
+    dinoModalId = '';
+  }
+  function dinoBagRows(dinoId) {
+    const rows = [];
+    FOSSIL_PARTS.forEach(function (p) {
+      const fid = fossilItemId(dinoId, p.id);
+      const c = fossilBagCount(fid);
+      if (c > 0) rows.push({ id: fid, partId: p.id, n: c, name: fossilPieceName(fid), donated: !!MUSEUM.donations[fid] });
+    });
+    return rows;
+  }
+  function renderDinoModal() {
+    if (!dom.dinoModal || !dinoModalId) return;
+    const def = FOSSIL_BY_ID[dinoModalId];
+    if (!def) return;
+    const asm = dinoAssembled(def.id);
+    const hallKey = dinoHallOfDino(def.id);
+    const hall = DINO_HALLS[hallKey] || {};
+    if (dom.dinoHeading) dom.dinoHeading.textContent = def.emoji + ' ' + def.name + (asm.complete ? ' · 20/20 완성!' : ' ' + asm.got + '/' + asm.total);
+    if (dom.dinoEyebrow) dom.dinoEyebrow.textContent = '🦕 공룡 화석존 · ' + (hall.sub || '조립 전시');
+    if (dom.dinoTip) dom.dinoTip.textContent = (asm.complete ? '🎉 20/20 완성! 거대 골격이 전시대 위에 모두 채워졌어요 · ' : '기증된 부위만 따뜻한 아이보리 뼈로 채워지고, 남은 ' + (asm.total - asm.got) + '부위는 빈 실루엣으로 보여요 · ') + def.desc;
+    if (dom.dinoProgress) {
+      dom.dinoProgress.innerHTML = '';
+      const bar = el('div', 'dino-bar');
+      const fill = el('div', 'dino-bar-fill' + (asm.complete ? ' complete' : ''));
+      fill.style.width = Math.round(asm.got / Math.max(1, asm.total) * 100) + '%';
+      bar.appendChild(fill);
+      dom.dinoProgress.appendChild(bar);
+      dom.dinoProgress.appendChild(el('span', 'dino-prog-text' + (asm.complete ? ' complete' : ''), asm.complete ? '20/20 완성!' : asm.got + ' / ' + asm.total + ' 조립'));
+    }
+    if (dom.dinoParts) {
+      dom.dinoParts.innerHTML = '';
+      FOSSIL_PARTS.forEach(function (p) {
+        const rec = MUSEUM.donations[fossilItemId(def.id, p.id)];
+        const cell = el('div', 'dino-part' + (rec ? ' done' : ''));
+        cell.dataset.partId = p.id;
+        const pn = el('div', 'dino-part-name', p.name === '시그니처' ? def.sig : p.name);
+        cell.appendChild(pn);
+        const st = el('div', 'dino-part-state', rec ? '✓ ' + rec.donor : '미기증');
+        cell.appendChild(st);
+        dom.dinoParts.appendChild(cell);
+      });
+    }
+    const rows = dinoBagRows(def.id);
+    if (dom.dinoBagCount) dom.dinoBagCount.textContent = String(rows.reduce(function (s, r) { return s + r.n; }, 0));
+    if (dom.dinoBag) {
+      dom.dinoBag.innerHTML = '';
+      if (rows.length) {
+        rows.forEach(function (r) {
+          const rowEl = el('div', 'shop-row' + (r.donated ? ' donated' : ''));
+          rowEl.dataset.itemId = r.id;
+          rowEl.appendChild(iconWrapFor(r.id, 30));
+          const info = el('div', 'info');
+          info.appendChild(el('div', 'name', r.name + (r.donated ? '  ✓ 기증됨' : '')));
+          const meta = el('div', 'meta');
+          meta.appendChild(el('span', 'have', '가방 ' + r.n + '개'));
+          meta.appendChild(el('span', 'desc', r.donated ? ' · 이미 이 전시대에 기증된 부위예요' : ' · 아직 기증되지 않은 부위예요'));
+          info.appendChild(meta);
+          rowEl.appendChild(info);
+          const act = el('div', 'act');
+          if (r.donated) {
+            const done = el('span', 'museum-check', '✓');
+            act.appendChild(done);
+          } else {
+            const b = el('button', 'mini accent', '기증하기');
+            b.disabled = !!museumPendingId;
+            b.addEventListener('click', function () { donateToMuseum(r.id); });
+            act.appendChild(b);
+          }
+          rowEl.appendChild(act);
+          dom.dinoBag.appendChild(rowEl);
+        });
+      } else {
+        dom.dinoBag.appendChild(el('p', 'shop-empty', '가방에 이 공룡의 뼈 조각이 없어요. 화석 발굴터의 3단 지층에서 발굴 브러시로 캐 보세요!'));
+      }
+    }
+    if (dom.dinoNote) dom.dinoNote.textContent = '기증한 뼈 조각은 서버에 영구 저장되고, 같은 부위는 한 번만 기증할 수 있어요 · 20부위를 모두 채우면 황금 명판과 「20/20 완성!」 배지가 빛나요';
   }
 
   function findInteraction() {
@@ -14884,12 +15837,22 @@
           cands.push({ d: cd, make: function () { return { kind: 'museum', label: '🏛️ 기증하기' }; } });
         }
       }
-      // 🏛️ 아치형 문 — 로비 4관 + ⛏️ 광산존 안의 🐚 화석존 아치 (2026-12-30 ?v=20261230p)
-      if (sceneId === 'museum' || sceneId === 'museum_mine') {
+      // 🏛️ 아치형 문 — 로비 5관 + ⛏️ 광산존 안의 🐚 화석존 아치 + 🦕 공룡 화석존 제1·제2홀 아치 (2026-12-30 ?v=20261230q)
+      if (sceneId === 'museum' || sceneId === 'museum_mine' || isDinoScene(sceneId)) {
         const arch = nearMuseumArch();
         if (arch && arch.o.to && SCENES[arch.o.to]) {
           const ao = arch.o;
           cands.push({ d: arch.d, make: function () { return { kind: 'museumArch', label: MUSEUM_ARCH_ENTER[ao.v] || '들어가기', arch: ao }; } });
+        }
+      }
+      // 🦕 공룡 화석존 — 전시대(명판) 가까이: 조립 현황 모달 + 기증하기
+      if (isDinoScene(sceneId)) {
+        const ds = nearDinoStand();
+        if (ds) {
+          const ddef = FOSSIL_BY_ID[ds.o.dino];
+          const asm = dinoAssembled(ds.o.dino);
+          const dlabel = '🦴 ' + (ddef ? ddef.name : '공룡') + ' 조립·기증';
+          cands.push({ d: ds.d, make: function () { return { kind: 'dinoStand', label: dlabel, dinoId: ds.o.dino, stand: ds.o }; } });
         }
       }
       const seatMs = nearSeat();
@@ -15027,6 +15990,7 @@
       case 'board': openBoard(); break;
       case 'museum': openMuseum(); break;
       case 'museumArch': enterMuseumArch(it.arch); break;
+      case 'dinoStand': openDinoModal(it.dinoId); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -15114,6 +16078,8 @@
         : leaving === 'museum_fish' ? '🐟 대형 수족관에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_bug' ? '🦋 곤충관에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_fossil' ? '🐚 화석존에서 나와 광산존으로 돌아왔어요'
+        : leaving === 'museum_dino1' ? '🦕 공룡 화석존 제1홀에서 나와 중앙 로비로 돌아왔어요'
+        : leaving === 'museum_dino2' ? '🦕 공룡 화석존 제2홀에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum' ? '🏛️ 마을 박물관에서 나왔어요'
         : leaving === 'fossil' ? '🦴 화석 발굴터에서 계단으로 올라왔어요'
         : '집 밖으로 나왔어요'
@@ -17103,9 +18069,9 @@
     ] },
     // 🏛️ 마을 박물관 (2026-12-27) — 큐레이터 일반 NPC
     museum: { who: '마을 박물관 큐레이터', npc: 'museum_curator', lines: [
-      '안녕하세요! 마을 박물관입니다. 식물·물고기·곤충·광물·지층화석 기증을 받고 있어요!',
+      '안녕하세요! 마을 박물관입니다. 식물·물고기·곤충·광물·지층화석, 그리고 공룡 뼈 기증을 받고 있어요!',
       '기증해 주신 자료는 각 구역 전시대에 소중히 전시할게요.',
-      '🐚 화석존이 문을 열었어요! 광산존 오른쪽 아치로 들어가 지층화석 20종을 구경해 보세요.'
+      '🦕 공룡 화석존 대형 홀이 문을 열었어요! 로비 오른쪽 기둥 옆 아치로 들어가 거대 공룡 골격 10마리를 구경해 보세요.'
     ] }
   };
   // 홀덤펍 딜러가 가끔 건네는 한마디 (게임 중이 아닐 때만)
@@ -23010,7 +23976,7 @@
   /* ------------------------------------------------------------------ 👥 접속자 목록 (전체 위치) */
   // 왼쪽 위 '🟢 N명'을 누르면 지금 접속한 모두와 있는 자리를 보여 줍니다 (2026-12-29 ?v=20261229j).
   // · 서버가 닉네임·장소만 보내 주고(좌표 없음), 숨겨진 낙원에 있는 사람은 숫자·목록 모두에서 빠집니다.
-  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', fossil: '🦴', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️', museum_fossil: '🐚' };
+  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', fossil: '🦴', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️', museum_fossil: '🐚', museum_dino1: '🦕', museum_dino2: '🦕' };
   let whoTimer = null;
 
   function whoWhere(sc) {
@@ -23036,7 +24002,8 @@
     fossil: '화석 발굴터',
     sun_garden: '숨겨진 낙원',
     // 접속자 목록은 앞의 아이콘(WHO_ICON)을 붙여 보여 주므로 이름만 넣습니다 → "🏛️ 마을 박물관·🌿 식물 온실·🐟 대형 수족관·🦋 곤충관·⛏️ 깊은 광산·⛏️ 광산존"
-    museum: '마을 박물관', museum_plant: '식물 온실', museum_fish: '대형 수족관', museum_bug: '곤충관', museum_mine: '광산존', museum_fossil: '화석존'
+    museum: '마을 박물관', museum_plant: '식물 온실', museum_fish: '대형 수족관', museum_bug: '곤충관', museum_mine: '광산존', museum_fossil: '화석존',
+    museum_dino1: '공룡 화석존 제1홀', museum_dino2: '공룡 화석존 제2홀'
   };
 
   function whoIcon(sc) {
@@ -24582,7 +25549,7 @@
 
   function mapIndoorAnchor(id) {
     // 🏛️ 박물관 전시관(식물·물고기·곤충·광산)은 건물 문 앞을 박물관 위치로, ⛏️ 깊은 광산은 비밀 동굴 입구로 표시합니다
-    const sceneKey = (id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug' || id === 'museum_mine' || id === 'museum_fossil') ? 'museum'
+    const sceneKey = (id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug' || id === 'museum_mine' || id === 'museum_fossil' || id === 'museum_dino1' || id === 'museum_dino2') ? 'museum'
       : (id === 'mine' ? 'cave' : id);
     const o = SCENES.outside.objects.filter(function (x) { return x.scene === sceneKey; })[0];
     if (!o) return null;
@@ -28847,6 +29814,13 @@
         if (o.kind === 'fossil_node') drawables.push({ sortY: o.y * TILE, type: 'fossilnode', o: o });
       }
     }
+    // 🦕 공룡 화석존 — 거대 골격 전시대 5개 (캐릭터와 깊이 정렬)
+    if (isDinoScene(sceneId)) {
+      for (let i = 0; i < scene.objects.length; i++) {
+        const o = scene.objects[i];
+        if (o.kind === 'museum_dinostand') drawables.push({ sortY: o.y * TILE, type: 'dinostand', o: o });
+      }
+    }
     // ☀️ 숨겨진 낙원 — 한정 식물(햇살꽃·이슬 열매)과 석등 위 빛 올빼미
     if (sceneId === 'sun_garden') {
       for (let i = 0; i < gatherPlots.length; i++) {
@@ -28948,6 +29922,8 @@
         drawOreNode(d.o, t);
       } else if (d.type === 'fossilnode') {
         drawFossilNode(d.o, t);
+      } else if (d.type === 'dinostand') {
+        drawDinoStand(d.o, t);
       } else if (d.type === 'cartride') {
         drawCartRideFor(d.p, d.ride, t);
       } else if (d.type === 'liftride') {
@@ -31873,6 +32849,9 @@
     const b = e.target && e.target.closest ? e.target.closest('.museum-tab') : null;
     if (b && b.dataset.kind) setMuseumTab(b.dataset.kind);
   });
+  // 🦕 공룡 화석존 조립 현황·기증 모달 닫기
+  if (dom.dinoClose) dom.dinoClose.addEventListener('click', closeDinoModal);
+  if (dom.dinoModal) dom.dinoModal.addEventListener('click', function (e) { if (e.target === dom.dinoModal) closeDinoModal(); });
 
 
   /* ------------------------------------------------------------------ 🐑 2027 정미년 새해 선물 — 붉은양 코스튬 */
@@ -32632,6 +33611,7 @@
       (dom.whaleModal && !dom.whaleModal.hidden) || (dom.whaleFeedModal && !dom.whaleFeedModal.hidden) ||
       (dom.sheepGiftModal && !dom.sheepGiftModal.hidden) ||
       (dom.boardModal && !dom.boardModal.hidden) || (dom.museumModal && !dom.museumModal.hidden) ||
+      (dom.dinoModal && !dom.dinoModal.hidden) ||
       (dom.boxModal && !dom.boxModal.hidden) ||
       (dom.giftModal && !dom.giftModal.hidden) ||
       (dom.cookModal && !dom.cookModal.hidden) ||
@@ -35106,6 +36086,39 @@
     museumLabelRects: function () { return museumOreLabelRects.slice(); },
     museumFossilLabelRects: function () { return museumFossilLabelRects.slice(); },
     closeMuseum: closeMuseum,
+    // 🦕 공룡 화석존 — 전시대 조립 현황·기증 모달 검수용 (2026-12-30 ?v=20261230q)
+    dinoModal: function () {
+      return { open: !!(dom.dinoModal && !dom.dinoModal.hidden), dinoId: dinoModalId,
+        heading: dom.dinoHeading ? dom.dinoHeading.textContent : '', eyebrow: dom.dinoEyebrow ? dom.dinoEyebrow.textContent : '',
+        tip: dom.dinoTip ? dom.dinoTip.textContent : '', progress: dom.dinoProgress ? (dom.dinoProgress.textContent || '').replace(/\s+/g, ' ').trim() : '',
+        parts: Array.prototype.map.call(dom.dinoParts ? dom.dinoParts.querySelectorAll('.dino-part') : [], function (c) {
+          return { partId: c.dataset.partId, cls: c.className, text: (c.textContent || '').replace(/\s+/g, ' ').trim() };
+        }),
+        bag: Array.prototype.map.call(dom.dinoBag ? dom.dinoBag.querySelectorAll('.shop-row') : [], function (r) {
+          const bt = r.querySelector('button');
+          return { id: r.dataset.itemId, cls: r.className, text: (r.textContent || '').replace(/\s+/g, ' ').trim(), disabled: !!(bt && bt.disabled), hasCheck: !!r.querySelector('.museum-check') };
+        }),
+        bagCount: dom.dinoBagCount ? dom.dinoBagCount.textContent : '', note: dom.dinoNote ? dom.dinoNote.textContent : '' };
+    },
+    openDinoModal: openDinoModal,
+    closeDinoModal: closeDinoModal,
+    dinoHall: function () {
+      if (!isDinoScene(sceneId)) return null;
+      const hall = DINO_HALLS[sceneId];
+      return { scene: sceneId, key: hall.key, title: hall.title, sub: hall.sub, stats: dinoHallStats(sceneId),
+        stands: museumObj('museum_dinostand').sort(function (a, b) { return (a.slot | 0) - (b.slot | 0); }).map(function (o) {
+          const def = FOSSIL_BY_ID[o.dino], a = dinoAssembled(o.dino);
+          return { slot: o.slot | 0, dinoId: o.dino, name: def ? def.name : o.dino, got: a.got, complete: a.complete, parts: a.parts, x: Math.round(o.x * TILE), y: Math.round(o.y * TILE) };
+        }) };
+    },
+    dinoStandDist: function () { const ds = nearDinoStand(); return ds ? { dino: ds.o.dino, d: Math.round(ds.d) } : null; },
+    dinoDrawProbe: function () { return JSON.parse(JSON.stringify(dinoDrawProbe)); },
+    dinoSkelInfo: function () {
+      return Object.keys(DINO_SKEL).map(function (id) {
+        const sp = DINO_SKEL[id];
+        return { id: id, skull: sp.skull && sp.skull.type, hasHead: !!(sp.skull && DINO_HEAD[sp.skull.type]), hall: dinoHallOfDino(id), sig: !!sp.sigPts || ['trike','stego','anky','trex','raptor','spino','ptera','mosa','dooly'].indexOf(id) !== -1 };
+      });
+    },
     // 📋 칭호 게시판 재전송 검수용
     syncTitlesOnce: function () { return syncUnlockedTitlesOnce(); },
     // 🐾 펫 발자국·🏠 굴뚝 연기 검수용 (2026-12-30 ?v=20261230f)

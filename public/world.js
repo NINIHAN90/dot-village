@@ -1795,8 +1795,9 @@
       { kind: 'museum_arch', v: 'fish', to: 'museum_fish', x: 6.9, y: 4.2 },
       { kind: 'museum_arch', v: 'bug', to: 'museum_bug', x: 17.1, y: 4.2 },
       { kind: 'museum_arch', v: 'mine', to: 'museum_mine', x: 21.3, y: 4.2 },   // ⛏️ 광산존 — 2026-12-29(?v=20261229b) 오픈!
-      // 🦴 광산존 옆 화석존 자리 안내 푯말 — 광산존 안 오른쪽 벽가에 나무 판자로 막힌 화석존 입구(준비 중)가 있어요
-      { kind: 'museum_fossilsign', x: 21.2, y: 12.4 },
+      // 🦕 2026-12-30(?v=20261230q) — 오른쪽 기둥 옆 「🦕 공룡 화석존 · 준비 중」 푯말 자리를 실제 입장 아치 문으로 오픈!
+      //    (아치 문 v:'dino' → 제1홀 museum_dino1 · 전체 유저 공개)
+      { kind: 'museum_arch', v: 'dino', to: 'museum_dino1', x: 21.2, y: 12.4 },
       // 가운데 안내 데스크와 큐레이터 — 큐레이터 얼굴·상반신이 데스크 위로 다 보이게
       { kind: 'museum_curator', x: 12, y: 5.1 },
       { kind: 'museum_desk', x: 12, y: 6.5 },
@@ -2076,6 +2077,95 @@
       { kind: 'exitmat', flat: true, x: 12, y: 17.15 }
     ],
     exit: { x: 12, y: 17.15, scene: 'museum_mine', at: { x: 20.25, y: 5.75 } }
+  };
+
+  // 🦕 박물관 공룡 화석존 — 대형 홀 2개 (2026-12-30 ?v=20261230q 오픈 · 전체 유저 공개)
+  //  · 제1홀 museum_dino1 = 초식·하늘 공룡관 5마리 (트리케라톱스 · 브라키오사우루스 · 스테고사우루스 · 안킬로사우루스 · 프테라노돈)
+  //  · 제2홀 museum_dino2 = 육식·바다·전설 공룡관 5마리 (티라노사우루스 · 벨로키랍토르 · 스피노사우루스 · 모사사우루스 · 둘리사우르스)
+  //  · 36×18 · wallRows 5(높은 천장 = 80px 석회·테라코타 벽) · 따뜻한 대리석 바닥(marble) — 캐릭터를 따라 스크롤합니다.
+  //  · 전시대 5개(museum_dinostand · dino = window.FOSSILS id) — 20부위 장대 골격은 서버 museumDonations
+  //    (fossil_<공룡>_<부위>)에 따라 game.js가 부위별로 하나씩 채워 그립니다.
+  //  · 제1홀 → 제2홀 아치(오른쪽 위 벽 · v:'dino2') · 제2홀 → 제1홀 아치(왼쪽 위 벽 · v:'dino1') · 남쪽 출입구(exitmat)는 로비로 돌아갑니다.
+  scenes.museum_dino1 = {
+    id: 'museum_dino1',
+    name: '🦕 공룡 화석존 · 제1홀',
+    interior: true,
+    theme: {
+      wall: '#ead4ac', wall2: '#dfc495', trim: '#b79f78',
+      floor: 'stone', floorBase: '#f2ecde', wallStyle: 'dinohall', floorStyle: 'marble'
+    },
+    width: 36,
+    height: 18,
+    wallRows: 5,
+    spawn: { x: 18, y: 16.3 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(36, 18, 'w', 5),
+    objects: [
+      // 상단 벽면 금테 현판 (🦕 공룡 화석존 · 제1홀 / 완성 N/5마리 · N/100조각)
+      { kind: 'museum_plaque', v: 'dino1', st: 'wall', x: 18, y: 3.15 },
+      // 거대 골격 전시대 5개 — 20부위 조립 (slot 0..4 = 초식·하늘 5종 순서 · 96px 간격)
+      { kind: 'museum_dinostand', dino: 'trike', slot: 0, x: 4.7, y: 13.0 },
+      { kind: 'museum_dinostand', dino: 'brachio', slot: 1, x: 10.7, y: 13.0 },
+      { kind: 'museum_dinostand', dino: 'stego', slot: 2, x: 16.7, y: 13.0 },
+      { kind: 'museum_dinostand', dino: 'anky', slot: 3, x: 22.7, y: 13.0 },
+      { kind: 'museum_dinostand', dino: 'ptera', slot: 4, x: 28.7, y: 13.0 },
+      // ➡️ 제2홀(육식·바다·전설 공룡관)으로 통하는 아치 통로 — 위쪽 벽 오른쪽
+      { kind: 'museum_arch', v: 'dino2', to: 'museum_dino2', x: 34.0, y: 5.3 },
+      // 🕯️ 천장에 매달린 황동 랜턴 2개 — 왼쪽 구석 · 가운데
+      { kind: 'museum_brasslamp', x: 2.2, y: 5.35 },
+      { kind: 'museum_brasslamp', x: 18.0, y: 5.35 },
+      // 🏛️ 클래식 석조 기둥 1쌍 — 출구 좌우
+      { kind: 'museum_column', x: 1.0, y: 16.4 },
+      { kind: 'museum_column', x: 35.0, y: 16.4 },
+      // 🕯️ 로비로 돌아가는 출입구 — 작은 황동 바닥 랜턴 두 개
+      { kind: 'museum_exitlamp', x: 16.625, y: 17.05 },
+      { kind: 'museum_exitlamp', x: 19.375, y: 17.05 },
+      // 남쪽 하단 출입구 — 로비로 돌아가기
+      { kind: 'exitmat', flat: true, x: 18, y: 17.15 }
+    ],
+    exit: { x: 18, y: 17.15, scene: 'museum', at: { x: 21.2, y: 13.6 } }
+  };
+
+  scenes.museum_dino2 = {
+    id: 'museum_dino2',
+    name: '🦕 공룡 화석존 · 제2홀',
+    interior: true,
+    theme: {
+      wall: '#ead4ac', wall2: '#dfc495', trim: '#b79f78',
+      floor: 'stone', floorBase: '#f2ecde', wallStyle: 'dinohall', floorStyle: 'marble'
+    },
+    width: 36,
+    height: 18,
+    wallRows: 5,
+    spawn: { x: 18, y: 16.3 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(36, 18, 'w', 5),
+    objects: [
+      // 상단 벽면 금테 현판 (🦕 공룡 화석존 · 제2홀 / 완성 N/5마리 · N/100조각)
+      { kind: 'museum_plaque', v: 'dino2', st: 'wall', x: 18, y: 3.15 },
+      // 거대 골격 전시대 5개 — 20부위 조립 (slot 0..4 = 육식·바다·전설 5종 순서 · 마지막은 마을 오리지널 둘리사우르스!)
+      { kind: 'museum_dinostand', dino: 'trex', slot: 0, x: 7.4, y: 13.0 },
+      { kind: 'museum_dinostand', dino: 'raptor', slot: 1, x: 13.4, y: 13.0 },
+      { kind: 'museum_dinostand', dino: 'spino', slot: 2, x: 19.4, y: 13.0 },
+      { kind: 'museum_dinostand', dino: 'mosa', slot: 3, x: 25.4, y: 13.0 },
+      { kind: 'museum_dinostand', dino: 'dooly', slot: 4, x: 31.4, y: 13.0 },
+      // ⬅️ 제1홀(초식·하늘 공룡관)로 돌아가는 아치 통로 — 위쪽 벽 왼쪽
+      { kind: 'museum_arch', v: 'dino1', to: 'museum_dino1', x: 2.1, y: 5.3 },
+      // 🕯️ 천장에 매달린 황동 랜턴 2개 — 가운데 · 오른쪽 구석
+      { kind: 'museum_brasslamp', x: 18.0, y: 5.35 },
+      { kind: 'museum_brasslamp', x: 34.0, y: 5.35 },
+      // 🏛️ 클래식 석조 기둥 1쌍 — 출구 좌우
+      { kind: 'museum_column', x: 1.0, y: 16.4 },
+      { kind: 'museum_column', x: 35.0, y: 16.4 },
+      // 🕯️ 로비로 돌아가는 출입구 — 작은 황동 바닥 랜턴 두 개
+      { kind: 'museum_exitlamp', x: 16.625, y: 17.05 },
+      { kind: 'museum_exitlamp', x: 19.375, y: 17.05 },
+      // 남쪽 하단 출입구 — 로비로 돌아가기
+      { kind: 'exitmat', flat: true, x: 18, y: 17.15 }
+    ],
+    exit: { x: 18, y: 17.15, scene: 'museum', at: { x: 21.2, y: 13.6 } }
   };
 
   /* ------------------------------------------------------------------ 🦴 공룡 화석 발굴터 (2026-12-30 ?v=20261230l) */

@@ -255,7 +255,8 @@ const MAX_HOUSE_LEVEL = 3;
 // 🏛️ 마을 박물관은 멀티룸(중앙 로비 + 식물 온실·대형 수족관·곤충관 전시실) — 2026-12-27
 // ⛏️ 2026-12-29(?v=20261229b): 광산존(museum_mine) 오픈 + 깊은 광산(mine) 맵 추가
 // 🐚 2026-12-30(?v=20261230p): 일반 지층화석 화석존(museum_fossil) 오픈 — 전체 유저 공개
-const MUSEUM_SCENES = ['museum', 'museum_plant', 'museum_fish', 'museum_bug', 'museum_mine', 'museum_fossil'];
+// 🦕 2026-12-30(?v=20261230q): 공룡 화석존 대형 홀 2개(museum_dino1 제1홀 · museum_dino2 제2홀) 오픈 — 전체 유저 공개
+const MUSEUM_SCENES = ['museum', 'museum_plant', 'museum_fish', 'museum_bug', 'museum_mine', 'museum_fossil', 'museum_dino1', 'museum_dino2'];
 function isMuseumSceneId(id) { return MUSEUM_SCENES.indexOf(id) !== -1; }
 const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden', 'mine', 'fossil'].concat(MUSEUM_SCENES)
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
@@ -1890,6 +1891,17 @@ const MUSEUM_ITEMS = (function () {
   ORE_IDS.forEach(function (id) { out[id] = { kind: 'ore', name: ORES[id].name, rarity: ORES[id].rarity }; });
   // 🐚 일반 지층화석 20종 — 2026-12-30(?v=20261230p) 화석존 오픈 · 박물관 기증 검증
   STRATA_FOSSIL_IDS.forEach(function (id) { out[id] = { kind: 'fossil', name: STRATA_FOSSILS[id].name, rarity: STRATA_FOSSILS[id].rarity }; });
+  // 🦕 공룡 뼈 조각 200개 (10종 × 20부위) — 2026-12-30(?v=20261230q) 공룡 화석존 대형 홀 2개 조립 전시 · 박물관 기증 검증
+  //    · id = fossil_<공룡>_<부위> (public/items.js window.FOSSILS · FOSSIL_PARTS와 같은 id) · 이름 = 공룡 이름 + 부위 이름(시그니처는 sig 이름)
+  //    · 극악 핵심(두개골·시그니처)은 게시판 소식 대상인 'legend'로 올려 귀한 뼈가 소식에 실리게 합니다
+  Object.keys(FOSSIL_DINOS).forEach(function (d) {
+    const din = FOSSIL_DINOS[d];
+    FOSSIL_PART_IDS.forEach(function (p) {
+      const part = FOSSIL_PARTS[p];
+      const rar = part.rarity === 'epic' ? 'legend' : part.rarity;
+      out[fossilItemId(d, p)] = { kind: 'dino', name: din.name + ' ' + (p === 'sig' ? din.sig : part.name), rarity: rar };
+    });
+  });
   return out;
 })();
 // KST 시각 → 낮·노을·밤

@@ -1861,6 +1861,36 @@ window.ART = (function () {
           rect(g, x + 1, y, 1, TILE, 'rgba(255,255,255,.22)');
         }
         if (n > 0.9) rect(g, x + 3 + Math.floor(hash2(tx, ty, 512) * 9), y + 2 + Math.floor(hash2(tx, ty, 513) * 11), 1, 1, 'rgba(255,248,224,.6)');
+      } else if (wallStyle === 'dinohall') {
+        // 🦕 2026-12-30(?v=20261230q) 공룡 화석존 대형 홀 — 따뜻한 석회 블록 벽 + 테라코타 프리즈(띠 장식) + 은은한 화석 부조
+        //    까만/초진갈색 외곽선 없이 석회·테라코타·황토 동색만으로 마감합니다 (기존 박물관 화석존·광산존과 한 세트).
+        const baseDin = base;
+        rect(g, x, y, TILE, TILE, shade(baseDin, (hash2(tx, ty, 601) - 0.5) * 0.05));
+        for (let r = 0; r < 2; r++) {
+          const by = y + r * 8;
+          rect(g, x, by + 7, TILE, 1, 'rgba(176,146,104,.26)');
+          const off = ((ty * 2 + r) % 2) ? 8 : 0;
+          rect(g, x + off, by, 1, 7, 'rgba(176,146,104,.20)');
+          rect(g, x, by, TILE, 1, 'rgba(255,252,240,.28)');
+        }
+        // 테라코타 프리즈 — 벽 맨 아래 소벽 줄 바로 위 (wallRows-2번째 줄 위쪽 6px)
+        if (ty === (scene.wallRows || 4) - 2) {
+          rect(g, x, y, TILE, 6, '#cd8a5e');
+          rect(g, x, y, TILE, 1, '#e8ab7e');
+          rect(g, x, y + 5, TILE, 1, 'rgba(122,72,42,.34)');
+          if ((tx + 1) % 2 === 0) { rect(g, x + 3, y + 2, 2, 2, '#f7ecd4'); rect(g, x + 11, y + 2, 2, 2, '#f7ecd4'); }
+        }
+        // 드문드문 남은 화석 부조(나선 암모나이트 · 뼈 조각 자국) — 은은한 황토빛
+        if (ty < (scene.wallRows || 4) - 2 && hash2(tx, ty, 602) > 0.88) {
+          const fx = x + 5 + Math.floor(hash2(tx, ty, 603) * 5), fy = y + 5 + Math.floor(hash2(tx, ty, 604) * 4);
+          ellipse(g, fx, fy, 3.4, 3, 'rgba(206,176,130,.42)');
+          ellipse(g, fx, fy, 1.8, 1.6, 'rgba(240,226,198,.75)');
+          rect(g, fx, fy, 1, 1, 'rgba(168,134,92,.55)');
+        } else if (ty < (scene.wallRows || 4) - 2 && hash2(tx, ty, 605) > 0.9) {
+          const bx = x + 3 + Math.floor(hash2(tx, ty, 606) * 6), by2 = y + 3 + Math.floor(hash2(tx, ty, 607) * 7);
+          rect(g, bx, by2, 6, 1, 'rgba(196,168,124,.42)'); rect(g, bx + 1, by2 - 1, 1, 3, 'rgba(196,168,124,.42)'); rect(g, bx + 4, by2 - 1, 1, 3, 'rgba(196,168,124,.42)');
+        }
+        if (n > 0.86) rect(g, x + 3, y + 3, 5, 1, 'rgba(255,252,240,.34)');
       } else if (wallStyle === 'minewall') {
         // ⛏️ 박물관 광산존 — 거친 어두운 바위 벽, 광석 가루 반짝임, 드문드문 마른 이끼
         rect(g, x, y, TILE, TILE, shade(base, (hash2(tx, ty, 301) - 0.5) * 0.10));
@@ -18402,6 +18432,9 @@ window.ART = (function () {
       bug:   { frame: '#9a8a3c', frameHi: '#c2b25a', frameLo: '#6f6328', inner: '#3c3716', glow: '#f4e59a' },
       mine:  { frame: '#6b6259', frameHi: '#8d8379', frameLo: '#4a433c', inner: '#16151c', glow: '#f2cf4a' },
       fossil:{ frame: '#b08654', frameHi: '#d8b47e', frameLo: '#8a6640', inner: '#4a3a26', glow: '#ffe2a8' },
+      dino:  { frame: '#c58a54', frameHi: '#e6b27c', frameLo: '#96633a', inner: '#4a2f1e', glow: '#ffe0a8' },
+      dino1: { frame: '#b98856', frameHi: '#dab07e', frameLo: '#8a613c', inner: '#3f2c1e', glow: '#ffe2b0' },
+      dino2: { frame: '#b98856', frameHi: '#dab07e', frameLo: '#8a613c', inner: '#3f2c1e', glow: '#ffe2b0' },
       lobby: { frame: '#b79f78', frameHi: '#d8c49c', frameLo: '#8a7454', inner: '#3a2f24', glow: '#f2d27c' }
     }[v] || { frame: '#b79f78', frameHi: '#d8c49c', frameLo: '#8a7454', inner: '#3a2f24', glow: '#f2d27c' };
     return sprite('museum_arch:' + v, 64, 72, function (g) {
@@ -18454,6 +18487,30 @@ window.ART = (function () {
         rect(g, -5, -44, 10, 4, 'rgba(255,226,168,.4)'); rect(g, -2, -46, 4, 2, 'rgba(255,244,214,.6)');
         rect(g, -20, -28, 3, 26, '#a87c4c'); rect(g, 17, -28, 3, 26, '#96703f');
         rect(g, -21, -31, 42, 4, '#b98c58'); rect(g, -21, -31, 42, 1, '#d8b47e');
+      } else if (v === 'dino' || v === 'dino1' || v === 'dino2') {
+        // 🦕 2026-12-30(?v=20261230q) 공룡 화석존 아치 — 배지에 작은 이보리 뼈 골격(목 긴 공룡 실루엣) · 안쪽에 거대 골격 전시관 불빛
+        //   v = 'dino'(로비 → 제1홀) · 'dino1'(제1홀 방향 ⬅️) · 'dino2'(제2홀 방향 ➡️)
+        // 배지 바탕(밝은 이보리) 위에 황토빛 뼈 실루엣: 머리·목·등뼈·꼬리
+        ellipse(g, 0, -55, 4.4, 4.4, '#f7ead0');
+        rect(g, -2, -58, 2, 2, '#8a5a34');                 // 머리
+        rect(g, -1, -56, 1, 2, '#8a5a34');
+        rect(g, 0, -55, 1, 1, '#8a5a34');
+        rect(g, -1, -54, 2, 1, '#8a5a34');                 // 목·등뼈
+        rect(g, 1, -54, 1, 1, '#8a5a34');
+        rect(g, 2, -54, 1, 2, '#8a5a34');                  // 꼬리
+        rect(g, -2, -52, 1, 2, '#8a5a34'); rect(g, 1, -52, 1, 2, '#8a5a34');   // 두 다리
+        // 안쪽 전시관 불빛 — 거대 골격이 서 있는 따뜻한 빛
+        rect(g, -8, -46, 16, 5, 'rgba(255,226,168,.36)'); rect(g, -3, -49, 6, 2, 'rgba(255,244,214,.55)');
+        // 문 양쪽에 작은 뼈 기둥 장식
+        rect(g, -20, -30, 3, 28, '#a87c4c'); rect(g, 17, -30, 3, 28, '#96703f');
+        rect(g, -21, -33, 42, 4, '#b98c58'); rect(g, -21, -33, 42, 1, '#d8b47e');
+        if (v === 'dino1') {
+          // ⬅️ 제1홀 방향 — 왼쪽 화살표
+          rect(g, 0, -26, 10, 2, '#e2c067'); rect(g, -3, -29, 2, 8, '#e2c067'); rect(g, -6, -27.5, 2, 5, '#e2c067');
+        } else if (v === 'dino2') {
+          // ➡️ 제2홀 방향 — 오른쪽 화살표
+          rect(g, -10, -26, 10, 2, '#e2c067'); rect(g, 1, -29, 2, 8, '#e2c067'); rect(g, 4, -27.5, 2, 5, '#e2c067');
+        }
       } else {
         rect(g, -2, -54, 4, 2, '#e2c067');
       }
@@ -20548,7 +20605,7 @@ window.ART = (function () {
       // (배 구멍·발광버섯 램프도 퀘스트 진행에 따라 그림/빛이 달라져 game.js가 그립니다)
       if (o.kind === 'wheat' || o.kind === 'gather' || o.kind === 'plot' || o.kind === 'cat' ||
           o.kind === 'cow' || o.kind === 'chicken' || o.kind === 'merry_hole' || o.kind === 'merry_lamp' ||
-          o.kind === 'fossil_node') return null;   // 🦴 화석 노드는 game.js가 상태(타격·균열·진행률)에 따라 직접 그립니다
+          o.kind === 'fossil_node' || o.kind === 'museum_dinostand') return null;   // 🦴 화석 노드는 game.js가 상태(타격·균열·진행률)에 따라 직접 그립니다 · 🦕 공룡 전시대·골격도 game.js가 기증 현황에 따라 직접 그림
       const s = objectSprite(o);
       return {
         o: o,
