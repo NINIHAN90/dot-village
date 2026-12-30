@@ -2867,9 +2867,18 @@
         { x0: x + 19, x1: x + 28, y0: y - 10, y1: y }
       ];
       case 'ore_node': return { x0: x - 12, x1: x + 12, y0: y - 10, y1: y };
-      // 🦴 공룡 화석 발굴터 입구 3안(2026-12-30 ?v=20261230n) — 낮은 밧줄 울타리+돌 구덩이(왼쪽 기둥 x-32 .. 팻말 오른끝 x+54 · 위 y-42 .. 구덩이 아랫줄 y+0.5)를 막습니다.
-      //    26행 가로길(416..432) 끝자락은 구덩이 뒤쪽 절반만 덮고, 27행 앞 잔디는 열어 둬 돌계단 앞에 서서 [들어가기]
-      case 'fossil_entrance': return { x0: x - 32, x1: x + 54, y0: y - 42, y1: y + 0.5 };
+      // 🦴 공룡 화석 발굴터 입구 3안 반시계 90° 회전(2026-12-30 ?v=20261230o) — 돌 테두리 구덩이 + 북·서·남 기둥·밧줄 + 남쪽 팻말.
+      //    · 돌 구덩이: x 10..40 · y 402..446 (anchor 기준 x-22..x+8 · y-30..y+14) — 동쪽 계단 입구는 활짝 열림
+      //    · 북서·북동 기둥(392..404) · 남서·남동 기둥(432..446, 정확히 26행/27행 경계에서 시작 → 26행 흙길 416..432 한 픽셀도 안 막음 · x≥46은 완전히 빔)
+      //    · 남쪽 팻말 기둥(22..25 · 468..482) — 구덩이 아래 잔디(27행 쪽)
+      case 'fossil_entrance': return [
+        { x0: x - 22, x1: x + 8, y0: y - 30, y1: y + 14 },      // 돌 테두리 구덩이 (world 10..40 × 402..446)
+        { x0: x - 26, x1: x - 22, y0: y - 40, y1: y - 28 },     // 북서 기둥 (6..10 × 392..404)
+        { x0: x + 8, x1: x + 12, y0: y - 40, y1: y - 28 },      // 북동 기둥 (40..44 × 392..404)
+        { x0: x - 28, x1: x - 24, y0: y + 0, y1: y + 14 },      // 남서 기둥 (4..8 × 432..446)
+        { x0: x + 8, x1: x + 12, y0: y + 0, y1: y + 14 },       // 남동 기둥 (40..44 × 432..446)
+        { x0: x - 10, x1: x - 7, y0: y + 36, y1: y + 50 }       // 남쪽 팻말 기둥 (22..25 × 468..482)
+      ];
       case 'fossil_node': return { x0: x - 13, x1: x + 13, y0: y - 10, y1: y };
       case 'fossil_lantern': case 'fossil_layersign': return { x0: x - 3.5, x1: x + 3.5, y0: y - 6, y1: y };
       case 'fossil_crate': return { x0: x - 10, x1: x + 10, y0: y - 9, y1: y };
@@ -3330,6 +3339,7 @@
       if (sceneId !== 'fossil') toast(FOSSIL_BETA_MSG);
       return;
     }
+    liftRide = null;   // 🛗 장소를 옮기면 진행 중인 화석 발굴터 리프트 연출은 깔끔하게 접습니다
     const sc = SCENES[id];
     if (!sc || id === sceneId && !(opts && opts.force)) return;
     // ♠️ 홀덤펍을 떠날 때는 자리를 정리하고, 남은 칩은 서버가 holdem_cashout으로 지갑에 정확히 정산합니다
@@ -3845,6 +3855,14 @@
 
     // 🛤️ 광차를 타고 레일을 따라 달리는 동안에는 손을 뗄 수 없어요 (1.2초 뒤 도착)
     if (cartRide) {
+      keys.up = keys.down = keys.left = keys.right = false;
+      walkPath = null;
+      self.animT = 0;
+      self.moving = false;
+      return;
+    }
+    // 🛗 화석 발굴터 리프트로 내려오는·올라가는 동안에도 손을 뗄 수 없어요
+    if (liftRide) {
       keys.up = keys.down = keys.left = keys.right = false;
       walkPath = null;
       self.animT = 0;
@@ -11521,6 +11539,83 @@
       }, 170);
     }
   }
+  /* ------------------------------------------------------------------ 🛗 화석 발굴터 나무 도르래 리프트 하강·상승 연출 (2026-12-30 ?v=20261230o) */
+  //  · outside → fossil [들어가기] : 절벽 위 나무 도르래(x=288 · art.js paintFossilGround에 그린 도르래 기둥)에 매달린
+  //    나무 바구니를 타고 협곡 아래 1층 도착 지점(spawn 18, 28.1)까지 약 1.5초 동안 쭈우욱~ 내려와 사뿐히 착지합니다.
+  //  · fossil → outside [계단으로 올라가기] : 같은 바구니로 약 0.7초 만에 쭉 올라가 마을 입구 앞으로 복귀 (답답하지 않게 0.8초 이하).
+  //  · 클라이언트 로컬 연출입니다 — 새 서버 메시지 없음(기존 scene/move 흐름 그대로) · 지도·스폰·상호작용 좌표는 그대로입니다.
+  const LIFT_X = 18 * TILE;                 // 288 — 중앙 나무 발판 계단(18열) 바로 위
+  const LIFT_PULLEY_Y = 40;                 // art.js paintFossilGround 도르래 바퀴에서 밧줄이 내려오는 높이
+  const LIFT_DOWN_FROM_Y = 96;              // 하강 시작 높이 (world y · 절벽 단면(80) 바로 아래 1층 황토 테라스 위)
+  const LIFT_DOWN_MS = 1500;                // 하강 연출 길이 (1.3~1.8초)
+  const LIFT_UP_MS = 700;                   // 상승 연출 길이 (0.8초 이하)
+  let liftRide = null;   // { kind:'down'|'up', t0, dur, fromY, toY, after, _resumeDur, _f }
+  function liftEase(k) {
+    const c = Math.max(0, Math.min(1, k));
+    return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;   // easeInOutQuad — 출발·착지가 부드럽게, 가운데는 시원하게
+  }
+  function liftSnapCam() {
+    const size = sceneSize(sceneId);
+    const vw = viewW / zoom, vh = viewH / zoom;
+    cam.x = clampCam(self.x - vw / 2, size.w, vw);
+    cam.y = clampCam(self.y - vh / 2, size.h, vh);
+    camTarget.x = cam.x; camTarget.y = cam.y;
+  }
+  // 리프트 시작 — down: fossil 입장 직후(위에서 아래로) · up: fossil 출구에서 마을로 나가기 직전(아래에서 위로)
+  function startLiftRide(kind, after) {
+    if (!S.joined || liftRide || sceneId !== 'fossil') return false;
+    if (kind === 'down') {
+      const toY = SCENES.fossil.spawn.y * TILE;
+      liftRide = { kind: 'down', t0: performance.now(), dur: LIFT_DOWN_MS, fromY: LIFT_DOWN_FROM_Y, toY: toY, after: null };
+      self.x = LIFT_X; self.y = LIFT_DOWN_FROM_Y; self.dir = 'down';
+      self.pose = ''; self.poseKey = ''; self.moving = false; self.animT = 0;
+      walkPath = null;
+      liftSnapCam();
+      sfx.lift();
+      return true;
+    }
+    if (kind === 'up') {
+      const fromY = Math.max(LIFT_DOWN_FROM_Y, self.y);   // 서 있는 자리(계단 매트 18, 29.45 근처)에서 바로 바구니가 떠오릅니다
+      liftRide = { kind: 'up', t0: performance.now(), dur: LIFT_UP_MS, fromY: fromY, toY: LIFT_DOWN_FROM_Y, after: after || null };
+      self.x = LIFT_X; self.dir = 'down';
+      self.pose = ''; self.poseKey = ''; self.moving = false; self.animT = 0;
+      walkPath = null;
+      sfx.lift();
+      return true;
+    }
+    return false;
+  }
+  function liftRideTick() {
+    if (!liftRide) return;
+    const r = liftRide;
+    const now = performance.now();
+    const k = Math.min(1, (now - r.t0) / r.dur);
+    const e = liftEase(k);
+    self.x = LIFT_X;
+    self.y = r.fromY + (r.toY - r.fromY) * e;
+    self.moving = false; self.animT = 0;
+    if (k >= 1) {
+      self.y = r.toY; self.x = LIFT_X;
+      liftRide = null;
+      if (r.kind === 'down') {
+        self.dir = 'down';
+        // 사뿐히 착지 — 발밑 흙먼지가 한 번 퍼지고 조작이 돌아옵니다
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          const sp = 22 + (i % 3) * 12;
+          fossilDust.push({
+            x: self.x + Math.cos(a) * 7, y: self.y - 2 + Math.sin(a) * 1.4,
+            vx: Math.cos(a) * sp, vy: -14 - (i % 4) * 9,
+            life: 0.34 + (i % 3) * 0.06, max: 0.6,
+            color: i % 2 ? '#dcb478' : '#c79a5e', size: i % 4 === 0 ? 2 : 1
+          });
+        }
+      } else if (r.after) {
+        const a = r.after;
+        enterScene(a.scene, a.at, { notice: a.notice });
+      }
+    }
+  }
   function rollOre() {
     let total = 0;
     ORE_RARITY_ORDER.forEach(function (r) { total += (ORE_RARITY[r] || {}).weight || 0; });
@@ -12061,6 +12156,105 @@
     drawSunriseAuraFront(p, t);
   }
   function drawCartRide(t) { drawCartRideFor(self, cartRide, t); }
+  // 🛗 화석 발굴터 나무 리프트 — 도르래에서 내려온 밧줄과 나무 바구니에 캐릭터가 타고 협곡을 내려옵니다 (2026-12-30 ?v=20261230o)
+  //    캐릭터 뒤(밧줄·V자 밧줄 갈래·고리·뒤 판자·바닥) → 캐릭터 → 앞 판자·기둥 → 바람·먼지 입자(위로 스치는 짧은 줄기)
+  function drawLiftRideFor(p, ride, t) {
+    if (!p || !ride) return;
+    const pf = spriteFrame(p.outfit || '');
+    const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '');
+    const bx = Math.round(p.x), by = Math.round(p.y);
+    const k = Math.max(0, Math.min(1, (performance.now() - ride.t0) / ride.dur));
+    const sway = Math.sin(t * 2.1 + k * 5.5) * 1.5 * (1 - k * 0.75);
+    const cx = Math.round(bx + sway);
+    const pixLine = function (x0, y0, x1, y1, col) {
+      x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+      ctx.fillStyle = col;
+      for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1);
+    };
+    // ① 도르래 바퀴 → 바구니 고리까지 밧줄 (줄무늬 밧줄 — 부드러운 밧줄 톤)
+    const hookX = cx, hookY = by - 32;
+    const ropeTop = LIFT_PULLEY_Y + 2;
+    for (let y = ropeTop; y <= hookY; y++) {
+      const band = (Math.floor((y - ropeTop) / 4) % 2) === 0;
+      ctx.fillStyle = band ? '#e6c690' : '#c39d68';
+      ctx.fillRect(hookX - 1, y, 1, 1);
+      ctx.fillStyle = band ? '#b08a58' : '#94724a';
+      ctx.fillRect(hookX, y, 2, 1);
+    }
+    // ② 고리 + V자 밧줄 갈래 + 위 가로대
+    pixLine(hookX, hookY + 2, cx - 11, by - 26, '#a8825a');
+    pixLine(hookX, hookY + 2, cx + 12, by - 26, '#a8825a');
+    pixLine(hookX - 1, hookY + 1, cx - 12, by - 26, '#d9b680');
+    ctx.fillStyle = '#8c7250'; ctx.fillRect(hookX - 1, hookY - 1, 3, 3);
+    ctx.fillStyle = '#c9a469'; ctx.fillRect(hookX - 1, hookY - 1, 1, 1);
+    // ③ 바구니 뒤쪽 — 가로대·뒤 판자·양옆 기둥
+    ctx.fillStyle = '#7a5a3a'; ctx.fillRect(cx - 12, by - 27, 25, 1);
+    ctx.fillStyle = '#cfa26c'; ctx.fillRect(cx - 12, by - 26, 25, 1);
+    ctx.fillStyle = '#a87a48'; ctx.fillRect(cx - 12, by - 25, 25, 1);
+    ctx.fillStyle = '#a87a48'; ctx.fillRect(cx - 14, by - 25, 3, 23);
+    ctx.fillRect(cx + 12, by - 25, 3, 23);
+    ctx.fillStyle = '#cfa26c'; ctx.fillRect(cx - 14, by - 25, 1, 23); ctx.fillRect(cx + 12, by - 25, 1, 23);
+    ctx.fillStyle = '#7b5330'; ctx.fillRect(cx - 12, by - 25, 1, 23); ctx.fillRect(cx + 14, by - 25, 1, 23);
+    // 뒤 판자 (허리 높이)
+    ctx.fillStyle = '#a87a48'; ctx.fillRect(cx - 12, by - 25, 25, 5);
+    ctx.fillStyle = '#cfa26c'; ctx.fillRect(cx - 12, by - 25, 25, 1);
+    ctx.fillStyle = '#7b5330'; ctx.fillRect(cx - 12, by - 21, 25, 1);
+    ctx.fillStyle = 'rgba(122,90,58,.55)'; ctx.fillRect(cx - 4, by - 24, 1, 3); ctx.fillRect(cx + 5, by - 24, 1, 3);
+    // 바구니 바닥 판자 (캐릭터 발밑)
+    ctx.fillStyle = '#b0824e'; ctx.fillRect(cx - 14, by - 9, 29, 8);
+    ctx.fillStyle = '#d3a770'; ctx.fillRect(cx - 14, by - 9, 29, 1);
+    ctx.fillStyle = '#7b5330'; ctx.fillRect(cx - 14, by - 2, 29, 1);
+    ctx.fillStyle = 'rgba(122,90,58,.6)'; ctx.fillRect(cx - 5, by - 8, 1, 6); ctx.fillRect(cx + 4, by - 8, 1, 6);
+    // ④ 캐릭터 (바구니 바닥 위 — 발밑 by-8)
+    const px0 = Math.round(bx + sway * 0.55), py = by - 8;
+    drawSunriseAuraBack(p, t);
+    const ox = Math.round(px0 - pf.width / 2), oy = py - pf.footY;
+    ctx.drawImage(sp, ox, oy);
+    if (p.hat && HAT_SPRITES && pf.hat) {
+      const hs = HAT_SPRITES.canvas(p.hat, p.dir, p.hair || '', p.hairColor || '', p.avatar | 0, 0);
+      if (hs) ctx.drawImage(hs, ox, oy - HAT_TOP_PAD);
+    }
+    // ⑤ 앞 판자·앞 기둥 (캐릭터 다리 앞을 살짝 가리는 바구니 앞쪽)
+    ctx.fillStyle = '#b0824e'; ctx.fillRect(cx - 14, by - 14, 29, 5);
+    ctx.fillStyle = '#d3a770'; ctx.fillRect(cx - 14, by - 14, 29, 1);
+    ctx.fillStyle = '#7b5330'; ctx.fillRect(cx - 14, by - 10, 29, 1);
+    ctx.fillStyle = 'rgba(122,90,58,.55)'; ctx.fillRect(cx - 4, by - 13, 1, 3); ctx.fillRect(cx + 5, by - 13, 1, 3);
+    ctx.fillStyle = '#a87a48'; ctx.fillRect(cx - 14, by - 17, 3, 14); ctx.fillRect(cx + 12, by - 17, 3, 14);
+    ctx.fillStyle = '#cfa26c'; ctx.fillRect(cx - 14, by - 17, 1, 14); ctx.fillRect(cx + 12, by - 17, 1, 14);
+    ctx.fillStyle = '#7b5330'; ctx.fillRect(cx - 12, by - 17, 1, 14); ctx.fillRect(cx + 14, by - 17, 1, 14);
+    // ⑥ 바람·먼지 입자 — 내려가는 동안(또는 올라가는 동안) 바구니 옆을 위로 스치는 짧은 줄기와 먼지 알갱이
+    const moving = k < 1;
+    if (moving) {
+      const span = 78;
+      for (let i = 0; i < 26; i++) {
+        const seed = ART.hash2(i, 61, 771);
+        const ph = ((t * (1.05 + seed * 0.65) + i * 0.173) % 1);
+        const yy = Math.round(by - 54 + (1 - ph) * span - 12);
+        const xx = Math.round(bx - 24 + ART.hash2(i, 62, 772) * 48);
+        const aa = Math.round(Math.sin(ph * Math.PI) * 0.62 * 1000) / 1000;
+        if (aa < 0.05) continue;
+        if (i % 3 === 0) {
+          ctx.fillStyle = 'rgba(255,246,218,' + (aa * 0.8).toFixed(3) + ')';
+          ctx.fillRect(xx, yy, 1, 3 + (i % 3));
+        } else if (i % 3 === 1) {
+          ctx.fillStyle = 'rgba(222,188,132,' + (aa * 0.85).toFixed(3) + ')';
+          ctx.fillRect(xx, yy, 1, 1);
+        } else {
+          ctx.fillStyle = 'rgba(255,236,196,' + (aa * 0.65).toFixed(3) + ')';
+          ctx.fillRect(xx, yy, i % 2 ? 2 : 1, 1);
+        }
+      }
+      // 사뿐히 닿을 때 발밑에 스치는 밝은 바람 한 줄
+      if (k > 0.86) {
+        const f = (k - 0.86) / 0.14;
+        ctx.fillStyle = 'rgba(255,244,214,' + (0.42 * (1 - f)).toFixed(3) + ')';
+        ctx.fillRect(cx - 18 - Math.round(f * 6), by - 1, 36 + Math.round(f * 12), 1);
+      }
+    }
+    drawSparkles(p, t);
+    drawSunriseAuraFront(p, t);
+  }
   // 화면 공간 — 캔 광맥 위에 다시 자라는 시간 (⛏️ 42초)
   function drawMineLabels(t) {
     if (sceneId !== 'mine') return;
@@ -12563,10 +12757,10 @@
     });
     ctx.restore();
   }
-  // 마을 입구 표지판 글씨 ('화석 발굴터') — art.js fossilEntrance() 3안: 크림 판넬 px 89..106 · py 45..55 → 판 중심 로컬 (+42, -18.5) · 판 안쪽 폭 18
-  //  · 한 줄 정중앙 — 글자 폭을 재서 판넬 안쪽(양옆 1px 여백 = 16px)에 1px도 삐져나오지 않게 글씨 크기를 자동으로 맞춥니다
+  // 마을 입구 표지판 글씨 ('화석 발굴터') — art.js fossilEntrance() 반시계 90° 회전 3안: 크림 판넬 px 15..32 · py 71..81 (월드 y 455..465)
+  //  → 판 중심 로컬 (-8.5, +28) · 판 안쪽 폭 18. 한 줄 정중앙 — 글자 폭을 재서 판넬 안쪽(양옆 1px 여백 = 16px)에 1px도 삐져나오지 않게 글씨 크기를 자동으로 맞춥니다
   function drawFossilEntranceLabel(o) {
-    const cx = Math.round(o.x * TILE) + 42, cy = Math.round(o.y * TILE) - 18.5;
+    const cx = Math.round(o.x * TILE) - 8.5, cy = Math.round(o.y * TILE) + 28;
     const maxW = 16;
     const text = '화석 발굴터';
     ctx.save();
@@ -13887,7 +14081,7 @@
 
   function findInteraction() {
     if (!S.joined) return null;
-    if (cartRide) return null;   // 🛤️ 광차 타는 중에는 다른 행동 없음
+    if (cartRide || liftRide) return null;   // 🛤️ 광차·🛗 리프트 타는 중에는 다른 행동 없음
     // 앉아 있거나 누워 있으면 먼저 [일어나기]
     if (self.pose) return { kind: 'stand', label: '일어나기' };
     if (sceneId === 'outside') {
@@ -14339,6 +14533,7 @@
 
   function doAction(showHint) {
     if (!S.joined) return;
+    if (liftRide) return;   // 🛗 리프트 타는 중에는 다른 행동 없음
     if (fishing) { toast('물고기가 오기를 기다리는 중이에요'); return; }
     if (placing) { toast('놓을 자리를 바닥에서 골라 주세요'); return; }
     const it = interaction || findInteraction();
@@ -14425,6 +14620,7 @@
     const target = SCENES[o.scene];
     if (!target) return;
     enterScene(o.scene, target.spawn, {
+      fade: o.scene !== 'fossil',
       notice: o.scene === 'bakery' ? '빵집 안으로 들어왔어요'
         : o.scene === 'shop' ? '동네 잡화점에 들어왔어요'
         : o.scene === 'workshop' ? '🪑 공방 가구점에 들어왔어요'
@@ -14436,9 +14632,14 @@
         : o.scene === 'cave' ? '🪨 비밀 동굴에 들어왔어요'
         : o.scene === 'going_merry' ? '🏴‍☠️ 고잉 울프호에 올랐어요'
         : o.scene === 'museum' ? '🏛️ 마을 박물관에 들어왔어요'
-        : o.scene === 'fossil' ? '🦴 절벽 계단을 내려가 화석 발굴터에 들어왔어요'
+        : o.scene === 'fossil' ? '🛗 나무 리프트를 타고 화석 발굴터에 내려왔어요'
         : '집 안으로 들어왔어요'
     });
+    // 🛗 화석 발굴터 — 들어가자마자 나무 도르래 리프트를 타고 협곡 아래(spawn)까지 약 1.5초 내려오는 연출 (클라 로컬)
+    if (o.scene === 'fossil') {
+      fadeScene();
+      startLiftRide('down');
+    }
     sfx.door();
   }
 
@@ -14448,6 +14649,10 @@
     // 🌙 숨겨진 낙원의 출구는 exit.at(동굴 오른쪽 벽 앞)으로 돌아갑니다 — 동굴 기본 입구가 아닙니다
     const at = to === 'outside' ? outsideDoorFor(sceneId) : (scene.exit.at || SCENES[to].spawn);
     const leaving = sceneId;
+    // 🛗 화석 발굴터에서 나갈 때는 짧은 리프트 상승 연출(0.7초) 뒤 마을 입구 앞으로 복귀합니다
+    if (leaving === 'fossil' && to === 'outside') {
+      if (startLiftRide('up', { scene: to, at: at, notice: '🦴 화석 발굴터에서 리프트를 타고 올라왔어요' })) { sfx.door(); return; }
+    }
     enterScene(to, at, {
       notice: leaving === 'bakery' ? '빵집에서 나왔어요'
         : leaving === 'shop' ? '잡화점에서 나왔어요'
@@ -19086,6 +19291,17 @@
       // ⛏️ 광맥을 곡괭이로 칠 때 — 묵직한 쇠·돌 소리 · 🛤️ 광차가 레일을 달릴 때 드르륵
       pick: function () { tone(240, 0.05, 'square', 0.05); tone(180, 0.08, 'triangle', 0.045, 0.05); tone(680, 0.05, 'square', 0.025, 0.03); },
       cart: function () { tone(140, 0.12, 'sawtooth', 0.03); tone(120, 0.14, 'triangle', 0.035, 0.16); tone(100, 0.16, 'triangle', 0.03, 0.32); },
+      // 🛗 화석 발굴터 나무 리프트 — 나무 도르래 '끼르륵'(내려가는 톤) + 바람 소리 + 착지 '톡'
+      lift: function () {
+        play(function (a, now) {
+          const o = a.createOscillator(), g = a.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(230, now); o.frequency.exponentialRampToValueAtTime(118, now + 0.9);
+          g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.045, now + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
+          o.connect(g).connect(a.destination); o.start(now); o.stop(now + 1.1);
+          tone(120, 0.09, 'triangle', 0.05, 1.25);
+        });
+      },
       chat: function () { tone(520, 0.06, 'sine', 0.035); },
       cast: function () { tone(720, 0.07, 'triangle', 0.035); tone(420, 0.1, 'sine', 0.03, 0.08); },
       bite: function () { tone(880, 0.07, 'square', 0.045); tone(1170, 0.09, 'square', 0.04, 0.08); },
@@ -24379,18 +24595,19 @@
   }
 
   function mapFossilSprite() {
-    return mapPx('mfossil', 22, 15, function (p) {
-      // 🦴 화석 발굴터 입구(3안) — 돌 테두리 구덩이 + 돌계단 3단 + 낮은 나무 기둥 4개 + 오른쪽 크림 팻말
-      // 팻말 (오른쪽)
-      p(17, 4, 4, 7, '#8a5b33'); p(18, 5, 2, 5, '#f7eeda'); p(18, 11, 2, 3, '#a37244');
-      // 돌 테두리 + 어두운 구멍
-      p(2, 3, 12, 10, '#b6b09e'); p(3, 4, 10, 8, '#3a2c1e');
-      p(2, 3, 12, 1, '#dbd5c2'); p(13, 4, 1, 8, '#928c7b'); p(2, 12, 12, 1, '#8a8474');
-      // 돌계단 3단 (아래로 갈수록 밝게)
-      p(4, 6, 8, 1, '#8f8876'); p(4, 8, 8, 1, '#aba490'); p(3, 10, 10, 2, '#c6bfa9');
-      // 낮은 나무 기둥 4개 (앞쪽은 열림)
-      p(1, 1, 1, 4, '#b0824e'); p(14, 1, 1, 4, '#b0824e'); p(1, 10, 1, 3, '#b0824e'); p(14, 10, 1, 3, '#b0824e');
-      p(2, 2, 12, 1, '#edd9aa');
+    return mapPx('mfossil', 20, 18, function (p) {
+      // 🦴 화석 발굴터 입구(3안 반시계 90° 회전 · 2026-12-30 ?v=20261230o) — 입구(돌계단)가 오른쪽(동쪽)으로 열린 구덩이 + 아래쪽 크림 팻말
+      // 돌 테두리 + 어두운 구멍 (가로 10 × 세로 8)
+      p(2, 2, 10, 8, '#b6b09e'); p(3, 3, 8, 6, '#3a2c1e');
+      p(2, 2, 10, 1, '#dbd5c2'); p(2, 3, 1, 6, '#c9c3b0'); p(11, 3, 1, 6, '#989280'); p(2, 9, 10, 1, '#8d8778');
+      // 돌계단 3단 (왼쪽 깊음 → 오른쪽 밝게)
+      p(4, 4, 1, 4, '#8f8876'); p(5, 4, 1, 4, '#aba490'); p(6, 4, 4, 4, '#c6bfa9');
+      p(6, 4, 4, 1, '#e2dcc9'); p(9, 4, 1, 4, '#7c7666');
+      // 낮은 나무 기둥 4개 + 북·서·남 밧줄 (동쪽 입구는 열림)
+      p(1, 0, 1, 3, '#b0824e'); p(12, 0, 1, 3, '#b0824e'); p(1, 7, 1, 3, '#b0824e'); p(12, 7, 1, 3, '#b0824e');
+      p(2, 0, 10, 1, '#edd9aa'); p(1, 3, 1, 4, '#edd9aa'); p(2, 9, 10, 1, '#edd9aa');
+      // 남쪽 팻말 (구덩이 아래)
+      p(7, 11, 6, 5, '#8a5b33'); p(8, 12, 4, 3, '#f7eeda'); p(9, 16, 2, 2, '#a37244');
     });
   }
 
@@ -24624,15 +24841,15 @@
       for (let k = 0; k < 3; k++) sg.fillRect(rig(cx - sc * 0.3), rig(cy + sc * (1.5 + k * 1.1)), Math.max(1, sc * 0.6), Math.max(1, sc * 0.6));
     });
 
-    // ---- 🦴 화석 발굴터 입구 (26행 가로길 왼쪽 끝 · 3안 심플 구덩이) ----
+    // ---- 🦴 화석 발굴터 입구 (26행 가로길 왼쪽 끝 · 반시계 90° 회전 3안 동쪽 개방형 구덩이 + 남쪽 팻말) ----
     outside.objects.forEach(function (o) {
       if (o.kind !== 'fossil_entrance') return;
       const spr = mapFossilSprite();
-      const cx = ox + (o.x + 0.72) * sc, by = oy + o.y * sc;
-      const wt = 4.9 * sc, ht = wt * spr.height / spr.width;   // 맵 왼쪽 경계에 잘리지 않게 4.9칸 폭으로 살짝 줄여 안쪽에 앉힘
+      const cx = ox + (o.x + 0.2) * sc, by = oy + (o.y + 2.1) * sc;   // 팻말 발치(월드 y 482 ≈ 30.1행)가 지도 위에 앉도록
+      const wt = 3.6 * sc, ht = wt * spr.height / spr.width;   // 맵 왼쪽 경계에 잘리지 않게 3.6칸 폭으로 살짝 줄여 안쪽에 앉힘
       sg.fillStyle = 'rgba(40,32,22,.16)';
-      sg.beginPath(); sg.ellipse(cx, by, wt * 0.44, Math.max(1.3, sc * 0.5), 0, 0, Math.PI * 2); sg.fill();
-      sg.drawImage(spr, Math.round(cx - wt / 2), Math.round(by - ht + sc * 0.25), Math.round(wt), Math.round(ht));
+      sg.beginPath(); sg.ellipse(cx, by - sc * 1.2, wt * 0.40, Math.max(1.3, sc * 0.5), 0, 0, Math.PI * 2); sg.fill();
+      sg.drawImage(spr, Math.round(cx - wt / 2), Math.round(by - ht), Math.round(wt), Math.round(ht));
     });
 
     // ---- 건물 — 도트 픽셀 미니 건물 ----
@@ -28208,8 +28425,9 @@
       drawables.push({ sortY: (f.y + span.h) * TILE, type: 'furn', f: f, def: def, span: span });
     });
     // 침대에 누운 사람은 침대 그림(발치 기준)보다 위에 그려지도록 아래쪽 정렬값을 살짝 더 줍니다
-    // 🛤️ 광차를 타는 동안에는 내 자리에 타고 있는 모습(cartride)을 그립니다
-    if (cartRide) drawables.push({ sortY: self.y + 6, type: 'cartride', p: self, ride: cartRide });
+    // 🛗 화석 발굴터 리프트를 타는 동안에는 내 자리에 타고 있는 모습(liftride)을 그립니다
+    if (liftRide) drawables.push({ sortY: self.y + 6, type: 'liftride', p: self, ride: liftRide });
+    else if (cartRide) drawables.push({ sortY: self.y + 6, type: 'cartride', p: self, ride: cartRide });
     else drawables.push({ sortY: (self.pose === 'lie' ? self.y + 40 : self.y + seatSortBoost(self)), type: 'player', p: self });
     players.forEach(function (p) {
       if (p.scene !== sceneId) return;
@@ -28279,6 +28497,8 @@
         drawFossilNode(d.o, t);
       } else if (d.type === 'cartride') {
         drawCartRideFor(d.p, d.ride, t);
+      } else if (d.type === 'liftride') {
+        drawLiftRideFor(d.p, d.ride, t);
       } else if (d.type === 'item') {
         drawItem(d.it, t);
       } else if (d.type === 'wheat') {
@@ -29808,6 +30028,7 @@
     updatePets(dt);
     caveTick(dt);   // 🪨 비밀 동굴 — 도인 등장/숨김 연출
     cartRideTick(); // ⛏️ 광차 타기 — 레일을 따라 이동한 뒤 깊은 광산 ↔ 비밀 동굴 전환
+    liftRideTick(); // 🛗 화석 발굴터 리프트 하강·상승 연출
     updatePlayers(dt);
     updateBeachFootprints(now);
     updatePuddles(now);   // 🌧️ 비 오는 날 마을 물웅덩이 — 비·장면 조건과 밟기 판정
@@ -34581,6 +34802,29 @@
     rideCart: function () { return startCartRide(); },
     selfPos: function () { return { x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir, scene: sceneId }; },
     cartState: function () { return cartRide ? { active: true, kind: cartRide.kind, toScene: cartRide.toScene, x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10, dir: self.dir, dur: cartRide.dur, fading: !!cartRide.fading } : { active: false }; },
+    // 🛗 화석 발굴터 리프트 연출 상태 (검수용 · 2026-12-30 ?v=20261230o)
+    liftState: function () {
+      if (!liftRide) return { active: false, x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10 };
+      const k = Math.max(0, Math.min(1, (performance.now() - liftRide.t0) / liftRide.dur));
+      return { active: true, kind: liftRide.kind, k: Math.round(k * 1000) / 1000, dur: liftRide.dur, fromY: liftRide.fromY, toY: Math.round(liftRide.toY * 10) / 10, x: Math.round(self.x * 10) / 10, y: Math.round(self.y * 10) / 10 };
+    },
+    // 검수용 — 리프트를 원하는 진행률(0~1)에서 잠깐 멈춰 스크린샷을 찍고 이어 내려가게 합니다
+    liftFreeze: function (frac) {
+      if (!liftRide) return false;
+      const r = liftRide, now = performance.now();
+      const f = Math.max(0, Math.min(0.999, Number(frac) || 0));
+      r._resumeDur = r.dur; r._f = f;
+      r.dur = 1e9; r.t0 = now - f * 1e9;
+      return true;
+    },
+    liftResume: function () {
+      if (!liftRide || !liftRide._resumeDur) return false;
+      const r = liftRide;
+      r.dur = r._resumeDur; delete r._resumeDur;
+      r.t0 = performance.now() - (r._f || 0) * r.dur;
+      delete r._f;
+      return true;
+    },
     // 🛤️ 다른 사람들의 광차 주행 상태 (검수용 · 2026-12-29 ?v=20261229j)
     otherCarts: function () {
       const out = {};
