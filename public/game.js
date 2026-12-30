@@ -26630,6 +26630,56 @@
   const petFootprints = [];            // { x, y, ang, wet, born }
   const petFootTrail = new Map();      // 'self:petKey' | '상대 id:petKey' → { x, y, acc, side, seen }
 
+  // 🏖️ 돗자리(picnicblanket)·비치타월(beachtowel)은 모래 위에 깔린 flat 장식 — 그 위에는 모래 발자국을 찍지 않습니다 (?v=20261230j)
+  // art.js 스프라이트에서 실제로 그려진 픽셀(투명 여백 제외)의 경계를 읽어 drawImage 위치와 같은 월드 사각형으로 만들고,
+  // 옆 모래의 발자국이 돗자리 가장자리 위로 살짝 튀어나오지 않도록 바깥으로 여백(BEACH_MAT_PAD)을 더합니다.
+  const BEACH_MAT_KINDS = { picnicblanket: true, beachtowel: true };
+  const BEACH_MAT_PAD = 3;             // 실측 경계 바깥 3px — 발자국 반경·좌우 오프셋(최대 ~2.5px)을 덮는 여백
+  let beachMatCacheScene = null, beachMatCacheSceneId = null, beachMatCacheRects = null;
+  function beachMatRects() {
+    if (beachMatCacheScene === scene && beachMatCacheSceneId === sceneId && beachMatCacheRects) return beachMatCacheRects;
+    beachMatCacheScene = scene; beachMatCacheSceneId = sceneId; beachMatCacheRects = [];
+    if (sceneId !== 'outside' || !scene || !scene.objects || !ART.objectSprite) return beachMatCacheRects;
+    for (let i = 0; i < scene.objects.length; i++) {
+      const o = scene.objects[i];
+      if (!BEACH_MAT_KINDS[o.kind]) continue;
+      const sp = ART.objectSprite(o);
+      if (!sp || !sp.canvas) continue;
+      const cw = sp.canvas.width, chh = sp.canvas.height;
+      let minX = cw, minY = chh, maxX = -1, maxY = -1;
+      try {
+        const data = sp.canvas.getContext('2d').getImageData(0, 0, cw, chh).data;
+        for (let py = 0; py < chh; py++) {
+          for (let px = 0; px < cw; px++) {
+            if (data[(py * cw + px) * 4 + 3] > 24) {
+              if (px < minX) minX = px;
+              if (px > maxX) maxX = px;
+              if (py < minY) minY = py;
+              if (py > maxY) maxY = py;
+            }
+          }
+        }
+      } catch (e) { minX = 0; minY = 0; maxX = cw - 1; maxY = chh - 1; }
+      if (maxX < minX || maxY < minY) continue;   // 그려진 픽셀이 없으면 제외 영역 없음
+      // 그리는 식과 같은 반올림: drawImage(canvas, round(o.x*TILE - ax), round(o.y*TILE - ay))
+      const dx = Math.round(o.x * TILE - sp.ax), dy = Math.round(o.y * TILE - sp.ay);
+      const ix0 = dx + minX, iy0 = dy + minY, ix1 = dx + maxX + 1, iy1 = dy + maxY + 1;
+      beachMatCacheRects.push({
+        kind: o.kind, ix0: ix0, iy0: iy0, ix1: ix1, iy1: iy1,
+        x0: ix0 - BEACH_MAT_PAD, y0: iy0 - BEACH_MAT_PAD, x1: ix1 + BEACH_MAT_PAD, y1: iy1 + BEACH_MAT_PAD
+      });
+    }
+    return beachMatCacheRects;
+  }
+  function beachMatAt(x, y) {
+    const rects = beachMatRects();
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return true;
+    }
+    return false;
+  }
+
   // 이 자리가 실제로 그려지는 해변 모래사장인지 — art.js의 해변 곡선(coastTopY·coastSeaY)과 같은 판정
   function beachSandAt(x, y) {
     if (sceneId !== 'outside' || !scene || !ART.coastTopY || !ART.coastSeaY) return false;
@@ -26638,6 +26688,7 @@
     const row = scene.map[ty] || '';
     const ch = row.charAt(tx);
     if (ch !== '.' && ch !== ':' && ch !== '~') return false;   // 흙길 '#', 나무다리 'b' 등은 제외
+    if (beachMatAt(x, y)) return false;   // 🏖️ 돗자리·비치타월 위에는 사람·펫 모두 발자국을 찍지 않습니다
     return y >= ART.coastTopY(x) && y < ART.coastSeaY(x) - 1;   // 잔디·바다 물속 제외, 젖은 모래 띠는 포함
   }
   function beachFootAlpha(f, nowMs) {
@@ -31356,6 +31407,12 @@
     walkableAt: function (x, y) { return canStand(Number(x), Number(y)); },
     // 👣 이 월드 좌표가 지금 해변 모래사장 위인지 (발자국 판정 그대로)
     beachSandAt: function (x, y) { return beachSandAt(Number(x), Number(y)); },
+    // 🏖️ 검수용 — 돗자리·비치타월 발자국 제외 사각형 (i*: 그려진 픽셀 실측 경계, x0~y1: 여백 BEACH_MAT_PAD 포함)
+    beachMats: function () {
+      return beachMatRects().map(function (r) {
+        return { kind: r.kind, ix0: r.ix0, iy0: r.iy0, ix1: r.ix1, iy1: r.iy1, x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, pad: BEACH_MAT_PAD };
+      });
+    },
     collisionBoxes: function () {
       return COL ? COL.boxes.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, k: b.k }; }) : [];
     },
