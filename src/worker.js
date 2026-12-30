@@ -482,6 +482,9 @@ const BOARD_NEWS_KEY = 'boardNews';
 const BOARD_TTL_MS = 3 * 24 * 60 * 60 * 1000;   // 3일(72시간)
 const BOARD_MAX = 100;                          // 최신 순 최대 보관 건수
 const WHALE_EVENT_ID = 'whale-20261226';
+// 🎉 2027 정미년 새해 이벤트 — 마을 게시판 「이벤트」 탭 카드 (2026-12-31 00:00 KST부터 이벤트 종료까지) · 오라 효과는 비밀 유지
+const NEWYEAR_EVENT_ID = 'newyear-20270101';
+const NEWYEAR_EVENT_BOARD_FROM = Date.parse('2026-12-30T15:00:00.000Z');   // 2026-12-31 00:00 KST
 const WHALE_EVENT_PERIOD = '12/26 ~ 12/28';
 const BOARD_RARE_RARITIES = { legend: true };                // 게시판에 올리는 물고기 등급 — 2026-12-26부터 전설(legend)만 (희귀는 도배 방지로 제외)
 const BOARD_BUG_RARITIES = { legend: true };                // 🦋 게시판에 올리는 곤충 등급 — 전설(황금 풍뎅이·무지개 모르포 나비)만 (전설 물고기와 같은 흐름)
@@ -1651,8 +1654,8 @@ const MINE_NODE_IDS = ['ore1', 'ore2', 'ore3', 'ore4', 'ore5', 'ore6', 'ore7', '
 const MINE_HIT_NEED = { common: 2, uncommon: 4, rare: 6, legend: 8 };
 // ⛏️ 2026-12-29i: 희귀·전설 광물이 너무 자주 나온다는 피드백으로 확률을 조정 — 일반 65 · 고급 26 · 희귀 8 · 전설 1 (합 100)
 //    (public/shop-data.js window.ORE_RARITY의 weight·game.js rollOre와 같은 값이어야 합니다 · 리젠 45~60초는 그대로)
-// 🎯 2026-12-30(?v=20261230r) 전체 전설 확률 매운맛 — 전설 1%→0.3% (일반 65.7 · 고급 26 · 희귀 8 · 전설 0.3 = 합 100)
-const MINE_ORE_WEIGHTS = { common: 65.7, uncommon: 26, rare: 8, legend: 0.3 };
+// 💛 2026-12-31(?v=20261231a): 12-30r 매운맛(전설 0.3%)을 원래대로 원복 — 일반 65 · 고급 26 · 희귀 8 · 전설 1 (합 100)
+const MINE_ORE_WEIGHTS = { common: 65, uncommon: 26, rare: 8, legend: 1 };
 const MINE_ORE_ORDER = ['common', 'uncommon', 'rare', 'legend'];
 const MINE_REGEN_MIN = 45000;
 const MINE_REGEN_MAX = 60000;
@@ -1697,27 +1700,27 @@ const FOSSIL_DINOS = {
   mosa: { name: '모사사우루스', layer: 2, sig: '지느러미뼈' }
 };
 const FOSSIL_PARTS = {
-  rib_l: { name: '갈비뼈(좌)', rarity: 'common', weight: 7.3, price: 30 },
-  rib_r: { name: '갈비뼈(우)', rarity: 'common', weight: 7.3, price: 30 },
-  spine: { name: '등뼈', rarity: 'common', weight: 7.3, price: 30 },
-  lumbar: { name: '허리뼈', rarity: 'common', weight: 7.3, price: 30 },
-  tail: { name: '꼬리뼈', rarity: 'common', weight: 7.3, price: 30 },
-  tooth: { name: '이빨', rarity: 'common', weight: 7.3, price: 30 },
-  shin: { name: '정강이뼈', rarity: 'common', weight: 7.3, price: 30 },
-  forefoot: { name: '앞발뼈', rarity: 'common', weight: 7.3, price: 30 },
-  neck: { name: '목뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  sacrum: { name: '엉치뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  chest: { name: '가슴뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  shoulder: { name: '어깨뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  upperarm: { name: '위팔뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  lowerarm: { name: '아래팔뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  hindfoot: { name: '뒷발뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  hip: { name: '골반뼈', rarity: 'rare', weight: 4.1, price: 90 },
-  femur: { name: '넓적다리뼈', rarity: 'rare', weight: 4.1, price: 90 },
-  jaw: { name: '아래턱뼈', rarity: 'rare', weight: 3.3, price: 90 },
-  // 🎯 2026-12-30(?v=20261230r) 전체 전설 확률 매운맛 — 두개골 3%→0.5% · 시그니처 2%→0.2% (일반 58.4 · 보통 29.4 · 희귀 11.5 와 합 100%)
-  skull: { name: '두개골', rarity: 'epic', weight: 0.5, price: 220 },
-  sig: { name: '시그니처', rarity: 'epic', weight: 0.2, price: 360 }
+  rib_l: { name: '갈비뼈(좌)', rarity: 'common', weight: 7, price: 30 },
+  rib_r: { name: '갈비뼈(우)', rarity: 'common', weight: 7, price: 30 },
+  spine: { name: '등뼈', rarity: 'common', weight: 7, price: 30 },
+  lumbar: { name: '허리뼈', rarity: 'common', weight: 7, price: 30 },
+  tail: { name: '꼬리뼈', rarity: 'common', weight: 7, price: 30 },
+  tooth: { name: '이빨', rarity: 'common', weight: 7, price: 30 },
+  shin: { name: '정강이뼈', rarity: 'common', weight: 7, price: 30 },
+  forefoot: { name: '앞발뼈', rarity: 'common', weight: 7, price: 30 },
+  neck: { name: '목뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  sacrum: { name: '엉치뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  chest: { name: '가슴뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  shoulder: { name: '어깨뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  upperarm: { name: '위팔뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  lowerarm: { name: '아래팔뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  hindfoot: { name: '뒷발뼈', rarity: 'uncommon', weight: 4, price: 50 },
+  hip: { name: '골반뼈', rarity: 'rare', weight: 4, price: 90 },
+  femur: { name: '넓적다리뼈', rarity: 'rare', weight: 4, price: 90 },
+  jaw: { name: '아래턱뼈', rarity: 'rare', weight: 3, price: 90 },
+  // 💛 2026-12-31(?v=20261231a): 12-30r 매운맛(두개골 0.5%·시그니처 0.2%)을 원래대로 원복 — 두개골 3% · 시그니처 2% (흔함 56 · 보통 28 · 희귀 11 · 극악 핵심 5 = 합 100%)
+  skull: { name: '두개골', rarity: 'epic', weight: 3, price: 220 },
+  sig: { name: '시그니처', rarity: 'epic', weight: 2, price: 360 }
 };
 const FOSSIL_PART_IDS = Object.keys(FOSSIL_PARTS);
 const FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
@@ -1725,8 +1728,8 @@ const FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
 const FOSSIL_LAYERS = {
   1: { hits: 3, dinos: { trike: 35, stego: 35, anky: 30 } },
   2: { hits: 5, dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
-  // 🎯 2026-12-30(?v=20261230r) 둘리사우르스 4%→2% · 티라노·스피노 49%씩
-  3: { hits: 7, dinos: { trex: 49, spino: 49, dooly: 2 } }
+  // 💛 2026-12-31(?v=20261231a): 둘리사우르스 2%→4% 원복 · 티라노·스피노 48%씩
+  3: { hits: 7, dinos: { trex: 48, spino: 48, dooly: 4 } }
 };
 const FOSSIL_HEAVY_HITS = 8;
 // 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p) — public/items.js window.STRATA_FOSSILS · shop-data.js STRATA_LAYERS와 같은 값
@@ -1845,12 +1848,12 @@ const BUG_CAVE_MAX_ALIVE = 2;
 function bugSceneOf(bugId) { const b = BUGS[bugId]; return (b && b.scene === 'cave') ? 'cave' : 'outside'; }
 function bugSceneCap(scene) { return scene === 'cave' ? BUG_CAVE_MAX_ALIVE : BUG_MAX_ALIVE; }
 function bugNextKey(scene, rarity) { return scene === 'cave' ? ('cave_' + rarity) : rarity; }
-// 🎯 2026-12-30(?v=20261230r) 전체 전설 확률 매운맛 — 곤충 전설 2%→0.5% · 전설 리젠 15분→30분 (일반 56.5 · 고급 30 · 희귀 13 · 전설 0.5 = 합 100)
+// 💛 2026-12-31(?v=20261231a): 12-30r 매운맛(전설 0.5%·리젠 30분)을 원래대로 원복 — 곤충 전설 2% · 전설 리젠 15분 (일반 55 · 고급 30 · 희귀 13 · 전설 2 = 합 100)
 const BUG_RARITY = {
-  common:   { label: '일반', weight: 56.5, regenMs: 60 * 1000,  maxAlive: 4, lifeMs: 90 * 1000 },
+  common:   { label: '일반', weight: 55, regenMs: 60 * 1000,  maxAlive: 4, lifeMs: 90 * 1000 },
   uncommon: { label: '고급', weight: 30, regenMs: 120 * 1000, maxAlive: 3, lifeMs: 120 * 1000 },
   rare:     { label: '희귀', weight: 13, regenMs: 300 * 1000, maxAlive: 2, lifeMs: 180 * 1000 },
-  legend:   { label: '전설', weight: 0.5, regenMs: 1800 * 1000, maxAlive: 1, lifeMs: 300 * 1000 }
+  legend:   { label: '전설', weight: 2,  regenMs: 900 * 1000, maxAlive: 1, lifeMs: 300 * 1000 }
 };
 const BUG_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
 const BUG_MAX_ALIVE = 8;          // 🦋 사용자 확정: 마을에 동시에 최대 8마리 ("8마리 좋다 너무 많으면 정신없을듯")
@@ -7279,6 +7282,14 @@ export class VillageRoom {
     };
     const ev = this.whaleEventRef();
     const pub = this.whalePublic(t);
+    // 🎉 2027 새해 이벤트(1월 1일~2일) 게시판 소식 — 「이벤트」 탭에 카드로 보입니다 (2026-12-31부터 이벤트 종료까지 · 오라 효과는 비밀 유지)
+    if (t >= NEWYEAR_EVENT_BOARD_FROM && t < SHEEP_GIFT_ENDS_AT) {
+      add({
+        id: 'e:' + NEWYEAR_EVENT_ID + ':notice', kind: 'event', at: t, eventId: NEWYEAR_EVENT_ID,
+        title: '🎉 새해 이벤트 (1월 1일~2일)',
+        text: '정미년 붉은양 코스튬 + 새해 떡국 무료 지급! 1월 1일~2일(한국 시간) 마을에 접속하면 한 번씩 받을 수 있어요.'
+      });
+    }
     if (t >= WHALE_OPENS_AT) {
       add({
         id: 'e:' + WHALE_EVENT_ID + ':start', kind: 'event', at: WHALE_OPENS_AT, eventId: WHALE_EVENT_ID,
@@ -8210,7 +8221,7 @@ export class VillageRoom {
   }
 
   /* ------------------------------ 🦋 마을 공용 곤충 (2026-12-27) ------------------------------ */
-  //  · 동시 최대 8마리(BUG_MAX_ALIVE) — 일반 56.5% · 고급 30% · 희귀 13%(동시 2마리) · 전설 0.5%(조건 맞을 때 1마리 · 리젠 30분)
+  //  · 동시 최대 8마리(BUG_MAX_ALIVE) — 일반 55% · 고급 30% · 희귀 13%(동시 2마리) · 전설 2%(조건 맞을 때 1마리 · 리젠 15분)
   //  · 🪨 2026-12-28(?v=20261228d): 비밀 동굴 안 전용(cave)은 따로 — 등급별 1마리씩 최대 2마리(동굴 쥐며느리·은빛 동굴 나방)
   //  · 자리(x, y)는 타일 좌표. 화면이 그 자리에 곤충을 그리고 [🦋 잡기]를 누르면 bug_catch를 보냅니다.
   //  · 먼저 잡은 한 사람에게만 bug_catch_ok를 보내고, 같은 곤충은 모두에게서 사라집니다(중복 포획 방지).

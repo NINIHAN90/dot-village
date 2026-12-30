@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261230c';
+  const APP_VERSION = '20261231a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -775,8 +775,8 @@
   const FOSSIL_PART_BY_ID = {};
   FOSSIL_PARTS.forEach(function (p) { FOSSIL_PART_BY_ID[p.id] = p; });
   const FOSSIL_RARITY = window.FOSSIL_RARITY || {
-    common: { label: '흔함', color: '#8a8f7a', weight: 58.4 }, uncommon: { label: '보통', color: '#4f8f56', weight: 29.4 },
-    rare: { label: '희귀', color: '#8a5fc0', weight: 11.5 }, epic: { label: '극악 핵심', color: '#d98a1f', weight: 0.7 }
+    common: { label: '흔함', color: '#8a8f7a', weight: 56 }, uncommon: { label: '보통', color: '#4f8f56', weight: 28 },
+    rare: { label: '희귀', color: '#8a5fc0', weight: 11 }, epic: { label: '극악 핵심', color: '#d98a1f', weight: 5 }
   };
   const FOSSIL_RARITY_ORDER = window.FOSSIL_RARITY_ORDER || ['common', 'uncommon', 'rare', 'epic'];
   const FOSSIL_LAYERS = window.FOSSIL_LAYERS || {};
@@ -1147,7 +1147,7 @@
     { icon: '🏴‍☠️', name: '해적선 「고잉 울프호」', where: '남쪽 해변 부두 끝',
       desc: '부두 끝 발판에서 배에 올라 선장과 이야기할 수 있어요.' },
     { icon: '🏛️', name: '마을 박물관', where: '광장 오른쪽 끝 · 9번 집 옆',
-      desc: '로비 큐레이터에게 식물·물고기·곤충·광물을 기증하고, 식물 온실·수족관·곤충관·광산존을 구경해요.' },
+      desc: '로비 큐레이터에게 식물·물고기·곤충·광물을 기증하고, 식물 온실·수족관·곤충관·광산화석존·화석관을 구경해요.' },
     { icon: '🪨', name: '비밀 동굴', where: '광장 오른쪽 위 구석 · 숲 끝',
       desc: '바위 절벽 아치 안 동굴이에요. 폭포 아래 도인에게 오늘의 운세·사주·로또 번호를 물어볼 수 있어요.' },
     { icon: '⛺', name: '캠핑장', where: '광장 오른쪽 아래 · 해변 위 잔디',
@@ -13030,12 +13030,13 @@
     museum_dino1: { key: 'dino1', title: '🦕 공룡 화석존 · 제1홀', sub: '제1홀 · 초식·하늘 공룡관', dinos: ['trike', 'brachio', 'stego', 'anky', 'ptera'] },
     museum_dino2: { key: 'dino2', title: '🦕 공룡 화석존 · 제2홀', sub: '제2홀 · 육식·바다·전설 공룡관', dinos: ['trex', 'raptor', 'spino', 'mosa', 'dooly'] }
   };
-  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🦴 광산 화석존', museum_dino1: '🦕 공룡 화석존 제1홀', museum_dino2: '🦕 공룡 화석존 제2홀' };
+  // 💛 2026-12-31(?v=20261231a): 로비 4번째 아치(museum_mine)=⛏️ 광산화석존 · 안쪽 지층화석 전시실(museum_fossil)=🦴 화석관 · 공룡 화석존 유지
+  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산화석존', museum_fossil: '🦴 화석관', museum_dino1: '🦕 공룡 화석존 제1홀', museum_dino2: '🦕 공룡 화석존 제2홀' };
   // 접속자 목록·채팅·지도 현재 위치에 쓰는 박물관 씬 이름 (예전엔 '마을'로 떴습니다)
-  const MUSEUM_SCENE_LABEL = { museum: '🏛️ 마을 박물관', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🦴 광산 화석존', museum_dino1: '🦕 공룡 화석존 제1홀', museum_dino2: '🦕 공룡 화석존 제2홀' };
-  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', ore: '⛏️ 광산존', fossil: '🦴 광산 화석존', dino1: '🦕 공룡 화석존 · 제1홀', dino2: '🦕 공룡 화석존 · 제2홀', dino: '🦕 공룡 화석존', lobby: '🏛️ 중앙 로비' };
-  const MUSEUM_ARCH_NAMES = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존', fossil: '🦴 광산 화석존', dino: '🦕 공룡 화석존', dino1: '⬅️ 제1홀', dino2: '➡️ 제2홀' };
-  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기', mine: '⛏️ 광산존 들어가기', fossil: '🦴 광산 화석존 들어가기', dino: '🦕 공룡 화석존 들어가기', dino1: '⬅️ 제1홀 들어가기', dino2: '➡️ 제2홀 들어가기' };
+  const MUSEUM_SCENE_LABEL = { museum: '🏛️ 마을 박물관', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산화석존', museum_fossil: '🦴 화석관', museum_dino1: '🦕 공룡 화석존 제1홀', museum_dino2: '🦕 공룡 화석존 제2홀' };
+  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', ore: '⛏️ 광산화석존', fossil: '🦴 화석관', dino1: '🦕 공룡 화석존 · 제1홀', dino2: '🦕 공룡 화석존 · 제2홀', dino: '🦕 공룡 화석존', lobby: '🏛️ 중앙 로비' };
+  const MUSEUM_ARCH_NAMES = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산화석존', fossil: '🦴 화석관', dino: '🦕 공룡 화석존', dino1: '⬅️ 제1홀', dino2: '➡️ 제2홀' };
+  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기', mine: '⛏️ 광산화석존 들어가기', fossil: '🦴 화석관 들어가기', dino: '🦕 공룡 화석존 들어가기', dino1: '⬅️ 제1홀 들어가기', dino2: '➡️ 제2홀 들어가기' };
   // 유리 전시관 6칸×3줄(곤충 17마리 + 빈 표본 카드 1칸) · 대형 수조 10칸×4줄(물고기 40칸) — ART.museumBugcase / museumBigTank 안쪽 좌표와 같은 자리
   //   🦋 곤충관은 모든 칸이 똑같은 크기: 안쪽 214×74 · 칸막이 1px · cellW (214-1×5)/6 ≈ 34.83px · cellH (74-1×2)/3 = 24px (2026-12-28 17종)
   const MUSEUM_BUG_GRID = { l: -107, t: -96, cw: 214 / 6 - 5 / 6, ch: 24, gap: 1 };
@@ -13158,8 +13159,8 @@
     const notice = o.to === 'museum_plant' ? '🌿 식물 온실에 들어왔어요'
       : o.to === 'museum_fish' ? '🐟 대형 수족관에 들어왔어요'
       : o.to === 'museum_bug' ? '🦋 곤충관에 들어왔어요'
-      : o.to === 'museum_mine' ? '⛏️ 광산존에 들어왔어요'
-      : o.to === 'museum_fossil' ? '🦴 광산 화석존에 들어왔어요'
+      : o.to === 'museum_mine' ? '⛏️ 광산화석존에 들어왔어요'
+      : o.to === 'museum_fossil' ? '🦴 화석관에 들어왔어요'
       : o.to === 'museum_dino1' ? '🦕 공룡 화석존 제1홀 — 초식·하늘 공룡관에 들어왔어요'
       : o.to === 'museum_dino2' ? '🦕 공룡 화석존 제2홀 — 육식·바다·전설 공룡관에 들어왔어요' : '';
     enterScene(o.to, target.spawn, { notice: notice });
@@ -13520,7 +13521,7 @@
     }
     // 🌿 2026-12-28(?v=20261228b) — 분수 아래 '중앙 분수' 바닥 칩은 제거했습니다 (화단 이름은 화단 앞 원목 푯말 museum_bedsign이 표시)
     if (scene.exit) {
-      const label = sceneId === 'museum' ? '⬅️ 밖으로 나가기' : (sceneId === 'museum_fossil' ? '⬅️ 광산존으로 돌아가기' : '⬅️ 로비로 돌아가기');
+      const label = sceneId === 'museum' ? '⬅️ 밖으로 나가기' : (sceneId === 'museum_fossil' ? '⬅️ 광산화석존으로 돌아가기' : '⬅️ 로비로 돌아가기');
       const x = scene.exit.x * TILE, y = scene.exit.y * TILE + 8;
       ctx.font = '900 7px ' + FONT_STACK;
       const w = ctx.measureText(label).width + 10;
@@ -15226,7 +15227,7 @@
   function openMuseum() {
     if (!S.joined) return;
     const st = museumStats();
-    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충·광물, 광산 화석존의 지층화석, 그리고 공룡 화석존의 공룡 뼈까지 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
+    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충·광물, 화석관의 지층화석, 그리고 공룡 화석존의 공룡 뼈까지 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
     if (!S.offline) net.send({ t: 'museum_sync' });
     renderMuseumModal();
     if (dom.museumModal) dom.museumModal.hidden = false;
@@ -15342,7 +15343,7 @@
       dom.museumList.appendChild(el('p', 'shop-empty', emptyTxt));
     }
     if (dom.museumNote) {
-      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관·광산존·광산 화석존·공룡 화석존)에 바로 전시되고, 공룡 뼈는 20부위 중 기증된 부위부터 차례로 채워져요 · 같은 자료는 한 번만 기증할 수 있어요';
+      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관·광산화석존·화석관·공룡 화석존)에 바로 전시되고, 공룡 뼈는 20부위 중 기증된 부위부터 차례로 채워져요 · 같은 자료는 한 번만 기증할 수 있어요';
     }
   }
   function donateToMuseum(itemId) {
@@ -15386,7 +15387,7 @@
     npcSay('museum_curator', '귀한 전시품을 기증해 주셔서 정말 감사해요! 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요');
     const nm = String(msg.name || '자료');
     const din = parseFossilId(id);
-    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : msg.kind === 'ore' ? '광산존' : msg.kind === 'fossil' ? '광산 화석존' : msg.kind === 'dino' ? '🦕 공룡 화석존' : '박물관';
+    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : msg.kind === 'ore' ? '광산화석존' : msg.kind === 'fossil' ? '화석관' : msg.kind === 'dino' ? '🦕 공룡 화석존' : '박물관';
     toast('🏛️ ' + nm + josa(nm, '을', '를') + ' 기증했어요! ' + roomName + '에 전시됐어요');
     sfx.fanfare();
     // 🦕 공룡 한 마리가 20/20 완성이 됐으면 완성 축하!
@@ -15862,7 +15863,7 @@
       const exMs = nearExit();
       if (exMs) {
         cands.push({ d: Math.hypot(exMs.x * TILE - self.x, exMs.y * TILE - (self.y - 2)),
-          make: function () { return { kind: 'exit', label: sceneId === 'museum' ? '밖으로 나가기' : (sceneId === 'museum_fossil' ? '⬅️ 광산존으로 돌아가기' : '⬅️ 로비로 돌아가기'), exit: exMs }; } });
+          make: function () { return { kind: 'exit', label: sceneId === 'museum' ? '밖으로 나가기' : (sceneId === 'museum_fossil' ? '⬅️ 광산화석존으로 돌아가기' : '⬅️ 로비로 돌아가기'), exit: exMs }; } });
       }
       if (sceneId === 'museum') {
         const cd = museumCuratorDist();
@@ -16110,7 +16111,7 @@
         : leaving === 'museum_plant' ? '🌿 식물 온실에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_fish' ? '🐟 대형 수족관에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_bug' ? '🦋 곤충관에서 나와 중앙 로비로 돌아왔어요'
-        : leaving === 'museum_fossil' ? '🦴 광산 화석존에서 나와 광산존으로 돌아왔어요'
+        : leaving === 'museum_fossil' ? '🦴 화석관에서 나와 광산화석존으로 돌아왔어요'
         : leaving === 'museum_dino1' ? '🦕 공룡 화석존 제1홀에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_dino2' ? '🦕 공룡 화석존 제2홀에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum' ? '🏛️ 마을 박물관에서 나왔어요'
@@ -24035,7 +24036,7 @@
     fossil: '화석 발굴터',
     sun_garden: '숨겨진 낙원',
     // 접속자 목록은 앞의 아이콘(WHO_ICON)을 붙여 보여 주므로 이름만 넣습니다 → "🏛️ 마을 박물관·🌿 식물 온실·🐟 대형 수족관·🦋 곤충관·⛏️ 깊은 광산·⛏️ 광산존"
-    museum: '마을 박물관', museum_plant: '식물 온실', museum_fish: '대형 수족관', museum_bug: '곤충관', museum_mine: '광산존', museum_fossil: '광산 화석존',
+    museum: '마을 박물관', museum_plant: '식물 온실', museum_fish: '대형 수족관', museum_bug: '곤충관', museum_mine: '광산화석존', museum_fossil: '화석관',
     museum_dino1: '공룡 화석존 제1홀', museum_dino2: '공룡 화석존 제2홀'
   };
 
@@ -31613,6 +31614,10 @@
 
   function updateWhaleHud() {
     if (!dom.btnWhale) return;
+    // 💛 2026-12-31(?v=20261231a): 고래 이벤트가 끝났으면(출항 완료·종료) 상단 HUD 🐋 아이콘을 숨깁니다 — 기록·데이터·게시판은 그대로
+    const whaleOver = whaleGone() || whalePhaseNow() === 'ended';
+    dom.btnWhale.hidden = whaleOver;
+    if (whaleOver) return;
     const claimable = W.departed && W.mine > 0 && !(W.claimed && S.whaleRewardClaimed);
     dom.btnWhale.classList.toggle('active', !W.closed && whaleIsOpenPhase());
     dom.btnWhale.classList.toggle('reward', claimable);
@@ -31622,6 +31627,8 @@
     dom.btnWhale.title = claimable ? '🐋 고래의 선물이 도착했어요!'
       : (W.closed ? '🐋 고래 이벤트' : '🐋 고래가 나타났다! (' + W.fedTotal + ' / ' + WHALE_GOAL + '마리)');
   }
+  // 💛 2026-12-31(?v=20261231a): 첫 화면부터 끝난 고래 이벤트 아이콘이 깜빡이지 않도록 바로 한 번 반영
+  updateWhaleHud();
 
   function isWhaleEventOpen() { return !!(dom.whaleModal && !dom.whaleModal.hidden); }
   function isWhaleFeedOpen() { return !!(dom.whaleFeedModal && !dom.whaleFeedModal.hidden); }
@@ -32720,6 +32727,26 @@
     return box;
   }
 
+  // 🎉 2027 정미년 새해 이벤트 — 게시판 「🎉 이벤트」 섹션 카드 (1월 1일·2일 접속: 붉은양 코스튬 + 새해 떡국 무료 지급)
+  //   · 떡국을 먹은 뒤의 오라 효과는 절대 쓰지 않습니다 — 스포일러 금지!
+  const NEWYEAR_EVENT_LEAD_MS = 24 * 60 * 60 * 1000;   // 2026-12-31 00:00 KST부터 미리 안내 (SHEEP_GIFT_FROM 하루 전)
+  function newYearEventCardOn() {
+    const now = Date.now() + (BD.skew || 0);
+    return now >= (SHEEP_GIFT_FROM - NEWYEAR_EVENT_LEAD_MS) && now < SHEEP_GIFT_UNTIL;
+  }
+  function buildNewYearEventCard() {
+    const now = Date.now() + (BD.skew || 0);
+    const started = now >= SHEEP_GIFT_FROM;
+    const card = el('div', 'board-event status-open');
+    const head = el('div', 'board-ev-head');
+    head.appendChild(el('b', 'board-ev-title', '🎉 새해 이벤트 (1월 1일~2일)'));
+    head.appendChild(el('span', 'board-badge open', started ? '진행 중' : '곧 시작'));
+    card.appendChild(head);
+    card.appendChild(el('div', 'board-ev-period', '📅 1월 1일 ~ 1월 2일 (한국 시간)'));
+    card.appendChild(el('p', 'board-ev-story', '2027 정미년 새해를 맞아 1월 1일~2일 마을에 접속하면 정미년 붉은양 코스튬 한 벌과 새해 떡국을 무료로 드려요! 받은 붉은양 코스튬은 [내 캐릭터] 창의 옷장(코디)에서 언제든 입고 벗을 수 있고, 새해 떡국은 가방에서 먹을 수 있어요.'));
+    return card;
+  }
+
   function buildBoardEventCard(ev) {
     const card = el('div', 'board-event status-' + ev.status);
     const head = el('div', 'board-ev-head');
@@ -32847,9 +32874,11 @@
     const evHead = el('div', 'board-sec-head');
     evHead.appendChild(el('span', 'board-sec-title', '🎉 이벤트'));
     body.appendChild(evHead);
-    if (!BD.events.length) {
+    const nyCard = newYearEventCardOn();
+    if (!BD.events.length && !nyCard) {
       body.appendChild(el('p', 'board-empty', '지금은 진행 중이거나 최근에 끝난 이벤트가 없어요.'));
     } else {
+      if (nyCard) body.appendChild(buildNewYearEventCard());
       BD.events.forEach(function (ev) { body.appendChild(buildBoardEventCard(ev)); });
     }
     // ── 최근 3일 마을 소식 ──

@@ -1978,7 +1978,7 @@
   //    가까이 가면 기증자 이름표. 알맹이·이름표·글씨·유리 반사·조명 빛은 game.js가 그립니다.
   scenes.museum_mine = {
     id: 'museum_mine',
-    name: '광산존',
+    name: '광산화석존',
     interior: true,
     theme: {
       wall: '#3a322b', wall2: '#2f2822', trim: '#4a3a2a',
@@ -2036,7 +2036,7 @@
   //  · 기증 기록(서버 museumDonations)과 전시품 그림·기증자 이름표·조명은 game.js가 그립니다 (광산존과 같은 UX).
   scenes.museum_fossil = {
     id: 'museum_fossil',
-    name: '광산 화석존',
+    name: '화석관',
     interior: true,
     theme: {
       wall: '#e6d8bc', wall2: '#dccaa8', trim: '#b79f78',
