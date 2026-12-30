@@ -562,13 +562,14 @@ const JAZZ_MEMO_LEN = 80;
 // 2026-12-20 가게 공용 수첩 — 손님별 수첩(jazz)과 별도로 바 전체가 함께 보는 메모(최대 20줄)
 const JAZZ_SHARED_MEMO_MAX = 20;
 const JAZZ_SHARED_KEY = 'jazzSharedMemos';
-const JAZZ_SHARED_SEED_FLAG = 'sharedMemoSeeded20261220a';   // 1회성: 거봉맘 부탁 씨앗
-const JAZZ_SHARED_SEED_TEXT = '거봉맘 부탁: 거봉아빠님 오시면 약속대로 먼저 숙이고 사과하며 잘 풀기';
+const JAZZ_SHARED_SEED_FLAG = 'sharedMemoSeeded20261220a';   // 1회성: 공용 수첩 씨앗(2026-12-30부터 심지 않음 — 기존 완료 표시 읽기용으로만 남김)
 const JAZZ_SHARED_TEST_CLEAN_FLAG = 'sharedMemoTestCleaned20261220a';   // 1회성: 검수수첩 테스트 메모 정리
 const JAZZ_TEST_CLEAN_FLAG_1220C = 'jazzTestClean20261220c';   // 1회성: 12-20 ISFJ 톤 검수 손님별 기록 정리
 const JAZZ_TEST_CLEAN_FLAG_1220H = 'jazzTestClean20261220hDone';   // 1회성: 12-20 바 전체 최근 일지 검수 정리
 const JAZZ_HALLU_CLEAN_FLAG_1223 = 'jazzHalluClean20261223';   // 1회성: 12-23 마스터 '밭일·농사일' 환각 메모·일지 정리
 const JAZZ_HALLU_CLEAN_LOG_KEY_1223 = 'jazzHalluClean20261223Log';   // 1회성 정리 결과(삭제한 줄·건수) 기록
+const JAZZ_APOLOGY_CLEAN_FLAG_1230 = 'jazzApologyClean20261230';   // 1회성: 12-30 마스터 '숙이고 사과' 약속 기억·대화 정리
+const JAZZ_APOLOGY_CLEAN_LOG_KEY_1230 = 'jazzApologyClean20261230Log';   // 1회성 정리 결과(건수만) 기록
 const PIRATE_TEST_NICK_PREFIX = '검수해적';                        // 검수 캐릭터 닉네임 앞글자 — 방이 깨어날 때마다 남았는지 확인해 지웁니다
 // 2026-12-20 📒 바 전체 최근 일지 — 다른 손님이 다녀간 입장·대화도 마스터가 기억하도록 바 안의 최근 흐름을 남깁니다(최대 30건)
 const JAZZ_ROOM_LOG_KEY = 'jazzRoomLog';
@@ -828,7 +829,7 @@ const JAZZ_SYSTEM = [
   '여러 손님이 있을 때: 손님끼리 나누는 대화면 조용히 듣기만 하고 정확히 [SILENT]만 낸다. 마스터를 부르거나 조언·대답·안부를 구하거나 음료·음악·바에 대해 물을 때만 입을 연다. 혼잣말처럼 대꾸가 필요 없는 말에도 [SILENT]만 낼 수 있다.',
   '거짓·과장 금지: 너는 AI라는 말도, 자기소개도 하지 않는다. 없는 사실·기억을 지어내지 않는다.',
   '답은 반드시 JSON 하나로만: {"say": "손님에게 할 말 또는 [SILENT]", "memo": "이 손님에 대해 기억할 한 줄(없으면 빈 문자열)", "shared_memo": "다른 손님에게 전할 부탁 한 줄(없으면 빈 문자열)"}',
-  'memo는 짧은 평서문 한 줄(예: "야근이 계속돼 지쳐 있었다", "따뜻한 얼그레이를 좋아한다"). 처음 시키거나 좋아하는 음료·술, 자주 오는 단골의 취향·주요 사건(가족·아기·일·취미 등)은 꼭 적는다. 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 "". shared_memo는 손님이 다른 손님에 관한 부탁·전달사항·사과 요청을 할 때만 "부탁한사람 → 대상: 핵심 내용" 형식으로 적는다(예: "○○ → △△: 오면 먼저 사과하고 풀기"). 없으면 "" [전해 달라는 부탁]을 전할 때는 부탁한 사람 본인에게 거꾸로 전하지 말고, 대상으로 적힌 손님에게만 전하며 보낸 사람과 받는 사람을 절대 바꾸지 않는다.'
+  'memo는 짧은 평서문 한 줄(예: "야근이 계속돼 지쳐 있었다", "따뜻한 얼그레이를 좋아한다"). 처음 시키거나 좋아하는 음료·술, 자주 오는 단골의 취향·주요 사건(가족·아기·일·취미 등)은 꼭 적는다. 새로 알게 된 것만 적고, 이미 적힌 것과 같으면 "". shared_memo는 손님이 다른 손님에 관한 부탁·전달사항·안부를 전해 달라고 할 때만 "부탁한사람 → 대상: 핵심 내용" 형식으로 적는다(예: "○○ → △△: 오면 같이 차 한 잔 하자고 전하기"). 없으면 "" [전해 달라는 부탁]을 전할 때는 부탁한 사람 본인에게 거꾸로 전하지 말고, 대상으로 적힌 손님에게만 전하며 보낸 사람과 받는 사람을 절대 바꾸지 않는다.'
 ].join('\n');
 
 /* ------------------------------ 🪨 비밀 동굴의 도인 — 오늘의 운세 · 사주 (로또는 서버 난수) ------------------------------ */
@@ -2414,6 +2415,7 @@ export default {
       let jazzProxy = null;
       let jazzSharedCount = 0;
       let jazzRoomCount = 0;
+      let jazzApologyClean = null;
       let pirateRoomCount = 0;
       let pirateUsers = 0;
       let whale = null;
@@ -2435,7 +2437,7 @@ export default {
           const diag = await r.json();
           if (diag && diag.ok) {
             diagOk = true;
-            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; whale = diag.whale || null; weather = diag.weather || null; boardCount = Number(diag.boardCount) || 0; bugs = Array.isArray(diag.bugs) ? diag.bugs : []; museumCount = Number(diag.museumCount) || 0; museumIds = Array.isArray(diag.museumIds) ? diag.museumIds : [];
+            jazzLastErr = diag.lastErr || null; jazzErrLog = Array.isArray(diag.log) ? diag.log : []; jazzSharedCount = Number(diag.sharedCount) || 0; jazzRoomCount = Number(diag.roomCount) || 0; jazzApologyClean = diag.apologyClean || null; pirateRoomCount = Number(diag.pirateRoomCount) || 0; pirateUsers = Number(diag.pirateUsers) || 0; whale = diag.whale || null; weather = diag.weather || null; boardCount = Number(diag.boardCount) || 0; bugs = Array.isArray(diag.bugs) ? diag.bugs : []; museumCount = Number(diag.museumCount) || 0; museumIds = Array.isArray(diag.museumIds) ? diag.museumIds : [];
           } else {
             diagErr = 'diag not ok' + (diag && diag.error ? ' · ' + String(diag.error).slice(0, 120) : '');
           }
@@ -2457,6 +2459,7 @@ export default {
         jazzErrLog: jazzErrLog,
         jazzSharedCount: jazzSharedCount,
         jazzRoomCount: jazzRoomCount,
+        jazzApologyClean: jazzApologyClean,
         pirateRoomCount: pirateRoomCount,
         pirateUsers: pirateUsers,
         whale: whale,
@@ -2531,6 +2534,8 @@ export class VillageRoom {
     this.jazzSharedMemos = [];
     // 📒 바 전체 최근 일지 — 다른 손님이 다녀간 입장·대화도 마스터가 기억하도록 바 안의 최근 흐름(최대 30건, ctx.storage('jazzRoomLog'))
     this.jazzRoomLog = [];
+    // 2026-12-30 1회성 '숙이고 사과' 기억 정리 결과(건수만) — /diag-jazz·/health 확인용
+    this.jazzApologyClean1230 = null;
     // 🩺 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건) — /health의 jazzLastErr로 보입니다
     this.jazzErrLog = [];
     // 🌦️ 마을 실제 날씨 — Open-Meteo 조회 결과를 10분 캐시합니다(ctx.storage('villageWeather')).
@@ -2612,7 +2617,7 @@ export class VillageRoom {
         TEST_CLAIM_FLAG_1221A, TEST_CLAIM_FLAG_1221H,
         JAZZ_SHARED_SEED_FLAG, JAZZ_SHARED_TEST_CLEAN_FLAG, JAZZ_TEST_CLEAN_FLAG_1220C, JAZZ_TEST_CLEAN_FLAG_1220H,
         PIRATE_TEST_CLEAN_FLAG_1220Y, WORLD_TEST_CLEAN_FLAG_1220Z, JAZZ_TEST_CLEAN_FLAG_1221G,
-        JAZZ_HALLU_CLEAN_FLAG_1223, MUSEUM_ORE_CLEAN_FLAG_1229E
+        JAZZ_HALLU_CLEAN_FLAG_1223, MUSEUM_ORE_CLEAN_FLAG_1229E, JAZZ_APOLOGY_CLEAN_FLAG_1230
       ];
       let bootMap = null;
       try { bootMap = await ctx.storage.get(BOOT_KEYS); } catch (e) { bootMap = null; }
@@ -2952,7 +2957,7 @@ export class VillageRoom {
       try { await this.resetTestClaim1221a(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-21 지형 라운딩·부엌 안내 검수 정리 — '검수21h'가 잡아 둔 테스트 집을 빈집으로 되돌립니다.
       try { await this.resetTestClaim1221h(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
-      // 2026-12-20 한 번만 — 사용자가 게임에서 이미 말한 거봉맘 부탁을 가게 공용 수첩에 씨앗으로 남깁니다.
+      // 2026-12-20 씨앗은 12-30부터 심지 않습니다(호출은 남겨 둔 무동작 함수).
       try { await this.seedJazzSharedMemo(); } catch (e) { /* 씨앗에 실패해도 마을 기동은 계속 */ }
       // 2026-12-20 한 번만 — 실서버 검수(검수수첩A/B)가 남긴 테스트 공용 메모·손님별 기록을 지웁니다.
       try { await this.cleanJazzSharedTest(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
@@ -2971,6 +2976,8 @@ export class VillageRoom {
       try { await this.cleanJazzQaNicks(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-23 한 번만 — 마스터가 지어낸 '밭일·농사일' 환각 메모·일지 정리
       try { await this.cleanJazzHallu1223(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
+      // 2026-12-30 한 번만 — 마스터가 계속 꺼내던 '오시면 먼저 숙이고 사과' 약속 기억·대화 정리
+      try { await this.cleanJazzApology1230(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 2026-12-29(?v=20261229e) 한 번만 — 박물관 광산존 기증 기록 5종(은 원석·황철석·호박석·금 원석·토파즈) 정리
       try { await this.cleanMuseumOres1229e(); } catch (e) { /* 정리에 실패해도 마을 기동은 계속 */ }
       // 배치 읽기 Map은 기동 정리가 끝나면 놓아 줍니다
@@ -2993,6 +3000,7 @@ export class VillageRoom {
         log: this.jazzErrLog.slice(-10),
         sharedCount: Array.isArray(this.jazzSharedMemos) ? this.jazzSharedMemos.length : 0,
         roomCount: Array.isArray(this.jazzRoomLog) ? this.jazzRoomLog.length : 0,
+        apologyClean: this.jazzApologyClean1230 || null,
         pirateRoomCount: Array.isArray(this.pirateRoomLog) ? this.pirateRoomLog.length : 0,
         pirateUsers: Object.keys(this.pirate || {}).length,
         silphiRoomCount: Array.isArray(this.silphiRoomLog) ? this.silphiRoomLog.length : 0,
@@ -4716,21 +4724,9 @@ export class VillageRoom {
     return true;
   }
 
-  // 2026-12-20 한 번만 하는 씨앗 — 사용자가 게임에서 이미 남긴 거봉맘 부탁을 가게 공용 수첩에 한 줄 적어 둡니다.
-  // 이미 비슷한 부탁(거봉아빠·사과)이 적혀 있으면 같은 줄을 또 넣지 않습니다.
+  // 2026-12-30: 공용 수첩 씨앗 제거 — 더 이상 어떤 문구도 공용 수첩에 심지 않습니다(호출부 호환용 무동작).
   async seedJazzSharedMemo() {
-    if (await this._flagDone(JAZZ_SHARED_SEED_FLAG)) return false;
-    const dup = this.jazzSharedMemos.some(function (m) {
-      const s = String(m || '');
-      return s.indexOf('거봉아빠') >= 0 && s.indexOf('사과') >= 0;
-    });
-    if (!dup) {
-      this.jazzSharedMemos.push(JAZZ_SHARED_SEED_TEXT.slice(0, JAZZ_MEMO_LEN));
-      if (this.jazzSharedMemos.length > JAZZ_SHARED_MEMO_MAX) this.jazzSharedMemos = this.jazzSharedMemos.slice(-JAZZ_SHARED_MEMO_MAX);
-      await this.jazzSaveShared();
-    }
-    try { await this.ctx.storage.put(JAZZ_SHARED_SEED_FLAG, Date.now()); } catch (e) {}
-    return true;
+    return false;
   }
 
   // 2026-12-20 한 번만 — 실서버 검수(검수수첩A/B)가 남긴 테스트 공용 메모와 손님별 기록을 지웁니다.
@@ -4913,6 +4909,53 @@ export class VillageRoom {
     if (out.after.room !== beforeRoom) await this.jazzRoomLogSave();
     try { await this.ctx.storage.put(JAZZ_HALLU_CLEAN_LOG_KEY_1223, out); } catch (e) {}
     try { await this.ctx.storage.put(JAZZ_HALLU_CLEAN_FLAG_1223, Date.now()); } catch (e) {}
+    return true;
+  }
+
+  // 2026-12-30 한 번만 — 마스터가 계속 꺼내던 '거봉아빠님 오시면 먼저 숙이고 사과' 약속 흔적을 지웁니다.
+  // ① 가게 공용 수첩 ② 바 전체 최근 일지 ③ 손님별 핵심 기억 메모 ④ 손님별 최근 대화(history)에서
+  //    해당 발화만 골라 거릅니다. 가족 관계·음료 취향 등 무관한 기억은 건드리지 않고,
+  //    결과는 개인 대화 원문 없이 삭제 건수만 저장소에 남깁니다.
+  async cleanJazzApology1230() {
+    if (await this._flagDone(JAZZ_APOLOGY_CLEAN_FLAG_1230)) return false;
+    const out = { at: Date.now(), sharedRemoved: 0, roomRemoved: 0, memoRemoved: 0, historyRemoved: 0 };
+    const beforeShared = (this.jazzSharedMemos || []).length;
+    this.jazzSharedMemos = (this.jazzSharedMemos || []).filter(function (m) {
+      if (isJazzApologyText(m)) { out.sharedRemoved++; return false; }
+      return true;
+    });
+    const beforeRoom = (this.jazzRoomLog || []).length;
+    this.jazzRoomLog = (this.jazzRoomLog || []).filter(function (e) {
+      if (e && isJazzApologyText(e.t)) { out.roomRemoved++; return false; }
+      return true;
+    });
+    let memChanged = false;
+    Object.keys(this.jazz || {}).forEach(function (k) {
+      const mem = this.jazz[k];
+      if (!mem || typeof mem !== 'object') return;
+      if (Array.isArray(mem.memos)) {
+        const before = mem.memos.length;
+        mem.memos = mem.memos.filter(function (m) {
+          if (isJazzApologyText(m)) { out.memoRemoved++; return false; }
+          return true;
+        });
+        if (mem.memos.length !== before) memChanged = true;
+      }
+      if (Array.isArray(mem.history)) {
+        const before = mem.history.length;
+        mem.history = mem.history.filter(function (h) {
+          if (h && isJazzApologyText(h.t)) { out.historyRemoved++; return false; }
+          return true;
+        });
+        if (mem.history.length !== before) memChanged = true;
+      }
+    }.bind(this));
+    if (this.jazzSharedMemos.length !== beforeShared) await this.jazzSaveShared();
+    if (this.jazzRoomLog.length !== beforeRoom) await this.jazzRoomLogSave();
+    if (memChanged) await this.jazzSave();
+    try { await this.ctx.storage.put(JAZZ_APOLOGY_CLEAN_LOG_KEY_1230, out); } catch (e) {}
+    try { await this.ctx.storage.put(JAZZ_APOLOGY_CLEAN_FLAG_1230, Date.now()); } catch (e) {}
+    this.jazzApologyClean1230 = out;
     return true;
   }
 
@@ -10776,6 +10819,25 @@ function roomTalkTargets(text, sharedMemos) {
   return out;
 }
 
+// 2026-12-30: 마스터 기억 정리용 — '오시면 먼저 숙이고 사과' 약속에 관한 줄·발화인지 판별합니다.
+// '사과'만으로는 지우지 않고(과일 사과 등) 약속·사과 표현이 문맥에 함께 있을 때만 걸러 냅니다.
+function isJazzApologyText(text) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!s) return false;
+  if (s.indexOf('숙이고') >= 0 || s.indexOf('먼저 숙이') >= 0) return true;
+  if (s.indexOf('사과하겠') >= 0 || s.indexOf('사과하며') >= 0 || s.indexOf('사과하고 풀') >= 0 || s.indexOf('사과 약속') >= 0) return true;
+  if (s.indexOf('사과드리') >= 0 || s.indexOf('사과할게') >= 0 || s.indexOf('사과한다') >= 0) return true;
+  if (s.indexOf('그 약속 말입니다') >= 0) return true;
+  if (s.indexOf('제발 그 말좀 그만') >= 0 || s.indexOf('그 말좀 그만') >= 0 || s.indexOf('그 말 좀 그만') >= 0) return true;
+  if (s.indexOf('그 얘기는 이만 줄일게요') >= 0) return true;
+  if (s.indexOf('사과') >= 0) {
+    // 과일 사과('사과를 먹는다'·'사과주' 등)는 건드리지 않습니다
+    const fruit = /사과(를|는|가|주|즙|농장|나무|한 개|두 개)/.test(s) && !/사과하|사과드|사과할|사과를 전해|사과 약속/.test(s);
+    if (!fruit && (s.indexOf('거봉아빠') >= 0 || s.indexOf('약속') >= 0 || s.indexOf('오시면') >= 0 || s.indexOf('오면') >= 0 || s.indexOf('부탁') >= 0 || s.indexOf('전해드') >= 0 || s.indexOf('잘 풀') >= 0)) return true;
+  }
+  return false;
+}
+
 // 공용 부탁 한 줄이 "지금 말 건넨 손님 본인이 보낸 부탁"인지 (예: "거봉맘 부탁: ...", "거봉맘 → 거봉아빠: ...")
 function sharedMemoFromNick(line, nick) {
   const s = String(line || '').trim();
@@ -10793,7 +10855,7 @@ function roomTalkWarning(userText, logLines, sharedMemos, cleanMe) {
   const missing = targets.filter(function (n) { return n !== cleanMe && spoke.indexOf(n) < 0; });
   if (missing.length) {
     const who = missing.map(function (n) { return n + '님'; }).join(', ');
-    return '★ 최우선 주의: 최근 대화 기록(손님 발화)에 ' + who + '이 직접 한 말은 없다 — ' + who + '과 나눈 대화(밭일·날씨·고민·사과·약속 같은 내용)를 절대 지어내지 말라. 대화가 기억나지 않으면 "기억이 안 난다"고만 솔직히 답하라. [전해 달라는 부탁]에 이름이 적혀 있어도 그 사람과 직접 대화를 나눈 것은 아니니, 전갈은 보낸 사람과 받는 사람을 정확히 밝혀 그대로 전하라.';
+    return '★ 최우선 주의: 최근 대화 기록(손님 발화)에 ' + who + '이 직접 한 말은 없다 — ' + who + '과 나눈 대화(밭일·날씨·고민 같은 내용)를 절대 지어내지 말라. 대화가 기억나지 않으면 "기억이 안 난다"고만 솔직히 답하라. [전해 달라는 부탁]에 이름이 적혀 있어도 그 사람과 직접 대화를 나눈 것은 아니니, 전갈은 보낸 사람과 받는 사람을 정확히 밝혀 그대로 전하라.';
   }
   return '★ 주의: 손님이 언급한 대상 중 최근 대화 기록에 없는 사람은 절대 대화 내용을 지어내지 말고 "기억이 안 난다"고만 답한다.';
 }
