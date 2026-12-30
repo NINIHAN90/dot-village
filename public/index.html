@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261231c">
+<link rel="stylesheet" href="./style.css?v=20261231d">
 </head>
 <body>
 <div id="app">
@@ -471,6 +471,29 @@
       <div id="gemTabs" class="gem-tabs" role="tablist" aria-label="보석 세공 종류"></div>
       <div id="gemList" class="gem-list"></div>
       <p id="gemNote" class="shop-tip"></p>
+    </div>
+  </div>
+
+  <!-- 💎 보석 감정사 — 광산화석존 베이지 구역 위쪽 감정 카운터 모달 (2026-12-31 ver 20261231d) -->
+  <!--    탭 1: 💰 세공품 팔기(보석 공예품 4종 · 잡화점가 +15% 프리미엄 · 서버 권위 gem_sell) · 탭 2: 🔍 보석 감정(광물 20종·공예품 4종 · 무료) -->
+  <div id="gemAppraiseModal" class="overlay" hidden>
+    <div class="panel shop-panel gem-panel ga-panel" role="dialog" aria-modal="true" aria-labelledby="gaHeading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">⛏️ 광산화석존 · 🔍 보석 감정사</p>
+          <h2 id="gaHeading">🔍 보석 감정사</h2>
+        </div>
+        <button class="close" id="gaClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="shop-tip">세공품은 제값에 사 드리고, 광물·원석은 빛깔을 봐 드려요 · 감정은 무료예요!</p>
+      <div class="gem-wallet">
+        <span class="gem-coin">🪙 <b id="gaCoins">0</b> 코인</span>
+        <span class="gem-wallet-note">💰 세공품 +15% 감정사 프리미엄 · 🔍 보석 감정 무료</span>
+      </div>
+      <div id="gaTabs" class="gem-tabs ga-tabs" role="tablist" aria-label="보석 감정사 이용"></div>
+      <div id="gaStage" class="gem-stage ga-stage" hidden aria-live="polite"></div>
+      <div id="gaList" class="gem-list ga-list"></div>
+      <p id="gaNote" class="shop-tip"></p>
     </div>
   </div>
 
@@ -1478,12 +1501,12 @@
 
 </div>
 
-<script src="./art.js?v=20261231c"></script>
-<script src="./avatars.js?v=20261231c"></script>
-<script src="./hats.js?v=20261231c"></script>
-<script src="./world.js?v=20261231c"></script>
-<script src="./items.js?v=20261231c"></script>
-<script src="./shop-data.js?v=20261231c"></script>
-<script src="./game.js?v=20261231c"></script>
+<script src="./art.js?v=20261231d"></script>
+<script src="./avatars.js?v=20261231d"></script>
+<script src="./hats.js?v=20261231d"></script>
+<script src="./world.js?v=20261231d"></script>
+<script src="./items.js?v=20261231d"></script>
+<script src="./shop-data.js?v=20261231d"></script>
+<script src="./game.js?v=20261231d"></script>
 </body>
 </html>

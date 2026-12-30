@@ -1931,6 +1931,9 @@
     // 🔨 보석 세공 작업대 — 보석 장식 12종 세공 모달 (2026-12-31 ?v=20261231b)
     gemCraftModal: $('#gemCraftModal'), gemClose: $('#gemClose'), gemCoins: $('#gemCoins'),
     gemTabs: $('#gemTabs'), gemList: $('#gemList'), gemResult: $('#gemResult'), gemStage: $('#gemStage'), gemNote: $('#gemNote'),
+    // 💎 보석 감정사 — 세공품 팔기 · 보석 감정 모달 (2026-12-31 ?v=20261231d)
+    gemAppraiseModal: $('#gemAppraiseModal'), gaClose: $('#gaClose'), gaCoins: $('#gaCoins'),
+    gaTabs: $('#gaTabs'), gaList: $('#gaList'), gaStage: $('#gaStage'), gaNote: $('#gaNote'),
     titleList: $('#titleList'), titleNote: $('#titleNote')
   };
 
@@ -2997,6 +3000,9 @@
       case 'museum_gemshelf': return { x0: x - 22, x1: x + 22, y0: y - 8, y1: y - 1 };
       case 'museum_geode': return { x0: x - 27, x1: x + 27, y0: y - 14, y1: y - 2 };
       case 'museum_gemsign': return { x0: x - 5, x1: x + 5, y0: y - 5, y1: y - 1 };
+      // 💎 2026-12-31(?v=20261231d) 베이지 구역 위쪽 — 보석 감정사 NPC(작은 발밑) · 감정 카운터(상판·몸통 폭만 막음)
+      case 'gem_appraiser': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
+      case 'museum_appraiser_counter': return { x0: x - 25, x1: x + 25, y0: y - 12, y1: y - 2 };
       case 'museum_exitlamp': return { x0: x - 4, x1: x + 4, y0: y - 5, y1: y };
       case 'museum_rope': {
         const span = Math.max(0, Number(o.span) || 0) * TILE;
@@ -3661,6 +3667,7 @@
       if (dom.museumModal && !dom.museumModal.hidden) { closeMuseum(); return; }
       if (dom.dinoModal && !dom.dinoModal.hidden) { closeDinoModal(); return; }
       if (dom.gemCraftModal && !dom.gemCraftModal.hidden) { closeGemCraft(); return; }
+      if (dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden) { closeGemAppraise(); return; }
     }
     if (anyOverlayOpen()) return;
     const dir = KEYMAP[e.key];
@@ -13203,6 +13210,24 @@
     if (dx > 34 || gap < -14 || gap > 38) return null;
     return { o: o, d: Math.hypot(dx * 0.6, Math.max(0, gap - 6)) };
   }
+  // 💎 2026-12-31(?v=20261231d) 보석 감정사 — 베이지 구역 위쪽 감정 카운터 앞에 서면 [🔍 보석 감정사] (museum_mine 전용)
+  function gemAppraiserObj() {
+    if (sceneId !== 'museum_mine') return null;
+    return museumObj('gem_appraiser')[0] || null;
+  }
+  function appraiserCounterObj() {
+    if (sceneId !== 'museum_mine') return null;
+    return museumObj('museum_appraiser_counter')[0] || null;
+  }
+  function nearGemAppraiser() {
+    const o = appraiserCounterObj();
+    if (!o) return null;
+    const bx = o.x * TILE, by = o.y * TILE;
+    const dx = Math.abs(self.x - bx);
+    const gap = self.y - by;
+    if (dx > 36 || gap < -14 || gap > 38) return null;
+    return { o: o, d: Math.hypot(dx * 0.6, Math.max(0, gap - 6)) };
+  }
   function enterMuseumArch(o) {
     if (!o || !o.to || !SCENES[o.to]) return;
     const target = SCENES[o.to];
@@ -13889,6 +13914,21 @@
       const fl = 0.84 + 0.16 * Math.sin(t * 0.0023 + i * 1.7);
       museumGlow(x, y - 44, 54, '255,196,110', 0.22 * fl);
       museumGlow(x, y - 45, 22, '255,232,170', 0.34 * fl);
+    });
+    // 💎 2026-12-31(?v=20261231d) 보석 감정사 카운터 — 작은 황동 램프 불빛 + 보석 반짝
+    museumObj('museum_appraiser_counter').forEach(function (o, i) {
+      const x = o.x * TILE, y = o.y * TILE;
+      const fl = 0.86 + 0.14 * Math.sin(t * 0.0022 + i * 1.3);
+      museumGlow(x + 22, y - 30, 24, '255,206,120', 0.26 * fl);
+      museumGlow(x + 22, y - 31, 9, '255,238,186', 0.34 * fl);
+      for (let k = 0; k < 3; k++) {
+        const ph = ((t * 0.00036 + k * 0.33 + i * 0.21) % 1 + 1) % 1;
+        const a = Math.sin(ph * Math.PI);
+        if (a <= 0.06) continue;
+        const sx = x - 20 + k * 12, sy = y - 30 - k * 2;
+        ctx.fillStyle = 'rgba(255,246,214,' + (0.75 * a).toFixed(3) + ')';
+        ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+      }
     });
     // 보석 진열대·원석 바구니·광석 상자·표본 진열장 — 보석 반짝 별가루
     [['museum_orebasket', 3, 9, 22], ['museum_orecrate', 4, 11, 22], ['museum_jewelstand', 3, 12, 36], ['museum_gemshelf', 5, 18, 58]].forEach(function (spec) {
@@ -15881,6 +15921,295 @@
     if (dom.gemCraftModal && !dom.gemCraftModal.hidden) renderGemCraft();
   }
 
+  /* ------------------------------------------------------------------ 💎 보석 감정사 (2026-12-31 ?v=20261231d)
+     · 광산화석존 베이지 구역 위쪽 감정 카운터 앞에서 [🔍 보석 감정사] → 이 모달 (탭 2개)
+     · ① 💰 세공품 팔기: 가방의 보석 공예품 4종을 잡화점가 +15% 프리미엄으로 삽니다 (서버 권위 gem_sell · gem_sell_ok/fail)
+     · ② 🔍 보석 감정: 가방의 광물 20종·공예품 4종을 무료로 감정 — 빛깔·등급·예상 가치·추천 세공 레시피·재치 있는 한 마디
+     · 감정은 재미용(무료·무제한)이고 판매가·확률 밸런스에는 아무 영향이 없습니다. */
+  const GEM_APPRAISE_PREMIUM = window.GEM_APPRAISE_PREMIUM || 1.15;
+  const GEM_APPRAISE_SELL = window.GEM_APPRAISE_SELL || {};
+  const GEM_APPRAISE_INFO = window.GEM_APPRAISE_INFO || {};
+  const GEM_GOOD_IDS = ['gem_ruby_ring', 'gem_emerald_necklace', 'gem_sapphire_brooch', 'gem_mini_crown'];
+  const GA_SCAN_MS = 520;
+  let gaTab = 'sell';
+  let gaStage = null;          // { phase: 'scan' | 'result', id, kind }
+  let gaLast = null;           // 마지막 감정 결과
+  let gaTimer = 0;
+  let gaSellPending = null;    // { reqId, id, qty, t0 }
+  let gaSellQueue = [];        // [{ id, qty }] — '전체 팔기' 대기열
+  let gaSellLast = null;
+  let gaSellTimer = 0;
+
+  function gaFmt(n) { return Number(n).toLocaleString('ko-KR'); }
+  function gaUnitPrice(id) {
+    const g = GEM_ITEM_BY_ID[id];
+    if (!g) return 0;
+    return GEM_APPRAISE_SELL[id] || Math.round(g.price * GEM_APPRAISE_PREMIUM);
+  }
+  function gaRecipesForOre(oreId) {
+    const out = [];
+    GEM_ITEMS.forEach(function (it) {
+      const rec = GEM_RECIPES[it.id];
+      if (rec && (rec.needs || []).some(function (nd) { return nd.id === oreId; })) out.push(it);
+    });
+    return out;
+  }
+  function gaCandidates() {
+    const out = [];
+    ORES.forEach(function (o) { const n = oreBagCount(o.id); if (n > 0) out.push({ id: o.id, kind: 'ore', count: n }); });
+    GEM_GOOD_IDS.forEach(function (id) { const n = gatherCount(id); if (n > 0) out.push({ id: id, kind: 'good', count: n }); });
+    return out;
+  }
+  function gaAppraiseResult(id) {
+    const info = GEM_APPRAISE_INFO[id] || {};
+    const g = GEM_ITEM_BY_ID[id];
+    if (g) {
+      return { id: id, kind: 'good', name: g.name, emoji: g.emoji, rarity: g.rarity, rarityLabel: gemRarityOf(g).label,
+        look: info.look || '고운 빛깔', grade: info.grade || '감정 보증된 세공품', say: info.say || '야무지게 잘 만들었네요!',
+        value: gaUnitPrice(id), valueNote: '감정사 매입가 · 잡화점 ' + gaFmt(g.price) + '코인의 +15%',
+        recipes: [], recipeNote: '완성품이에요 — 그대로 팔거나 소중한 분께 선물해 보세요.' };
+    }
+    const o = oreDef(id);
+    if (!o) return null;
+    const recs = gaRecipesForOre(id);
+    return { id: id, kind: 'ore', name: o.name, emoji: '', rarity: o.rarity, rarityLabel: (ORE_RARITY[o.rarity] || {}).label || '',
+      look: info.look || '고운 빛깔', grade: info.grade || '원석', say: info.say || '빛깔이 참 곱네요.',
+      value: o.price, valueNote: '잡화점 판매가 기준 · 원석 그대로의 값',
+      recipes: recs.map(function (it) { return { id: it.id, name: it.name, emoji: it.emoji, rarity: it.rarity, chance: it.chance }; }),
+      recipeNote: recs.length ? '' : '이 원석으로 만드는 세공 레시피는 아직 없어요 · 박물관에 기증하거나 잡화점에 팔아 보세요.' };
+  }
+
+  function gaSellCardEl(id) {
+    const g = GEM_ITEM_BY_ID[id];
+    const have = gatherCount(id);
+    const unit = gaUnitPrice(id);
+    const card = el('div', 'gem-card ga-card' + (have > 0 ? '' : ' short'));
+    card.dataset.gaItem = id;
+    card.dataset.gaKind = 'good';
+    const head = el('div', 'gem-card-head');
+    const icon = el('div', 'gem-icon'); icon.appendChild(iconCanvas(id, 40)); head.appendChild(icon);
+    const title = el('div', 'gem-title');
+    const nameRow = el('div', 'gem-name-row');
+    nameRow.appendChild(el('span', 'gem-name', g.emoji + ' ' + g.name));
+    nameRow.appendChild(el('span', 'gem-badge rarity ' + g.rarity, gemRarityOf(g).label));
+    nameRow.appendChild(el('span', 'ga-badge-off', '+15% 프리미엄'));
+    nameRow.appendChild(el('span', 'ga-have' + (have > 0 ? ' has' : ''), '가방 ' + have + '개'));
+    title.appendChild(nameRow);
+    title.appendChild(el('div', 'gem-desc', g.desc || ''));
+    const priceRow = el('div', 'ga-price-row');
+    priceRow.appendChild(el('span', 'ga-price-new', '🪙 ' + gaFmt(unit) + '코인'));
+    priceRow.appendChild(el('span', 'ga-price-old', '잡화점 ' + gaFmt(g.price) + '코인'));
+    title.appendChild(priceRow);
+    head.appendChild(title);
+    card.appendChild(head);
+    const act = el('div', 'gem-card-act ga-sell-btns');
+    const b1 = el('button', 'mini accent ga-btn', '1개 팔기');
+    b1.type = 'button'; b1.dataset.gaSell = '1';
+    const bAll = el('button', 'mini ga-btn ga-btn-all', '전부 팔기 (' + have + '개)');
+    bAll.type = 'button'; bAll.dataset.gaSell = 'all';
+    if (have < 1 || gaSellPending) { b1.disabled = true; bAll.disabled = true; }
+    b1.addEventListener('click', function () { requestGemSell(id, 1); });
+    bAll.addEventListener('click', function () { requestGemSell(id, gatherCount(id)); });
+    act.appendChild(b1); act.appendChild(bAll);
+    if (have < 1) act.appendChild(el('span', 'gem-block-note', '가방에 없음'));
+    card.appendChild(act);
+    return card;
+  }
+
+  function gaAppraiseCardEl(c) {
+    const res = gaAppraiseResult(c.id);
+    if (!res) return el('div', 'ga-empty', '알 수 없는 물건이에요');
+    const card = el('div', 'gem-card ga-card ga-app-card r-' + res.rarity);
+    card.dataset.gaItem = c.id;
+    card.dataset.gaKind = c.kind;
+    const head = el('div', 'gem-card-head');
+    const icon = el('div', 'gem-icon'); icon.appendChild(iconCanvas(c.id, 40)); head.appendChild(icon);
+    const title = el('div', 'gem-title');
+    const nameRow = el('div', 'gem-name-row');
+    nameRow.appendChild(el('span', 'gem-name', (res.emoji ? res.emoji + ' ' : '') + res.name));
+    nameRow.appendChild(el('span', 'gem-badge rarity ' + res.rarity, res.rarityLabel));
+    nameRow.appendChild(el('span', 'ga-have has', '가방 ' + c.count + '개'));
+    title.appendChild(nameRow);
+    title.appendChild(el('div', 'gem-desc', c.kind === 'ore' ? '빛깔과 어울리는 세공 레시피를 알려 드려요' : '완성된 공예품 — 감정 보증과 매입가를 확인해요'));
+    head.appendChild(title);
+    card.appendChild(head);
+    const act = el('div', 'gem-card-act');
+    const b = el('button', 'mini accent ga-btn', '🔍 감정하기');
+    b.type = 'button'; b.dataset.gaApp = c.id;
+    b.addEventListener('click', function () { requestGemAppraise(c.id); });
+    act.appendChild(b);
+    card.appendChild(act);
+    return card;
+  }
+
+  function renderGaStage() {
+    if (!dom.gaStage) return;
+    if (!gaStage) { dom.gaStage.hidden = true; dom.gaStage.innerHTML = ''; dom.gaStage.className = 'gem-stage ga-stage'; return; }
+    dom.gaStage.hidden = false;
+    dom.gaStage.className = 'gem-stage ga-stage ' + gaStage.phase;
+    dom.gaStage.innerHTML = '';
+    const res = (gaLast && gaLast.id === gaStage.id) ? gaLast : null;
+    if (gaStage.phase === 'scan' || !res) {
+      const box = el('div', 'ga-scan');
+      box.appendChild(el('span', 'ga-lens', '🔍'));
+      box.appendChild(el('span', 'ga-spark s1', '✨'));
+      box.appendChild(el('span', 'ga-spark s2', '✦'));
+      box.appendChild(el('span', 'ga-spark s3', '✨'));
+      dom.gaStage.appendChild(box);
+      dom.gaStage.appendChild(el('div', 'gem-stage-title', '🔍 ' + (res ? res.name : '보석') + ' 감정하는 중…'));
+      dom.gaStage.appendChild(el('div', 'gem-stage-sub', '루페에 빛을 비춰 빛깔과 결을 읽고 있어요'));
+      return;
+    }
+    const head = el('div', 'ga-res-head');
+    const icon = el('div', 'gem-icon ga-res-icon'); icon.appendChild(iconCanvas(res.id, 44)); head.appendChild(icon);
+    const tt = el('div', 'ga-res-title');
+    const nr = el('div', 'gem-name-row');
+    nr.appendChild(el('span', 'gem-name', (res.emoji ? res.emoji + ' ' : '') + res.name));
+    nr.appendChild(el('span', 'gem-badge rarity ' + res.rarity, res.rarityLabel));
+    nr.appendChild(el('span', 'ga-badge-grade', '🔍 감정 완료'));
+    tt.appendChild(nr);
+    tt.appendChild(el('div', 'ga-look', '🎨 빛깔 · ' + res.look + (res.grade ? ' · ' + res.grade : '')));
+    tt.appendChild(el('div', 'ga-value', '🪙 예상 가치 ' + gaFmt(res.value) + '코인 (' + res.valueNote + ')'));
+    head.appendChild(tt);
+    dom.gaStage.appendChild(head);
+    dom.gaStage.appendChild(el('div', 'ga-say', '「' + res.say + '」'));
+    if (res.recipes && res.recipes.length) {
+      const rr = el('div', 'ga-recipes');
+      rr.appendChild(el('span', 'ga-recipes-label', '🔨 추천 세공'));
+      res.recipes.slice(0, 4).forEach(function (rc) {
+        const chip = el('span', 'ga-recipe-chip r-' + rc.rarity);
+        chip.appendChild(iconCanvas(rc.id, 16));
+        chip.appendChild(document.createTextNode(' ' + rc.emoji + ' ' + rc.name + ' · 성공 ' + rc.chance + '%'));
+        rr.appendChild(chip);
+      });
+      dom.gaStage.appendChild(rr);
+    } else if (res.recipeNote) {
+      dom.gaStage.appendChild(el('div', 'ga-recipe-note', '🔨 ' + res.recipeNote));
+    }
+  }
+
+  function renderGemAppraise() {
+    if (!dom.gemAppraiseModal) return;
+    if (dom.gaCoins) dom.gaCoins.textContent = String(S.coins);
+    const goodsN = GEM_GOOD_IDS.reduce(function (n, id) { return n + gatherCount(id); }, 0);
+    const cands = gaCandidates();
+    if (dom.gaTabs) {
+      dom.gaTabs.innerHTML = '';
+      [{ id: 'sell', text: '💰 세공품 팔기 ' + goodsN }, { id: 'appraise', text: '🔍 보석 감정 ' + cands.length }].forEach(function (t) {
+        const b = el('button', 'gem-tab ga-tab' + (gaTab === t.id ? ' active' : ''), t.text);
+        b.type = 'button'; b.dataset.gaTab = t.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', gaTab === t.id ? 'true' : 'false');
+        b.addEventListener('click', function () { if (gaTab === t.id) return; gaTab = t.id; gaStage = null; renderGemAppraise(); if (dom.gaList) dom.gaList.scrollTop = 0; });
+        dom.gaTabs.appendChild(b);
+      });
+    }
+    if (dom.gaList) {
+      dom.gaList.innerHTML = '';
+      if (gaTab === 'sell') {
+        const totalCoins = GEM_GOOD_IDS.reduce(function (n, id) { return n + gaUnitPrice(id) * gatherCount(id); }, 0);
+        const bulk = el('div', 'ga-bulk');
+        bulk.appendChild(el('span', 'ga-bulk-text', goodsN > 0 ? '가방의 세공품 ' + goodsN + '개 · 전부 팔면 🪙 ' + gaFmt(totalCoins) + '코인' : '가방에 팔 세공품이 없어요 · 🔨 보석 세공으로 만들어 보세요'));
+        const bb = el('button', 'mini accent ga-btn ga-bulk-btn', '전체 팔기');
+        bb.type = 'button'; bb.dataset.gaSell = 'bulk';
+        if (goodsN < 1 || gaSellPending) bb.disabled = true;
+        bb.addEventListener('click', function () { requestGemSellAll(); });
+        bulk.appendChild(bb);
+        dom.gaList.appendChild(bulk);
+        GEM_GOOD_IDS.forEach(function (id) { dom.gaList.appendChild(gaSellCardEl(id)); });
+      } else {
+        if (!cands.length) dom.gaList.appendChild(el('div', 'ga-empty', '🎒 가방에 감정할 광물·공예품이 없어요 · 깊은 광산에서 광물을 캐거나 🔨 보석 세공으로 공예품을 만들어 오세요!'));
+        cands.forEach(function (c) { dom.gaList.appendChild(gaAppraiseCardEl(c)); });
+      }
+    }
+    if (dom.gaNote) dom.gaNote.textContent = gaTab === 'sell'
+      ? '💰 보석 공예품 4종을 잡화점보다 15% 더 쳐 드려요 · 판매는 서버가 가격을 확인한 뒤 코인으로 넣어 드려요'
+      : '🔍 보석 감정은 무료 · 몇 번이든 좋아요 · 빛깔과 추천 세공 레시피를 알려 드려요';
+    renderGaStage();
+  }
+
+  function openGemAppraise() {
+    if (!S.joined) return;
+    renderGemAppraise();
+    if (dom.gemAppraiseModal) dom.gemAppraiseModal.hidden = false;
+    walkPath = null;
+    setChatOpen(false);
+  }
+  function closeGemAppraise() {
+    if (!dom.gemAppraiseModal) return;
+    dom.gemAppraiseModal.hidden = true;
+    if (gaTimer) { clearTimeout(gaTimer); gaTimer = 0; }
+    if (gaStage && gaStage.phase === 'scan') gaStage = { phase: 'result', id: gaStage.id, kind: gaStage.kind };
+  }
+
+  function requestGemSell(id, qty) {
+    if (!S.joined) return false;
+    if (!GEM_ITEM_BY_ID[id] || !GEM_APPRAISE_SELL[id]) return false;
+    if (gaSellPending) { toast('💰 방금 팔고 있어요 · 잠시만 기다려 주세요'); return false; }
+    const have = gatherCount(id);
+    if (have < 1) { toast('🎒 가방에 ' + itemName('gather', id) + ' 이 없어요'); return false; }
+    let n = Math.floor(Number(qty) || 0);
+    if (n < 1) n = 1;
+    if (n > have) n = have;
+    const reqId = 'gs' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const sent = net.send({ t: 'gem_sell', reqId: reqId, id: id, qty: n, have: have, coins: S.coins });
+    if (!sent) { toast('서버와 연결이 끊겨 팔지 못했어요'); return false; }
+    gaSellPending = { reqId: reqId, id: id, qty: n, t0: performance.now() };
+    if (gaSellTimer) clearTimeout(gaSellTimer);
+    gaSellTimer = setTimeout(function () {
+      if (gaSellPending && gaSellPending.reqId === reqId) {
+        gaSellPending = null; gaSellQueue = []; gaSellTimer = 0;
+        toast('💰 판매 응답이 없어요 · 잠시 뒤 다시 시도해 주세요');
+        renderGemAppraise();
+      }
+    }, GEM_PENDING_MS);
+    if (dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden) renderGemAppraise();
+    return true;
+  }
+  function requestGemSellAll() {
+    if (!S.joined) return false;
+    if (gaSellPending) { toast('💰 방금 팔고 있어요 · 잠시만 기다려 주세요'); return false; }
+    const q = [];
+    GEM_GOOD_IDS.forEach(function (id) { const have = gatherCount(id); if (have > 0) q.push({ id: id, qty: have }); });
+    if (!q.length) { toast('🎒 가방에 팔 세공품이 없어요'); return false; }
+    gaSellQueue = q;
+    const first = gaSellQueue.shift();
+    return requestGemSell(first.id, first.qty);
+  }
+  function finishGemSell(msg) {
+    if (gaSellTimer) { clearTimeout(gaSellTimer); gaSellTimer = 0; }
+    gaSellPending = null;
+    const id = msg.id;
+    if (msg.haveAfter !== undefined) {
+      const left = Math.max(0, Math.floor(Number(msg.haveAfter) || 0));
+      if (left > 0) S.inv[id] = left; else delete S.inv[id];
+    }
+    if (isFinite(Number(msg.coinsAfter))) S.coins = Math.max(0, Math.floor(Number(msg.coinsAfter)));
+    gaSellLast = { id: id, qty: Math.max(0, Math.floor(Number(msg.qty) || 0)), unit: Math.max(0, Math.floor(Number(msg.unit) || 0)), total: Math.max(0, Math.floor(Number(msg.total) || 0)) };
+    persist();
+    updateBag(); updateWallet(); renderShopIfOpen(); renderWalletIfOpen();
+    sfx.pickup();
+    toast('💰 ' + itemName('gather', id) + ' ' + gaSellLast.qty + '개를 ' + gaFmt(gaSellLast.total) + '코인에 팔았어요 · +15% 감정사 프리미엄');
+    const nx = gaSellQueue.shift();
+    if (nx) setTimeout(function () { requestGemSell(nx.id, nx.qty); }, 95);
+    if (dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden) renderGemAppraise();
+  }
+  function requestGemAppraise(id) {
+    if (!S.joined) return false;
+    const res = gaAppraiseResult(id);
+    if (!res) return false;
+    gaLast = res;
+    gaStage = { phase: 'scan', id: id, kind: res.kind };
+    if (dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden) renderGemAppraise();
+    if (gaTimer) clearTimeout(gaTimer);
+    gaTimer = setTimeout(function () {
+      gaTimer = 0;
+      if (gaStage && gaStage.id === id && gaStage.phase === 'scan') {
+        gaStage = { phase: 'result', id: id, kind: res.kind };
+        if (dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden) renderGemAppraise();
+      }
+    }, GA_SCAN_MS);
+    return true;
+  }
+
   function findInteraction() {
     if (!S.joined) return null;
     if (cartRide || liftRide) return null;   // 🛤️ 광차·🛗 리프트 타는 중에는 다른 행동 없음
@@ -16266,6 +16595,9 @@
       if (sceneId === 'museum_mine') {
         const gb = nearGemBench();
         if (gb) cands.push({ d: gb.d, make: function () { return { kind: 'gemBench', label: '🔨 보석 세공하기' }; } });
+        // 💎 2026-12-31(?v=20261231d) 보석 감정사 — 감정 카운터 앞 [🔍 보석 감정사] → #gemAppraiseModal
+        const ga = nearGemAppraiser();
+        if (ga) cands.push({ d: ga.d, make: function () { return { kind: 'gemAppraiser', label: '🔍 보석 감정사' }; } });
       }
       const seatMs = nearSeat();
       if (seatMs) {
@@ -16404,6 +16736,7 @@
       case 'museumArch': enterMuseumArch(it.arch); break;
       case 'dinoStand': openDinoModal(it.dinoId); break;
       case 'gemBench': openGemCraft(); break;
+      case 'gemAppraiser': openGemAppraise(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -18724,6 +19057,113 @@
         npc: npc ? { x: npc.x, y: npc.y, sx: Math.round(head.x), sy: Math.round(head.y), onScreen: head.x > -40 && head.x < viewW + 40 && head.y > -40 && head.y < viewH + 40 } : null
       }
     };
+  }
+
+  /* ------------------------------------------------------------------ 🔍 보석 감정사 혼잣말 말풍선 (2026-12-31 ?v=20261231d)
+   *  · 광산화석존 베이지 구역 위쪽 감정 카운터의 보석 감정사가 11~15초마다 3.6~4.3초 짧게 머리 위에 혼잣말을 띄웁니다(로컬 렌더 · 서버 부담 0). */
+  const GA_SAY_LINES = [
+    '보석 감정해 드려요~',
+    '세공품은 제값 쳐 드립니다!',
+    '빛깔을 보면 등급이 보이죠.',
+    '좋은 원석 들고 오셨나요?'
+  ];
+  const GA_SAY_MIN_MS = 11000, GA_SAY_MAX_MS = 15000;
+  const GA_SAY_HOLD_MIN_MS = 3600, GA_SAY_HOLD_MAX_MS = 4300;
+  const GA_SAY_FADE_MS = 420;
+  const GA_SAY_FIRST_MS = 2600;
+  let gaSay = null;          // { text, start, hold, fade, until }
+  let gaSayNextAt = 0;
+  let gaSayLast = '';
+  let gaSayCount = 0;
+  const gaSayLog = [];
+
+  function gaSayAlpha(now) {
+    if (!gaSay) return 0;
+    const t = now - gaSay.start;
+    if (t < 0) return 0;
+    if (t < 160) return Math.min(1, t / 160);
+    if (t <= gaSay.hold) return 1;
+    return Math.max(0, Math.min(1, 1 - (t - gaSay.hold) / gaSay.fade));
+  }
+  function pickGaSay() {
+    const pool = GA_SAY_LINES;
+    let out = pool[Math.floor(Math.random() * pool.length)];
+    for (let i = 0; i < 6 && out === gaSayLast && pool.length > 1; i++) out = pool[Math.floor(Math.random() * pool.length)];
+    return out;
+  }
+  function updateGaSay(now) {
+    const npc = gemAppraiserObj();
+    if (!npc || !S.joined) { gaSay = null; gaSayNextAt = 0; return; }
+    if (gaSay) {
+      if (now >= gaSay.until) {
+        gaSay = null;
+        gaSayNextAt = now + GA_SAY_MIN_MS + Math.random() * (GA_SAY_MAX_MS - GA_SAY_MIN_MS);
+      }
+      return;
+    }
+    if (!gaSayNextAt) { gaSayNextAt = now + GA_SAY_FIRST_MS; return; }
+    if (now < gaSayNextAt) return;
+    const text = pickGaSay();
+    const hold = GA_SAY_HOLD_MIN_MS + Math.random() * (GA_SAY_HOLD_MAX_MS - GA_SAY_HOLD_MIN_MS);
+    gaSay = { text: text, start: now, hold: hold, fade: GA_SAY_FADE_MS, until: now + hold + GA_SAY_FADE_MS };
+    gaSayLast = text;
+    gaSayCount++;
+    gaSayLog.push({ text: text, at: Math.round(now) });
+    if (gaSayLog.length > 12) gaSayLog.shift();
+  }
+  function drawGaSay() {
+    const now = performance.now();
+    updateGaSay(now);
+    if (!gaSay) return;
+    if (dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden) return;   // 감정사 창이 열려 있으면 캔버스 말풍선은 쉽니다
+    const npc = gemAppraiserObj();
+    if (!npc) return;
+    const alpha = gaSayAlpha(now);
+    if (alpha <= 0.01) return;
+    // 감정사 머리 위 — 스프라이트 꼭대기(발밑 -22)에서 살짝 위, 카운터·도면과 안 겹치게
+    const p = project(npc.x * TILE, npc.y * TILE - 29);
+    if (p.x < -170 || p.x > viewW + 170 || p.y < -70 || p.y > viewH + 70) return;
+    const font = '700 11px ' + FONT_STACK;
+    const lines = wrapText(gaSay.text, Math.min(168, viewW - 28), font);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = font;
+    let maxW = 0;
+    lines.forEach(function (l) { maxW = Math.max(maxW, ctx.measureText(l).width); });
+    const padX = 9, lineH = 14.5;
+    const bw = Math.min(viewW - 12, maxW + padX * 2), bh = lines.length * lineH + 9;
+    const t0 = now - gaSay.start;
+    const rise = t0 < 160 ? (1 - t0 / 160) * 3 : 0;
+    const bx = Math.max(6, Math.min(viewW - bw - 6, p.x - bw / 2));
+    const by = Math.max(6, p.y - bh - rise);
+    // 말풍선 본체 — 버건디 조끼·황동 테와 어울리는 따뜻한 크림 바탕 · 버건디 테두리
+    ctx.fillStyle = 'rgba(255,251,242,.97)';
+    ctx.strokeStyle = 'rgba(138,51,64,.72)';
+    ctx.lineWidth = 1;
+    roundRect(bx, by, bw, bh, 8);
+    ctx.fill();
+    ctx.stroke();
+    const tx = Math.max(bx + 9, Math.min(bx + bw - 9, p.x));
+    ctx.beginPath();
+    ctx.moveTo(tx - 4.5, by + bh);
+    ctx.lineTo(tx, by + bh + 5.5);
+    ctx.lineTo(tx + 4.5, by + bh);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,251,242,.97)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(138,51,64,.72)';
+    ctx.beginPath();
+    ctx.moveTo(tx - 4.5, by + bh);
+    ctx.lineTo(tx, by + bh + 5.5);
+    ctx.lineTo(tx + 4.5, by + bh);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,251,242,.97)';
+    ctx.fillRect(tx - 3.5, by + bh - 0.5, 7, 1.2);
+    ctx.fillStyle = '#4a2c22';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lines.forEach(function (l, i) { ctx.fillText(l, bx + bw / 2, by + 4.5 + i * lineH + lineH / 2); });
+    ctx.restore();
   }
 
   // 카운터 위 조명 — 벽과 마스터 주변을 따뜻하게 밝혀 얼굴이 묻히지 않게
@@ -24095,6 +24535,25 @@
             : gemReason === 'busy' ? '🔨 방금 전에 세공했어요 · 잠시 뒤 다시 시도해 주세요'
             : '세공을 시작하지 못했어요 · 잠시 뒤 다시 시도해 주세요');
           if (dom.gemCraftModal && !dom.gemCraftModal.hidden) renderGemCraft();
+          break;
+        }
+        // 💎 보석 감정사 — 세공품 매입 결과 (서버가 가격을 확인한 gem_sell_ok만 코인·가방에 반영)
+        case 'gem_sell_ok': {
+          if (!gaSellPending || msg.reqId !== gaSellPending.reqId) break;
+          finishGemSell(msg);
+          break;
+        }
+        case 'gem_sell_fail': {
+          if (!gaSellPending || (msg.reqId && msg.reqId !== gaSellPending.reqId)) break;
+          if (gaSellTimer) { clearTimeout(gaSellTimer); gaSellTimer = 0; }
+          gaSellPending = null; gaSellQueue = [];
+          const gsReason = msg.reason || '';
+          toast(gsReason === 'have' ? '🎒 가방의 개수가 달라졌어요 · 다시 확인해 주세요'
+            : gsReason === 'qty' ? '수량을 확인해 주세요'
+            : gsReason === 'dup' ? '이미 처리된 판매예요'
+            : gsReason === 'busy' ? '💰 방금 판매했어요 · 잠시 뒤 다시 시도해 주세요'
+            : '판매를 시작하지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+          if (dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden) renderGemAppraise();
           break;
         }
         case 'furniture': {
@@ -30545,6 +31004,7 @@
     if (sceneId === 'sun_garden') { drawSilphiBubble(); drawSunOwlLabel(); }
     drawNpcTalk();
     if (sceneId === 'outside') drawGuideSay();   // 🧢 마을 안내원 혼잣말 말풍선 (2026-12-30 ?v=20261230h)
+    if (sceneId === 'museum_mine') drawGaSay();   // 🔍 보석 감정사 혼잣말 말풍선 (2026-12-31 ?v=20261231d)
     if (sceneId === 'holdem') holdemDealerIdle();
     if (sceneId === 'outside') drawAnimalBubble(t);
     if (sceneId === 'outside') drawRanchLabel(t);
@@ -33337,6 +33797,9 @@
   // 🔨 보석 세공 작업대 모달 닫기 (2026-12-31 ?v=20261231b)
   if (dom.gemClose) dom.gemClose.addEventListener('click', closeGemCraft);
   if (dom.gemCraftModal) dom.gemCraftModal.addEventListener('click', function (e) { if (e.target === dom.gemCraftModal) closeGemCraft(); });
+  // 💎 보석 감정사 모달 닫기 (2026-12-31 ?v=20261231d)
+  if (dom.gaClose) dom.gaClose.addEventListener('click', closeGemAppraise);
+  if (dom.gemAppraiseModal) dom.gemAppraiseModal.addEventListener('click', function (e) { if (e.target === dom.gemAppraiseModal) closeGemAppraise(); });
 
 
   /* ------------------------------------------------------------------ 🐑 2027 정미년 새해 선물 — 붉은양 코스튬 */
@@ -34097,6 +34560,7 @@
       (dom.sheepGiftModal && !dom.sheepGiftModal.hidden) ||
       (dom.boardModal && !dom.boardModal.hidden) || (dom.museumModal && !dom.museumModal.hidden) ||
       (dom.dinoModal && !dom.dinoModal.hidden) || (dom.gemCraftModal && !dom.gemCraftModal.hidden) ||
+      (dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden) ||
       (dom.boxModal && !dom.boxModal.hidden) ||
       (dom.giftModal && !dom.giftModal.hidden) ||
       (dom.cookModal && !dom.cookModal.hidden) ||
@@ -36954,6 +37418,49 @@
       const o = gemBenchObj();
       return { scene: sceneId, x: o ? o.x : null, y: o ? o.y : null, near: !!nearGemBench(),
         dist: o ? Math.round(Math.hypot(o.x * TILE - self.x, o.y * TILE - self.y) * 10) / 10 : null };
+    },
+    // 💎 보석 감정사 검수용 (2026-12-31 ?v=20261231d)
+    openGemAppraise: function () { openGemAppraise(); return !!(dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden); },
+    closeGemAppraise: closeGemAppraise,
+    gemAppraiseTab: function (t) { if (t === 'sell' || t === 'appraise') { gaTab = t; gaStage = null; renderGemAppraise(); } return gaTab; },
+    gemSell: function (id, qty) { return requestGemSell(id, qty); },
+    gemSellAll: function () { return requestGemSellAll(); },
+    gemAppraise: function (id) { return requestGemAppraise(id); },
+    gemAppraiseData: function () { return JSON.parse(JSON.stringify({ premium: GEM_APPRAISE_PREMIUM, sell: GEM_APPRAISE_SELL, info: GEM_APPRAISE_INFO, lines: GA_SAY_LINES })); },
+    gemAppraiseView: function () {
+      const cards = Array.prototype.map.call(dom.gaList ? dom.gaList.querySelectorAll('.ga-card') : [], function (c) {
+        return { id: c.dataset.gaItem, kind: c.dataset.gaKind, cls: c.className,
+          text: (c.textContent || '').replace(/\s+/g, ' ').trim(),
+          btns: Array.prototype.map.call(c.querySelectorAll('.ga-btn'), function (b) { return { text: (b.textContent || '').trim(), disabled: !!b.disabled, kind: b.dataset.gaSell || (b.dataset.gaApp ? 'appraise' : '') }; }) };
+      });
+      const bulkBtn = dom.gaList ? dom.gaList.querySelector('.ga-bulk-btn') : null;
+      return { open: !!(dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden), tab: gaTab, coins: S.coins,
+        bag: Object.assign({}, S.inv), ores: Object.assign({}, S.oreBag),
+        pending: gaSellPending ? { id: gaSellPending.id, qty: gaSellPending.qty, reqId: gaSellPending.reqId } : null,
+        queue: gaSellQueue.slice(),
+        lastSell: gaSellLast ? Object.assign({}, gaSellLast) : null,
+        stage: gaStage ? { phase: gaStage.phase, id: gaStage.id, kind: gaStage.kind } : null,
+        stageCls: dom.gaStage ? dom.gaStage.className : '',
+        stageText: dom.gaStage && !dom.gaStage.hidden ? (dom.gaStage.textContent || '').replace(/\s+/g, ' ').trim() : '',
+        last: gaLast ? Object.assign({}, gaLast) : null,
+        cards: cards,
+        bulk: dom.gaList && dom.gaList.querySelector('.ga-bulk') ? (dom.gaList.querySelector('.ga-bulk').textContent || '').replace(/\s+/g, ' ').trim() : '',
+        bulkDisabled: !!(bulkBtn && bulkBtn.disabled),
+        tabs: Array.prototype.map.call(dom.gaTabs ? dom.gaTabs.querySelectorAll('.ga-tab') : [], function (b) { return { id: b.dataset.gaTab, text: (b.textContent || '').replace(/\s+/g, ' ').trim(), active: b.classList.contains('active') }; }),
+        note: dom.gaNote ? dom.gaNote.textContent : '' };
+    },
+    gemAppraiser: function () {
+      const o = appraiserCounterObj(), n = gemAppraiserObj();
+      return { scene: sceneId, x: o ? o.x : null, y: o ? o.y : null, near: !!nearGemAppraiser(),
+        dist: o ? Math.round(Math.hypot(o.x * TILE - self.x, o.y * TILE - self.y) * 10) / 10 : null,
+        npc: n ? { x: n.x, y: n.y } : null };
+    },
+    gemAppraiserSayTick: function (force) {
+      const now = performance.now();
+      if (force) { gaSay = null; gaSayNextAt = now; }
+      updateGaSay(now);
+      return { active: !!gaSay, text: gaSay ? gaSay.text : null, alpha: gaSay ? Math.round(gaSayAlpha(now) * 1000) / 1000 : 0,
+        count: gaSayCount, log: gaSayLog.slice(), lines: GA_SAY_LINES.slice() };
     },
     fossilSampleRolls: function (layer, n) {
       const out = {};

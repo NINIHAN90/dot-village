@@ -3579,6 +3579,73 @@ window.ART = (function () {
     return c;
   }
 
+  /* ---------------- 💎 2026-12-31(?v=20261231d) 광산화석존 오른쪽 「베이지 대리석 구역」 바닥 ---------------- */
+  //  · 광산화석존(museum_mine) 오른쪽 구역 전체(왼쪽 유리 쇼케이스 2개·기둥 오른쪽 x=232 ~ 동쪽 끝벽 384, 벽 아래 64 ~ 남쪽 끝 288)를
+  //    어두운 석재 바닥과 뚜렷이 구분되는 따뜻한 베이지 대리석 타일 + 얇은 황동/호두나무 경계 몰딩으로 칠합니다.
+  //  · 타일은 16px 격자(오른쪽·아래 끝벽에 맞춤) · 밝은 베이지 두 톤이 번갈아 깔리고 타일마다 옅은 대리석 결·모서리 베벨
+  //  · 왼쪽 경계(x 232)에 호두나무 몰딩(+양쪽 황동 선 · 황동 못), 위(벽 밑단)·아래(바닥 끝)에도 같은 몰딩을 둘러 구역을 표시합니다.
+  //  · 까만/초진갈색 외곽선 없음 — 호두나무(#84573a·#6e4a2c)·황동(#e2c067·#c9a230)·따뜻한 베이지만 씁니다.
+  function paintMuseumMineBeigeZone(g, world) {
+    const W = world.width * TILE, H = world.height * TILE;          // 384 × 288
+    const X0 = 232, Y0 = (world.wallRows || 4) * TILE;                // 232 · 64
+    // 1) 베이지 대리석 타일 — 16px 격자(오른쪽·아래 끝벽 정렬)
+    for (let ty = Math.floor(Y0 / TILE); ty < world.height; ty++) {
+      for (let tx = Math.floor(X0 / TILE); tx < world.width; tx++) {
+        const x = tx * TILE, y = ty * TILE;
+        const lx = Math.max(x, X0), tw = x + TILE - lx;
+        if (tw <= 0) continue;
+        const base = ((tx + ty) % 2 === 0) ? '#e8d5b2' : '#dec9a1';
+        rect(g, lx, y, tw, TILE, shade(base, (hash2(tx, ty, 511) - 0.5) * 0.05));
+        // 타일 모서리 베벨 — 윗면·왼면 밝게, 아랫면·오른면 은은한 그늘
+        rect(g, lx, y, tw, 1, 'rgba(255,248,228,.48)');
+        rect(g, lx, y, 1, TILE, 'rgba(255,248,228,.34)');
+        rect(g, lx, y + TILE - 1, tw, 1, 'rgba(150,118,80,.30)');
+        rect(g, x + TILE - 1, y, 1, TILE, 'rgba(150,118,80,.22)');
+        // 대리석 결 — 가늘게 흐르는 사선 한 줄 + 밝은 윤
+        if (hash2(tx, ty, 512) > 0.40) {
+          const sx = lx + 2 + Math.floor(hash2(tx, ty, 513) * 5);
+          const sy = y + 3 + Math.floor(hash2(tx, ty, 514) * 7);
+          const ex = Math.min(x + TILE - 2, sx + 5), ey = Math.min(y + TILE - 3, sy + 3);
+          line(g, sx, sy, ex, ey, 'rgba(172,140,100,.34)');
+          line(g, sx, sy - 1, Math.max(lx + 1, ex - 1), ey - 1, 'rgba(255,249,230,.32)');
+        }
+        // 아주 드문 황금 반짝 점
+        if (hash2(tx, ty, 515) > 0.93) rect(g, lx + 4 + Math.floor(hash2(tx, ty, 516) * 6), y + 4 + Math.floor(hash2(tx, ty, 517) * 7), 1, 1, 'rgba(226,192,103,.8)');
+      }
+    }
+    // 2) 벽 밑단 그늘 — 벽에 붙은 첫 줄을 살짝 가라앉힙니다
+    const sg = g.createLinearGradient(0, Y0, 0, Y0 + 9);
+    sg.addColorStop(0, 'rgba(68,46,26,.30)'); sg.addColorStop(1, 'rgba(68,46,26,0)');
+    g.fillStyle = sg; g.fillRect(X0, Y0, W - X0, 9);
+    // 3) 구역 안쪽 가는 인레이 실선 — 몰딩에서 8px 들어온 자리 (베이지 바닥의 격자 테두리)
+    rect(g, X0 + 10, Y0 + 9, W - X0 - 12, 1, 'rgba(166,128,86,.38)');
+    rect(g, X0 + 10, H - 12, W - X0 - 12, 1, 'rgba(166,128,86,.38)');
+    rect(g, X0 + 10, Y0 + 9, 1, H - Y0 - 20, 'rgba(166,128,86,.38)');
+    // 4) 황동·호두나무 경계 몰딩
+    const walnut = '#8a5f3f', walnutD = '#6e4a2c', walnutL = '#a3744d', brass = '#c9a230', brassL = '#f2d27c';
+    // 왼쪽 경계 몰딩 (x 232..240): 황동 하이라이트 1px + 호두나무 3px + 황동 1px + 그늘 1px + 바닥쪽 옅은 그림자
+    rect(g, X0, Y0, 1, H - Y0, brassL);
+    rect(g, X0 + 1, Y0, 3, H - Y0, walnut);
+    rect(g, X0 + 2, Y0, 1, H - Y0, walnutL);
+    rect(g, X0 + 4, Y0, 1, H - Y0, brass);
+    rect(g, X0 + 5, Y0, 1, H - Y0, walnutD);
+    rect(g, X0 + 6, Y0, 2, H - Y0, 'rgba(110,74,44,.20)');
+    // 황동 못 — 24px 간격
+    for (let yy = Y0 + 16; yy < H - 14; yy += 24) { rect(g, X0 + 2, yy, 1, 2, brassL); set(g, X0 + 2, yy, '#fff2bc'); }
+    // 위 몰딩 (벽 밑단 y 64..69) · 아래 몰딩 (y 283..288)
+    rect(g, X0 + 7, Y0, W - X0 - 7, 2, walnut);
+    rect(g, X0 + 7, Y0, W - X0 - 7, 1, walnutL);
+    rect(g, X0 + 7, Y0 + 2, W - X0 - 7, 1, brass);
+    rect(g, X0 + 7, Y0 + 3, W - X0 - 7, 1, walnutD);
+    rect(g, X0 + 7, H - 6, W - X0 - 7, 1, 'rgba(110,74,44,.16)');
+    rect(g, X0 + 7, H - 5, W - X0 - 7, 1, brass);
+    rect(g, X0 + 7, H - 4, W - X0 - 7, 2, walnut);
+    rect(g, X0 + 7, H - 2, W - X0 - 7, 2, walnutD);
+    // 모서리 황동 블록 (왼쪽 위·왼쪽 아래)
+    rect(g, X0, Y0, 7, 5, brass); rect(g, X0, Y0, 7, 1, brassL);
+    rect(g, X0, H - 6, 7, 6, brass); rect(g, X0, H - 6, 7, 1, brassL);
+  }
+
   function buildGround(world) {
     const w = world.width * TILE, h = world.height * TILE;
     const c = document.createElement('canvas');
@@ -3606,6 +3673,8 @@ window.ART = (function () {
       if (th.floorStyle === 'cavefloor') paintCaveDetails(g, world);
       // ⛏️ 깊은 광산 — 거친 흙·자갈 바닥의 큰 결과 암벽 광맥·울퉁불퉁한 바위 밑단을 한 장에 덮어 그립니다
       if (th.floorStyle === 'minecave') paintMineCaveDetails(g, world);
+      // 💎 2026-12-31(?v=20261231d) 광산화석존 — 오른쪽 보석 구역 전체(베이지 대리석 타일 + 황동/호두나무 경계 몰딩)
+      if (th.floorStyle === 'minefloor' && world.id === 'museum_mine') paintMuseumMineBeigeZone(g, world);
       return c;
     }
     // 🏞️ 자연 지형 큰 곡선 — 연못은 하나의 매끄러운 타원으로, 남쪽 해변은 큰 곡선 해안선으로 덮어 그립니다
@@ -21185,6 +21254,104 @@ window.ART = (function () {
     }, 4);
   }
 
+  // (7q) 💎 2026-12-31(?v=20261231d) 광산화석존 베이지 구역 위쪽 — 보석 감정사 NPC (20×26 · 아바타 2 위에 덧그림)
+  //     · 단정한 버건디 조끼 · 흰 셔츠 깃 · 가는 황동테 안경 · 조끼에 단 작은 보석 루페와 황동 핀 · 다정하게 빗은 밤색 머리
+  //     · 외곽선은 까만·초진갈색 금지 — 부드러운 밤색·버건디·황동·크림 톤만 씁니다.
+  function museumGemAppraiser() {
+    return npcSprite('gem-appraiser', 2, function (g) {
+      // 단정한 머리 — 옆 가르마 (아바타 머리 위에 밤색 톤으로 정갈하게 · 아바타 행 4~8 = 로컬 y -18~-14)
+      rect(g, -6, -17, 12, 3, '#8a6242');
+      rect(g, -4, -18, 9, 2, '#9c7550');
+      rect(g, 0, -18, 1, 4, '#b08a62');
+      rect(g, -7, -16, 1, 3, '#7a5538'); rect(g, 6, -16, 1, 3, '#7a5538');
+      rect(g, -4, -18, 2, 1, '#b8956a');
+      // 흰 셔츠 깃 (아바타 행 14 = 로컬 y -8)
+      rect(g, -3, -8, 2, 1, '#fffaf0'); rect(g, 1, -8, 2, 1, '#fffaf0'); set(g, -1, -8, '#e8d9bf'); set(g, 0, -8, '#e8d9bf');
+      // 버건디 벨벳 조끼 (아바타 몸통 행 15~19 = 로컬 y -7~-3 · 좌우 앞판 + 흰 셔츠 가슴)
+      rect(g, -4, -7, 2, 4, '#8a3340'); rect(g, 2, -7, 2, 4, '#8a3340');
+      rect(g, -2, -7, 4, 4, '#fdf6e6');
+      rect(g, -4, -7, 2, 1, '#a8444e'); rect(g, 2, -7, 2, 1, '#a8444e');
+      rect(g, -4, -4, 2, 1, '#7a2e3a'); rect(g, 2, -4, 2, 1, '#7a2e3a');
+      // 손은 조끼 밖으로 (아바타 손 픽셀 복원)
+      set(g, -4, -4, '#f9dcc0'); set(g, 3, -4, '#f9dcc0');
+      // 황동 단추 두 개 (셔츠 가운데)
+      set(g, -1, -6, '#e2c067'); set(g, -1, -5, '#e2c067');
+      // 왼쪽 가슴 작은 황동 핀
+      set(g, -3, -6, '#f2d27c');
+      // 오른쪽 가슴에 매단 작은 보석 루페 (황동 2×2 테 + 맑은 렌즈)
+      rect(g, 2, -6, 2, 1, '#c9a230'); set(g, 2, -5, '#c9a230'); set(g, 3, -5, '#cfe8f2');
+      // 가는 황동테 안경 — 눈(로컬 (-3,-12..-11) · (2,-12..-11))은 가리지 않고 테만 두른다
+      rect(g, -4, -13, 4, 1, '#e2c067'); rect(g, 1, -13, 4, 1, '#e2c067');
+      set(g, -4, -12, '#c9a230'); set(g, -4, -11, '#c9a230'); set(g, -1, -12, '#c9a230'); set(g, -1, -11, '#c9a230');
+      set(g, 1, -12, '#c9a230'); set(g, 1, -11, '#c9a230'); set(g, 4, -12, '#c9a230'); set(g, 4, -11, '#c9a230');
+      set(g, -4, -10, '#c9a230'); set(g, -3, -10, '#c9a230'); set(g, -2, -10, '#c9a230');
+      rect(g, 1, -10, 4, 1, '#c9a230');
+      set(g, 0, -12, '#c9a230'); set(g, -5, -12, '#c9a230'); set(g, 5, -12, '#c9a230');
+      // 발밑 그림자
+      ellipse(g, 0, 0.4, 6.4, 2.2, 'rgba(40,64,36,.2)');
+    });
+  }
+
+  // (7r) 💎 2026-12-31(?v=20261231d) 보석 감정사 카운터 (58×38 · 황동 테 호두나무 카운터)
+  //     · 상판 위: 벨벳 패드의 루비·다이아 · 작은 황동 저울 · 보석 돋보기 · 작은 황동 종 · 작은 황동 램프
+  //     · 외곽선은 까만·초진갈색 금지 — 호두나무(#84573a·#6e4a2c)·황동(#c9a230·#e2c067)·보르도 벨벳 톤만 사용
+  function museumAppraiserCounter() {
+    return sprite('museum_appraiser_counter', 58, 38, function (g) {
+      ellipse(g, 0, -1.2, 27, 3.4, 'rgba(84,64,48,.36)');
+      // ── 호두나무 카운터 몸통 ──
+      rect(g, -27, -15, 54, 12, '#84573a');
+      rect(g, -27, -15, 54, 2, '#a3744d');
+      rect(g, -27, -6, 54, 3, '#6e4a2c');
+      rect(g, -27, -4, 54, 2, '#c9a230'); rect(g, -27, -4, 54, 1, '#f2d27c');
+      // 좌우 기둥
+      rect(g, -27, -15, 4, 12, '#7a5231'); rect(g, -27, -15, 1.5, 12, '#a3744d');
+      rect(g, 23, -15, 4, 12, '#6e4a2c'); rect(g, 26, -15, 1, 12, '#84573a');
+      // 가운데 서랍 + 황동 손잡이
+      rect(g, -17, -13, 34, 7, '#9a6a42'); rect(g, -17, -13, 34, 1, '#c99560'); rect(g, -17, -7, 34, 1, '#6e4a2c');
+      rect(g, -14, -11.5, 28, 1, 'rgba(255,240,214,.20)');
+      ellipse(g, 0, -9.5, 2.2, 1.6, '#f2d27c'); set(g, -1, -10, '#fff6dc');
+      // ── 상판 (호두나무 + 황동 테두리) ──
+      rect(g, -29, -21, 58, 6, '#b58458');
+      rect(g, -29, -21, 58, 1.5, '#d8af83');
+      rect(g, -29, -16, 58, 1, '#e2c067');
+      rect(g, -29, -21, 3, 6, '#e2c067'); rect(g, 26, -21, 3, 6, '#c9a230');
+      set(g, -28, -20, '#fff2c8'); set(g, 27, -20, '#f2d27c');
+      // ① 벨벳 패드 위의 루비·다이아 (왼쪽)
+      rect(g, -26, -23.5, 13, 2.5, '#8f2f36'); rect(g, -25, -24.5, 11, 1.2, '#b43b42');
+      poly(g, [[-22, -24.5], [-20.2, -28], [-18.4, -24.5], [-20.2, -23.4]], '#e24a5a');
+      poly(g, [[-21.4, -24.5], [-20.2, -28], [-20.4, -24.5]], '#ffb8c0'); set(g, -20, -27, '#fff0f2');
+      poly(g, [[-17.4, -24.5], [-16.6, -27.6], [-15.8, -24.5], [-16.6, -23.6]], '#9fd8f0');
+      poly(g, [[-17, -24.5], [-16.6, -27.6], [-16.7, -24.5]], '#eefaff'); set(g, -16, -26, '#ffffff');
+      // ② 작은 황동 저울 (가운데 왼쪽)
+      ellipse(g, -9, -21.4, 4.2, 1.6, '#c9a230'); ellipse(g, -9, -22, 3.2, 1, '#f2d27c');
+      rect(g, -9.8, -31, 1.6, 9.5, '#c9a230'); rect(g, -9.8, -31, 0.8, 9.5, '#f2d27c');
+      rect(g, -14.2, -31.4, 10.4, 1.2, '#e2c067'); rect(g, -14.2, -31.4, 10.4, 0.6, '#fff2bc');
+      ellipse(g, -9, -32.6, 1.4, 1.4, '#f2d27c'); set(g, -9.4, -32.8, '#fff6dc');
+      line(g, -14, -30.2, -15.6, -27.6, '#c9a230'); line(g, -14, -30.2, -12.4, -27.6, '#c9a230');
+      line(g, -4, -30.2, -5.6, -27.6, '#c9a230'); line(g, -4, -30.2, -2.4, -27.6, '#c9a230');
+      ellipse(g, -14, -27, 2.6, 1.3, '#e2c067'); ellipse(g, -4, -27, 2.6, 1.3, '#e2c067');
+      ellipse(g, -14, -27.4, 2, 0.7, '#fff2bc'); ellipse(g, -4, -27.4, 2, 0.7, '#fff2bc');
+      // ③ 보석 돋보기 (가운데 오른쪽 — 살짝 기울여 상판에 올려 둔 감정 돋보기)
+      ellipse(g, 3, -26.6, 3.4, 3.4, '#c9a230'); ellipse(g, 3, -26.6, 2.4, 2.4, '#d6f0fc');
+      ellipse(g, 2.3, -27.3, 1.2, 1.2, '#ffffff'); set(g, 2, -28, '#ffffff');
+      line(g, 5.4, -24.4, 8.6, -22.4, '#8a5f3f'); line(g, 5.6, -24.2, 8.8, -22.2, '#b58458');
+      // ④ 작은 황동 종 (오른쪽)
+      ellipse(g, 12.5, -22.4, 2.8, 1.4, '#c9a230');
+      ellipse(g, 12.5, -25.2, 2.8, 2.8, '#e2c067'); rect(g, 9.7, -25.4, 5.6, 2.4, '#e2c067');
+      rect(g, 10.2, -27, 1.2, 2, '#fff2bc'); ellipse(g, 12.5, -28.2, 1.1, 1.1, '#f2d27c');
+      // ⑤ 작은 황동 램프 (오른쪽 끝 — 따뜻한 노란 갓)
+      rect(g, 21.4, -29.6, 1.6, 8.2, '#c9a230'); rect(g, 21.4, -29.6, 0.8, 8.2, '#f2d27c');
+      ellipse(g, 22.2, -21.2, 3.6, 1.6, '#c9a230'); ellipse(g, 22.2, -21.6, 2.6, 1, '#f2d27c');
+      poly(g, [[18.6, -32.4], [25.8, -32.4], [27.4, -28.2], [17, -28.2]], '#ffd27a');
+      poly(g, [[18.6, -32.4], [22.2, -32.4], [22.6, -28.2], [17, -28.2]], '#ffe7a4');
+      rect(g, 18.2, -32.6, 8, 1.4, '#e2c067'); rect(g, 17, -29, 10.4, 1.2, '#c9a230');
+      set(g, 22, -31, '#fff6dc'); set(g, 21, -29.8, '#fff6dc');
+      // 반짝 별가루
+      set(g, -12, -33, '#fff2c8'); rect(g, 8, -33.4, 1, 2, '#fff2c8'); rect(g, 7.5, -33, 2, 1, '#fff2c8');
+      set(g, -2, -33, '#fff6dc'); set(g, 17, -33.6, '#fff0b8');
+    }, 4);
+  }
+
   // (8) 박물관 광산존 옆 — 아직 막혀 있는 화석존 입구 (나무 판자 바리케이드 + 안내판). 판 위 글씨는 game.js가 그림
   function museumFossilGate() {
     return sprite('museum_fossil_gate', 64, 74, function (g) {
@@ -21481,6 +21648,9 @@ window.ART = (function () {
       case 'museum_geode': return museumGeode();
       case 'museum_gemsign': return museumGemSign();
       case 'museum_gemchart': return museumGemChart();
+      // 💎 2026-12-31(?v=20261231d) 광산화석존 베이지 구역 위쪽 — 보석 감정사 NPC + 감정 카운터
+      case 'gem_appraiser': return museumGemAppraiser();
+      case 'museum_appraiser_counter': return museumAppraiserCounter();
       default: return null;
     }
   }

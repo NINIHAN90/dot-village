@@ -5090,3 +5090,47 @@ button.hermit-q-go {
 @keyframes gemPop { 0% { transform: scale(.5); opacity: .3; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes gemShake { 0%,100% { transform: translateX(0) rotate(0); } 20% { transform: translateX(-3px) rotate(-8deg); } 45% { transform: translateX(3px) rotate(7deg); } 70% { transform: translateX(-2px) rotate(-4deg); } }
 @keyframes gemShard { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(18px, 16px) rotate(70deg); } }
+
+/* 💎 보석 감정사 — 광산화석존 베이지 구역 위쪽 감정 카운터 모달 (2026-12-31 ver 20261231d) */
+.ga-panel { max-width: 560px; }
+.ga-tab.active { background: #8a3340; border-color: #6e2834; color: #fff6e6; box-shadow: 0 4px 10px rgba(110,40,52,.24); }
+.ga-bulk { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 12px; border: 1.5px solid #e6d5b2; background: linear-gradient(180deg, #fffaf0 0%, #fbf1dc 100%); }
+.ga-bulk-text { flex: 1; min-width: 0; font-size: 11px; font-weight: 900; color: #6b4f2a; line-height: 1.35; }
+.ga-bulk-btn { flex: none; }
+.ga-btn { min-width: 84px; height: 30px; padding: 0 10px; border-radius: 10px; font-size: 11.5px; font-weight: 900; white-space: nowrap; }
+.ga-btn[disabled] { opacity: .45; }
+.ga-btn-all { background: #fff3d6; border: 1.5px solid #e2c067; color: #7a5518; }
+.ga-badge-off { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 999px; font-size: 9.5px; font-weight: 900; background: #fbeccb; color: #8a5a12; border: 1px solid #e2c067; white-space: nowrap; }
+.ga-have { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 999px; font-size: 9.5px; font-weight: 900; background: #f1e8d8; color: #8a7760; border: 1px solid #e0d2b8; white-space: nowrap; }
+.ga-have.has { background: #eef6e4; color: #415a2c; border-color: #bdd4a0; }
+.ga-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.ga-price-new { font-size: 13px; font-weight: 900; color: #8a5a12; letter-spacing: -.02em; }
+.ga-price-old { font-size: 10px; font-weight: 800; color: #a3927a; text-decoration: line-through; }
+.ga-sell-btns { flex-wrap: wrap; gap: 6px; }
+.ga-empty { grid-column: 1 / -1; padding: 16px 10px; border-radius: 12px; border: 1.5px dashed #e0d2b8; background: #fdf9f0; text-align: center; font-size: 11.5px; font-weight: 800; color: #8a7760; line-height: 1.5; }
+.ga-stage.scan { border-color: #e2c88a; background: linear-gradient(180deg, #fff8e6 0%, #f9ecd0 100%); }
+.ga-stage.result { border-color: #e2c067; background: linear-gradient(180deg, #fffaf0 0%, #fdf2d6 100%); text-align: left; }
+.ga-scan { position: relative; height: 54px; display: flex; align-items: center; justify-content: center; }
+.ga-lens { display: inline-block; font-size: 28px; animation: gaSweep 1.05s ease-in-out infinite; }
+.ga-spark { position: absolute; font-size: 14px; opacity: 0; }
+.ga-spark.s1 { left: calc(50% - 40px); top: 8px; animation: gemSpark 1s ease-in-out infinite; }
+.ga-spark.s2 { left: calc(50% + 28px); top: 6px; color: #f2c94c; animation: gemSpark 1s ease-in-out .3s infinite; }
+.ga-spark.s3 { left: calc(50% + 4px); top: 0; animation: gemSpark 1s ease-in-out .6s infinite; }
+.ga-res-head { display: flex; gap: 9px; align-items: flex-start; }
+.ga-res-icon { flex: none; width: 48px; height: 48px; }
+.ga-res-icon canvas { width: 44px !important; height: 44px !important; }
+.ga-res-title { flex: 1; min-width: 0; }
+.ga-badge-grade { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 999px; font-size: 9.5px; font-weight: 900; background: #8a3340; color: #fff4dc; border: 1px solid #6e2834; white-space: nowrap; }
+.ga-look { margin-top: 3px; font-size: 11px; font-weight: 800; color: #6b4f2a; line-height: 1.4; }
+.ga-value { margin-top: 2px; font-size: 11px; font-weight: 900; color: #8a5a12; line-height: 1.4; }
+.ga-say { margin-top: 7px; padding: 7px 9px; border-radius: 10px; background: rgba(255,255,255,.72); border: 1px solid #edd9a8; font-size: 11.5px; font-weight: 800; color: #5f4420; line-height: 1.45; animation: gaPop .35s ease-out; }
+.ga-recipes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 7px; }
+.ga-recipes-label { font-size: 10.5px; font-weight: 900; color: #7a6a54; margin-right: 2px; }
+.ga-recipe-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px 2px 3px; border-radius: 999px; font-size: 10px; font-weight: 900; border: 1px solid #e3d5b8; background: #fffaf0; color: #6b5b43; white-space: nowrap; }
+.ga-recipe-chip canvas { width: 16px !important; height: 16px !important; image-rendering: pixelated; }
+.ga-recipe-chip.r-normal { border-color: #cfdcb8; background: #f2f8ea; color: #415a2c; }
+.ga-recipe-chip.r-rare { border-color: #b9d0ec; background: #eef4fc; color: #2f5f9a; }
+.ga-recipe-chip.r-legend { border-color: #e2c067; background: #fdf1d2; color: #8a5a12; }
+.ga-recipe-note { margin-top: 6px; font-size: 10.5px; font-weight: 800; color: #8a7760; line-height: 1.4; }
+@keyframes gaSweep { 0%, 100% { transform: translateX(-7px) rotate(-8deg); } 50% { transform: translateX(7px) rotate(8deg); } }
+@keyframes gaPop { 0% { transform: scale(.96); opacity: .3; } 100% { transform: scale(1); opacity: 1; } }

@@ -1696,6 +1696,20 @@ const GEM_CONSOLATION_BY_RARITY = { normal: [15, 20], rare: [18, 25], legend: [2
 const GEM_CRAFT_GAP_MS = 80;
 const GEM_CRAFT_LOG_KEY = 'gemCraftLog';
 const GEM_CRAFT_LOG_MAX = 120;
+// 💎 보석 감정사 (2026-12-31 ?v=20261231d) — 가방의 보석 공예품 4종을 잡화점가 +15% 프리미엄으로 삽니다.
+//   · public/shop-data.js GEM_APPRAISE_SELL과 같은 값입니다 (900→1,035 · 940→1,081 · 980→1,127 · 2,400→2,760).
+//   · 클라는 { t:'gem_sell', reqId, id, qty, have, coins } 스냅샷을 보내고, 서버가 가격표로 확인한 뒤
+//     coinsAfter·haveAfter가 담긴 gem_sell_ok만 돌려줍니다. 같은 reqId가 다시 오면 'dup'으로 거절합니다.
+const GEM_APPRAISE_SELL = {
+  gem_ruby_ring: 1035,
+  gem_emerald_necklace: 1081,
+  gem_sapphire_brooch: 1127,
+  gem_mini_crown: 2760
+};
+const GEM_SELL_MAX_QTY = 99;
+const GEM_SELL_GAP_MS = 80;
+const GEM_SELL_LOG_KEY = 'gemSellLog';
+const GEM_SELL_LOG_MAX = 120;
 // ⛏️ 깊은 광산 광맥 — 서버가 단일 원본 (2026-12-29 ?v=20261229d)
 //  · 광맥 13개(world.js SCENES.mine의 ore_node id와 같음)마다 생성·리젠 때 광물 1종(일반 65·고급 26·희귀 8·전설 1 — 2026-12-29i)을 미리 정합니다.
 //  · 다중 타격 — 등급별 필요 타격 수: 일반 2 · 고급 4 · 희귀 6 · 전설 8. oreId·등급은 깨질 때까지 클라이언트에 보내지 않습니다.
@@ -2768,6 +2782,8 @@ export class VillageRoom {
     this.furnSellLog = [];
     // 🔨 보석 세공 작업대 요청 기록 — { id(reqId), by, nick, item, outcome, at } (최근 GEM_CRAFT_LOG_MAX건 · 같은 reqId 중복 지급 방지)
     this.gemCraftLog = [];
+    // 💎 보석 감정사 세공품 매입 기록 — { id(reqId), by, nick, item, qty, unit, total, at } (최근 GEM_SELL_LOG_MAX건 · 같은 reqId 중복 지급 방지)
+    this.gemSellLog = [];
     // 🛋️ world.js 기본 바닥 가구를 가구 목록으로 1회 편입한 집 방 — houseId('house-3-2' 포함) -> true
     this.furnAdopted = {};
     this.decor = {};       // houseId -> { wall, floor } — 집별(층별) 벽지·바닥재
@@ -2879,6 +2895,8 @@ export class VillageRoom {
         JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
         FURN_SELL_LOG_KEY,
         GEM_CRAFT_LOG_KEY,
+        // 💎 2026-12-31(?v=20261231d) 보석 감정사 세공품 매입 기록 — 같은 reqId 중복 지급 방지
+        GEM_SELL_LOG_KEY,
         'furnDefaultDone',
         TEST_CLAIM_FLAG, RESET_HOUSE7_FLAG, TEST_CLAIM_FLAG_1219Q, TEST_CLAIM_FLAG_1220B,
         TEST_CLAIM_FLAG_1220D, TEST_CLAIM_FLAG_1220F, TEST_CLAIM_FLAG_1220G,
@@ -2914,6 +2932,13 @@ export class VillageRoom {
         this.gemCraftLog = savedGemCraft.filter(function (e) {
           return e && typeof e === 'object' && typeof e.id === 'string' && typeof e.item === 'string';
         }).slice(-GEM_CRAFT_LOG_MAX);
+      }
+      // 💎 보석 감정사 세공품 매입 기록 복원 — 잠들었다 깨어도 같은 reqId를 두 번 처리하지 않게
+      const savedGemSell = await readKey(GEM_SELL_LOG_KEY);
+      if (Array.isArray(savedGemSell)) {
+        this.gemSellLog = savedGemSell.filter(function (e) {
+          return e && typeof e === 'object' && typeof e.id === 'string' && typeof e.item === 'string';
+        }).slice(-GEM_SELL_LOG_MAX);
       }
       const adopted = await readKey('houseFurnAdopted');
       if (adopted) this.furnAdopted = normalizeFurnAdopted(adopted);
@@ -3490,6 +3515,8 @@ export class VillageRoom {
       // 💰 공방 가구 팔기 — 서버 가격표로 계산해 확인하고 furn_sell_ok/fail로 답합니다
       case 'furn_sell': return this.onFurnSell(ws, st, msg);
       case 'gem_craft': return this.onGemCraft(ws, st, msg);
+      // 💎 보석 감정사 — 세공품 매입(잡화점가 +15% 프리미엄) 서버 권위 판정
+      case 'gem_sell': return this.onGemSell(ws, st, msg);
       case 'house_decor': return this.onHouseDecor(ws, st, msg);
       case 'house_upgrade': return this.onHouseUpgrade(ws, st, msg);
       case 'farm_plant': return this.onFarmPlant(ws, st, msg);
@@ -8062,6 +8089,51 @@ export class VillageRoom {
     if (this.gemCraftLog.length > GEM_CRAFT_LOG_MAX) this.gemCraftLog = this.gemCraftLog.slice(-GEM_CRAFT_LOG_MAX);
     try { await this.ctx.storage.put(GEM_CRAFT_LOG_KEY, this.gemCraftLog); } catch (e) { /* 저장이 실패해도 이번 응답은 보냅니다 */ }
     try { ws.send(JSON.stringify(result)); } catch (e) {}
+  }
+
+  // 💎 보석 감정사 세공품 매입 — 서버 권위 판정 (2026-12-31 ?v=20261231d)
+  //  · 클라이언트는 보유 개수(have)·코인(coins) 스냅샷과 요청 id(reqId)만 보냅니다. 가격표·수량 검사는 서버 표(GEM_APPRAISE_SELL)만 씁니다.
+  //  · 공예품 4종만 삾니다(다른 id는 'item'). qty는 1~GEM_SELL_MAX_QTY 정수 · have보다 많으면 'have'로 거절합니다.
+  //  · 같은 reqId가 다시 오면 'dup'으로 거절해 두 번 지급하지 않습니다(gemSellLog 최근 120건을 storage에 저장).
+  async onGemSell(ws, st, msg) {
+    if (!st.joined) return;
+    const reqId = String((msg && msg.reqId) || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+    const id = String((msg && msg.id) || '');
+    const fail = (reason, extra) => {
+      try { ws.send(JSON.stringify(Object.assign({ t: 'gem_sell_fail', reqId: reqId, id: id, reason: reason }, extra || {}))); } catch (e) {}
+    };
+    if (!reqId) return fail('req');
+    const unit = GEM_APPRAISE_SELL[id];
+    if (!unit) return fail('item');
+    const now = Date.now();
+    if (now - (st.lastGemSell || 0) < GEM_SELL_GAP_MS) return fail('busy');
+    if (Array.isArray(this.gemSellLog)) {
+      const dup = this.gemSellLog.some(function (e) {
+        return e && e.id === reqId && (e.by === st.id || e.nick === st.nickname);
+      });
+      if (dup) return fail('dup');
+    }
+    const qty = Math.floor(Number(msg && msg.qty));
+    if (!isFinite(qty) || qty < 1 || qty > GEM_SELL_MAX_QTY) return fail('qty');
+    const have = Math.floor(Number(msg && msg.have));
+    if (!isFinite(have) || have < 0 || have > 9999) return fail('qty');
+    if (have < qty) return fail('have', { have: have });
+    const coins = Math.floor(Number(msg && msg.coins));
+    if (!isFinite(coins) || coins < 0 || coins > 100000000) return fail('coins');
+    const total = unit * qty;
+    st.lastGemSell = now;
+    try { ws.serializeAttachment(st); } catch (e) {}
+    const entry = { id: reqId, by: st.id, nick: st.nickname, item: id, qty: qty, unit: unit, total: total, at: now };
+    if (!Array.isArray(this.gemSellLog)) this.gemSellLog = [];
+    this.gemSellLog.push(entry);
+    if (this.gemSellLog.length > GEM_SELL_LOG_MAX) this.gemSellLog = this.gemSellLog.slice(-GEM_SELL_LOG_MAX);
+    try { await this.ctx.storage.put(GEM_SELL_LOG_KEY, this.gemSellLog); } catch (e) { /* 저장이 실패해도 이번 응답은 보냅니다 */ }
+    try {
+      ws.send(JSON.stringify({
+        t: 'gem_sell_ok', reqId: reqId, id: id, qty: qty, unit: unit, total: total,
+        coinsAfter: coins + total, haveAfter: have - qty
+      }));
+    } catch (e) {}
   }
 
   // 🧱 벽지·바닥재 — 집 주인만 바꿀 수 있고, 바뀌면 모두에게 알립니다 (층별로 따로)
