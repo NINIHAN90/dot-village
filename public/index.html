@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261230d">
+<link rel="stylesheet" href="./style.css?v=20261230e">
 </head>
 <body>
 <div id="app">
@@ -875,6 +875,30 @@
       <p id="mailboxSub" class="mailbox-sub">아직 주인이 없어요</p>
 
       <form id="mailForm" autocomplete="off">
+        <div id="mailGiftRow" class="mail-gift-row" hidden>
+          <button id="mailGiftToggle" class="mail-gift-toggle" type="button" aria-expanded="false" aria-controls="mailGiftPick">🎁 선물 동봉</button>
+        </div>
+        <div id="mailGiftPick" class="mail-gift-pick" hidden>
+          <div class="mail-gift-tabs" role="tablist" aria-label="동봉 선물 종류">
+            <button id="mailGiftTabCoin" class="mail-gift-tab active" type="button" role="tab" aria-selected="true">🪙 코인</button>
+            <button id="mailGiftTabItem" class="mail-gift-tab" type="button" role="tab" aria-selected="false">🎒 아이템</button>
+          </div>
+          <div id="mailGiftCoinPane" class="mail-gift-pane">
+            <div id="mailGiftCoinQuick" class="mail-gift-coins"></div>
+            <div class="mail-gift-coin-row">
+              <input id="mailGiftCoinInput" class="mail-gift-coin-input" type="text" inputmode="numeric" maxlength="4" placeholder="직접 입력 (최대 5,000)" aria-label="동봉할 코인 수">
+              <span class="mail-gift-mycoins">🪙 보유 <b id="mailGiftMyCoins">0</b></span>
+            </div>
+            <p id="mailGiftCoinHint" class="mail-gift-hint">1 ~ 5,000코인까지 동봉할 수 있어요</p>
+          </div>
+          <div id="mailGiftItemPane" class="mail-gift-pane" hidden>
+            <div id="mailGiftItemList" class="mail-gift-items"></div>
+          </div>
+        </div>
+        <div id="mailGiftChip" class="mail-gift-chip" hidden>
+          <span id="mailGiftChipBody" class="mail-gift-chip-body"></span>
+          <button id="mailGiftChipClear" class="mail-gift-chip-clear" type="button" aria-label="동봉 선물 해제">×</button>
+        </div>
         <label class="field mail-field">
           <span>편지 남기기</span>
           <input id="mailText" maxlength="120" placeholder="짧은 인사를 남겨 보세요 (최대 120자)" aria-label="편지 내용" enterkeyhint="send">
@@ -1363,12 +1387,12 @@
 
 </div>
 
-<script src="./art.js?v=20261230d"></script>
-<script src="./avatars.js?v=20261230d"></script>
-<script src="./hats.js?v=20261230d"></script>
-<script src="./world.js?v=20261230d"></script>
-<script src="./items.js?v=20261230d"></script>
-<script src="./shop-data.js?v=20261230d"></script>
-<script src="./game.js?v=20261230d"></script>
+<script src="./art.js?v=20261230e"></script>
+<script src="./avatars.js?v=20261230e"></script>
+<script src="./hats.js?v=20261230e"></script>
+<script src="./world.js?v=20261230e"></script>
+<script src="./items.js?v=20261230e"></script>
+<script src="./shop-data.js?v=20261230e"></script>
+<script src="./game.js?v=20261230e"></script>
 </body>
 </html>

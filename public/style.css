@@ -1105,6 +1105,69 @@ button.mini.armed {
   cursor: pointer;
 }
 .mail-row .mail-del:hover { background: #fdece7; border-color: #e6b3a4; color: #b0492f; }
+/* 🎁 편지에 동봉된 선물 — 카드 안 칩·받기 버튼·상태 배지 */
+.mail-row .mail-gift-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+.mail-row.gift-claimed .mail-gift-line { padding-right: 54px; }
+.mail-row .mail-gift-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 9px;
+  background: #fff4d9;
+  border: 1.5px solid #e6c983;
+  color: #7a5612;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+.mail-row .mail-gift-pill.item { background: #eef7ec; border-color: #a8d29c; color: #3d6b38; }
+.mail-row .mail-gift-pill.done { background: #f3eee6; border-color: #e0d6c6; color: #9a8a79; }
+.mail-row .mail-gift-pill .gift-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.mail-row .mail-gift-claim {
+  margin-left: auto;
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1.5px solid #d9b25c;
+  background: linear-gradient(180deg, #ffe9b0, #f6cf72);
+  color: #6d4d12;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mail-row .mail-gift-claim:active { transform: scale(.96); }
+.mail-row .mail-gift-claim[disabled] { opacity: .5; cursor: default; }
+.mail-row .mail-gift-status {
+  margin-left: auto;
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: #fff8ea;
+  border: 1px solid #efdcb9;
+  color: #8a6b4e;
+  font-size: 10px;
+  font-weight: 800;
+}
+.mail-row .mail-gift-status.done { color: #9a8a79; background: #f6f1e8; border-color: #e4dacb; }
+.mail-row.gift-claimed .mail-gift-status { margin-left: 0; }
+.mail-row.has-gift:not(.gift-claimed) .mail-text { padding-right: 0; }
 .mail-empty {
   padding: 16px 12px;
   border-radius: 13px;
@@ -1118,12 +1181,174 @@ button.mini.armed {
 }
 .mail-tip { margin-top: 14px; }
 
+/* 🎁 편지에 선물 동봉 — 토글·선택기·요약 칩 */
+.mail-gift-row { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.mail-gift-row[hidden] { display: none; }
+.mail-gift-toggle {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1.5px solid #e6c983;
+  background: linear-gradient(180deg, #fff4d9, #fbe7b6);
+  color: #7a5612;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mail-gift-toggle:active { transform: scale(.97); }
+.mail-gift-toggle[aria-expanded="true"] { background: #fdecc0; border-color: #d9b25c; }
+.mail-gift-toggle.has-gift { background: #eef7ec; border-color: #a8d29c; color: #3d6b38; }
+.mail-gift-pick {
+  margin: 0 0 9px;
+  padding: 9px 10px 10px;
+  border-radius: 13px;
+  background: #fffaf1;
+  border: 1.5px solid #efdcb9;
+}
+.mail-gift-pick[hidden] { display: none; }
+.mail-gift-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.mail-gift-tab {
+  flex: 1;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1.5px solid #e3d3b6;
+  background: #fffaf1;
+  color: #8a6b4e;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mail-gift-tab.active { background: #eef7ec; border-color: #a8d29c; color: var(--green-deep); }
+.mail-gift-pane[hidden] { display: none; }
+.mail-gift-coins { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+.mail-gift-coin {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid #e6c983;
+  background: linear-gradient(180deg, #fff4d9, #fbe7b6);
+  color: #7a5612;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mail-gift-coin.active { border-color: #d39a2b; background: #fdecc0; box-shadow: 0 0 0 2px rgba(230, 180, 70, .22) inset; }
+.mail-gift-coin[disabled] { opacity: .42; cursor: default; }
+.mail-gift-coin-row { display: flex; align-items: center; gap: 8px; }
+.mail-gift-coin-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1.5px solid #e3d3b6;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+.mail-gift-mycoins { flex: none; font-size: 11px; font-weight: 800; color: #8a6416; white-space: nowrap; }
+.mail-gift-mycoins b { font-size: 12px; }
+.mail-gift-hint { margin: 5px 0 0; font-size: 10.5px; font-weight: 700; line-height: 1.4; color: #a8988a; }
+.mail-gift-hint.warn { color: #b0492f; }
+.mail-gift-items {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 148px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.mail-gift-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1.5px solid #f0e2cc;
+}
+.mail-gift-item.picked { background: #eef7ec; border-color: #a8d29c; }
+.mail-gift-item-ico { flex: none; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; }
+.mail-gift-item-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-gift-item-own { flex: none; font-size: 10px; font-weight: 700; color: #a8988a; white-space: nowrap; }
+.mail-gift-step {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1.5px solid #e3d3b6;
+  background: #fffaf1;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mail-gift-step[disabled] { opacity: .35; cursor: default; }
+.mail-gift-qty { flex: none; min-width: 16px; text-align: center; font-size: 11.5px; font-weight: 900; color: var(--ink); }
+.mail-gift-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 5px 7px 5px 10px;
+  border-radius: 11px;
+  background: #eef7ec;
+  border: 1.5px solid #a8d29c;
+  color: var(--green-deep);
+  font-size: 11.5px;
+  font-weight: 900;
+}
+.mail-gift-chip[hidden] { display: none; }
+.mail-gift-chip-body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; }
+.mail-gift-chip-body .gift-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; }
+.mail-gift-chip-clear {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1.5px solid #b9d7ae;
+  background: #fff;
+  color: #5f7a57;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+.mail-gift-chip-clear:active { transform: scale(.94); }
+.mail-gift-empty { padding: 10px 8px; text-align: center; font-size: 11px; font-weight: 700; color: #a8988a; line-height: 1.5; }
+
 /* 화면이 낮은 폰에서는 모달 안에서 또 스크롤되지 않게 목록 높이를 줄입니다 */
 @media (max-height: 720px) {
   .mail-list { max-height: 24vh; max-height: 24dvh; }
   .mail-tip { display: none; }
   .mailbox-panel { padding-top: 18px; }
   .mailbox-sub { margin-bottom: 8px; }
+  .mail-gift-items { max-height: 104px; }
+}
+@media (max-width: 360px) {
+  .mail-gift-item-own { display: none; }
+  .mail-gift-mycoins { font-size: 10px; }
 }
 
 /* ---------- 축하 ---------- */

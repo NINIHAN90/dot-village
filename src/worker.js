@@ -278,6 +278,8 @@ const CART_LOCK_GRACE_MS = 600;
 const MAIL_MAX = 30;
 const MAIL_TEXT_MAX = 120;
 const MAIL_GAP_MS = 1000;
+// 편지에 동봉해 보낼 수 없는 아이템 — 이벤트·새해 한정(가방에서 선물 목록 제외)과 같은 규칙
+const MAIL_GIFT_BLOCKED_ITEMS = ['tteokguk', 'whale_amber'];
 
 // 옛 닉네임으로 남은 집 소유권을 지금 닉네임으로 옮기는 1회성 복구 규칙 (2026-12-13에 이미 처리됨).
 // 지금은 옮길 규칙이 없어 비어 있고, 나중에 필요하면 여기에 추가하면 됩니다.
@@ -3205,6 +3207,7 @@ export class VillageRoom {
       case 'leave_mail': return this.onLeaveMail(ws, st, msg);
       case 'read_mail': return this.onReadMail(ws, st, msg);
       case 'delete_mail': return this.onDeleteMail(ws, st, msg);
+      case 'claim_mail_gift': return this.onClaimMailGift(ws, st, msg);
       // 🕵️ 마피아방
       case 'mafia_ready': return this.onMafiaReady(ws, st, msg);
       case 'mafia_action': return this.onMafiaAction(ws, st, msg);
@@ -7958,21 +7961,46 @@ export class VillageRoom {
 
   // 방문자도 주인도 집 앞 우편함에 편지를 남길 수 있습니다.
   // (주인이 아직 없는 빈집에도 남길 수 있고, 그 집 주인이 생기면 읽게 됩니다.)
+  // 🎁 주인 있는 남의 집에는 편지에 선물(코인·가방 아이템)을 하나 동봉할 수 있습니다.
+  //    빈집·내 집에는 선물 동봉 불가(일반 글 편지는 기존대로).
   async onLeaveMail(ws, st, msg) {
     if (!st.joined) return;
     const houseId = String(msg.house || '');
     if (HOUSE_IDS.indexOf(houseId) === -1) return;
+    const reqId = String(msg.reqId || '').slice(0, 40);
+    const fail = (reason) => {
+      try { ws.send(JSON.stringify({ t: 'mail_fail', house: houseId, reason: reason, reqId: reqId })); } catch (e) {}
+    };
 
     const text = cleanMailText(msg.text);
-    if (!text) {
-      try { ws.send(JSON.stringify({ t: 'mail_fail', house: houseId, reason: 'empty' })); } catch (e) {}
-      return;
+    const rawGift = (msg.gift && typeof msg.gift === 'object') ? msg.gift : null;
+    if (!text && !rawGift) return fail('empty');
+
+    if (rawGift) {
+      const claim = this.claims[houseId];
+      if (!claim || !claim.nick) return fail('empty_house');
+      if (this.isHouseOwner(houseId, st)) return fail('self_house');
     }
+
+    let gift = null;
+    if (rawGift) {
+      if (rawGift.kind === 'coin') {
+        const coins = Number(rawGift.coins);
+        if (!isFinite(coins) || Math.floor(coins) !== coins || coins < 1 || coins > GIFT_MAX_COINS) return fail('amount');
+        gift = { kind: 'coin', coins: coins, claimed: false, claimedAt: 0 };
+      } else if (rawGift.kind === 'item') {
+        const item = String(rawGift.item || '').slice(0, 24).replace(/[^a-z_]/g, '');
+        const ik = rawGift.itemKind === 'fish' ? 'fish' : (rawGift.itemKind === 'bread' ? 'bread' : (rawGift.itemKind === 'bug' ? 'bug' : (rawGift.itemKind === 'ore' ? 'ore' : 'gather')));
+        const n = Number(rawGift.n);
+        if (!item || !isFinite(n) || Math.floor(n) !== n || n < 1 || n > GIFT_MAX_ITEMS || MAIL_GIFT_BLOCKED_ITEMS.indexOf(item) !== -1) return fail('item');
+        gift = { kind: 'item', itemKind: ik, item: item, n: n, claimed: false, claimedAt: 0 };
+      } else {
+        return fail('gift');
+      }
+    }
+
     const now = Date.now();
-    if (now - (st.lastMail || 0) < MAIL_GAP_MS) {
-      try { ws.send(JSON.stringify({ t: 'mail_fail', house: houseId, reason: 'slow' })); } catch (e) {}
-      return;
-    }
+    if (now - (st.lastMail || 0) < MAIL_GAP_MS) return fail('slow');
     st.lastMail = now;
     ws.serializeAttachment(st);
 
@@ -7985,11 +8013,12 @@ export class VillageRoom {
       // 내 집 우편함에 내가 쓴 편지는 바로 읽은 것으로 둡니다.
       read: this.isHouseOwner(houseId, st)
     };
+    if (gift) letter.gift = gift;
     list.push(letter);
-    this.mailboxes[houseId] = list.slice(-MAIL_MAX);
+    this.mailboxes[houseId] = trimMailboxList(list);
     await this.ctx.storage.put('mailboxes', this.mailboxes);
 
-    try { ws.send(JSON.stringify({ t: 'mail_ok', house: houseId, letter: letter })); } catch (e) {}
+    try { ws.send(JSON.stringify({ t: 'mail_ok', house: houseId, letter: letter, reqId: reqId })); } catch (e) {}
     this.sendMailbox(houseId);
   }
 
@@ -8015,6 +8044,7 @@ export class VillageRoom {
   }
 
   // 집 주인만 — 편지 한 통(id) 또는 우편함 전체(clear)를 지웁니다.
+  // 🎁 미수령 선물이 담긴 편지는 절대 지워지지 않습니다(개별 삭제는 거절, 전체 삭제는 남겨 둠).
   async onDeleteMail(ws, st, msg) {
     if (!st.joined) return;
     const houseId = String(msg.house || '');
@@ -8025,15 +8055,46 @@ export class VillageRoom {
     }
     const list = Array.isArray(this.mailboxes[houseId]) ? this.mailboxes[houseId] : [];
     let next;
+    let keptGift = 0;
     if (msg.clear === true) {
-      next = [];
+      next = list.filter(function (l) { return hasUnclaimedMailGift(l); });
+      keptGift = next.length;
     } else {
       const mailId = String(msg.mailId || '');
+      const target = list.filter(function (l) { return l && l.id === mailId; })[0];
+      if (target && hasUnclaimedMailGift(target)) {
+        try { ws.send(JSON.stringify({ t: 'mail_fail', house: houseId, mailId: mailId, reason: 'gift_unclaimed' })); } catch (e) {}
+        return;
+      }
       next = list.filter(function (l) { return !l || l.id !== mailId; });
     }
     this.mailboxes[houseId] = next;
     await this.ctx.storage.put('mailboxes', this.mailboxes);
-    try { ws.send(JSON.stringify({ t: 'mail_deleted', house: houseId, left: next.length })); } catch (e) {}
+    try { ws.send(JSON.stringify({ t: 'mail_deleted', house: houseId, left: next.length, keptGift: keptGift })); } catch (e) {}
+    this.sendMailbox(houseId);
+  }
+
+  // 🎁 편지에 동봉된 선물 받기 — 오직 집 주인만, 한 번만.
+  async onClaimMailGift(ws, st, msg) {
+    if (!st.joined) return;
+    const houseId = String(msg.house || '');
+    if (HOUSE_IDS.indexOf(houseId) === -1) return;
+    const mailId = String(msg.mailId || '').slice(0, 24);
+    const fail = (reason) => {
+      try { ws.send(JSON.stringify({ t: 'mail_gift_fail', house: houseId, mailId: mailId, reason: reason })); } catch (e) {}
+    };
+    if (!this.isHouseOwner(houseId, st)) return fail('owner');
+    const list = Array.isArray(this.mailboxes[houseId]) ? this.mailboxes[houseId] : [];
+    const letter = list.filter(function (l) { return l && l.id === mailId; })[0];
+    if (!letter || !letter.gift) return fail('none');
+    const gift = letter.gift;
+    if (gift.claimed) return fail('already_claimed');
+    // 원자적 처리 — 같은 선물을 동시에 두 번 눌러도 여기서 한 번만 통과합니다.
+    gift.claimed = true;
+    gift.claimedAt = Date.now();
+    this.mailboxes[houseId] = list;
+    await this.ctx.storage.put('mailboxes', this.mailboxes);
+    try { ws.send(JSON.stringify({ t: 'mail_gift_claimed', house: houseId, mailId: mailId, gift: gift })); } catch (e) {}
     this.sendMailbox(houseId);
   }
 
@@ -10870,6 +10931,31 @@ function cleanMailText(v) {
     .replace(/\n{3,}/g, '\n\n')
     .trim()
     .slice(0, MAIL_TEXT_MAX);
+}
+
+// 🎁 아직 받지 않은 선물이 담긴 편지인지
+function hasUnclaimedMailGift(l) {
+  return !!(l && l.gift && !l.gift.claimed);
+}
+
+// 우편함 30통 제한 정리 — 미수령 선물 편지는 절대 잘리지 않게 보존하고,
+// 나머지 일반·수령 완료 편지 중 오래된 것부터 정리합니다.
+function trimMailboxList(list) {
+  if (!Array.isArray(list)) return [];
+  if (list.length <= MAIL_MAX) return list;
+  const keep = new Array(list.length);
+  let protectedCount = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (hasUnclaimedMailGift(list[i])) { keep[i] = true; protectedCount++; }
+    else keep[i] = false;
+  }
+  let room = Math.max(0, MAIL_MAX - protectedCount);
+  for (let i = list.length - 1; i >= 0 && room > 0; i--) {
+    if (!keep[i]) { keep[i] = true; room--; }
+  }
+  const out = [];
+  for (let i = 0; i < list.length; i++) if (keep[i]) out.push(list[i]);
+  return out;
 }
 
 function clampInt(v, min, max, fallback) {
