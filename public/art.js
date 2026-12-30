@@ -1825,6 +1825,42 @@ window.ART = (function () {
           rect(g, bx, by + 1, 4, 1, 'rgba(60,44,28,.4)');
         }
         if (hash2(tx, ty, 481) > 0.78) rect(g, x + 3 + Math.floor(hash2(tx, ty, 482) * 9), y + 6 + Math.floor(hash2(tx, ty, 483) * 6), 2, 1, 'rgba(30,22,16,.36)');
+      } else if (wallStyle === 'museumstrata') {
+        // 🐚 박물관 화석존 — 세 구역의 퇴적 지층 단면을 그대로 잘라 세운 벽 (2026-12-30 ?v=20261230p)
+        //    왼쪽(0~7열) 1층 황토 흙층 · 가운데(8~15열) 2층 붉은 사암층 · 오른쪽(16~23열) 3층 깊은 청회 암반층
+        //    부드러운 흙빛·사암빛·청회빛의 완만한 지층 줄과 자갈·화석 반점 — 까만 외곽선 없이 층마다 색으로 구분합니다.
+        const z = tx < 8 ? 1 : (tx < 16 ? 2 : 3);
+        const zc = z === 1 ? { b: '#d7b476', d: '#b28c52', l: '#f0d7a4', s: '#94734a' }
+          : z === 2 ? { b: '#c88a70', d: '#a5634c', l: '#e6b59e', s: '#82503e' }
+            : { b: '#8198ae', d: '#617589', l: '#adc0d2', s: '#4a5d72' };
+        rect(g, x, y, TILE, TILE, shade(zc.b, (hash2(tx, ty, 501) - 0.5) * 0.07));
+        // 완만한 지층 결 — 타일 이음새를 넘어 물결치듯 이어지는 가로 줄
+        const wob = Math.round((hash2(tx >> 1, ty, 502) - 0.5) * 5);
+        const lw = 5 + ((ty * 2) % 7) + wob;
+        rect(g, x, y + lw, TILE, 1, zc.d);
+        rect(g, x, y + lw + 1, TILE, 1, zc.l);
+        if (hash2(tx, ty, 503) > 0.55) rect(g, x + 2 + Math.floor(hash2(tx, ty, 504) * 8), y + lw + 5, 4 + Math.floor(hash2(tx, ty, 505) * 4), 1, 'rgba(255,255,255,.14)');
+        // 자갈·모래 알갱이
+        if (hash2(tx, ty, 506) > 0.58) {
+          const px2 = x + 2 + Math.floor(hash2(tx, ty, 507) * 11);
+          const py2 = y + 2 + Math.floor(hash2(tx, ty, 508) * 10);
+          rect(g, px2, py2, 2, 1, 'rgba(255,255,255,.22)');
+          rect(g, px2, py2 + 1, 2, 1, 'rgba(60,40,24,.24)');
+        }
+        // 삽입된 작은 화석 조각·조개 탄성 (층별로 드물게)
+        if (hash2(tx, ty, 509) > 0.84) {
+          const fx2 = x + 4 + Math.floor(hash2(tx, ty, 510) * 7);
+          const fy2 = y + 4 + Math.floor(hash2(tx, ty, 511) * 6);
+          rect(g, fx2, fy2, 4, 1, zc.l);
+          rect(g, fx2 + 1, fy2 - 1, 2, 3, zc.l);
+          rect(g, fx2 + 1, fy2, 2, 1, zc.s);
+        }
+        // 구역 경계 — 8열·16열 왼쪽에 얇은 세로 이음 줄
+        if (tx === 8 || tx === 16) {
+          rect(g, x, y, 1, TILE, 'rgba(60,44,28,.32)');
+          rect(g, x + 1, y, 1, TILE, 'rgba(255,255,255,.22)');
+        }
+        if (n > 0.9) rect(g, x + 3 + Math.floor(hash2(tx, ty, 512) * 9), y + 2 + Math.floor(hash2(tx, ty, 513) * 11), 1, 1, 'rgba(255,248,224,.6)');
       } else if (wallStyle === 'minewall') {
         // ⛏️ 박물관 광산존 — 거친 어두운 바위 벽, 광석 가루 반짝임, 드문드문 마른 이끼
         rect(g, x, y, TILE, TILE, shade(base, (hash2(tx, ty, 301) - 0.5) * 0.10));
@@ -11501,6 +11537,292 @@ window.ART = (function () {
     if (part.rarity === 'epic') rect(g, 4, -7, 1, 1, '#fff6c8');
   }
 
+  /* 🐚 일반 지층화석 20종 아이콘 (2026-12-30 ?v=20261230p)
+     · 16×16 칸 안에 들어가는 픽셀 격자 — 종마다 모양(icon) 하나씩.
+     · ⚠️ 외곽선(ink)은 절대 진한 까만/초진갈색이 아니라 층별 재질의 부드러운 동색:
+         1층 황토 #a58a63 · 2층 붉은 사암 #a67b63 · 3층 청회 #76879a.
+     · 뼈·화석 본체도 층에 맞춰 살짝 다른 톤(황토=따뜻한 미색 · 사암=살구빛 · 청회=은회청).
+     · A/D/L 은 화석마다의 포인트 색(잎맥·호박·운석 핵·신비한 알 빛 등). */
+  const STRATA_BASE_PAL = {
+    1: { B: '#f3e4c4', H: '#fff9ea', S: '#d2b98c', M: '#e7d4ae' },
+    2: { B: '#f0dcc6', H: '#fff4e9', S: '#cca98c', M: '#e2c6ad' },
+    3: { B: '#dfe6ed', H: '#f8fbff', S: '#acbac9', M: '#cad5e0' }
+  };
+  const STRATA_ICON_INK = { 1: '#a58a63', 2: '#a67b63', 3: '#76879a' };
+  const STRATA_ICON_PIX = {
+    /* ── 1층 · 황토 흙층 (7종) ── */
+    fern: { rows: [
+      '.....HH.....',
+      '....HBBH....',
+      '...HBAABH...',
+      '..HBAHHABH..',
+      '..HBAABBAH..',
+      '.HBAHBBAABH.',
+      '..HBAHBAABH.',
+      '..HBAABBAH..',
+      '...HBAABH...',
+      '....HBBH....',
+      '.....BB.....',
+      '.....SS.....'
+    ] },
+    shell: { rows: [
+      '....HHHH....',
+      '..HHBAABHH..',
+      '.HBAHBAHBAH.',
+      '.HBAHBAHBAH.',
+      'HBAHBAHBAHBA',
+      'HBAHBAHBAHBA',
+      '.HBAHBAHBAH.',
+      '..HHHHHHHH..',
+      '...SSSSSS...'
+    ] },
+    snail: { rows: [
+      '....HHHH....',
+      '..HHBAABHH..',
+      '.HBBAAAABBH.',
+      '.HBHAABAAAH.',
+      'HBBAABAAABBH',
+      'HBAABAAABAAB',
+      'HBBAABAAABBH',
+      '.HBAAAAAAAH.',
+      '..HHBBBBHH..',
+      '....HHHH....'
+    ], pal: { A: '#b9945f', D: '#8a6c42', L: '#e2c28c' } },
+    leaf: { rows: [
+      '......BBB...',
+      '....HBBBBB..',
+      '...HBBABBBB.',
+      '..HBBABABBB.',
+      '.HBBABABBB..',
+      '.HBABABBB...',
+      '..HABABB....',
+      '...HABB.....',
+      '....AB......',
+      '....A.......',
+      '...A........'
+    ], pal: { A: '#b08a55', D: '#8a6c42' } },
+    insectTrack: { rows: [
+      'FFFFFFFFFFF.',
+      'FEEEEEEEEEEF',
+      'FEADEEEEADEF',
+      'FEEADEEEAEEF',
+      'FEEEADEEEEEF',
+      'FEEEEEEEEEEF',
+      'FEADEAEEEADF',
+      'FEEADEEEEAEF',
+      'FEEEEEEEEEEF',
+      'GGGGGGGGGGG.'
+    ], pal: { E: '#e6d2ab', F: '#f7ebce', G: '#c6aa7e', A: '#a07a4c', D: '#7f6038' } },
+    minifish: { rows: [
+      '.....BBBBB....',
+      '...BBBBHBBBBB.',
+      '..B..HB..BB..B',
+      '.BB.HBBHBB..BB',
+      '..B..HB..BB..B',
+      '...BBBBHBBBBB.',
+      '.....BBBBB....'
+    ], pal: { D: '#8a6c42' } },
+    mammoth: { rows: [
+      '..HH..HH..HH..',
+      '.HBBAHBBAHBBA.',
+      '.HBBAHBBAHBBA.',
+      '.HBBAHBBAHBBA.',
+      '.HBBAHBBAHBBA.',
+      '.HBBAHBBAHBBA.',
+      '..BBABBAABBAA.',
+      '...BBBBBBBB...',
+      '....DD..DD....',
+      '....DD..DD....'
+    ], pal: { A: '#cfa96f', D: '#9a7a4e' } },
+
+    /* ── 2층 · 붉은 사암층 (7종) ── */
+    ammonite: { rows: [
+      '....HHHH....',
+      '..HHBAAAHH..',
+      '.HBAAABAAAH.',
+      '.HBABBAABAH.',
+      'HBAABAABAAAH',
+      'HBAABAAAABAH',
+      'HBABAAABAAAH',
+      '.HBAAABBBAH.',
+      '..HHAAAAHH..',
+      '....HHHH....'
+    ], pal: { A: '#d9a37a', D: '#b07a55', L: '#f6d2b4' } },
+    amber: { rows: [
+      '.....HH.....',
+      '....HLLH....',
+      '...HLBBLH...',
+      '..HLBBDBLH..',
+      '..HLBDBDLH..',
+      '..HLBDBDLH..',
+      '..HLBBDBLH..',
+      '..HLLBDLLH..',
+      '...HLLLLH...',
+      '....HLLH....',
+      '.....HH.....',
+      '.....SS.....',
+      '............'
+    ], pal: { A: '#e8a84a', D: '#a56f2e', L: '#f7d489' } },
+    conch: { rows: [
+      '........HH..',
+      '......HHBHH.',
+      '.....HBBAH..',
+      '....HBABAH..',
+      '...HBAABAH..',
+      '..HBAHABAH..',
+      '.HBAHBAABH..',
+      '.HBHBAABH...',
+      '.HBAABAH....',
+      '..HHHH......'
+    ], pal: { A: '#d9a37a', D: '#b07a55', L: '#f6d2b4' } },
+    starfish: { rows: [
+      '.....HH.....',
+      '....HBBH....',
+      '....HBBA....',
+      'BB..HBBH..BB',
+      'HBBHHBBHHBBH',
+      '.HBBABBAABH.',
+      '..HBBBBBBH..',
+      '..HBHHHHBH..',
+      '.HBBH..HBBH.',
+      '.HH......HH.',
+      '............'
+    ], pal: { A: '#c98f6a' } },
+    dragonfly: { rows: [
+      '..HH.........',
+      '.HBHH........',
+      'HBAHBBHHHHHH.',
+      'HBBHBBABABABH',
+      '.HBBHBBHHHHH.',
+      '..HBH........',
+      '...HH........'
+    ], pal: { A: '#c9a07c' } },
+    dinotrack: { rows: [
+      'FFFFFFFFFFF.',
+      'FEEEEEEEEEEF',
+      'FEAAEEEEAAEF',
+      'FEEAAEEEAEEF',
+      'FEEEAAEEEEEF',
+      'FEEEEAAEEEEF',
+      'FEEEAAAAEEEF',
+      'FEEEEAAEEEEF',
+      'FEEEEEEEEEEF',
+      'GGGGGGGGGGG.'
+    ], pal: { E: '#d79a7c', F: '#efc0a6', G: '#b27258', A: '#8a5a44' } },
+    coral: { rows: [
+      '...HH..HH...',
+      '..HBHHHBH...',
+      '..HBHBBHH...',
+      '...HBBBH....',
+      '.HH.HBBH.HH.',
+      'HBBHHBBHHBBH',
+      '.HBBBBBBBBH.',
+      '..HBBHHBBH..',
+      '...HBAAH....',
+      '...HBBBH....',
+      '....HHH.....',
+      '............'
+    ], pal: { A: '#d9a37a' } },
+
+    /* ── 3층 · 깊은 청회 암반층 (6종) ── */
+    trilobite: { rows: [
+      '....HHHH....',
+      '..HHBHHBHH..',
+      '.HBHHBHHBHH.',
+      'HBHSBHHBSBHH',
+      'HBHSBHHBSBHH',
+      'HBHSBHHBSBHH',
+      'HBHSBHHBSBHH',
+      '.HBHHBHHBHH.',
+      '..HHBHHBHH..',
+      '....HHHH....'
+    ], pal: { S: '#7e8e9e' } },
+    crinoid: { rows: [
+      '..B..HH..B..',
+      '.HBBHBBHBBH.',
+      '..HBBHHBBH..',
+      '...HBHHBH...',
+      '....HBBH....',
+      '.....BB.....',
+      '.....SS.....',
+      '.....BB.....',
+      '.....SS.....',
+      '.....BB.....',
+      '....HBBH....',
+      '....SSSS....'
+    ] },
+    sharktooth: { rows: [
+      '.....HH.....',
+      '....HBBH....',
+      '....HBBH....',
+      '...HBBBH....',
+      '...HBBBBH...',
+      '..HBBBBBH...',
+      '..HBBBBBBH..',
+      '.HBBBBBBBH..',
+      '.HBBBBBBBBH.',
+      '..HBBBBBBH..',
+      '..SSSSSSSS..',
+      '..S.SS.SS.S.',
+      '............'
+    ] },
+    giantAmmonite: { rows: [
+      '.....HHHH.....',
+      '...HHBBBBHH...',
+      '..HBBHBBHBBH..',
+      '.HBBHBBBBHBBH.',
+      '.HBHBBHHBBHBH.',
+      'HBBHBBHBBHBBBH',
+      'HBBHBBBBBBHBBH',
+      '.HBBHBBBBHBBH.',
+      '.HBHBBHHBBHBH.',
+      '..HBBBHHHBBH..',
+      '...HHBBBBHH...',
+      '.....HHHH.....',
+      '..............'
+    ], pal: { A: '#8ea1b5' } },
+    meteorite: { rows: [
+      '....DDDD....',
+      '...DCCCLLD..',
+      '..DCLLCCCCD.',
+      '.DCLCCDCCCD.',
+      '.DCCCCDCLCD.',
+      '.DCCDCCCCCD.',
+      '..DCDCCLCD..',
+      '..DDCCCCCD..',
+      '...DDCCCD...',
+      '....DDDD....'
+    ], pal: { C: '#8a99aa', D: '#667586', L: '#eaf1f8' } },
+    mysteryEgg: { rows: [
+      '.....HH.....',
+      '....HBBH....',
+      '...HBBBBH...',
+      '..HBBLLBBH..',
+      '..HBLLLBBH..',
+      '.HBBLLBBBBH.',
+      '.HBBAABBBBH.',
+      '.HBBBAABBBH.',
+      '..HBBBBBBH..',
+      '..HBBBBBBH..',
+      '...HBBBBH...',
+      '....SSSS....',
+      '............'
+    ], pal: { A: '#b9aed6', L: '#e9e2fb' } }
+  };
+  function drawStrataIcon(g, id) {
+    const list = window.STRATA_FOSSILS || [];
+    let def = null;
+    for (let i = 0; i < list.length; i++) if (list[i].id === id) { def = list[i]; break; }
+    if (!def) return;
+    const pix = STRATA_ICON_PIX[def.icon];
+    if (!pix) return;
+    const lv = (def.layer === 2 || def.layer === 3) ? def.layer : 1;
+    const pal = Object.assign({}, STRATA_BASE_PAL[lv], pix.pal || {});
+    pixelGrid(g, pix.rows, pal, STRATA_ICON_INK[lv]);
+    // 전설 2종 — 작은 금빛 반짝 1px
+    if (def.rarity === 'legend') rect(g, 5, -6, 1, 1, '#fff6c8');
+  }
+
   /* 🐟 새 물고기 20종 픽셀 격자 (2026-12-28 ?v=20261228d) — 사용자 승인 시안
      downloads/fish_20_new_preview.png · fish_oct_saury_zoom.png 그대로 (#2b2320 외곽선은 pixelGrid가 그림).
      · 문어(octopus): 다리가 길게 쭉쭉 뻗어 내려오는 실루엣 (16×9)
@@ -12964,6 +13286,9 @@ window.ART = (function () {
         '....pPPPPp....',
         '.....pppp.....'
       ], { B: '#f6d98f', W: '#fffdf4', Y: '#f7c948', G: '#3f6b3a', g: '#6fae5b', P: '#fbf6ea', p: '#d6c7ab', R: '#d9534f', O: '#c58b3e', s: '#f2f6ef' }, '#2b2320');
+    } else if (id.indexOf('sf_') === 0) {
+      // 🐚 일반 지층화석 20종 아이콘 — 층별 부드러운 동색 외곽선 (2026-12-30 ?v=20261230p)
+      drawStrataIcon(g, id);
     } else if (id.indexOf('fossil_') === 0) {
       // 🦴 공룡 화석 200조각 아이콘 — 부위 모양 + 공룡 고유 색 (2026-12-30 ?v=20261230k)
       drawFossilIcon(g, id);
@@ -18076,6 +18401,7 @@ window.ART = (function () {
       fish:  { frame: '#2f6f9c', frameHi: '#4f97c4', frameLo: '#1f5178', inner: '#123150', glow: '#9fe0f6' },
       bug:   { frame: '#9a8a3c', frameHi: '#c2b25a', frameLo: '#6f6328', inner: '#3c3716', glow: '#f4e59a' },
       mine:  { frame: '#6b6259', frameHi: '#8d8379', frameLo: '#4a433c', inner: '#16151c', glow: '#f2cf4a' },
+      fossil:{ frame: '#b08654', frameHi: '#d8b47e', frameLo: '#8a6640', inner: '#4a3a26', glow: '#ffe2a8' },
       lobby: { frame: '#b79f78', frameHi: '#d8c49c', frameLo: '#8a7454', inner: '#3a2f24', glow: '#f2d27c' }
     }[v] || { frame: '#b79f78', frameHi: '#d8c49c', frameLo: '#8a7454', inner: '#3a2f24', glow: '#f2d27c' };
     return sprite('museum_arch:' + v, 64, 72, function (g) {
@@ -18118,6 +18444,16 @@ window.ART = (function () {
         // 작은 나무 지지대 장식
         rect(g, -20, -36, 3, 34, '#7a5630'); rect(g, 17, -36, 3, 34, '#6b4a28');
         rect(g, -22, -39, 44, 4, '#8a6238'); rect(g, -22, -39, 44, 1, '#b08654');
+      } else if (v === 'fossil') {
+        // 🐚 2026-12-30(?v=20261230p) 화석존 오픈 — 나선 암모나이트 배지 + 따뜻한 황토빛 전시관 불빛
+        rect(g, -1, -58, 2, 5, '#7a5a34');
+        rect(g, -3, -57, 6, 2, '#7a5a34'); rect(g, -3, -55, 2, 2, '#7a5a34'); rect(g, 1, -55, 2, 2, '#7a5a34');
+        rect(g, -3, -53, 2, 2, '#7a5a34'); rect(g, 1, -53, 2, 2, '#7a5a34'); rect(g, -1, -52, 2, 1, '#7a5a34');
+        rect(g, -1, -56, 1, 2, '#c9a06a');
+        // 안쪽 전시관 불빛 + 발굴 현장 나무 지지대 장식
+        rect(g, -5, -44, 10, 4, 'rgba(255,226,168,.4)'); rect(g, -2, -46, 4, 2, 'rgba(255,244,214,.6)');
+        rect(g, -20, -28, 3, 26, '#a87c4c'); rect(g, 17, -28, 3, 26, '#96703f');
+        rect(g, -21, -31, 42, 4, '#b98c58'); rect(g, -21, -31, 42, 1, '#d8b47e');
       } else {
         rect(g, -2, -54, 4, 2, '#e2c067');
       }
@@ -19676,6 +20012,136 @@ window.ART = (function () {
     }, 4);
   }
 
+  // (7z) 🐚 박물관 화석존 — 지층별 유리 쇼케이스 (2026-12-30 ?v=20261230p)
+  //     · 광산존 쇼케이스(2열×5줄)를 본떠 2열×4줄(8칸) · 스프라이트 72×144 · ax 36 · ay 140(밑여유 4)
+  //     · 하단 받침대·캐노피·프레임은 진한 차콜 대신 **따뜻한 호두나무 + 황동**으로 마감(까만 외곽선 없음)
+  //     · 유리 안쪽 좌표: x -27..27 · y -124..-28 (54×96) · 칸 26×24 → grid { l:-26, t:-124, cw:26, ch:24, rows:4 }
+  //     · 층별 배경 톤: 1층 황토(따뜻한 흙빛) · 2층 붉은 사암(테라코타) · 3층 청회(슬레이트)
+  function museumFossilCase(layer) {
+    const lv = (layer === 2 || layer === 3) ? layer : 1;
+    const tone = {
+      1: { top: '#93794e', mid: '#7e6640', bot: '#675232', cellA: '#8a7249', cellB: '#7d6741', glow: '255,222,164', pad: '#fff7e2', padSh: '#d9c49a', plate: '#f2d489', plateD: '#b98e3f' },
+      2: { top: '#956350', mid: '#805241', bot: '#684033', cellA: '#8a5c49', cellB: '#7d5140', glow: '255,206,170', pad: '#fff3e8', padSh: '#dcc0aa', plate: '#f4cf9a', plateD: '#b8835c' },
+      3: { top: '#5a6d82', mid: '#4c5d70', bot: '#3d4c5d', cellA: '#526478', cellB: '#48596b', glow: '196,224,255', pad: '#f2f8ff', padSh: '#bccbd9', plate: '#cfe0f0', plateD: '#7e94aa' }
+    }[lv];
+    return sprite('museum_fossilcase:' + lv, 72, 144, function (g) {
+      ellipse(g, 0, -1, 34, 3.4, 'rgba(40,30,20,.26)');
+
+      // ── 하단 받침대 — 따뜻한 호두나무 + 황동 테 : y -26..0 ──
+      rect(g, -33, -26, 66, 26, '#6b5136');
+      rect(g, -33, -26, 3, 26, '#8f7350');
+      rect(g, -30, -26, 1, 26, '#a48560');
+      rect(g, 30, -26, 3, 26, '#54402b');
+      rect(g, -33, -26, 66, 2, '#b08a5a');
+      rect(g, -33, -26, 66, 1, '#d9b784');
+      rect(g, -32, -24, 64, 1, '#e2c067');
+      rect(g, -32, -24, 2, 1, '#fff3c4'); rect(g, 30, -24, 2, 1, '#fff3c4');
+      rect(g, -29, -21, 58, 16, '#5a4430');
+      rect(g, -29, -21, 58, 1, '#7d6244');
+      rect(g, -29, -6, 58, 1, '#4a3726');
+      rect(g, 28, -21, 1, 16, '#463424');
+      // 황동 명판 (층 이름 글씨는 game.js) y -20..-9
+      rect(g, -15, -20, 30, 11, tone.plateD);
+      rect(g, -14, -19, 28, 9, tone.plate);
+      rect(g, -14, -19, 28, 1, '#fff6d8');
+      rect(g, -14, -11, 28, 1, tone.plateD);
+      rect(g, -13, -18, 1, 1, tone.plateD); rect(g, 12, -18, 1, 1, tone.plateD);
+      // 발치 플린스
+      rect(g, -33, -3, 66, 3, '#4e3b29');
+      rect(g, -33, -3, 66, 1, '#70583e');
+      rect(g, -35, 0, 70, 2, '#402f20');
+      rect(g, -35, 0, 70, 1, '#5c4832');
+
+      // ── 위쪽 캐노피(조명 갓) : y -144..-131 ──
+      rect(g, -33, -144, 66, 13, '#5f4a34');
+      rect(g, -33, -144, 66, 2, '#8a6f50');
+      rect(g, -33, -144, 66, 1, '#b08a5a');
+      rect(g, -33, -144, 2, 13, '#7d6244');
+      rect(g, 31, -144, 2, 13, '#483626');
+      rect(g, -33, -134, 66, 1, '#e2c067');
+      rect(g, -33, -133, 66, 2, '#4a3726');
+      rect(g, -27, -131, 54, 1, 'rgba(255,226,170,.85)');
+      [-24, -8, 8, 24].forEach(function (x) {
+        rect(g, x - 2, -141, 4, 3, '#a68455');
+        rect(g, x - 1, -140, 2, 1, '#fff2c0');
+      });
+      rect(g, -33, -133, 3, 1, '#e2c067'); rect(g, 30, -133, 3, 1, '#e2c067');
+
+      // ── 유리 상자 : x -29..29 · y -126..-26 ──
+      const bg = g.createLinearGradient(0, -124, 0, -28);
+      bg.addColorStop(0, tone.top); bg.addColorStop(0.5, tone.mid); bg.addColorStop(1, tone.bot);
+      g.fillStyle = bg; g.fillRect(-27, -124, 54, 96);
+      // 2열 × 4줄 = 8칸
+      for (let c = 0; c < 2; c++) {
+        for (let r = 0; r < 4; r++) {
+          const x = -26 + c * 26, y = -124 + r * 24;
+          rect(g, x + 1, y + 1, 24, 22, ((c + r) % 2) === 0 ? tone.cellA : tone.cellB);
+          rect(g, x + 1, y + 1, 24, 1, 'rgba(255,244,220,.20)');
+          rect(g, x + 1, y + 1, 1, 22, 'rgba(255,244,220,.10)');
+          const hg = g.createRadialGradient(x + 13, y + 9, 1, x + 13, y + 9, 12);
+          hg.addColorStop(0, 'rgba(' + tone.glow + ',.24)'); hg.addColorStop(0.6, 'rgba(' + tone.glow + ',.08)'); hg.addColorStop(1, 'rgba(' + tone.glow + ',0)');
+          g.fillStyle = hg; g.fillRect(x + 1, y + 1, 24, 22);
+          rect(g, x + 2, y + 17, 22, 1, tone.pad);
+          rect(g, x + 2, y + 18, 22, 2, tone.padSh);
+          rect(g, x + 7, y + 18, 12, 1, '#ffffff');
+          rect(g, x + 2, y + 20, 22, 2, '#b9a37a');
+          rect(g, x + 2, y + 21, 22, 1, '#947f5c');
+          rect(g, x + 2, y + 17, 1, 5, tone.pad); rect(g, x + 23, y + 17, 1, 5, '#cbb58d');
+        }
+      }
+      for (let r = 1; r < 4; r++) {
+        const y = -124 + r * 24;
+        rect(g, -26, y - 1, 52, 1, 'rgba(40,30,20,.42)');
+        rect(g, -26, y, 52, 1, 'rgba(255,240,214,.16)');
+      }
+      rect(g, 0, -124, 1, 96, 'rgba(40,30,20,.4)');
+      rect(g, -1, -124, 1, 96, 'rgba(255,240,214,.08)');
+      rect(g, -27, -124, 1, 96, 'rgba(50,38,24,.45)');
+      rect(g, 26, -124, 1, 96, 'rgba(50,38,24,.45)');
+      rect(g, -27, -124, 54, 2, 'rgba(40,30,20,.32)');
+      rect(g, -27, -124, 54, 96, 'rgba(255,246,225,.05)');
+      rect(g, -25, -122, 1, 92, 'rgba(255,255,255,.24)');
+      rect(g, -23, -122, 1, 92, 'rgba(255,255,255,.08)');
+      rect(g, 25, -122, 1, 92, 'rgba(255,255,255,.13)');
+      for (let i = 0; i < 16; i++) rect(g, -21 + i, -117 + i, 1, 2, 'rgba(255,255,255,' + (0.08 + 0.15 * Math.sin((i / 15) * Math.PI)).toFixed(3) + ')');
+      for (let i = 0; i < 9; i++) rect(g, -18 + i, -112 + i, 1, 2, 'rgba(255,255,255,' + (0.06 + 0.11 * Math.sin((i / 8) * Math.PI)).toFixed(3) + ')');
+      // 얇은 호두·황동 프레임
+      rect(g, -29, -126, 2, 100, '#6b5136'); rect(g, -29, -126, 1, 100, '#b08a5a');
+      rect(g, 27, -126, 2, 100, '#5a4430'); rect(g, 28, -126, 1, 100, '#463424');
+      rect(g, -29, -126, 58, 2, '#7d5f3e'); rect(g, -29, -126, 58, 1, '#c09a66');
+      rect(g, -29, -28, 58, 2, '#6b5136'); rect(g, -29, -28, 58, 1, '#8f7350');
+      rect(g, -27, -125, 54, 1, '#e2c067');
+      rect(g, -27, -27, 54, 1, '#e2c067');
+      [[-29, -126], [24, -126], [-29, -29], [24, -29]].forEach(function (p, i) {
+        rect(g, p[0], p[1], 5, 3, '#8a6a44');
+        rect(g, p[0], p[1], 5, 1, '#d8b784');
+        rect(g, p[0] + (i % 2 ? 0 : 1), p[1] + 1, 1, 1, '#fff0cc');
+      });
+    }, 4);
+  }
+
+  // (7y) 🐚 박물관 화석존 — 층별 구역 명판 (76×24 · 벽에 붙는 나무 액자 + 크림 판 + 층 색 띠)
+  //     · 글씨(「1층 · 황토 흙층」 / 「0 / 7종」)는 game.js drawMuseumStrataSignLabels
+  function museumStrataSign(layer) {
+    const lv = (layer === 2 || layer === 3) ? layer : 1;
+    const band = lv === 1 ? '#c9974a' : (lv === 2 ? '#b4553c' : '#4a5d72');
+    const bandL = lv === 1 ? '#e7c584' : (lv === 2 ? '#e09070' : '#8ea3b8');
+    return sprite('museum_stratasign:' + lv, 76, 24, function (g) {
+      rect(g, -38, -22, 76, 20, '#6b4f32');
+      rect(g, -38, -22, 76, 1, '#9a7650');
+      rect(g, -38, -3, 76, 1, '#4f3822');
+      rect(g, -38, -22, 1, 20, '#8a6a46');
+      rect(g, 37, -22, 1, 20, '#4f3822');
+      rect(g, -36, -20, 72, 16, '#fbf1dc');
+      rect(g, -36, -20, 72, 1, '#fffaf0');
+      rect(g, -36, -5, 72, 1, '#dcc9a6');
+      // 왼쪽 층 색 띠 + 작은 흙 점
+      rect(g, -35, -19, 4, 14, band);
+      rect(g, -35, -19, 4, 2, bandL);
+      [[-36, -20], [34, -20], [-36, -5], [34, -5]].forEach(function (p) { rect(g, p[0], p[1], 2, 2, '#d8b566'); });
+    }, 4);
+  }
+
   // (7a) 박물관 광산존 오른쪽 — 화석존 자리 안전 가드(울타리) (2026-12-29 ?v=20261229d)
   //      나무 기둥 두 개 + 가로 목재 두 줄 + 노란·검정 위험 테이프. 세로로 여러 개 이어 붙이면 출입금지 가드가 됩니다
   function museumFossilFence() {
@@ -20063,6 +20529,8 @@ window.ART = (function () {
       case 'fossil_sack': return fossilSack();
       case 'fossil_flag': return fossilFlag();
       case 'museum_orecase': return museumOreCase();
+      case 'museum_fossilcase': return museumFossilCase(o.layer || 1);
+      case 'museum_stratasign': return museumStrataSign(o.layer || 1);
       case 'museum_fossil_gate': return museumFossilGate();
       case 'museum_fossilsign': return museumFossilSign();
       case 'museum_fossil_fence': return museumFossilFence();

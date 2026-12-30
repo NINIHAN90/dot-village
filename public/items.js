@@ -225,6 +225,60 @@ window.FOSSIL_PARTS = [
   { id: 'sig', name: '시그니처', rarity: 'epic', weight: 2, price: 360, icon: 'sig' }
 ];
 
+/* 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p)
+ *    · 화석 발굴터('fossil')의 3단 지층에서 공룡 뼈 조각과 함께 발굴됩니다 — 공룡 조각 ~60% / 지층화석 ~40%.
+ *    · 1층 황토 흙층 7종(흔함/보통) · 2층 붉은 사암층 7종(보통/희귀) · 3층 깊은 청회 암반층 6종(희귀/전설).
+ *    · id = 'sf_…' (공룡 조각 'fossil_<공룡>_<부위>'와 겹치지 않음) · 가방(S.fossilBag)·도감(S.fossilDex)을 공룡 화석과 함께 씁니다.
+ *    · 이름·가격·등급·층 가중치는 src/worker.js STRATA_FOSSILS·STRATA_LAYER_WEIGHTS, shop-data.js STRATA_FOSSIL_RARITY·STRATA_LAYERS와 같은 값이어야 합니다.
+ *    · 아이콘(16×16)은 public/art.js drawStrataIcon이 그립니다 — 까만 외곽선 없이 재질별 부드러운 동색(황토·사암·청회) 마감. */
+window.STRATA_FOSSILS = [
+  /* 1층 · 황토 흙층 (7종 — 흔함/보통) */
+  { id: 'sf_fern', name: '고사리 잎 화석', layer: 1, rarity: 'common', price: 26, icon: 'fern',
+    desc: '황토층에서 가장 자주 만나는 고사리 잎 자국. 잎맥이 또렷하게 남아 있어요.' },
+  { id: 'sf_shell', name: '조개 껍데기 화석', layer: 1, rarity: 'common', price: 26, icon: 'shell',
+    desc: '옛 물가에 쌓였던 작은 조개 껍데기. 부챗살 무늬가 곱게 남았어요.' },
+  { id: 'sf_snail', name: '달팽이 화석', layer: 1, rarity: 'common', price: 30, icon: 'snail',
+    desc: '나선 껍데기가 돌 위에 살짝 도드라진 작은 달팽이 친구예요.' },
+  { id: 'sf_leaf', name: '나뭇잎 각인 화석', layer: 1, rarity: 'common', price: 30, icon: 'leaf',
+    desc: '톱니 가장자리까지 고스란히 찍힌 나뭇잎 도장. 어제 떨어진 잎처럼 또렷해요.' },
+  { id: 'sf_insect_track', name: '고대 곤충 발자국', layer: 1, rarity: 'common', price: 34, icon: 'insectTrack',
+    desc: '작은 다리 자국이 점점이 이어진 돌판. 아주 오래전 곤충이 기어간 길이에요.' },
+  { id: 'sf_minifish', name: '작은 물고기 뼈 화석', layer: 1, rarity: 'uncommon', price: 52, icon: 'minifish',
+    desc: '손가락만 한 물고기의 척추와 갈비뼈가 가지런히 누워 있어요.' },
+  { id: 'sf_mammoth', name: '매머드 어금니', layer: 1, rarity: 'uncommon', price: 68, icon: 'mammoth',
+    desc: '주름진 판 같은 어금니 조각. 황토층에 남은 가장 큰 포유류의 흔적이에요.' },
+
+  /* 2층 · 붉은 사암층 (7종 — 보통/희귀) */
+  { id: 'sf_ammonite', name: '암모나이트', layer: 2, rarity: 'uncommon', price: 70, icon: 'ammonite',
+    desc: '나선이 점점 커지는 고대 두족류의 껍데기. 붉은 사암층의 대표 화석이에요.' },
+  { id: 'sf_amber_mosquito', name: '호박 속 모기', layer: 2, rarity: 'rare', price: 120, icon: 'amber',
+    desc: '반투명한 호박 속에 아주 오래전 모기가 그대로 갇혀 있어요.' },
+  { id: 'sf_conch', name: '소라 껍데기 화석', layer: 2, rarity: 'uncommon', price: 60, icon: 'conch',
+    desc: '나선이 도톰하게 솟은 소라 껍데기. 사암 속에서 분홍빛으로 빛나요.' },
+  { id: 'sf_starfish', name: '불가사리 화석', layer: 2, rarity: 'uncommon', price: 62, icon: 'starfish',
+    desc: '다섯 팔이 별처럼 퍼진 불가사리 자국. 모래가 굳으면서 그대로 남았어요.' },
+  { id: 'sf_dragonfly', name: '잠자리 날개 화석', layer: 2, rarity: 'uncommon', price: 66, icon: 'dragonfly',
+    desc: '잔물결 같은 날개맥이 고스란히 남은 잠자리 날개 조각이에요.' },
+  { id: 'sf_dinotrack', name: '공룡 발자국 석판', layer: 2, rarity: 'rare', price: 110, icon: 'dinotrack',
+    desc: '커다란 세 발톱 자국이 찍힌 돌판. 공룡이 지나간 자리를 통째로 잘라 냈어요.' },
+  { id: 'sf_coral', name: '산호 화석', layer: 2, rarity: 'rare', price: 100, icon: 'coral',
+    desc: '촘촘한 구멍이 벌집처럼 박힌 산호 조각. 옛 바다가 사암이 된 증거예요.' },
+
+  /* 3층 · 깊은 청회 암반층 (6종 — 희귀/전설) */
+  { id: 'sf_trilobite', name: '삼엽충', layer: 3, rarity: 'rare', price: 140, icon: 'trilobite',
+    desc: '등이 세 갈래로 나뉜 고생대의 대표 화석. 청회 암반층의 주인공이에요.' },
+  { id: 'sf_crinoid', name: '바다나리 화석', layer: 3, rarity: 'rare', price: 125, icon: 'crinoid',
+    desc: '백합처럼 생긴 줄기와 꽃잎 모양 팔이 마디마디 남아 있는 바다나리예요.' },
+  { id: 'sf_sharktooth', name: '고대 상어 이빨', layer: 3, rarity: 'rare', price: 150, icon: 'sharktooth',
+    desc: '삼각형으로 날카롭게 톱니 진 고대 상어의 이빨. 크기부터 남달라요.' },
+  { id: 'sf_giant_ammonite', name: '거대 암모나이트', layer: 3, rarity: 'rare', price: 180, icon: 'giantAmmonite',
+    desc: '손바닥을 덮을 만큼 크게 뱅글뱅글 감긴 암모나이트. 한눈에 시선을 사로잡아요.' },
+  { id: 'sf_meteorite', name: '운석 파편 화석', layer: 3, rarity: 'legend', price: 320, icon: 'meteorite',
+    desc: '지층 깊숙이 박혀 있던 우주의 조각. 검은 껍질 안쪽이 은빛으로 반짝여요.' },
+  { id: 'sf_mystery_egg', name: '신비한 알 화석', layer: 3, rarity: 'legend', price: 360, icon: 'mysteryEgg',
+    desc: '매끈한 알 모양 그대로 돌이 된 정체불명의 화석. 안에서 아주 희미한 빛이 돈다는 소문이 있어요.' }
+];
+
 window.ITEMS = [
   {
     id: 'clover',

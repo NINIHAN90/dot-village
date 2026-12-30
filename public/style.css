@@ -4971,3 +4971,30 @@ button.hermit-q-go {
 .fossil-acc-body .book-card .where { font-size: 9.5px; display: flex; align-items: center; gap: 4px; }
 .fossil-rar-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .fossil-acc-body .book-card.fossil-epic.got { background: #fff4d6; border-color: #e8c25a; }
+
+/* 🐚 화석 도감 — 🦕 공룡 화석 / 🐚 지층화석 20종 구분 탭 + 층별 카드 (2026-12-30 ?v=20261230p) */
+.book-subtabs { display: flex; gap: 6px; margin: 2px 0 10px; }
+.book-subtabs[hidden] { display: none; }
+.book-subtab {
+  flex: 1 1 0; min-width: 0; height: 32px; padding: 0 8px;
+  border: 1.5px solid #e6d8bd; border-radius: 10px; background: #fffaf1;
+  color: #7a6a54; font: inherit; font-size: 11.5px; font-weight: 900; letter-spacing: -.02em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.book-subtab.active { background: #a06b32; border-color: #7f5324; color: #fff8e8; box-shadow: 0 3px 8px rgba(127,83,36,.2); }
+.book-subtab span { font-weight: 800; opacity: .85; }
+#fossilGrid.strata-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#fossilGrid .strata-group {
+  display: flex; align-items: center; gap: 5px; grid-column: 1 / -1;
+  margin: 6px 0 0; padding-left: 7px; border-left: 4px solid #c9974a;
+  font-size: 11.5px; font-weight: 900; color: #5f4a30; letter-spacing: -.01em;
+}
+#fossilGrid .strata-group:first-child { margin-top: 0; }
+#fossilGrid .strata-group .strata-sub { font-size: 9.5px; font-weight: 800; color: #94805f; }
+.book-card.strata-card { min-height: 70px; padding: 8px; gap: 7px; border-radius: 12px; }
+.book-card.strata-card .icon-wrap { width: 34px; height: 34px; border-radius: 9px; }
+.book-card.strata-card canvas { width: 28px; height: 28px; }
+.book-card.strata-card .name { font-size: 11.5px; }
+.book-card.strata-card .where { font-size: 9.5px; display: flex; align-items: center; gap: 4px; }
+.book-card.strata-card .desc { font-size: 9.6px; }
+.book-card.strata-card.legend.got { background: #fff4d6; border-color: #e8c25a; }

@@ -772,6 +772,32 @@
   const FOSSIL_REGEN_MIN = window.FOSSIL_REGEN_MIN || 45000;
   const FOSSIL_REGEN_MAX = window.FOSSIL_REGEN_MAX || 60000;
   const FOSSIL_HEAVY_HITS = window.FOSSIL_HEAVY_HITS || 8;
+  // 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p) — items.js STRATA_FOSSILS · shop-data.js STRATA_FOSSIL_RARITY·STRATA_LAYERS 와 같은 값
+  //    · 공룡 조각과 같은 가방(S.fossilBag)·도감(S.fossilDex)을 쓰지만 id가 'sf_…'라 공룡 조각('fossil_<공룡>_<부위>')과 겹치지 않습니다.
+  const STRATA_FOSSILS = window.STRATA_FOSSILS || [];
+  const STRATA_BY_ID = {};
+  STRATA_FOSSILS.forEach(function (s) { STRATA_BY_ID[s.id] = s; });
+  const STRATA_FOSSIL_RARITY = window.STRATA_FOSSIL_RARITY || {
+    common: { label: '흔함', color: '#8a8f7a' }, uncommon: { label: '보통', color: '#4f8f56' },
+    rare: { label: '희귀', color: '#8a5fc0' }, legend: { label: '전설', color: '#c9922f' }
+  };
+  const STRATA_FOSSIL_RARITY_ORDER = window.STRATA_FOSSIL_RARITY_ORDER || ['common', 'uncommon', 'rare', 'legend'];
+  const STRATA_FOSSIL_DROP_CHANCE = window.STRATA_FOSSIL_DROP_CHANCE || 40;
+  const STRATA_LAYERS = window.STRATA_LAYERS || {};
+  function strataDef(id) { return STRATA_BY_ID[id] || null; }
+  function strataLayerInfo(layer) { return STRATA_LAYERS[layer] || STRATA_LAYERS[1] || {}; }
+  function strataRarityOf(id) {
+    const s = strataDef(id);
+    return s ? (STRATA_FOSSIL_RARITY[s.rarity] || { label: '', color: '#8a8a8a' }) : null;
+  }
+  // 🦴 공룡 조각과 🐚 지층화석을 묶어 '화석 아이템'인지 봅니다 (가방·판매·선물·보관함·도감 공용)
+  function isFossilItemId(id) { return !!(parseFossilId(id) || strataDef(id)); }
+  function fossilRarityOf(id) {
+    const sr = strataRarityOf(id);
+    if (sr) return sr;
+    const f = parseFossilId(id);
+    return f ? (FOSSIL_RARITY[f.part.rarity] || { label: '', color: '#8a8a8a' }) : { label: '', color: '#8a8a8a' };
+  }
   // 🚧 화석 발굴터 임시 베타 — 지금은 거봉맘·거봉아빠 2명만 들어가 발굴할 수 있습니다 (전체 오픈 때 이 배열만 비우면 됨)
   const FOSSIL_BETA_NICKS = ['거봉맘', '거봉아빠'];
   function fossilBetaAllowed(nick) {
@@ -791,6 +817,8 @@
     return { itemId: 'fossil_' + dino.id + '_' + part.id, dinoId: dino.id, partId: part.id, dino: dino, part: part };
   }
   function fossilPieceName(id) {
+    const s = strataDef(id);
+    if (s) return s.name;
     const f = parseFossilId(id);
     if (!f) return '화석';
     return f.dino.name + ' ' + (f.part.id === 'sig' ? f.dino.sig : f.part.name);
@@ -1677,6 +1705,9 @@
     bookOreCount: $('#bookOreCount'), bookOreMax: $('#bookOreMax'), bookOreHint: $('#bookOreHint'),
     bookTabFossil: $('#bookTabFossil'), bookProgressFossil: $('#bookProgressFossil'), fossilGrid: $('#fossilGrid'),
     bookFossilCount: $('#bookFossilCount'), bookFossilMax: $('#bookFossilMax'), bookFossilHint: $('#bookFossilHint'),
+    // 🐚 화석 도감 구분 탭 — 🦕 공룡 화석 200조각 / 🐚 지층화석 20종 (2026-12-30 ?v=20261230p)
+    fossilSubtabs: $('#fossilSubtabs'), fossilSubDino: $('#fossilSubDino'), fossilSubStrata: $('#fossilSubStrata'),
+    fossilSubDinoCount: $('#fossilSubDinoCount'), fossilSubStrataCount: $('#fossilSubStrataCount'),
     shopModal: $('#shopModal'), shopClose: $('#shopClose'), shopCoins: $('#shopCoins'),
     walletModal: $('#walletModal'), walletClose: $('#walletClose'), walletCoins: $('#walletCoins'),
     walletBuyList: $('#walletBuyList'), walletPriceTable: $('#walletPriceTable'), walletHot: $('#walletHot'),
@@ -2896,6 +2927,8 @@
       case 'mine_deepdoor': return null;   // 북쪽 암벽에 박힌 봉인 문 — 벽 타일이 이미 막습니다
       case 'mine_deepsign': return { x0: x - 3, x1: x + 3, y0: y - 6, y1: y };
       case 'museum_orecase': return { x0: x - 31, x1: x + 31, y0: y - 158, y1: y - 2 };   // 2026-12-29g 유리 쇼케이스 2동(72×168 · 세로 5줄) — 벽까지 통째로 막습니다(뒤로 지나가지 못하게)
+      case 'museum_fossilcase': return { x0: x - 31, x1: x + 31, y0: y - 138, y1: y - 2 };   // 🐚 2026-12-30(?v=20261230p) 화석존 유리 쇼케이스 3동(72×144 · 2열×4줄)
+      case 'museum_stratasign': case 'museum_fossil_pit': return null;   // 벽면 층별 명판·바닥 발굴 흙 (통행 막지 않음)
       case 'museum_fossil_gate': return { x0: x - 26, x1: x + 26, y0: y - 34, y1: y - 2 };
       case 'museum_fossilsign': return { x0: x - 5, x1: x + 5, y0: y - 6, y1: y };
       case 'museum_fossil_fence': return { x0: x - 20, x1: x + 20, y0: y - 8, y1: y - 1 };   // 화석존 안전 가드(2026-12-29d · 지금 광산존은 스탠션 로프로 대체)
@@ -4264,6 +4297,7 @@
     BUGS.forEach(function (b) { n += bugBagCount(b.id); });
     ORES.forEach(function (o) { n += oreBagCount(o.id); });   // ⛏️ 캔 광물도 가방 한 칸씩
     FOSSILS.forEach(function (d) { FOSSIL_PARTS.forEach(function (p) { n += fossilBagCount(fossilItemId(d.id, p.id)); }); });   // 🦴 화석 조각도 가방 한 칸씩 (중복 포함)
+    STRATA_FOSSILS.forEach(function (s) { n += fossilBagCount(s.id); });   // 🐚 일반 지층화석 20종도 가방 한 칸씩 (2026-12-30 ?v=20261230p)
     n += breadCount();
     return n;
   }
@@ -4282,13 +4316,13 @@
     // 📚 상단 도감 버튼(#btnFish) — 마을 물건 + 물고기 + 곤충 전체 수집 수 (2026-12-28 ?v=20261228d부터 분모도 /67로 자동 반영)
     // ⛏️ 2026-12-29(?v=20261229b): 물고기 40 · 곤충 17 · 광물 20 · 마을 물건 10 = 87종 자동 반영
     const bookGotAll = S.collection.size + S.fishDex.size + S.bugDex.size + S.oreDex.size + S.fossilDex.size;
-    const bookMaxAll = TOTAL_ITEMS + FISH.length + BUGS.length + ORES.length + FOSSILS.length * FOSSIL_PARTS.length;
+    const bookMaxAll = TOTAL_ITEMS + FISH.length + BUGS.length + ORES.length + FOSSILS.length * FOSSIL_PARTS.length + STRATA_FOSSILS.length;
     if (dom.fishHudCount) dom.fishHudCount.textContent = String(bookGotAll);
     if (dom.btnFish) {
       const slashEl = dom.btnFish.querySelector('.slash');
       if (slashEl) slashEl.textContent = '/' + bookMaxAll;
     }
-    if (dom.btnFish) dom.btnFish.title = '도감 ' + bookGotAll + '/' + bookMaxAll + ' (물고기 ' + S.fishDex.size + '/' + FISH.length + ' · 곤충 ' + S.bugDex.size + '/' + BUGS.length + ' · 광물 ' + S.oreDex.size + '/' + ORES.length + ' · 화석 ' + S.fossilDex.size + '/' + (FOSSILS.length * FOSSIL_PARTS.length) + ' · 마을 물건 ' + S.collection.size + '/' + TOTAL_ITEMS + ')';
+    if (dom.btnFish) dom.btnFish.title = '도감 ' + bookGotAll + '/' + bookMaxAll + ' (물고기 ' + S.fishDex.size + '/' + FISH.length + ' · 곤충 ' + S.bugDex.size + '/' + BUGS.length + ' · 광물 ' + S.oreDex.size + '/' + ORES.length + ' · 화석 ' + S.fossilDex.size + '/' + (FOSSILS.length * FOSSIL_PARTS.length + STRATA_FOSSILS.length) + ' · 마을 물건 ' + S.collection.size + '/' + TOTAL_ITEMS + ')';
   }
 
   function addCoins(n) {
@@ -4312,7 +4346,7 @@
     if (kind === 'fish') { const f = fishDef(id); return f ? f.price : 0; }
     if (kind === 'bug') { const b = bugDef(id); return b ? b.price : 0; }
     if (kind === 'ore') { const o = oreDef(id); return o ? o.price : 0; }
-    if (kind === 'fossil') { const f = parseFossilId(id); return f ? (f.part.price || 0) : 0; }
+    if (kind === 'fossil') { const s = strataDef(id); if (s) return s.price || 0; const f = parseFossilId(id); return f ? (f.part.price || 0) : 0; }
     if (kind === 'bread') { const b = BREAD_BY_ID[id]; return b ? b.price : 0; }
     return (GATHER_ITEMS[id] || {}).price || 0;
   }
@@ -4329,7 +4363,7 @@
     if (BREAD_BY_ID[id]) return 'bread';
     if (BUG_BY_ID[id]) return 'bug';
     if (ORE_BY_ID[id]) return 'ore';
-    if (parseFossilId(id)) return 'fossil';
+    if (isFossilItemId(id)) return 'fossil';
     return 'fish';
   }
 
@@ -4414,7 +4448,7 @@
     });
     // 🦴 발굴한 화석 조각도 함께 팔아요 (중복 조각 포함)
     Object.keys(S.fossilBag || {}).forEach(function (id) {
-      if (!parseFossilId(id)) { delete S.fossilBag[id]; return; }
+      if (!isFossilItemId(id)) { delete S.fossilBag[id]; return; }
       const c = fossilBagCount(id);
       if (!c) return;
       total += sellPrice('fossil', id) * c;
@@ -4707,6 +4741,11 @@
         if (c > 0) rows.push({ kind: 'fossil', id: fid, count: c });
       });
     });
+    // 🐚 일반 지층화석 20종 — 잡화점에서 팔거나 박물관 화석존에 기증해요 (2026-12-30 ?v=20261230p)
+    STRATA_FOSSILS.forEach(function (s) {
+      const c = fossilBagCount(s.id);
+      if (c > 0) rows.push({ kind: 'fossil', id: s.id, count: c });
+    });
     // 빵집에서 구운 바게트·소금빵은 잡화점 상인에게 1개 250코인(고정가)에 팔 수 있어요.
     breadRows().forEach(function (r) { rows.push(r); });
 
@@ -4726,7 +4765,7 @@
       if (r.kind === 'bread') meta.appendChild(el('span', 'desc', ' · 고정가'));
       if (r.kind === 'bug') meta.appendChild(el('span', 'desc', ' · ' + ((BUG_RARITY[bugDef(r.id).rarity] || {}).label || '') + ' 곤충'));
       if (r.kind === 'ore') meta.appendChild(el('span', 'desc', ' · ' + ((ORE_RARITY[(oreDef(r.id) || {}).rarity] || {}).label || '') + ' 광물'));
-      if (r.kind === 'fossil') meta.appendChild(el('span', 'desc', ' · ' + ((FOSSIL_RARITY[(parseFossilId(r.id) || { part: {} }).part.rarity] || {}).label || '') + ' 화석'));
+      if (r.kind === 'fossil') meta.appendChild(el('span', 'desc', ' · ' + (fossilRarityOf(r.id).label || '') + ' 화석'));
       if (r.kind === 'gather' && GATHER_ITEMS[r.id] && GATHER_ITEMS[r.id].event) meta.appendChild(el('span', 'desc', ' · 특별 이벤트 아이템'));
       meta.appendChild(el('span', 'have', ' · 가방 ' + r.count + '개'));
       info.appendChild(meta);
@@ -5610,79 +5649,154 @@
   //  · 기본은 모두 접힘 → 공룡 10종 헤더(아이콘·이름·층·N/20 진행률·▸)가 한눈에 보임
   //  · 헤더를 누르면 그 공룡의 20부위 체크 그리드(모은 뼈 vs 빈 칸·희귀도)가 펼쳐집니다
   const fossilBookOpen = {};
-  function renderFossilBook() {
-    if (!dom.fossilGrid) return;
-    dom.fossilGrid.innerHTML = '';
-    const totalAll = FOSSILS.length * FOSSIL_PARTS.length;
-    FOSSILS.forEach(function (d) {
-      const total = FOSSIL_PARTS.length;
-      let gotN = 0;
-      FOSSIL_PARTS.forEach(function (p) { if (S.fossilDex.has(fossilItemId(d.id, p.id))) gotN++; });
-      const open = !!fossilBookOpen[d.id];
-      const item = el('div', 'fossil-acc' + (open ? ' open' : ''));
-      item.dataset.dino = d.id;
-      const head = el('button', 'fossil-acc-head' + (open ? ' open' : ''));
-      head.type = 'button';
-      head.setAttribute('aria-expanded', String(open));
-      head.dataset.dino = d.id;
-      const emoji = el('span', 'fossil-acc-emoji', d.emoji || '🦴');
-      const info = el('span', 'fossil-acc-info');
-      info.appendChild(el('span', 'fossil-acc-name', d.name + (d.hidden ? ' ✨' : '')));
-      const lay = fossilLayerInfo(d.layer);
-      info.appendChild(el('span', 'fossil-acc-sub', (d.layer + '층 · ' + (lay.name || '')) + ' · #20 ' + d.sig));
-      const right = el('span', 'fossil-acc-right');
-      const prog = el('span', 'fossil-acc-prog');
-      prog.appendChild(el('b', null, String(gotN)));
-      prog.appendChild(document.createTextNode('/' + total));
-      const bar = el('span', 'fossil-acc-bar');
-      const fill = el('i');
-      fill.style.width = Math.round(gotN / total * 100) + '%';
-      fill.style.background = lay.color || '#c9974a';
-      bar.appendChild(fill);
-      const arrow = el('span', 'fossil-acc-arrow', open ? '▾' : '▸');
-      right.appendChild(prog); right.appendChild(bar); right.appendChild(arrow);
-      head.appendChild(emoji); head.appendChild(info); head.appendChild(right);
-      item.appendChild(head);
-      const body = el('div', 'fossil-acc-body');
-      body.dataset.dino = d.id;
-      body.hidden = !open;
-      FOSSIL_PARTS.forEach(function (p) {
-        const fid = fossilItemId(d.id, p.id);
-        const got = S.fossilDex.has(fid);
-        const rarity = FOSSIL_RARITY[p.rarity] || { label: '', color: '#8a8a8a' };
-        const card = el('div', 'book-card fossil-part ' + (got ? 'got' : 'locked') + (p.rarity === 'epic' ? ' fossil-epic' : ''));
-        card.dataset.fossilId = fid;
-        card.dataset.part = p.id;
-        card.dataset.rarity = p.rarity;
+  // 🐚 화석 도감 구분 탭 — 'dino' = 🦕 공룡 화석 200조각 아코디언 / 'strata' = 🐚 지층화석 20종 층별 카드 (2026-12-30 ?v=20261230p)
+  let fossilBookSub = 'dino';
+  function fossilBookCounts() {
+    let dinoGot = 0, strataGot = 0;
+    FOSSILS.forEach(function (d) { FOSSIL_PARTS.forEach(function (p) { if (S.fossilDex.has(fossilItemId(d.id, p.id))) dinoGot++; }); });
+    STRATA_FOSSILS.forEach(function (s) { if (S.fossilDex.has(s.id)) strataGot++; });
+    return { dinoGot: dinoGot, dinoMax: FOSSILS.length * FOSSIL_PARTS.length, strataGot: strataGot, strataMax: STRATA_FOSSILS.length };
+  }
+  function setFossilBookSub(sub) {
+    fossilBookSub = sub === 'strata' ? 'strata' : 'dino';
+    renderFossilBook();
+    return fossilBookSub;
+  }
+  // 🐚 지층화석 20종 — 1층 황토(7) · 2층 붉은 사암(7) · 3층 청회(6) 층별 묶음, 등급 배지·가격·설명
+  function renderFossilStrataBook() {
+    [1, 2, 3].forEach(function (lv) {
+      const lay = strataLayerInfo(lv);
+      const list = STRATA_FOSSILS.filter(function (s) { return s.layer === lv; });
+      if (!list.length) return;
+      const gotN = list.filter(function (s) { return S.fossilDex.has(s.id); }).length;
+      const grp = el('div', 'book-group strata-group');
+      grp.dataset.layer = String(lv);
+      grp.style.borderLeftColor = lay.color || '#c9974a';
+      grp.appendChild(document.createTextNode(lv + '층 · ' + (lay.name || '') + '  ' + gotN + '/' + list.length + '종'));
+      grp.appendChild(el('span', 'strata-sub', ' · ' + (lv === 1 ? '흔함/보통' : lv === 2 ? '보통/희귀' : '희귀/전설')));
+      dom.fossilGrid.appendChild(grp);
+      list.forEach(function (s) {
+        const got = S.fossilDex.has(s.id);
+        const rarity = STRATA_FOSSIL_RARITY[s.rarity] || { label: '', color: '#8a8a8a' };
+        const card = el('div', 'book-card strata-card ' + (got ? 'got' : 'locked') + (s.rarity === 'legend' ? ' legend' : ''));
+        card.dataset.strataId = s.id;
+        card.dataset.rarity = s.rarity;
+        card.dataset.layer = String(s.layer);
         const wrap = el('div', 'icon-wrap');
-        wrap.appendChild(iconCanvas(fid, 28));
+        wrap.appendChild(iconCanvas(s.id, 30));
         const txt = el('div', 'txt');
-        const pname = p.id === 'sig' ? d.sig : p.name;
-        const name = el('div', 'name', got ? pname : '???');
+        const name = el('div', 'name', got ? s.name : '???');
+        if (got && rarity.label) {
+          const badge = el('span', 'rarity', rarity.label);
+          badge.style.background = rarity.color;
+          name.appendChild(badge);
+        }
+        txt.appendChild(name);
+        const meta = el('div', 'where', got ? (s.price + '코인') : ('❓ ' + lv + '층 · ' + (rarity.label || '')));
+        meta.style.color = got ? '' : rarity.color;
         const dot = el('span', 'fossil-rar-dot');
         dot.style.background = rarity.color;
         dot.title = rarity.label || '';
-        txt.appendChild(name);
-        const meta = el('div', 'where', got ? (p.price + '코인') : (rarity.label || ''));
-        meta.style.color = got ? '' : rarity.color;
         meta.appendChild(dot);
         txt.appendChild(meta);
+        txt.appendChild(el('div', 'desc', got ? s.desc
+          : '아직 발굴하지 못한 지층화석이에요. 화석 발굴터 ' + lv + '층에서 발굴 브러시로 털어 내면 나와요.'));
         card.appendChild(wrap); card.appendChild(txt);
-        body.appendChild(card);
+        dom.fossilGrid.appendChild(card);
       });
-      head.addEventListener('click', function () { toggleFossilAcc(d.id); });
-      item.appendChild(body);
-      dom.fossilGrid.appendChild(item);
     });
+  }
+  function renderFossilBook() {
+    if (!dom.fossilGrid) return;
+    dom.fossilGrid.innerHTML = '';
+    const counts = fossilBookCounts();
+    const totalAll = counts.dinoMax + counts.strataMax;
+    const isStrata = fossilBookSub === 'strata';
+    if (dom.fossilSubDinoCount) dom.fossilSubDinoCount.textContent = '(' + counts.dinoGot + '/' + counts.dinoMax + ')';
+    if (dom.fossilSubStrataCount) dom.fossilSubStrataCount.textContent = '(' + counts.strataGot + '/' + counts.strataMax + ')';
+    if (dom.fossilSubDino) {
+      dom.fossilSubDino.classList.toggle('active', !isStrata);
+      dom.fossilSubDino.setAttribute('aria-selected', String(!isStrata));
+    }
+    if (dom.fossilSubStrata) {
+      dom.fossilSubStrata.classList.toggle('active', isStrata);
+      dom.fossilSubStrata.setAttribute('aria-selected', String(isStrata));
+    }
+    dom.fossilGrid.classList.toggle('strata-view', isStrata);
+    if (isStrata) {
+      renderFossilStrataBook();
+    } else {
+      FOSSILS.forEach(function (d) {
+        const total = FOSSIL_PARTS.length;
+        let gotN = 0;
+        FOSSIL_PARTS.forEach(function (p) { if (S.fossilDex.has(fossilItemId(d.id, p.id))) gotN++; });
+        const open = !!fossilBookOpen[d.id];
+        const item = el('div', 'fossil-acc' + (open ? ' open' : ''));
+        item.dataset.dino = d.id;
+        const head = el('button', 'fossil-acc-head' + (open ? ' open' : ''));
+        head.type = 'button';
+        head.setAttribute('aria-expanded', String(open));
+        head.dataset.dino = d.id;
+        const emoji = el('span', 'fossil-acc-emoji', d.emoji || '🦴');
+        const info = el('span', 'fossil-acc-info');
+        info.appendChild(el('span', 'fossil-acc-name', d.name + (d.hidden ? ' ✨' : '')));
+        const lay = fossilLayerInfo(d.layer);
+        info.appendChild(el('span', 'fossil-acc-sub', (d.layer + '층 · ' + (lay.name || '')) + ' · #20 ' + d.sig));
+        const right = el('span', 'fossil-acc-right');
+        const prog = el('span', 'fossil-acc-prog');
+        prog.appendChild(el('b', null, String(gotN)));
+        prog.appendChild(document.createTextNode('/' + total));
+        const bar = el('span', 'fossil-acc-bar');
+        const fill = el('i');
+        fill.style.width = Math.round(gotN / total * 100) + '%';
+        fill.style.background = lay.color || '#c9974a';
+        bar.appendChild(fill);
+        const arrow = el('span', 'fossil-acc-arrow', open ? '▾' : '▸');
+        right.appendChild(prog); right.appendChild(bar); right.appendChild(arrow);
+        head.appendChild(emoji); head.appendChild(info); head.appendChild(right);
+        item.appendChild(head);
+        const body = el('div', 'fossil-acc-body');
+        body.dataset.dino = d.id;
+        body.hidden = !open;
+        FOSSIL_PARTS.forEach(function (p) {
+          const fid = fossilItemId(d.id, p.id);
+          const got = S.fossilDex.has(fid);
+          const rarity = FOSSIL_RARITY[p.rarity] || { label: '', color: '#8a8a8a' };
+          const card = el('div', 'book-card fossil-part ' + (got ? 'got' : 'locked') + (p.rarity === 'epic' ? ' fossil-epic' : ''));
+          card.dataset.fossilId = fid;
+          card.dataset.part = p.id;
+          card.dataset.rarity = p.rarity;
+          const wrap = el('div', 'icon-wrap');
+          wrap.appendChild(iconCanvas(fid, 28));
+          const txt = el('div', 'txt');
+          const pname = p.id === 'sig' ? d.sig : p.name;
+          const name = el('div', 'name', got ? pname : '???');
+          const dot = el('span', 'fossil-rar-dot');
+          dot.style.background = rarity.color;
+          dot.title = rarity.label || '';
+          txt.appendChild(name);
+          const meta = el('div', 'where', got ? (p.price + '코인') : (rarity.label || ''));
+          meta.style.color = got ? '' : rarity.color;
+          meta.appendChild(dot);
+          txt.appendChild(meta);
+          card.appendChild(wrap); card.appendChild(txt);
+          body.appendChild(card);
+        });
+        head.addEventListener('click', function () { toggleFossilAcc(d.id); });
+        item.appendChild(body);
+        dom.fossilGrid.appendChild(item);
+      });
+    }
     if (dom.bookFossilCount) dom.bookFossilCount.textContent = String(S.fossilDex.size);
     if (dom.bookFossilMax) dom.bookFossilMax.textContent = String(totalAll);
     if (dom.bookFossilHint) {
       dom.bookFossilHint.textContent = S.fossilDex.size >= totalAll
-        ? '공룡 화석 200조각을 모두 모았어요!'
-        : (S.brush ? '공룡 이름을 눌러 20조각 체크 그리드를 펼쳐 보세요 · 화석 발굴터의 3단 지층에서 [🪶 발굴하기]'
+        ? '공룡 화석 200조각과 지층화석 20종을 모두 모았어요!'
+        : (S.brush ? '🦕 공룡 이름을 눌러 20조각 체크 그리드를, 🐚 지층화석 탭에서 층별 20종을 확인해 보세요'
           : '잡화점 🔧 도구 탭에서 발굴 브러시를 먼저 사야 화석을 발굴할 수 있어요');
     }
   }
+
   // 공룡 한 마리 아코디언 열기/닫기 (DOM을 직접 토글해 200장을 다시 그리지 않습니다)
   function toggleFossilAcc(dinoId, forceOpen) {
     if (!FOSSIL_BY_ID[dinoId] || !dom.fossilGrid) return false;
@@ -5722,6 +5836,7 @@
     if (dom.bugGrid) dom.bugGrid.hidden = !bugs;
     if (dom.oreGrid) dom.oreGrid.hidden = !ore;
     if (dom.fossilGrid) dom.fossilGrid.hidden = !fossil;
+    if (dom.fossilSubtabs) dom.fossilSubtabs.hidden = !fossil;
     if (dom.bookGrid) dom.bookGrid.hidden = !items;
     dom.bookProgressFish.hidden = !fish;
     if (dom.bookProgressBug) dom.bookProgressBug.hidden = !bugs;
@@ -5729,7 +5844,7 @@
     if (dom.bookProgressFossil) dom.bookProgressFossil.hidden = !fossil;
     if (dom.bookProgressItems) dom.bookProgressItems.hidden = !items;
     dom.bookTitle.textContent = fish ? '연못과 바다의 물고기들' : bugs ? '마을의 곤충 친구들'
-      : ore ? '깊은 광산의 광물들' : fossil ? '공룡 화석 200조각' : '마을의 소소한 물건들';
+      : ore ? '깊은 광산의 광물들' : fossil ? (fossilBookSub === 'strata' ? '지층화석 20종' : '공룡 화석 200조각') : '마을의 소소한 물건들';
     if (fish) renderFishBook();
     else if (bugs) renderBugBook();
     else if (ore) renderOreBook();
@@ -5750,6 +5865,8 @@
   if (dom.bookTabBug) dom.bookTabBug.addEventListener('click', function () { setBookTab('bugs'); });
   if (dom.bookTabOre) dom.bookTabOre.addEventListener('click', function () { setBookTab('ore'); });
   if (dom.bookTabFossil) dom.bookTabFossil.addEventListener('click', function () { setBookTab('fossil'); });
+  if (dom.fossilSubDino) dom.fossilSubDino.addEventListener('click', function () { setFossilBookSub('dino'); if (bookTab === 'fossil') dom.bookTitle.textContent = '공룡 화석 200조각'; });
+  if (dom.fossilSubStrata) dom.fossilSubStrata.addEventListener('click', function () { setFossilBookSub('strata'); if (bookTab === 'fossil') dom.bookTitle.textContent = '지층화석 20종'; });
   dom.btnFish.addEventListener('click', function () {
     S.bookOpen = true;
     dom.bookModal.hidden = false;
@@ -11542,13 +11659,13 @@
   /* ------------------------------------------------------------------ 🛗 화석 발굴터 나무 도르래 리프트 하강·상승 연출 (2026-12-30 ?v=20261230o) */
   //  · outside → fossil [들어가기] : 절벽 위 나무 도르래(x=288 · art.js paintFossilGround에 그린 도르래 기둥)에 매달린
   //    나무 바구니를 타고 협곡 아래 1층 도착 지점(spawn 18, 28.1)까지 약 1.5초 동안 쭈우욱~ 내려와 사뿐히 착지합니다.
-  //  · fossil → outside [계단으로 올라가기] : 같은 바구니로 약 0.7초 만에 쭉 올라가 마을 입구 앞으로 복귀 (답답하지 않게 0.8초 이하).
+  //  · fossil → outside [계단으로 올라가기] : 같은 바구니로 약 1.2초 동안 부드럽게 쭈우욱 올라가 마을 입구 앞으로 복귀 (2026-12-30 ?v=20261230p — 사용자 지시 "올라가는게 좀 빠른듯" → 0.7초 → 1.2초로 완화, 1.5초 하강과 리듬을 맞춥니다).
   //  · 클라이언트 로컬 연출입니다 — 새 서버 메시지 없음(기존 scene/move 흐름 그대로) · 지도·스폰·상호작용 좌표는 그대로입니다.
   const LIFT_X = 18 * TILE;                 // 288 — 중앙 나무 발판 계단(18열) 바로 위
   const LIFT_PULLEY_Y = 40;                 // art.js paintFossilGround 도르래 바퀴에서 밧줄이 내려오는 높이
   const LIFT_DOWN_FROM_Y = 96;              // 하강 시작 높이 (world y · 절벽 단면(80) 바로 아래 1층 황토 테라스 위)
   const LIFT_DOWN_MS = 1500;                // 하강 연출 길이 (1.3~1.8초)
-  const LIFT_UP_MS = 700;                   // 상승 연출 길이 (0.8초 이하)
+  const LIFT_UP_MS = 1200;                  // 상승 연출 길이 (2026-12-30 ?v=20261230p: 0.7초 → 1.2초, 하강 1.5초와 리듬을 맞춤)
   let liftRide = null;   // { kind:'down'|'up', t0, dur, fromY, toY, after, _resumeDur, _f }
   function liftEase(k) {
     const c = Math.max(0, Math.min(1, k));
@@ -12355,16 +12472,38 @@
     }
     return FOSSIL_PARTS[FOSSIL_PARTS.length - 1];
   }
+  // 🐚 일반 지층화석 — 그 층의 종별 가중치(STRATA_LAYERS[layer].weights)로 한 종을 뽑습니다 (오프라인 미리보기·검수 샘플용)
+  function rollStrataFossil(layer) {
+    const lv = (layer === 2 || layer === 3) ? layer : 1;
+    const spec = strataLayerInfo(lv).weights || (STRATA_LAYERS[1] || {}).weights || {};
+    const ids = Object.keys(spec);
+    if (!ids.length) return null;
+    let total = 0;
+    ids.forEach(function (id) { total += spec[id] || 0; });
+    let roll = Math.random() * Math.max(1, total);
+    for (let i = 0; i < ids.length; i++) {
+      roll -= spec[ids[i]] || 0;
+      if (roll <= 0) return ids[i];
+    }
+    return ids[ids.length - 1];
+  }
   function rollFossilPiece(layer) {
     const lv = (layer === 2 || layer === 3) ? layer : 1;
+    // 🐚 일반 지층화석(~40%) / 공룡 조각(~60%) — 서버 worker.js makeFossilNode와 같은 규칙
+    if (Math.random() * 100 < STRATA_FOSSIL_DROP_CHANCE) {
+      const sfId = rollStrataFossil(lv);
+      const sf = strataDef(sfId);
+      if (sf) return { itemId: sf.id, dinoId: null, partId: null, strata: true, rarity: sf.rarity, layer: lv };
+    }
     const dinoId = rollFossilDino(lv);
     const part = rollFossilPart();
-    return { itemId: fossilItemId(dinoId, part.id), dinoId: dinoId, partId: part.id, layer: lv };
+    return { itemId: fossilItemId(dinoId, part.id), dinoId: dinoId, partId: part.id, layer: lv, rarity: part.rarity };
   }
-  function fossilMaxHitsFor(layer, dinoId, partId) {
+  function fossilMaxHitsFor(layer, dinoId, partId, rarity) {
     const lv = (layer === 2 || layer === 3) ? layer : 1;
     let hits = fossilLayerInfo(lv).hits || 3;
-    if (lv === 3 && (dinoId === 'dooly' || partId === 'skull' || partId === 'sig')) hits = FOSSIL_HEAVY_HITS;
+    // 3층의 둘리사우르스·두개골·시그니처, 그리고 지층화석 전설 2종(운석 파편·신비한 알)은 8타
+    if (lv === 3 && (dinoId === 'dooly' || partId === 'skull' || partId === 'sig' || rarity === 'legend')) hits = FOSSIL_HEAVY_HITS;
     return hits;
   }
   // 층 색 흙먼지·자갈 도트 파티클
@@ -12402,6 +12541,8 @@
   }
   // 🎁 발굴한 화석 1조각 반영 — 가방(중복 누적)·도감·토스트·등급별 연출
   function grantFossilPiece(itemId, px, py) {
+    const sf = strataDef(itemId);
+    if (sf) return grantStrataFossil(sf, px, py);
     const f = parseFossilId(itemId);
     if (!f) return false;
     if (bagTotal() >= bagMax()) { bagFullToast('화석을 담을 수 없어요'); return false; }
@@ -12433,6 +12574,37 @@
       toast('🦴 ' + (rw.label || '') + ' 화석 — ' + nm + josa(nm, '을', '를') + ' 발굴했어요!' + dup);
       sfx.pickup();
       fossilDustBurst(bx, by, f.dino.layer, 9);
+    }
+    return true;
+  }
+  // 🐚 일반 지층화석 1종 반영 — 공룡 조각과 같은 가방(S.fossilBag)·도감(S.fossilDex)에 쌓습니다 (2026-12-30 ?v=20261230p)
+  function grantStrataFossil(s, px, py) {
+    if (!s || !s.id) return false;
+    if (bagTotal() >= bagMax()) { bagFullToast('화석을 담을 수 없어요'); return false; }
+    S.fossilBag[s.id] = fossilBagCount(s.id) + 1;
+    const isNew = !S.fossilDex.has(s.id);
+    S.fossilDex.add(s.id);
+    persist(); updateBag();
+    if (S.shopOpen) renderShop();
+    if (S.bookOpen && bookTab === 'fossil') renderFossilBook();
+    const rw = STRATA_FOSSIL_RARITY[s.rarity] || {};
+    const nm = s.name;
+    const bx = (typeof px === 'number') ? px : self.x, by = (typeof py === 'number') ? py : (self.y - 20);
+    const dup = ' · 가방 ' + S.fossilBag[s.id] + '개' + (isNew ? ' (도감 새 기록!)' : ' (중복 화석)');
+    if (s.rarity === 'legend') {
+      toast('🌟✨ ' + (rw.label || '전설') + ' 지층화석 — ' + nm + josa(nm, '을', '를') + ' 발굴했어요!!' + dup);
+      sfx.fanfare();
+      fossilSparkBurst(bx, by, 'epic');
+      fossilDustBurst(bx, by, s.layer, 14);
+    } else if (s.rarity === 'rare') {
+      toast('💎 ' + (rw.label || '희귀') + ' 지층화석 — ' + nm + josa(nm, '을', '를') + ' 발굴했어요!' + dup);
+      sfx.fanfare();
+      fossilSparkBurst(bx, by, 'rare');
+      fossilDustBurst(bx, by, s.layer, 10);
+    } else {
+      toast('🐚 ' + (rw.label || '') + ' 지층화석 — ' + nm + josa(nm, '을', '를') + ' 발굴했어요!' + dup);
+      sfx.pickup();
+      fossilDustBurst(bx, by, s.layer, 9);
     }
     return true;
   }
@@ -12549,7 +12721,7 @@
     if (!m) {
       const layer = node.layer || 1;
       const piece = rollFossilPiece(layer);
-      m = fossilLocal[id] = { itemId: piece.itemId, maxHits: fossilMaxHitsFor(layer, piece.dinoId, piece.partId), hits: 0, layer: layer };
+      m = fossilLocal[id] = { itemId: piece.itemId, maxHits: fossilMaxHitsFor(layer, piece.dinoId, piece.partId, piece.rarity), hits: 0, layer: layer };
     }
     m.hits += 1;
     fossilNodes[id] = { id: id, alive: true, regenAt: 0, maxHits: m.maxHits, hits: m.hits, layer: m.layer, minerId: S.selfId || 'me', minerName: self.nickname || '' };
@@ -12815,13 +12987,14 @@
   const MUSEUM_PLANT_IDS = ['apple', 'peach', 'tangerine', 'pear', 'cherry', 'carrot', 'cabbage', 'herb', 'mushroom',
     'glow_mushroom', 'stalagmite', 'sun_bloom', 'dew_berry', 'shell', 'starfish', 'coral', 'conch', 'urchin', 'pearl', 'driftwood'];
   // ⛏️ 2026-12-29(?v=20261229b): 식물 20 + 물고기 40 + 곤충 17 + 광물 20 = 97종
-  const MUSEUM_TOTAL = MUSEUM_PLANT_IDS.length + FISH.length + BUGS.length + ORES.length;
-  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존' };
-  // 접속자 목록·채팅·지도 현재 위치에 쓰는 박물관 4개 씬 이름 (예전엔 '마을'로 떴습니다)
-  const MUSEUM_SCENE_LABEL = { museum: '🏛️ 마을 박물관', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존' };
-  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', ore: '⛏️ 광산존', lobby: '🏛️ 중앙 로비' };
-  const MUSEUM_ARCH_NAMES = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존' };
-  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기', mine: '⛏️ 광산존 들어가기' };
+  // 🐚 2026-12-30(?v=20261230p): + 일반 지층화석 20종 = 117종
+  const MUSEUM_TOTAL = MUSEUM_PLANT_IDS.length + FISH.length + BUGS.length + ORES.length + STRATA_FOSSILS.length;
+  const MUSEUM_ROOM_NAMES = { museum: '중앙 로비', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🐚 화석존' };
+  // 접속자 목록·채팅·지도 현재 위치에 쓰는 박물관 5개 씬 이름 (예전엔 '마을'로 떴습니다)
+  const MUSEUM_SCENE_LABEL = { museum: '🏛️ 마을 박물관', museum_plant: '🌿 식물 온실', museum_fish: '🐟 대형 수족관', museum_bug: '🦋 곤충관', museum_mine: '⛏️ 광산존', museum_fossil: '🐚 화석존' };
+  const MUSEUM_DISPLAY_NAMES = { plant: '🌿 식물 온실', fish: '🐟 대형 수족관', bug: '🦋 곤충관', ore: '⛏️ 광산존', fossil: '🐚 화석존', lobby: '🏛️ 중앙 로비' };
+  const MUSEUM_ARCH_NAMES = { plant: '🌿 식물존', fish: '🐟 물고기존', bug: '🦋 곤충존', mine: '⛏️ 광산존', fossil: '🐚 화석존' };
+  const MUSEUM_ARCH_ENTER = { plant: '🌿 식물존 들어가기', fish: '🐟 물고기존 들어가기', bug: '🦋 곤충존 들어가기', mine: '⛏️ 광산존 들어가기', fossil: '🐚 화석존 들어가기' };
   // 유리 전시관 6칸×3줄(곤충 17마리 + 빈 표본 카드 1칸) · 대형 수조 10칸×4줄(물고기 40칸) — ART.museumBugcase / museumBigTank 안쪽 좌표와 같은 자리
   //   🦋 곤충관은 모든 칸이 똑같은 크기: 안쪽 214×74 · 칸막이 1px · cellW (214-1×5)/6 ≈ 34.83px · cellH (74-1×2)/3 = 24px (2026-12-28 17종)
   const MUSEUM_BUG_GRID = { l: -107, t: -96, cw: 214 / 6 - 5 / 6, ch: 24, gap: 1 };
@@ -12836,24 +13009,29 @@
   const MUSEUM_ORE_GRID = { l: -26, t: -148, cw: 26, ch: 24, cols: 2, rows: 5 };
   const MUSEUM_ORE_PER_CASE = 10;
   const MUSEUM_ORE_CASE_AX = 36, MUSEUM_ORE_CASE_AY = 164;
-  // 🦴 2026-12-29d 박물관 광산존 오른쪽 가드 안 「준비 중」 구역 — 이름 표기는 여기 한 곳에서 바꿉니다 (확정: 화석존)
-  const MUSEUM_FOSSIL_ZONE = { icon: '🦴', name: '화석존', note: '준비 중' };
-  const MUSEUM_FOSSIL_ZONE_TITLE = MUSEUM_FOSSIL_ZONE.icon + ' ' + MUSEUM_FOSSIL_ZONE.name;   // '🦴 화석존' (다른 이름으로 바꾸려면 이 상수만 고치면 됩니다)
-  function isMuseumScene(id) { return id === 'museum' || id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug' || id === 'museum_mine'; }
+  // 🐚 화석존 투명 유리 쇼케이스 3동 — 2026-12-30(?v=20261230p): 한 케이스 2열×4줄(8칸 · 층별 7/7/6종) · 세 케이스 20종
+  //      안쪽 54×96 · 칸 26×24 · 유리 상자 x -29..29 · y -126..-26 (72×144 스프라이트 art.js museumFossilCase와 같은 자리)
+  const MUSEUM_FOSSIL_GRID = { l: -26, t: -124, cw: 26, ch: 24, cols: 2, rows: 4 };
+  const MUSEUM_FOSSIL_CASE_AX = 36, MUSEUM_FOSSIL_CASE_AY = 140;
+  // 🦕 로비 오른쪽 기둥 옆「공룡 화석존」입구 자리 (다음 버전 ver. 20261230q 대형 홀 2개 예정 — 지금은 준비 중 푯말만)
+  const MUSEUM_FOSSIL_ZONE = { icon: '🦕', name: '공룡 화석존', note: '준비 중' };
+  const MUSEUM_FOSSIL_ZONE_TITLE = MUSEUM_FOSSIL_ZONE.icon + ' ' + MUSEUM_FOSSIL_ZONE.name;   // '🦕 공룡 화석존'
+  function isMuseumScene(id) { return id === 'museum' || id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug' || id === 'museum_mine' || id === 'museum_fossil'; }
   let museumPendingId = '';
   let museumMineToastAt = 0;
   let museumTab = 'plant';
 
   function museumStats() {
-    let plant = 0, fish = 0, bug = 0, ore = 0;
+    let plant = 0, fish = 0, bug = 0, ore = 0, fossil = 0;
     Object.keys(MUSEUM.donations || {}).forEach(function (id) {
       if (MUSEUM_PLANT_IDS.indexOf(id) !== -1) plant++;
       else if (fishDef(id)) fish++;
       else if (bugDef(id)) bug++;
       else if (oreDef(id)) ore++;
+      else if (strataDef(id)) fossil++;
     });
-    const total = plant + fish + bug + ore;
-    return { plant: plant, fish: fish, bug: bug, ore: ore, total: total, max: MUSEUM_TOTAL,
+    const total = plant + fish + bug + ore + fossil;
+    return { plant: plant, fish: fish, bug: bug, ore: ore, fossil: fossil, total: total, max: MUSEUM_TOTAL,
       pct: Math.round(total / Math.max(1, MUSEUM_TOTAL) * 100) };
   }
   function applyMuseumState(donations) {
@@ -12886,37 +13064,20 @@
     if (!m) return 1e9;
     return Math.hypot(self.x - m.x * TILE, (self.y - 2) - (m.y * TILE - 14));
   }
-  // 🦴 2026-12-29d: 광산존 오른쪽 화석존 자리 — 가드(울타리)·안내 푯말·바리케이드 중 가장 가까운 곳까지의 거리
+  // 🐚 2026-12-30(?v=20261230p): 광산존 오른쪽 화석존 아치(입구)까지의 거리 — 이제 로프를 걷어 내고 화석존이 열렸습니다
   function museumFossilDist() {
-    let best = 1e9;
-    museumObj('museum_fossil_gate').forEach(function (g) {
-      best = Math.min(best, Math.hypot(self.x - g.x * TILE, (self.y - 2) - (g.y * TILE - 22)));
-    });
-    museumObj('museum_fossilsign').forEach(function (o) {
-      best = Math.min(best, Math.hypot(self.x - o.x * TILE, (self.y - 2) - (o.y * TILE - 20)));
-    });
-    museumObj('museum_fossil_fence').forEach(function (o) {
-      best = Math.min(best, Math.hypot(self.x - o.x * TILE, (self.y - 2) - (o.y * TILE - 8)));
-    });
-    // 2026-12-29e: 공사장 가드 대신 금색 기둥 + 벨벳 로프로 구역을 나눠, 로프 기둥에 가까이 오면 마찬가지로 포함합니다
-    museumObj('museum_stanchion').forEach(function (o) {
-      best = Math.min(best, Math.hypot(self.x - o.x * TILE, (self.y - 2) - (o.y * TILE - 14)));
-    });
-    return best;
+    if (sceneId !== 'museum_mine') return 1e9;
+    const m = museumObj('museum_arch').filter(function (o) { return o.v === 'fossil'; })[0];
+    if (!m) return 1e9;
+    return Math.hypot(self.x - m.x * TILE, (self.y - 2) - (m.y * TILE - 14));
   }
   function museumMineCheck() {
+    // 🐚 화석존이 전체 오픈되어 「준비 중」 안내 토스트는 없어졌습니다 (베타 제한은 발굴터 지층 'fossil'에만 유지)
     if (sceneId !== 'museum_mine') { museumMineToastAt = 0; return; }
-    if (museumFossilDist() <= 40) {
-      const now = performance.now();
-      if (now - (museumMineToastAt || 0) > 7000) {
-        museumMineToastAt = now;
-        toast(MUSEUM_FOSSIL_ZONE_TITLE + '은 ' + MUSEUM_FOSSIL_ZONE.note + '이에요 · 곧 ' + MUSEUM_FOSSIL_ZONE.name + ' 전시관이 열릴 예정이에요');
-      }
-    }
   }
-  // 로비의 아치형 문 앞에 바짝 서면 [들어가기] — 가장 가까운 문 하나
+  // 아치형 문 앞에 바짝 서면 [들어가기] — 가장 가까운 문 하나 (로비 4관 · 광산존의 🐚 화석존 아치)
   function nearMuseumArch() {
-    if (sceneId !== 'museum') return null;
+    if (sceneId !== 'museum' && sceneId !== 'museum_mine') return null;
     let best = null, bestD = 34;
     museumObj('museum_arch').forEach(function (o) {
       const d = Math.hypot(o.x * TILE - self.x, (o.y * TILE - 14) - (self.y - 2));
@@ -12930,7 +13091,8 @@
     const notice = o.to === 'museum_plant' ? '🌿 식물 온실에 들어왔어요'
       : o.to === 'museum_fish' ? '🐟 대형 수족관에 들어왔어요'
       : o.to === 'museum_bug' ? '🦋 곤충관에 들어왔어요'
-      : o.to === 'museum_mine' ? '⛏️ 광산존에 들어왔어요' : '';
+      : o.to === 'museum_mine' ? '⛏️ 광산존에 들어왔어요'
+      : o.to === 'museum_fossil' ? '🐚 화석존에 들어왔어요' : '';
     enterScene(o.to, target.spawn, { notice: notice });
     sfx.door();
   }
@@ -12944,6 +13106,7 @@
       if (kind === 'fish') def = fishDef(id);
       else if (kind === 'bug') def = bugDef(id);
       else if (kind === 'ore') def = oreDef(id);
+      else if (kind === 'fossil') def = strataDef(id);
       else if (MUSEUM_PLANT_IDS.indexOf(id) !== -1) def = GATHER_ITEMS[id] || null;
       if (!def) return;
       out.push({ id: id, donor: d.donor, at: d.at, def: def });
@@ -13026,6 +13189,27 @@
     const cy = oy + g.t + row * g.ch + g.ch / 2;
     return { cx: cx, cy: cy, o: sc, col: col, row: row, ox: ox, oy: oy };
   }
+  // 🐚 화석존 유리 쇼케이스 한 칸 — 케이스마다 2열 × 4줄(8칸) · 층별 7/7/6종을 slotStart부터 차례로 넣습니다
+  //    idx 0..6 → 왼쪽 1층 황토 케이스 · 7..13 → 가운데 2층 사암 케이스 · 14..19 → 오른쪽 3층 청회 케이스 (남는 1~2칸은 빈 유리칸)
+  function museumFossilCaseCount(sc) {
+    return STRATA_FOSSILS.filter(function (s) { return s.layer === (sc.layer | 0); }).length;
+  }
+  function museumFossilPos(idx) {
+    const cases = museumObj('museum_fossilcase');
+    for (let i = 0; i < cases.length; i++) {
+      const st = cases[i].slotStart | 0, cnt = museumFossilCaseCount(cases[i]);
+      if (idx < st || idx >= st + cnt) continue;
+      const sc = cases[i], local = idx - st;
+      const g = MUSEUM_FOSSIL_GRID;
+      const col = local % g.cols, row = Math.floor(local / g.cols) % g.rows;
+      const ox = Math.round(sc.x * TILE - MUSEUM_FOSSIL_CASE_AX) + MUSEUM_FOSSIL_CASE_AX;   // museum_fossilcase 스프라이트 ax = 36
+      const oy = Math.round(sc.y * TILE - MUSEUM_FOSSIL_CASE_AY) + MUSEUM_FOSSIL_CASE_AY;   // ay = 140 (높이 144 - 밑여유 4)
+      const cx = ox + g.l + col * g.cw + g.cw / 2;
+      const cy = oy + g.t + row * g.ch + g.ch / 2;
+      return { cx: cx, cy: cy, o: sc, col: col, row: row, ox: ox, oy: oy };
+    }
+    return null;
+  }
   // 지금 방의 전시품 칸 전부(기증 여부 포함) — [{ kind, id, name, donor, donated, x, y, ... }]
   function museumDisplayEntries(t) {
     const out = [];
@@ -13082,6 +13266,18 @@
             cx: p.cx, cy: p.cy, x: p.cx, y: p.cy });
         });
       }
+    } else if (sceneId === 'museum_fossil') {
+      // 🐚 화석존 — 투명 유리 쇼케이스 3동(1층 황토 7 · 2층 붉은 사암 7 · 3층 청회 6) · 케이스마다 2열 × 4줄(8칸) = 20종
+      if (museumObj('museum_fossilcase').length) {
+        STRATA_FOSSILS.forEach(function (s, idx) {
+          const rec = MUSEUM.donations[s.id];
+          const p = museumFossilPos(idx);
+          if (!p) return;
+          out.push({ kind: 'fossil', o: p.o, idx: idx, col: p.col, row: p.row, id: s.id, name: s.name,
+            donor: rec ? rec.donor : '', at: rec ? rec.at : 0, donated: !!rec,
+            cx: p.cx, cy: p.cy, x: p.cx, y: p.cy });
+        });
+      }
     }
     return out;
   }
@@ -13095,7 +13291,7 @@
     if (e.kind === 'bug') {
       return Math.abs(e.x - self.x) <= 17 && self.y >= e.o.y * TILE - 4 && self.y <= e.o.y * TILE + 34;
     }
-    return false;   // ⛏️ 광물(ore)은 museumOreNearRow()가 「가까운 케이스 1동 · 플레이어 y에 맞는 1줄」로 고릅니다 (2026-12-29i)
+    return false;   // ⛏️ 광물(ore)·🐚 지층화석(fossil)은 museumOreNearRow()/museumFossilNearRow()가 「가까운 케이스 1동 · 플레이어 y에 맞는 1줄」로 고릅니다
   }
   // ⛏️ 2026-12-29(?v=20261229i) 광산존 유리 쇼케이스 — 가까운 케이스 1동에서 「플레이어 발밑 y에 맞는 1줄」만 고릅니다
   //   · 케이스 앞(아래)에 서면 맨 아래 줄(row 4) · 양옆 통로를 따라 위아래로 걸으면 그 높이의 줄(row 0~4)이 차례로 바뀝니다
@@ -13139,14 +13335,59 @@
     });
     return cands[0];
   }
-  // 가까이 선 전시품 — 🐟 물고기는 4줄이 한 열에 겹쳐 서므로 가장 가까운 한 열만 이름표를 띄웁니다
+  // 🐚 2026-12-30(?v=20261230p) 화석존 유리 쇼케이스 — 광산존과 같은 규칙(가까운 케이스 1동 · 플레이어 발밑 y에 맞는 1줄)
+  function museumFossilRowDonated(sc, row) {
+    const st = sc.slotStart | 0, cnt = museumFossilCaseCount(sc), cols = MUSEUM_FOSSIL_GRID.cols;
+    for (let c = 0; c < cols; c++) {
+      const local = row * cols + c;
+      if (local >= cnt) continue;
+      const s = STRATA_FOSSILS[st + local];
+      if (s && MUSEUM.donations[s.id]) return true;
+    }
+    return false;
+  }
+  function museumFossilNearRow() {
+    if (sceneId !== 'museum_fossil') return null;
+    const cases = museumObj('museum_fossilcase');
+    if (!cases.length) return null;
+    const g = MUSEUM_FOSSIL_GRID;
+    const cands = [];
+    cases.forEach(function (sc) {
+      const caseX = sc.x * TILE, fy = sc.y * TILE;
+      const frontGap = self.y - fy;
+      if (frontGap < -152 || frontGap > 42) return;
+      const half = 33;
+      const sideGap = self.x > caseX + half ? self.x - (caseX + half) : (self.x < caseX - half ? (caseX - half) - self.x : 0);
+      let score;
+      if (sideGap === 0) {
+        if (frontGap < -4) return;
+        score = Math.abs(self.x - caseX);
+      } else if (sideGap <= 22) {
+        score = sideGap;
+      } else return;
+      const oy = Math.round(sc.y * TILE - MUSEUM_FOSSIL_CASE_AY) + MUSEUM_FOSSIL_CASE_AY;
+      // 3층 케이스처럼 6종(3줄)만 기증한 케이스는 맨 아래 빈줄 대신 마지막으로 채워진 줄(row 2)을 고릅니다
+      const cnt = museumFossilCaseCount(sc);
+      const maxRow = Math.max(0, Math.ceil(cnt / g.cols) - 1);
+      const row = Math.max(0, Math.min(maxRow, Math.floor((self.y - (oy + g.t)) / g.ch)));
+      cands.push({ sc: sc, row: row, score: score, has: museumFossilRowDonated(sc, row) ? 1 : 0 });
+    });
+    if (!cands.length) return null;
+    cands.sort(function (a, b) {
+      if (Math.abs(a.score - b.score) > 0.5) return a.score - b.score;
+      return b.has - a.has;
+    });
+    return cands[0];
+  }
   //   (2026-12-28 ?v=20261228d: 8개(2열×4줄)가 한꺼번에 뜨며 이름표가 서로 겹치던 문제 방지)
   //   ⛏️ 광산존은 가까운 케이스의 「그 줄」에 기증된 광물만 — 왼쪽 열·오른쪽 열 최대 2장 (2026-12-29i: 세로 5장 스택 제거)
   function museumNearEntries(t) {
     const entries = museumDisplayEntries(t);
     const oreRow = museumOreNearRow();
+    const fossilRow = museumFossilNearRow();
     const near = entries.filter(function (e) {
       if (e.kind === 'ore') return !!oreRow && e.o === oreRow.sc && e.row === oreRow.row && e.donated;
+      if (e.kind === 'fossil') return !!fossilRow && e.o === fossilRow.sc && e.row === fossilRow.row && e.donated;
       return e.donated && museumEntryNear(e);
     });
     const fish = near.filter(function (e) { return e.kind === 'fish'; });
@@ -13167,7 +13408,7 @@
     if (!isMuseumScene(sceneId)) return;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (sceneId === 'museum') {
+    if (sceneId === 'museum' || sceneId === 'museum_mine') {
       museumObj('museum_arch').forEach(function (o) {
         const label = MUSEUM_ARCH_NAMES[o.v];
         if (!label) return;
@@ -13178,13 +13419,13 @@
         roundRect(x - w / 2, y - 5.5, w, 11, 4); ctx.fill();
         ctx.strokeStyle = 'rgba(150,124,88,.45)'; ctx.lineWidth = 1;
         roundRect(x - w / 2, y - 5.5, w, 11, 4); ctx.stroke();
-        ctx.fillStyle = o.v === 'mine' ? '#8a5a2a' : '#3f4e3c';
+        ctx.fillStyle = o.v === 'mine' ? '#8a5a2a' : (o.v === 'fossil' ? '#7a5630' : '#3f4e3c');
         ctx.fillText(label, x, y + 0.5);
       });
     }
     // 🌿 2026-12-28(?v=20261228b) — 분수 아래 '중앙 분수' 바닥 칩은 제거했습니다 (화단 이름은 화단 앞 원목 푯말 museum_bedsign이 표시)
     if (scene.exit) {
-      const label = sceneId === 'museum' ? '⬅️ 밖으로 나가기' : '⬅️ 로비로 돌아가기';
+      const label = sceneId === 'museum' ? '⬅️ 밖으로 나가기' : (sceneId === 'museum_fossil' ? '⬅️ 광산존으로 돌아가기' : '⬅️ 로비로 돌아가기');
       const x = scene.exit.x * TILE, y = scene.exit.y * TILE + 8;
       ctx.font = '900 7px ' + FONT_STACK;
       const w = ctx.measureText(label).width + 10;
@@ -13270,10 +13511,28 @@
         pg.addColorStop(0, 'rgba(255,206,130,.15)'); pg.addColorStop(1, 'rgba(255,206,130,0)');
         ctx.fillStyle = pg; ctx.fillRect(bx - 60, by - 32, 120, 60);
       });
+    } else if (sceneId === 'museum_fossil') {
+      // 🐚 화석존 — 밝은 지층 전시관: 은은한 따뜻한 빛과 떠도는 먼지, 쇼케이스 앞 빛 웅덩이 (2026-12-30 ?v=20261230p)
+      const gr = ctx.createLinearGradient(0, 0, rw, rh);
+      gr.addColorStop(0, 'rgba(255,236,196,.14)'); gr.addColorStop(0.5, 'rgba(255,240,206,.05)'); gr.addColorStop(1, 'rgba(255,226,180,.12)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, rw, rh);
+      for (let i = 0; i < 20; i++) {
+        const px = (ART.hash2(i, 21, 67) * rw + Math.sin(t * 0.0005 + i * 1.7) * 9 + rw) % rw;
+        const py = (ART.hash2(i, 23, 69) * rh + Math.cos(t * 0.0004 + i * 1.2) * 6 + rh) % rh;
+        const a = 0.16 + 0.32 * Math.abs(Math.sin(t * 0.0012 + i * 0.9));
+        ctx.fillStyle = 'rgba(255,244,214,' + a.toFixed(2) + ')';
+        ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+      }
+      museumObj('museum_fossilcase').forEach(function (o) {
+        const bx = o.x * TILE, by = o.y * TILE + 8;
+        const pg = ctx.createRadialGradient(bx, by, 4, bx, by, 56);
+        pg.addColorStop(0, 'rgba(255,214,150,.16)'); pg.addColorStop(1, 'rgba(255,214,150,0)');
+        ctx.fillStyle = pg; ctx.fillRect(bx - 60, by - 32, 120, 60);
+      });
     }
     ctx.restore();
-    // 💂 금장 스탠션 사이로 처지는 붉은 벨벳 로프 — 로비(카펫 양옆)와 광산존(화석존 구역 경계, 2026-12-29e)
-    if (sceneId === 'museum' || sceneId === 'museum_mine') drawMuseumStanchionRopes();
+    // 💂 금장 스탠션 사이로 처지는 붉은 벨벳 로프 — 로비(카펫 양옆)
+    if (sceneId === 'museum') drawMuseumStanchionRopes();
   }
   // 🏛️ 2026-12-28 박물관 4관 컨셉 리뉴얼(?v=20261228a) — 소품 동적 효과
   //  · 은은히 숨 쉬는 빛무리 (대리석 램프·곤충관 스탠드·산호 유리 램프)
@@ -13418,6 +13677,66 @@
       museumGlow(x, y - 16, 30, '110,226,246', 0.22 * fl);
       museumGlow(x, y - 18, 12, '210,248,255', 0.28 * fl);
       museumGlow(x + 5, y - 12, 22, '168,140,240', 0.18 * fl);
+    });
+  }
+  // 🐚 2026-12-30(?v=20261230p) 화석존 — 유리 쇼케이스 3동 연출 (광산존 FX를 화석존 쇼케이스 비율에 맞춰 새로 그림)
+  //   · 캐노피 스포트라이트 4개 빛무리 · 칸마다 위에서 내려오는 층 색 빛줄기 + 반짝이는 먼지 · 유리 사선 반사
+  function drawMuseumFossilFX(t) {
+    const cases = museumObj('museum_fossilcase');
+    cases.forEach(function (sc, ci) {
+      const ox = Math.round(sc.x * TILE - MUSEUM_FOSSIL_CASE_AX) + MUSEUM_FOSSIL_CASE_AX;
+      const oy = Math.round(sc.y * TILE - MUSEUM_FOSSIL_CASE_AY) + MUSEUM_FOSSIL_CASE_AY;
+      const gx0 = ox - 27, gy0 = oy - 124, gw = 54, gh = 96;
+      const lv = sc.layer | 0;
+      const glowRgb = lv === 1 ? '255,222,164' : (lv === 2 ? '255,206,170' : '196,224,255');
+      // 1) 캐노피 스포트라이트 빛무리 (4개)
+      [-24, -8, 8, 24].forEach(function (dx, i) {
+        const fl = 0.84 + 0.16 * Math.sin(t * 0.0021 + i * 1.7 + ci * 1.1);
+        museumGlow(ox + dx, oy - 138, 10, glowRgb, 0.28 * fl);
+      });
+      // 2) 칸마다 위에서 내려오는 조명 빛줄기 + 반짝이는 먼지 (2열 × 4줄)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let c = 0; c < 2; c++) {
+        const cx = gx0 + 1 + c * 26 + 13;
+        const fl = 0.86 + 0.14 * Math.sin(t * 0.0017 + ci * 1.3 + c * 2.1);
+        for (let r = 0; r < 4; r++) {
+          const ty = oy - 122 + r * 24;
+          const gr = ctx.createLinearGradient(0, ty, 0, ty + 22);
+          gr.addColorStop(0, 'rgba(' + glowRgb + ',' + (0.14 * fl).toFixed(3) + ')');
+          gr.addColorStop(0.55, 'rgba(' + glowRgb + ',' + (0.05 * fl).toFixed(3) + ')');
+          gr.addColorStop(1, 'rgba(' + glowRgb + ',0)');
+          ctx.fillStyle = gr;
+          ctx.beginPath();
+          ctx.moveTo(cx - 5, ty); ctx.lineTo(cx + 5, ty);
+          ctx.lineTo(cx + 11, ty + 20); ctx.lineTo(cx - 11, ty + 20);
+          ctx.closePath(); ctx.fill();
+          const ph = ((t * 0.00024 + r * 0.27 + c * 0.41 + ci * 0.19) % 1 + 1) % 1;
+          const px = cx + Math.sin(t * 0.0007 + r * 1.9 + c) * (4 + ph * 6);
+          const py = ty + 4 + ph * 15;
+          const a = Math.sin(ph * Math.PI) * 0.55;
+          if (a > 0.08) {
+            ctx.fillStyle = 'rgba(255,246,222,' + a.toFixed(3) + ')';
+            ctx.fillRect(Math.round(px), Math.round(py), 1.5, 1.5);
+          }
+        }
+      }
+      ctx.restore();
+      // 3) 유리 앞 사선 반사 하이라이트 — 1px 도트 계단
+      ctx.save();
+      const sh = 0.5 + 0.5 * Math.sin(t * 0.0011 + ci * 1.7);
+      [[-21, -117, 16, 0.18], [-17, -112, 9, 0.14], [10, -84, 15, 0.13], [-22, -56, 11, 0.10]].forEach(function (s) {
+        const x0 = ox + s[0], y0 = oy + s[1], len = s[2];
+        for (let i = 0; i < len; i++) {
+          const px = x0 + i, py = y0 + i;
+          if (px > gx0 + gw - 2 || py > gy0 + gh - 1) break;
+          const a = s[3] * (0.6 + 0.4 * sh) * Math.sin((i + 0.5) / len * Math.PI);
+          if (a <= 0.01) continue;
+          ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')';
+          ctx.fillRect(px, py, 1, 2);
+        }
+      });
+      ctx.restore();
     });
   }
   // 🪧 온실 화단 구역 푯말 글씨 (2026-12-28 ?v=20261228b) — 화단 앞 왼쪽 모서리에 세운 원목 푯말(museum_bedsign) 판 안쪽 중앙에 구역 이름을 씁니다
@@ -13694,6 +14013,41 @@
           ctx.font = '900 10px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('?', e.cx, e.cy + 1);
         }
+      } else if (e.kind === 'fossil') {
+        // 🐚 화석존 — 2026-12-30(?v=20261230p) 유리 쇼케이스: 기증칸은 지층화석 16×16 도트 원본을 칸 정중앙의 밝은 광원 패드 위에 (전설 2종은 은은한 반짝임)
+        const sdef = strataDef(e.id) || {};
+        if (e.donated) {
+          const legend = sdef.rarity === 'legend';
+          if (legend) {
+            const gl = 0.26 + 0.12 * Math.sin(t * 0.0035 + e.idx * 1.3);
+            const gr = ctx.createRadialGradient(Math.round(e.cx), Math.round(e.cy), 1, Math.round(e.cx), Math.round(e.cy), 12);
+            gr.addColorStop(0, 'rgba(255,232,150,' + gl.toFixed(3) + ')');
+            gr.addColorStop(1, 'rgba(255,232,150,0)');
+            ctx.fillStyle = gr; ctx.fillRect(Math.round(e.cx) - 12, Math.round(e.cy) - 12, 24, 24);
+          }
+          const cv = ART.itemCanvas(e.id);
+          const foff = museumFishCenterOffset(e.id);
+          ctx.fillStyle = 'rgba(40,28,16,.30)';
+          ctx.beginPath(); ctx.ellipse(Math.round(e.cx), Math.round(e.cy) + 8, 6.5, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(cv, Math.round(e.cx - 8 - foff.x), Math.round(e.cy - 8 - foff.y), 16, 16);
+          ctx.restore();
+          if (legend) {
+            for (let k2 = 0; k2 < 3; k2++) {
+              const ph = ((t * 0.0007 + k2 * 0.37 + e.idx * 0.23) % 1 + 1) % 1;
+              const a2 = Math.sin(ph * Math.PI) * 0.9;
+              if (a2 > 0.08) {
+                ctx.fillStyle = 'rgba(255,246,200,' + a2.toFixed(3) + ')';
+                ctx.fillRect(Math.round(e.cx - 9 + k2 * 7), Math.round(e.cy - 10 + (k2 % 2 ? 7 : 0) - ph * 3), 1.5, 1.5);
+              }
+            }
+          }
+        } else {
+          ctx.fillStyle = 'rgba(246,238,220,.42)';
+          ctx.font = '900 10px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('?', e.cx, e.cy + 1);
+        }
       }
     });
     ctx.save();
@@ -13733,6 +14087,29 @@
       ctx.font = '800 6.4px ' + FONT_STACK;
       ctx.fillText(MUSEUM_FOSSIL_ZONE.note, sx, sy - 32.5);
     });
+    // 🐚 화석존 — 층별 구역 명판 글씨 (1층 · 황토 흙층 / 0 / 7종) 과 쇼케이스 받침 황동 명판 글씨 (2026-12-30 ?v=20261230p)
+    museumObj('museum_stratasign').forEach(function (o) {
+      const lv = o.layer | 0;
+      const lay = strataLayerInfo(lv);
+      const list = STRATA_FOSSILS.filter(function (s) { return s.layer === lv; });
+      const gotN = list.filter(function (s) { return !!MUSEUM.donations[s.id]; }).length;
+      const sx = o.x * TILE, sy = o.y * TILE;
+      ctx.fillStyle = '#4a2e14';
+      ctx.font = '900 6.4px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(lv + '층 · ' + (lay.name || ''), sx + 2, sy - 15);
+      ctx.fillStyle = '#8a5220';
+      ctx.font = '800 6.2px ' + FONT_STACK;
+      ctx.fillText(gotN + ' / ' + list.length + '종', sx + 2, sy - 8.2);
+    });
+    museumObj('museum_fossilcase').forEach(function (o) {
+      const lv = o.layer | 0;
+      const lay = strataLayerInfo(lv);
+      const ox = Math.round(o.x * TILE - MUSEUM_FOSSIL_CASE_AX) + MUSEUM_FOSSIL_CASE_AX;
+      const oy = Math.round(o.y * TILE - MUSEUM_FOSSIL_CASE_AY) + MUSEUM_FOSSIL_CASE_AY;
+      ctx.fillStyle = lv === 3 ? '#2f4256' : '#6b4a1c';
+      ctx.font = '900 6px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(lay.short || (lv + '층'), ox, oy - 14.5);
+    });
     // 방 이름 현판 글씨
     museumObj('museum_roomtitle').forEach(function (o) {
       const label = MUSEUM_DISPLAY_NAMES[o.v] || '';
@@ -13750,7 +14127,8 @@
         : o.v === 'plant' ? st.plant + ' / ' + MUSEUM_PLANT_IDS.length + '종'
         : o.v === 'fish' ? st.fish + ' / ' + FISH.length + '종'
         : o.v === 'bug' ? st.bug + ' / ' + BUGS.length + '종'
-        : o.v === 'ore' ? st.ore + ' / ' + ORES.length + '종' : '';
+        : o.v === 'ore' ? st.ore + ' / ' + ORES.length + '종'
+        : o.v === 'fossil' ? st.fossil + ' / ' + STRATA_FOSSILS.length + '종' : '';
       if (o.st === 'board') {
         // 🏛️ 로비 중앙 벽면 기증 현황판 — MUSEUM 헤더 아래 두 줄 + 진행 막대
         ctx.fillStyle = '#f7e6ae';
@@ -13787,6 +14165,8 @@
     else if (sceneId === 'museum_plant') drawMuseumGreenhouseFX(t);
     // ⛏️ 2026-12-29e: 광산존 — 진열장 위 따뜻한 핀조명과 수정 클러스터 빛무리
     else if (sceneId === 'museum_mine') drawMuseumMineFX(t);
+    // 🐚 2026-12-30(?v=20261230p): 화석존 — 유리 쇼케이스 3동 핀조명·층별 빛줄기
+    else if (sceneId === 'museum_fossil') drawMuseumFossilFX(t);
   }
   // 화면 공간 — 다가가면 전시품 위에 '품목명 / 기증 · 닉네임' 이름표가 쏙 (겹치면 위로 쌓음)
   // ⛏️ 2026-12-29(?v=20261229i) 광산존 — 가까운 줄의 기증 광물 이름표(최대 2장)를 유리 상자 위쪽 캐노피 바로 위에 가로로 나란히 그립니다
@@ -13841,14 +14221,65 @@
     });
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
+  // 🐚 2026-12-30(?v=20261230p) 화석존 — 가까운 줄의 기증자 이름표(최대 2장)를 쇼케이스 캐노피 바로 위에 가로로 나란히 (광산존과 같은 UX)
+  let museumFossilLabelRects = [];
+  function drawMuseumFossilRowLabels(list) {
+    museumFossilLabelRects = [];
+    if (!list.length) return;
+    const sc = list[0].o;
+    const ox = Math.round(sc.x * TILE - MUSEUM_FOSSIL_CASE_AX) + MUSEUM_FOSSIL_CASE_AX;
+    const oy = Math.round(sc.y * TILE - MUSEUM_FOSSIL_CASE_AY) + MUSEUM_FOSSIL_CASE_AY;
+    const caseSx = project(ox, 0).x;
+    const bh = 21, gap = 4;
+    const bottom = Math.round(project(0, oy - 139).y);   // 케이스 스프라이트 윗끝(oy-140) 바로 위
+    if (bottom < -40 || bottom > viewH + 40 || caseSx < -120 || caseSx > viewW + 120) return;
+    const glassTopCss = project(0, oy - 124).y;
+    const boxes = list.slice().sort(function (a, b) { return a.col - b.col; }).map(function (e) {
+      const nameTxt = e.name, donorTxt = '기증 · ' + e.donor;
+      ctx.font = '800 8px ' + FONT_STACK;
+      const w1 = ctx.measureText(nameTxt).width;
+      ctx.font = '700 7.2px ' + FONT_STACK;
+      const w2 = ctx.measureText(donorTxt).width;
+      return { e: e, nameTxt: nameTxt, donorTxt: donorTxt, w: Math.ceil(Math.max(w1, w2)) + 12 };
+    });
+    const total = boxes.reduce(function (s, b) { return s + b.w; }, 0) + gap * (boxes.length - 1);
+    let bx = boxes.length > 1 ? Math.round(caseSx - total / 2) : Math.round(project(boxes[0].e.cx, 0).x - boxes[0].w / 2);
+    bx = Math.max(3, Math.min(viewW - total - 3, bx));
+    const by = bottom - bh;
+    boxes.forEach(function (b) {
+      const x = bx, w = b.w;
+      const tickX = Math.max(Math.round(x + 9), Math.min(Math.round(x + w - 9), Math.round(project(b.e.cx, 0).x)));
+      ctx.strokeStyle = 'rgba(255,226,170,.8)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(tickX, by + bh); ctx.lineTo(tickX, by + bh + 4); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,250,238,.98)';
+      roundRect(x, by, w, bh, 5); ctx.fill();
+      ctx.strokeStyle = 'rgba(170,130,60,.65)'; ctx.lineWidth = 1;
+      roundRect(x, by, w, bh, 5); ctx.stroke();
+      ctx.fillStyle = 'rgba(226,192,103,.6)';
+      ctx.fillRect(x + 5, by + 1.5, w - 10, 1);
+      ctx.fillStyle = '#3a2f28'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 8px ' + FONT_STACK;
+      ctx.fillText(b.nameTxt, x + w / 2, by + 7);
+      ctx.font = '700 7.2px ' + FONT_STACK;
+      ctx.fillStyle = '#8a6a48';
+      ctx.fillText(b.donorTxt, x + w / 2, by + 15);
+      museumFossilLabelRects.push({ id: b.e.id, col: b.e.col, row: b.e.row, x: x, y: by, w: w, h: bh,
+        glassTop: Math.round(glassTopCss * 10) / 10, gemTop: Math.round(project(0, b.e.cy - 8).y * 10) / 10 });
+      bx += w + gap;
+    });
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
   function drawMuseumLabels(t) {
     const entries = museumNearEntries(t);
     const placed = [];
     // ⛏️ 광산존 — 가까운 줄의 기증자 이름표는 케이스 캐노피 위에 가로로 나란히 먼저 그립니다 (최대 2장)
     const oreList = entries.filter(function (e) { return e.kind === 'ore'; });
     if (oreList.length) drawMuseumOreRowLabels(oreList); else museumOreLabelRects = [];
+    // 🐚 화석존 — 같은 규칙
+    const fossilList = entries.filter(function (e) { return e.kind === 'fossil'; });
+    if (fossilList.length) drawMuseumFossilRowLabels(fossilList); else museumFossilLabelRects = [];
     entries.forEach(function (e) {
-      if (e.kind === 'ore') return;
+      if (e.kind === 'ore' || e.kind === 'fossil') return;
       const p = project(e.kind === 'fish' ? e.cx : e.x, (e.kind === 'fish' ? e.cy : e.y) - 12);
       if (p.x < -70 || p.x > viewW + 70 || p.y < -40 || p.y > viewH + 40) return;
       if (e.kind === 'fish') {
@@ -13929,7 +14360,7 @@
   function openMuseum() {
     if (!S.joined) return;
     const st = museumStats();
-    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충·광물 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
+    npcSay('museum_curator', '어서 오세요! 마을 박물관은 식물·물고기·곤충·광물·지층화석 기증을 받고 있어요. 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요!');
     if (!S.offline) net.send({ t: 'museum_sync' });
     renderMuseumModal();
     if (dom.museumModal) dom.museumModal.hidden = false;
@@ -13943,7 +14374,7 @@
     S.museumOpen = false;
   }
   function setMuseumTab(kind) {
-    if (kind !== 'plant' && kind !== 'fish' && kind !== 'bug' && kind !== 'ore') return;
+    if (kind !== 'plant' && kind !== 'fish' && kind !== 'bug' && kind !== 'ore' && kind !== 'fossil') return;
     museumTab = kind;
     renderMuseumModal();
   }
@@ -13967,6 +14398,11 @@
       const c = oreBagCount(o.id);
       if (c > 0) rows.push({ kind: 'ore', id: o.id, n: c, name: o.name });
     });
+    // 🐚 일반 지층화석 20종 — 2026-12-30(?v=20261230p) 화석존 오픈 (공룡 뼈 조각은 기증 대상이 아니고 지층화석만)
+    STRATA_FOSSILS.forEach(function (s) {
+      const c = fossilBagCount(s.id);
+      if (c > 0) rows.push({ kind: 'fossil', id: s.id, n: c, name: s.name });
+    });
     return rows;
   }
   function renderMuseumModal() {
@@ -13978,11 +14414,12 @@
     if (dom.museumTabs) {
       Array.prototype.forEach.call(dom.museumTabs.querySelectorAll('.museum-tab'), function (b) {
         const k = b.dataset.kind || '';
-        const base = k === 'plant' ? '🌿 식물' : k === 'fish' ? '🐟 물고기' : k === 'bug' ? '🦋 곤충' : k === 'ore' ? '⛏️ 광물' : '';
+        const base = k === 'plant' ? '🌿 식물' : k === 'fish' ? '🐟 물고기' : k === 'bug' ? '🦋 곤충' : k === 'ore' ? '⛏️ 광물' : k === 'fossil' ? '🐚 화석' : '';
         const cnt = k === 'plant' ? st.plant + '/' + MUSEUM_PLANT_IDS.length
           : k === 'fish' ? st.fish + '/' + FISH.length
           : k === 'bug' ? st.bug + '/' + BUGS.length
-          : k === 'ore' ? st.ore + '/' + ORES.length : '';
+          : k === 'ore' ? st.ore + '/' + ORES.length
+          : k === 'fossil' ? st.fossil + '/' + STRATA_FOSSILS.length : '';
         b.textContent = base + ' ' + cnt;
         b.classList.toggle('active', k === museumTab);
         b.setAttribute('aria-selected', k === museumTab ? 'true' : 'false');
@@ -14024,11 +14461,12 @@
       const emptyTxt = museumTab === 'plant' ? '가방에 기증할 식물(과일·작물·채집물)이 없어요. 마을에서 채집·수확을 해 보세요!'
         : museumTab === 'fish' ? '가방에 기증할 물고기가 없어요. 부두에서 낚시를 해 보세요!'
         : museumTab === 'ore' ? '가방에 기증할 광물이 없어요. 비밀 동굴 광차를 타고 깊은 광산에서 캐 보세요!'
+        : museumTab === 'fossil' ? '가방에 기증할 지층화석이 없어요. 화석 발굴터의 3단 지층에서 발굴 브러시로 캐 보세요!'
         : '가방에 기증할 곤충이 없어요. 잠자리채로 곤충을 잡아 보세요!';
       dom.museumList.appendChild(el('p', 'shop-empty', emptyTxt));
     }
     if (dom.museumNote) {
-      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관·광산존)에 바로 전시되고, 가까이 가면 기증자 이름표가 보여요 · 같은 자료는 한 번만 기증할 수 있어요';
+      dom.museumNote.textContent = '기증한 자료는 각 전시관(식물 온실·대형 수족관·곤충관·광산존·화석존)에 바로 전시되고, 가까이 가면 기증자 이름표가 보여요 · 같은 자료는 한 번만 기증할 수 있어요';
     }
   }
   function donateToMuseum(itemId) {
@@ -14055,6 +14493,10 @@
     } else if (oreDef(id)) {
       const left = oreBagCount(id) - 1;
       if (left > 0) S.oreBag[id] = left; else delete S.oreBag[id];
+    } else if (strataDef(id)) {
+      // 🐚 지층화석 — 가방(S.fossilBag)에서 1개 차감 (2026-12-30 ?v=20261230p)
+      const left = fossilBagCount(id) - 1;
+      if (left > 0) S.fossilBag[id] = left; else delete S.fossilBag[id];
     }
     const donor = String(msg.donor || S.nickname || '이웃').slice(0, 10);
     MUSEUM.donations[id] = { donor: donor, at: Date.now() };
@@ -14062,7 +14504,7 @@
     const st = museumStats();
     npcSay('museum_curator', '귀한 전시품을 기증해 주셔서 정말 감사해요! 지금 ' + st.total + '/' + st.max + '종 · ' + st.pct + '% 모였어요');
     const nm = String(msg.name || '자료');
-    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : msg.kind === 'ore' ? '광산존' : '박물관';
+    const roomName = msg.kind === 'plant' ? '식물 온실' : msg.kind === 'fish' ? '대형 수족관' : msg.kind === 'bug' ? '곤충관' : msg.kind === 'ore' ? '광산존' : msg.kind === 'fossil' ? '화석존' : '박물관';
     toast('🏛️ ' + nm + josa(nm, '을', '를') + ' 기증했어요! ' + roomName + '에 전시됐어요');
     sfx.fanfare();
     if (S.museumOpen) renderMuseumModal();
@@ -14434,13 +14876,16 @@
       const exMs = nearExit();
       if (exMs) {
         cands.push({ d: Math.hypot(exMs.x * TILE - self.x, exMs.y * TILE - (self.y - 2)),
-          make: function () { return { kind: 'exit', label: sceneId === 'museum' ? '밖으로 나가기' : '⬅️ 로비로 돌아가기', exit: exMs }; } });
+          make: function () { return { kind: 'exit', label: sceneId === 'museum' ? '밖으로 나가기' : (sceneId === 'museum_fossil' ? '⬅️ 광산존으로 돌아가기' : '⬅️ 로비로 돌아가기'), exit: exMs }; } });
       }
       if (sceneId === 'museum') {
         const cd = museumCuratorDist();
         if (cd <= 46) {
           cands.push({ d: cd, make: function () { return { kind: 'museum', label: '🏛️ 기증하기' }; } });
         }
+      }
+      // 🏛️ 아치형 문 — 로비 4관 + ⛏️ 광산존 안의 🐚 화석존 아치 (2026-12-30 ?v=20261230p)
+      if (sceneId === 'museum' || sceneId === 'museum_mine') {
         const arch = nearMuseumArch();
         if (arch && arch.o.to && SCENES[arch.o.to]) {
           const ao = arch.o;
@@ -14649,7 +15094,7 @@
     // 🌙 숨겨진 낙원의 출구는 exit.at(동굴 오른쪽 벽 앞)으로 돌아갑니다 — 동굴 기본 입구가 아닙니다
     const at = to === 'outside' ? outsideDoorFor(sceneId) : (scene.exit.at || SCENES[to].spawn);
     const leaving = sceneId;
-    // 🛗 화석 발굴터에서 나갈 때는 짧은 리프트 상승 연출(0.7초) 뒤 마을 입구 앞으로 복귀합니다
+    // 🛗 화석 발굴터에서 나갈 때는 부드러운 리프트 상승 연출(1.2초) 뒤 마을 입구 앞으로 복귀합니다
     if (leaving === 'fossil' && to === 'outside') {
       if (startLiftRide('up', { scene: to, at: at, notice: '🦴 화석 발굴터에서 리프트를 타고 올라왔어요' })) { sfx.door(); return; }
     }
@@ -14668,6 +15113,7 @@
         : leaving === 'museum_plant' ? '🌿 식물 온실에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_fish' ? '🐟 대형 수족관에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum_bug' ? '🦋 곤충관에서 나와 중앙 로비로 돌아왔어요'
+        : leaving === 'museum_fossil' ? '🐚 화석존에서 나와 광산존으로 돌아왔어요'
         : leaving === 'museum' ? '🏛️ 마을 박물관에서 나왔어요'
         : leaving === 'fossil' ? '🦴 화석 발굴터에서 계단으로 올라왔어요'
         : '집 밖으로 나왔어요'
@@ -16657,9 +17103,9 @@
     ] },
     // 🏛️ 마을 박물관 (2026-12-27) — 큐레이터 일반 NPC
     museum: { who: '마을 박물관 큐레이터', npc: 'museum_curator', lines: [
-      '안녕하세요! 마을 박물관입니다. 식물·물고기·곤충·광물 기증을 받고 있어요!',
+      '안녕하세요! 마을 박물관입니다. 식물·물고기·곤충·광물·지층화석 기증을 받고 있어요!',
       '기증해 주신 자료는 각 구역 전시대에 소중히 전시할게요.',
-      '⛏️ 광산존이 드디어 문을 열었어요! 깊은 광산에서 캔 광물을 기증해 주세요. 옆의 🦴 화석존은 아직 준비 중이에요.'
+      '🐚 화석존이 문을 열었어요! 광산존 오른쪽 아치로 들어가 지층화석 20종을 구경해 보세요.'
     ] }
   };
   // 홀덤펍 딜러가 가끔 건네는 한마디 (게임 중이 아닐 때만)
@@ -22079,7 +22525,7 @@
             else {
               bagAddOf(ik, id, n);
               if (ik === 'ore' && oreDef(id)) S.oreDex.add(id);
-              if (ik === 'fossil' && parseFossilId(id)) S.fossilDex.add(id);
+              if (ik === 'fossil' && isFossilItemId(id)) S.fossilDex.add(id);
               label = itemName(ik, id) + ' ' + n + '개';
             }
           }
@@ -22444,7 +22890,7 @@
               if (id) {
                 bagAddOf(ik, id, n);
                 if (ik === 'ore' && oreDef(id)) S.oreDex.add(id);
-                if (ik === 'fossil' && parseFossilId(id)) S.fossilDex.add(id);
+                if (ik === 'fossil' && isFossilItemId(id)) S.fossilDex.add(id);
                 updateBag();
               }
             }
@@ -22564,7 +23010,7 @@
   /* ------------------------------------------------------------------ 👥 접속자 목록 (전체 위치) */
   // 왼쪽 위 '🟢 N명'을 누르면 지금 접속한 모두와 있는 자리를 보여 줍니다 (2026-12-29 ?v=20261229j).
   // · 서버가 닉네임·장소만 보내 주고(좌표 없음), 숨겨진 낙원에 있는 사람은 숫자·목록 모두에서 빠집니다.
-  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', fossil: '🦴', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️' };
+  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', fossil: '🦴', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️', museum_fossil: '🐚' };
   let whoTimer = null;
 
   function whoWhere(sc) {
@@ -22590,7 +23036,7 @@
     fossil: '화석 발굴터',
     sun_garden: '숨겨진 낙원',
     // 접속자 목록은 앞의 아이콘(WHO_ICON)을 붙여 보여 주므로 이름만 넣습니다 → "🏛️ 마을 박물관·🌿 식물 온실·🐟 대형 수족관·🦋 곤충관·⛏️ 깊은 광산·⛏️ 광산존"
-    museum: '마을 박물관', museum_plant: '식물 온실', museum_fish: '대형 수족관', museum_bug: '곤충관', museum_mine: '광산존'
+    museum: '마을 박물관', museum_plant: '식물 온실', museum_fish: '대형 수족관', museum_bug: '곤충관', museum_mine: '광산존', museum_fossil: '화석존'
   };
 
   function whoIcon(sc) {
@@ -22913,6 +23359,8 @@
     ORES.forEach(function (o) { const c = oreBagCount(o.id); if (c > 0) rows.push({ id: o.id, kind: 'ore', count: c }); });
     // 🦴 발굴한 화석 조각 — 잡화점에서 팔거나 이웃에게 선물해요 (중복 누적)
     FOSSILS.forEach(function (d) { FOSSIL_PARTS.forEach(function (p) { const fid = fossilItemId(d.id, p.id); const c = fossilBagCount(fid); if (c > 0) rows.push({ id: fid, kind: 'fossil', count: c }); }); });
+    // 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p)
+    STRATA_FOSSILS.forEach(function (s) { const c = fossilBagCount(s.id); if (c > 0) rows.push({ id: s.id, kind: 'fossil', count: c }); });
     const churu = gatherCount(CHURU);
     if (churu > 0) rows.push({ id: CHURU, kind: 'churu', count: churu });
 
@@ -22949,7 +23397,7 @@
       meta.appendChild(el('span', 'have', r.count + '개'));
       if (r.kind === 'bug') meta.appendChild(el('span', 'desc', ' · ' + ((BUG_RARITY[(bugDef(r.id) || {}).rarity] || {}).label || '') + ' 곤충'));
       if (r.kind === 'ore') meta.appendChild(el('span', 'desc', ' · ' + ((ORE_RARITY[(oreDef(r.id) || {}).rarity] || {}).label || '') + ' 광물'));
-      if (r.kind === 'fossil') meta.appendChild(el('span', 'desc', ' · ' + ((FOSSIL_RARITY[(parseFossilId(r.id) || { part: {} }).part.rarity] || {}).label || '') + ' 화석'));
+      if (r.kind === 'fossil') meta.appendChild(el('span', 'desc', ' · ' + (fossilRarityOf(r.id).label || '') + ' 화석'));
       const def = GATHER_ITEMS[r.id] || {};
       if (r.kind === 'churu') {
         meta.appendChild(el('span', 'desc', ' · 우물가 고양이 간식 (가방 칸을 쓰지 않아요)'));
@@ -23072,7 +23520,7 @@
     if (fishDef(id)) return 'fish';
     if (bugDef(id)) return 'bug';
     if (oreDef(id)) return 'ore';
-    if (parseFossilId(id)) return 'fossil';
+    if (isFossilItemId(id)) return 'fossil';
     return 'gather';
   }
 
@@ -23140,6 +23588,11 @@
         const n = fossilBagCount(fid);
         if (n > 0) rows.push({ kind: 'fossil', id: fid, n: n });
       });
+    });
+    // 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p)
+    STRATA_FOSSILS.forEach(function (s) {
+      const n = fossilBagCount(s.id);
+      if (n > 0) rows.push({ kind: 'fossil', id: s.id, n: n });
     });
     return rows;
   }
@@ -24129,7 +24582,7 @@
 
   function mapIndoorAnchor(id) {
     // 🏛️ 박물관 전시관(식물·물고기·곤충·광산)은 건물 문 앞을 박물관 위치로, ⛏️ 깊은 광산은 비밀 동굴 입구로 표시합니다
-    const sceneKey = (id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug' || id === 'museum_mine') ? 'museum'
+    const sceneKey = (id === 'museum_plant' || id === 'museum_fish' || id === 'museum_bug' || id === 'museum_mine' || id === 'museum_fossil') ? 'museum'
       : (id === 'mine' ? 'cave' : id);
     const o = SCENES.outside.objects.filter(function (x) { return x.scene === sceneKey; })[0];
     if (!o) return null;
@@ -34651,6 +35104,7 @@
     donate: donateToMuseum,
     openMuseum: openMuseum,
     museumLabelRects: function () { return museumOreLabelRects.slice(); },
+    museumFossilLabelRects: function () { return museumFossilLabelRects.slice(); },
     closeMuseum: closeMuseum,
     // 📋 칭호 게시판 재전송 검수용
     syncTitlesOnce: function () { return syncUnlockedTitlesOnce(); },
@@ -34890,6 +35344,14 @@
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null };
     },
     giveFossil: function (id, n) {
+      const sf = strataDef(id);
+      if (sf) {
+        const v = Math.max(1, Math.floor(Number(n) || 1));
+        S.fossilBag[sf.id] = fossilBagCount(sf.id) + v;
+        S.fossilDex.add(sf.id);
+        persist(); updateBag(); if (S.bookOpen && bookTab === 'fossil') renderFossilBook();
+        return S.fossilBag[sf.id];
+      }
       const f = parseFossilId(id);
       if (!f) return 0;
       const v = Math.max(1, Math.floor(Number(n) || 1));
@@ -34919,6 +35381,7 @@
     },
     fossilDustList: function () { return fossilDust.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), color: p.color, life: Math.round(p.life * 1000) / 1000 } }); },
     openFossilBook: function () { S.bookOpen = true; dom.bookModal.hidden = false; setBookTab('fossil'); return true; },
+    fossilBookSub: function (sub) { const r = setFossilBookSub(sub); if (bookTab === 'fossil') dom.bookTitle.textContent = fossilBookSub === 'strata' ? '지층화석 20종' : '공룡 화석 200조각'; return r; },
     toggleFossil: function (dinoId, open) { return toggleFossilAcc(dinoId, open); },
     fossilBook: function () {
       const accs = dom.fossilGrid ? Array.prototype.map.call(dom.fossilGrid.querySelectorAll('.fossil-acc'), function (a) {
@@ -34934,6 +35397,17 @@
       return { tab: bookTab, title: dom.bookTitle ? dom.bookTitle.textContent : '',
         progress: dom.bookFossilCount ? dom.bookFossilCount.textContent : '', max: dom.bookFossilMax ? dom.bookFossilMax.textContent : '',
         hint: dom.bookFossilHint ? dom.bookFossilHint.textContent : '',
+        sub: fossilBookSub, subtabsHidden: dom.fossilSubtabs ? dom.fossilSubtabs.hidden : null,
+        subtabs: [dom.fossilSubDino, dom.fossilSubStrata].filter(Boolean).map(function (b) {
+          return { id: b.id, text: (b.textContent || '').replace(/\s+/g, ' ').trim(), active: b.classList.contains('active'), selected: b.getAttribute('aria-selected') };
+        }),
+        strataGroups: dom.fossilGrid ? Array.prototype.map.call(dom.fossilGrid.querySelectorAll('.strata-group'), function (g) {
+          return { layer: g.dataset.layer, text: (g.textContent || '').replace(/\s+/g, ' ').trim() };
+        }) : [],
+        strataCards: dom.fossilGrid ? Array.prototype.map.call(dom.fossilGrid.querySelectorAll('.strata-card'), function (c) {
+          return { id: c.dataset.strataId, rarity: c.dataset.rarity, layer: c.dataset.layer, got: c.classList.contains('got'),
+            text: (c.textContent || '').replace(/\s+/g, ' ').trim() };
+        }) : [],
         accordions: accs,
         openCount: accs.filter(function (a) { return a.open; }).length,
         tabs: Array.prototype.map.call(dom.bookModal ? dom.bookModal.querySelectorAll('.book-tab') : [], function (b) {
@@ -34945,10 +35419,18 @@
       FOSSILS.forEach(function (d) { out[d.id] = 0; });
       const partOut = {};
       FOSSIL_PARTS.forEach(function (p) { partOut[p.id] = 0; });
+      const strataOut = {};
+      STRATA_FOSSILS.forEach(function (s) { strataOut[s.id] = 0; });
       const times = Math.max(1, Math.min(20000, Math.floor(Number(n) || 1000)));
       const lv = (layer === 2 || layer === 3) ? layer : 1;
-      for (let i = 0; i < times; i++) { const piece = rollFossilPiece(lv); out[piece.dinoId]++; partOut[piece.partId]++; }
-      return { layer: lv, rolls: times, dinos: out, parts: partOut };
+      let strataN = 0;
+      for (let i = 0; i < times; i++) {
+        const piece = rollFossilPiece(lv);
+        if (piece.strata) { strataN++; strataOut[piece.itemId]++; }
+        else { out[piece.dinoId]++; partOut[piece.partId]++; }
+      }
+      return { layer: lv, rolls: times, dinos: out, parts: partOut, strata: strataOut, strataCount: strataN,
+        strataPct: Math.round(strataN / times * 1000) / 10 };
     }
   };
   // 🦋 곤충 도망 판정·광산존 안내·bug_sync 주기 (1.2초마다)

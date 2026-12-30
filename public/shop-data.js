@@ -393,6 +393,29 @@
   // 3층에서 이 부위/공룡이 나오면 8타(더 묵직하게) — 2026-12-30 추가 지시
   window.FOSSIL_HEAVY_HITS = 8;
 
+  /* ------------------------------------------------------------ 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p) */
+  // 화석 20종의 이름·가격·설명은 items.js의 window.STRATA_FOSSILS에 있습니다.
+  //   STRATA_FOSSIL_DROP_CHANCE(%): fossil 노드를 막타로 깼을 때 공룡 조각 대신 지층화석이 나올 확률 — 서버(worker.js)가 단일 원본
+  //   STRATA_LAYERS[layer].weights: 그 층에서 지층화석이 나올 때 종별 가중치(층마다 합 100)
+  //   · 필요 타격 수는 그 층의 공룡 조각과 같고(1층 3타 · 2층 5타 · 3층 7타), 3층의 전설(운석 파편·신비한 알)만 8타
+  //   · src/worker.js STRATA_FOSSIL_RARITY·STRATA_FOSSIL_DROP_CHANCE·STRATA_LAYER_WEIGHTS 와 같은 값이어야 합니다
+  window.STRATA_FOSSIL_RARITY = {
+    common:   { label: '흔함', color: '#8a8f7a' },
+    uncommon: { label: '보통', color: '#4f8f56' },
+    rare:     { label: '희귀', color: '#8a5fc0' },
+    legend:   { label: '전설', color: '#c9922f' }
+  };
+  window.STRATA_FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
+  window.STRATA_FOSSIL_DROP_CHANCE = 40;
+  window.STRATA_LAYERS = {
+    1: { name: '황토 흙층', short: '1층 황토', color: '#c9974a', dark: '#8f6428', light: '#e7c584',
+      weights: { sf_fern: 20, sf_shell: 20, sf_snail: 16, sf_leaf: 16, sf_insect_track: 14, sf_minifish: 8, sf_mammoth: 6 } },
+    2: { name: '붉은 사암층', short: '2층 사암', color: '#b4553c', dark: '#7d3322', light: '#e09070',
+      weights: { sf_conch: 22, sf_starfish: 18, sf_dragonfly: 16, sf_ammonite: 16, sf_coral: 12, sf_dinotrack: 10, sf_amber_mosquito: 6 } },
+    3: { name: '깊은 청회 암반층', short: '3층 암반', color: '#4a5d72', dark: '#2b3848', light: '#8ea3b8',
+      weights: { sf_crinoid: 28, sf_sharktooth: 22, sf_trilobite: 22, sf_giant_ammonite: 16, sf_meteorite: 7, sf_mystery_egg: 5 } }
+  };
+
   window.FISH = [
     { id: 'crucian', name: '붕어', rarity: 'common', price: 22,
       desc: '동네 연못에서 가장 흔한 얼굴. 통통하고 얌전해요.' },

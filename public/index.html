@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261230o">
+<link rel="stylesheet" href="./style.css?v=20261230p">
 </head>
 <body>
 <div id="app">
@@ -419,12 +419,13 @@
         </div>
         <button class="close" id="museumClose" aria-label="닫기">✕</button>
       </div>
-      <p class="shop-tip">가방에 든 식물·물고기·곤충·광물 중 <b>아직 기증되지 않은 자료만</b> 고를 수 있어요 · 지금까지 기증된 자료 <b id="museumCount">0</b>종</p>
+      <p class="shop-tip">가방에 든 식물·물고기·곤충·광물·지층화석 중 <b>아직 기증되지 않은 자료만</b> 고를 수 있어요 · 지금까지 기증된 자료 <b id="museumCount">0</b>종</p>
       <div id="museumTabs" class="museum-tabs" role="tablist" aria-label="박물관 기증 탭">
         <button class="museum-tab active" type="button" role="tab" data-kind="plant" aria-selected="true">🌿 식물</button>
         <button class="museum-tab" type="button" role="tab" data-kind="fish" aria-selected="false">🐟 물고기</button>
         <button class="museum-tab" type="button" role="tab" data-kind="bug" aria-selected="false">🦋 곤충</button>
         <button class="museum-tab" type="button" role="tab" data-kind="ore" aria-selected="false">⛏️ 광물</button>
+        <button class="museum-tab" type="button" role="tab" data-kind="fossil" aria-selected="false">🐚 화석</button>
       </div>
       <div id="museumList" class="shop-list museum-list"></div>
       <p id="museumNote" class="shop-tip"></p>
@@ -649,11 +650,15 @@
       <p class="book-progress" id="bookProgressFish"><b id="bookFishCount">0</b> / <span id="bookFishMax">40</span> · <span id="bookFishHint">연못과 바다에서 낚은 물고기가 여기에 모여요</span></p>
       <p class="book-progress" id="bookProgressBug" hidden><b id="bookBugCount">0</b> / <span id="bookBugMax">17</span> · <span id="bookBugHint">마을 곳곳에 나타나는 곤충을 잡아 모아 보세요</span></p>
       <p class="book-progress" id="bookProgressOre" hidden><b id="bookOreCount">0</b> / <span id="bookOreMax">20</span> · <span id="bookOreHint">깊은 광산의 광맥을 곡괭이로 캐면 광물이 모여요</span></p>
-      <p class="book-progress" id="bookProgressFossil" hidden><b id="bookFossilCount">0</b> / <span id="bookFossilMax">200</span> · <span id="bookFossilHint">화석 발굴터의 지층을 발굴 브러시로 털어 내면 공룡 조각이 모여요</span></p>
+      <p class="book-progress" id="bookProgressFossil" hidden><b id="bookFossilCount">0</b> / <span id="bookFossilMax">220</span> · <span id="bookFossilHint">화석 발굴터의 지층을 발굴 브러시로 털어 내면 공룡 조각과 지층화석이 모여요</span></p>
       <p class="book-progress" id="bookProgressItems" hidden><b id="bookCount">0</b> / 10 · <span id="bookHintText">물건에 가까이 가면 [줍기!]가 밝아져요</span></p>
       <div id="fishGrid" class="book-grid"></div>
       <div id="bugGrid" class="book-grid" hidden></div>
       <div id="oreGrid" class="book-grid" hidden></div>
+      <div id="fossilSubtabs" class="book-subtabs" role="tablist" aria-label="화석 도감 구분" hidden>
+        <button id="fossilSubDino" class="book-subtab active" type="button" role="tab" aria-selected="true">🦕 공룡 화석 <span id="fossilSubDinoCount">(0/200)</span></button>
+        <button id="fossilSubStrata" class="book-subtab" type="button" role="tab" aria-selected="false">🐚 지층화석 <span id="fossilSubStrataCount">(0/20)</span></button>
+      </div>
       <div id="fossilGrid" class="book-grid" hidden></div>
       <div id="bookGrid" class="book-grid" hidden></div>
     </div>
@@ -1427,12 +1432,12 @@
 
 </div>
 
-<script src="./art.js?v=20261230o"></script>
-<script src="./avatars.js?v=20261230o"></script>
-<script src="./hats.js?v=20261230o"></script>
-<script src="./world.js?v=20261230o"></script>
-<script src="./items.js?v=20261230o"></script>
-<script src="./shop-data.js?v=20261230o"></script>
-<script src="./game.js?v=20261230o"></script>
+<script src="./art.js?v=20261230p"></script>
+<script src="./avatars.js?v=20261230p"></script>
+<script src="./hats.js?v=20261230p"></script>
+<script src="./world.js?v=20261230p"></script>
+<script src="./items.js?v=20261230p"></script>
+<script src="./shop-data.js?v=20261230p"></script>
+<script src="./game.js?v=20261230p"></script>
 </body>
 </html>

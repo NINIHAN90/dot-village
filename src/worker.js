@@ -254,7 +254,8 @@ const MAX_HOUSE_LEVEL = 3;
 
 // 🏛️ 마을 박물관은 멀티룸(중앙 로비 + 식물 온실·대형 수족관·곤충관 전시실) — 2026-12-27
 // ⛏️ 2026-12-29(?v=20261229b): 광산존(museum_mine) 오픈 + 깊은 광산(mine) 맵 추가
-const MUSEUM_SCENES = ['museum', 'museum_plant', 'museum_fish', 'museum_bug', 'museum_mine'];
+// 🐚 2026-12-30(?v=20261230p): 일반 지층화석 화석존(museum_fossil) 오픈 — 전체 유저 공개
+const MUSEUM_SCENES = ['museum', 'museum_plant', 'museum_fish', 'museum_bug', 'museum_mine', 'museum_fossil'];
 function isMuseumSceneId(id) { return MUSEUM_SCENES.indexOf(id) !== -1; }
 const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden', 'mine', 'fossil'].concat(MUSEUM_SCENES)
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
@@ -1714,6 +1715,51 @@ const FOSSIL_LAYERS = {
   3: { hits: 7, dinos: { trex: 48, spino: 48, dooly: 4 } }
 };
 const FOSSIL_HEAVY_HITS = 8;
+// 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p) — public/items.js window.STRATA_FOSSILS · shop-data.js STRATA_LAYERS와 같은 값
+//  · fossil 노드를 막타로 깼을 때 STRATA_FOSSIL_DROP_CHANCE(40%) 확률로 공룡 조각 대신 그 층의 지층화석이 나옵니다(나머지 60%는 기존 공룡 조각 — 공룡 내부 확률은 그대로).
+//  · 필요 타격 수는 그 층의 공룡 조각과 같고(1층 3 · 2층 5 · 3층 7), 3층의 전설(운석 파편 화석·신비한 알 화석)만 8타(FOSSIL_HEAVY_HITS).
+const STRATA_FOSSILS = {
+  sf_fern: { name: '고사리 잎 화석', layer: 1, rarity: 'common', price: 26 },
+  sf_shell: { name: '조개 껍데기 화석', layer: 1, rarity: 'common', price: 26 },
+  sf_snail: { name: '달팽이 화석', layer: 1, rarity: 'common', price: 30 },
+  sf_leaf: { name: '나뭇잎 각인 화석', layer: 1, rarity: 'common', price: 30 },
+  sf_insect_track: { name: '고대 곤충 발자국', layer: 1, rarity: 'common', price: 34 },
+  sf_minifish: { name: '작은 물고기 뼈 화석', layer: 1, rarity: 'uncommon', price: 52 },
+  sf_mammoth: { name: '매머드 어금니', layer: 1, rarity: 'uncommon', price: 68 },
+  sf_ammonite: { name: '암모나이트', layer: 2, rarity: 'uncommon', price: 70 },
+  sf_amber_mosquito: { name: '호박 속 모기', layer: 2, rarity: 'rare', price: 120 },
+  sf_conch: { name: '소라 껍데기 화석', layer: 2, rarity: 'uncommon', price: 60 },
+  sf_starfish: { name: '불가사리 화석', layer: 2, rarity: 'uncommon', price: 62 },
+  sf_dragonfly: { name: '잠자리 날개 화석', layer: 2, rarity: 'uncommon', price: 66 },
+  sf_dinotrack: { name: '공룡 발자국 석판', layer: 2, rarity: 'rare', price: 110 },
+  sf_coral: { name: '산호 화석', layer: 2, rarity: 'rare', price: 100 },
+  sf_trilobite: { name: '삼엽충', layer: 3, rarity: 'rare', price: 140 },
+  sf_crinoid: { name: '바다나리 화석', layer: 3, rarity: 'rare', price: 125 },
+  sf_sharktooth: { name: '고대 상어 이빨', layer: 3, rarity: 'rare', price: 150 },
+  sf_giant_ammonite: { name: '거대 암모나이트', layer: 3, rarity: 'rare', price: 180 },
+  sf_meteorite: { name: '운석 파편 화석', layer: 3, rarity: 'legend', price: 320 },
+  sf_mystery_egg: { name: '신비한 알 화석', layer: 3, rarity: 'legend', price: 360 }
+};
+const STRATA_FOSSIL_IDS = Object.keys(STRATA_FOSSILS);
+const STRATA_FOSSIL_DROP_CHANCE = 40;
+const STRATA_LAYER_WEIGHTS = {
+  1: { sf_fern: 20, sf_shell: 20, sf_snail: 16, sf_leaf: 16, sf_insect_track: 14, sf_minifish: 8, sf_mammoth: 6 },
+  2: { sf_conch: 22, sf_starfish: 18, sf_dragonfly: 16, sf_ammonite: 16, sf_coral: 12, sf_dinotrack: 10, sf_amber_mosquito: 6 },
+  3: { sf_crinoid: 28, sf_sharktooth: 22, sf_trilobite: 22, sf_giant_ammonite: 16, sf_meteorite: 7, sf_mystery_egg: 5 }
+};
+function rollStrataFossil(layer) {
+  const lv = (layer === 2 || layer === 3) ? layer : 1;
+  const spec = STRATA_LAYER_WEIGHTS[lv] || STRATA_LAYER_WEIGHTS[1];
+  const ids = Object.keys(spec);
+  let total = 0;
+  ids.forEach(function (id) { total += spec[id] || 0; });
+  let roll = Math.random() * Math.max(1, total);
+  for (let i = 0; i < ids.length; i++) {
+    roll -= spec[ids[i]] || 0;
+    if (roll <= 0) return ids[i];
+  }
+  return ids[ids.length - 1];
+}
 // 화석 노드 14개 — id -> 층 (world.js SCENES.fossil의 fossil_node.layer와 정확히 같아야 합니다)
 const FOSSIL_NODE_LAYERS = {
   fn1: 1, fn2: 1, fn3: 1, fn4: 1, fn5: 1,
@@ -1759,9 +1805,18 @@ function rollFossilPart() {
 }
 function makeFossilNode(layer) {
   const lv = (layer === 2 || layer === 3) ? layer : 1;
+  const baseHits = FOSSIL_LAYERS[lv].hits;
+  // 🐚 일반 지층화석(~40%) — 공룡 조각(~60%)과 섞여 나옵니다. 공룡 쪽 확률(층별 dinos·부위 weight)은 건드리지 않습니다.
+  if (Math.random() * 100 < STRATA_FOSSIL_DROP_CHANCE) {
+    const sfId = rollStrataFossil(lv);
+    const sf = STRATA_FOSSILS[sfId];
+    let sfHits = baseHits;
+    if (lv === 3 && sf && sf.rarity === 'legend') sfHits = FOSSIL_HEAVY_HITS;
+    return { itemId: sfId, dinoId: null, partId: null, strata: true, rarity: sf ? sf.rarity : 'common', layer: lv, maxHits: sfHits, hits: 0, regenAt: 0, minerId: null, minerName: '', minerAt: 0 };
+  }
   const dinoId = rollFossilDino(lv);
   const partId = rollFossilPart();
-  let maxHits = FOSSIL_LAYERS[lv].hits;
+  let maxHits = baseHits;
   if (lv === 3 && (dinoId === 'dooly' || partId === 'skull' || partId === 'sig')) maxHits = FOSSIL_HEAVY_HITS;
   return { itemId: fossilItemId(dinoId, partId), dinoId: dinoId, partId: partId, layer: lv, maxHits: maxHits, hits: 0, regenAt: 0, minerId: null, minerName: '', minerAt: 0 };
 }
@@ -1833,6 +1888,8 @@ const MUSEUM_ITEMS = (function () {
   BUG_IDS.forEach(function (id) { out[id] = { kind: 'bug', name: BUGS[id].name, rarity: BUGS[id].rarity }; });
   // ⛏️ 광물 20종 — 2026-12-29(?v=20261229b) 광산존 오픈 · 박물관 기증 검증
   ORE_IDS.forEach(function (id) { out[id] = { kind: 'ore', name: ORES[id].name, rarity: ORES[id].rarity }; });
+  // 🐚 일반 지층화석 20종 — 2026-12-30(?v=20261230p) 화석존 오픈 · 박물관 기증 검증
+  STRATA_FOSSIL_IDS.forEach(function (id) { out[id] = { kind: 'fossil', name: STRATA_FOSSILS[id].name, rarity: STRATA_FOSSILS[id].rarity }; });
   return out;
 })();
 // KST 시각 → 낮·노을·밤

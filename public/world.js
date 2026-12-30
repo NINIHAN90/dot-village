@@ -2015,21 +2015,9 @@
       // 🪑 관람 의자 2개 — 왼쪽·오른쪽 케이스 바로 앞에 하나씩, 앉으면 케이스를 바라봅니다 ([🪑 앉기]) · 가운데 통로 입구는 열어 둠
       { kind: 'museum_bench', x: 4.125, y: 15.625, dir: 'up' },
       { kind: 'museum_bench', x: 10.75, y: 15.625, dir: 'up' },
-      // 🦴 오른쪽 반대편 — 금색 기둥 + 붉은 벨벳 로프로 구역만 나눈 「화석존 (준비 중)」 자리
-      { kind: 'museum_fossil_pit', flat: true, x: 20.6, y: 16.2 },            // 발굴 흙과 뼈 조각 자국
-      { kind: 'museum_stanchion', x: 15.3, y: 6.9 },
-      { kind: 'museum_stanchion', x: 15.3, y: 9.4 },
-      { kind: 'museum_stanchion', x: 15.3, y: 11.9 },
-      { kind: 'museum_stanchion', x: 15.3, y: 14.4 },
-      { kind: 'museum_stanchion', x: 15.3, y: 16.9 },
-      // 로프 줄과 같은 자리를 막는 충돌 상자 (그림은 drawMuseumStanchionRopes가 그림 · 마지막 하나는 바닥 밑으로 빠져나가지 못하게 막는 마감)
-      { kind: 'museum_rope', x: 15.3, y: 6.9, span: 2.5 },
-      { kind: 'museum_rope', x: 15.3, y: 9.4, span: 2.5 },
-      { kind: 'museum_rope', x: 15.3, y: 11.9, span: 2.5 },
-      { kind: 'museum_rope', x: 15.3, y: 14.4, span: 2.5 },
-      { kind: 'museum_rope', x: 15.3, y: 16.9, span: 1.5 },
-      { kind: 'museum_fossil_gate', x: 20.6, y: 13.6 },                      // 나무 판자 바리케이드 + 현수 안내판
-      { kind: 'museum_fossilsign', x: 17.6, y: 15.4 },                       // 밝은 크림 판 「🦴 화석존 · 준비 중」 안내 푯말
+      // 🐚 2026-12-30(?v=20261230p) — 오른쪽 반대편 로프를 걷어 내고 「🐚 화석존」 오픈! 지층별 유리 쇼케이스 20종이 있는 화석존(museum_fossil)으로 통하는 아치 입구
+      { kind: 'museum_arch', v: 'fossil', to: 'museum_fossil', x: 20.25, y: 4.2 },
+      { kind: 'museum_fossil_pit', flat: true, x: 20.25, y: 16.3 },            // 발굴 흙과 뼈 조각 자국 (장식 — 충돌 없음)
       // 🕯️ 로비로 돌아가는 출입구 — 작은 황동 바닥 랜턴 두 개로 아늑하게 표시
       { kind: 'museum_exitlamp', x: 10.625, y: 17.05 },
       { kind: 'museum_exitlamp', x: 13.375, y: 17.05 },
@@ -2037,6 +2025,57 @@
       { kind: 'exitmat', flat: true, x: 12, y: 17.15 }
     ],
     exit: { x: 12, y: 17.15, scene: 'museum', at: { x: 21.3, y: 5.75 } }
+  };
+
+  // 🐚 박물관 화석존 (2026-12-30 ?v=20261230p 오픈 — 전체 유저 공개)
+  //  · 광산존 오른쪽 아치(20.25, 4.2)로 들어오는 일반 지층화석 20종 전시관 (24×18 · wallRows 4).
+  //  · 3구역(지층별): 1층 황토 흙층 7종(왼쪽 케이스 slot 0..6) · 2층 붉은 사암층 7종(가운데 slot 7..13) · 3층 깊은 청회 암반층 6종(오른쪽 slot 14..19).
+  //  · 벽(wallStyle 'museumstrata')도 세 구역이 황토·붉은 사암·청회 지층 단면으로 이어집니다.
+  //  · 유리 쇼케이스 3동(museum_fossilcase · 72×144 · ax 36 · ay 140 · 2열×4줄 = 8칸) — 칸 20칸 중 20종을 채우고 남는 칸은 빈 유리칸.
+  //  · 기증 기록(서버 museumDonations)과 전시품 그림·기증자 이름표·조명은 game.js가 그립니다 (광산존과 같은 UX).
+  scenes.museum_fossil = {
+    id: 'museum_fossil',
+    name: '화석존',
+    interior: true,
+    theme: {
+      wall: '#e6d8bc', wall2: '#dccaa8', trim: '#b79f78',
+      floor: 'stone', floorBase: '#efe8d8', wallStyle: 'museumstrata', floorStyle: 'marble'
+    },
+    width: 24,
+    height: 18,
+    wallRows: 4,
+    spawn: { x: 12, y: 16.25 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(24, 18, 'w', 4),
+    objects: [
+      // 상단 벽면 금테 현판 (🐚 화석존 X/20종)
+      { kind: 'museum_plaque', v: 'fossil', st: 'wall', x: 12, y: 1.75 },
+      // 층별 구역 명판 (1층 황토 흙층 / 2층 붉은 사암층 / 3층 깊은 청회 암반층) — 글씨는 game.js
+      { kind: 'museum_stratasign', layer: 1, x: 4.75, y: 3.15 },
+      { kind: 'museum_stratasign', layer: 2, x: 12.0, y: 3.15 },
+      { kind: 'museum_stratasign', layer: 3, x: 19.25, y: 3.15 },
+      // 🐚 유리 쇼케이스 3동 — 층별 7 / 7 / 6종 (slotStart = STRATA_FOSSILS 순서)
+      { kind: 'museum_fossilcase', layer: 1, slotStart: 0, x: 4.75, y: 13.9 },
+      { kind: 'museum_fossilcase', layer: 2, slotStart: 7, x: 12.0, y: 13.9 },
+      { kind: 'museum_fossilcase', layer: 3, slotStart: 14, x: 19.25, y: 13.9 },
+      // 🪑 관람 의자 3개 — 쇼케이스 바로 앞, 앉으면 케이스를 바라봅니다
+      { kind: 'museum_bench', x: 4.75, y: 15.525, dir: 'up' },
+      { kind: 'museum_bench', x: 12.0, y: 15.525, dir: 'up' },
+      { kind: 'museum_bench', x: 19.25, y: 15.525, dir: 'up' },
+      // 🕯️ 천장에 매달린 황동 랜턴 — 좌우 구석 두 개
+      { kind: 'museum_brasslamp', x: 2.0, y: 4.5 },
+      { kind: 'museum_brasslamp', x: 22.0, y: 4.5 },
+      // 🏛️ 클래식 석조 기둥 1쌍 — 출구 좌우
+      { kind: 'museum_column', x: 0.9, y: 15.6875 },
+      { kind: 'museum_column', x: 23.1, y: 15.6875 },
+      // 🕯️ 로비로 돌아가는 출입구 — 작은 황동 바닥 랜턴 두 개
+      { kind: 'museum_exitlamp', x: 10.625, y: 17.05 },
+      { kind: 'museum_exitlamp', x: 13.375, y: 17.05 },
+      // 남쪽 하단 출입구 — 광산존 화석존 아치 앞으로 돌아가기
+      { kind: 'exitmat', flat: true, x: 12, y: 17.15 }
+    ],
+    exit: { x: 12, y: 17.15, scene: 'museum_mine', at: { x: 20.25, y: 5.75 } }
   };
 
   /* ------------------------------------------------------------------ 🦴 공룡 화석 발굴터 (2026-12-30 ?v=20261230l) */
