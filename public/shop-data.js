@@ -323,6 +323,53 @@
     }
   };
 
+  /* 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 선물·고가 판매용 공예품 4종 (성공 시 가방 S.inv로 지급)
+     · public/items.js GEM_ITEMS 중 kind 'good' 4종을 GATHER_ITEMS에 등록해 가방·보관함·선물·편지 동봉·잡화점 판매를 그대로 씁니다.
+     · fixed: true — 고정가(오늘의 1.5배 품목 제외) · secret: true — 잡화점 시세표에는 나오지 않고, 가방에 있을 때만 [팔기]에 보여요. */
+  (window.GEM_ITEMS || []).forEach(function (g) {
+    if (g.kind !== 'good') return;
+    window.GATHER_ITEMS[g.id] = {
+      name: g.name, price: g.price, fixed: true, secret: true, gem: true,
+      desc: g.desc,
+      hint: '⛏️ 광산화석존 · 🔨 보석 세공 작업대'
+    };
+  });
+
+  /* ------------------------------------------------------------ 🔨 보석 세공 작업대 (2026-12-31 ?v=20261231b)
+     · 광산화석존(museum_mine)의 보석 세공 작업대에서 깊은 광산 원석(ORES 20종)으로 보석 장식을 만듭니다.
+     · rarity: normal 성공 80% · rare 성공 55% · legend 성공 35% (🌶️ 중맛 · 사용자 확정)
+     · 성공: 필요 원석 전부 + 세공비 코인 차감 → 아이템 지급
+     · 실패: 필요 원석 중 1개만 소멸 + 세공비 코인 차감 + 위로금 조약돌 코인(15~30) 지급 (나머지 원석 보존)
+     · 레시피(needs·fee)는 서버 src/worker.js GEM_RECIPES와 같은 값이어야 합니다 — 판정은 서버(onGemCraft)가 합니다. */
+  window.GEM_RARITY = {
+    normal: { label: '일반', chance: 80, color: '#6f8a4e', bg: '#eaf2dc', line: '#b9cf98' },
+    rare:   { label: '희귀', chance: 55, color: '#3f6fae', bg: '#e2ecfa', line: '#a9c4e8' },
+    legend: { label: '전설', chance: 35, color: '#b47a1e', bg: '#fbeccb', line: '#e2c067' }
+  };
+  window.GEM_CRAFT_GROUPS = [
+    { id: 'all', name: '전체', emoji: '🔨' },
+    { id: 'furniture', name: '집 장식', emoji: '🪑' },
+    { id: 'good', name: '공예품', emoji: '🎁' },
+    { id: 'legend', name: '전설 한정', emoji: '👑' }
+  ];
+  window.GEM_RECIPES = {
+    /* ① 집 꾸미기 장식 가구 5종 */
+    gem_amethyst_lamp:   { needs: [{ id: 'ore_amethyst', n: 1 }, { id: 'ore_quartz', n: 1 }], fee: 200 },
+    gem_crystal_vase:    { needs: [{ id: 'ore_quartz', n: 2 }], fee: 150 },
+    gem_gold_mirror:     { needs: [{ id: 'ore_gold', n: 1 }, { id: 'ore_silver', n: 1 }, { id: 'ore_quartz', n: 1 }], fee: 450 },
+    gem_star_jewelbox:   { needs: [{ id: 'ore_lapis', n: 1 }, { id: 'ore_topaz', n: 1 }, { id: 'ore_obsidian', n: 1 }], fee: 480 },
+    gem_rock_cluster:    { needs: [{ id: 'ore_amethyst', n: 2 }, { id: 'ore_granite', n: 1 }], fee: 420 },
+    /* ② 선물·고가 판매용 공예품 4종 */
+    gem_ruby_ring:       { needs: [{ id: 'ore_ruby', n: 1 }, { id: 'ore_gold', n: 1 }, { id: 'ore_silver', n: 1 }], fee: 520 },
+    gem_emerald_necklace:{ needs: [{ id: 'ore_emerald', n: 1 }, { id: 'ore_silver', n: 1 }, { id: 'ore_quartz', n: 1 }], fee: 520 },
+    gem_sapphire_brooch: { needs: [{ id: 'ore_lapis', n: 1 }, { id: 'ore_opal', n: 1 }, { id: 'ore_gold', n: 1 }], fee: 560 },
+    gem_mini_crown:      { needs: [{ id: 'ore_gold', n: 1 }, { id: 'ore_ruby', n: 1 }, { id: 'ore_diamond', n: 1 }], fee: 900 },
+    /* ③ 전설 원석 한정 스페셜 3종 */
+    gem_moon_orb:        { needs: [{ id: 'ore_diamond', n: 1 }, { id: 'ore_opal', n: 1 }, { id: 'ore_silver', n: 1 }], fee: 900 },
+    gem_rainbow_mobile:  { needs: [{ id: 'ore_emerald', n: 1 }, { id: 'ore_opal', n: 1 }, { id: 'ore_topaz', n: 1 }], fee: 950 },
+    gem_legend_trophy:   { needs: [{ id: 'ore_diamond', n: 1 }, { id: 'ore_gold', n: 1 }, { id: 'ore_ruby', n: 1 }], fee: 1000 }
+  };
+
   /* ------------------------------------------------------------ 물고기 10종 */
   // weight : 잡힐 빈도(합 100 기준) — 일반이 흔하고 전설은 아주 드물게
   //   💛 2026-12-31(?v=20261231a): 12-30r 매운맛(전설 0.5%)을 원래대로 원복 — 전설 1.5% (일반 68 · 고급 23 · 희귀 7.5 · 전설 1.5 = 합 100)
@@ -632,7 +679,27 @@
     rattan_basket_set: { id: 'rattan_basket_set', name: '빈티지 라탄 바구니 세트', price: 190, w: 2, h: 1, flat: false,
       desc: '크기가 다른 라탄 바구니 두 개에 포근한 크림 니트 담요와 털실을 살짝 얹은 세트.' },
     mini_terrarium: { id: 'mini_terrarium', name: '미니 온실 테라리움', price: 260, w: 1, h: 1, flat: false,
-      desc: '초록 철제 틀의 작은 유리 온실 안에 이끼와 다육, 작은 꽃과 버섯이 자라는 미니 테라리움.' }
+      desc: '초록 철제 틀의 작은 유리 온실 안에 이끼와 다육, 작은 꽃과 버섯이 자라는 미니 테라리움.' },
+
+    // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 보석 장식 가구 8종 (공방 비판매 · secret · 🔨 세공 성공 시 가구 보관함으로)
+    //    · 5종(자수정 무드등·투명 수정 꽃병·황금 테두리 거울·별빛 보석함·대형 원석 클러스터) + 전설 한정 3종(달빛 오르골·무지개 프리즘 모빌·전설의 다이아 트로피)
+    //    · 이름·설명은 public/items.js GEM_ITEMS와 같은 아이디의 작품입니다 — 가격은 공방 되팔기(30%) 계산용입니다.
+    gem_amethyst_lamp: { id: 'gem_amethyst_lamp', name: '자수정 무드등', price: 500, w: 1, h: 1, flat: false, glow: true, secret: true,
+      desc: '둥근 자수정 구슬에 은은한 보랏빛이 차오르는 무드등. 침실 한쪽을 포근하게 밝혀 줘요.' },
+    gem_crystal_vase: { id: 'gem_crystal_vase', name: '투명 수정 꽃병', price: 520, w: 1, h: 1, flat: false, secret: true,
+      desc: '석영을 깎아 만든 맑고 투명한 꽃병. 꽃 한 송이만 꽂아도 유리처럼 반짝여요.' },
+    gem_gold_mirror: { id: 'gem_gold_mirror', name: '황금 테두리 거울', price: 1200, w: 1, h: 1, flat: false, secret: true,
+      desc: '금 원석을 두드려 만든 화려한 황금 테두리 거울. 방이 한층 넓어 보여요.' },
+    gem_star_jewelbox: { id: 'gem_star_jewelbox', name: '별빛 보석함', price: 1250, w: 1, h: 1, flat: false, secret: true,
+      desc: '청금석과 토파즈를 박아 밤하늘처럼 반짝이는 보석함. 소소한 보물을 넣어 두기 좋아요.' },
+    gem_rock_cluster: { id: 'gem_rock_cluster', name: '대형 원석 클러스터', price: 1150, w: 1, h: 1, flat: false, secret: true,
+      desc: '자수정이 뾰족뾰족 솟아난 화강암 원석 덩어리. 광산의 기운을 그대로 옮겨 온 듯한 소품이에요.' },
+    gem_moon_orb: { id: 'gem_moon_orb', name: '달빛 오르골', price: 2600, w: 1, h: 1, flat: false, glow: true, secret: true,
+      desc: '다이아몬드와 오팔로 빚은 달이 도는 오르골. 태엽을 감으면 길게 뻗은 저녁의 선율이 방 안에 번져요.' },
+    gem_rainbow_mobile: { id: 'gem_rainbow_mobile', name: '무지개 프리즘 모빌', price: 2600, w: 1, h: 1, flat: false, glow: true, secret: true,
+      desc: '에메랄드·오팔·토파즈를 프리즘처럼 매단 모빌. 창가에 걸면 햇살이 무지개빛으로 흩어져요.' },
+    gem_legend_trophy: { id: 'gem_legend_trophy', name: '전설의 다이아 트로피', price: 2800, w: 1, h: 1, flat: false, glow: true, secret: true,
+      desc: '다이아몬드와 금·루비로 완성한 전설의 트로피. 어떤 방에 두어도 시선을 단번에 사로잡아요.' }
   };
 
   /* ------------------------------------------------------------ 🐄 목장 · 🍳 요리 */
@@ -908,7 +975,10 @@
   // 2026-12-29 ?v=20261229n부터 나무 보관함(box, 200코인)은 잡화점과 공방 가구점 둘 다에서 팝니다.
   // 가구마다 sub(소분류)가 붙어 가구 탭의 소분류 칩 필터가 바로 걸러 냅니다.
   window.WORKSHOP_STOCK = WALL_STOCK.concat(FLOOR_STOCK).concat(
-    Object.keys(window.FURNITURE).filter(function (id) { return id !== 'light_perch'; }).map(function (id) {
+    Object.keys(window.FURNITURE).filter(function (id) {
+      // 🔨 2026-12-31(?v=20261231b): 보석 세공으로만 얻는 보석 장식 가구 8종(secret)은 공방에서 팔지 않습니다
+      return id !== 'light_perch' && !window.FURNITURE[id].secret;
+    }).map(function (id) {
       var f = window.FURNITURE[id];
       return { id: id, kind: 'furniture', cat: 'furniture', sub: window.FURNITURE_SUB_OF[id] || '', name: f.name, price: f.price, desc: f.desc };
     })

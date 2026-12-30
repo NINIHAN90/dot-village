@@ -361,3 +361,42 @@ window.ITEMS = [
     x: 50.0, y: 19.0
   }
 ];
+
+/* 🔨 보석 세공 작업대 — 보석 장식 12종 (2026-12-31 ?v=20261231b)
+ *    · 박물관 ⛏️ 광산화석존의 🔨 보석 세공 작업대에서 깊은 광산 광물 20종(ORES)을 재료로 만듭니다.
+ *    · group : 'furniture'(① 집 꾸미기 장식 가구 5종) · 'good'(② 선물·고가 판매용 공예품 4종) · 'legend'(③ 전설 원석 한정 스페셜 3종)
+ *    · kind  : 'furniture' = 성공 시 내 집 가구 보관함(S.owned)으로 / 'good' = 가방(S.inv)으로 (선물·편지 동봉·판매 가능)
+ *    · rarity: 'normal'(성공 80%) · 'rare'(성공 55%) · 'legend'(성공 35%) — 🌶️ 중맛 (사용자 확정)
+ *    · 레시피(needs·fee)는 public/shop-data.js GEM_RECIPES, 서버 권위 판정은 src/worker.js GEM_ITEMS·GEM_RECIPES·onGemCraft 와 같은 값입니다.
+ *    · 아이콘(16×16)은 public/art.js drawGemIcon — 까만 외곽선 없이 재질별 부드러운 동색 마감. */
+window.GEM_ITEMS = [
+  /* ① 집 꾸미기 장식 가구 5종 — 성공 시 내 집 가구 보관함/배치함으로 지급 */
+  { id: 'gem_amethyst_lamp', name: '자수정 무드등', emoji: '🔮', group: 'furniture', kind: 'furniture', rarity: 'normal', chance: 80, price: 500,
+    desc: '둥근 자수정 구슬에 은은한 보랏빛이 차오르는 무드등. 침실 한쪽을 포근하게 밝혀 줘요.' },
+  { id: 'gem_crystal_vase', name: '투명 수정 꽃병', emoji: '💎', group: 'furniture', kind: 'furniture', rarity: 'normal', chance: 80, price: 520,
+    desc: '석영을 깎아 만든 맑고 투명한 꽃병. 꽃 한 송이만 꽂아도 유리처럼 반짝여요.' },
+  { id: 'gem_gold_mirror', name: '황금 테두리 거울', emoji: '🪞', group: 'furniture', kind: 'furniture', rarity: 'rare', chance: 55, price: 1200,
+    desc: '금 원석을 두드려 만든 화려한 황금 테두리 거울. 방이 한층 넓어 보여요.' },
+  { id: 'gem_star_jewelbox', name: '별빛 보석함', emoji: '✨', group: 'furniture', kind: 'furniture', rarity: 'rare', chance: 55, price: 1250,
+    desc: '청금석과 토파즈를 박아 밤하늘처럼 반짝이는 보석함. 소소한 보물을 넣어 두기 좋아요.' },
+  { id: 'gem_rock_cluster', name: '대형 원석 클러스터', emoji: '🪨', group: 'furniture', kind: 'furniture', rarity: 'rare', chance: 55, price: 1150,
+    desc: '자수정이 뾰족뾰족 솟아난 화강암 원석 덩어리. 광산의 기운을 그대로 옮겨 온 듯한 소품이에요.' },
+
+  /* ② 선물·고가 판매용 공예품 4종 — 성공 시 가방으로 지급 (선물·편지 동봉·판매 가능) */
+  { id: 'gem_ruby_ring', name: '루비 반지', emoji: '💍', group: 'good', kind: 'good', rarity: 'rare', chance: 55, price: 900,
+    desc: '진홍빛 루비를 금테에 물린 반지. 손끝에서 붉은 빛이 조용히 번져요.' },
+  { id: 'gem_emerald_necklace', name: '에메랄드 목걸이', emoji: '📿', group: 'good', kind: 'good', rarity: 'rare', chance: 55, price: 940,
+    desc: '새잎빛 에메랄드를 은사슬에 매단 목걸이. 목선을 따라 초록빛이 맑게 흐르는 공예품이에요.' },
+  { id: 'gem_sapphire_brooch', name: '사파이어 브로치', emoji: '⌚', group: 'good', kind: 'good', rarity: 'rare', chance: 55, price: 980,
+    desc: '청금석과 오팔을 겹쳐 물린 브로치. 옷깃에 하나 달면 단정한 멋이 살아나요.' },
+  { id: 'gem_mini_crown', name: '마을 미니 왕관', emoji: '👑', group: 'good', kind: 'good', rarity: 'legend', chance: 35, price: 2400,
+    desc: '금 원석과 루비·다이아몬드로 두드려 만든 작은 왕관. 마을에서 하나뿐인 자랑거리예요.' },
+
+  /* ③ 전설 원석 한정 스페셜 3종 — 성공 시 내 집 가구 보관함/배치함으로 지급 */
+  { id: 'gem_moon_orb', name: '달빛 오르골', emoji: '🌙', group: 'legend', kind: 'furniture', rarity: 'legend', chance: 35, price: 2600,
+    desc: '다이아몬드와 오팔로 빚은 달이 도는 오르골. 태엽을 감으면 길게 뻗은 저녁의 선율이 방 안에 번져요.' },
+  { id: 'gem_rainbow_mobile', name: '무지개 프리즘 모빌', emoji: '🌈', group: 'legend', kind: 'furniture', rarity: 'legend', chance: 35, price: 2600,
+    desc: '에메랄드·오팔·토파즈를 프리즘처럼 매단 모빌. 창가에 걸면 햇살이 무지개빛으로 흩어져요.' },
+  { id: 'gem_legend_trophy', name: '전설의 다이아 트로피', emoji: '🏆', group: 'legend', kind: 'furniture', rarity: 'legend', chance: 35, price: 2800,
+    desc: '다이아몬드와 금·루비로 완성한 전설의 트로피. 어떤 방에 두어도 시선을 단번에 사로잡아요.' }
+];

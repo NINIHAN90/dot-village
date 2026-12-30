@@ -11304,6 +11304,228 @@ window.ART = (function () {
     });
   }
 
+  /* 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 보석 장식 가구 8종 (모두 1×1 · rot 3은 좌우 반전)
+     · 외곽선은 까만·초진갈색 금지 — 호두나무(#6e4a2c·#8a5f3f)·황동(#c9a230)·보석 그림자 톤만 씁니다.
+     · ① 집 꾸미기 5종(자수정 무드등·투명 수정 꽃방·황금 테두리 거울·별빛 보석함·대형 원석 클러스터) + ③ 전설 한정 3종(달빛 오르골·무지개 프리즘 모빌·전설의 다이아 트로피) */
+  function furnGemAmethystLamp(rot) {
+    const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
+    return sprite('furn:gem_amethyst_lamp:' + r, 32, 54, function (g) {
+      shadow(g, 7.6, 2.2, 0.2);
+      if (r === 3) g.scale(-1, 1);
+      // 호두나무 받침 + 황동 기둥
+      ellipse(g, 0, -4, 8.6, 2.8, '#6e4a2c');
+      ellipse(g, 0, -5, 8, 2.4, '#8a5f3f');
+      ellipse(g, 0, -7, 5.4, 1.6, '#b07d4f');
+      rect(g, -2, -10, 4, 4, '#c9a230');
+      rect(g, -2, -10, 1, 4, '#f2d27c');
+      rect(g, -4, -11, 8, 2, '#8a6a2a');
+      // 자수정 구슬 — 은은한 보랏빛 후광
+      ellipse(g, 0, -27, 13, 11.6, 'rgba(176,120,232,.18)');
+      ellipse(g, 0, -27, 10.4, 9.6, '#7d4ab8');
+      ellipse(g, 0, -27, 9, 8.2, '#a06bd8');
+      ellipse(g, -1.5, -29.4, 6.2, 5.2, '#c79bee');
+      ellipse(g, -3, -31, 3.2, 2.2, '#ead4ff');
+      ellipse(g, 4, -23, 3.4, 2.4, '#6f45a6');
+      // 꼭대기 황동 고리
+      rect(g, -2, -39, 4, 2, '#c9a230'); rect(g, -1, -41, 2, 2, '#e2c067');
+      // 반짝 별가루
+      rect(g, 9, -38, 1, 3, '#fff2c8'); rect(g, 8, -37, 3, 1, '#fff2c8');
+      set(g, -11, -33, '#f2e6ff'); set(g, 11, -23, '#e8d4ff'); set(g, -9, -17, '#ffffff');
+    }, 4);
+  }
+
+  function furnGemCrystalVase(rot) {
+    const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
+    return sprite('furn:gem_crystal_vase:' + r, 32, 54, function (g) {
+      shadow(g, 7.2, 2.1, 0.18);
+      if (r === 3) g.scale(-1, 1);
+      // 석영 유리 꽃방 — 넓은 배와 가는 목
+      ellipse(g, 0, -11, 8.6, 8.2, '#9fc9dc');
+      ellipse(g, 0, -11.4, 7.6, 7.2, '#d4f0fa');
+      ellipse(g, -2, -13, 4.6, 4.2, '#eefbff');
+      rect(g, -3, -22, 6, 7, '#bfe3f2');
+      rect(g, -4, -24, 8, 2, '#d9f3fc');
+      rect(g, -4, -24, 8, 1, '#f4fdff');
+      rect(g, -7, -12, 2, 6, 'rgba(255,255,255,.8)');
+      set(g, 4, -9, 'rgba(255,255,255,.6)'); set(g, 3, -14, 'rgba(255,255,255,.45)');
+      // 물·줄기·잎
+      ellipse(g, 0, -6.5, 6, 2.2, 'rgba(120,190,225,.55)');
+      rect(g, -1, -32, 2, 10, '#5a9a5f'); rect(g, 0, -32, 1, 10, '#7fc07c');
+      ellipse(g, -4.4, -25, 2.8, 1.4, '#6db26f'); ellipse(g, 4.4, -24, 2.6, 1.3, '#5a9a5f');
+      // 수정 꽃 3송이
+      [[-6, -34, '#f6b8d0', '#ffd9e6'], [0, -38, '#a8d4f2', '#d6ecfc'], [6, -33, '#f9e2a8', '#fff2c8']].forEach(function (q) {
+        rect(g, q[0] - 2, q[1], 4, 1, q[3]); rect(g, q[0] - 1, q[1] - 2, 2, 2, q[2]); rect(g, q[0] - 2, q[1] + 1, 4, 2, q[2]);
+        set(g, q[0], q[1], '#fffaf0');
+      });
+      set(g, -10, -30, '#eefbff'); set(g, 10, -24, '#fff2c8');
+    }, 4);
+  }
+
+  function furnGemGoldMirror(rot) {
+    const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
+    return sprite('furn:gem_gold_mirror:' + r, 30, 68, function (g) {
+      shadow(g, 8.2, 2.2, 0.2);
+      if (r === 3) g.scale(-1, 1);
+      // 호두나무 받침
+      rect(g, -9, -6, 18, 4, '#6e4a2c'); rect(g, -9, -6, 18, 1, '#9a6a42');
+      rect(g, -9, -3, 3, 3, '#7a5231'); rect(g, 6, -3, 3, 3, '#7a5231');
+      // 아치 황금 테두리
+      ellipse(g, 0, -36, 11.4, 25, '#a8802a');
+      rect(g, -11.4, -36, 22.8, 30, '#a8802a');
+      ellipse(g, 0, -36, 10.2, 23.6, '#e2c067');
+      rect(g, -10.2, -36, 20.4, 28.4, '#e2c067');
+      ellipse(g, -2, -38, 8.2, 21, '#f4d987');
+      rect(g, -8, -35, 16, 25, '#f4d987');
+      // 거울면 (하늘빛)
+      ellipse(g, 0, -36, 7.8, 20.4, '#bfe0f2');
+      rect(g, -7.8, -36, 15.6, 24, '#bfe0f2');
+      ellipse(g, -1, -38, 6, 17, '#d9eef9');
+      // 사선 반사 하이라이트
+      for (let i = 0; i < 6; i++) { rect(g, -5 + i, -50 + i, 2, 2, 'rgba(255,255,255,.72)'); rect(g, -5 + i, -44 + i, 1, 3, 'rgba(255,255,255,.45)'); }
+      // 아래 장식·루비
+      rect(g, -12, -8, 24, 2, '#c9a230'); rect(g, -12, -8, 24, 1, '#f4d987');
+      set(g, 0, -13, '#ffd0d6'); rect(g, -1, -12, 3, 2, '#e24a5a'); set(g, 0, -10, '#a02a3a');
+      // 꼭대기 황동 장식
+      ellipse(g, 0, -62, 2.4, 2.2, '#e2c067'); set(g, 0, -63, '#fff2c8'); ellipse(g, 0, -62, 1.2, 1.1, '#c9a230');
+    }, 4);
+  }
+
+  function furnGemStarJewelbox(rot) {
+    const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
+    return sprite('furn:gem_star_jewelbox:' + r, 32, 44, function (g) {
+      shadow(g, 8.2, 2.2, 0.2);
+      if (r === 3) g.scale(-1, 1);
+      // 열린 뚜껑
+      poly(g, [[-10, -18], [10, -18], [8, -27], [-8, -27]], '#3f7f8f');
+      poly(g, [[-8.4, -18.6], [8.4, -18.6], [6.8, -25.8], [-6.8, -25.8]], '#5fa3b0');
+      rect(g, -1, -25, 2, 5, '#fff0a0'); rect(g, -3, -23, 6, 1, '#fff0a0'); set(g, 0, -23, '#ffffff');
+      // 함 몸통
+      rect(g, -10, -18, 20, 14, '#2f6a78');
+      rect(g, -10, -18, 20, 1, '#e2c067');
+      rect(g, -9, -16, 18, 10, '#3f8f9f');
+      rect(g, -9, -16, 18, 1, '#6fbac6');
+      rect(g, -10, -5, 20, 2, '#c9a230');
+      // 앞면 보석 3개
+      rect(g, -6, -12, 3, 3, '#e24a5a'); set(g, -6, -12, '#ffd0d6');
+      rect(g, -1, -12, 3, 3, '#57c07a'); set(g, -1, -12, '#d6f7e0');
+      rect(g, 4, -12, 3, 3, '#4f86d8'); set(g, 4, -12, '#c8e0ff');
+      // 받침
+      rect(g, -11, -4, 22, 2, '#6e4a2c'); rect(g, -11, -4, 22, 1, '#9a6a42');
+      // 반짝 별빛
+      rect(g, 9, -30, 1, 3, '#fff2c8'); rect(g, 8, -29, 3, 1, '#fff2c8'); set(g, -12, -26, '#fff2c8'); set(g, 11, -21, '#fff6dc');
+    }, 4);
+  }
+
+  function furnGemRockCluster(rot) {
+    const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
+    return sprite('furn:gem_rock_cluster:' + r, 34, 48, function (g) {
+      shadow(g, 10, 2.6, 0.22);
+      if (r === 3) g.scale(-1, 1);
+      // 화강암 바위 받침
+      ellipse(g, 0, -8, 13, 8, '#8f8a7c');
+      ellipse(g, -1, -10, 11.4, 6.6, '#b8b3a6');
+      ellipse(g, -3, -12, 7, 3.6, '#d4cfc1');
+      set(g, -6, -9, '#98937f'); set(g, 5, -8, '#98937f'); set(g, 2, -6, '#a8a294'); set(g, -8, -6, '#98937f');
+      // 자수정 결정
+      poly(g, [[-9, -10], [-6, -32], [-3, -10]], '#7d4ab8'); poly(g, [[-8, -10], [-6, -32], [-6, -10]], '#a06bd8'); set(g, -6, -29, '#ead4ff');
+      poly(g, [[-4, -10], [0, -41], [4, -10]], '#6f45a6'); poly(g, [[-3, -10], [0, -41], [1, -10]], '#a06bd8'); set(g, 0, -37, '#ead4ff'); set(g, -1, -26, '#c79bee');
+      poly(g, [[3, -10], [8, -31], [11, -10]], '#7d4ab8'); poly(g, [[4, -10], [8, -31], [8, -10]], '#b584e8'); set(g, 8, -28, '#ead4ff');
+      // 흰 수정 조각
+      poly(g, [[-1, -8], [2, -20], [4, -8]], '#cfeefa'); set(g, 2, -18, '#ffffff');
+      // 반짝
+      rect(g, -12, -31, 1, 3, '#f2e6ff'); rect(g, -13, -30, 3, 1, '#f2e6ff'); set(g, 1, -34, '#fff2c8'); set(g, -4, -21, '#ffffff');
+    }, 4);
+  }
+
+  function furnGemMoonOrb(rot) {
+    const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
+    return sprite('furn:gem_moon_orb:' + r, 34, 58, function (g) {
+      shadow(g, 8.6, 2.3, 0.2);
+      if (r === 3) g.scale(-1, 1);
+      // 호두나무 오르골 상자
+      rect(g, -10, -14, 20, 12, '#6e4a2c');
+      rect(g, -10, -14, 20, 2, '#a3744d');
+      rect(g, -9, -12, 18, 8, '#8a5f3f');
+      rect(g, -9, -12, 18, 1, '#b58458');
+      rect(g, -10, -4, 20, 2, '#7a5231');
+      // 황동 장식
+      rect(g, 8, -10, 3, 3, '#e2c067'); set(g, 9, -9, '#8a6a2a');
+      rect(g, -6, -9, 12, 1, '#e2c067'); set(g, -4, -9, '#e24a5a'); set(g, 0, -9, '#4f86d8'); set(g, 4, -9, '#57c07a');
+      // 유리 돔 (달빛 밤하늘)
+      ellipse(g, 0, -30, 11.4, 10.6, '#a8c6dc');
+      ellipse(g, 0, -30, 10, 9.2, '#3f5578');
+      ellipse(g, 0, -31, 8.6, 7.6, '#4f6a92');
+      // 초승달
+      ellipse(g, -1, -31, 5.2, 5.2, '#ffe27a');
+      ellipse(g, 1.4, -32.4, 4.2, 4.2, '#4f6a92');
+      // 별
+      set(g, -5, -37, '#fff6dc'); set(g, 5, -35, '#fff6dc'); set(g, 6, -27, '#fff2c8'); set(g, -4, -24, '#fff2c8');
+      rect(g, 4, -39, 1, 3, '#fff6dc'); rect(g, 3, -38, 3, 1, '#fff6dc');
+      // 유리 하이라이트
+      rect(g, -8, -36, 1, 5, 'rgba(255,255,255,.55)'); set(g, -7, -38, 'rgba(255,255,255,.6)');
+      // 꼭대기 황동 고리
+      rect(g, -2, -42, 4, 2, '#c9a230'); rect(g, -1, -44, 2, 2, '#e2c067');
+      // 태엽 감기 열쇠
+      rect(g, -14, -10, 4, 2, '#c9a230'); ellipse(g, -15, -9, 2.4, 2.6, '#e2c067'); ellipse(g, -15, -9, 1.1, 1.2, '#8a6a2a');
+    }, 4);
+  }
+
+  function furnGemRainbowMobile(rot) {
+    const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
+    return sprite('furn:gem_rainbow_mobile:' + r, 32, 68, function (g) {
+      shadow(g, 7.4, 2.2, 0.2);
+      if (r === 3) g.scale(-1, 1);
+      // 원목 받침 + 황동 기둥
+      ellipse(g, 0, -4, 8, 2.6, '#6e4a2c'); ellipse(g, 0, -5, 7.4, 2.2, '#8a5f3f'); ellipse(g, 0, -7, 4.6, 1.4, '#b07d4f');
+      rect(g, -1, -48, 2, 42, '#c9a230'); rect(g, -1, -48, 1, 42, '#f2d27c');
+      // 고리·가로 막대
+      ellipse(g, 0, -50, 2.4, 2, '#e2c067');
+      rect(g, -11, -44, 22, 2, '#c9a230'); rect(g, -11, -44, 22, 1, '#f2d27c');
+      // 실
+      [-9, -4, 3, 9].forEach(function (x, i) { rect(g, x, -42, 1, 4 + i, '#e6d6bf'); });
+      // 프리즘 결정 4색
+      [[-9, -34, '#e87a8a', '#ffd0d6'], [-4, -32, '#f2c46a', '#fff0c8'], [3, -30, '#7fd38f', '#d6f7e0'], [9, -28, '#7fa8e8', '#d0e2ff']].forEach(function (q) {
+        poly(g, [[q[0], q[1] - 5], [q[0] + 3, q[1]], [q[0], q[1] + 5], [q[0] - 3, q[1]]], q[2]);
+        rect(g, q[0] - 1, q[1] - 2, 1, 3, q[3]);
+        set(g, q[0], q[1] - 1, '#ffffff');
+      });
+      // 무지개빛 반짝
+      set(g, -12, -22, '#ffd0d6'); set(g, 12, -20, '#d0e2ff'); set(g, 6, -14, '#fff0c8'); set(g, -6, -15, '#d6f7e0');
+    }, 4);
+  }
+
+  function furnGemLegendTrophy(rot) {
+    const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
+    return sprite('furn:gem_legend_trophy:' + r, 30, 64, function (g) {
+      shadow(g, 8, 2.2, 0.2);
+      if (r === 3) g.scale(-1, 1);
+      // 호두나무 명패 받침
+      rect(g, -9, -12, 18, 10, '#7d5434'); rect(g, -9, -12, 18, 2, '#9a6a42'); rect(g, -7, -10, 14, 6, '#8a5f3f');
+      rect(g, -7, -10, 14, 1, '#c9935a');
+      rect(g, -4, -8, 8, 1, '#e2c067'); rect(g, -2, -6, 4, 1, '#e2c067');
+      // 기둥·발
+      ellipse(g, 0, -13, 6.4, 2.4, '#c9a230'); ellipse(g, 0, -14, 5.6, 2, '#e2c067');
+      rect(g, -2, -22, 4, 8, '#c9a230'); rect(g, -2, -22, 1, 8, '#f4d987'); rect(g, 1, -22, 1, 8, '#a8802a');
+      // 컵 몸통
+      poly(g, [[-9, -40], [9, -40], [6, -24], [-6, -24]], '#c9a230');
+      poly(g, [[-8, -40], [-4, -40], [-3, -24], [-6, -24]], '#f4d987');
+      poly(g, [[3, -40], [8, -40], [5.4, -24], [3, -24]], '#a8802a');
+      ellipse(g, 0, -40, 9, 2.6, '#e2c067'); rect(g, -8, -41, 16, 1, '#fff2c8');
+      // 손잡이
+      ellipse(g, -11, -34, 3.2, 5, '#c9a230'); ellipse(g, 11, -34, 3.2, 5, '#c9a230');
+      ellipse(g, -11, -34, 1.6, 3, '#8a6a2a'); ellipse(g, 11, -34, 1.6, 3, '#8a6a2a');
+      // 보석 장식
+      rect(g, -1, -34, 3, 4, '#e24a5a'); set(g, -1, -34, '#ffd0d6');
+      rect(g, -5, -30, 2, 2, '#57c07a'); rect(g, 4, -30, 2, 2, '#57c07a');
+      // 다이아몬드
+      poly(g, [[0, -58], [5, -50], [0, -44], [-5, -50]], '#9fd8f0');
+      poly(g, [[0, -58], [2, -50], [0, -44], [-2, -50]], '#eaf6ff');
+      set(g, -1, -54, '#ffffff'); rect(g, -5, -50, 10, 1, '#c8ecfa');
+      // 반짝
+      rect(g, -12, -54, 1, 3, '#fff6dc'); rect(g, -13, -53, 3, 1, '#fff6dc'); set(g, 12, -45, '#fff6dc');
+    }, 4);
+  }
+
   const FURN_DRAW = {
     bed: furnBed, sofa: furnSofa, table: furnTable, plant: furnPlant, rug: furnRug,
     lamp_floor: furnLampFloor, pot: furnPot, shelf: furnShelf,
@@ -11332,7 +11554,12 @@ window.ART = (function () {
     wood_cabinet: furnWoodCabinet, moon_lamp: furnMoonLamp, wood_hammock: furnWoodHammock,
     teatime_tray: furnTeatimeTray, hanging_vine_pot: furnHangingVinePot,
     pastel_bench: furnPastelBench, rattan_basket_set: furnRattanBasketSet,
-    mini_terrarium: furnMiniTerrarium
+    mini_terrarium: furnMiniTerrarium,
+    // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 보석 장식 가구 8종
+    gem_amethyst_lamp: furnGemAmethystLamp, gem_crystal_vase: furnGemCrystalVase,
+    gem_gold_mirror: furnGemGoldMirror, gem_star_jewelbox: furnGemStarJewelbox,
+    gem_rock_cluster: furnGemRockCluster, gem_moon_orb: furnGemMoonOrb,
+    gem_rainbow_mobile: furnGemRainbowMobile, gem_legend_trophy: furnGemLegendTrophy
   };
 
   // rot 0~3 (없거나 이상한 값은 0). 방향마다 다른 도트를 돌려줍니다.
@@ -12423,6 +12650,170 @@ window.ART = (function () {
     ], { B: '#6ec4e8', L: '#c8f0ff', D: '#2f7fb0', W: '#ffffff' }]
   };
 
+  /* 🔨 2026-12-31(?v=20261231b) 보석 세공 장식 12종 아이콘 (16×16 가방·모달·도감용)
+     · 12종 픽셀 격자 — 외곽선은 재질별 부드러운 동색(호두나무·황동·보석 그림자 톤)만 쓰고 까만/초진갈색은 쓰지 않습니다.
+     · [행 배열, 글자→색 팔레트, 외곽선 잉크색] */
+  const GEM_ICON_PIX = {
+    gem_amethyst_lamp: [[
+      '.....LL.....',
+      '...LLLLLL...',
+      '..LPWWPPPD..',
+      '..LPWPPPPD..',
+      '.LPPWPPPPPD.',
+      '.LPPPPPPPPD.',
+      '.LPPPPPPPPD.',
+      '..DPPPPPPD..',
+      '...DDPPDD...',
+      '....GGGG....',
+      '...BHHHHB...',
+      '...BBBBBB...'
+    ], { L: '#e8d4ff', P: '#a06bd8', W: '#ffffff', D: '#6f45a6', G: '#e2c067', B: '#8a5f3f', H: '#c08a52' }, '#7a4a2c'],
+    gem_crystal_vase: [[
+      '.PP....PP...',
+      'PYYP..PYYP..',
+      '.PP.SS.PP...',
+      '....SS......',
+      '...SWSS.....',
+      '..SWSSSD....',
+      '..SWSSSD....',
+      '...SSSD.....',
+      '...SSSD.....',
+      '..SSSSSD....',
+      '..SSSSSD....',
+      '...DDDD.....',
+    ], { P: '#f2a8c4', Y: '#ffe27a', S: '#cfeefa', W: '#ffffff', D: '#8fc4de' }, '#7f9ab0'],
+    gem_gold_mirror: [[
+      '...GGGGGG...',
+      '..GLLLLLLG..',
+      '.GLLWWWWLLG.',
+      '.GLWWWWWWLG.',
+      '.GLWWWWWWLG.',
+      '.GLLWWWWLLG.',
+      '..GLLLLLLG..',
+      '...GGGGGG...',
+      '....G..G....',
+      '....G..G....',
+      '...GG..GG...',
+      '..GGGGGGGG..'
+    ], { G: '#e8c468', L: '#bfe0f2', W: '#f2fbff' }, '#8a6a2a'],
+    gem_star_jewelbox: [[
+      '....S..S....',
+      '....SSSS....',
+      '....S..S....',
+      '...DDDDDD...',
+      '..DMMMMMMD..',
+      '..DDDDDDDD..',
+      '..TTTTTTTT..',
+      '..TGTWTGTD..',
+      '..TTTTTTTD..',
+      '...DDDDDD...',
+      '..HHHHHHHH..',
+      '...HHHHHH...'
+    ], { S: '#fff0a0', D: '#2f5f6f', M: '#5f9fae', T: '#3f8f9f', G: '#f2d27c', W: '#ffffff', H: '#8a5f3f' }, '#7a5a40'],
+    gem_rock_cluster: [[
+      '.....PP.....',
+      '....PPPP....',
+      '...PPWPP....',
+      '..PPPPPPP...',
+      '.LPPPPPPPP..',
+      '.LPPPPPPPPP.',
+      '..DPPPPPPD..',
+      '...DPPPPD...',
+      '..RRRRRRRR..',
+      '.RRHRRRRRSR.',
+      '..RRRRRRRS..',
+      '...SSSSSS...'
+    ], { P: '#a06bd8', W: '#ead4ff', L: '#c79bee', D: '#6f45a6', R: '#b8b3a6', H: '#d4cfc1', S: '#8a8578' }, '#6f4a3a'],
+    gem_ruby_ring: [[
+      '....RRRR....',
+      '...RWRRRD...',
+      '...RRRRRD...',
+      '....RRRD....',
+      '...GGGGGg...',
+      '..GG....Gg..',
+      '.GG......Gg.',
+      '.GG......gg.',
+      '..Gg....gg..',
+      '...GGGGgg...'
+    ], { R: '#e24a5a', W: '#ffd6dc', D: '#9c2b3d', G: '#f2d27c', g: '#c9a230' }, '#8a5a2a'],
+    gem_emerald_necklace: [[
+      '..GG....GG..',
+      '.G..G..G..G.',
+      '.G...EE...G.',
+      '..G.EWLE.G..',
+      '...GELEDG...',
+      '....EEDE....',
+      '.....DD.....',
+      '............'
+    ], { E: '#3aa865', L: '#7fe39a', W: '#d6f7e0', D: '#1f7a4c', G: '#f2d27c' }, '#7a5a2a'],
+    gem_sapphire_brooch: [[
+      '...SSSSSS...',
+      '..SBBBBBBS..',
+      '.SBWBBBBBBS.',
+      '.SBWBBBBBBS.',
+      '.SBBBBBBBBS.',
+      '..SBBBBBBS..',
+      '...SSSSSS...',
+      '....p..p....',
+      '..pppppppp..',
+      '....p..p....'
+    ], { S: '#d8e2ec', B: '#4f86d8', W: '#cfe4ff', p: '#aab8c8' }, '#4a5f8a'],
+    gem_mini_crown: [[
+      '.W..W..W..W.',
+      '.G..G..G..G.',
+      '.GGGGGGGGGG.',
+      '.GRGGBGGYGG.',
+      '.GGGGGGGGGG.',
+      '.gggggggggg.',
+      '..gggggggg..',
+      '...gggggg...'
+    ], { W: '#fff6dc', G: '#f2d27c', g: '#c9a230', R: '#e24a5a', B: '#4f86d8', Y: '#57c07a' }, '#8a6a2a'],
+    gem_moon_orb: [[
+      '....DDDD....',
+      '..DDMMMMDD..',
+      '.DMMMYYYMMD.',
+      '.DMMYYWYMMD.',
+      '.DMMYYYMMMD.',
+      '..DMMMMMMD..',
+      '...DDDDDD...',
+      '..GGGGGGGG..',
+      '..BGGGGGGB..',
+      '...BBBBBB...'
+    ], { D: '#9fc0d8', M: '#4f6a92', Y: '#ffe27a', W: '#ffffff', G: '#e2c067', B: '#8a5f3f' }, '#6a5a4a'],
+    gem_rainbow_mobile: [[
+      '.RRRRRRRRRR.',
+      '.RYYYYYYYYR.',
+      '.RYGGGGGGYR.',
+      '.RYBBBBBBYR.',
+      '.....g......',
+      '....WWWW....',
+      '...WWccWW...',
+      '..WWccccWW..',
+      '...WWccWW...',
+      '....WWWW....',
+      '.....g......'
+    ], { R: '#e87a8a', Y: '#f2c46a', G: '#7fd38f', B: '#7fa8e8', W: '#d8f0fa', c: '#9fd8f0', g: '#c9a230' }, '#7a5a3c'],
+    gem_legend_trophy: [[
+      '....WWWW....',
+      '...WccWWW...',
+      '...WccWWW...',
+      '....WWWW....',
+      '.....GG.....',
+      '..GGGGGGGG..',
+      '....GGGG....',
+      '.....GG.....',
+      '....GGGG....',
+      '...BBBBBB...',
+      '..BBHHHHBB..',
+      '..BBBBBBBB..'
+    ], { W: '#eaf6ff', c: '#9fd8f0', G: '#f2d27c', B: '#7a5231', H: '#c9935a' }, '#8a6a2a']
+  };
+  function drawGemIcon(g, id) {
+    const def = GEM_ICON_PIX[id];
+    if (!def) return;
+    pixelGrid(g, def[0], def[1], def[2]);
+  }
+
   function drawItem(g, id) {
     if (id === 'clover') {
       rect(g, -1, -1, 2, 6, '#4f8f56');
@@ -13316,6 +13707,9 @@ window.ART = (function () {
         '....pPPPPp....',
         '.....pppp.....'
       ], { B: '#f6d98f', W: '#fffdf4', Y: '#f7c948', G: '#3f6b3a', g: '#6fae5b', P: '#fbf6ea', p: '#d6c7ab', R: '#d9534f', O: '#c58b3e', s: '#f2f6ef' }, '#2b2320');
+    } else if (id.indexOf('gem_') === 0) {
+      // 🔨 2026-12-31(?v=20261231b) 보석 세공 장식 12종 아이콘 — 재질별 부드러운 동색 외곽선
+      drawGemIcon(g, id);
     } else if (id.indexOf('sf_') === 0) {
       // 🐚 일반 지층화석 20종 아이콘 — 층별 부드러운 동색 외곽선 (2026-12-30 ?v=20261230p)
       drawStrataIcon(g, id);
@@ -20311,6 +20705,64 @@ window.ART = (function () {
     }, 4);
   }
 
+  // (7f) 🔨 2026-12-31(?v=20261231b) 광산화석존 — 보석 세공 작업대(museum_gembench · 56×52 · ax 28 · ay 48)
+  //     · 호두나무 작업대 + 작은 황동 램프 + 열린 보석 상자 + 벨벳 패드 위의 원석·망치
+  //     · 외곽선은 까만·초진갈색 금지 — 호두나무(#5a3d26·#6e4a2c·#8a5f3f)·황동(#c9a230)·보석 그림자 톤만 씁니다.
+  //     · 가까이 가면 game.js도 [🔨 보석 세공하기] → #gemCraftModal
+  function museumGemBench() {
+    return sprite('museum_gembench', 56, 52, function (g) {
+      // 바닥 그림자
+      ellipse(g, 0, -1.5, 25, 3.4, 'rgba(84,64,48,.34)');
+      // ── 작업대 다리·가로대 ──
+      rect(g, -22, -11, 5, 10, '#7a5231'); rect(g, -22, -11, 1, 10, '#9a6a42');
+      rect(g, 17, -11, 5, 10, '#6e4a2c'); rect(g, 21, -11, 1, 10, '#7a5231');
+      rect(g, -18, -5, 36, 2, '#6e4a2c'); rect(g, -18, -5, 36, 1, '#8a5f3f');
+      rect(g, -23, -1, 7, 2, '#c9a230'); rect(g, -23, -1, 7, 1, '#f2d27c');
+      rect(g, 16, -1, 7, 2, '#b8902a'); rect(g, 16, -1, 7, 1, '#e2c067');
+      // ── 서랍·앞판 (호두나무) ──
+      rect(g, -23, -18, 46, 8, '#6e4a2c');
+      rect(g, -23, -18, 46, 1, '#9a6a42');
+      rect(g, -23, -11, 46, 1, '#7a5231');
+      rect(g, -12, -17, 24, 5, '#8a5f3f'); rect(g, -12, -17, 24, 1, '#b58458');
+      rect(g, -12, -13, 24, 1, '#6e4a2c');
+      ellipse(g, 0, -14.5, 2, 1.6, '#f2d27c'); set(g, -1, -15, '#fff6d6');
+      rect(g, -21, -16, 3, 3, '#c9a230'); rect(g, 18, -16, 3, 3, '#c9a230');
+      // ── 상판 (넓은 호두나무 판 + 황동 모서리) ──
+      rect(g, -25, -23, 50, 5, '#84573a');
+      rect(g, -25, -23, 50, 2, '#b58458');
+      rect(g, -25, -22, 50, 1, '#d0a06c');
+      rect(g, -25, -19, 50, 1, '#7d5434');
+      rect(g, -25, -23, 3, 5, '#e2c067'); rect(g, 22, -23, 3, 5, '#c9a230');
+      set(g, -24, -22, '#fff2c8'); set(g, 23, -22, '#f2d27c');
+      // ── 왼쪽: 작은 황동 램프 ──
+      rect(g, -20, -25, 8, 2, '#8a6a2a'); rect(g, -20, -25, 8, 1, '#c9a230');
+      rect(g, -17, -34, 2, 9, '#c9a230'); rect(g, -17, -34, 1, 9, '#f2d27c');
+      poly(g, [[-21, -33], [-11, -33], [-14, -40], [-18, -40]], '#ffd27a');
+      rect(g, -20, -33, 10, 1, '#c9a230');
+      rect(g, -16, -39, 1, 5, '#fff6dc'); rect(g, -17, -37, 3, 2, '#fff0b8');
+      rect(g, -18, -41, 4, 1, '#c9a230');
+      // ── 가운데: 벨벳 패드 위의 원석과 망치 ──
+      rect(g, -9, -24, 18, 1, '#8a2f3a'); rect(g, -8, -25, 16, 1, '#a8444e');
+      set(g, -6, -25, '#c9636a'); set(g, 5, -25, '#c9636a');
+      // 세공 중인 다이아 원석
+      poly(g, [[-4, -31], [0, -35], [4, -31], [0, -26]], '#9fd8f0');
+      poly(g, [[-2, -31], [0, -35], [2, -31], [0, -27]], '#eaf6ff');
+      set(g, -1, -33, '#ffffff'); rect(g, -4, -31, 9, 1, '#c8ecfa');
+      // 작은 망치
+      rect(g, 8, -33, 1, 9, '#c9a469'); rect(g, 8, -33, 1, 4, '#e2bd8a');
+      rect(g, 6, -36, 6, 3, '#8e96a2'); rect(g, 6, -36, 6, 1, '#c8d0da'); rect(g, 10, -34, 2, 1, '#6f7a86');
+      // ── 오른쪽: 열린 보석 상자 ──
+      rect(g, 11, -35, 12, 5, '#84573a'); rect(g, 11, -35, 12, 1, '#e2c067'); rect(g, 11, -31, 12, 1, '#7a5231');
+      rect(g, 12, -34, 10, 2, '#a06bd8'); rect(g, 13, -34, 1, 2, '#ead4ff'); rect(g, 18, -34, 1, 2, '#ead4ff');
+      rect(g, 10, -30, 14, 5, '#6e4a2c'); rect(g, 10, -30, 14, 1, '#c9a230'); rect(g, 11, -25, 12, 1, '#7a5231');
+      rect(g, 11, -29, 12, 3, '#6b4e36'); rect(g, 11, -29, 12, 1, '#8a5f3f');
+      set(g, 12, -28, '#e24a5a'); set(g, 13, -28, '#ffd0d6'); set(g, 15, -28, '#57c07a'); set(g, 16, -28, '#d6f7e0'); set(g, 18, -28, '#4f86d8'); set(g, 19, -28, '#c8e0ff'); set(g, 21, -28, '#fff0a0');
+      // 반짝 별가루 (램프 주변·보석 위)
+      rect(g, 22, -38, 1, 3, '#fff2c8'); rect(g, 21, -37, 3, 1, '#fff2c8');
+      set(g, -11, -44, '#fff0b8'); set(g, -12, -30, '#fff6dc'); set(g, 5, -27, '#ffffff'); set(g, 6, -40, '#fff2c8');
+    }, 4);
+  }
+
   // (8) 박물관 광산존 옆 — 아직 막혀 있는 화석존 입구 (나무 판자 바리케이드 + 안내판). 판 위 글씨는 game.js가 그림
   function museumFossilGate() {
     return sprite('museum_fossil_gate', 64, 74, function (g) {
@@ -20595,6 +21047,7 @@ window.ART = (function () {
       case 'museum_brasslamp': return museumBrassLamp();
       case 'museum_runner': return museumRunner();
       case 'museum_exitlamp': return museumExitLamp();
+      case 'museum_gembench': return museumGemBench();
       default: return null;
     }
   }

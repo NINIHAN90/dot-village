@@ -957,6 +957,26 @@
   const OUTFIT_BY_ID = {};
   OUTFITS.forEach(function (o) { OUTFIT_BY_ID[o.id] = o; });
   const GATHER_ITEMS_IDS = Object.keys(GATHER_ITEMS);
+  // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 보석 장식 12종(public/items.js GEM_ITEMS) + 레시피(public/shop-data.js GEM_RECIPES)
+  //    · kind 'furniture' = 성공 시 내 집 가구 보관함(S.owned)으로 · kind 'good' = 가방(S.inv, GATHER_ITEMS에 등록됨)으로
+  //    · 판정은 서버 권위(onGemCraft · gem_craft / gem_craft_result / gem_craft_fail) — 클라는 응답을 받은 때만 보유·코인을 바꿉니다
+  const GEM_ITEMS = window.GEM_ITEMS || [];
+  const GEM_ITEM_BY_ID = {};
+  GEM_ITEMS.forEach(function (g) { GEM_ITEM_BY_ID[g.id] = g; });
+  const GEM_RARITY = window.GEM_RARITY || {};
+  const GEM_RECIPES = window.GEM_RECIPES || {};
+  const GEM_GROUPS = window.GEM_CRAFT_GROUPS || [{ id: 'all', name: '전체', emoji: '🔨' }];
+  const GEM_ANIM_MS = 1100;            // 망치질·반짝임 연출 최소 시간(서버 응답이 빨라도 이만큼 보여 준 뒤 결과 반영)
+  const GEM_PENDING_MS = 6000;         // gem_craft 응답 대기 최대 시간
+  const GEM_CONSOLATION_MIN = 15, GEM_CONSOLATION_MAX = 30;   // 실패 위로금 조약돌 코인
+  const GEM_FAIL_TAUNTS = [
+    '망치가 손을 미끄러졌어요!',
+    '보석이 삐걱하더니… 앗, 조각이 날아갔어요',
+    '화로 불꽃이 갑자기 확 튀었어요!',
+    '원석이 세공을 못 버티고 갈라졌어요',
+    '집중하던 순간, 바람이 작업대를 훑고 지나갔어요',
+    '쨍그랑… 오늘은 보석과 살짝 안 맞는 날이네요'
+  ];
   const GATHER_REGEN_MS = 60 * 1000;  // 채집물도 60초 뒤 다시 자랍니다
   // 🪵 유목(3곳) · ✨ 발광버섯(4곳)도 다른 채집물과 같이 1분(60초)마다 다시 자랍니다 (서버와 같은 값)
   const GATHER_REGEN_MS_BY_ITEM = { driftwood: 60 * 1000, glow_mushroom: 60 * 1000, sun_bloom: 40 * 1000, dew_berry: 50 * 1000 };
@@ -1908,6 +1928,9 @@
     dinoModal: $('#dinoModal'), dinoClose: $('#dinoClose'), dinoHeading: $('#dinoHeading'), dinoEyebrow: $('#dinoEyebrow'),
     dinoTip: $('#dinoTip'), dinoProgress: $('#dinoProgress'), dinoParts: $('#dinoParts'), dinoBag: $('#dinoBag'),
     dinoBagCount: $('#dinoBagCount'), dinoNote: $('#dinoNote'),
+    // 🔨 보석 세공 작업대 — 보석 장식 12종 세공 모달 (2026-12-31 ?v=20261231b)
+    gemCraftModal: $('#gemCraftModal'), gemClose: $('#gemClose'), gemCoins: $('#gemCoins'),
+    gemTabs: $('#gemTabs'), gemList: $('#gemList'), gemResult: $('#gemResult'), gemStage: $('#gemStage'), gemNote: $('#gemNote'),
     titleList: $('#titleList'), titleNote: $('#titleNote')
   };
 
@@ -2962,6 +2985,8 @@
       case 'museum_fossil_fence': return { x0: x - 20, x1: x + 20, y0: y - 8, y1: y - 1 };   // 화석존 안전 가드(2026-12-29d · 지금 광산존은 스탠션 로프로 대체)
       // ⛏️ 2026-12-29e 광산존 새 단장 — 황동 랜턴·벨벳 러너 카펫·출구 바닥 랜턴·벨벳 로프
       case 'museum_brasslamp': case 'museum_runner': return null;
+      // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 발밑 충돌 — 스프라이트 56×52 · 받침·작업대 폭만 막습니다
+      case 'museum_gembench': return { x0: x - 24, x1: x + 24, y0: y - 18, y1: y - 2 };
       case 'museum_exitlamp': return { x0: x - 4, x1: x + 4, y0: y - 5, y1: y };
       case 'museum_rope': {
         const span = Math.max(0, Number(o.span) || 0) * TILE;
@@ -3625,6 +3650,7 @@
       if (dom.hermitModal && !dom.hermitModal.hidden) { closeHermit(); return; }
       if (dom.museumModal && !dom.museumModal.hidden) { closeMuseum(); return; }
       if (dom.dinoModal && !dom.dinoModal.hidden) { closeDinoModal(); return; }
+      if (dom.gemCraftModal && !dom.gemCraftModal.hidden) { closeGemCraft(); return; }
     }
     if (anyOverlayOpen()) return;
     const dir = KEYMAP[e.key];
@@ -13153,6 +13179,20 @@
     });
     return best;
   }
+  // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 발밑(앞) 앞에 서면 [🔨 보석 세공하기] (museum_mine 전용)
+  function gemBenchObj() {
+    if (sceneId !== 'museum_mine') return null;
+    return museumObj('museum_gembench')[0] || null;
+  }
+  function nearGemBench() {
+    const o = gemBenchObj();
+    if (!o) return null;
+    const bx = o.x * TILE, by = o.y * TILE;
+    const dx = Math.abs(self.x - bx);
+    const gap = self.y - by;
+    if (dx > 34 || gap < -14 || gap > 38) return null;
+    return { o: o, d: Math.hypot(dx * 0.6, Math.max(0, gap - 6)) };
+  }
   function enterMuseumArch(o) {
     if (!o || !o.to || !SCENES[o.to]) return;
     const target = SCENES[o.to];
@@ -13813,6 +13853,25 @@
       museumGlow(x, y - 16, 30, '110,226,246', 0.22 * fl);
       museumGlow(x, y - 18, 12, '210,248,255', 0.28 * fl);
       museumGlow(x + 5, y - 12, 22, '168,140,240', 0.18 * fl);
+    });
+    // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 작은 황동 램프 불빛 + 보석 반짝
+    museumObj('museum_gembench').forEach(function (o, i) {
+      const x = o.x * TILE, y = o.y * TILE;
+      const fl = 0.84 + 0.16 * Math.sin(t * 0.0024 + i * 1.7);
+      museumGlow(x - 16, y - 36, 30, '255,206,120', 0.26 * fl);
+      museumGlow(x - 16, y - 38, 10, '255,238,186', 0.34 * fl);
+      for (let k = 0; k < 3; k++) {
+        const ph = ((t * 0.00038 + k * 0.37 + i * 0.21) % 1 + 1) % 1;
+        const a = Math.sin(ph * Math.PI);
+        if (a <= 0.05) continue;
+        const sx = x - 18 + k * 14 + Math.sin(t * 0.002 + k * 1.9) * 2;
+        const sy = y - 44 - k * 3;
+        ctx.fillStyle = 'rgba(255,246,214,' + (0.75 * a).toFixed(3) + ')';
+        ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+        ctx.fillStyle = 'rgba(255,236,170,' + (0.45 * a).toFixed(3) + ')';
+        ctx.fillRect(Math.round(sx) - 1, Math.round(sy), 3, 1);
+        ctx.fillRect(Math.round(sx), Math.round(sy) - 1, 1, 3);
+      }
     });
   }
   // 🐚 2026-12-30(?v=20261230p) 화석존 — 유리 쇼케이스 3동 연출 (광산존 FX를 화석존 쇼케이스 비율에 맞춰 새로 그림)
@@ -15508,6 +15567,240 @@
     if (dom.dinoNote) dom.dinoNote.textContent = '기증한 뼈 조각은 서버에 영구 저장되고, 같은 부위는 한 번만 기증할 수 있어요 · 20부위를 모두 채우면 황금 명판과 「20/20 완성!」 배지가 빛나요';
   }
 
+  /* ------------------------------------------------------------------ 🔨 보석 세공 작업대 (2026-12-31 ?v=20261231b)
+     · 박물관 ⛏️ 광산화석존의 museum_gembench 앞에서 [🔨 보석 세공하기] → 이 모달
+     · 보석 장식 12종 카드(아이콘·이름·등급/성공률 배지·재료 보유/필요·세공비·세공하기 버튼)
+     · 세공 요청은 서버 권위(gem_craft) — 응답(gem_craft_result)을 받은 때만 원석·코인·보상을 반영합니다
+     · 성공: 망치질 → 반짝임과 함께 지급(가구 8종 → 내 집 가구 보관함 S.owned / 공예품 4종 → 가방 S.inv)
+     · 실패: 필요 원석 중 1개만 소멸 + 세공비 차감 + 위로금 조약돌 코인(15~30) + 재치 있는 실패 토스트 */
+  let gemTab = 'all';
+  let gemPending = null;       // { reqId, id, t0, at, got } — 서버 응답을 기다리는 중
+  let gemLast = null;          // 마지막 세공 결과
+  let gemStage = null;         // { phase: 'crafting' | 'success' | 'fail', id, ... }
+  let gemTimer = 0;
+
+  function gemRarityOf(it) {
+    return GEM_RARITY[it && it.rarity] || { label: '일반', chance: 80, color: '#6f8a4e', bg: '#eaf2dc', line: '#b9cf98' };
+  }
+  function gemNeedsState(id) {
+    const it = GEM_ITEM_BY_ID[id] || {};
+    const rec = GEM_RECIPES[id] || { needs: [], fee: 0 };
+    const needs = (rec.needs || []).map(function (nd) {
+      const have = oreBagCount(nd.id);
+      return { id: nd.id, name: itemName('ore', nd.id), n: nd.n, have: have, ok: have >= nd.n };
+    });
+    const allOk = needs.every(function (nd) { return nd.ok; });
+    const fee = Math.max(0, Math.floor(Number(rec.fee) || 0));
+    const feeOk = S.coins >= fee;
+    let reason = '';
+    if (!allOk) reason = 'mat';
+    else if (!feeOk) reason = 'coins';
+    else if (it.kind === 'good' && bagTotal() >= bagMax()) reason = 'bag';
+    return { needs: needs, fee: fee, feeOk: feeOk, allOk: allOk, reason: reason, can: !reason };
+  }
+  function gemBlockText(reason) {
+    if (reason === 'mat') return '원석 부족';
+    if (reason === 'coins') return '코인 부족';
+    if (reason === 'bag') return '가방 가득 참';
+    return '';
+  }
+
+  function gemCardEl(it) {
+    const rar = gemRarityOf(it);
+    const st = gemNeedsState(it.id);
+    const card = el('div', 'gem-card r-' + it.rarity + (st.can ? '' : ' short'));
+    card.dataset.gemId = it.id;
+    card.dataset.rarity = it.rarity;
+    card.dataset.group = it.group || '';
+    // 머리 — 아이콘 + 이름·등급 배지·성공률 배지·설명
+    const head = el('div', 'gem-card-head');
+    const icon = el('div', 'gem-icon');
+    icon.appendChild(iconCanvas(it.id, 40));
+    head.appendChild(icon);
+    const title = el('div', 'gem-title');
+    const nameRow = el('div', 'gem-name-row');
+    nameRow.appendChild(el('span', 'gem-name', it.emoji + ' ' + it.name));
+    nameRow.appendChild(el('span', 'gem-badge rarity ' + it.rarity, rar.label));
+    nameRow.appendChild(el('span', 'gem-badge rate ' + it.rarity, '성공 ' + rar.chance + '%'));
+    title.appendChild(nameRow);
+    title.appendChild(el('div', 'gem-desc', it.desc || ''));
+    title.appendChild(el('div', 'gem-where', it.kind === 'furniture' ? '🏠 성공 시 내 집 가구 보관함으로' : '🎒 성공 시 가방으로 · 선물·편지 동봉·판매 가능'));
+    head.appendChild(title);
+    card.appendChild(head);
+    // 재료 줄 — 원석(보유/필요) + 세공비
+    const mats = el('div', 'gem-mats');
+    st.needs.forEach(function (nd) {
+      const chip = el('span', 'gem-mat' + (nd.ok ? ' ok' : ' short'));
+      chip.dataset.oreId = nd.id;
+      chip.dataset.need = String(nd.n);
+      chip.dataset.have = String(nd.have);
+      chip.appendChild(iconCanvas(nd.id, 18));
+      chip.appendChild(document.createTextNode(' ' + nd.name + ' ' + nd.n + ' · 보유 ' + nd.have));
+      mats.appendChild(chip);
+    });
+    const feeChip = el('span', 'gem-mat fee' + (st.feeOk ? ' ok' : ' short'));
+    feeChip.dataset.fee = String(st.fee);
+    feeChip.textContent = '🪙 세공비 ' + st.fee;
+    mats.appendChild(feeChip);
+    card.appendChild(mats);
+    // 버튼
+    const act = el('div', 'gem-card-act');
+    const btn = el('button', 'mini accent gem-btn', (gemPending && gemPending.id === it.id) ? '세공 중…' : '세공하기');
+    btn.type = 'button';
+    btn.dataset.gemBtn = it.id;
+    if (!st.can || gemPending) btn.disabled = true;
+    if (!st.can) btn.title = gemBlockText(st.reason);
+    btn.addEventListener('click', function () { requestGemCraft(it.id); });
+    act.appendChild(btn);
+    if (!st.can) act.appendChild(el('span', 'gem-block-note', gemBlockText(st.reason)));
+    card.appendChild(act);
+    return card;
+  }
+
+  function renderGemStage() {
+    if (!dom.gemStage) return;
+    if (!gemStage) { dom.gemStage.hidden = true; dom.gemStage.innerHTML = ''; dom.gemStage.className = 'gem-stage'; return; }
+    const it = GEM_ITEM_BY_ID[gemStage.id] || {};
+    dom.gemStage.hidden = false;
+    dom.gemStage.className = 'gem-stage ' + gemStage.phase;
+    dom.gemStage.innerHTML = '';
+    if (gemStage.phase === 'crafting') {
+      const box = el('div', 'gem-anim crafting');
+      box.appendChild(el('span', 'gem-hammer', '🔨'));
+      box.appendChild(el('span', 'gem-anvil', '🪨'));
+      box.appendChild(el('span', 'gem-spark sp1', '✨'));
+      box.appendChild(el('span', 'gem-spark sp2', '✨'));
+      box.appendChild(el('span', 'gem-spark sp3', '✦'));
+      dom.gemStage.appendChild(box);
+      dom.gemStage.appendChild(el('div', 'gem-stage-title', (it.emoji || '🔨') + ' ' + (it.name || '보석 장식') + ' 세공하는 중…'));
+      dom.gemStage.appendChild(el('div', 'gem-stage-sub', '망치질 소리가 작업대에 울려 퍼져요'));
+    } else if (gemStage.phase === 'success') {
+      const box = el('div', 'gem-anim success');
+      const icon = el('div', 'gem-res-icon');
+      icon.appendChild(iconCanvas(gemStage.id, 56));
+      box.appendChild(icon);
+      box.appendChild(el('span', 'gem-spark sp1', '✨'));
+      box.appendChild(el('span', 'gem-spark sp2', '✨'));
+      box.appendChild(el('span', 'gem-spark sp3', '✦'));
+      dom.gemStage.appendChild(box);
+      dom.gemStage.appendChild(el('div', 'gem-stage-title', '✨ 세공 성공! ' + (it.emoji || '') + ' ' + (it.name || '')));
+      dom.gemStage.appendChild(el('div', 'gem-stage-sub', it.kind === 'furniture' ? '🏠 내 집 가구 보관함에 넣었어요 · [🪑 가구 배치]에서 놓아 보세요' : '🎒 가방에 넣었어요 · 선물·편지 동봉·판매가 돼요'));
+    } else {
+      const box = el('div', 'gem-anim fail');
+      box.appendChild(el('span', 'gem-break', '💥'));
+      box.appendChild(el('span', 'gem-shard', '🔹'));
+      dom.gemStage.appendChild(box);
+      dom.gemStage.appendChild(el('div', 'gem-stage-title', '💥 세공 실패… ' + (gemStage.brokenName || '원석') + ' 1개가 깨졌어요'));
+      dom.gemStage.appendChild(el('div', 'gem-stage-sub', '세공비 ' + (gemStage.fee || 0) + '코인 차감 · 위로금 조약돌 코인 +' + (gemStage.consolation || 0) + ' · 나머지 원석은 그대로 보관돼요'));
+    }
+  }
+
+  function renderGemCraft() {
+    if (!dom.gemCraftModal) return;
+    if (dom.gemCoins) dom.gemCoins.textContent = String(S.coins);
+    if (dom.gemTabs) {
+      dom.gemTabs.innerHTML = '';
+      GEM_GROUPS.forEach(function (g) {
+        const n = GEM_ITEMS.filter(function (it) { return g.id === 'all' || it.group === g.id; }).length;
+        const b = el('button', 'gem-tab' + (gemTab === g.id ? ' active' : ''), (g.emoji ? g.emoji + ' ' : '') + g.name + ' ' + n);
+        b.type = 'button';
+        b.dataset.group = g.id;
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', gemTab === g.id ? 'true' : 'false');
+        b.addEventListener('click', function () { if (gemTab === g.id) return; gemTab = g.id; renderGemCraft(); if (dom.gemList) dom.gemList.scrollTop = 0; });
+        dom.gemTabs.appendChild(b);
+      });
+    }
+    if (dom.gemList) {
+      dom.gemList.innerHTML = '';
+      GEM_ITEMS.filter(function (it) { return gemTab === 'all' || it.group === gemTab; }).forEach(function (it) {
+        dom.gemList.appendChild(gemCardEl(it));
+      });
+    }
+    if (dom.gemNote) dom.gemNote.textContent = '🌶️ 중맛 세공 — 일반 성공 80% · 희귀 성공 55% · 전설 성공 35% · 실패해도 필요 원석 1개만 깨지고 나머지는 그대로 남아요 (위로금 15~30코인)';
+    renderGemStage();
+  }
+
+  function openGemCraft() {
+    if (!S.joined) return;
+    renderGemCraft();
+    if (dom.gemCraftModal) dom.gemCraftModal.hidden = false;
+    walkPath = null;
+    setChatOpen(false);
+  }
+  function closeGemCraft() {
+    if (!dom.gemCraftModal) return;
+    dom.gemCraftModal.hidden = true;
+  }
+
+  function requestGemCraft(id) {
+    if (!S.joined) return false;
+    const it = GEM_ITEM_BY_ID[id], rec = GEM_RECIPES[id];
+    if (!it || !rec) return false;
+    if (gemPending) { toast('🔨 이미 세공 중이에요 · 잠시만 기다려 주세요'); return false; }
+    const st = gemNeedsState(id);
+    if (!st.can) {
+      toast(st.reason === 'mat' ? '⛏️ 원석이 부족해요 · 깊은 광산에서 광맥을 캐 보세요'
+        : st.reason === 'coins' ? '🪙 세공비 코인이 부족해요'
+        : '🎒 가방이 가득 차서 공예품을 받을 수 없어요 · 가방을 비워 주세요');
+      return false;
+    }
+    const reqId = 'gc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const ores = {};
+    ORES.forEach(function (o) { const n = oreBagCount(o.id); if (n > 0) ores[o.id] = n; });
+    const sent = net.send({ t: 'gem_craft', reqId: reqId, id: id, ores: ores, coins: S.coins });
+    if (!sent) { toast('서버와 연결이 끊겨 세공하지 못했어요'); return false; }
+    gemPending = { reqId: reqId, id: id, t0: performance.now(), at: Date.now(), got: false };
+    gemLast = null;
+    gemStage = { phase: 'crafting', id: id };
+    renderGemCraft();
+    if (gemTimer) clearTimeout(gemTimer);
+    gemTimer = setTimeout(function () {
+      if (gemPending && gemPending.reqId === reqId && !gemPending.got) {
+        gemPending = null; gemStage = null; gemTimer = 0;
+        toast('🔨 세공 응답이 없어요 · 잠시 뒤 다시 시도해 주세요');
+        renderGemCraft();
+      }
+    }, GEM_PENDING_MS);
+    return true;
+  }
+
+  function finishGemCraft(msg) {
+    if (gemTimer) { clearTimeout(gemTimer); gemTimer = 0; }
+    gemPending = null;
+    const item = GEM_ITEM_BY_ID[msg.id] || {};
+    const okOutcome = msg.outcome === 'success';
+    // 서버 권위 상태 반영 — 원석(oresAfter)·코인(coinsAfter)을 응답 그대로 맞춥니다
+    if (msg.oresAfter && typeof msg.oresAfter === 'object') {
+      ORES.forEach(function (o) {
+        const n = Math.max(0, Math.floor(Number(msg.oresAfter[o.id]) || 0));
+        if (n > 0) S.oreBag[o.id] = Math.min(9999, n); else delete S.oreBag[o.id];
+      });
+    }
+    if (isFinite(Number(msg.coinsAfter))) S.coins = Math.max(0, Math.floor(Number(msg.coinsAfter)));
+    if (okOutcome) {
+      if (item.kind === 'furniture') S.owned[item.id] = (S.owned[item.id] || 0) + 1;
+      else if (item.kind === 'good') bagAddOf('gather', item.id, 1);
+    }
+    const brokenName = msg.broken ? itemName('ore', msg.broken) : '';
+    gemLast = { reqId: msg.reqId, id: msg.id, outcome: msg.outcome, broken: msg.broken || '', brokenName: brokenName,
+      consolation: Math.max(0, Math.floor(Number(msg.consolation) || 0)), fee: Math.max(0, Math.floor(Number(msg.fee) || 0)),
+      consumed: Array.isArray(msg.consumed) ? msg.consumed : [] };
+    gemStage = { phase: okOutcome ? 'success' : 'fail', id: msg.id, broken: msg.broken || '', brokenName: brokenName, consolation: gemLast.consolation, fee: gemLast.fee };
+    persist();
+    updateBag(); updateWallet(); renderShopIfOpen(); renderWalletIfOpen();
+    if (okOutcome) {
+      sfx.fanfare();
+      const where = item.kind === 'furniture' ? '🏠 내 집 가구 보관함에 넣었어요 ([🪑 가구 배치]에서 놓아 보세요)' : '🎒 가방에 넣었어요 (선물·판매 가능)';
+      toast('✨ 세공 성공! ' + (item.emoji || '') + ' ' + (item.name || '보석 장식') + ' 완성 · ' + where);
+    } else {
+      sfx.pickup();
+      const taunt = GEM_FAIL_TAUNTS[Math.floor(Math.random() * GEM_FAIL_TAUNTS.length)];
+      toast('💥 세공 실패… ' + taunt + ' · ' + brokenName + ' 1개가 깨졌어요 · 위로금 조약돌 코인 +' + gemLast.consolation + ' (나머지 원석은 그대로예요)');
+    }
+    if (dom.gemCraftModal && !dom.gemCraftModal.hidden) renderGemCraft();
+  }
+
   function findInteraction() {
     if (!S.joined) return null;
     if (cartRide || liftRide) return null;   // 🛤️ 광차·🛗 리프트 타는 중에는 다른 행동 없음
@@ -15889,6 +16182,11 @@
           cands.push({ d: ds.d, make: function () { return { kind: 'dinoStand', label: dlabel, dinoId: ds.o.dino, stand: ds.o }; } });
         }
       }
+      // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 광산화석존 안에서만
+      if (sceneId === 'museum_mine') {
+        const gb = nearGemBench();
+        if (gb) cands.push({ d: gb.d, make: function () { return { kind: 'gemBench', label: '🔨 보석 세공하기' }; } });
+      }
       const seatMs = nearSeat();
       if (seatMs) {
         cands.push({ d: seatMs.d, make: function () { return { kind: 'seat', label: '🪑 앉기', seat: seatMs }; } });
@@ -16025,6 +16323,7 @@
       case 'museum': openMuseum(); break;
       case 'museumArch': enterMuseumArch(it.arch); break;
       case 'dinoStand': openDinoModal(it.dinoId); break;
+      case 'gemBench': openGemCraft(); break;
       case 'salon': openSalon(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
@@ -23690,6 +23989,32 @@
         }
         case 'furn_sell_fail': {
           onFurnSellFail(msg);
+          break;
+        }
+        // 🔨 보석 세공 작업대 — 서버 권위 판정 결과(성공/실패)만 원석·코인·보상에 반영합니다
+        case 'gem_craft_result': {
+          if (!gemPending || msg.reqId !== gemPending.reqId) break;
+          gemPending.got = true;
+          if (gemTimer) { clearTimeout(gemTimer); gemTimer = 0; }
+          const gemWait = Math.max(0, GEM_ANIM_MS - (performance.now() - gemPending.t0));
+          if (gemWait > 0) {
+            setTimeout(function () { if (gemPending && gemPending.reqId === msg.reqId) finishGemCraft(msg); }, gemWait);
+          } else {
+            finishGemCraft(msg);
+          }
+          break;
+        }
+        case 'gem_craft_fail': {
+          if (!gemPending || (msg.reqId && msg.reqId !== gemPending.reqId)) break;
+          if (gemTimer) { clearTimeout(gemTimer); gemTimer = 0; }
+          gemPending = null; gemStage = null;
+          const gemReason = msg.reason || '';
+          toast(gemReason === 'mat' ? '⛏️ 원석이 부족해요 · 보유 원석을 다시 확인해 주세요'
+            : gemReason === 'coins' ? '🪙 세공비 코인이 부족해요'
+            : gemReason === 'dup' ? '이미 처리된 세공이에요'
+            : gemReason === 'busy' ? '🔨 방금 전에 세공했어요 · 잠시 뒤 다시 시도해 주세요'
+            : '세공을 시작하지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+          if (dom.gemCraftModal && !dom.gemCraftModal.hidden) renderGemCraft();
           break;
         }
         case 'furniture': {
@@ -32929,6 +33254,9 @@
   // 🦕 공룡 화석존 조립 현황·기증 모달 닫기
   if (dom.dinoClose) dom.dinoClose.addEventListener('click', closeDinoModal);
   if (dom.dinoModal) dom.dinoModal.addEventListener('click', function (e) { if (e.target === dom.dinoModal) closeDinoModal(); });
+  // 🔨 보석 세공 작업대 모달 닫기 (2026-12-31 ?v=20261231b)
+  if (dom.gemClose) dom.gemClose.addEventListener('click', closeGemCraft);
+  if (dom.gemCraftModal) dom.gemCraftModal.addEventListener('click', function (e) { if (e.target === dom.gemCraftModal) closeGemCraft(); });
 
 
   /* ------------------------------------------------------------------ 🐑 2027 정미년 새해 선물 — 붉은양 코스튬 */
@@ -33688,7 +34016,7 @@
       (dom.whaleModal && !dom.whaleModal.hidden) || (dom.whaleFeedModal && !dom.whaleFeedModal.hidden) ||
       (dom.sheepGiftModal && !dom.sheepGiftModal.hidden) ||
       (dom.boardModal && !dom.boardModal.hidden) || (dom.museumModal && !dom.museumModal.hidden) ||
-      (dom.dinoModal && !dom.dinoModal.hidden) ||
+      (dom.dinoModal && !dom.dinoModal.hidden) || (dom.gemCraftModal && !dom.gemCraftModal.hidden) ||
       (dom.boxModal && !dom.boxModal.hidden) ||
       (dom.giftModal && !dom.giftModal.hidden) ||
       (dom.cookModal && !dom.cookModal.hidden) ||
@@ -36505,6 +36833,47 @@
         tabs: Array.prototype.map.call(dom.bookModal ? dom.bookModal.querySelectorAll('.book-tab') : [], function (b) {
           return { id: b.id, text: b.textContent, active: b.classList.contains('active') };
         }) };
+    },
+    // 🔨 보석 세공 작업대 검수용 (2026-12-31 ?v=20261231b)
+    openGemCraft: function () { openGemCraft(); return !!(dom.gemCraftModal && !dom.gemCraftModal.hidden); },
+    closeGemCraft: closeGemCraft,
+    gemCraftTab: function (g) { if (GEM_GROUPS.some(function (x) { return x.id === g; })) { gemTab = g; renderGemCraft(); } return gemTab; },
+    gemCraft: function (id) { return requestGemCraft(id); },
+    gemCraftView: function () {
+      const cards = Array.prototype.map.call(dom.gemList ? dom.gemList.querySelectorAll('.gem-card') : [], function (c) {
+        const bt = c.querySelector('.gem-btn');
+        return {
+          id: c.dataset.gemId, rarity: c.dataset.rarity, group: c.dataset.group, cls: c.className,
+          text: (c.textContent || '').replace(/\s+/g, ' ').trim(),
+          badgeRate: (c.querySelector('.gem-badge.rate') || {}).textContent || '',
+          badgeRarity: (c.querySelector('.gem-badge.rarity') || {}).textContent || '',
+          disabled: !!(bt && bt.disabled),
+          btnText: bt ? bt.textContent : '',
+          mats: Array.prototype.map.call(c.querySelectorAll('.gem-mat'), function (m) {
+            return { ore: m.dataset.oreId || '', cls: m.className, text: (m.textContent || '').replace(/\s+/g, ' ').trim() };
+          })
+        };
+      });
+      return {
+        open: !!(dom.gemCraftModal && !dom.gemCraftModal.hidden), tab: gemTab, coins: S.coins,
+        ores: Object.assign({}, S.oreBag), owned: Object.assign({}, S.owned), bag: Object.assign({}, S.inv),
+        pending: gemPending ? { id: gemPending.id, reqId: gemPending.reqId } : null,
+        stage: gemStage ? { phase: gemStage.phase, id: gemStage.id, broken: gemStage.broken || '', consolation: gemStage.consolation || 0, fee: gemStage.fee || 0 } : null,
+        stageText: dom.gemStage && !dom.gemStage.hidden ? (dom.gemStage.textContent || '').replace(/\s+/g, ' ').trim() : '',
+        stageCls: dom.gemStage ? dom.gemStage.className : '',
+        last: gemLast ? Object.assign({}, gemLast) : null,
+        cards: cards,
+        tabs: Array.prototype.map.call(dom.gemTabs ? dom.gemTabs.querySelectorAll('.gem-tab') : [], function (b) { return { group: b.dataset.group, text: (b.textContent || '').replace(/\s+/g, ' ').trim(), active: b.classList.contains('active') }; }),
+        note: dom.gemNote ? dom.gemNote.textContent : ''
+      };
+    },
+    gemRecipe: function (id) { return GEM_RECIPES[id] ? JSON.parse(JSON.stringify(GEM_RECIPES[id])) : null; },
+    gemItems: function () { return GEM_ITEMS.map(function (g) { return { id: g.id, name: g.name, emoji: g.emoji, group: g.group, kind: g.kind, rarity: g.rarity, chance: g.chance, price: g.price }; }); },
+    // 검수용 — 보석 세공 작업대 위치·거리·상호작용
+    gemBench: function () {
+      const o = gemBenchObj();
+      return { scene: sceneId, x: o ? o.x : null, y: o ? o.y : null, near: !!nearGemBench(),
+        dist: o ? Math.round(Math.hypot(o.x * TILE - self.x, o.y * TILE - self.y) * 10) / 10 : null };
     },
     fossilSampleRolls: function (layer, n) {
       const out = {};

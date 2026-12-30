@@ -1463,7 +1463,16 @@ const FURNITURE = {
   hanging_vine_pot: { w: 1, h: 1, flat: false, price: 150 },
   pastel_bench: { w: 3, h: 1, flat: false, sit: 'sit', price: 240 },
   rattan_basket_set: { w: 2, h: 1, flat: false, price: 190 },
-  mini_terrarium: { w: 1, h: 1, flat: false, price: 260 }
+  mini_terrarium: { w: 1, h: 1, flat: false, price: 260 },
+  // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 보석 장식 가구 8종 (공방 비판매 · 세공 성공 시 지급 · shop-data.js FURNITURE와 같은 칸 수·가격)
+  gem_amethyst_lamp: { w: 1, h: 1, flat: false, price: 500 },
+  gem_crystal_vase: { w: 1, h: 1, flat: false, price: 520 },
+  gem_gold_mirror: { w: 1, h: 1, flat: false, price: 1200 },
+  gem_star_jewelbox: { w: 1, h: 1, flat: false, price: 1250 },
+  gem_rock_cluster: { w: 1, h: 1, flat: false, price: 1150 },
+  gem_moon_orb: { w: 1, h: 1, flat: false, price: 2600 },
+  gem_rainbow_mobile: { w: 1, h: 1, flat: false, price: 2600 },
+  gem_legend_trophy: { w: 1, h: 1, flat: false, price: 2800 }
 };
 // 💰 공방 가구 팔기 (2026-12-28 ?v=20261228f) — 안 쓰는 가구를 원가의 30%에 되팔아요
 //    · 가격은 반드시 이 서버 가격표(FURNITURE[id].price)에서만 계산합니다(클라이언트가 보낸 금액은 쓰지 않음).
@@ -1645,6 +1654,48 @@ const ORES = {
   ore_diamond: { name: '다이아몬드', rarity: 'legend', price: 180 }
 };
 const ORE_IDS = Object.keys(ORES);
+// 🔨 보석 세공 작업대 (2026-12-31 ?v=20261231b) — public/items.js GEM_ITEMS · public/shop-data.js GEM_RECIPES와 같은 값입니다.
+//   · 광산화석존(museum_mine)의 museum_gembench 앞에서 [🔨 보석 세공하기] → gem_craft
+//   · 등급별 성공률(🌶️ 중맛 · 사용자 확정): normal 80% · rare 55% · legend 35%
+//   · 성공: 필요 원석 전부 + 세공비 코인 차감 → 아이템 지급(가구는 클라 S.owned · 공예품은 가방)
+//   · 실패: 필요 원석 중 1개만 소멸 + 세공비 차감 + 위로금 조약돌 코인(15~30) 지급 — 나머지 원석은 보존
+//   · 클라는 { t:'gem_craft', reqId, id, ores:{광물id:보유수}, coins } 스냅샷을 보내고,
+//     서버가 이 표로 재료·코인을 검증하고 확률을 굴린 뒤 oresAfter·coinsAfter가 담긴 gem_craft_result만 돌려줍니다.
+const GEM_ITEMS = {
+  gem_amethyst_lamp:    { name: '자수정 무드등', emoji: '🔮', kind: 'furniture', rarity: 'normal', chance: 80 },
+  gem_crystal_vase:     { name: '투명 수정 꽃병', emoji: '💎', kind: 'furniture', rarity: 'normal', chance: 80 },
+  gem_gold_mirror:      { name: '황금 테두리 거울', emoji: '🪞', kind: 'furniture', rarity: 'rare', chance: 55 },
+  gem_star_jewelbox:    { name: '별빛 보석함', emoji: '✨', kind: 'furniture', rarity: 'rare', chance: 55 },
+  gem_rock_cluster:     { name: '대형 원석 클러스터', emoji: '🪨', kind: 'furniture', rarity: 'rare', chance: 55 },
+  gem_ruby_ring:        { name: '루비 반지', emoji: '💍', kind: 'good', rarity: 'rare', chance: 55 },
+  gem_emerald_necklace: { name: '에메랄드 목걸이', emoji: '📿', kind: 'good', rarity: 'rare', chance: 55 },
+  gem_sapphire_brooch:  { name: '사파이어 브로치', emoji: '⌚', kind: 'good', rarity: 'rare', chance: 55 },
+  gem_mini_crown:       { name: '마을 미니 왕관', emoji: '👑', kind: 'good', rarity: 'legend', chance: 35 },
+  gem_moon_orb:         { name: '달빛 오르골', emoji: '🌙', kind: 'furniture', rarity: 'legend', chance: 35 },
+  gem_rainbow_mobile:   { name: '무지개 프리즘 모빌', emoji: '🌈', kind: 'furniture', rarity: 'legend', chance: 35 },
+  gem_legend_trophy:    { name: '전설의 다이아 트로피', emoji: '🏆', kind: 'furniture', rarity: 'legend', chance: 35 }
+};
+const GEM_RECIPES = {
+  gem_amethyst_lamp:    { needs: [{ id: 'ore_amethyst', n: 1 }, { id: 'ore_quartz', n: 1 }], fee: 200 },
+  gem_crystal_vase:     { needs: [{ id: 'ore_quartz', n: 2 }], fee: 150 },
+  gem_gold_mirror:      { needs: [{ id: 'ore_gold', n: 1 }, { id: 'ore_silver', n: 1 }, { id: 'ore_quartz', n: 1 }], fee: 450 },
+  gem_star_jewelbox:    { needs: [{ id: 'ore_lapis', n: 1 }, { id: 'ore_topaz', n: 1 }, { id: 'ore_obsidian', n: 1 }], fee: 480 },
+  gem_rock_cluster:     { needs: [{ id: 'ore_amethyst', n: 2 }, { id: 'ore_granite', n: 1 }], fee: 420 },
+  gem_ruby_ring:        { needs: [{ id: 'ore_ruby', n: 1 }, { id: 'ore_gold', n: 1 }, { id: 'ore_silver', n: 1 }], fee: 520 },
+  gem_emerald_necklace: { needs: [{ id: 'ore_emerald', n: 1 }, { id: 'ore_silver', n: 1 }, { id: 'ore_quartz', n: 1 }], fee: 520 },
+  gem_sapphire_brooch:  { needs: [{ id: 'ore_lapis', n: 1 }, { id: 'ore_opal', n: 1 }, { id: 'ore_gold', n: 1 }], fee: 560 },
+  gem_mini_crown:       { needs: [{ id: 'ore_gold', n: 1 }, { id: 'ore_ruby', n: 1 }, { id: 'ore_diamond', n: 1 }], fee: 900 },
+  gem_moon_orb:         { needs: [{ id: 'ore_diamond', n: 1 }, { id: 'ore_opal', n: 1 }, { id: 'ore_silver', n: 1 }], fee: 900 },
+  gem_rainbow_mobile:   { needs: [{ id: 'ore_emerald', n: 1 }, { id: 'ore_opal', n: 1 }, { id: 'ore_topaz', n: 1 }], fee: 950 },
+  gem_legend_trophy:    { needs: [{ id: 'ore_diamond', n: 1 }, { id: 'ore_gold', n: 1 }, { id: 'ore_ruby', n: 1 }], fee: 1000 }
+};
+const GEM_CONSOLATION_MIN = 15;
+const GEM_CONSOLATION_MAX = 30;
+// 실패 위로금 — 등급이 높을수록 조금 더 챙겨 줍니다 (모두 15~30 범위)
+const GEM_CONSOLATION_BY_RARITY = { normal: [15, 20], rare: [18, 25], legend: [20, 30] };
+const GEM_CRAFT_GAP_MS = 80;
+const GEM_CRAFT_LOG_KEY = 'gemCraftLog';
+const GEM_CRAFT_LOG_MAX = 120;
 // ⛏️ 깊은 광산 광맥 — 서버가 단일 원본 (2026-12-29 ?v=20261229d)
 //  · 광맥 13개(world.js SCENES.mine의 ore_node id와 같음)마다 생성·리젠 때 광물 1종(일반 65·고급 26·희귀 8·전설 1 — 2026-12-29i)을 미리 정합니다.
 //  · 다중 타격 — 등급별 필요 타격 수: 일반 2 · 고급 4 · 희귀 6 · 전설 8. oreId·등급은 깨질 때까지 클라이언트에 보내지 않습니다.
@@ -2715,6 +2766,8 @@ export class VillageRoom {
     this.furniture = {};   // houseId -> [{ id, x, y, rot }]  (rot 0~3, 없으면 0)
     // 💰 공방 가구 팔기 기록 — { id(reqId), by, nick, item, qty, unit, total, at } (최근 FURN_SELL_LOG_MAX건)
     this.furnSellLog = [];
+    // 🔨 보석 세공 작업대 요청 기록 — { id(reqId), by, nick, item, outcome, at } (최근 GEM_CRAFT_LOG_MAX건 · 같은 reqId 중복 지급 방지)
+    this.gemCraftLog = [];
     // 🛋️ world.js 기본 바닥 가구를 가구 목록으로 1회 편입한 집 방 — houseId('house-3-2' 포함) -> true
     this.furnAdopted = {};
     this.decor = {};       // houseId -> { wall, floor } — 집별(층별) 벽지·바닥재
@@ -2825,6 +2878,7 @@ export class VillageRoom {
         HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY, BUG_KEY, MUSEUM_KEY,
         JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
         FURN_SELL_LOG_KEY,
+        GEM_CRAFT_LOG_KEY,
         'furnDefaultDone',
         TEST_CLAIM_FLAG, RESET_HOUSE7_FLAG, TEST_CLAIM_FLAG_1219Q, TEST_CLAIM_FLAG_1220B,
         TEST_CLAIM_FLAG_1220D, TEST_CLAIM_FLAG_1220F, TEST_CLAIM_FLAG_1220G,
@@ -2853,6 +2907,13 @@ export class VillageRoom {
         this.furnSellLog = savedFurnSell.filter(function (e) {
           return e && typeof e === 'object' && typeof e.id === 'string' && typeof e.item === 'string';
         }).slice(-FURN_SELL_LOG_MAX);
+      }
+      // 🔨 보석 세공 요청 기록 복원 — 잠들었다 깨어도 같은 reqId를 두 번 처리하지 않게
+      const savedGemCraft = await readKey(GEM_CRAFT_LOG_KEY);
+      if (Array.isArray(savedGemCraft)) {
+        this.gemCraftLog = savedGemCraft.filter(function (e) {
+          return e && typeof e === 'object' && typeof e.id === 'string' && typeof e.item === 'string';
+        }).slice(-GEM_CRAFT_LOG_MAX);
       }
       const adopted = await readKey('houseFurnAdopted');
       if (adopted) this.furnAdopted = normalizeFurnAdopted(adopted);
@@ -3428,6 +3489,7 @@ export class VillageRoom {
       case 'house_furniture': return this.onFurniture(ws, st, msg);
       // 💰 공방 가구 팔기 — 서버 가격표로 계산해 확인하고 furn_sell_ok/fail로 답합니다
       case 'furn_sell': return this.onFurnSell(ws, st, msg);
+      case 'gem_craft': return this.onGemCraft(ws, st, msg);
       case 'house_decor': return this.onHouseDecor(ws, st, msg);
       case 'house_upgrade': return this.onHouseUpgrade(ws, st, msg);
       case 'farm_plant': return this.onFarmPlant(ws, st, msg);
@@ -7925,6 +7987,81 @@ export class VillageRoom {
         price: def.price, ownedAfter: owned - qty
       }));
     } catch (e) {}
+  }
+
+  // 🔨 보석 세공 작업대 — 서버 권위 판정 (2026-12-31 ?v=20261231b)
+  //  · 클라이언트는 보유 원석(ores)·코인(coins) 스냅샷과 요청 id(reqId)만 보냅니다. 재료·비용·확률은 서버 표(GEM_ITEMS·GEM_RECIPES)만 씁니다.
+  //  · 성공: 필요 원석 전부 + 세공비 차감 → consumed(전체), broken = null, consolation = 0
+  //  · 실패: 필요 원석 중 무작위 1개만 소멸(broken) + 세공비 차감 + 위로금 조약돌 코인(등급별 15~30) → consumed는 그 1개 (나머지 원석 보존)
+  //  · 같은 reqId가 다시 오면 'dup'으로 거절해 두 번 지급하지 않습니다(gemCraftLog 최근 120건을 storage에 저장).
+  async onGemCraft(ws, st, msg) {
+    if (!st.joined) return;
+    const reqId = String((msg && msg.reqId) || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+    const id = String((msg && msg.id) || '');
+    const fail = (reason, extra) => {
+      try { ws.send(JSON.stringify(Object.assign({ t: 'gem_craft_fail', reqId: reqId, id: id, reason: reason }, extra || {}))); } catch (e) {}
+    };
+    if (!reqId) return fail('req');
+    const item = GEM_ITEMS[id], recipe = GEM_RECIPES[id];
+    if (!item || !recipe) return fail('item');
+    const now = Date.now();
+    if (now - (st.lastGemCraft || 0) < GEM_CRAFT_GAP_MS) return fail('busy');
+    if (Array.isArray(this.gemCraftLog)) {
+      const dup = this.gemCraftLog.some(function (e) {
+        return e && e.id === reqId && (e.by === st.id || e.nick === st.nickname);
+      });
+      if (dup) return fail('dup');
+    }
+    // 보유 원석 스냅샷 — 아는 광물 id만, 0~9999 정수
+    const rawOres = (msg && msg.ores && typeof msg.ores === 'object') ? msg.ores : {};
+    const ores = {};
+    ORE_IDS.forEach(function (oid) { ores[oid] = clampInt(rawOres[oid], 0, 9999, 0); });
+    // 재료 검증 — 모자라면 거절(아무것도 차감하지 않음)
+    const missing = [];
+    recipe.needs.forEach(function (nd) { if ((ores[nd.id] || 0) < nd.n) missing.push(nd.id); });
+    if (missing.length) return fail('mat', { missing: missing });
+    const coins = Math.floor(Number(msg && msg.coins));
+    if (!isFinite(coins) || coins < 0 || coins > 100000000) return fail('coins');
+    if (coins < recipe.fee) return fail('coins', { fee: recipe.fee });
+
+    // 🌶️ 중맛 확률 판정 — 서버만 결정합니다
+    const success = Math.random() * 100 < item.chance;
+    let outcome, broken = null, consolation = 0, consumed;
+    if (success) {
+      outcome = 'success';
+      consumed = recipe.needs.map(function (nd) { return { id: nd.id, n: nd.n }; });
+      recipe.needs.forEach(function (nd) { ores[nd.id] = Math.max(0, (ores[nd.id] || 0) - nd.n); });
+    } else {
+      outcome = 'fail';
+      // 필요 원석 중 무작위 1개만 소멸 (나머지 원석은 보존)
+      const pool = [];
+      recipe.needs.forEach(function (nd) { for (let i = 0; i < nd.n; i++) pool.push(nd.id); });
+      broken = pool[Math.floor(Math.random() * pool.length)] || recipe.needs[0].id;
+      consumed = [{ id: broken, n: 1 }];
+      ores[broken] = Math.max(0, (ores[broken] || 0) - 1);
+      const range = GEM_CONSOLATION_BY_RARITY[item.rarity] || [GEM_CONSOLATION_MIN, GEM_CONSOLATION_MAX];
+      consolation = range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1));
+    }
+    const coinsAfter = coins - recipe.fee + consolation;
+    // 원석은 20종 전부(0 포함)를 그대로 돌려줍니다 — 클라는 이 응답(oresAfter)으로 보유 원석을 맞춥니다
+    const oresAfter = {};
+    ORE_IDS.forEach(function (oid) { oresAfter[oid] = Math.max(0, ores[oid] || 0); });
+
+    st.lastGemCraft = now;
+    try { ws.serializeAttachment(st); } catch (e) {}
+    const result = {
+      t: 'gem_craft_result', reqId: reqId, id: id,
+      outcome: outcome, rarity: item.rarity, chance: item.chance,
+      item: { id: id, name: item.name, emoji: item.emoji, kind: item.kind, rarity: item.rarity },
+      consumed: consumed, broken: broken, fee: recipe.fee, consolation: consolation,
+      coinsAfter: coinsAfter, oresAfter: oresAfter, by: st.id, at: now
+    };
+    const entry = { id: reqId, by: st.id, nick: st.nickname, item: id, outcome: outcome, at: now };
+    if (!Array.isArray(this.gemCraftLog)) this.gemCraftLog = [];
+    this.gemCraftLog.push(entry);
+    if (this.gemCraftLog.length > GEM_CRAFT_LOG_MAX) this.gemCraftLog = this.gemCraftLog.slice(-GEM_CRAFT_LOG_MAX);
+    try { await this.ctx.storage.put(GEM_CRAFT_LOG_KEY, this.gemCraftLog); } catch (e) { /* 저장이 실패해도 이번 응답은 보냅니다 */ }
+    try { ws.send(JSON.stringify(result)); } catch (e) {}
   }
 
   // 🧱 벽지·바닥재 — 집 주인만 바꿀 수 있고, 바뀌면 모두에게 알립니다 (층별로 따로)

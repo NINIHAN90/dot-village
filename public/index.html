@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261231a">
+<link rel="stylesheet" href="./style.css?v=20261231b">
 </head>
 <body>
 <div id="app">
@@ -449,6 +449,28 @@
       <p class="dino-bag-title">가방 속 이 공룡 뼈 <b id="dinoBagCount">0</b>조각</p>
       <div id="dinoBag" class="shop-list dino-list"></div>
       <p id="dinoNote" class="shop-tip"></p>
+    </div>
+  </div>
+
+  <!-- 🔨 보석 세공 작업대 — 광산화석존에서 여는 보석 장식 12종 세공 모달 (2026-12-31 ver 20261231b) -->
+  <div id="gemCraftModal" class="overlay" hidden>
+    <div class="panel shop-panel gem-panel" role="dialog" aria-modal="true" aria-labelledby="gemHeading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">⛏️ 광산화석존 · 🔨 보석 세공 작업대</p>
+          <h2 id="gemHeading">🔨 보석 세공</h2>
+        </div>
+        <button class="close" id="gemClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="shop-tip">원석과 세공비를 내고 보석 장식을 만들어요 · 실패하면 원석 1개만 깨지고 나머지는 그대로 남아요</p>
+      <div class="gem-wallet">
+        <span class="gem-coin">🪙 <b id="gemCoins">0</b> 코인</span>
+        <span class="gem-wallet-note">🌶️ 중맛 세공 · 실패 시 원석 1개 소멸 + 위로금 15~30코인</span>
+      </div>
+      <div id="gemStage" class="gem-stage" hidden aria-live="polite"></div>
+      <div id="gemTabs" class="gem-tabs" role="tablist" aria-label="보석 세공 종류"></div>
+      <div id="gemList" class="gem-list"></div>
+      <p id="gemNote" class="shop-tip"></p>
     </div>
   </div>
 
@@ -1456,12 +1478,12 @@
 
 </div>
 
-<script src="./art.js?v=20261231a"></script>
-<script src="./avatars.js?v=20261231a"></script>
-<script src="./hats.js?v=20261231a"></script>
-<script src="./world.js?v=20261231a"></script>
-<script src="./items.js?v=20261231a"></script>
-<script src="./shop-data.js?v=20261231a"></script>
-<script src="./game.js?v=20261231a"></script>
+<script src="./art.js?v=20261231b"></script>
+<script src="./avatars.js?v=20261231b"></script>
+<script src="./hats.js?v=20261231b"></script>
+<script src="./world.js?v=20261231b"></script>
+<script src="./items.js?v=20261231b"></script>
+<script src="./shop-data.js?v=20261231b"></script>
+<script src="./game.js?v=20261231b"></script>
 </body>
 </html>

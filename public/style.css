@@ -5024,3 +5024,69 @@ button.hermit-q-go {
 @media (max-width: 420px) {
   .dino-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* 🔨 보석 세공 작업대 — 보석 장식 12종 세공 모달 (2026-12-31 ver 20261231b) */
+.gem-panel { max-width: 560px; }
+.gem-wallet { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 4px 0 8px; }
+.gem-coin { display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px; border-radius: 999px; background: #fff6dc; border: 1.5px solid #e6c877; color: #7a5518; font-size: 12px; font-weight: 900; }
+.gem-wallet-note { font-size: 10px; font-weight: 800; color: #8a7760; }
+.gem-stage { margin: 6px 0 10px; padding: 10px 10px 9px; border-radius: 14px; border: 1.5px solid #e6d5b2; background: linear-gradient(180deg, #fffaf0 0%, #fbf1dc 100%); text-align: center; }
+.gem-stage[hidden] { display: none; }
+.gem-stage.crafting { border-color: #e2c88a; background: linear-gradient(180deg, #fff8e6 0%, #f9ecd0 100%); }
+.gem-stage.success { border-color: #e2c067; background: linear-gradient(180deg, #fff8df 0%, #fbe9b6 100%); box-shadow: 0 4px 14px rgba(196,150,50,.22); }
+.gem-stage.fail { border-color: #dcb9a4; background: linear-gradient(180deg, #fdf1e9 0%, #f7e2d6 100%); }
+.gem-anim { position: relative; height: 62px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 30px; }
+.gem-hammer { display: inline-block; transform-origin: 70% 80%; animation: gemHammer .42s ease-in-out infinite; }
+.gem-anvil { font-size: 26px; opacity: .9; }
+.gem-anim.success .gem-res-icon { display: inline-flex; align-items: center; justify-content: center; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle, #fffbe6 0%, #ffeaa8 70%, #f7d878 100%); box-shadow: 0 0 0 3px rgba(255,240,170,.6); animation: gemPop .5s ease-out; }
+.gem-anim.success .gem-res-icon canvas { width: 52px !important; height: 52px !important; image-rendering: pixelated; }
+.gem-anim.fail .gem-break { display: inline-block; font-size: 30px; animation: gemShake .5s ease-in-out; }
+.gem-anim.fail .gem-shard { position: absolute; left: 50%; top: 12px; font-size: 16px; animation: gemShard .9s ease-out forwards; }
+.gem-spark { position: absolute; font-size: 15px; opacity: 0; }
+.gem-spark.sp1 { left: calc(50% - 46px); top: 4px; animation: gemSpark 1.1s ease-in-out infinite; }
+.gem-spark.sp2 { left: calc(50% + 30px); top: 10px; animation: gemSpark 1.1s ease-in-out .35s infinite; }
+.gem-spark.sp3 { left: calc(50% + 2px); top: -2px; color: #f2c94c; animation: gemSpark 1.1s ease-in-out .7s infinite; }
+.gem-stage-title { font-size: 13px; font-weight: 900; color: #5f4420; letter-spacing: -.02em; }
+.gem-stage.fail .gem-stage-title { color: #8a4a32; }
+.gem-stage-sub { margin-top: 2px; font-size: 10.5px; font-weight: 800; color: #8a7760; }
+.gem-tabs { display: flex; gap: 6px; margin: 6px 0 8px; }
+.gem-tab { flex: 1 1 0; min-width: 0; height: 34px; padding: 0 3px; border: 1.5px solid #e6d8bd; border-radius: 11px; background: #fffaf1; color: #7a6a54; font: inherit; font-size: 10.5px; font-weight: 900; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.gem-tab.active { background: #7a4b8a; border-color: #5a3568; color: #fff8e8; box-shadow: 0 4px 10px rgba(90,53,104,.22); }
+.gem-tab:active { transform: scale(.97); }
+.gem-list { display: grid; grid-template-columns: 1fr; gap: 8px; max-height: 51vh; overflow-y: auto; padding: 1px 2px 2px 1px; }
+.gem-card { position: relative; border: 1.5px solid #e6d8bd; border-radius: 14px; background: #fffdf8; padding: 8px 9px 8px; box-shadow: 0 2px 6px rgba(140,110,70,.08); }
+.gem-card.r-normal { border-color: #cfdcb8; }
+.gem-card.r-rare { border-color: #b9d0ec; }
+.gem-card.r-legend { border-color: #e8c87a; background: linear-gradient(180deg, #fffcf1 0%, #fff7e0 100%); }
+.gem-card.short { background: #fbf8f0; }
+.gem-card-head { display: flex; gap: 8px; align-items: flex-start; }
+.gem-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; background: #f7efdd; border: 1.5px solid #eadcc0; display: flex; align-items: center; justify-content: center; }
+.gem-icon canvas { width: 40px !important; height: 40px !important; image-rendering: pixelated; }
+.gem-title { flex: 1; min-width: 0; }
+.gem-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.gem-name { font-size: 13px; font-weight: 900; color: #4a3a26; letter-spacing: -.02em; }
+.gem-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 999px; font-size: 9.5px; font-weight: 900; letter-spacing: -.01em; white-space: nowrap; }
+.gem-badge.rarity.normal { background: #eaf2dc; color: #4f6f38; border: 1px solid #c6d8aa; }
+.gem-badge.rarity.rare { background: #e2ecfa; color: #2f5f9a; border: 1px solid #a9c4e8; }
+.gem-badge.rarity.legend { background: #fbeccb; color: #9a6412; border: 1px solid #e2c067; }
+.gem-badge.rate { background: #4f6f38; color: #fff4d6; border: 1px solid #4f6f38; }
+.gem-badge.rate.rare { background: #2f5f9a; border-color: #2f5f9a; }
+.gem-badge.rate.legend { background: #9a6412; border-color: #9a6412; }
+.gem-desc { margin-top: 3px; font-size: 10.5px; font-weight: 700; line-height: 1.35; color: #7a6852; }
+.gem-where { margin-top: 2px; font-size: 10px; font-weight: 800; color: #8a6a2a; }
+.gem-mats { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 6px; }
+.gem-mat { display: inline-flex; align-items: center; gap: 2px; padding: 2px 6px 2px 3px; border-radius: 999px; font-size: 10px; font-weight: 900; border: 1px solid #e3d5b8; background: #fffaf0; color: #6b5b43; white-space: nowrap; }
+.gem-mat canvas { width: 18px !important; height: 18px !important; image-rendering: pixelated; }
+.gem-mat.ok { background: #eef6e4; border-color: #bdd4a0; color: #415a2c; }
+.gem-mat.short { background: #fdece8; border-color: #e8b9a9; color: #9a442b; }
+.gem-mat.fee { padding-left: 6px; }
+.gem-card-act { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.gem-btn { min-width: 92px; height: 30px; padding: 0 12px; border-radius: 10px; font-size: 12px; font-weight: 900; }
+.gem-btn[disabled] { opacity: .45; }
+.gem-block-note { font-size: 10px; font-weight: 900; color: #b05a3a; }
+@media (min-width: 560px) { .gem-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@keyframes gemHammer { 0%,100% { transform: rotate(-28deg) translateY(-2px); } 45% { transform: rotate(18deg) translateY(2px); } 55% { transform: rotate(14deg) translateY(2px); } }
+@keyframes gemSpark { 0%,100% { opacity: 0; transform: scale(.6) rotate(0deg); } 45% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
+@keyframes gemPop { 0% { transform: scale(.5); opacity: .3; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes gemShake { 0%,100% { transform: translateX(0) rotate(0); } 20% { transform: translateX(-3px) rotate(-8deg); } 45% { transform: translateX(3px) rotate(7deg); } 70% { transform: translateX(-2px) rotate(-4deg); } }
+@keyframes gemShard { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(18px, 16px) rotate(70deg); } }
