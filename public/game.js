@@ -2076,6 +2076,32 @@
   // 🍽️ 저장된 직접 만든 요리 먹인 횟수를 먼저 읽어 둡니다 — 1,000번 이상이면 불러올 때도 입양 마리 수 제한이 없습니다
   const savedPetCookFedCount = Number.isFinite(save.petCookFedCount) ? Math.max(0, Math.min(999999, Math.floor(Number(save.petCookFedCount)))) : 0;
   const savedPetAdoptMax = petAdoptMaxFor(savedPetCookFedCount);
+  // 🦉 빛 올빼미는 PET_MAX(8마리) 한도 밖의 별도 슬롯입니다 (2026-12-31 ?v=20261231l · #46971)
+  function isOwlPet(p) { return !!p && p.sp === 'owl' && p.c === 'light'; }
+  function generalPetCount() { return S.pets.filter(function (p) { return !isOwlPet(p); }).length; }
+  function hasOwlPet() { return S.pets.some(isOwlPet); }
+  // 🐾 저장된 반려동물 정리 — 일반 동물(분양소 종)만 savedPetAdoptMax로 자르고, 빛 올빼미는 9마리째라도 절대 잘리지 않습니다
+  const savedPetsClean = (function () {
+    const out = [];
+    let generalCount = 0;
+    (Array.isArray(save.pets) ? save.pets : []).forEach(function (p) {
+      if (!p || typeof p !== 'object') return;
+      const spDef = ALL_PET_SPECIES.filter(function (s) { return s.id === p.sp; })[0];
+      if (!spDef) return;
+      const cDef = spDef.colors.filter(function (c) { return c.id === p.c; })[0];
+      if (!cDef) return;
+      if (out.some(function (o) { return o.sp === p.sp && o.c === p.c; })) return;
+      const owl = isOwlPet(p);
+      if (!owl && generalCount >= savedPetAdoptMax) return;
+      const nm = (typeof p.n === 'string' ? p.n.trim() : '').slice(0, 8);
+      out.push({ sp: p.sp, c: p.c, n: nm || cDef.nick || cDef.name,
+        bond: Math.max(0, Math.min(100, Math.round(Number(p.bond) || 0))),
+        // 🍖 동물마다 따로 먹이를 먹은 시각(ms) — 0이면 예전 저장본이라 아래에서 채웁니다
+        fedAt: (Number.isFinite(Number(p.fedAt)) && Number(p.fedAt) > 0) ? Math.max(0, Number(p.fedAt)) : 0 });
+      if (!owl) generalCount++;
+    });
+    return out;
+  })();
 
   // 🔧 도구 4종 내구도·예비 마이그레이션 (2026-12-29 ?v=20261229f)
   //  · 예전 저장: rod/hoe/net 은 true/false 뿐 → true 면 내구도 100에서 시작
@@ -2339,37 +2365,22 @@
     furnSales: Array.isArray(save.furnSales) ? save.furnSales.filter(function (x) { return typeof x === 'string' && x; }).slice(-30) : [],
     freeChipDay: Number.isFinite(save.freeChipDay) ? Math.max(0, Math.floor(save.freeChipDay)) : 0,
     // 🐾 분양받은 반려동물 — [{sp, c, n}] · 지금 데리고 다니는 인덱스 · 마지막 밥 준 시각 · 먹이 개수
-    pets: (function () {
-      const out = [];
-      (Array.isArray(save.pets) ? save.pets : []).forEach(function (p) {
-        if (!p || typeof p !== 'object') return;
-        const spDef = ALL_PET_SPECIES.filter(function (s) { return s.id === p.sp; })[0];
-        if (!spDef) return;
-        const cDef = spDef.colors.filter(function (c) { return c.id === p.c; })[0];
-        if (!cDef) return;
-        if (out.some(function (o) { return o.sp === p.sp && o.c === p.c; })) return;
-        const nm = (typeof p.n === 'string' ? p.n.trim() : '').slice(0, 8);
-        out.push({ sp: p.sp, c: p.c, n: nm || cDef.nick || cDef.name,
-          bond: Math.max(0, Math.min(100, Math.round(Number(p.bond) || 0))),
-          // 🍖 동물마다 따로 먹이를 먹은 시각(ms) — 0이면 예전 저장본이라 아래에서 채웁니다
-          fedAt: (Number.isFinite(Number(p.fedAt)) && Number(p.fedAt) > 0) ? Math.max(0, Number(p.fedAt)) : 0 });
-      });
-      return out.slice(0, savedPetAdoptMax);
-    })(),
+    pets: savedPetsClean,
     // 🐾 동행 중인 반려동물 인덱스 목록 — 기본 1마리, 직접 만든 요리 먹이기 25·50·100번에 2·3·4마리 (2026-12-21)
+    // 유효 범위는 한도(savedPetAdoptMax)가 아니라 실제로 복원된 동물 수(savedPetsClean.length) — 9번째 빛 올빼미 인덱스(8)도 허용
     petFollow: (function () {
       const arr = [];
       const src = Array.isArray(save.petFollow) ? save.petFollow
         : (Number.isFinite(save.petIdx) && save.petIdx >= 0 ? [save.petIdx] : []);
       src.forEach(function (v) {
         const i = Math.floor(Number(v));
-        if (!isFinite(i) || i < 0 || i >= savedPetAdoptMax) return;
+        if (!isFinite(i) || i < 0 || i >= savedPetsClean.length) return;
         if (arr.indexOf(i) !== -1) return;
         arr.push(i);
       });
       return arr.slice(0, 4);
     })(),
-    petIdx: Number.isFinite(save.petIdx) ? Math.max(-1, Math.min(savedPetAdoptMax - 1, Math.floor(save.petIdx))) : -1,
+    petIdx: Number.isFinite(save.petIdx) ? Math.max(-1, Math.min(savedPetsClean.length - 1, Math.floor(save.petIdx))) : -1,
     // 🍽️ 부엌에서 직접 만든 요리를 반려동물에게 먹인 누적 횟수 — 칭호 5종(1,000번 애니멀호더 포함)·동행 마리 수·입양 무제한 해금
     petCookFedCount: savedPetCookFedCount,
     petFedAt: Number.isFinite(save.petFedAt) ? Math.max(0, Number(save.petFedAt)) : 0,
@@ -2434,6 +2445,9 @@
     if (!S.pets.length) S.petFollow = [];
     S.petIdx = S.petFollow.length ? S.petFollow[0] : -1;
   })();
+  // 🦉 이미 입양했는데 저장본에서 잘려 없어진 빛 올빼미를 불러오는 즉시 조용히 되돌려 놓습니다 (2026-12-31 ?v=20261231l · #46971)
+  //    (연결 전이라 서버 알림은 join 때 syncSelfPet·join 메시지로 그대로 나갑니다 — 아래 sync:false)
+  restoreOwlIfLost({ quiet: true, sync: false });
   // 저장된 칭호가 지금 기록으로는 열리지 않는 것(저장 데이터 편집 등)이면 달지 않은 것으로 정리합니다.
   // ⛏️ 2026-12-29(?v=20261229i): 채광 칭호 기준이 낚시처럼 30·100·300·500개가 되며 예전 id 'ore_10'이 없어졌습니다 —
   //    'ore_10'을 달고 있던 저장본은 지금 기록으로 열리는 가장 높은 채광 칭호로 안전하게 옮기고(30개 미만이면 빈 칭호) 그대로 이어 갑니다.
@@ -8174,7 +8188,8 @@
   function renderShelter() {
     if (!dom.shelterModal || dom.shelterModal.hidden) return;
     if (dom.shelterCoins) dom.shelterCoins.textContent = '🪙 ' + S.coins.toLocaleString();
-    if (dom.shelterPetCount) dom.shelterPetCount.textContent = S.pets.length;
+    // 🦉 분양소 한도는 일반 동물만 셉니다 — 빛 올빼미는 별도 슬롯 (2026-12-31 ?v=20261231l)
+    if (dom.shelterPetCount) dom.shelterPetCount.textContent = generalPetCount();
     if (dom.shelterPetMax) dom.shelterPetMax.textContent = petAdoptUnlimited() ? '마리 · 무제한' : ('/' + PET_MAX);
 
     // 종류 탭
@@ -8211,7 +8226,7 @@
           const act = el('div', 'act');
           const b = el('button', owned ? 'mini' : 'mini accent', owned ? '보유 중' : '분양');
           b.type = 'button';
-          b.disabled = owned || S.pets.length >= petAdoptMax();
+          b.disabled = owned || generalPetCount() >= petAdoptMax();
           b.addEventListener('click', function () {
             adoptPet(sp.id, cd.id, dom.shelterName ? dom.shelterName.value : '');
           });
@@ -8221,7 +8236,7 @@
         });
       }
       if (dom.shelterNameNote) {
-        dom.shelterNameNote.textContent = S.pets.length >= petAdoptMax()
+        dom.shelterNameNote.textContent = generalPetCount() >= petAdoptMax()
           ? '분양소가 좁아요 · 한 사람이 ' + PET_MAX + '마리까지 데려갈 수 있어요'
           : (petAdoptUnlimited()
             ? '🏡 입양 제한 없음 · 이름은 나중에 [내 동물]에서 바꿀 수 있어요.'
@@ -8294,7 +8309,7 @@
       toast('이미 ' + cd.name + josa(cd.name, '을', '를') + ' 분양받았어요');
       return { ok: false, reason: 'owned' };
     }
-    if (S.pets.length >= petAdoptMax()) {
+    if (generalPetCount() >= petAdoptMax()) {
       toast('한 사람이 데려갈 수 있는 동물은 ' + PET_MAX + '마리까지예요');
       return { ok: false, reason: 'max' };
     }
@@ -17805,13 +17820,42 @@
     }
     return true;
   }
-  // 서버가 알려 준 빛 올빼미 교감·입양 상태를 반영합니다 (입양이면 한 번만 선물 지급)
+  // 🦉 이미 입양한 빛 올빼미({sp:'owl', c:'light'})가 저장본에 없으면 조용히 되돌려 놓습니다 — 중복 추가 없음, 이미 있으면 건드리지 않음 (2026-12-31 ?v=20261231l · #46971)
+  function restoreOwlIfLost(opts) {
+    if (!S.owlAdopted && S.owlFed >= 100) S.owlAdopted = true;
+    if (!S.owlAdopted) return false;
+    if (hasOwlPet()) return false;
+    S.pets.push({ sp: 'owl', c: 'light', n: '빛이', bond: 0, fedAt: Date.now() });
+    const ni = S.pets.length - 1;
+    const curFollow = followPetIndices();
+    if (curFollow.indexOf(ni) === -1) {
+      if (curFollow.length < maxFollowPets()) curFollow.push(ni);
+      else { curFollow.length = 0; curFollow.push(ni); }
+      setFollowState(curFollow);
+    }
+    if (!(S.owned && S.owned.light_perch > 0)) {
+      S.owned = S.owned || {};
+      S.owned.light_perch = (S.owned.light_perch || 0) + 1;
+    }
+    persist();
+    if (!(opts && opts.quiet)) toast('🦉 빛 올빼미가 다시 돌아왔어요!');
+    if (opts && opts.sync) {
+      self.petPos = { x: self.x - 10, y: self.y + 8 };
+      syncSelfPet(); sendPet();
+      renderPetManageIfOpen(); renderShelterIfOpen(); renderPetHouseIfOpen(); renderPetSnackIfOpen(); renderPetListIfOpen();
+    }
+    return true;
+  }
+  // 서버가 알려 준 빛 올빼미 교감·입양 상태를 반영합니다 (입양이면 한 번만 선물 지급 · 이미 입양했는데 올빼미가 빠져 있으면 조용히 복구)
   function applyOwlState(o) {
     if (!o || typeof o !== 'object') return;
     const fed = Math.max(0, Math.min(100, Math.round(Number(o.fed) || 0)));
     const adopted = !!o.adopted || fed >= 100;
     if (fed !== S.owlFed) { S.owlFed = fed; persist(); }
-    if (adopted && !S.owlAdopted) grantOwlAdoption();
+    if (adopted) {
+      if (!S.owlAdopted) grantOwlAdoption();
+      else restoreOwlIfLost({ quiet: true, sync: true });
+    }
   }
   function grantOwlAdoption() {
     if (S.owlAdopted) return false;
