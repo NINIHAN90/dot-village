@@ -21426,6 +21426,79 @@ window.ART = (function () {
     }, 56);
   }
 
+  // 🪑 2026-12-31(?v=20261231h) 공룡 화석존 — 카펫 좌우 대칭 고급 박물관 갤러리 의자 (36×48 · ax 18 · ay 4 · 옆모습)
+  //     · 짙은 보르도 벨벳 터프팅 등받이 + 황금 버튼 + 황동 크레스트 메달리온 · 벨벳 좌방석 + 금테 배관 · 호두나무 조각 다리 + 황동 발금
+  //     · side 'right' = 오른쪽(카펫)을 바라보는 왼쪽 의자(등받이 왼쪽) · side 'left' = 왼쪽(카펫)을 바라보는 오른쪽 의자(등받이 오른쪽) — 좌우 대칭 미러
+  //     · 외곽선은 까만·초진갈색 금지 — 호두나무(#5a3d26·#6e4a2c·#84573a·#a3744d·#c08a5a)·황동(#c9a230·#e2c067·#f2d27c)·보르도 벨벳(#5e1c24·#7a2830·#8f2f36·#a8404a·#b43b42) 톤만 사용
+  function museumLuxeBench(side) {
+    const s = side === 'left' ? 'left' : 'right';
+    return sprite('museum_luxe_bench:' + s, 36, 48, function (g) {
+      if (s === 'left') { g.save(); g.scale(-1, 1); }
+      // 바닥 그림자
+      ellipse(g, 0, -1.0, 13, 2.7, 'rgba(84,64,48,.26)');
+      // ── 호두나무 조각 다리 (뒤·앞) + 가로대 ──
+      rect(g, -6, -5, 14, 1, '#6e4a2c');
+      rect(g, -12, -9, 4, 8, '#6e4a2c'); rect(g, -12, -9, 1, 8, '#8a5f3f'); rect(g, -9, -9, 1, 8, '#5a3d26');
+      rect(g, 8, -9, 4, 8, '#7a5231'); rect(g, 8, -9, 1, 8, '#a3744d'); rect(g, 11, -9, 1, 8, '#6e4a2c');
+      // 다리 황동 고리 + 발금 (조각 장식)
+      rect(g, -12, -6, 4, 1, '#c9a230'); rect(g, -12, -6, 1, 1, '#f2d27c');
+      rect(g, 8, -6, 4, 1, '#c9a230'); rect(g, 8, -6, 1, 1, '#f2d27c');
+      rect(g, -13, -3, 6, 3, '#c9a230'); rect(g, -13, -3, 6, 1, '#f2d27c'); rect(g, -13, -1, 6, 1, '#8a6a2a');
+      rect(g, 7, -3, 6, 3, '#c9a230'); rect(g, 7, -3, 6, 1, '#f2d27c'); rect(g, 7, -1, 6, 1, '#8a6a2a');
+      // ── 호두나무 앞판(시트 레일) + 황동 인레이 ──
+      rect(g, -12, -12, 24, 4, '#6e4a2c');
+      rect(g, -12, -12, 24, 1, '#a3744d');
+      rect(g, -12, -9, 24, 1, '#5a3d26');
+      rect(g, -9, -11, 18, 1, '#c9a230');
+      rect(g, -1, -11, 2, 2, '#f2d27c'); set(g, -1, -11, '#fff2bc');
+      for (let x = -8; x <= 8; x += 4) set(g, x, -10, '#e2c067');
+      // ── 벨벳 좌방석 + 금테 배관 ──
+      rect(g, -11, -17, 22, 5, '#8f2f36');
+      rect(g, -10, -17, 20, 1, '#b43b42');
+      rect(g, -8, -16, 9, 1, '#a8404a');
+      rect(g, -11, -16, 1, 4, '#7a2830');
+      rect(g, 8, -16, 3, 4, '#7a2830');
+      rect(g, 10, -16, 1, 4, '#6a2229');
+      rect(g, -11, -13, 22, 1, '#c9a230');
+      rect(g, -11, -13, 22, 1, 'rgba(201,162,48,.9)');
+      set(g, -10, -14, '#e2c067'); set(g, 9, -14, '#e2c067');
+      // ── 터프팅 등받이 (호두나무 프레임 + 보르도 벨벳 + 황금 버튼) ──
+      rect(g, -16, -41, 12, 29, '#6e4a2c');
+      rect(g, -16, -41, 1, 29, '#a3744d');
+      rect(g, -16, -41, 12, 2, '#84573a');
+      rect(g, -5, -41, 1, 29, '#5a3d26');
+      rect(g, -15, -39, 10, 25, '#8f2f36');
+      rect(g, -15, -39, 1, 25, '#a8404a');
+      rect(g, -6, -39, 1, 25, '#7a2830');
+      rect(g, -15, -39, 10, 1, '#b43b42');
+      rect(g, -15, -15, 10, 1, '#7a2830');
+      // 터프팅 다이아 주름 + 황금 단추 (2열 × 4줄)
+      [-35, -30, -25, -20].forEach(function (by, r) {
+        [-12, -8].forEach(function (bx, c) {
+          set(g, bx - 1, by, '#7a2830'); set(g, bx + 2, by + 1, '#7a2830');
+          set(g, bx, by - 1, '#7a2830'); set(g, bx + 1, by + 2, '#7a2830');
+          rect(g, bx, by, 2, 2, '#e2c067'); set(g, bx, by, '#fff2bc'); set(g, bx + 1, by + 1, '#a97a2a');
+        });
+      });
+      // ── 등받이 꼭대기 조각 크레스트 + 황동 메달리온 ──
+      rect(g, -17, -43, 14, 3, '#84573a');
+      rect(g, -17, -43, 14, 1, '#c08a5a');
+      rect(g, -17, -41, 14, 1, '#5a3d26');
+      rect(g, -12, -44, 4, 4, '#e2c067'); set(g, -11, -43, '#fff2bc'); set(g, -12, -42, '#c9a230'); set(g, -9, -42, '#a97a2a');
+      set(g, -16, -44, '#f2d27c'); set(g, -2, -44, '#f2d27c');
+      // ── 팔걸이 (앞쪽 황동 스크롤 + 호두나무 팔 지지대) ──
+      rect(g, 10, -22, 3, 6, '#7a5231'); rect(g, 10, -22, 1, 6, '#a3744d');
+      rect(g, 9, -17, 5, 2, '#c9a230'); rect(g, 9, -17, 5, 1, '#f2d27c');
+      rect(g, -8, -25, 20, 3, '#84573a');
+      rect(g, -8, -25, 20, 1, '#c08a5a');
+      rect(g, -8, -22, 20, 1, '#6e4a2c');
+      rect(g, 10, -27, 4, 6, '#c9a230'); rect(g, 11, -28, 2, 1, '#f2d27c'); set(g, 11, -26, '#fff2bc'); set(g, 12, -25, '#f2d27c');
+      // 벨벳 광택 점
+      set(g, -13, -36, '#d87a80'); set(g, -4, -27, '#c9636a'); set(g, 5, -16, '#c9636a'); set(g, -7, -16, '#c9636a');
+      if (s === 'left') g.restore();
+    }, 4);
+  }
+
   // 🖼️ 벽면 공룡 시대 포스터 액자 (52×42 · 호두나무 액자 + 금테 · 4종: strata 지층 단면 / fern 고사리 / volcano 화산 풍경 / footprint 발자국)
   function museumDinoPoster(v) {
     return sprite('museum_dinoposter:' + v, 52, 42, function (g) {
@@ -21786,6 +21859,7 @@ window.ART = (function () {
       case 'museum_plantpot': return museumPlantPot();
       case 'museum_wateringcan': return museumWateringCan();
       case 'museum_bench': return museumBench();
+      case 'museum_luxe_bench': return museumLuxeBench(o.dir === 'left' ? 'left' : 'right');
       case 'museum_banner': return museumBanner();
       case 'museum_carpet': return museumCarpet();
       case 'museum_zone': return museumZone(o.v || 'plant');

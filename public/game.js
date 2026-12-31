@@ -2930,6 +2930,8 @@
       case 'museum_plaque': return o.st ? null : { x0: x - 28, x1: x + 28, y0: y - 16, y1: y - 2 };
       case 'museum_log': return { x0: x - 30, x1: x + 30, y0: y - 16, y1: y };
       case 'museum_bench': return { x0: x - 22, x1: x + 22, y0: y - 8, y1: y };
+      // 🪑 2026-12-31(?v=20261231h) 공룡 화석존 — 카펫 좌우 고급 갤러리 의자 발밑만 막습니다 (36×48 · 다리·좌판 폭)
+      case 'museum_luxe_bench': return { x0: x - 13, x1: x + 13, y0: y - 8, y1: y };
       // 🌿 온실 — 구역별 화단·분수·가드닝 선반 (발밑 상자만, 그림 테두리보다 살짝 안쪽)
       //    2026-12-28(?v=20261228b): 세 화단 모두 112×60 스프라이트(테두리 안쪽 4px)에 맞춘 상자
       case 'museum_bed':
@@ -13204,18 +13206,23 @@
     return best;
   }
   // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 발밑(앞) 앞에 서면 [🔨 보석 세공하기] (museum_mine 전용)
+  //    💎 2026-12-31(?v=20261231h) 세공대 2개(17.0 / 21.5) — 발밑 거리·좌우 범위가 가장 가까운 작업대 하나를 고릅니다
   function gemBenchObj() {
     if (sceneId !== 'museum_mine') return null;
     return museumObj('museum_gembench')[0] || null;
   }
   function nearGemBench() {
-    const o = gemBenchObj();
-    if (!o) return null;
-    const bx = o.x * TILE, by = o.y * TILE;
-    const dx = Math.abs(self.x - bx);
-    const gap = self.y - by;
-    if (dx > 34 || gap < -14 || gap > 38) return null;
-    return { o: o, d: Math.hypot(dx * 0.6, Math.max(0, gap - 6)) };
+    if (sceneId !== 'museum_mine') return null;
+    let best = null;
+    museumObj('museum_gembench').forEach(function (o) {
+      const bx = o.x * TILE, by = o.y * TILE;
+      const dx = Math.abs(self.x - bx);
+      const gap = self.y - by;
+      if (dx > 34 || gap < -14 || gap > 38) return;
+      const d = Math.hypot(dx * 0.6, Math.max(0, gap - 6));
+      if (!best || d < best.d) best = { o: o, d: d };
+    });
+    return best;
   }
   // 💎 2026-12-31(?v=20261231d) 보석 감정사 — 베이지 구역 위쪽 감정 카운터 앞에 서면 [🔍 보석 감정사] (museum_mine 전용)
   function gemAppraiserObj() {
@@ -26140,7 +26147,12 @@
       });
     } else if (isMuseumScene(sceneId)) {
       // 🏛️ 박물관 전시관 — 관람 벤치에 앉아 전시품을 바라봅니다
+      //    🪑 2026-12-31(?v=20261231h) 공룡 화석존 카펫 좌우 고급 갤러리 의자(museum_luxe_bench) — 좌방석이 높아 lift 20, 앉으면 카펫 쪽(dir)을 바라봅니다
       scene.objects.forEach(function (o) {
+        if (o.kind === 'museum_luxe_bench') {
+          push({ kind: 'sit', x: o.x, y: o.y, lift: 20, dir: o.dir || 'down', key: 'mluxe:' + o.x + ',' + o.y });
+          return;
+        }
         if (o.kind !== 'museum_bench') return;
         push({ kind: 'sit', x: o.x, y: o.y, lift: 9, dir: o.dir || 'down', key: 'mbench:' + o.x + ',' + o.y });
       });
@@ -37577,8 +37589,12 @@
     // 검수용 — 보석 세공 작업대 위치·거리·상호작용
     gemBench: function () {
       const o = gemBenchObj();
-      return { scene: sceneId, x: o ? o.x : null, y: o ? o.y : null, near: !!nearGemBench(),
-        dist: o ? Math.round(Math.hypot(o.x * TILE - self.x, o.y * TILE - self.y) * 10) / 10 : null };
+      const nb = nearGemBench();
+      const list = sceneId === 'museum_mine' ? museumObj('museum_gembench').map(function (b) {
+        return { x: b.x, y: b.y, dist: Math.round(Math.hypot(b.x * TILE - self.x, b.y * TILE - self.y) * 10) / 10 };
+      }) : [];
+      return { scene: sceneId, x: o ? o.x : null, y: o ? o.y : null, near: !!nb, nearX: nb ? nb.o.x : null, nearY: nb ? nb.o.y : null,
+        dist: o ? Math.round(Math.hypot(o.x * TILE - self.x, o.y * TILE - self.y) * 10) / 10 : null, list: list };
     },
     // 💎 보석 감정사 검수용 (2026-12-31 ?v=20261231d)
     openGemAppraise: function () { openGemAppraise(); return !!(dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden); },
