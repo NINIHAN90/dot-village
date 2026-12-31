@@ -2800,40 +2800,185 @@ window.HAIR_COLORS = [
   const cache = new Map();
 
   /* ---------------------------------------------------------- 🐑 양 코스튬 스프라이트 (붉은양 · 흰양)
-   * 확정 도트를 24×28 캔버스에 픽셀 그대로 찍습니다(머리·후드·얼굴·우주복 일체형이라
-   * 기본 아바타의 머리·헤어·얼굴은 그리지 않고 이 그림 하나로 대신합니다).
-   * 앞모습 한 장이 확정본이라 모든 방향·걷기 프레임에 같은 그림을 쓰고, 왼쪽만 좌우로 뒤집습니다. */
+   * 확정 도트(24×28 앞모습)를 기준으로 방향(down 정면 · up 뒷모습 · right 옆모습 · left=right 좌우 반전)과
+   * 걷기 프레임(0 정지 / 1·2 교차 / 3 중간 동작)을 모두 구워 캐시합니다.
+   * 머리·후드·얼굴·우주복 일체형이라 기본 아바타의 머리·헤어·얼굴은 그리지 않습니다. */
   function isSheepOutfit(oid) {
     const o = oid ? OUTFIT_BY_ID[oid] : null;
     return !!(o && (o.art === 'sheep' || o.art === 'sheep_cream'));
   }
-  // 양 코스튬 종류별 그림 묶음 — 붉은양(art 'sheep') · 흰양(art 'sheep_cream')
-  const SHEEP_ART = {
-    sheep: { pal: SHEEP_PAL, rows: SHEEP_ROWS, plain: null, flipped: null },
-    sheep_cream: { pal: CREAM_SHEEP_PAL, rows: CREAM_SHEEP_ROWS, plain: null, flipped: null }
+  // 양 코스튬 종류별 기준 그림 — 붉은양(art 'sheep') · 흰양(art 'sheep_cream')
+  const SHEEP_PAL_BY_ART = { sheep: SHEEP_PAL, sheep_cream: CREAM_SHEEP_PAL };
+  const SHEEP_ROWS_BY_ART = { sheep: SHEEP_ROWS, sheep_cream: CREAM_SHEEP_ROWS };
+  const SHEEP_MAIN_BY_ART = { sheep: '1', sheep_cream: '4' };   // 후드·몸통 주 색
+  const SHEEP_SHADE_BY_ART = { sheep: '5', sheep_cream: 'b' };  // 후드·몸통 그늘 색
+  // 역할 문자(O 외곽선 · M 후드/몸통 · D 그늘 · L 하이라이트 · W 양털 · S 피부 · K 피부 그늘 ·
+  //           E 눈 · B 볼 · N 입/코 · H·Y·G 뿔 · R·F 갈색 머리 · P 귀 안쪽)를 양 종류별 팔레트 문자로 옮깁니다.
+  const SHEEP_ROLE_MAP = {
+    sheep: { O: '2', M: '1', D: '5', L: '6', W: '4', S: '3', K: 'a', E: 'd', B: 'e', N: 'h', H: 'c', Y: '7', G: '9', R: '8', F: 'f', P: 'g' },
+    sheep_cream: { O: '2', M: '4', D: 'b', L: '6', W: '4', S: '3', K: 'a', E: 'd', B: 'e', N: 'h', H: 'c', Y: '7', G: '9', R: '8', F: 'f', P: 'g' }
   };
-  function buildSheepCanvas(sp, flipX) {
+  // 옆모습(오른쪽 보기) 머리 8~16행 — 얼굴 창을 오른쪽으로 옮기고 눈·볼·주둥이·뒤통수 후드를 그립니다
+  const SHEEP_SIDE_HEAD_ROLES = [
+    '....OMMMMMMRRRRRRRRMO...',
+    '...OMMMMMMRRSSSSSSSMO...',
+    '..OMMMMMMMFSSSSSSSSMO...',
+    '.OMPOMMMMMFSSSEESSSMO...',
+    '.ODDOMMMMMFSSSEESSSMO...',
+    '..ODMMMMMMFSSSSSSSNNSO..',
+    '....OMMMMMMFSSSBBSNNSO..',
+    '.....ODMMMMSSSSSSSSSO...',
+    '.....ODMMMMKKKKKKKKKO...'
+  ];
+
+  function sheepPut(grid, x, y, ch) {
+    if (x >= 0 && x < SHEEP_W && y >= 0 && y < SHEEP_H) grid[y][x] = ch;
+  }
+  // 뒷모습(up) — 앞쪽 얼굴·눈·볼·입·앞머리(3·8·f·d·e·h·a)와 앞가슴 양털·리본(4·b·1·5)을
+  //              후드·몸통 뒷면으로 덮고, 하단 중앙에 동글동글한 양 꼬리를 그립니다.
+  function buildSheepUpRows(art) {
+    const base = SHEEP_ROWS_BY_ART[art] || SHEEP_ROWS;
+    const M = SHEEP_MAIN_BY_ART[art] || '1';
+    const D = SHEEP_SHADE_BY_ART[art] || '5';
+    const L = '6';
+    const grid = base.map(function (r) { return r.split(''); });
+    for (let y = 8; y <= 16; y++) {
+      for (let x = 0; x < SHEEP_W; x++) {
+        if ('38fdeha'.indexOf(grid[y][x]) >= 0) grid[y][x] = M;
+      }
+    }
+    for (let y = 17; y <= 23; y++) {
+      for (let x = 0; x < SHEEP_W; x++) {
+        if ('4b15'.indexOf(grid[y][x]) >= 0) grid[y][x] = M;
+      }
+    }
+    // 후드 뒷면 — 왼쪽 위 은은한 하이라이트와 아래쪽 그늘
+    [[7, 9, L], [8, 9, L], [7, 10, L],
+     [7, 15, D], [16, 15, D],
+     [8, 16, D], [9, 16, D], [14, 16, D], [15, 16, D]].forEach(function (p) {
+      if (grid[p[1]][p[0]] === M) grid[p[1]][p[0]] = p[2];
+    });
+    // 동글동글한 양 꼬리(하단 중앙 8×6) — 양털 흰색 + 하이라이트 + 그늘
+    const tail = {
+      18: { 10: '2', 11: '2', 12: '2', 13: '2' },
+      19: { 9: '2', 10: '4', 11: '6', 12: '6', 13: '4', 14: '2' },
+      20: { 8: '2', 9: '4', 10: '4', 11: '6', 12: '4', 13: '4', 14: '4', 15: '2' },
+      21: { 8: '2', 9: '4', 10: '4', 11: '4', 12: '4', 13: '4', 14: 'b', 15: '2' },
+      22: { 9: '2', 10: '4', 11: '4', 12: '4', 13: 'b', 14: '2' },
+      23: { 10: '2', 11: '2', 12: '2', 13: '2' }
+    };
+    Object.keys(tail).forEach(function (yk) {
+      const y = +yk;
+      Object.keys(tail[yk]).forEach(function (xk) { sheepPut(grid, +xk, y, tail[yk][xk]); });
+    });
+    return grid.map(function (r) { return r.join(''); });
+  }
+  // 옆모습(right, 오른쪽 보기) — 위 0~7행·아래 몸통 17~27행은 확정 도트 그대로 쓰고
+  // 머리만 오른쪽을 보는 옆얼굴로 바꾸며, 등 쪽(왼쪽)에 동글동글한 꼬리 한 뭉치를 붙입니다.
+  function buildSheepSideRows(art) {
+    const base = SHEEP_ROWS_BY_ART[art] || SHEEP_ROWS;
+    const map = SHEEP_ROLE_MAP[art] || SHEEP_ROLE_MAP.sheep;
+    const head = SHEEP_SIDE_HEAD_ROLES.map(function (r) {
+      let out = '';
+      for (let i = 0; i < r.length; i++) { const ch = r.charAt(i); out += map[ch] || ch; }
+      return out;
+    });
+    const grid = base.slice(0, 8).concat(head, base.slice(17)).map(function (r) { return r.split(''); });
+    // 등 쪽 꼬리(왼쪽 가장자리 19~22행)
+    [[2, 19, '2'], [3, 19, '2'], [4, 19, '2'],
+     [2, 20, '2'], [3, 20, '4'], [4, 20, '6'], [5, 20, '4'],
+     [2, 21, '2'], [3, 21, '4'], [4, 21, '4'], [5, 21, '4'],
+     [2, 22, '2'], [3, 22, '2'], [4, 22, '2']].forEach(function (p) {
+      sheepPut(grid, p[0], p[1], p[2]);
+    });
+    return grid.map(function (r) { return r.join(''); });
+  }
+  // 걷기 프레임 — 몸통·머리(0~23행)를 1px 위로 띄워 콩콩 바운스하고,
+  // 다리는 정면·뒷모습이면 좌우발, 옆모습이면 뒷발·앞발을 1~2px 들거나 앞뒤로 벌려 교차시킵니다.
+  function buildSheepWalkRows(pose, dir, f) {
+    const grid = [];
+    for (let y = 0; y < SHEEP_H; y++) grid.push(new Array(SHEEP_W).fill('.'));
+    for (let y = 1; y <= 23; y++) {
+      for (let x = 0; x < SHEEP_W; x++) grid[y - 1][x] = pose[y].charAt(x);
+    }
+    let legs;
+    if (dir === 'down' || dir === 'up') {
+      legs = f === 1 ? [[6, 11, 2, 0], [12, 17, 0, 0]]
+           : f === 2 ? [[6, 11, 0, 0], [12, 17, 2, 0]]
+           : [[6, 11, 1, 0], [12, 17, 1, 0]];
+    } else {
+      // 옆모습: f1 앞뒤로 벌림(뒷발 -1·앞발 +1) · f2 다리 모음(뒷발 +1·앞발 -1) · f3 제자리
+      legs = f === 1 ? [[6, 11, 2, -1], [12, 17, 0, 1]]
+           : f === 2 ? [[6, 11, 0, 1], [12, 17, 2, -1]]
+           : [[6, 11, 1, 0], [12, 17, 1, 0]];
+    }
+    legs.forEach(function (leg) {
+      const x0 = leg[0], x1 = leg[1], lift = leg[2], dx = leg[3];
+      for (let k = 0; k < 4; k++) {
+        const srcRow = pose[24 + k];
+        const ty = 24 + k - lift;
+        for (let x = x0; x <= x1; x++) {
+          const ch = srcRow.charAt(x);
+          if (ch === '.') continue;
+          sheepPut(grid, x + dx, ty, ch);
+        }
+      }
+      if (lift === 0) {
+        // 몸통이 1px 올라갔으니 다리 윗줄을 23행에 한 줄 더 이어 줍니다
+        const topRow = pose[24];
+        for (let x = x0; x <= x1; x++) {
+          const ch = topRow.charAt(x);
+          if (ch === '.') continue;
+          sheepPut(grid, x + dx, 23, ch);
+        }
+      }
+    });
+    return grid.map(function (r) { return r.join(''); });
+  }
+  const sheepPoseCache = {};
+  function sheepPoseRows(art, d) {
+    // d: 'down' | 'up' | 'right' (left 는 right 를 좌우 반전)
+    const key = art + ':' + d;
+    if (sheepPoseCache[key]) return sheepPoseCache[key];
+    let rows;
+    if (d === 'down') rows = SHEEP_ROWS_BY_ART[art] || SHEEP_ROWS;
+    else if (d === 'up') rows = buildSheepUpRows(art);
+    else rows = buildSheepSideRows(art);
+    sheepPoseCache[key] = rows;
+    return rows;
+  }
+  function buildSheepCanvas(rows, pal) {
     const c = document.createElement('canvas');
     c.width = SHEEP_W; c.height = SHEEP_H;
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
     for (let y = 0; y < SHEEP_H; y++) {
-      const row = sp.rows[y] || '';
+      const row = rows[y] || '';
       for (let x = 0; x < SHEEP_W; x++) {
         const ch = row.charAt(x);
         if (!ch || ch === '.') continue;
-        const col = sp.pal[ch];
+        const col = pal[ch];
         if (!col) continue;
         g.fillStyle = col;
-        g.fillRect(flipX ? (SHEEP_W - 1 - x) : x, y, 1, 1);
+        g.fillRect(x, y, 1, 1);
       }
     }
     return c;
   }
-  function sheepCanvas(flipX, art) {
-    const sp = SHEEP_ART[art] || SHEEP_ART.sheep;
-    if (flipX) return sp.flipped || (sp.flipped = buildSheepCanvas(sp, true));
-    return sp.plain || (sp.plain = buildSheepCanvas(sp, false));
+  // 양 코스튬 캔버스 — art · dir · frame 이 모두 캐시 키에 들어가 방향·걷기 프레임마다 다른 그림을 돌려줍니다
+  function sheepCanvas(art, dir, frame) {
+    const kind = SHEEP_ROWS_BY_ART[art] ? art : 'sheep';
+    const d = (dir === 'up' || dir === 'left' || dir === 'right') ? dir : 'down';
+    const f = (frame === 1 || frame === 2 || frame === 3) ? frame : 0;
+    const key = 'sheep:' + kind + ':' + d + ':' + f;
+    if (cache.has(key)) return cache.get(key);
+    const baseDir = d === 'left' ? 'right' : d;
+    const pose = sheepPoseRows(kind, baseDir);
+    let rows = f === 0 ? pose : buildSheepWalkRows(pose, baseDir, f);
+    if (d === 'left') rows = rows.map(function (r) { return r.split('').reverse().join(''); });
+    const c = buildSheepCanvas(rows, SHEEP_PAL_BY_ART[kind] || SHEEP_PAL);
+    cache.set(key, c);
+    return c;
   }
 
   // 기본 팔레트(아바타)에 의상 팔레트를 덮어쓰고 cut·collar 를 의상 것으로 바꿉니다.
@@ -2868,11 +3013,11 @@ window.HAIR_COLORS = [
   // outfitId 가 없으면 기본 복장. 캐시 키에 의상·머리 모양·머리색을 넣어 섞이지 않게 합니다.
   function avatarCanvas(index, dir, frame, outfitId, hairStyle, hairColor) {
     const i = Math.max(0, Math.min(window.AVATARS.length - 1, index | 0));
-    const f = frame === 1 || frame === 2 ? frame : 0;
     const d = dir === 'left' || dir === 'right' || dir === 'up' ? dir : 'down';
     const oid = (typeof outfitId === 'string' && OUTFIT_BY_ID[outfitId]) ? outfitId : '';
-    // 🐑 양 코스튬(붉은양·흰양)은 24×28 전용 스프라이트 한 장(모든 방향·프레임 동일, 왼쪽은 좌우 반전)
-    if (isSheepOutfit(oid)) return sheepCanvas(d === 'left', OUTFIT_BY_ID[oid].art);
+    // 🐑 양 코스튬(붉은양·흰양)은 24×28 전용 스프라이트 — dir(정면·뒷모습·좌우 옆모습)과 frame(걷기)을 그대로 반영
+    if (isSheepOutfit(oid)) return sheepCanvas(OUTFIT_BY_ID[oid].art, d, frame);
+    const f = frame === 1 || frame === 2 ? frame : 0;
     const hs = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : '';
     const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
     const key = i + ':' + oid + ':' + hs + ':' + hc + ':' + d + ':' + f;

@@ -35378,8 +35378,9 @@
     }
     closeSheepGift();
   }
+  // 🐑 알림창은 유저가 직접 닫을 때만 닫힙니다 — 바깥 배경 터치는 닫지 않습니다(접속 직후 자동으로 뜬 직후의 터치·연타로 순식간에 사라지던 문제).
+  //    닫기는 [확인] · [바로 입어보기] · [✕] 버튼을 직접 눌렀을 때만(ESC 키로도 닫지 않음).
   if (dom.sheepGiftClose) dom.sheepGiftClose.addEventListener('click', closeSheepGift);
-  if (dom.sheepGiftModal) dom.sheepGiftModal.addEventListener('click', function (e) { if (e.target === dom.sheepGiftModal) closeSheepGift(); });
   // 접속을 이어 가다 1월 1일 0시(KST)를 넘기거나 서버 시각이 새로 들어왔을 때도 놓치지 않게 주기적으로 확인합니다
   setInterval(function () {
     if (!S.joined || S.outfits.has(SHEEP_GIFT_ID) || !SERVER_CLOCK.known) return;
