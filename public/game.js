@@ -897,7 +897,7 @@
   // 🎩 모자 캔버스는 캐릭터(20×26) 위쪽에 여유 줄(HAT_TOP_PAD)이 더 있는 20×(26+pad) 그림입니다.
   //    캐릭터를 (ox, oy)에 그릴 때 모자는 oy - pad에서 그려야 머리 위 자리가 그대로 유지됩니다.
   const HAT_TOP_PAD = (HAT_SPRITES && HAT_SPRITES.topPad) || 0;
-  // 🐑 의상별 그림 기준 — 기본 의상은 20×26(발밑 줄 22·모자 보임), 붉은양 코스튬은 24×28(발밑 줄 26·모자 숨김).
+  // 🐑 의상별 그림 기준 — 기본 의상은 20×26(발밑 줄 22·모자 보임), 양 코스튬(붉은양·흰양)도 같은 20×26(발밑 줄 22·모자 숨김).
   //    캐릭터 그림을 놓을 때 ox = p.x - width/2, oy = p.y - footY 로 맞춥니다.
   function spriteFrame(outfitId) {
     if (SPR.frame) return SPR.frame(outfitId || '');
@@ -27659,7 +27659,7 @@
     const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
     const tone = normSkinTone(skinTone);
     const ex = skinPal(tone);
-    // 🐑 붉은양 코스튬은 다리를 굽혀 다시 그리지 않고 24×28 스프라이트를 그대로 앉은 자세 그림으로 씁니다
+    // 🐑 양 코스튬은 다리를 굽혀 다시 그리지 않고 20×26 스프라이트를 그대로 앉은 자세 그림으로 씁니다
     if (SPR.hidesHat && SPR.hidesHat(oid)) return SPR.canvas(i, d, 0, oid, hs, hc, ex);
     const key = 'sit:' + i + ':' + oid + ':' + hs + ':' + hc + ':' + d + (tone === null ? '' : ':' + tone);
     if (poseCache.has(key)) return poseCache.get(key);
@@ -29190,7 +29190,7 @@
       const cv = document.createElement('canvas');
       const src = SPR.lookPreview(S.avatar, o.id, S.hair, S.hairColor, 'down', 0, skinPal(S.skinTone));
       // 지금 쓴 모자까지 함께 보여 줍니다 — 모자 캔버스 위 여유(TOP_PAD)만큼 캔버스를 늘려 잘리지 않게
-      // 🐑 붉은양 코스튬은 일체형 후드라 모자를 숨기고 24×28 그림 크기 그대로 보여 줍니다
+      // 🐑 양 코스튬은 일체형 후드라 모자를 숨기고 일반 캐릭터와 같은 20×26 그림 그대로 보여 줍니다
       const hs = (S.hat && HAT_SPRITES && spriteFrame(o.id).hat) ? HAT_SPRITES.canvas(S.hat, 'down', S.hair || '', S.hairColor || '', S.avatar | 0, 0) : null;
       const pad = hs ? HAT_TOP_PAD : 0;
       cv.width = src ? src.width : 20;

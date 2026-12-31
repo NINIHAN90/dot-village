@@ -1073,8 +1073,8 @@ window.HATS = [
     topPad: TOP_PAD,
     canvas: hatCanvas,
     // 캐릭터 그림 위에 모자를 얹은 미리보기 캔버스 (outfitId·머리 모양·머리색을 주면 그 모습 그대로)
-    // 🐑 붉은양 코스튬처럼 후드가 머리까지 덮는 일체형 의상(frame().hat === false)은 모자를 얹지 않고,
-    //    24×28 스프라이트가 잘리지 않도록 캔버스 크기를 그림에 맞춥니다.
+    // 🐑 양 코스튬처럼 후드가 머리까지 덮는 일체형 의상(frame().hat === false)은 모자를 얹지 않고,
+    //    캔버스 크기를 그림(20×26)에 맞춥니다.
     worn: function (hatId, avatarIndex, dir, outfitId, hairStyle, hairColor, extraPal) {
       const av = (window.AVATAR_SPRITES ? window.AVATAR_SPRITES.canvas(avatarIndex | 0, dir || 'down', 0, outfitId || '', hairStyle || '', hairColor || '', extraPal) : null);
       const fr = (window.AVATAR_SPRITES && window.AVATAR_SPRITES.frame) ? window.AVATAR_SPRITES.frame(outfitId || '') : null;
