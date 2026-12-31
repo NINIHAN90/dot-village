@@ -775,8 +775,8 @@
   const FOSSIL_PART_BY_ID = {};
   FOSSIL_PARTS.forEach(function (p) { FOSSIL_PART_BY_ID[p.id] = p; });
   const FOSSIL_RARITY = window.FOSSIL_RARITY || {
-    common: { label: '흔함', color: '#8a8f7a', weight: 56 }, uncommon: { label: '보통', color: '#4f8f56', weight: 28 },
-    rare: { label: '희귀', color: '#8a5fc0', weight: 11 }, epic: { label: '극악 핵심', color: '#d98a1f', weight: 5 }
+    common: { label: '흔함', color: '#8a8f7a', weight: 58.4 }, uncommon: { label: '보통', color: '#4f8f56', weight: 29.4 },
+    rare: { label: '희귀', color: '#8a5fc0', weight: 11.5 }, epic: { label: '극악 핵심', color: '#d98a1f', weight: 0.7 }
   };
   const FOSSIL_RARITY_ORDER = window.FOSSIL_RARITY_ORDER || ['common', 'uncommon', 'rare', 'epic'];
   const FOSSIL_LAYERS = window.FOSSIL_LAYERS || {};
@@ -30235,12 +30235,12 @@
   /* ------------------------------------------------------------------ 🌧️ 비 오는 날 마을 물웅덩이 (2026-12-30 ?v=20261230g) */
   // 비(weatherKind()==='rain' · 크리스마스 눈 제외)가 마을 야외에 내릴 때만 흙길·돌광장·잔디 빈터에
   // 조그만 도트 물웅덩이들이 고정 시드로 듬성듬성 나타납니다. 충돌은 전혀 없어 밟고 지나갈 수 있어요.
-  // 밟고 지나가면 도트 물방울이 포물선으로 톡톡 튀고 도트 잔물결 파문 링이 퍼지며 사라집니다(글자·말풍선 없음).
+  // 밟고 지나가면 발밑에서 도트 물방울 몇 방울이 낮게 찰박찰박 튀며 사라집니다(동심원 파문 없음, 글자·말풍선 없음).
   // 전부 클라이언트 로컬 장식 — 서버·프로토콜 변경 없음.
   const PUDDLE_MAX = 15;                 // 물웅덩이 최대(목표) 개수
   const PUDDLE_COOLDOWN_MS = 210;        // 같은 사람이 연달아 밟을 때의 짧은 쿨다운
   const PUDDLE_PET_COOLDOWN_MS = 260;    // 동행 펫은 조금 더 길게
-  const PUDDLE_DROP_G = 170;             // 물방울 포물선 중력(px/s²)
+  const PUDDLE_DROP_G = 150;             // 물방울 포물선 중력(px/s²) — 낮게 톡톡 튀도록 가볍게
   const puddleSpots = [];                // { tx, ty, tile, x, y, w, h, rx, ry, phase, seed, spr }
   const puddleRipples = [];              // { x, y, born, dur, maxR, alpha }
   const puddleDrops = [];                // { x, y, vx, vy, born, life, size }
@@ -30419,22 +30419,21 @@
     }
   }
 
-  // 밟았을 때 — 도트 잔물결 파문 링 1~2겹 + 도트 물방울이 포물선으로 톡톡 (글자·말풍선 없음)
+  // 밟았을 때 — 동심원 파문 없이 발밑에서 물방울 몇 방울만 좌우로 낮게 찰박찰박 (글자·말풍선 없음)
   function spawnPuddleSplash(p, x, y, nowMs, small) {
-    puddleRipples.push({ x: x, y: y + 0.5, born: nowMs, dur: small ? 540 : 660, maxR: small ? 7.5 : 12, alpha: small ? 0.78 : 0.95 });
-    if (!small) puddleRipples.push({ x: x, y: y + 0.5, born: nowMs + 130, dur: 620, maxR: 16, alpha: 0.72 });
-    const cnt = small ? 4 : 6;
+    const cnt = small ? 2 + (Math.random() < 0.5 ? 1 : 0) : 4 + (Math.random() < 0.55 ? 1 : 0);   // 사람 4~5방울 · 펫 2~3방울
+    const big = small ? (Math.random() < 0.45 ? 1 : 0) : (Math.random() < 0.45 ? 2 : 1);          // 2px 물방울은 최대 1~2개
     for (let i = 0; i < cnt; i++) {
-      // 위쪽으로 부채꼴로 흩어져 포물선을 그리며 톡톡
-      const a = -Math.PI * 0.88 + ((i + 0.5) / cnt) * Math.PI * 0.76;
-      const sp = 12 + Math.random() * 18;
+      // 발밑에서 좌우로 부드럽게 퍼지며 낮은 포물선으로 톡톡
+      const side = cnt > 1 ? ((i + 0.5) / cnt - 0.5) * 2 : 0;   // -1 ~ +1 (왼쪽 → 오른쪽)
+      const spread = small ? 13 : 21;
       puddleDrops.push({
-        x: x + (Math.random() - 0.5) * 5, y: y - 1,
-        vx: Math.cos(a) * sp + (Math.random() - 0.5) * 6,
-        vy: -Math.abs(Math.sin(a)) * (34 + Math.random() * 16) - 12,
-        born: nowMs + (i % 2) * 20,
-        life: 0.5 + Math.random() * 0.22,
-        size: (small ? (i === 0) : (i % 3 === 0)) ? 2 : 1
+        x: x + (Math.random() - 0.5) * (small ? 4 : 6), y: y - 1,
+        vx: side * spread + (Math.random() - 0.5) * 8,
+        vy: -(small ? 24 : 29) - Math.random() * (small ? 10 : 14),
+        born: nowMs + (i % 2) * (small ? 45 : 30),
+        life: 0.34 + Math.random() * 0.12,
+        size: i < big ? 2 : 1
       });
     }
     if (puddleDrops.length > 90) puddleDrops.splice(0, puddleDrops.length - 90);
@@ -30512,7 +30511,7 @@
       ctx.drawImage(p.spr, Math.round(p.x - p.w / 2), Math.round(p.y - p.h / 2));
     }
     ctx.restore();
-    // 은은한 빗방울 흔적 — 웅덩이 위에 잔물결이 작게 퍼지며 반짝입니다
+    // 은은한 빗방울 흔적 — 웅덩이 위에 아주 작은 빗방울 점이 살짝 반짝입니다
     for (let i = 0; i < puddleSpots.length; i++) {
       const p = puddleSpots[i];
       const cyc = (t + p.phase) / 1.9;
@@ -30520,11 +30519,11 @@
       const k = cyc - n;
       const lt = k / 0.42;
       if (lt >= 1) continue;
-      const a = (1 - lt) * (1 - lt) * 0.46 * puddleWet;
+      const a = (1 - lt) * (1 - lt) * 0.30 * puddleWet;
       if (a <= 0.02) continue;
       const ox = Math.sin(p.seed + n * 2.1) * p.w * 0.22;
       const oy = Math.cos(p.seed * 1.3 + n * 1.7) * p.h * 0.18;
-      drawPuddleRing(p.x + ox, p.y + oy, 1.6 + lt * 4.2, a, false);
+      drawPuddleRing(p.x + ox, p.y + oy, 0.8 + lt * 1.9, a, false);
     }
   }
 

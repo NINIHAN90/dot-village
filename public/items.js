@@ -200,29 +200,29 @@ window.FOSSILS = [
 
 window.FOSSIL_PARTS = [
   /* 흔함 8부위 — 각 7% (합 56%) */
-  { id: 'rib_l', name: '갈비뼈(좌)', rarity: 'common', weight: 7, price: 30, icon: 'rib' },
-  { id: 'rib_r', name: '갈비뼈(우)', rarity: 'common', weight: 7, price: 30, icon: 'rib' },
-  { id: 'spine', name: '등뼈', rarity: 'common', weight: 7, price: 30, icon: 'spine' },
-  { id: 'lumbar', name: '허리뼈', rarity: 'common', weight: 7, price: 30, icon: 'spine' },
-  { id: 'tail', name: '꼬리뼈', rarity: 'common', weight: 7, price: 30, icon: 'tail' },
-  { id: 'tooth', name: '이빨', rarity: 'common', weight: 7, price: 30, icon: 'tooth' },
-  { id: 'shin', name: '정강이뼈', rarity: 'common', weight: 7, price: 30, icon: 'leg' },
-  { id: 'forefoot', name: '앞발뼈', rarity: 'common', weight: 7, price: 30, icon: 'foot' },
+  { id: 'rib_l', name: '갈비뼈(좌)', rarity: 'common', weight: 7.3, price: 30, icon: 'rib' },
+  { id: 'rib_r', name: '갈비뼈(우)', rarity: 'common', weight: 7.3, price: 30, icon: 'rib' },
+  { id: 'spine', name: '등뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'spine' },
+  { id: 'lumbar', name: '허리뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'spine' },
+  { id: 'tail', name: '꼬리뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'tail' },
+  { id: 'tooth', name: '이빨', rarity: 'common', weight: 7.3, price: 30, icon: 'tooth' },
+  { id: 'shin', name: '정강이뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'leg' },
+  { id: 'forefoot', name: '앞발뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'foot' },
   /* 보통 7부위 — 각 4% (합 28%) */
-  { id: 'neck', name: '목뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'neck' },
-  { id: 'sacrum', name: '엉치뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'hip' },
-  { id: 'chest', name: '가슴뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'chest' },
-  { id: 'shoulder', name: '어깨뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'blade' },
-  { id: 'upperarm', name: '위팔뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'leg' },
-  { id: 'lowerarm', name: '아래팔뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'leg' },
-  { id: 'hindfoot', name: '뒷발뼈', rarity: 'uncommon', weight: 4, price: 50, icon: 'foot' },
+  { id: 'neck', name: '목뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'neck' },
+  { id: 'sacrum', name: '엉치뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'hip' },
+  { id: 'chest', name: '가슴뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'chest' },
+  { id: 'shoulder', name: '어깨뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'blade' },
+  { id: 'upperarm', name: '위팔뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'leg' },
+  { id: 'lowerarm', name: '아래팔뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'leg' },
+  { id: 'hindfoot', name: '뒷발뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'foot' },
   /* 희귀 3부위 — 골반 4% · 넓적다리 4% · 아래턱 3% (합 11%) */
-  { id: 'hip', name: '골반뼈', rarity: 'rare', weight: 4, price: 90, icon: 'hip' },
-  { id: 'femur', name: '넓적다리뼈', rarity: 'rare', weight: 4, price: 90, icon: 'leg' },
-  { id: 'jaw', name: '아래턱뼈', rarity: 'rare', weight: 3, price: 90, icon: 'jaw' },
-  /* 극악 핵심 2부위 — 두개골 3% · #20 시그니처 2% (합 5%) · 💛 2026-12-31 ?v=20261231a 12-30r 매운맛(0.5%·0.2%) 원복 */
-  { id: 'skull', name: '두개골', rarity: 'epic', weight: 3, price: 220, icon: 'skull' },
-  { id: 'sig', name: '시그니처', rarity: 'epic', weight: 2, price: 360, icon: 'sig' }
+  { id: 'hip', name: '골반뼈', rarity: 'rare', weight: 4.1, price: 90, icon: 'hip' },
+  { id: 'femur', name: '넓적다리뼈', rarity: 'rare', weight: 4.1, price: 90, icon: 'leg' },
+  { id: 'jaw', name: '아래턱뼈', rarity: 'rare', weight: 3.3, price: 90, icon: 'jaw' },
+  /* 극악 핵심 2부위 — 두개골 0.5% · #20 시그니처 0.2% (합 0.7%) · 🎯 2026-12-31 ?v=20261231e 공룡만 매운맛 */
+  { id: 'skull', name: '두개골', rarity: 'epic', weight: 0.5, price: 220, icon: 'skull' },
+  { id: 'sig', name: '시그니처', rarity: 'epic', weight: 0.2, price: 360, icon: 'sig' }
 ];
 
 /* 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p)

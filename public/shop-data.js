@@ -461,14 +461,14 @@
 
   /* ------------------------------------------------------------ 🦴 공룡 화석 (2026-12-30 ?v=20261230k) */
   // 공룡 10종·부위 20개 이름/가격은 items.js의 window.FOSSILS·window.FOSSIL_PARTS에 있습니다.
-  //   weight : 부위를 뽑을 때 등급 확률(%) — 흔함 56(각 7×8) · 보통 28(각 4×7) · 희귀 11(4·4·3) · 극악 핵심 5(3·2) = 합 100
-  //   · 💛 2026-12-31(?v=20261231a): 12-30r 매운맛(두개골 0.5%·시그니처 0.2%)을 원래대로 원복 — 두개골 3% · 시그니처 2%
+  //   weight : 부위를 뽑을 때 등급 확률(%) — 흔함 58.4(각 7.3×8) · 보통 29.4(각 4.2×7) · 희귀 11.5(4.1·4.1·3.3) · 극악 핵심 0.7(두개골 0.5·시그니처 0.2) = 합 100
+  //   · 🎯 2026-12-31(?v=20261231e) 공룡만 매운맛 — 두개골 3%→0.5% · 시그니처 2%→0.2%
   //   · src/worker.js FOSSIL_RARITY·FOSSIL_PARTS·game.js rollFossilPart 와 같은 값이어야 합니다
   window.FOSSIL_RARITY = {
-    common:   { label: '흔함', color: '#8a8f7a', weight: 56 },
-    uncommon: { label: '보통', color: '#4f8f56', weight: 28 },
-    rare:     { label: '희귀', color: '#8a5fc0', weight: 11 },
-    epic:     { label: '극악 핵심', color: '#d98a1f', weight: 5 }
+    common:   { label: '흔함', color: '#8a8f7a', weight: 58.4 },
+    uncommon: { label: '보통', color: '#4f8f56', weight: 29.4 },
+    rare:     { label: '희귀', color: '#8a5fc0', weight: 11.5 },
+    epic:     { label: '극악 핵심', color: '#d98a1f', weight: 0.7 }
   };
   window.FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
   // 층별 정보 — 필요 타격 수(1층 3타 · 2층 5타 · 3층 7타, 3층에서 둘리사우르스/두개골/시그니처는 8타) · 흙먼지 색
@@ -481,7 +481,7 @@
       dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
     3: { name: '깊은 청회 암반층', short: '3층 암반', color: '#4a5d72', dark: '#2b3848', light: '#8ea3b8',
       dust: ['#5d7188', '#3a4a5e', '#8ea3b8', '#25303e'], hits: 7,
-      dinos: { trex: 48, spino: 48, dooly: 4 } }
+      dinos: { trex: 49, spino: 49, dooly: 2 } }
   };
   window.FOSSIL_REGEN_MIN = 45 * 1000;
   window.FOSSIL_REGEN_MAX = 60 * 1000;

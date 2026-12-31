@@ -1765,27 +1765,27 @@ const FOSSIL_DINOS = {
   mosa: { name: '모사사우루스', layer: 2, sig: '지느러미뼈' }
 };
 const FOSSIL_PARTS = {
-  rib_l: { name: '갈비뼈(좌)', rarity: 'common', weight: 7, price: 30 },
-  rib_r: { name: '갈비뼈(우)', rarity: 'common', weight: 7, price: 30 },
-  spine: { name: '등뼈', rarity: 'common', weight: 7, price: 30 },
-  lumbar: { name: '허리뼈', rarity: 'common', weight: 7, price: 30 },
-  tail: { name: '꼬리뼈', rarity: 'common', weight: 7, price: 30 },
-  tooth: { name: '이빨', rarity: 'common', weight: 7, price: 30 },
-  shin: { name: '정강이뼈', rarity: 'common', weight: 7, price: 30 },
-  forefoot: { name: '앞발뼈', rarity: 'common', weight: 7, price: 30 },
-  neck: { name: '목뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  sacrum: { name: '엉치뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  chest: { name: '가슴뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  shoulder: { name: '어깨뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  upperarm: { name: '위팔뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  lowerarm: { name: '아래팔뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  hindfoot: { name: '뒷발뼈', rarity: 'uncommon', weight: 4, price: 50 },
-  hip: { name: '골반뼈', rarity: 'rare', weight: 4, price: 90 },
-  femur: { name: '넓적다리뼈', rarity: 'rare', weight: 4, price: 90 },
-  jaw: { name: '아래턱뼈', rarity: 'rare', weight: 3, price: 90 },
-  // 💛 2026-12-31(?v=20261231a): 12-30r 매운맛(두개골 0.5%·시그니처 0.2%)을 원래대로 원복 — 두개골 3% · 시그니처 2% (흔함 56 · 보통 28 · 희귀 11 · 극악 핵심 5 = 합 100%)
-  skull: { name: '두개골', rarity: 'epic', weight: 3, price: 220 },
-  sig: { name: '시그니처', rarity: 'epic', weight: 2, price: 360 }
+  rib_l: { name: '갈비뼈(좌)', rarity: 'common', weight: 7.3, price: 30 },
+  rib_r: { name: '갈비뼈(우)', rarity: 'common', weight: 7.3, price: 30 },
+  spine: { name: '등뼈', rarity: 'common', weight: 7.3, price: 30 },
+  lumbar: { name: '허리뼈', rarity: 'common', weight: 7.3, price: 30 },
+  tail: { name: '꼬리뼈', rarity: 'common', weight: 7.3, price: 30 },
+  tooth: { name: '이빨', rarity: 'common', weight: 7.3, price: 30 },
+  shin: { name: '정강이뼈', rarity: 'common', weight: 7.3, price: 30 },
+  forefoot: { name: '앞발뼈', rarity: 'common', weight: 7.3, price: 30 },
+  neck: { name: '목뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  sacrum: { name: '엉치뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  chest: { name: '가슴뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  shoulder: { name: '어깨뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  upperarm: { name: '위팔뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  lowerarm: { name: '아래팔뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  hindfoot: { name: '뒷발뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
+  hip: { name: '골반뼈', rarity: 'rare', weight: 4.1, price: 90 },
+  femur: { name: '넓적다리뼈', rarity: 'rare', weight: 4.1, price: 90 },
+  jaw: { name: '아래턱뼈', rarity: 'rare', weight: 3.3, price: 90 },
+  // 🎯 2026-12-31(?v=20261231e) 공룡만 매운맛 — 두개골 3%→0.5% · 시그니처 2%→0.2% (흔함 58.4 · 보통 29.4 · 희귀 11.5 · 극악 핵심 0.7 = 합 100%)
+  skull: { name: '두개골', rarity: 'epic', weight: 0.5, price: 220 },
+  sig: { name: '시그니처', rarity: 'epic', weight: 0.2, price: 360 }
 };
 const FOSSIL_PART_IDS = Object.keys(FOSSIL_PARTS);
 const FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
@@ -1793,8 +1793,8 @@ const FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
 const FOSSIL_LAYERS = {
   1: { hits: 3, dinos: { trike: 35, stego: 35, anky: 30 } },
   2: { hits: 5, dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
-  // 💛 2026-12-31(?v=20261231a): 둘리사우르스 2%→4% 원복 · 티라노·스피노 48%씩
-  3: { hits: 7, dinos: { trex: 48, spino: 48, dooly: 4 } }
+  // 🎯 2026-12-31(?v=20261231e) 공룡만 매운맛 — 둘리사우르스 4%→2% · 티라노·스피노 49%씩
+  3: { hits: 7, dinos: { trex: 49, spino: 49, dooly: 2 } }
 };
 const FOSSIL_HEAVY_HITS = 8;
 // 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p) — public/items.js window.STRATA_FOSSILS · shop-data.js STRATA_LAYERS와 같은 값
