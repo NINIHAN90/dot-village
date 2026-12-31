@@ -22184,7 +22184,7 @@
     const AMB_URL = {
       ocean: './sfx/ocean.mp3?v=20261231o',
       fire: './sfx/campfire.mp3?v=20261231o',
-      rain: './sfx/rain.mp3?v=20261231o'
+      rain: './sfx/rain.mp3?v=20261231p'
     };
     const AMB_KEYS = ['ocean', 'fire', 'rain'];
     // 16초 루프 파일의 음량(-19~-23 LUFS)에 맞춘 최대 배율 — 다가왔을 때 은은하게 들리는 정도

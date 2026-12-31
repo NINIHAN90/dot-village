@@ -16,6 +16,7 @@
    ※ 원본을 편집(크로스페이드 루프·음량 조정·MP3 변환)했습니다.
 
 3) rain.mp3 — 빗소리
-   원본: "Rain (1)" by ezwa (PDSounds)
-   출처: https://commons.wikimedia.org/wiki/File:Rain_(1).ogg
-   라이선스: Public domain (퍼블릭 도메인)
+   원본: "Garden rainfall" by Lionel Allorge
+   출처: https://commons.wikimedia.org/wiki/File:Garden_rainfall.ogg
+   라이선스: FAL (Free Art License)
+   ※ 원본을 편집(구간 발췌·2초 크로스페이드 루프·음량 조정·MP3 변환)했습니다.
