@@ -22169,33 +22169,43 @@
 
     /* ---------------------------------------------------------------- 🌊 현장음 (파도·모닥불·빗소리)
        2026-12-21 — Web Audio 노이즈 합성 대신, 무료 공개 실제 녹음 효과음(public/sfx/*.mp3)을
-       <audio> 루프로 재생합니다. (출처·라이선스는 public/sfx/CREDITS.txt)
+       현장음으로 재생합니다. (출처·라이선스는 public/sfx/CREDITS.txt)
          · ocean   : 남쪽 해변·부두의 파도 소리
          · fire    : 캠핑장 모닥불 장작 타닥타닥 소리
          · rain    : 소나기 빗소리
+       2026-12-31 — 모바일 <audio loop>가 16초마다 '툭' 끊기던 문제(MP3 앞쪽 패딩·버퍼 리필)를 없애려고
+       Web Audio API(decodeAudioData + AudioBufferSourceNode loop)로 전환했습니다.
+         · 디코딩한 원본(16초)의 끝 0.6초와 앞 0.6초를 같은-전력(sin/cos) 크로스페이드로 겹쳐
+           길이 (원본 - 0.6초)의 이음매 없는 루프 버퍼를 만들어 재생합니다 → 16초 경계에서도 팝·클릭·무음 0.
+         · BGM(동굴·선실·박물관·광산)과 같은 AudioContext·GainNode·부드러운 리미터를 씁니다.
        각 트랙의 음량(volume) = 세기(eff 0~1) × AMB_MAX — 거리·날씨에 따라 60ms마다 부드럽게 오르내립니다.
        소리 버튼(S.sound)이 꺼져 있거나 실내에 들어가면 바로 끊지 않고 짧은 페이드로 0까지 내려가 멈추며,
        실외로 나오면 0에서 다시 부드럽게 올라옵니다. (탭이 숨겨지면 바로 정지) */
     const AMB_URL = {
-      ocean: './sfx/ocean.mp3?v=20261221c',
-      fire: './sfx/campfire.mp3?v=20261221c',
-      rain: './sfx/rain.mp3?v=20261221c'
+      ocean: './sfx/ocean.mp3?v=20261231o',
+      fire: './sfx/campfire.mp3?v=20261231o',
+      rain: './sfx/rain.mp3?v=20261231o'
     };
+    const AMB_KEYS = ['ocean', 'fire', 'rain'];
     // 16초 루프 파일의 음량(-19~-23 LUFS)에 맞춘 최대 배율 — 다가왔을 때 은은하게 들리는 정도
     const AMB_MAX = { ocean: 0.62, fire: 0.72, rain: 0.55 };
+    // 루프 이음매 크로스페이드 길이(초) — 끝 0.6초와 앞 0.6초를 겹칩니다
+    const AMB_SEAM_SEC = 0.6;
     // 실내↔야외 페이드 — 바로 끊거나 튀지 않고 지난 시간에 비례해 부드럽게 오르내립니다 (2026-12-21)
     const AMB_FADE_IN_MS = 260;    // 실외로 나올 때 0에서 올라오는 시간상수 (~0.6초에 90%)
     const AMB_FADE_OUT_MS = 150;   // 실내로 들어갈 때 잠기는 시간상수 (~0.9초에 정지)
     const AMB_STOP_VOL = 0.002;    // 이 아래로 내려가면 오디오를 멈춥니다
     const amb = {
-      el: { ocean: null, fire: null, rain: null },
+      trk: {
+        ocean: { buf: null, info: null, loading: false, failed: false, error: null, src: null, gain: null, startedAt: 0, offset: 0 },
+        fire: { buf: null, info: null, loading: false, failed: false, error: null, src: null, gain: null, startedAt: 0, offset: 0 },
+        rain: { buf: null, info: null, loading: false, failed: false, error: null, src: null, gain: null, startedAt: 0, offset: 0 }
+      },
+      comp: null,
       targets: { ocean: 0, fire: 0, rain: 0 },
       eff: { ocean: 0, fire: 0, rain: 0 },
       vol: { ocean: 0, fire: 0, rain: 0 },
-      lastAt: { ocean: 0, fire: 0, rain: 0 },
-      pending: { ocean: false, fire: false, rain: false },
-      blocked: { ocean: false, fire: false, rain: false },
-      errors: { ocean: null, fire: null, rain: null }
+      lastAt: { ocean: 0, fire: 0, rain: 0 }
     };
     let ambStopTimer = null;
     // 페이드 아웃이 진행되지 않는 환경(프레임이 멈춘 경우)에서도 1초 뒤엔 확실히 멈추게 합니다
@@ -22203,50 +22213,171 @@
       if (ambStopTimer) return;
       ambStopTimer = setTimeout(function () {
         ambStopTimer = null;
-        ['ocean', 'fire', 'rain'].forEach(function (k) {
+        AMB_KEYS.forEach(function (k) {
           if (amb.eff[k] <= 0.0005) { ambPause(k); amb.lastAt[k] = 0; }
         });
       }, 1000);
     }
-    // 처음 필요할 때만 오디오 요소를 만들어 그때부터 내려받습니다(모바일 데이터 절약)
-    function ambElement(kind) {
-      if (amb.el[kind]) return amb.el[kind];
-      if (typeof Audio === 'undefined') return null;
-      let el = null;
-      try {
-        el = new Audio();
-        el.preload = 'auto';
-        el.loop = true;
-        el.muted = false;
-        el.volume = 0;
-        el.setAttribute('playsinline', '');
-        el.addEventListener('error', function () { amb.errors[kind] = (el.error && el.error.code) || -1; });
-        el.src = AMB_URL[kind];
-        try { el.load(); } catch (e) {}
-      } catch (e) { return null; }
-      amb.el[kind] = el;
-      return el;
+    // 공용 부드러운 리미터 — 동굴·선실·박물관·광산 BGM과 같은 설정
+    function ambBus(a) {
+      if (!amb.comp) {
+        if (typeof a.createDynamicsCompressor === 'function') {
+          const comp = a.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 20;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.2;
+          comp.connect(a.destination);
+          amb.comp = comp;
+        } else {
+          amb.comp = a.destination;
+        }
+      }
+      return amb.comp;
     }
-    // 재생 시작 — 자동재생 정책으로 막히면 blocked에 기억해 두고 첫 터치(unlock) 때 다시 시도합니다
+    function ambGainNode(a, kind) {
+      const st = amb.trk[kind];
+      if (!st.gain) {
+        const g = a.createGain();
+        g.gain.value = 0.0001;
+        g.connect(ambBus(a));
+        st.gain = g;
+      }
+      return st.gain;
+    }
+    // 디코딩한 원본의 끝 seamSec초와 앞 seamSec초를 같은-전력(sin/cos) 크로스페이드로 겹쳐
+    // 길이 (원본 - seamSec)의 끊김 없는 루프 버퍼를 만듭니다. NaN·클리핑·이음매 통계도 함께 계산합니다.
+    function ambMakeLoop(a, decoded, seamSec) {
+      const sr = decoded.sampleRate;
+      const ch = decoded.numberOfChannels;
+      const N = decoded.length;
+      let D = Math.round(sr * seamSec);
+      if (!(D > 0) || D > Math.floor(N / 4)) D = Math.min(Math.max(1, Math.floor(N / 4)), Math.max(1, Math.round(sr * 0.2)));
+      if (D >= N - 1) D = Math.max(0, Math.floor(N / 2));
+      const L = Math.max(1, N - D);
+      const out = a.createBuffer(ch, L, sr);
+      let peak = 0, sumSq = 0, nan = 0, clipped = 0;
+      let seamDelta = 0, maxDelta = 0;
+      let headSq = 0, headN = 0, bodySq = 0, bodyN = 0;
+      for (let c = 0; c < ch; c++) {
+        const src = decoded.getChannelData(c);
+        const dst = out.getChannelData(c);
+        dst.set(src.subarray(0, L));
+        // 앞 D구간: 앞쪽(src[0..D))은 서서히 올라오고, 원본 끝 D구간(src[L..L+D))은 서서히 내려갑니다
+        for (let i = 0; i < D; i++) {
+          const t = (i + 0.5) / D;
+          const wIn = Math.sin(t * Math.PI / 2);
+          const wOut = Math.cos(t * Math.PI / 2);
+          dst[i] = src[i] * wIn + src[L + i] * wOut;
+        }
+        let prev = dst[0];
+        for (let i = 0; i < L; i++) {
+          const v = dst[i];
+          if (!isFinite(v)) { nan++; continue; }
+          const av = v < 0 ? -v : v;
+          if (av > peak) peak = av;
+          if (av >= 0.999) clipped++;
+          sumSq += v * v;
+          if (i > 0) {
+            const d = Math.abs(v - prev);
+            if (d > maxDelta) maxDelta = d;
+          }
+          if (i < D) { headSq += v * v; headN++; } else { bodySq += v * v; bodyN++; }
+          prev = v;
+        }
+        // 루프 경계(마지막 샘플 → 첫 샘플)의 점프 — 원본 인접 샘플(src[L-1] → src[L])과 같은 수준이면 0에 가깝습니다
+        const j = Math.abs(dst[0] - dst[L - 1]);
+        if (j > seamDelta) seamDelta = j;
+      }
+      const r3 = function (x) { return Math.round(x * 100000) / 100000; };
+      const info = {
+        sampleRate: sr,
+        channels: ch,
+        origFrames: N,
+        frames: L,
+        overlapFrames: D,
+        origDuration: r3(N / sr),
+        loopDuration: r3(L / sr),
+        overlapSec: r3(D / sr),
+        peak: r3(peak),
+        rms: r3(Math.sqrt(sumSq / Math.max(1, L * ch))),
+        headRms: r3(Math.sqrt(headSq / Math.max(1, headN))),
+        bodyRms: r3(Math.sqrt(bodySq / Math.max(1, bodyN))),
+        nan: nan,
+        clipped: clipped,
+        seamDelta: r3(seamDelta),
+        maxDelta: r3(maxDelta)
+      };
+      return { buffer: out, info: info };
+    }
+    // 처음 필요할 때만 내려받아 디코딩합니다(모바일 데이터 절약) — 디코딩이 끝나면 바로 재생을 확인합니다
+    function ambLoad(kind) {
+      const st = amb.trk[kind];
+      if (st.buf || st.loading || st.failed) return st.buf;
+      const a = ac || ctx();
+      if (!a || typeof fetch !== 'function') return null;
+      st.loading = true;
+      fetch(AMB_URL[kind]).then(function (r) {
+        if (!r.ok) throw new Error('amb ' + kind + ' ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (res, rej) { a.decodeAudioData(buf, res, rej); });
+      }).then(function (decoded) {
+        const made = ambMakeLoop(a, decoded, AMB_SEAM_SEC);
+        st.buf = made.buffer;
+        st.info = made.info;
+        st.loading = false;
+        // 기다리는 사이에도 소리가 필요해졌으면 바로 시작합니다
+        if (amb.eff[kind] > 0.0005 && amb.vol[kind] > AMB_STOP_VOL) ambPlay(kind);
+      }).catch(function (e) {
+        st.failed = true;
+        st.loading = false;
+        st.error = (e && (e.message || e.name)) ? String(e.message || e.name) : -1;
+      });
+      return null;
+    }
+    // 재생 시작 — AudioContext가 잠들어 있으면 unlock(첫 터치)에서 깨어나 그대로 이어 들립니다
     function ambPlay(kind) {
-      const el = amb.el[kind];
-      if (!el || !el.paused || amb.pending[kind] || amb.blocked[kind]) return;
-      amb.pending[kind] = true;
-      const done = function () { amb.pending[kind] = false; };
-      try {
-        const p = el.play();
-        if (p && p.then) p.then(done, function () { amb.pending[kind] = false; amb.blocked[kind] = true; });
-        else done();
-      } catch (e) { amb.pending[kind] = false; amb.blocked[kind] = true; }
+      const st = amb.trk[kind];
+      if (!st.buf) return false;
+      if (st.src) return true;
+      const a = ac || ctx();
+      if (!a) return false;
+      const g = ambGainNode(a, kind);
+      const src = a.createBufferSource();
+      src.buffer = st.buf;
+      src.loop = true;
+      const dur = st.buf.duration || 0;
+      if (dur > 0) { try { src.loopStart = 0; src.loopEnd = dur; } catch (e) {} }
+      src.connect(g);
+      const off = dur > 0.5 ? (((st.offset || 0) % dur) + dur) % dur : 0;
+      try { src.start(a.currentTime, off); } catch (e) { try { src.start(); } catch (e2) { return false; } }
+      st.src = src;
+      st.startedAt = a.currentTime - off;
+      if (a.state === 'suspended' && a.resume) { try { a.resume().catch(function () {}); } catch (e) {} }
+      return true;
     }
     function ambPause(kind) {
-      const el = amb.el[kind];
+      const st = amb.trk[kind];
       amb.vol[kind] = 0;
-      if (!el) return;
-      try {
-        if (el.volume !== 0) el.volume = 0;
-        if (!el.paused) el.pause();
-      } catch (e) {}
+      const a = ac;
+      if (st.gain && a) {
+        const g = st.gain.gain;
+        const now = a.currentTime;
+        try {
+          g.cancelScheduledValues(now);
+          g.setValueAtTime(Math.max(0.0001, g.value), now);
+          g.linearRampToValueAtTime(0.0001, now + 0.03);
+        } catch (e) { try { g.value = 0.0001; } catch (e2) {} }
+      }
+      if (st.src) {
+        const dur = st.buf ? st.buf.duration : 0;
+        if (a && dur > 0.5) st.offset = (((a.currentTime - st.startedAt) % dur) + dur) % dur;
+        const src = st.src;
+        st.src = null;
+        try { if (a) src.stop(a.currentTime + 0.035); else src.stop(); } catch (e) { try { src.stop(); } catch (e2) {} }
+      }
     }
     // 현장음 세기(0~1) — 실내로 들어가거나 소리가 꺼져도 바로 끊지 않고, 지난 시간에 비례해
     // 목표 음량으로 부드럽게 오르내린 뒤 0에 가까워지면 정지합니다 (실내↔야외 페이드 전환)
@@ -22267,53 +22398,82 @@
         const tau = want >= cur ? AMB_FADE_IN_MS : AMB_FADE_OUT_MS;
         cur += (want - cur) * (1 - Math.exp(-dtMs / tau));
       }
+      const st = amb.trk[kind];
       // 페이드 아웃이 끝났거나 낼 소리가 없으면 정지합니다
       if (want <= 0.0005 && cur <= AMB_STOP_VOL) { ambPause(kind); amb.lastAt[kind] = 0; return; }
-      if (!amb.el[kind] && want <= 0.0005) return;
-      const el = ambElement(kind);
-      if (!el) return;
+      if (want <= 0.0005 && !st.src && !st.buf) return;   // 한 번도 필요했던 적 없는 소리는 내려받지 않습니다
+      const a = ctx();
+      if (!a) return;
       amb.vol[kind] = cur;
-      try { el.volume = Math.max(0, Math.min(1, cur)); } catch (e) {}
-      ambPlay(kind);
+      const g = ambGainNode(a, kind);
+      try {
+        const p = g.gain;
+        p.cancelScheduledValues(a.currentTime);
+        p.setValueAtTime(Math.max(0.0001, p.value), a.currentTime);
+        p.linearRampToValueAtTime(Math.max(0.0001, cur), a.currentTime + 0.06);
+      } catch (e) { try { g.gain.value = Math.max(0.0001, cur); } catch (e2) {} }
+      if (!st.buf) ambLoad(kind);
+      else ambPlay(kind);
     }
-    // 첫 터치·클릭 등 사용자 제스처에서 막혀 있던 재생을 다시 시도합니다
+    // 첫 터치·클릭 등 사용자 제스처에서 잠들어 있던 컨텍스트를 깨우고 필요한 트랙을 확인합니다
     function ambUnblock() {
-      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.blocked[k] = false; });
-      ['ocean', 'fire', 'rain'].forEach(function (k) { if (amb.eff[k] > 0.001) ambPlay(k); });
+      AMB_KEYS.forEach(function (k) {
+        if (amb.eff[k] > 0.001) { if (!amb.trk[k].buf) ambLoad(k); else ambPlay(k); }
+      });
     }
     // 소리 버튼을 끌 때 — BGM처럼 짧게 볼륨을 내리며 멈춥니다 (다음 틱들이 0으로 페이드 아웃)
     function ambStop() {
-      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.targets[k] = 0; amb.eff[k] = 0; });
+      AMB_KEYS.forEach(function (k) { amb.targets[k] = 0; amb.eff[k] = 0; });
       ambForceStopLater();
       return true;
     }
     // 탭이 숨겨지거나(pagehide) 페이지가 내려갈 때 — 바로 멈춥니다 (배경 소리 재생 방지)
     function ambHide() {
-      ['ocean', 'fire', 'rain'].forEach(function (k) { amb.eff[k] = 0; ambPause(k); amb.lastAt[k] = 0; });
+      AMB_KEYS.forEach(function (k) { amb.eff[k] = 0; ambPause(k); amb.lastAt[k] = 0; });
       return true;
     }
     function ambStatus() {
+      const a = ac;
       const one = function (k) {
-        const el = amb.el[k];
+        const st = amb.trk[k];
+        const dur = st.buf ? Math.round(st.buf.duration * 1000) / 1000 : 0;
+        let ct = 0;
+        if (st.src && a && dur > 0) ct = Math.round(((((a.currentTime - st.startedAt) % dur) + dur) % dur) * 100) / 100;
+        else if (!st.src) ct = Math.round((st.offset || 0) * 100) / 100;
+        // 멈춰 있으면 0으로 보고합니다(예전 <audio> volume과 같은 의미) — 재생 중에는 램프 중인 실제 gain
+        const gv = (st.gain && st.src) ? Math.round(st.gain.gain.value * 10000) / 10000 : 0;
         return {
-          src: AMB_URL[k], created: !!el, paused: el ? el.paused : true,
-          volume: el ? Math.round(el.volume * 10000) / 10000 : 0,
+          src: AMB_URL[k],
+          engine: 'webaudio-buffer',
+          created: !!st.buf,
+          loaded: !!st.buf,
+          loading: !!st.loading,
+          failed: !!st.failed,
+          playing: !!st.src,
+          paused: !st.src,
+          gain: gv,
+          volume: gv,
           smooth: Math.round(amb.vol[k] * 10000) / 10000,
-          currentTime: el ? Math.round(el.currentTime * 100) / 100 : 0,
-          duration: el && isFinite(el.duration) ? Math.round(el.duration * 100) / 100 : 0,
-          readyState: el ? el.readyState : 0, loop: el ? !!el.loop : false,
-          blocked: !!amb.blocked[k], error: amb.errors[k]
+          currentTime: ct,
+          duration: dur,
+          origDuration: st.info ? st.info.origDuration : 0,
+          loop: st.src ? !!st.src.loop : false,
+          loopStart: st.src ? st.src.loopStart : 0,
+          loopEnd: st.src ? st.src.loopEnd : 0,
+          blocked: false,
+          error: st.error,
+          info: st.info ? Object.assign({}, st.info) : null
         };
       };
       const tracks = { ocean: one('ocean'), fire: one('fire'), rain: one('rain') };
       return {
-        engine: 'audio-element',
+        engine: 'webaudio-buffer',
+        ctxState: a ? a.state : 'none',
+        seamSec: AMB_SEAM_SEC,
         targets: Object.assign({}, amb.targets), eff: Object.assign({}, amb.eff),
-        gains: { ocean: tracks.ocean.volume, fire: tracks.fire.volume, rain: tracks.rain.volume },
+        gains: { ocean: tracks.ocean.gain, fire: tracks.fire.gain, rain: tracks.rain.gain },
         volumes: { ocean: tracks.ocean.volume, fire: tracks.fire.volume, rain: tracks.rain.volume },
-        playing: { ocean: tracks.ocean.created && !tracks.ocean.paused,
-                   fire: tracks.fire.created && !tracks.fire.paused,
-                   rain: tracks.rain.created && !tracks.rain.paused },
+        playing: { ocean: tracks.ocean.playing, fire: tracks.fire.playing, rain: tracks.rain.playing },
         tracks: tracks,
         max: Object.assign({}, AMB_MAX)
       };
@@ -22413,6 +22573,8 @@
       ambStop: ambStop,
       ambHide: ambHide,
       ambStatus: ambStatus,
+      // 검수용 — 이음매를 겹쳐 만든 루프 AudioBuffer 자체(페이지 안에서 파형 검사용)
+      ambBuffer: function (kind) { return amb.trk[kind] ? amb.trk[kind].buf : null; },
       bgmStatus: function () {
         return {
           on: bgm.on,
@@ -36249,6 +36411,8 @@
     ambience: function () {
       return Object.assign({}, sfx.ambStatus(), { levels: Object.assign({}, AMB_STATE), sound: !!S.sound });
     },
+    // 검수용 — 이음매 크로스페이드 루프 버퍼(페이지 안에서 파형·경계 연속성 검사)
+    ambBuffer: function (kind) { return sfx.ambBuffer(kind); },
     // 검수용 — '2026-12-24'처럼 날짜를 고정합니다(null이면 실제 서울 날짜)
     setTestDate: function (d) {
       testDate = (d == null || d === '') ? null : parseYmd(d);
