@@ -1655,6 +1655,9 @@
         // 🛒 레일 폭주족 히든 칭호 — 광차 탑승 누적 횟수 · 해금 목록
         railCount: S.railCount || 0,
         railTitles: S.railTitles || [],
+        // 📿 사주 광신도 히든 칭호 — 도인 유료 상담(코인 차감 성공) 누적 횟수 · 해금 목록
+        hermitPaidCount: S.hermitPaidCount || 0,
+        hermitTitles: S.hermitTitles || [],
         owlFed: S.owlFed || 0,
         owlAdopted: !!S.owlAdopted,
         sunSpots: S.sunSpots || {},
@@ -1990,7 +1993,9 @@
     // 🐋 고래의 은인 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     whale: { key: 'whaleTitles', icon: '🐋', name: '고래', unit: '마리', short: '마리', badge: '#2f6b8e', bar: 'linear-gradient(90deg, #a6d6ee, #4b86b0)' },
     // 🛒 레일 폭주족 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
-    rail: { key: 'railCount', icon: '🛒', name: '광차', unit: '회', short: '회', badge: '#5a4636', bar: 'linear-gradient(90deg, #d9c3a5, #8a6a4a)' }
+    rail: { key: 'railCount', icon: '🛒', name: '광차', unit: '회', short: '회', badge: '#5a4636', bar: 'linear-gradient(90deg, #d9c3a5, #8a6a4a)' },
+    // 📿 사주 광신도 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
+    hermit: { key: 'hermitPaidCount', icon: '📿', name: '도인 상담', unit: '회', short: '회', badge: '#5a3f6e', bar: 'linear-gradient(90deg, #d9c2ea, #8a6ab0)' }
   };
   const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook', 'bug', 'ore', 'fossil'];
   const TITLES = [
@@ -2055,7 +2060,9 @@
     // 🐲 히든 칭호 '요리왕비룡' — 조리 시간 20초 이상인 부엌 요리를 100번 완성하면 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
     { id: 'cook_master_dragon', kind: 'cook20', emoji: '🐲', name: '요리왕비룡' },
     // 🛒 히든 칭호 '레일 폭주족' — 광차를 100번 타면 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
-    { id: 'rail_racer', kind: 'rail', emoji: '🛒', name: '레일 폭주족' }
+    { id: 'rail_racer', kind: 'rail', emoji: '🛒', name: '레일 폭주족' },
+    // 📿 히든 칭호 '사주 광신도' — 도인에게 코인을 내고 유료 메뉴(운세·사주·로또)를 합산 30회 이용하면 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
+    { id: 'saju_fanatic', kind: 'hermit', emoji: '📿', name: '사주 광신도' }
   ];
   HIDDEN_TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
   function isSilphiHiddenTitle(id) { return id === 'silphi_love' || id === 'silphi_friend' || id === 'silphi_outcast'; }
@@ -2072,6 +2079,11 @@
   const RAIL_TITLE_NEED = 100;
   const RAIL_COUNT_MAX = 999999;
   function isRailHiddenTitle(id) { return id === RAIL_HIDDEN_TITLE_ID; }
+  // 📿 사주 광신도 — 도인 유료 상담(오늘의 운세·사주·로또) 중 실제 코인이 차감된 성공 1회당 1씩 세어 30회에서 해금
+  const HERMIT_HIDDEN_TITLE_ID = 'saju_fanatic';
+  const HERMIT_TITLE_NEED = 30;
+  const HERMIT_COUNT_MAX = 999999;
+  function isHermitHiddenTitle(id) { return id === HERMIT_HIDDEN_TITLE_ID; }
 
   // 🍽️ 저장된 직접 만든 요리 먹인 횟수를 먼저 읽어 둡니다 — 1,000번 이상이면 불러올 때도 입양 마리 수 제한이 없습니다
   const savedPetCookFedCount = Number.isFinite(save.petCookFedCount) ? Math.max(0, Math.min(999999, Math.floor(Number(save.petCookFedCount)))) : 0;
@@ -2422,6 +2434,12 @@
     railTitles: (function () {
       const arr = Array.isArray(save.railTitles) ? save.railTitles : [];
       return arr.filter(function (id, i) { return isRailHiddenTitle(id) && arr.indexOf(id) === i; });
+    })(),
+    // 📿 사주 광신도 히든 칭호 — 도인 유료 상담 누적 횟수 · 해금 목록 (서버와 동기화)
+    hermitPaidCount: Number.isFinite(save.hermitPaidCount) ? Math.max(0, Math.min(HERMIT_COUNT_MAX, Math.floor(Number(save.hermitPaidCount)))) : 0,
+    hermitTitles: (function () {
+      const arr = Array.isArray(save.hermitTitles) ? save.hermitTitles : [];
+      return arr.filter(function (id, i) { return isHermitHiddenTitle(id) && arr.indexOf(id) === i; });
     })(),
     // 🦉 빛 올빼미 교감 횟수(0~100)와 입양 여부 (서버 저장이 진짜, 화면은 사본)
     owlFed: Number.isFinite(save.owlFed) ? Math.max(0, Math.min(100, Math.floor(Number(save.owlFed)))) : 0,
@@ -6357,6 +6375,8 @@
     if (isCook20HiddenTitle(id)) return (S.cook20Count || 0) >= COOK20_TITLE_NEED || (Array.isArray(S.cook20Titles) && S.cook20Titles.indexOf(id) !== -1);
     // 🛒 레일 폭주족 — 광차 100회 탑승(로컬) 또는 서버 해금 확인
     if (isRailHiddenTitle(id)) return (S.railCount || 0) >= RAIL_TITLE_NEED || (Array.isArray(S.railTitles) && S.railTitles.indexOf(id) !== -1);
+    // 📿 사주 광신도 — 도인 유료 상담 30회(로컬) 또는 서버 해금 확인
+    if (isHermitHiddenTitle(id)) return (S.hermitPaidCount || 0) >= HERMIT_TITLE_NEED || (Array.isArray(S.hermitTitles) && S.hermitTitles.indexOf(id) !== -1);
     const t = TITLE_BY_ID[id];
     return !!t && titleCountOf(t.kind) >= t.need;
   }
@@ -6373,7 +6393,7 @@
     if (!S.connected || !S.joined) return [];
     if (!Array.isArray(S.boardTitlesSent)) S.boardTitlesSent = [];
     // 🐲 요리왕비룡·🛒 레일 폭주족 히든 칭호도 해금됐는데 게시판 소식이 빠졌으면 함께 재전송합니다 (다른 히든 칭호는 기존처럼 서버가 직접 기록)
-    const backfillHidden = HIDDEN_TITLES.filter(function (t) { return isCook20HiddenTitle(t.id) || isRailHiddenTitle(t.id); });
+    const backfillHidden = HIDDEN_TITLES.filter(function (t) { return isCook20HiddenTitle(t.id) || isRailHiddenTitle(t.id) || isHermitHiddenTitle(t.id); });
     const todo = TITLES.concat(backfillHidden).filter(function (t) { return titleUnlocked(t.id) && S.boardTitlesSent.indexOf(t.id) === -1; });
     if (!todo.length) return [];
     const sentIds = [];
@@ -6631,6 +6651,90 @@
     return S.railCount;
   }
 
+  /* ------------------------------------------------------------------ 📿 히든 칭호 '사주 광신도' */
+  // 도인 유료 메뉴(오늘의 운세·사주·로또)에서 실제 코인이 차감된 성공 응답 1회마다 1씩 셉니다.
+  // 코인 부족·실패 응답·무료 꼬리질문(saju_followup)은 여기 들어오지 않습니다.
+  function hermitTitleUnlocked() { return titleUnlocked(HERMIT_HIDDEN_TITLE_ID); }
+  function sendHermitPaidProgress() {
+    if (!S.connected) return false;
+    return net.send({ t: 'hermit_paid_sync', count: S.hermitPaidCount || 0 });
+  }
+  function grantHermitTitleLocal() {
+    const t = TITLE_BY_ID[HERMIT_HIDDEN_TITLE_ID];
+    if (!t) return false;
+    if (!Array.isArray(S.hermitTitles)) S.hermitTitles = [];
+    if (S.hermitTitles.indexOf(t.id) !== -1) return false;
+    S.hermitTitles.push(t.id);
+    persist();
+    updateTitleChip();
+    if (S.titleOpen) renderTitlePanel();
+    sfx.fanfare();
+    if (!S.title) equipTitle(t.id);
+    toast('🏅 숨겨진 칭호 「' + t.name + '」' + josa(t.name, '을', '를') + ' 얻었어요!');
+    return true;
+  }
+  function announceHermitTitleIfNeeded() {
+    if (!hermitTitleUnlocked()) return false;
+    if (!Array.isArray(S.boardTitlesSent)) S.boardTitlesSent = [];
+    if (S.boardTitlesSent.indexOf(HERMIT_HIDDEN_TITLE_ID) !== -1) return false;
+    const t = TITLE_BY_ID[HERMIT_HIDDEN_TITLE_ID];
+    if (!t) return false;
+    if (net.send({ t: 'title_unlock', titleId: t.id, titleName: t.name })) {
+      markTitleSent(t.id);
+      return true;
+    }
+    return false;
+  }
+  // 서버가 해금을 확인해 알려 준 경우 — 보통은 화면이 이미 30회째에 먼저 열어 두어 중복 알림이 나지 않습니다
+  function onHermitTitleUnlock(titles) {
+    if (!Array.isArray(titles)) return;
+    if (!Array.isArray(S.hermitTitles)) S.hermitTitles = [];
+    const fresh = [];
+    titles.forEach(function (id) {
+      if (!isHermitHiddenTitle(id)) return;
+      if (S.hermitTitles.indexOf(id) === -1) { S.hermitTitles.push(id); fresh.push(id); }
+    });
+    if (!fresh.length) return;
+    persist();
+    updateTitleChip();
+    if (S.titleOpen) renderTitlePanel();
+    const names = fresh.map(function (id) { const t = TITLE_BY_ID[id]; return t ? t.name : id; });
+    sfx.fanfare();
+    if (!S.title) equipTitle(fresh[fresh.length - 1]);
+    toast('🏅 숨겨진 칭호 「' + names.join('」 · 「') + '」' + josa(names[names.length - 1], '을', '를') + ' 얻었어요!');
+  }
+  // 서버 state의 hermitPaid { count, titles } — 새 기기·다른 접속에서도 진행도·해금을 이어받습니다
+  function applyHermitPaidState(src) {
+    if (!src || typeof src !== 'object') return;
+    let changed = false;
+    const sc = Math.max(0, Math.min(HERMIT_COUNT_MAX, Math.floor(Number(src.count) || 0)));
+    if (sc > (S.hermitPaidCount || 0)) { S.hermitPaidCount = sc; changed = true; }
+    if (!Array.isArray(S.hermitTitles)) S.hermitTitles = [];
+    const serverTitles = Array.isArray(src.titles) ? src.titles : [];
+    serverTitles.forEach(function (id) {
+      if (isHermitHiddenTitle(id) && S.hermitTitles.indexOf(id) === -1) { S.hermitTitles.push(id); changed = true; }
+    });
+    if ((S.hermitPaidCount || 0) >= HERMIT_TITLE_NEED && S.hermitTitles.indexOf(HERMIT_HIDDEN_TITLE_ID) === -1) {
+      S.hermitTitles.push(HERMIT_HIDDEN_TITLE_ID); changed = true;
+    }
+    if (changed) { persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel(); }
+    // 이 기기에 더 많이 기록돼 있으면(오프라인 유료 상담 등) 서버로 올려 맞춥니다
+    if (S.connected && (S.hermitPaidCount || 0) > sc) sendHermitPaidProgress();
+    if (hermitTitleUnlocked() && serverTitles.indexOf(HERMIT_HIDDEN_TITLE_ID) === -1) announceHermitTitleIfNeeded();
+  }
+  // 도인 유료 상담 성공 1회 반영 — 실제 코인이 차감된 뒤에만 부릅니다. 30회째에 해금
+  function bumpHermitPaidCount() {
+    const before = S.hermitPaidCount || 0;
+    S.hermitPaidCount = Math.min(HERMIT_COUNT_MAX, before + 1);
+    persist();
+    sendHermitPaidProgress();
+    if ((S.hermitPaidCount || 0) >= HERMIT_TITLE_NEED && (!Array.isArray(S.hermitTitles) || S.hermitTitles.indexOf(HERMIT_HIDDEN_TITLE_ID) === -1)) {
+      grantHermitTitleLocal();
+    }
+    announceHermitTitleIfNeeded();
+    return S.hermitPaidCount;
+  }
+
   function updateTitleChip() {
     if (!dom.btnTitle) return;
     const t = TITLE_BY_ID[S.title] || null;
@@ -6701,7 +6805,7 @@
       });
     });
     // 🏴‍☠️ ☀️ 히든 칭호 — 해금된 뒤에만 목록에 나타납니다 (달성 전에는 존재 자체를 보여 주지 않음)
-    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }, { kind: 'jazz', label: '🥃 로우 타이드 칭호' }, { kind: 'whale', label: '🐋 고래 칭호' }, { kind: 'cook20', label: '🐲 요리 칭호' }, { kind: 'rail', label: '🛒 광차 칭호' }].forEach(function (hk) {
+    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }, { kind: 'jazz', label: '🥃 로우 타이드 칭호' }, { kind: 'whale', label: '🐋 고래 칭호' }, { kind: 'cook20', label: '🐲 요리 칭호' }, { kind: 'rail', label: '🛒 광차 칭호' }, { kind: 'hermit', label: '📿 도인 칭호' }].forEach(function (hk) {
       const got = HIDDEN_TITLES.filter(function (t) { return t.kind === hk.kind && titleUnlocked(t.id); });
       if (!got.length) return;
       dom.titleList.appendChild(el('p', 'title-group', hk.label));
@@ -19136,6 +19240,7 @@
       }
       addCoins(-HERMIT_FORTUNE_COST);
       updateWallet(); persist();
+      bumpHermitPaidCount();   // 📿 실제 코인이 차감된 성공 1회만 사주 광신도 횟수에 셉니다
       hermitLast = { mode: 'fortune', data: res.data, fallback: !!res.fallback, at: Date.now() };
       sfx.hermitChime();
       renderHermit();
@@ -19185,6 +19290,7 @@
       }
       addCoins(-HERMIT_SAJU_COST);
       updateWallet(); persist();
+      bumpHermitPaidCount();   // 📿 실제 코인이 차감된 성공 1회만 사주 광신도 횟수에 셉니다 (무료 꼬리질문은 제외)
       hermitLast = { mode: 'saju', data: res.data, fallback: !!res.fallback, at: Date.now() };
       // 📜 사주 1회에 꼬리질문 3회 포함 — 입력한 생년월일·시간은 이 모달 세션 메모리에만 두고
       //    화면 입력값(DOM)에서는 바로 지웁니다. 모달을 닫으면 세션도 통째로 버립니다.
@@ -19269,6 +19375,7 @@
       }
       addCoins(-HERMIT_LOTTO_COST);
       updateWallet(); persist();
+      bumpHermitPaidCount();   // 📿 실제 코인이 차감된 성공 1회만 사주 광신도 횟수에 셉니다
       hermitLast = { mode: 'lotto', data: res.data || {}, lotto: nums, fallback: !!res.fallback, at: Date.now() };
       sfx.hermitChime();
       renderHermit();
@@ -24865,6 +24972,8 @@
           if (msg.cook20 && typeof msg.cook20 === 'object') applyCook20State(msg.cook20);
           // 🛒 레일 폭주족 — 서버에 저장된 광차 탑승 누적 횟수·해금 칭호 (count · titles)
           if (msg.rail && typeof msg.rail === 'object') applyRailState(msg.rail);
+          // 📿 사주 광신도 — 서버에 저장된 도인 유료 상담 누적 횟수·해금 칭호 (count · titles)
+          if (msg.hermitPaid && typeof msg.hermitPaid === 'object') applyHermitPaidState(msg.hermitPaid);
           // 📋 접속할 때 한 번 — 아직 게시판에 안 알린 칭호(예전 해금 포함)를 재전송합니다
           scheduleTitleBackfill();
           // 🐋 고래가 나타났다! — 전 마을 공용 진행률 + 내 기여도·수령 여부 (업데이트 공지와 별도로 이벤트 창을 띄움)
@@ -25124,6 +25233,25 @@
         }
         case 'rail_title_unlock': {
           onRailTitleUnlock(msg.titles);
+          break;
+        }
+        // 📿 히든 칭호 '사주 광신도' — 도인 유료 상담 누적 횟수 동기화・서버 해금 확인
+        case 'hermit_paid_ok': {
+          if (typeof msg.count === 'number' && isFinite(msg.count)) {
+            const sc = Math.max(0, Math.min(HERMIT_COUNT_MAX, Math.floor(msg.count)));
+            if (sc > (S.hermitPaidCount || 0)) {
+              S.hermitPaidCount = sc;
+              if (sc >= HERMIT_TITLE_NEED && (!Array.isArray(S.hermitTitles) || S.hermitTitles.indexOf(HERMIT_HIDDEN_TITLE_ID) === -1)) {
+                if (!Array.isArray(S.hermitTitles)) S.hermitTitles = [];
+                S.hermitTitles.push(HERMIT_HIDDEN_TITLE_ID);
+              }
+              persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel();
+            }
+          }
+          break;
+        }
+        case 'hermit_title_unlock': {
+          onHermitTitleUnlock(msg.titles);
           break;
         }
         case 'sun_owl_feed_ok': {
@@ -37984,6 +38112,15 @@
       S.railCount = Math.max(0, Math.min(RAIL_COUNT_MAX, Math.floor(Number(n) || 0)));
       persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel();
       return S.railCount;
+    },
+    // 📿 사주 광신도 히든 칭호 검수용
+    simulateHermitPaidUnlock: function (titles) { onHermitTitleUnlock(titles); return (S.hermitTitles || []).slice(); },
+    hermitPaidState: function () { return { count: S.hermitPaidCount || 0, titles: (S.hermitTitles || []).slice(), unlocked: titleUnlocked('saju_fanatic'), equipped: S.title }; },
+    applyHermitPaidState: function (m) { applyHermitPaidState(m); return { count: S.hermitPaidCount || 0, titles: (S.hermitTitles || []).slice(), unlocked: titleUnlocked('saju_fanatic'), equipped: S.title }; },
+    setHermitPaidCount: function (n) {
+      S.hermitPaidCount = Math.max(0, Math.min(HERMIT_COUNT_MAX, Math.floor(Number(n) || 0)));
+      persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel();
+      return S.hermitPaidCount;
     },
     openSilphi: function () { talkToSilphi(); return false; },
     closeSilphi: function () { setChatOpen(false); return true; },

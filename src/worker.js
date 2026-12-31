@@ -440,6 +440,15 @@ const RAIL_COUNT_MAX = 999999;
 const RAIL_COUNTS_KEY = 'railRideCounts';
 const RAIL_HIDDEN_TITLES_KEY = 'railHiddenTitles';
 const RAIL_HIDDEN_TITLE_IDS = [RAIL_TITLE_ID];
+// 📿 히든 칭호 '사주 광신도' — 도인에게 코인을 내고 유료 메뉴(오늘의 운세·사주·로또)를 합산 30번 이용하면 해금 (한 번 해금하면 계속 유지·장착)
+//    · 코인 차감·성공 판정은 화면(브라우저 지갑)이 하고, 화면이 '실제 코인이 차감된 성공 1회'마다 보내는 누적 횟수(hermit_paid_sync)를 닉네임별로 저장·검증합니다.
+//    · 코인 부족·실패 응답·무료 꼬리질문(saju_followup)은 화면이 세지 않습니다.
+const HERMIT_TITLE_ID = 'saju_fanatic';
+const HERMIT_TITLE_NEED = 30;
+const HERMIT_COUNT_MAX = 999999;
+const HERMIT_COUNTS_KEY = 'hermitPaidCounts';
+const HERMIT_HIDDEN_TITLES_KEY = 'hermitHiddenTitles';
+const HERMIT_HIDDEN_TITLE_IDS = [HERMIT_TITLE_ID];
 // 🐋 고래가 나타났다! 특별 이벤트 — 남쪽 바다의 거대한 고래에게 마을 사람들이 힘을 합쳐 물고기 500마리를 먹이는 공용 협동 이벤트.
 //   전 마을 공용 상태는 ctx.storage('whaleEvent')에 저장합니다.
 //   · contributions: 닉네임(플레이어 키) -> 먹인 물고기 누적 수 · claimed: 닉네임 -> 용연향 선물 수령 여부
@@ -492,7 +501,7 @@ const BOARD_ORE_RARITIES = { legend: true };                // ⛏️ 게시판�
 // 🦴 2026-12-30(?v=20261230r) 게시판에 올리는 공룡 핵심 화석 부위 — 두개골·시그니처만 · fossil 지층 베타(거봉맘·거봉아빠)에게만 보입니다
 const BOARD_FOSSIL_PARTS = { skull: true, sig: true };
 const BOARD_FISH_RARITIES = { rare: true, legend: true };    // 저장돼 있던 옛 소식 검증용 — 기존 '희귀' 소식은 임의로 지우지 않고 72시간 지나 저절로 내려갑니다
-const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS).concat(COOK20_HIDDEN_TITLE_IDS).concat(RAIL_HIDDEN_TITLE_IDS);
+const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS).concat(COOK20_HIDDEN_TITLE_IDS).concat(RAIL_HIDDEN_TITLE_IDS).concat(HERMIT_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
 const SILPHI_HIDDEN_TITLE_RULES = [
   { id: 'silphi_love', test: function (aff) { return aff >= 90; } },      // 🌷 바람의 사랑 (90 이상)
@@ -530,7 +539,9 @@ const TITLE_NAMES = {
   // 🐲 20초 이상 부엌 요리 100개 완성 → 요리왕비룡
   cook_master_dragon: '요리왕비룡',
   // 🛒 광차 100번 탑승 → 레일 폭주족
-  rail_racer: '레일 폭주족'
+  rail_racer: '레일 폭주족',
+  // 📿 도인 유료 상담(운세·사주·로또) 합산 30회 → 사주 광신도
+  saju_fanatic: '사주 광신도'
 };
 // 🐾 데리고 다니는 반려동물(종류 + 색) → 사람이 읽는 이름 (shop-data.js의 PET_SPECIES와 같은 동물)
 const PET_DISPLAY = {
@@ -2849,6 +2860,8 @@ export class VillageRoom {
     this.cook20Titles = {};      // 🐲 닉네임 -> { cook_master_dragon } 한 번 해금하면 계속 유지
     this.railCounts = {};       // 🛒 닉네임 -> 광차 탑승 누적 횟수 (100에서 레일 폭주족 해금)
     this.railTitles = {};        // 🛒 닉네임 -> { rail_racer } 한 번 해금하면 계속 유지
+    this.hermitPaidCounts = {}; // 📿 닉네임 -> 도인 유료 상담(코인 차감 성공) 누적 횟수 (30에서 사주 광신도 해금)
+    this.hermitTitles = {};      // 📿 닉네임 -> { saju_fanatic } 한 번 해금하면 계속 유지
     this.sunOwl = {};            // 닉네임 -> { fed: 0~100, adopted: bool } 빛 올빼미 교감·입양.
     // 🐋 고래가 나타났다! 특별 이벤트 — 전 마을 공용 상태 (ctx.storage('whaleEvent'))
     this.whaleEvent = whaleEventEmpty();
@@ -2890,7 +2903,7 @@ export class VillageRoom {
         JAZZ_MEMORY_KEY, JAZZ_SHARED_KEY, JAZZ_ROOM_LOG_KEY, JAZZ_ERR_KEY, WEATHER_KEY,
         PIRATE_MEMORY_KEY, PIRATE_ROOM_LOG_KEY, PIRATE_AFFINITY_KEY, PIRATE_VIBE_KEY, PIRATE_QUESTS_KEY, PIRATE_ACCEPTED_KEY,
         SILPHI_MEMORY_KEY, SILPHI_ROOM_LOG_KEY, SILPHI_AFFINITY_KEY, 'silphiHiddenTitles',
-        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, COOK20_COUNTS_KEY, COOK20_HIDDEN_TITLES_KEY, RAIL_COUNTS_KEY, RAIL_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
+        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, COOK20_COUNTS_KEY, COOK20_HIDDEN_TITLES_KEY, RAIL_COUNTS_KEY, RAIL_HIDDEN_TITLES_KEY, HERMIT_COUNTS_KEY, HERMIT_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
         HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY, BUG_KEY, MUSEUM_KEY,
         JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
         FURN_SELL_LOG_KEY,
@@ -3155,6 +3168,30 @@ export class VillageRoom {
         if (this.railCounts[k] >= RAIL_TITLE_NEED) {
           if (!this.railTitles[k] || typeof this.railTitles[k] !== 'object') this.railTitles[k] = {};
           this.railTitles[k][RAIL_TITLE_ID] = true;
+        }
+      });
+      // 📿 사주 광신도 히든 칭호 — 도인 유료 상담 누적 횟수 · 해금 기록
+      const savedHermitCounts = await readKey(HERMIT_COUNTS_KEY);
+      if (savedHermitCounts && typeof savedHermitCounts === 'object') {
+        Object.keys(savedHermitCounts).forEach((k) => {
+          const n = Math.max(0, Math.min(HERMIT_COUNT_MAX, Math.floor(Number(savedHermitCounts[k]) || 0)));
+          if (n > 0) this.hermitPaidCounts[k] = n;
+        });
+      }
+      const savedHermitTitles = await readKey(HERMIT_HIDDEN_TITLES_KEY);
+      if (savedHermitTitles && typeof savedHermitTitles === 'object') {
+        Object.keys(savedHermitTitles).forEach((k) => {
+          const v = savedHermitTitles[k];
+          if (!v || typeof v !== 'object') return;
+          const rec = {};
+          HERMIT_HIDDEN_TITLE_IDS.forEach(function (id) { if (v[id]) rec[id] = true; });
+          if (Object.keys(rec).length) this.hermitTitles[k] = rec;
+        });
+      }
+      Object.keys(this.hermitPaidCounts).forEach((k) => {
+        if (this.hermitPaidCounts[k] >= HERMIT_TITLE_NEED) {
+          if (!this.hermitTitles[k] || typeof this.hermitTitles[k] !== 'object') this.hermitTitles[k] = {};
+          this.hermitTitles[k][HERMIT_TITLE_ID] = true;
         }
       });
       const savedSunOwl = await readKey(SUN_OWL_KEY);
@@ -3596,6 +3633,8 @@ export class VillageRoom {
       case 'cook20': return this.onCook20(ws, st, msg);
       // 🛒 광차 탑승 누적 횟수 동기화 — 100번째에 히든 칭호 '레일 폭주족' 해금 (탑승 자체는 cart_ride가 셉니다)
       case 'rail_sync': return this.onRailSync(ws, st, msg);
+      // 📿 도인 유료 상담 누적 횟수 동기화 — 30번째에 히든 칭호 '사주 광신도' 해금
+      case 'hermit_paid_sync': return this.onHermitPaidSync(ws, st, msg);
       // 🏴‍☠️ 고잉 울프호 해적 선장 — 대화 열쇠·인사, 퀘스트 제출
       case 'pirate_hello': return this.pirateIssueKey(ws, st, true);
       case 'pirate_key': return this.pirateIssueKey(ws, st, false);
@@ -4723,6 +4762,8 @@ export class VillageRoom {
         cook20: this.cook20StateFor(nickname),
         // 🛒 레일 폭주족 — 내 광차 탑승 누적 횟수 · 해금된 히든 칭호
         rail: this.railStateFor(nickname),
+        // 📿 사주 광신도 — 내 도인 유료 상담 누적 횟수 · 해금된 히든 칭호
+        hermitPaid: this.hermitPaidStateFor(nickname),
         // 🐑 서버 시각(ms) — 기기 시계가 틀려도 새해 붉은양 코스튬 지급 기간을 서버 시각 기준으로 판단하게 합니다
         now: wnow,
         sheepGift: sheepGiftOpenAt(wnow),
@@ -4986,6 +5027,7 @@ export class VillageRoom {
     if (JAZZ_HIDDEN_TITLE_IDS.indexOf(v) !== -1 && this.jazzHiddenTitleUnlocked(nick, v)) return v;
     if (v === COOK20_TITLE_ID && (this.cook20HiddenTitleUnlocked(nick, v) || this.cook20CountOf(nick) >= COOK20_TITLE_NEED)) return v;
     if (v === RAIL_TITLE_ID && (this.railHiddenTitleUnlocked(nick, v) || this.railCountOf(nick) >= RAIL_TITLE_NEED)) return v;
+    if (v === HERMIT_TITLE_ID && (this.hermitHiddenTitleUnlocked(nick, v) || this.hermitPaidCountOf(nick) >= HERMIT_TITLE_NEED)) return v;
     // 🐋 고래를 도와준(기여 1마리 이상) 사람만 — 고래가 떠난 뒤에만 '고래의 은인'을 달 수 있습니다
     if (v === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(nick)) return v;
     return '';
@@ -6842,6 +6884,76 @@ export class VillageRoom {
     }
   }
 
+  // 📿 사주 광신도 히든 칭호 — 도인 유료 상담 누적 횟수·해금 기록 (서버 저장, '검수' 이름은 저장 제외)
+  hermitPaidCountOf(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    if (!key) return 0;
+    const n = Math.floor(Number((this.hermitPaidCounts || {})[key]) || 0);
+    return Math.max(0, Math.min(HERMIT_COUNT_MAX, n));
+  }
+
+  hermitTitlesFor(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    const rec = key && this.hermitTitles ? this.hermitTitles[key] : null;
+    const out = [];
+    if (!rec) return out;
+    HERMIT_HIDDEN_TITLE_IDS.forEach(function (id) { if (rec[id]) out.push(id); });
+    return out;
+  }
+
+  hermitHiddenTitleUnlocked(nick, id) {
+    return this.hermitTitlesFor(nick).indexOf(id) !== -1;
+  }
+
+  hermitPaidStateFor(nick) {
+    return { count: this.hermitPaidCountOf(nick), titles: this.hermitTitlesFor(nick) };
+  }
+
+  hermitSaveCounts() {
+    const out = {};
+    Object.keys(this.hermitPaidCounts || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.hermitPaidCounts[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(HERMIT_COUNTS_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  hermitSaveTitles() {
+    const out = {};
+    Object.keys(this.hermitTitles || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.hermitTitles[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(HERMIT_HIDDEN_TITLES_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  // 화면이 실제 코인이 차감된 도인 유료 상담(운세·사주·로또) 성공 1회마다 보내는 누적 횟수 —
+  // 줄어들지 않게 최대값만 저장하고, 30 이상이 되면(또는 이미 그 이상이면) 히든 칭호 '사주 광신도'를 한 번만 열어 줍니다.
+  async onHermitPaidSync(ws, st, msg) {
+    if (!st.joined) return;
+    const key = String(st.nickname || '').trim().slice(0, 10);
+    if (!key) return;
+    const raw = Math.floor(Number(msg && msg.count));
+    if (!isFinite(raw) || raw < 0) return;
+    const now = Date.now();
+    if (!this.hermitPaidCounts || typeof this.hermitPaidCounts !== 'object') this.hermitPaidCounts = {};
+    const before = Math.max(0, Math.min(HERMIT_COUNT_MAX, Math.floor(Number(this.hermitPaidCounts[key]) || 0)));
+    const count = Math.max(before, Math.min(HERMIT_COUNT_MAX, raw));
+    if (count !== before) { this.hermitPaidCounts[key] = count; await this.hermitSaveCounts(); }
+    let opened = [];
+    if (count >= HERMIT_TITLE_NEED) {
+      if (!this.hermitTitles || typeof this.hermitTitles !== 'object') this.hermitTitles = {};
+      let rec = this.hermitTitles[key];
+      if (!rec || typeof rec !== 'object') rec = this.hermitTitles[key] = {};
+      if (!rec[HERMIT_TITLE_ID]) { rec[HERMIT_TITLE_ID] = true; opened.push(HERMIT_TITLE_ID); await this.hermitSaveTitles(); }
+    }
+    const unlocked = opened.length > 0 || this.hermitHiddenTitleUnlocked(st.nickname, HERMIT_TITLE_ID);
+    this.sendTo(ws, { t: 'hermit_paid_ok', count: count, unlocked: unlocked });
+    if (opened.length) {
+      this.sendTo(ws, { t: 'hermit_title_unlock', titles: opened });
+      // 📋 서버가 직접 연 히든 칭호 — 마을 게시판에도 바로 기록합니다 (boardAddTitle이 중복을 걸러 냅니다)
+      for (let i = 0; i < opened.length; i++) await this.boardAddTitle(key, opened[i], now);
+    }
+  }
+
   // 🦉 빛 올빼미 교감(먹이 주기)·입양 상태 — 교감 횟수는 100에서 멈추고, 입양은 한 번 하면 계속 유지됩니다
   sunOwlFor(nick) {
     const key = String(nick || '').trim().slice(0, 10);
@@ -7618,7 +7730,8 @@ export class VillageRoom {
     const allowed = TITLE_IDS.indexOf(titleId) !== -1 || titleId === 'pirate_ally'
       || (titleId === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(st.nickname))
       || (titleId === COOK20_TITLE_ID && (this.cook20HiddenTitleUnlocked(nick, titleId) || this.cook20CountOf(nick) >= COOK20_TITLE_NEED))
-      || (titleId === RAIL_TITLE_ID && (this.railHiddenTitleUnlocked(nick, titleId) || this.railCountOf(nick) >= RAIL_TITLE_NEED));
+      || (titleId === RAIL_TITLE_ID && (this.railHiddenTitleUnlocked(nick, titleId) || this.railCountOf(nick) >= RAIL_TITLE_NEED))
+      || (titleId === HERMIT_TITLE_ID && (this.hermitHiddenTitleUnlocked(nick, titleId) || this.hermitPaidCountOf(nick) >= HERMIT_TITLE_NEED));
     if (!allowed) return;
     const now = Date.now();
     if (!(now - (st.titleNewsAt || 0) < 5000)) { st.titleNewsAt = now; st.titleNewsCount = 0; }
