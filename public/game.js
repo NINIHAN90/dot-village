@@ -2907,6 +2907,10 @@
       // 🏛️ 마을 박물관 (2026-12-27) — 외관은 확대(기단·처마 140px·벽 116px)한 벽 폭·높이 그대로, 실내 소품은 딛고 선 부분만 막습니다
       case 'museum': return { x0: x - 70, x1: x + 70, y0: y - 62, y1: y - 1 };   // 2026-12-27 확대(기단·처마 140px·벽 116px·높이 62px)에 맞춰 넓힘
       case 'museum_zone': case 'museum_carpet': case 'museum_banner': case 'museum_roomtitle': case 'museum_arch': case 'museum_wateringcan': return null;
+      // 🦕 2026-12-31(?v=20261231g) 공룡 화석존 — 벽면 시대 포스터 액자·중앙 벨벳 러너는 통행을 막지 않습니다 (러너는 flat)
+      case 'museum_dinoposter': case 'museum_dinocarpet': return null;
+      case 'museum_dinosign': return { x0: x - 9, x1: x + 9, y0: y - 6, y1: y - 2 };   // 📋 미니 안내 입간판 — 받침 발밑만
+      case 'museum_stampdesk': return { x0: x - 20, x1: x + 20, y0: y - 10, y1: y - 2 };   // 🖃 기념 스탬프 책상 — 책상 앞판만
       // 2026-12-28 4관 컨셉 리뉴얼(?v=20261228a) — 벽면 장식·줄·천장 소품은 비켜 갑니다
       case 'museum_hangpot': case 'museum_butterflyframe': case 'museum_jelly': case 'museum_mobile': return null;
       case 'museum_stanchion': return { x0: x - 3, x1: x + 3, y0: y - 5, y1: y };
@@ -13263,6 +13267,37 @@
     });
     return best;
   }
+  // 📋🖃 2026-12-31(?v=20261231g) 공룡 화석존 미니 안내 입간판·기념 스탬프 책상 — 가까이 서면 상호작용
+  function nearDinoSign() {
+    if (!isDinoScene(sceneId)) return null;
+    const o = museumObj('museum_dinosign')[0];
+    if (!o) return null;
+    const dx = Math.abs(self.x - o.x * TILE), gap = self.y - o.y * TILE;
+    if (dx > 26 || gap < -18 || gap > 24) return null;
+    return { o: o, d: Math.hypot(dx * 0.6, Math.max(0, gap - 6)) };
+  }
+  function nearStampDesk() {
+    if (!isDinoScene(sceneId)) return null;
+    const o = museumObj('museum_stampdesk')[0];
+    if (!o) return null;
+    const dx = Math.abs(self.x - o.x * TILE), gap = self.y - o.y * TILE;
+    if (dx > 28 || gap < -16 || gap > 34) return null;
+    return { o: o, d: Math.hypot(dx * 0.6, Math.max(0, gap - 6)) };
+  }
+  // 기념 스탬프 — 서버·프로토콜 변경 없이 클라이언트 로컬 토스트·효과음만 (검수용 기록 dinoStampLog)
+  let dinoStampLog = [];
+  function doDinoStamp(desk) {
+    const hall = desk && desk.v === 'dino2' ? '제2홀' : '제1홀';
+    const msg = '🦕 공룡 화석존 ' + hall + ' 기념 도장을 쾅! 찍었어요';
+    dinoStampLog.push({ scene: sceneId, hall: hall, at: Date.now(), text: msg });
+    if (dinoStampLog.length > 20) dinoStampLog.shift();
+    sfx.stamp();
+    toast(msg);
+  }
+  function dinoSignToast(o) {
+    const herb = !o || o.v !== 'carn';
+    toast(herb ? '🦕 초식·하늘 공룡관 — 브라키오사우루스가 중앙에 있어요!' : '🦖 육식·바다·전설관 — 티라노사우루스가 중앙에 있어요!');
+  }
   // 기증된 자료 — kind: 'plant' | 'fish' | 'bug' → 기증한 순서대로 [{ id, donor, at, def }]
   function museumDonatedList(kind) {
     const out = [];
@@ -13760,6 +13795,41 @@
         ctx.fillStyle = 'rgba(255,246,220,' + a.toFixed(2) + ')';
         ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
       }
+      // 🦴 2026-12-31(?v=20261231g) 지질시대 타임라인 띠 — 테라코타 프리즈(48~54)와 하단 몰딩(71~80) 사이 석회벽에 은은하게: 트라이아스기 → 쥐라기 → 백악기
+      //    · 낮은 투명도의 3색 화살표 띠 + 작은 글씨 라벨 · 현판·아치·골격·와이어보다 먼저(뒤에) 그려서 시각적으로 어지럽지 않습니다
+      (function () {
+        const x0 = 14, x1 = rw - 14, gap = 3, tip = 6;
+        const segs = [
+          { name: '트라이아스기', col: 'rgba(201,137,94,.50)', hi: 'rgba(232,171,126,.55)' },
+          { name: '쥐라기', col: 'rgba(216,178,90,.50)', hi: 'rgba(242,210,124,.55)' },
+          { name: '백악기', col: 'rgba(154,169,106,.48)', hi: 'rgba(190,205,140,.52)' }
+        ];
+        const w = (x1 - x0 - gap * 2) / 3;
+        const by0 = 65, by1 = 69.5, bym = (by0 + by1) / 2;
+        // 라벨 자리 — 매달린 황동 랜턴(21, x 328~344)·브라키오 목·프테라노돈 날개·둘리사우르스 뿔과 겹치지 않는 빈 벽면 자리
+        const labX = sceneId === 'museum_dino1' ? [112, 268, 444] : [112, 268, 596];
+        ctx.save();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        segs.forEach(function (sg, i) {
+          const ax = Math.round(x0 + i * (w + gap));
+          const bx = Math.round(x0 + i * (w + gap) + w);
+          ctx.fillStyle = sg.col;
+          ctx.beginPath();
+          if (i === 0) ctx.moveTo(ax, by0); else ctx.moveTo(ax + tip, by0);
+          ctx.lineTo(bx - tip, by0);
+          ctx.lineTo(bx, bym);
+          ctx.lineTo(bx - tip, by1);
+          if (i === 0) ctx.lineTo(ax, by1); else ctx.lineTo(ax + tip, by1);
+          ctx.closePath(); ctx.fill();
+          const hx0 = i === 0 ? ax : ax + tip;
+          ctx.fillStyle = sg.hi;
+          ctx.fillRect(hx0, by0, Math.max(1, bx - tip - hx0), 1);
+          ctx.fillStyle = 'rgba(107,74,36,.84)';
+          ctx.font = '700 5.6px ' + FONT_STACK;
+          ctx.fillText(sg.name, labX[i], 60.2);
+        });
+        ctx.restore();
+      })();
     }
     ctx.restore();
     // 💂 금장 스탠션 사이로 처지는 붉은 벨벳 로프 — 로비(카펫 양옆 세로 줄) · 공룡 화석존(전시대 앞 가로 줄)
@@ -15258,6 +15328,24 @@
         ctx.fillText(line2, px, py - 19.5);
       }
     });
+    // 🦕 2026-12-31(?v=20261231g) 공룡 화석존 미니 안내 입간판 글씨 — 현판과 같은 금테 청록 판 위에 두 줄
+    museumObj('museum_dinosign').forEach(function (o) {
+      const sx = o.x * TILE, sy = o.y * TILE;
+      const herbd = o.v !== 'carn';
+      ctx.fillStyle = '#f7e6ae';
+      ctx.font = '800 5.8px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(herbd ? '초식·하늘 공룡관' : '육식·바다·전설관', sx, sy - 27);
+      ctx.fillStyle = '#fff6d8';
+      ctx.font = '900 6.2px ' + FONT_STACK;
+      ctx.fillText(herbd ? '제1홀 · 5마리' : '제2홀 · 5마리', sx, sy - 20.2);
+    });
+    // 🖃 2026-12-31(?v=20261231g) 공룡 화석존 기념 스탬프 책상 — 책상 위 작은 글씨
+    museumObj('museum_stampdesk').forEach(function (o) {
+      const sx = o.x * TILE, sy = o.y * TILE;
+      ctx.fillStyle = '#6b4a24';
+      ctx.font = '800 5.6px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🦕 기념 도장', sx, sy - 42);
+    });
     ctx.restore();
     // 🏛️ 2026-12-28 컨셉 리뉴얼 — 램프 빛무리 · 분수 파문 · 해파리 조명 · 고래·상어 모빌
     drawMuseumLampGlows(t);
@@ -16646,6 +16734,16 @@
           const dlabel = '🦴 ' + (ddef ? ddef.name : '공룡') + ' 조립·기증';
           cands.push({ d: ds.d, make: function () { return { kind: 'dinoStand', label: dlabel, dinoId: ds.o.dino, stand: ds.o }; } });
         }
+        // 📋 미니 안내 입간판·🖃 기념 스탬프 책상 가까이서 안내 읽기·도장 쾅! (2026-12-31 ?v=20261231g)
+        const dsign = nearDinoSign();
+        if (dsign) {
+          const slabel = dsign.o.v === 'carn' ? '📋 육식·바다·전설관 안내' : '📋 초식·하늘 공룡관 안내';
+          cands.push({ d: dsign.d, make: function () { return { kind: 'dinoSign', label: slabel, sign: dsign.o }; } });
+        }
+        const sdesk = nearStampDesk();
+        if (sdesk) {
+          cands.push({ d: sdesk.d, make: function () { return { kind: 'dinoStamp', label: '🦕 기념 도장 쾅!', desk: sdesk.o }; } });
+        }
       }
       // 🔨 2026-12-31(?v=20261231b) 보석 세공 작업대 — 광산화석존 안에서만
       if (sceneId === 'museum_mine') {
@@ -16791,6 +16889,8 @@
       case 'museum': openMuseum(); break;
       case 'museumArch': enterMuseumArch(it.arch); break;
       case 'dinoStand': openDinoModal(it.dinoId); break;
+      case 'dinoSign': dinoSignToast(it.sign); break;
+      case 'dinoStamp': doDinoStamp(it.desk); break;
       case 'gemBench': openGemCraft(); break;
       case 'gemAppraiser': openGemAppraise(); break;
       case 'salon': openSalon(); break;
@@ -21629,6 +21729,8 @@
       fish: function () { tone(620, 0.08, 'triangle', 0.045); tone(880, 0.1, 'triangle', 0.04, 0.07); tone(1180, 0.14, 'sine', 0.035, 0.15); },
       join: function () { tone(440, 0.08, 'sine', 0.03); tone(660, 0.1, 'sine', 0.03, 0.08); },
       door: function () { tone(300, 0.07, 'square', 0.03); tone(420, 0.09, 'sine', 0.03, 0.06); },
+      // 🖃 공룡 화석존 기념 스탬프 — 묵직한 '쿵' 뒤에 맑은 금빛 종소리 (2026-12-31 ?v=20261231g)
+      stamp: function () { tone(150, 0.09, 'square', 0.06); tone(110, 0.14, 'triangle', 0.05, 0.02); tone(660, 0.1, 'triangle', 0.03, 0.15); tone(990, 0.12, 'sine', 0.025, 0.21); },
       mail: function () { tone(880, 0.08, 'triangle', 0.045); tone(1180, 0.1, 'triangle', 0.04, 0.08); tone(1560, 0.12, 'sine', 0.03, 0.17); },
       fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.045, i * 0.12); }); },
       rotate: function () { tone(520, 0.05, 'triangle', 0.03); tone(700, 0.07, 'triangle', 0.025, 0.04); },
@@ -37118,6 +37220,9 @@
         }) };
     },
     dinoStandDist: function () { const ds = nearDinoStand(); return ds ? { dino: ds.o.dino, d: Math.round(ds.d) } : null; },
+    dinoStamp: function () { return { count: dinoStampLog.length, last: dinoStampLog.length ? dinoStampLog[dinoStampLog.length - 1] : null }; },
+    dinoSigns: function () { return museumObj('museum_dinosign').map(function (o) { return { v: o.v, x: Math.round(o.x * TILE), y: Math.round(o.y * TILE) }; }); },
+    dinoStampDesks: function () { return museumObj('museum_stampdesk').map(function (o) { return { v: o.v, x: Math.round(o.x * TILE), y: Math.round(o.y * TILE) }; }); },
     dinoDrawProbe: function () { return JSON.parse(JSON.stringify(dinoDrawProbe)); },
     dinoSkelInfo: function () {
       return Object.keys(DINO_SKEL).map(function (id) {

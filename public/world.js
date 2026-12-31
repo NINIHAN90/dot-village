@@ -2119,16 +2119,20 @@
     solidTiles: '~W',
     map: room(42, 22, 'w', 5),
     objects: [
-      // 상단 벽면 금테 현판 (🦕 공룡 화석존 · 제1홀 / 완성 N/5마리 · N/100조각) — 초대형 브라키오사우루스 머리(오른쪽)와 겹치지 않게 살짝 왼쪽에 답니다
-      { kind: 'museum_plaque', v: 'dino1', st: 'wall', x: 19.4, y: 2.2 },
+      // 상단 벽면 금테 현판 (🦕 공룡 화석존 · 제1홀 / 완성 N/5마리 · N/100조각) — 2026-12-31(?v=20261231g) 초대형 브라키오사우루스 머리(오른쪽)와 깨끗이 떨어지도록 왼쪽·위로 살짝 이동(18.3, 2.05)
+      { kind: 'museum_plaque', v: 'dino1', st: 'wall', x: 18.3, y: 2.05 },
+      // 🖼️ 2026-12-31(?v=20261231g) 벽면 공룡 시대 포스터 액자 3점 — 빈 석회벽 구간(현판·아치·브라키오 머리·프테라노돈 와이어 비켜) · 지층 단면 / 고사리 / 화산 풍경
+      { kind: 'museum_dinoposter', v: 'strata', st: 'wall', x: 6.6, y: 2.65 },
+      { kind: 'museum_dinoposter', v: 'fern', st: 'wall', x: 12.2, y: 2.65 },
+      { kind: 'museum_dinoposter', v: 'volcano', st: 'wall', x: 26.2, y: 2.65 },
       // 거대 골격 전시대 5개 — 20부위 조립 · 엇갈린 배치 + 4단계 크기 (slot 0..4 = 초식·하늘 5종 순서)
-      //   · 브라키오사우루스 1.38× 중앙 뒤(메인 센터피스) · 트리케라톱스 1.00× 왼쪽 앞 · 스테고사우루스 1.00× 오른쪽 중간
-      //   · 안킬로사우루스 0.78× 왼쪽 중하단 · 프테라노돈 1.18× 오른쪽 위(천장 황동 와이어 공중 부양)
-      { kind: 'museum_dinostand', dino: 'brachio', slot: 1, x: 22.0, y: 12.0, scale: 1.38 },
-      { kind: 'museum_dinostand', dino: 'trike', slot: 0, x: 7.0, y: 18.9, scale: 1.00 },
-      { kind: 'museum_dinostand', dino: 'stego', slot: 2, x: 33.2, y: 18.95, scale: 1.00 },
-      { kind: 'museum_dinostand', dino: 'anky', slot: 3, x: 6.0, y: 11.3, scale: 0.78 },
-      { kind: 'museum_dinostand', dino: 'ptera', slot: 4, x: 33.0, y: 11.0, scale: 1.18, suspend: true },
+      //   · 2026-12-31(?v=20261231g) 좌·우 열 칼각 정렬 — 왼쪽 열 x 9.5(안킬로·트리케) · 중앙 x 21.0(브라키오 = 출입구·카펫과 일직선) · 오른쪽 열 x 32.5(프테라·스테고, 홀 가운데 기준 정확히 좌우 대칭)
+      //   · 앞줄 y 19.1(트리케·스테고) · 뒷줄 y 11.3(안킬로·프테라) · 센터피스 y 12.5(브라키오 1.38× — 현판과 겹침 없이 내려옴)
+      { kind: 'museum_dinostand', dino: 'brachio', slot: 1, x: 21.0, y: 12.5, scale: 1.38 },
+      { kind: 'museum_dinostand', dino: 'trike', slot: 0, x: 9.5, y: 19.1, scale: 1.00 },
+      { kind: 'museum_dinostand', dino: 'stego', slot: 2, x: 32.5, y: 19.1, scale: 1.00 },
+      { kind: 'museum_dinostand', dino: 'anky', slot: 3, x: 9.5, y: 11.3, scale: 0.78 },
+      { kind: 'museum_dinostand', dino: 'ptera', slot: 4, x: 32.5, y: 11.3, scale: 1.18, suspend: true },
       // ➡️ 제2홀(육식·바다·전설 공룡관)으로 통하는 아치 통로 — 위쪽 벽 오른쪽
       { kind: 'museum_arch', v: 'dino2', to: 'museum_dino2', x: 39.4, y: 5.3 },
       // 🕯️ 천장에 매달린 황동 랜턴 2개 — 왼쪽 구석 · 가운데
@@ -2140,17 +2144,23 @@
       // 🕯️ 로비로 돌아가는 출입구 — 작은 황동 바닥 랜턴 두 개
       { kind: 'museum_exitlamp', x: 19.625, y: 21.05 },
       { kind: 'museum_exitlamp', x: 22.375, y: 21.05 },
+      // 🧵 2026-12-31(?v=20261231g) 중앙 붉은 벨벳 카펫 러너 (flat) — 남쪽 출입구(21, 21.15)에서 브라키오 앞 벨벳 차단봉(14.1) 바로 아래까지 · 출입 매트보다 먼저 그려 매트가 위에 깔립니다
+      { kind: 'museum_dinocarpet', flat: true, x: 21.0, y: 17.65 },
       // 남쪽 하단 출입구 — 로비로 돌아가기
       { kind: 'exitmat', flat: true, x: 21, y: 21.15 },
       // 🏛️ 2026-12-31(?v=20261231f) 박물관 소품 — 동선을 막지 않는 자리에만 소소하게 (통로 3칸 이상 유지)
-      //    · 벨벳 차단봉 1쌍 — 브라키오사우루스 전시대 앞(붉은 로프는 game.js drawMuseumStanchionRopes가 잇습니다)
-      { kind: 'museum_stanchion', x: 17.6, y: 13.6 },
-      { kind: 'museum_stanchion', x: 26.4, y: 13.6 },
+      //    · 벨벳 차단봉 1쌍 — 브라키오사우루스 전시대 앞 (2026-12-31 ?v=20261231g y 13.6→14.1 · x 좌우 대칭 16.6/25.4)
+      { kind: 'museum_stanchion', x: 16.6, y: 14.1 },
+      { kind: 'museum_stanchion', x: 25.4, y: 14.1 },
       //    · 작은 화분 2개 — 왼쪽 위 구석 · 브라키오사우루스 꼬리 옆 벽면
       { kind: 'museum_plantpot', x: 1.1, y: 5.95 },
       { kind: 'museum_plantpot', x: 15.2, y: 5.95 },
       //    · 안내 벤치 1개 — 뒤쪽 벽면(안킬로사우루스·브라키오사우루스 사이)
-      { kind: 'museum_bench', x: 10.6, y: 6.15 }
+      { kind: 'museum_bench', x: 10.6, y: 6.15 },
+      // 📋 2026-12-31(?v=20261231g) 미니 안내 입간판 「초식·하늘 공룡관」 — 입구 오른쪽 카펫 바깥(동선·명판 비켜)
+      { kind: 'museum_dinosign', v: 'herb', x: 25.3, y: 20.7 },
+      // 🖃 2026-12-31(?v=20261231g) 기념 스탬프 책상 — 남쪽 왼쪽 코너(기둥 안쪽 동선 밖)
+      { kind: 'museum_stampdesk', v: 'dino1', x: 3.6, y: 20.6 }
     ],
     exit: { x: 21, y: 21.15, scene: 'museum', at: { x: 21.2, y: 13.6 } }
   };
@@ -2171,16 +2181,20 @@
     solidTiles: '~W',
     map: room(42, 22, 'w', 5),
     objects: [
-      // 상단 벽면 금테 현판 (🦕 공룡 화석존 · 제2홀 / 완성 N/5마리 · N/100조각) — 티라노사우루스 두개골(오른쪽)과 겹치지 않게 살짝 왼쪽에 답니다
-      { kind: 'museum_plaque', v: 'dino2', st: 'wall', x: 19.4, y: 2.2 },
+      // 상단 벽면 금테 현판 (🦕 공룡 화석존 · 제2홀 / 완성 N/5마리 · N/100조각) — 2026-12-31(?v=20261231g) 제1홀과 같은 자리(18.3, 2.05)로 올려 티라노사우루스 두개골과 겹침 0
+      { kind: 'museum_plaque', v: 'dino2', st: 'wall', x: 18.3, y: 2.05 },
+      // 🖼️ 2026-12-31(?v=20261231g) 벽면 공룡 시대 포스터 액자 3점 — 빈 석회벽 구간(현판·아치·티라노 머리·둘리사우르스 비켜) · 발자국 / 지층 단면 / 화산 풍경
+      { kind: 'museum_dinoposter', v: 'footprint', st: 'wall', x: 6.6, y: 2.65 },
+      { kind: 'museum_dinoposter', v: 'strata', st: 'wall', x: 12.2, y: 2.65 },
+      { kind: 'museum_dinoposter', v: 'volcano', st: 'wall', x: 26.2, y: 2.65 },
       // 거대 골격 전시대 5개 — 20부위 조립 · 엇갈린 배치 + 4단계 크기 (slot 0..4 = 육식·바다·전설 5종 순서 · 마지막은 마을 오리지널 둘리사우르스!)
-      //   · 티라노사우루스 1.35× 중앙 뒤(메인 센터피스) · 스피노사우루스 1.20× 왼쪽 중간 · 둘리사우르스 1.18× 오른쪽 뒤(황금 초능력 코뿔!)
-      //   · 벨로키랍토르 0.76× 왼쪽 앞 · 모사사우루스 1.18× 오른쪽 앞
-      { kind: 'museum_dinostand', dino: 'trex', slot: 0, x: 20.8, y: 9.8, scale: 1.35 },
-      { kind: 'museum_dinostand', dino: 'raptor', slot: 1, x: 6.0, y: 19.0, scale: 0.76 },
-      { kind: 'museum_dinostand', dino: 'spino', slot: 2, x: 9.3, y: 12.9, scale: 1.20 },
-      { kind: 'museum_dinostand', dino: 'mosa', slot: 3, x: 33.0, y: 18.7, scale: 1.18 },
-      { kind: 'museum_dinostand', dino: 'dooly', slot: 4, x: 35.0, y: 11.6, scale: 1.18 },
+      //   · 2026-12-31(?v=20261231g) 좌·우 열 칼각 정렬 — 왼쪽 열 x 8.8(스피노·랩터, 아치 2.1 비켜) · 중앙 x 21.0(티라노 = 출입구·카펫과 일직선, y 9.8→12.5 로 내려 현판 겹침 완전 해소)
+      //   · 오른쪽 열 x 33.2(둘리·모사, 홀 가운데 기준 좌우 대칭) · 앞줄 y 19.1(랩터·모사) · 뒷줄 y 12.5(스피노·둘리)
+      { kind: 'museum_dinostand', dino: 'trex', slot: 0, x: 21.0, y: 12.5, scale: 1.35 },
+      { kind: 'museum_dinostand', dino: 'raptor', slot: 1, x: 8.8, y: 19.1, scale: 0.76 },
+      { kind: 'museum_dinostand', dino: 'spino', slot: 2, x: 8.8, y: 12.5, scale: 1.20 },
+      { kind: 'museum_dinostand', dino: 'mosa', slot: 3, x: 33.2, y: 19.1, scale: 1.18 },
+      { kind: 'museum_dinostand', dino: 'dooly', slot: 4, x: 33.2, y: 12.5, scale: 1.18 },
       // ⬅️ 제1홀(초식·하늘 공룡관)로 돌아가는 아치 통로 — 위쪽 벽 왼쪽
       { kind: 'museum_arch', v: 'dino1', to: 'museum_dino1', x: 2.1, y: 5.3 },
       // 🕯️ 천장에 매달린 황동 랜턴 2개 — 가운데 · 오른쪽 위 구석
@@ -2192,16 +2206,22 @@
       // 🕯️ 로비로 돌아가는 출입구 — 작은 황동 바닥 랜턴 두 개
       { kind: 'museum_exitlamp', x: 19.625, y: 21.05 },
       { kind: 'museum_exitlamp', x: 22.375, y: 21.05 },
+      // 🧵 2026-12-31(?v=20261231g) 중앙 붉은 벨벳 카펫 러너 (flat) — 남쪽 출입구(21, 21.15)에서 티라노 앞 벨벳 차단봉(14.1) 바로 아래까지 · 출입 매트보다 먼저 그려 매트가 위에 깔립니다
+      { kind: 'museum_dinocarpet', flat: true, x: 21.0, y: 17.65 },
       // 남쪽 하단 출입구 — 로비로 돌아가기
       { kind: 'exitmat', flat: true, x: 21, y: 21.15 },
       // 🏛️ 2026-12-31(?v=20261231f) 박물관 소품 — 동선을 막지 않는 자리에만 소소하게
-      //    · 벨벳 차단봉 1쌍 — 티라노사우루스 전시대 앞(붉은 로프는 game.js가 잇습니다)
-      { kind: 'museum_stanchion', x: 16.4, y: 11.4 },
-      { kind: 'museum_stanchion', x: 25.2, y: 11.4 },
+      //    · 벨벳 차단봉 1쌍 — 티라노사우루스 전시대 앞 (2026-12-31 ?v=20261231g y 11.4→14.1 · 같은 간격 8.8칸 유지하며 x 16.4/25.2→16.6/25.4)
+      { kind: 'museum_stanchion', x: 16.6, y: 14.1 },
+      { kind: 'museum_stanchion', x: 25.4, y: 14.1 },
       //    · 작은 화분 1개 — 오른쪽 위 구석(둘리사우르스 옆)
       { kind: 'museum_plantpot', x: 40.6, y: 6.1 },
       //    · 안내 벤치 1개 — 뒤쪽 벽면(티라노사우루스·둘리사우르스 사이)
-      { kind: 'museum_bench', x: 28.3, y: 6.15 }
+      { kind: 'museum_bench', x: 28.3, y: 6.15 },
+      // 📋 2026-12-31(?v=20261231g) 미니 안내 입간판 「육식·바다·전설관」 — 입구 오른쪽 카펫 바깥(동선·명판 비켜)
+      { kind: 'museum_dinosign', v: 'carn', x: 25.3, y: 20.7 },
+      // 🖃 2026-12-31(?v=20261231g) 기념 스탬프 책상 — 남쪽 왼쪽 코너(기둥 안쪽 동선 밖)
+      { kind: 'museum_stampdesk', v: 'dino2', x: 3.6, y: 20.6 }
     ],
     exit: { x: 21, y: 21.15, scene: 'museum', at: { x: 21.2, y: 13.6 } }
   };

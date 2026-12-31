@@ -21379,8 +21379,223 @@ window.ART = (function () {
     }, 4);
   }
 
+  /* ------------------------------------------------------------------ 🦕 2026-12-31(?v=20261231g) 공룡 화석존 미세 다듬기 소품 */
+  //  · 외곽선 까만/초진갈색 금지 — 호두나무(#5a3d26·#6e4a2c·#8a5f3f·#a3744d·#b58458) · 황동(#c9a230·#e2c067·#f2d27c) · 석회/이보리(#f3e8cf) · 보르도 벨벳(#5e1c24·#8f2f36·#b43b42)만 씁니다.
+  // 🧵 중앙 붉은 벨벳 카펫 러너 (36×112 · 깔개라 flat:true · o.y가 카펫 한가운데 · 로비 museum_carpet과 톤·금테 통일)
+  function museumDinoCarpet() {
+    return sprite('museum_dinocarpet', 36, 112, function (g) {
+      // 양 끝 금실 술 (위·아래)
+      for (let x = -17; x <= 16; x += 3) {
+        rect(g, x, -56, 1, 4, '#e2c067');
+        if ((x + 17) % 6 === 0) rect(g, x, -55, 1, 2, '#f2d27c');
+        rect(g, x, 52, 1, 4, '#e2c067');
+        if ((x + 17) % 6 === 0) rect(g, x, 53, 1, 2, '#f2d27c');
+      }
+      // 바깥 테두리 — 짙은 보르도
+      rect(g, -18, -52, 36, 104, '#5e1c24');
+      rect(g, -18, -52, 36, 1, '#7a2a34');
+      rect(g, -18, 51, 36, 1, '#4a141b');
+      // 바탕 필드
+      rect(g, -15, -49, 30, 98, '#8f2f36');
+      rect(g, -15, -49, 30, 2, '#b43b42');
+      rect(g, -15, 47, 30, 2, '#7a2830');
+      rect(g, -15, -47, 2, 94, '#9c3840');
+      rect(g, 13, -47, 2, 94, '#7f2b33');
+      // 금선 두 줄
+      rect(g, -12, -47, 24, 1, '#e2c067');
+      rect(g, -12, 46, 24, 1, '#e2c067');
+      rect(g, -12, -47, 1, 94, '#e2c067');
+      rect(g, 11, -47, 1, 94, '#c9a230');
+      rect(g, -9, -44, 18, 1, '#c9a230');
+      rect(g, -9, 43, 18, 1, '#c9a230');
+      rect(g, -9, -44, 1, 88, '#c9a230');
+      rect(g, 8, -44, 1, 88, '#c9a230');
+      // 가운데 다이아 문양 9개 + 좌우 금박 점
+      for (let i = 0; i < 9; i++) {
+        const y = -38 + i * 9.5;
+        poly(g, [[0, y - 3.2], [3.4, y], [0, y + 3.2], [-3.4, y]], '#c9636a');
+        rect(g, -1, Math.round(y) - 1, 2, 2, '#f0c9a8');
+        set(g, -10, Math.round(y), '#e2c067'); set(g, 9, Math.round(y), '#e2c067');
+      }
+      // 위·아래 끝 큰 마름모 장식
+      [-41.5, 41.5].forEach(function (y) {
+        poly(g, [[0, y - 4.5], [5, y], [0, y + 4.5], [-5, y]], '#e2c067');
+        poly(g, [[0, y - 3], [3.2, y], [0, y + 3], [-3.2, y]], '#8f2f36');
+        rect(g, -1, Math.round(y) - 1, 2, 2, '#f6dcae');
+      });
+    }, 56);
+  }
+
+  // 🖼️ 벽면 공룡 시대 포스터 액자 (52×42 · 호두나무 액자 + 금테 · 4종: strata 지층 단면 / fern 고사리 / volcano 화산 풍경 / footprint 발자국)
+  function museumDinoPoster(v) {
+    return sprite('museum_dinoposter:' + v, 52, 42, function (g) {
+      // 호두나무 액자 + 황동 모서리
+      rect(g, -24, -34, 48, 36, '#6e4a2c');
+      rect(g, -24, -34, 48, 2, '#a3744d');
+      rect(g, -24, -34, 2, 36, '#8a5f3f');
+      rect(g, 22, -34, 2, 36, '#84573a');
+      rect(g, -24, 0, 48, 2, '#84573a');
+      rect(g, -24, 0, 48, 1, '#b58458');
+      // 금테
+      rect(g, -21, -32, 42, 1, '#e2c067'); rect(g, -21, -3, 42, 1, '#c9a230');
+      rect(g, -21, -32, 1, 29, '#e2c067'); rect(g, 20, -32, 1, 29, '#c9a230');
+      // 모서리 금장 못
+      rect(g, -24, -34, 4, 4, '#e2c067'); rect(g, 20, -34, 4, 4, '#e2c067');
+      rect(g, -24, -2, 4, 4, '#c9a230'); rect(g, 20, -2, 4, 4, '#c9a230');
+      set(g, -23, -33, '#fff2bc'); set(g, 22, -33, '#fff2bc');
+      // 액자 속 종이 (이보리)
+      rect(g, -20, -31, 40, 28, '#f3e8cf');
+      rect(g, -20, -31, 40, 1, '#fffaf0');
+      if (v === 'fern') {
+        // 🌿 고사리·양치식물 실루엣 — 은은한 올리브 그린
+        rect(g, -19, -30, 38, 24, '#f3ebd4');
+        rect(g, -19, -8, 38, 3, '#e4cfa4'); rect(g, -19, -8, 38, 1, '#f0e0bc');
+        const frond = function (bx, tipX, tipY, col, dark) {
+          line(g, bx, -7, tipX, tipY, col);
+          const n = 7;
+          for (let i = 1; i <= n; i++) {
+            const k = i / n;
+            const x = Math.round(bx + (tipX - bx) * k), y = Math.round(-7 + (tipY + 7) * k);
+            const len = Math.round((1 - k * 0.72) * 5);
+            if (len < 1) continue;
+            for (let j = 1; j <= len; j++) {
+              set(g, x - j, y - (j >> 1) - 1, i % 2 ? col : dark);
+              set(g, x + j, y - (j >> 1) - 1, i % 2 ? dark : col);
+            }
+          }
+          set(g, tipX, tipY, dark);
+        };
+        frond(-8, -14, -27, '#7f9a5c', '#5f7a44');
+        frond(6, 14, -26, '#8aa862', '#6d8a4e');
+        [[-3, -12], [2, -14], [-15, -10], [15, -11], [0, -10], [-11, -17], [10, -17]].forEach(function (p) { set(g, p[0], p[1], '#9cbf74'); });
+      } else if (v === 'volcano') {
+        // 🌋 화산·야자수 미니 풍경 — 따뜻한 노을 톤
+        rect(g, -19, -30, 38, 9, '#f2c98a');
+        rect(g, -19, -21, 38, 8, '#eeb877');
+        rect(g, -19, -13, 38, 4, '#e3a463');
+        ellipse(g, 10, -25, 4, 4, '#fff0bc'); ellipse(g, 10, -25, 2.6, 2.6, '#ffe08a');
+        // 화산 — 테라코타 산
+        poly(g, [[-19, -9], [-7, -25], [-3, -25], [15, -9]], '#a3744d');
+        poly(g, [[-7, -25], [-3, -25], [2, -19], [-9, -15]], '#b58458');
+        // 분화구 연기
+        ellipse(g, -5, -27, 3.6, 2, '#d6b998'); ellipse(g, -1, -28.6, 2.4, 1.4, '#e7d8b6'); ellipse(g, -8, -28.6, 2, 1.2, '#e7d8b6');
+        // 용암 줄기
+        line(g, -5, -24, -7, -16, '#d9643a'); line(g, -5, -24, -1, -15, '#e8824a'); set(g, -5, -24, '#f6b25a');
+        // 땅
+        rect(g, -19, -9, 38, 4, '#c99a6b'); rect(g, -19, -9, 38, 1, '#d9b07c');
+        // 야자수 — 오른쪽
+        rect(g, 12, -17, 2, 8, '#8a6444'); rect(g, 12, -17, 1, 8, '#a3744d');
+        line(g, 13, -17, 6, -21, '#6f8a4e'); line(g, 13, -17, 18, -20, '#6f8a4e');
+        line(g, 13, -17, 7, -14, '#7f9a5c'); line(g, 13, -17, 18, -14, '#7f9a5c');
+        set(g, 6, -21, '#8aa862'); set(g, 18, -20, '#8aa862');
+        // 공룡 발자국 3개
+        [[-14, -7], [-10, -8], [-6, -6]].forEach(function (p) { rect(g, p[0], p[1], 2, 1, '#8a6444'); set(g, p[0] + 1, p[1] - 1, '#8a6444'); });
+      } else if (v === 'footprint') {
+        // 🦶 공룡 발자국 — 모래빛 바탕에 세 발가락 발자국 사선 행렬
+        rect(g, -19, -30, 38, 24, '#f0e3c6');
+        rect(g, -19, -30, 38, 1, '#fbf4e2');
+        rect(g, -19, -14, 38, 2, '#e4cfa4');
+        const print = function (cx, cy, col) {
+          ellipse(g, cx, cy + 1.5, 1.8, 1.4, col);
+          rect(g, cx - 3, cy - 1, 1, 1, col); rect(g, cx - 4, cy, 1, 1, col);
+          rect(g, cx, cy - 2, 1, 1, col); rect(g, cx, cy - 3, 1, 1, col);
+          rect(g, cx + 3, cy - 1, 1, 1, col); rect(g, cx + 4, cy, 1, 1, col);
+        };
+        print(-13, -22, '#a3744d'); print(-4, -17, '#a3744d'); print(6, -21, '#b58458'); print(13, -12, '#b58458');
+        // 작은 고사리 잎
+        line(g, -16, -6, -11, -9, '#7f9a5c'); line(g, -14, -7, -14, -10, '#7f9a5c'); set(g, -12, -9, '#8aa862');
+        line(g, 4, -7, 8, -10, '#7f9a5c'); set(g, 8, -10, '#8aa862'); line(g, 6, -8, 5, -10, '#7f9a5c');
+      } else {
+        // 🪨 지층 단면 (기본 strata) — 모래 → 황토 → 테라코타 → 붉은 사암
+        const cols = ['#efe0bf', '#e8cf9e', '#e0b47c', '#cd8a5e', '#b9794f'];
+        for (let i = 0; i < 5; i++) {
+          const y0 = -30 + i * 5;
+          rect(g, -19, y0, 38, 5, cols[i]);
+          for (let x = -19; x < 19; x++) set(g, x, y0 + ((x >> 2) % 2 ? 1 : 0), i === 0 ? '#f7eed8' : 'rgba(122,82,48,.28)');
+        }
+        rect(g, -19, -5, 38, 1, '#8a6444');
+        // 지층 속 화석 자국 — 암모나이트 나선 · 뼈 조각 · 조개
+        ellipse(g, -9, -21, 3.2, 2.8, '#b9794f'); ellipse(g, -9, -21, 2.2, 1.9, '#f3e8cf'); ellipse(g, -9, -21, 1.2, 1, '#b9794f'); set(g, -9, -21, '#f3e8cf');
+        for (let i = 0; i < 4; i++) rect(g, 4 + i * 3, -20 - (i % 2), 2, 1, '#8a6444');
+        for (let i = 0; i < 4; i++) rect(g, 3 + i * 3, -12 + (i % 2), 2, 1, '#f3e8cf');
+        for (let i = 0; i < 5; i++) rect(g, -15 + i * 2, -8 + (i % 2), 1, 1, '#e2c067');
+      }
+    }, 4);
+  }
+
+  // 📋 미니 안내 입간판 (60×40 · 호두나무+황동 보드 · 한글 제목·부제는 game.js drawMuseumContents가 그림)
+  function museumDinoSign() {
+    return sprite('museum_dinosign', 60, 40, function (g) {
+      ellipse(g, 0, -0.5, 15, 3, 'rgba(84,64,48,.26)');
+      // 호두나무 받침 + 기둥
+      rect(g, -11, -3, 22, 3, '#6e4a2c'); rect(g, -11, -3, 22, 1, '#a3744d');
+      rect(g, -2, -14, 4, 12, '#8a5f3f'); rect(g, -2, -14, 1, 12, '#b58458');
+      // 나무 액자 보드 + 금테
+      rect(g, -28, -36, 56, 24, '#6e4a2c');
+      rect(g, -28, -36, 56, 2, '#a3744d');
+      rect(g, -28, -36, 2, 24, '#8a5f3f');
+      rect(g, 26, -36, 2, 24, '#84573a');
+      rect(g, -28, -14, 56, 2, '#84573a'); rect(g, -28, -14, 56, 1, '#b58458');
+      rect(g, -25, -33, 50, 1, '#e2c067'); rect(g, -25, -15, 50, 1, '#c9a230');
+      rect(g, -25, -33, 1, 19, '#e2c067'); rect(g, 24, -33, 1, 19, '#c9a230');
+      // 짙은 청록 판 (현판과 한 세트)
+      rect(g, -24, -32, 48, 17, '#123c40');
+      rect(g, -24, -32, 48, 1, '#2b6a6c');
+      rect(g, -24, -16, 48, 1, 'rgba(10,36,39,.8)');
+      // 모서리 금장 못
+      rect(g, -27, -35, 3, 3, '#e2c067'); rect(g, 24, -35, 3, 3, '#e2c067');
+      rect(g, -27, -15, 3, 3, '#c9a230'); rect(g, 24, -15, 3, 3, '#c9a230');
+      set(g, -26, -34, '#fff2bc'); set(g, 25, -34, '#fff2bc');
+    }, 4);
+  }
+
+  // 🖃 기념 스탬프 책상 (48×40 · 호두나무 작은 책상 + 벨벳 잉크 패드 + 황동 도장 + 펼친 방명록)
+  function museumStampDesk() {
+    return sprite('museum_stampdesk', 48, 40, function (g) {
+      ellipse(g, 0, -1, 22, 3.4, 'rgba(84,64,48,.28)');
+      // 호두나무 다리·서랍·상판
+      rect(g, -20, -11, 4, 10, '#6e4a2c'); rect(g, -20, -11, 1, 10, '#9a6a42');
+      rect(g, 16, -11, 4, 10, '#6e4a2c'); rect(g, 19, -11, 1, 10, '#8a5f3f');
+      rect(g, -17, -5, 34, 2, '#6e4a2c'); rect(g, -17, -5, 34, 1, '#8a5f3f');
+      rect(g, -21, -20, 42, 10, '#6e4a2c');
+      rect(g, -21, -20, 42, 1, '#9a6a42');
+      rect(g, -21, -11, 42, 1, '#5a3d26');
+      rect(g, -11, -18, 22, 6, '#8a5f3f'); rect(g, -11, -18, 22, 1, '#b58458'); rect(g, -11, -13, 22, 1, '#6e4a2c');
+      ellipse(g, 0, -15.4, 2, 1.6, '#f2d27c'); set(g, -1, -16, '#fff6d6');
+      rect(g, -19, -18, 3, 3, '#c9a230'); rect(g, 16, -18, 3, 3, '#c9a230');
+      rect(g, -23, -25, 46, 5, '#84573a');
+      rect(g, -23, -25, 46, 2, '#b58458');
+      rect(g, -23, -23, 46, 1, '#d0a06c');
+      rect(g, -23, -21, 46, 1, '#7d5434');
+      rect(g, -23, -25, 3, 5, '#e2c067'); rect(g, 20, -25, 3, 5, '#c9a230');
+      set(g, -22, -24, '#fff2c8');
+      // ① 벨벳 잉크 패드 (왼쪽)
+      rect(g, -21, -29, 13, 4, '#6e4a2c');
+      rect(g, -20, -29, 11, 2, '#8f2f36'); rect(g, -19, -29, 9, 1, '#b43b42');
+      rect(g, -21, -26, 13, 1, '#c9a230');
+      // ② 기념 도장 (가운데) — 호두나무 손잡이 + 황동 테 + 벨벳 도장면
+      rect(g, -5, -34, 4, 6, '#8a5f3f'); rect(g, -5, -34, 1, 6, '#b58458');
+      ellipse(g, -3, -34.5, 2.4, 1.4, '#c9a230'); set(g, -4, -35, '#fff2bc');
+      rect(g, -7, -29, 8, 2, '#e2c067'); rect(g, -7, -29, 8, 1, '#fff2bc');
+      rect(g, -7, -27, 8, 2, '#8f2f36'); rect(g, -6, -27, 6, 1, '#b43b42');
+      // ③ 펼친 방명록 (오른쪽) — 이보리 종이 + 금장 모서리 + 작은 공룡 도장 자국
+      rect(g, 2, -30, 19, 5, '#f3e8cf');
+      rect(g, 2, -30, 19, 1, '#fffaf0'); rect(g, 2, -26, 19, 1, '#c8b38e');
+      rect(g, 11, -30, 1, 5, '#c8b38e');
+      for (let i = 0; i < 3; i++) rect(g, 4, -28 + i * 1.6, 6, 1, '#d9c9a8');
+      for (let i = 0; i < 2; i++) rect(g, 13, -28 + i * 1.6, 7, 1, '#d9c9a8');
+      rect(g, 14, -27, 2, 2, '#8f2f36'); set(g, 14, -28, '#b43b42'); set(g, 16, -28, '#b43b42');
+      rect(g, 2, -30, 2, 2, '#e2c067'); rect(g, 19, -30, 2, 2, '#c9a230');
+    }, 4);
+  }
+
   function objectSprite(o) {
     switch (o.kind) {
+      // 🦕 2026-12-31(?v=20261231g) 공룡 화석존 — 중앙 벨벳 러너·시대 포스터 액자·미니 안내 입간판·기념 스탬프 책상
+      case 'museum_dinocarpet': return museumDinoCarpet();
+      case 'museum_dinoposter': return museumDinoPoster(o.v || 'strata');
+      case 'museum_dinosign': return museumDinoSign();
+      case 'museum_stampdesk': return museumStampDesk();
       case 'sun_balustrade': return sunBalustrade();
       case 'sun_bush': return sunBush();
       case 'sun_flower': return sunFlower(o.tint);
