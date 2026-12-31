@@ -3472,6 +3472,8 @@ export class VillageRoom {
       outfit: '',
       hair: '',
       hairColor: '',
+      // ☀️ 미용실 태닝 기계 — 피부톤(0 밝음 ~ 100 딥 태닝), null 이면 기본 톤
+      skinTone: null,
       scene: 'outside',
       x: WORLD_W / 2,
       y: WORLD_H / 2,
@@ -4704,6 +4706,8 @@ export class VillageRoom {
     st.title = this.validTitleFor(nickname, msg.title);
     st.hair = validHairStyle(msg.hair);
     st.hairColor = validHairColor(msg.hairColor);
+    // ☀️ 미용실 태닝 기계 — 피부톤(0~100 정수 · null 이면 기본 톤)
+    st.skinTone = validSkinTone(msg.skinTone);
     st.scene = reqScene;
     st.joined = true;
     st.joinedAt = Date.now();
@@ -9045,6 +9049,8 @@ export class VillageRoom {
     // 💇 미용실에서 고른 머리 모양·색
     if (typeof msg.hair === 'string') st.hair = validHairStyle(msg.hair);
     if (typeof msg.hairColor === 'string') st.hairColor = validHairColor(msg.hairColor);
+    // ☀️ 미용실 태닝 기계 — 피부톤(0~100 정수 · null 이면 기본 톤) — 보낸 경우에만 바꿉니다
+    if ('skinTone' in msg) st.skinTone = validSkinTone(msg.skinTone);
     ws.serializeAttachment(st);
     // 내가 가진 집의 이름표도 새 닉네임으로 깜빡이지 않고 따라가게 합니다.
     // 재접속하면 st.id가 새로 발급되므로 소켓 id가 아니라 '바꾸기 전 닉네임'도 함께 봅니다.
@@ -11658,6 +11664,8 @@ function publicPlayer(st) {
     // 💇 미용실에서 고른 머리 모양·색 — ''이면 아바타 기본 머리
     hair: st.hair || '',
     hairColor: st.hairColor || '',
+    // ☀️ 미용실 태닝 기계 — 피부톤(0~100 정수), null 이면 기본 톤
+    skinTone: validSkinTone(st.skinTone),
     scene: st.scene || 'outside',
     x: st.x,
     y: st.y,
@@ -12209,6 +12217,14 @@ function validHairStyle(v) {
 }
 function validHairColor(v) {
   return typeof v === 'string' && HAIR_COLOR_IDS.indexOf(v) !== -1 ? v : '';
+}
+// ☀️ 미용실 태닝 기계 — 피부톤(0 밝은 뽀얀 톤 ~ 100 딥 초코 태닝)
+//    null·''·비정상 값은 기본 톤(null), 0~100 밖 숫자는 0~100으로 잘라 정수로 돌려줍니다.
+function validSkinTone(v) {
+  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
+  const n = Number(v);
+  if (!isFinite(n)) return null;
+  return Math.max(0, Math.min(100, Math.round(n)));
 }
 
 // 한글 받침에 따라 조사를 고릅니다: '클로버' → 를, '빵' → 을

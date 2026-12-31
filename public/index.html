@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20270101b">
+<link rel="stylesheet" href="./style.css?v=20270101c">
 </head>
 <body>
 <div id="app">
@@ -1224,6 +1224,41 @@
     </div>
   </div>
 
+  <!-- ☀️ 미용실 태닝 기계 — 0~100 피부톤 슬라이더 · 1회 200코인 · 기본 톤 무료 복원 -->
+  <div id="tanningModal" class="overlay" hidden>
+    <div class="panel tanning-panel" role="dialog" aria-modal="true" aria-labelledby="tanningTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">동네 미용실 · 태닝 기계</p>
+          <h2 id="tanningTitle">☀️ 피부톤을 골라 보세요</h2>
+        </div>
+        <button class="close" id="tanningClose" aria-label="태닝 기계 닫기">✕</button>
+      </div>
+      <div class="tanning-top">
+        <div id="tanningPreview" class="tanning-preview" aria-hidden="true"></div>
+        <div class="tanning-info">
+          <p class="tanning-now" id="tanningNow">지금: 원래 피부톤</p>
+          <p class="shop-wallet tanning-wallet">내 지갑 <b id="tanningCoins">🪙 0</b> · 1회 <b>200코인</b></p>
+          <p class="tanning-note" id="tanningNote">슬라이더를 움직이면 미리보기가 바로 바뀌어요.</p>
+        </div>
+      </div>
+      <div class="tanning-slider-row">
+        <span class="tanning-end">밝게</span>
+        <input type="range" id="tanningRange" min="0" max="100" step="1" value="50" aria-label="피부톤 0에서 100">
+        <span class="tanning-end">태닝</span>
+      </div>
+      <div class="tanning-scale" aria-hidden="true">
+        <div class="tanning-bar"></div>
+        <div class="tanning-ticks"><span>0 뽀얀</span><span>30 베이지</span><span>55 꿀피부</span><span>80 브론즈</span><span>100 딥</span></div>
+      </div>
+      <p class="tanning-value"><b id="tanningValue">50</b> / 100</p>
+      <div class="modal-actions">
+        <button id="tanningReset" class="ghost">↺ 원래 피부톤으로 (무료)</button>
+        <button id="tanningApply" class="primary">☀️ 태닝하기 (200코인)</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 🥃 바닷가 재즈바 「로우 타이드」 — 칵테일·음료 -->
   <div id="jazzModal" class="overlay" hidden>
     <div class="panel jazz-panel" role="dialog" aria-modal="true" aria-labelledby="jazzTitle">
@@ -1526,12 +1561,12 @@
 
 </div>
 
-<script src="./art.js?v=20270101b"></script>
-<script src="./avatars.js?v=20270101b"></script>
-<script src="./hats.js?v=20270101b"></script>
-<script src="./world.js?v=20270101b"></script>
-<script src="./items.js?v=20270101b"></script>
-<script src="./shop-data.js?v=20270101b"></script>
-<script src="./game.js?v=20270101b"></script>
+<script src="./art.js?v=20270101c"></script>
+<script src="./avatars.js?v=20270101c"></script>
+<script src="./hats.js?v=20270101c"></script>
+<script src="./world.js?v=20270101c"></script>
+<script src="./items.js?v=20270101c"></script>
+<script src="./shop-data.js?v=20270101c"></script>
+<script src="./game.js?v=20270101c"></script>
 </body>
 </html>

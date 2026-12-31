@@ -3133,9 +3133,66 @@ window.HAIR_COLORS = [
     return c;
   }
 
+  /* ---------------- ☀️ 태닝 피부톤(0~100) 팔레트 (?v=20270101c)
+   * tone: null/undefined(또는 빈 값·비정상) → null — 아바타 원래 skin/skinDark/skinLight 그대로(기본 톤)
+   *        0~100 숫자 → 뽀얀 톤(0) → 내추럴 베이지(30) → 건강한 꿀피부(55) → 구릿빛 브론즈(80) → 딥 초코 태닝(100)
+   *        사이 값은 RGB 선형 보간, 0~100 밖 숫자는 0~100으로 잘라 씁니다.
+   * 반환: { skin, skinDark, skinLight } — avatarCanvas·lookPreview·outfitPreview·sheepCanvas 의 7번째 extraPal 로 넘깁니다. */
+  const SKIN_TONE_STOPS = [
+    { at: 0,   skin: '#fbe6d7', skinDark: '#ebcab3', skinLight: '#fff6ee' },
+    { at: 30,  skin: '#f5cfa8', skinDark: '#dfaa80', skinLight: '#ffe4c8' },
+    { at: 55,  skin: '#e2aa78', skinDark: '#c48555', skinLight: '#f4c99c' },
+    { at: 80,  skin: '#c07f50', skinDark: '#9a5e36', skinLight: '#d99e6c' },
+    { at: 100, skin: '#8a5636', skinDark: '#663c24', skinLight: '#a56c48' }
+  ];
+  function toneHexRgb(h) {
+    const v = parseInt(String(h).slice(1), 16);
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  }
+  function toneRgbHex(c) {
+    return '#' + [0, 1, 2].map(function (k) {
+      const n = Math.max(0, Math.min(255, Math.round(c[k])));
+      return (n < 16 ? '0' : '') + n.toString(16);
+    }).join('');
+  }
+  function skinTonePal(tone) {
+    if (tone === null || tone === undefined || tone === '' || typeof tone === 'boolean') return null;
+    const n = Number(tone);
+    if (!isFinite(n)) return null;
+    const t = Math.max(0, Math.min(100, Math.round(n)));
+    let lo = SKIN_TONE_STOPS[0], hi = SKIN_TONE_STOPS[SKIN_TONE_STOPS.length - 1];
+    for (let i = 0; i < SKIN_TONE_STOPS.length - 1; i++) {
+      if (t >= SKIN_TONE_STOPS[i].at && t <= SKIN_TONE_STOPS[i + 1].at) {
+        lo = SKIN_TONE_STOPS[i]; hi = SKIN_TONE_STOPS[i + 1];
+        break;
+      }
+    }
+    const k = hi.at === lo.at ? 0 : (t - lo.at) / (hi.at - lo.at);
+    function mix(key) {
+      const a = toneHexRgb(lo[key]), b = toneHexRgb(hi[key]);
+      return toneRgbHex([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]);
+    }
+    return { skin: mix('skin'), skinDark: mix('skinDark'), skinLight: mix('skinLight') };
+  }
+  // extraPal(피부톤 등) 중 실제로 덮어쓸 색 3종만 캐시 키용 문자열로
+  function skinExtraKey(extraPal) {
+    if (!extraPal || typeof extraPal !== 'object') return '';
+    const a = typeof extraPal.skin === 'string' ? extraPal.skin : '';
+    const b = typeof extraPal.skinDark === 'string' ? extraPal.skinDark : '';
+    const c = typeof extraPal.skinLight === 'string' ? extraPal.skinLight : '';
+    return (a || b || c) ? (a + ',' + b + ',' + c) : '';
+  }
+  function applyExtraPal(p, extraPal) {
+    if (!extraPal || typeof extraPal !== 'object') return p;
+    ['skin', 'skinDark', 'skinLight'].forEach(function (k) {
+      if (typeof extraPal[k] === 'string' && extraPal[k]) p[k] = extraPal[k];
+    });
+    return p;
+  }
+
   // 기본 팔레트(아바타)에 의상 팔레트를 덮어쓰고 cut·collar 를 의상 것으로 바꿉니다.
-  // hairStyle·hairColor 를 주면 미용실에서 고른 머리 모양·색으로 바꿔 그립니다.
-  function buildPalette(i, oid, hairStyle, hairColor) {
+  // hairStyle·hairColor 를 주면 미용실에서 고른 머리 모양·색으로, extraPal 을 주면 피부톤 등 pal 색을 덮어씁니다.
+  function buildPalette(i, oid, hairStyle, hairColor, extraPal) {
     const base = window.AVATARS[i];
     const style = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : base.hair;
     const p = Object.assign({}, base.pal, {
@@ -3159,6 +3216,8 @@ window.HAIR_COLORS = [
       if (o.collar) p.collar = o.collar;
       p.outfit = o.id;
     }
+    // ☀️ 태닝 피부톤 — 의상 팔레트 위에 마지막으로 피부 3색을 덮어씁니다
+    applyExtraPal(p, extraPal);
     return p;
   }
 
@@ -3174,10 +3233,11 @@ window.HAIR_COLORS = [
     const f = frame === 1 || frame === 2 ? frame : 0;
     const hs = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : '';
     const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
-    const key = i + ':' + oid + ':' + hs + ':' + hc + ':' + d + ':' + f;
+    const ex = skinExtraKey(extraPal);
+    const key = i + ':' + oid + ':' + hs + ':' + hc + ':' + d + ':' + f + (ex ? ':' + ex : '');
     if (cache.has(key)) return cache.get(key);
     const view = d === 'left' || d === 'right' ? 'side' : d;
-    let c = toCanvas(build(buildPalette(i, oid, hs, hc), view, f));
+    let c = toCanvas(build(buildPalette(i, oid, hs, hc, extraPal), view, f));
     if (d === 'left') c = flip(c);
     cache.set(key, c);
     return c;
@@ -3187,6 +3247,8 @@ window.HAIR_COLORS = [
     width: W,
     height: H,
     canvas: avatarCanvas,
+    // ☀️ 태닝 피부톤(0~100) → { skin, skinDark, skinLight } / null(기본 톤)
+    skinTonePal: skinTonePal,
     // 🎀 모자 위에 하이 포니테일 꼬리를 덧그릴 때 쓰는 머리색 — 고른 머리색(hairColor)이 있으면 그것, 없으면 아바타 원래 머리색
     hairPalette: function (index, hairColor) {
       const i = Math.max(0, Math.min(window.AVATARS.length - 1, index | 0));
@@ -3203,9 +3265,9 @@ window.HAIR_COLORS = [
     },
     hidesHat: function (outfitId) { return isSheepOutfit(outfitId); },
     preview: function (index) { return avatarCanvas(index, 'down', 0); },
-    // 옷 미리보기 — 그 의상을 입은 내 캐릭터(모자 없이)
-    outfitPreview: function (index, outfitId, dir, hairStyle, hairColor) {
-      return avatarCanvas(index, dir || 'down', 0, outfitId, hairStyle || '', hairColor || '');
+    // 옷 미리보기 — 그 의상을 입은 내 캐릭터(모자 없이, extraPal: 피부톤 등 선택)
+    outfitPreview: function (index, outfitId, dir, hairStyle, hairColor, extraPal) {
+      return avatarCanvas(index, dir || 'down', 0, outfitId, hairStyle || '', hairColor || '', extraPal);
     },
     // 💇 미용실 미리보기 — 지금 옷·머리 모양·머리색을 그대로 그린 내 캐릭터 (extraPal: 피부톤 등 선택)
     lookPreview: function (index, outfitId, hairStyle, hairColor, dir, frame, extraPal) {

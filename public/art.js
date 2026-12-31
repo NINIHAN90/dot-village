@@ -15239,6 +15239,73 @@ window.ART = (function () {
     }, 2);
   }
 
+  // ☀️ 2027-01-01(?v=20270101c) 미용실 태닝 기계 — 세워진 UV 태닝 부스(salon_tanning · 30×52 · ax 15 · ay 48)
+  //     · 크림빛 프레임 + 금빛 캐노피(햇빛 램프 바) + 오렌지·골드 UV 발광 글래스 + 앞 조작 패널
+  //     · 외곽선은 까만·초진갈색 금지 — 카라멜·골드·오렌지·크림 톤만 씁니다
+  //     · 가까이 가면 game.js도 [☀️ 태닝하기] → #tanningModal (피부톤 0~100 슬라이더)
+  function salonTanning() {
+    return sprite('salon_tanning', 30, 52, function (g) {
+      // 바닥 그림자
+      ellipse(g, 0, -1, 13.5, 2.6, 'rgba(110,74,40,.24)');
+      // ── 받침 플랫폼(크림 타일 + 황금 띠) ──
+      rect(g, -13, -6, 26, 5, '#e9c896');
+      rect(g, -13, -6, 26, 1, '#fff0d2');
+      rect(g, -13, -2, 26, 1, '#c99a62');
+      set(g, -12, -5, '#fff6e4'); set(g, 11, -5, '#fff6e4');
+      // ── 캐노피(둥근 금빛 지붕 — 계단식 아치) ──
+      rect(g, -9, -45, 18, 1, '#ffcf86');
+      rect(g, -12, -44, 24, 1, '#f6bd78');
+      rect(g, -13, -43, 26, 6, '#f2b266');
+      rect(g, -11, -42, 22, 1, '#ffd58c');
+      rect(g, -13, -38, 26, 1, '#c98d4c');
+      // 햇살 램프 바(캐노피 아래 UV 램프)
+      rect(g, -10, -37, 20, 2, '#ffd76f');
+      rect(g, -10, -37, 20, 1, '#fff4c6');
+      set(g, -8, -36, '#fff085'); set(g, -2, -36, '#fff085'); set(g, 4, -36, '#fff085'); set(g, 8, -36, '#fff085');
+      // ── 부스 틀(왼·오른 기둥) ──
+      rect(g, -13, -37, 3, 31, '#d7ab78');
+      rect(g, -13, -37, 1, 31, '#f2d0a4');
+      rect(g, -11, -37, 1, 31, '#b98452');
+      rect(g, 10, -37, 3, 31, '#d7ab78');
+      rect(g, 10, -37, 1, 31, '#f2d0a4');
+      rect(g, 12, -37, 1, 31, '#b98452');
+      // ── 글래스 몸통 — 위에서 아래로 오렌지빛 UV 글로우 ──
+      rect(g, -10, -35, 20, 29, '#ffe7ad');
+      rect(g, -10, -35, 20, 1, '#fff6d0');
+      rect(g, -9, -33, 18, 4, '#ffe08f');
+      rect(g, -9, -29, 18, 7, '#ffd070');
+      rect(g, -9, -22, 18, 9, '#ffbe5c');
+      rect(g, -9, -13, 18, 7, '#f7a94e');
+      // UV 광선 줄 — 위 램프에서 내려오는 은은한 발광 점선
+      for (let x = -7; x <= 5; x += 3) {
+        for (let y = -32; y <= -9; y += 3) {
+          set(g, x, y, y < -20 ? '#fff4c6' : '#ffe2a0');
+        }
+      }
+      // 유리 반사 하이라이트
+      rect(g, -9, -34, 1, 10, 'rgba(255,255,255,.55)');
+      set(g, -8, -33, 'rgba(255,255,255,.7)'); set(g, -8, -25, '#fff6d0'); set(g, 6, -18, '#ffe9b8');
+      set(g, -6, -15, '#fff0c0');
+      // 램프 밑 연한 빛 번짐
+      rect(g, -8, -34, 16, 1, 'rgba(255,255,255,.28)');
+      // ── 앞 조작 패널(오른쪽 아래) ──
+      rect(g, 1, -12, 9, 10, '#f6e4bf');
+      rect(g, 1, -12, 9, 1, '#fff6df');
+      rect(g, 1, -3, 9, 1, '#d4b47e');
+      rect(g, 2, -11, 7, 4, '#5fbfb2'); rect(g, 2, -11, 7, 1, '#8fe0d4');
+      set(g, 3, -10, '#ffffff'); set(g, 5, -9, '#d6fff7'); set(g, 7, -10, '#fff085');
+      ellipse(g, 4, -5, 1.4, 1.4, '#e78a4e'); set(g, 3, -5, '#ffc08a');
+      rect(g, 7, -6, 2, 2, '#f2c14e'); set(g, 7, -6, '#fff0b0');
+      // 문 손잡이(왼쪽 기둥 안쪽)
+      rect(g, -9, -20, 1, 4, '#c98d4c'); set(g, -9, -21, '#ffe2a0');
+      // ── 반짝 별가루(햇살 램프 위·모서리) ──
+      rect(g, -11, -47, 1, 3, '#fff6d0'); rect(g, -12, -46, 3, 1, '#fff6d0');
+      rect(g, 10, -47, 1, 3, '#fff0b0'); rect(g, 9, -46, 3, 1, '#fff0b0');
+      set(g, 0, -46, '#fff6d0'); set(g, 8, -39, '#fff6d0'); set(g, -6, -40, '#fff4c6');
+      set(g, 14, -28, '#ffe2a0'); set(g, -14, -32, '#ffe2a0');
+    }, 4);
+  }
+
   // 가위·빗을 든 미용사 — 다른 NPC와 같은 20×26 비율
   function stylist() {
     return npcSprite('stylist', 4, function (g) {
@@ -22007,6 +22074,7 @@ window.ART = (function () {
       case 'salon_chair': return salonChair();
       case 'salon_basin': return salonBasin();
       case 'salon_products': return salonProducts();
+      case 'salon_tanning': return salonTanning();
       case 'stylist': return stylist();
       // 🥃 바닷가 재즈바 「로우 타이드」 — 건물과 실내 소품·마스터
       case 'jazzbar': return jazzBarBuilding(o);

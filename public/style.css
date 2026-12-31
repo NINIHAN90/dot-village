@@ -3870,6 +3870,71 @@ button.furnish-cta[disabled]:active { transform: none; }
   .hair-color .swatch { width: 22px; height: 22px; }
 }
 
+/* ☀️ 미용실 태닝 기계 — 0~100 피부톤 슬라이더 (2027-01-01 ?v=20270101c) */
+.tanning-panel { max-width: 470px; }
+.tanning-top { display: flex; align-items: center; gap: 13px; margin: 2px 0 12px; }
+.tanning-preview {
+  flex: none;
+  width: 116px; height: 150px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(#fff6e2, #ffe7bd 55%, #f7cf9c);
+  border: 1.5px solid #f0d9b4;
+  overflow: hidden;
+}
+.tanning-preview canvas { image-rendering: pixelated; display: block; }
+.tanning-info { flex: 1 1 auto; min-width: 0; }
+.tanning-now { margin: 0 0 4px; font-size: 13px; font-weight: 900; letter-spacing: -.01em; color: #7a4d2f; word-break: keep-all; }
+.tanning-wallet { margin: 0 0 6px; }
+.tanning-note { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
+.tanning-slider-row { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; }
+.tanning-end { flex: none; font-size: 10px; font-weight: 800; color: #8a6a45; white-space: nowrap; }
+#tanningRange {
+  flex: 1 1 auto; min-width: 0; height: 28px;
+  -webkit-appearance: none; appearance: none;
+  background: transparent; cursor: pointer;
+}
+#tanningRange::-webkit-slider-runnable-track {
+  height: 14px; border-radius: 8px;
+  background: linear-gradient(90deg, #fbe6d7 0%, #f5cfa8 30%, #e2aa78 55%, #c07f50 80%, #8a5636 100%);
+  border: 1.5px solid rgba(122, 77, 47, .3);
+}
+#tanningRange::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 22px; height: 22px; margin-top: -5.5px;
+  border-radius: 50%;
+  background: #fffdf8;
+  border: 3px solid #c07f50;
+  box-shadow: 0 2px 6px rgba(92, 58, 32, .35);
+}
+#tanningRange::-moz-range-track {
+  height: 14px; border-radius: 8px;
+  background: linear-gradient(90deg, #fbe6d7 0%, #f5cfa8 30%, #e2aa78 55%, #c07f50 80%, #8a5636 100%);
+  border: 1.5px solid rgba(122, 77, 47, .3);
+}
+#tanningRange::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #fffdf8; border: 3px solid #c07f50;
+  box-shadow: 0 2px 6px rgba(92, 58, 32, .35);
+}
+.tanning-scale { margin: 0 2px 4px; }
+.tanning-bar {
+  height: 10px; border-radius: 6px;
+  background: linear-gradient(90deg, #fbe6d7 0%, #f5cfa8 30%, #e2aa78 55%, #c07f50 80%, #8a5636 100%);
+  border: 1px solid rgba(122, 77, 47, .22);
+}
+.tanning-ticks { display: flex; justify-content: space-between; margin-top: 3px; font-size: 8.5px; font-weight: 700; color: var(--ink-soft); }
+.tanning-value { margin: 2px 0 10px; text-align: center; font-size: 12px; font-weight: 800; color: #7a4d2f; }
+.tanning-value b { font-size: 17px; font-weight: 900; color: #a2542b; }
+.tanning-panel .modal-actions { display: flex; flex-direction: column; gap: 8px; }
+.tanning-panel .modal-actions button { width: 100%; white-space: nowrap; word-break: keep-all; }
+.tanning-panel button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 420px) {
+  .tanning-preview { width: 98px; height: 128px; }
+  .tanning-ticks { font-size: 7.5px; }
+}
+
 /* 🥃 바닷가 재즈바 «로우 타이드» — 칵테일·음료와 마스터 대화 */
 .jazz-panel { max-width: 440px; }
 /* 마스터 초상화 배너 — 바에 들어선 기분이 나도록 창 맨 위에 */

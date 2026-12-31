@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20261231a';
+  const APP_VERSION = '20270101a';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,19 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2027-01-01',
+      title: '1월 1일 업데이트 — ☀️ 미용실 태닝 기계 오픈 · 🐑 양 코스튬 걷기·개인화 개선',
+      summary: '☀️ 동네 미용실에 태닝 기계가 생겼어요 — 0~100 슬라이더로 밝은 뽀얀 톤부터 딥 초코 태닝까지 고르고 1회 200코인으로 태닝, 원래 피부톤 복원은 무료! · 🐑 붉은양·흰양 코스튬이 이제 4방향으로 걷고, 후드 안쪽 얼굴 창에 내 머리색·머리 모양·피부톤이 그대로 비쳐요 · 🔔 새해 붉은양 알림창은 버튼을 직접 눌러야 닫혀요',
+      items: [
+        { icon: '☀️', title: '미용실 태닝 기계 — 0~100 피부톤 슬라이더 · 1회 200코인',
+          body: '동네 미용실 오른쪽(샴푸대 아래)에 ☀️ 태닝 기계가 생겼어요. 가까이 가서 [☀️ 태닝하기]를 누르면 0(밝은 뽀얀 톤)부터 100(딥 초코 태닝)까지 이어지는 슬라이더와 실시간 미리보기 창이 열려요. 슬라이더를 움직이면 입고 있는 옷·머리 모양·머리색·양 코스튬 그대로 내 모습이 바로 바뀌어 보이고, 마음에 들면 [☀️ 태닝하기 (200코인)]를 눌러요 — 내 지갑에서 200코인이 빠지고 피부톤이 적용되며 다른 마을 사람 화면에도 바로 보여요. [↺ 원래 피부톤으로 (무료)]를 누르면 코인 없이 아바타 원래 피부톤으로 돌아가요.' },
+        { icon: '🐑', title: '붉은양·흰양 코스튬 — 4방향 걷기 애니메이션 · 내 머리·피부 반영',
+          body: '붉은양 코스튬과 흰양 코스튬이 앞·뒤·옆 4방향으로 다니고, 걸으면 짧은 다리가 통통 튀는 걷기 애니메이션이 나와요. 후드 안쪽 얼굴 창에는 내 머리색·머리 모양(23종)·피부톤과 미용실에서 바꾼 머리가 그대로 비치고, 뒷모습에는 긴 머리가 후드 아래로 살짝 내려와요. 미용실에서 태닝한 피부도 양 코스튬 얼굴에 그대로 반영돼요.' },
+        { icon: '🔔', title: '새해 붉은양 알림창 — 버튼을 직접 눌러야 닫혀요',
+          body: '접속할 때 뜨는 새해 인사 알림창은 이제 [확인]·[바로 입어보기]·[✕] 버튼을 직접 눌러야 닫혀요. 지나가다 화면을 잘못 눌러 알림창이 꺼지지 않아요.' }
+      ]
+    },
     {
       date: '2026-12-30',
       title: '🎉 새해 이벤트 — 1월 1일·2일 접속하면 정미년 붉은양 코스튬 + 새해 떡국 무료 지급!',
@@ -1540,6 +1553,8 @@
         // 💇 미용실에서 고른 머리 모양·머리색
         hair: S.hair,
         hairColor: S.hairColor,
+        // ☀️ 태닝 피부톤 (null 이면 기본 톤)
+        skinTone: S.skinTone,
         collection: Array.from(S.collection),
         regen: S.regen,
         wheatCount: S.wheatCount,
@@ -1888,6 +1903,11 @@
     salonStyleName: $('#salonStyleName'), salonStyleList: $('#salonStyleList'),
     salonColorList: $('#salonColorList'), salonNote: $('#salonNote'), salonCoins: $('#salonCoins'),
     salonReset: $('#salonReset'), salonDone: $('#salonDone'),
+    // ☀️ 미용실 태닝 기계 — 0~100 피부톤 슬라이더
+    tanningModal: $('#tanningModal'), tanningClose: $('#tanningClose'), tanningPreview: $('#tanningPreview'),
+    tanningRange: $('#tanningRange'), tanningValue: $('#tanningValue'), tanningNow: $('#tanningNow'),
+    tanningCoins: $('#tanningCoins'), tanningNote: $('#tanningNote'),
+    tanningApply: $('#tanningApply'), tanningReset: $('#tanningReset'),
     // 🥃 바닷가 재즈바 「로우 타이드」 — 칵테일·음료와 마스터 대화
     jazzModal: $('#jazzModal'), jazzClose: $('#jazzClose'), jazzDrinks: $('#jazzDrinks'),
     jazzCoins: $('#jazzCoins'), jazzNote: $('#jazzNote'),
@@ -2170,6 +2190,18 @@
     return out;
   })();
 
+  // ☀️ 미용실 태닝 기계 — 피부톤(0 밝음 ~ 100 딥 태닝). null 이면 아바타 원래 피부톤(기본 톤)
+  function normSkinTone(v) {
+    if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
+    const n = Number(v);
+    if (!isFinite(n)) return null;
+    return Math.max(0, Math.min(100, Math.round(n)));
+  }
+  // 지금 피부톤에 맞는 extraPal — SPR.canvas·lookPreview·outfitPreview·HAT_SPRITES.worn 7번째 인자
+  function skinPal(tone) {
+    return (window.AVATAR_SPRITES && window.AVATAR_SPRITES.skinTonePal) ? window.AVATAR_SPRITES.skinTonePal(tone) : null;
+  }
+
   const S = {
     joined: false,
     nickname: typeof save.nickname === 'string' ? save.nickname : '',
@@ -2177,6 +2209,8 @@
     // 💇 미용실에서 고른 머리 모양·색. 빈 값('')이면 아바타의 기본 머리 그대로입니다.
     hair: (typeof save.hair === 'string' && HAIR_STYLE_BY_ID[save.hair]) ? save.hair : '',
     hairColor: (typeof save.hairColor === 'string' && HAIR_COLOR_BY_ID[save.hairColor]) ? save.hairColor : '',
+    // ☀️ 미용실 태닝 기계로 고른 피부톤 (null 이면 기본 톤)
+    skinTone: normSkinTone(save.skinTone),
     collection: new Set(Array.isArray(save.collection) ? save.collection : []),
     wheatCount: Number.isFinite(save.wheatCount) ? save.wheatCount : 0,
     // 🌾 밀·채집물·나무 과일이 '다시 자라는 시각'(이 기기 시계 기준 ms). 서버가 진짜입니다.
@@ -2693,6 +2727,8 @@
     avatar: S.avatar,
     hair: S.hair,
     hairColor: S.hairColor,
+    // ☀️ 태닝 피부톤 (null 이면 기본 톤)
+    skinTone: S.skinTone,
     hat: S.hat,
     outfit: S.outfit,
     // 🏷️ 지금 달고 있는 칭호 — 내 이름표 옆에 배지로 붙습니다
@@ -2720,6 +2756,7 @@
   let pendingMail = null;         // 우편함까지 걸어가면 열어 줄 우편함
   let pendingBoard = null;        // 📋 마을 게시판까지 걸어가면 열어 줄 게시판
   let pendingHall = null;         // 🏆 명예의 전당 현판까지 걸어가면 열어 줄 현판 (2026-12-31 ?v=20261231s)
+  let pendingTan = null;          // ☀️ 미용실 태닝 기계까지 걸어가면 열어 줄 태닝 모달 (2027-01-01 ?v=20270101c)
   let catWalk = false;            // 고양이까지 걸어가면 고양이 창을 열어 줍니다
 
   const items = ITEMS.map(function (def, i) {
@@ -2845,6 +2882,8 @@
       case 'salon_chair': return { x0: x - 9, x1: x + 9, y0: y - 18, y1: y };
       case 'salon_basin': return { x0: x - 11, x1: x + 11, y0: y - 16, y1: y };
       case 'salon_products': return { x0: x - 11, x1: x + 11, y0: y - 30, y1: y - 2 };
+      // ☀️ 미용실 태닝 기계 — 받침 플랫폼(x ±12)만 막아 앞·옆으로 지나가기 편하게 (2027-01-01 ?v=20270101c)
+      case 'salon_tanning': return { x0: x - 12, x1: x + 12, y0: y - 8, y1: y };
       case 'stylist': return { x0: x - 7, x1: x + 7, y0: y - 7, y1: y };
       case 'cage': return { x0: x - 24, x1: x + 24, y0: y - 30, y1: y - 2 };
       case 'shelter_counter': return { x0: x - 36, x1: x + 36, y0: y - 20, y1: y - 4 };
@@ -3549,7 +3588,10 @@
     pendingBoard = null;
     pendingHall = null;
     pendingGift = null;
+    pendingTan = null;
     catWalk = false;
+    // ☀️ 태닝 모달을 열어 둔 채 장소를 옮기면 접습니다 (2027-01-01 ?v=20270101c)
+    if (dom.tanningModal && !dom.tanningModal.hidden) closeTanning();
     // 다른 공간으로 옻기면 앉기·눕기 자세는 풀립니다
     self.pose = '';
     self.poseKey = '';
@@ -3711,6 +3753,7 @@
       if (S.signOpen) { closeSign(); return; }
       if (S.mailOpen) { closeMailbox(); return; }
       if (S.questOpen) { closeQuest(); return; }
+      if (dom.tanningModal && !dom.tanningModal.hidden) { closeTanning(); return; }
       if (dom.salonModal && !dom.salonModal.hidden) { closeSalon(); return; }
       if (dom.jazzModal && !dom.jazzModal.hidden) { closeJazzDrinks(); return; }
       if (dom.pirateModal && !dom.pirateModal.hidden) { closePirateQuest(); return; }
@@ -3784,7 +3827,7 @@
     const nx = dx / c.r, ny = dy / c.r;
     stick.x = Math.abs(nx) < STICK_DEAD ? 0 : nx;
     stick.y = Math.abs(ny) < STICK_DEAD ? 0 : ny;
-    if (stick.x || stick.y) { walkPath = null; pendingSign = null; pendingHall = null; }
+    if (stick.x || stick.y) { walkPath = null; pendingSign = null; pendingHall = null; pendingTan = null; }
   }
 
   function stickReset() {
@@ -3944,6 +3987,22 @@
       return;
     }
 
+    // ☀️ 2027-01-01(?v=20270101c) 미용실 태닝 기계를 톡 누르면 — 가까우면 바로, 멀면 앞까지 걸어가 모달을 엽니다
+    const tanHit = tanningAtPoint(wx, wy);
+    if (tanHit) {
+      if (nearTanning()) { openTanning(); return; }
+      const p = tanningFront(tanHit);
+      const path = findPath(self.x, self.y, p.x, p.y);
+      if (path && path.length) {
+        walkPath = path;
+        pendingTan = tanHit;
+        walkMark = { x: p.x, y: p.y, until: performance.now() + 900 };
+      } else {
+        openTanning();
+      }
+      return;
+    }
+
     // 우편함을 누르면 앞까지 걸어가 바로 열어 줍니다
     const mb = mailboxAtPoint(wx, wy);
     if (mb) {
@@ -4067,6 +4126,7 @@
       pendingBoard = null;
       pendingHall = null;
       pendingGift = null;
+      pendingTan = null;
       catWalk = false;
       const len = Math.hypot(dx, dy) || 1;
       // 🥖 바게트 1.4배 · 🏃 술래 1.15배 — 한 번에 벽을 넘지 않게 잘게 나눠 옮깁니다.
@@ -4130,6 +4190,11 @@
     if (pendingHall && (!walkPath || !walkPath.length)) {
       if (nearDonorBoard()) openHallOfFame();
       pendingHall = null;
+    }
+    // ☀️ 태닝 기계 앞까지 걸어오면 태닝 모달을 엽니다 (2027-01-01 ?v=20270101c)
+    if (pendingTan && (!walkPath || !walkPath.length)) {
+      if (nearTanning()) openTanning();
+      pendingTan = null;
     }
     // 우편함 앞까지 걸어오면 편지함을 열어 줍니다
     if (pendingMail && (!walkPath || !walkPath.length)) {
@@ -4766,7 +4831,7 @@
   // 모자 아이콘 — 내 캐릭터가 그 모자를 쓴 모습을 도트로 그립니다.
   function hatIconCanvas(id, px, avatarIndex, outfitId, hairStyle, hairColor) {
     if (!HAT_SPRITES) return null;
-    const src = HAT_SPRITES.worn(id, avatarIndex | 0, 'down', outfitId || '', hairStyle || '', hairColor || '');
+    const src = HAT_SPRITES.worn(id, avatarIndex | 0, 'down', outfitId || '', hairStyle || '', hairColor || '', skinPal(S.skinTone));
     if (!src) return null;
     const cv = document.createElement('canvas');
     cv.width = src.width; cv.height = src.height;
@@ -4781,7 +4846,7 @@
 
   // 👕 의상 아이콘 — 내 캐릭터가 그 옷을 입은 모습(지금 쓴 모자까지)을 도트로 그립니다.
   function outfitIconCanvas(id, px, avatarIndex, hairStyle, hairColor) {
-    const src = SPR.lookPreview(avatarIndex | 0, id, hairStyle || '', hairColor || '', 'down');
+    const src = SPR.lookPreview(avatarIndex | 0, id, hairStyle || '', hairColor || '', 'down', 0, skinPal(S.skinTone));
     if (!src) return null;
     const hs = (S.hat && HAT_SPRITES && spriteFrame(id).hat) ? HAT_SPRITES.canvas(S.hat, 'down', hairStyle || '', hairColor || '', avatarIndex | 0, 0) : null;
     const pad = hs ? HAT_TOP_PAD : 0;
@@ -10241,6 +10306,16 @@
   if (dom.salonModal) dom.salonModal.addEventListener('click', function (e) { if (e.target === dom.salonModal) closeSalon(); });
   if (dom.salonReset) dom.salonReset.addEventListener('click', resetSalonLook);
   if (dom.salonDone) dom.salonDone.addEventListener('click', closeSalon);
+  // ☀️ 미용실 태닝 기계 — 슬라이더 실시간 미리보기 · 200코인 태닝 · 무료 기본 톤 복원
+  //    (바깥을 잘못 눌러 닫히지 않게 ✕·ESC로만 닫습니다)
+  if (dom.tanningClose) dom.tanningClose.addEventListener('click', closeTanning);
+  if (dom.tanningApply) dom.tanningApply.addEventListener('click', applyTanning);
+  if (dom.tanningReset) dom.tanningReset.addEventListener('click', resetTanning);
+  if (dom.tanningRange) dom.tanningRange.addEventListener('input', function () {
+    const v = normSkinTone(dom.tanningRange.value);
+    tanningDraft = (v === null) ? 0 : v;
+    renderTanning();
+  });
   // 🥃 바닷가 재즈바 — 칵테일·음료 창, 마스터 대화창, 피아노
   initJazzUI();
   // 🪨 비밀 동굴 — 폭포 아래 도인 창(운세·사주·로또)
@@ -11575,16 +11650,36 @@
     if (dx <= 15 && dy >= -7 && dy <= 11) useStairs(o);
   }
 
-  // 💇 미용실 안 — 미용사나 전신 거울 앞에 서면 [머리 바꾸기]가 떨어집니다
+  // 💇 미용실 안 — 미용사·전신 거울·☀️ 태닝 기계 앞에 서면 그에 맞는 액션이 떨어집니다
   function nearSalonSpot() {
     if (sceneId !== 'salon') return null;
     let best = null, bestD = 42;
     scene.objects.forEach(function (o) {
-      if (o.kind !== 'stylist' && o.kind !== 'salon_mirror') return;
+      if (o.kind !== 'stylist' && o.kind !== 'salon_mirror' && o.kind !== 'salon_tanning') return;
       const d = Math.hypot(o.x * TILE - self.x, o.y * TILE - (self.y - 2));
       if (d < bestD) { bestD = d; best = o; }
     });
     return best;
+  }
+  // ☀️ 2027-01-01(?v=20270101c) 미용실 태닝 기계 — 가까이 서면 [☀️ 태닝하기]
+  function tanningObj() {
+    if (sceneId !== 'salon') return null;
+    const list = scene.objects;
+    for (let i = 0; i < list.length; i++) if (list[i].kind === 'salon_tanning') return list[i];
+    return null;
+  }
+  function nearTanning() {
+    const s = nearSalonSpot();
+    return (s && s.kind === 'salon_tanning') ? s : null;
+  }
+  function tanningFront(o) { return { x: o.x * TILE, y: (o.y + 0.55) * TILE }; }
+  // 태닝 기계 그림을 톡 누르면 — 부스(폭 약 30px · 높이 약 50px)를 넉넉히 잡습니다
+  function tanningAtPoint(wx, wy) {
+    const o = tanningObj();
+    if (!o) return null;
+    const x = o.x * TILE, y = o.y * TILE;
+    if (wx > x - 17 && wx < x + 17 && wy > y - 50 && wy < y + 10) return o;
+    return null;
   }
 
     // ♠️ 홀덤펍 테이블 — 테이블 옆에 서면 [앉기]·[테이블 보기]가 떠요
@@ -12787,7 +12882,7 @@
   function drawCartRideFor(p, ride, t) {
     if (!p || !ride) return;
     const pf = spriteFrame(p.outfit || '');
-    const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '');
+    const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone));
     const px = Math.round(p.x), py = Math.round(p.y) - 15;
     drawSunriseAuraBack(p, t);
     const ox = Math.round(px - pf.width / 2);
@@ -12808,7 +12903,7 @@
   function drawLiftRideFor(p, ride, t) {
     if (!p || !ride) return;
     const pf = spriteFrame(p.outfit || '');
-    const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '');
+    const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone));
     const bx = Math.round(p.x), by = Math.round(p.y);
     const k = Math.max(0, Math.min(1, (performance.now() - ride.t0) / ride.dur));
     const sway = Math.sin(t * 2.1 + k * 5.5) * 1.5 * (1 - k * 0.75);
@@ -17207,9 +17302,10 @@
       }
       const spot = nearSalonSpot();
       if (spot) {
-        const label = spot.kind === 'stylist' ? '💇 머리 바꾸기' : '💇 거울 보기';
+        const isTan = spot.kind === 'salon_tanning';
+        const label = isTan ? '☀️ 태닝하기' : spot.kind === 'stylist' ? '💇 머리 바꾸기' : '💇 거울 보기';
         cands.push({ d: Math.hypot(spot.x * TILE - self.x, spot.y * TILE - (self.y - 2)),
-          make: function () { return { kind: 'salon', label: label }; } });
+          make: function () { return { kind: isTan ? 'salonTanning' : 'salon', label: label }; } });
       }
       if (!cands.length) return null;
       cands.sort(function (a, b) { return a.d - b.d; });
@@ -17581,6 +17677,7 @@
       case 'gemBench': openGemCraft(); break;
       case 'gemAppraiser': openGemAppraise(); break;
       case 'salon': openSalon(); break;
+      case 'salonTanning': openTanning(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
       case 'door': enterBuilding(it.door); break;
@@ -24947,7 +25044,7 @@
           enterScene('cave', { x: 38.05, y: 12.8 }, { fade: false, notice: '🌿 숨겨진 낙원에서 나와 동굴 벽 앞으로 돌아왔어요' });
         }
         titleNewsBackfillWaiting = false;   // 다시 붙을 때 게시판 확인을 못 받았으면 새로 요청
-        const joinMsg = { t: 'join', nickname: S.nickname, avatar: S.avatar, hair: S.hair, hairColor: S.hairColor, hat: S.hat, outfit: S.outfit, title: S.title, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID, pet: syncSelfPet(), pets: self.pets };
+        const joinMsg = { t: 'join', nickname: S.nickname, avatar: S.avatar, hair: S.hair, hairColor: S.hairColor, skinTone: S.skinTone, hat: S.hat, outfit: S.outfit, title: S.title, scene: sceneId, prevNicks: S.nickHistory, cid: CLIENT_ID, pet: syncSelfPet(), pets: self.pets };
         if (hasState) {
           joinMsg.rejoin = true;
           joinMsg.x = Math.round(self.x * 10) / 10;
@@ -25110,6 +25207,8 @@
             if (typeof msg.you.avatar === 'number') self.avatar = msg.you.avatar;
             if (typeof msg.you.hair === 'string') self.hair = HAIR_STYLE_BY_ID[msg.you.hair] ? msg.you.hair : S.hair;
             if (typeof msg.you.hairColor === 'string') self.hairColor = HAIR_COLOR_BY_ID[msg.you.hairColor] ? msg.you.hairColor : S.hairColor;
+            // ☀️ 태닝 피부톤 — 서버가 확인해 준 내 피부톤
+            if ('skinTone' in msg.you) { self.skinTone = normSkinTone(msg.you.skinTone); S.skinTone = self.skinTone; }
             if (typeof msg.you.hat === 'string') {
               // 서버가 확인해 준 내 모자 (내가 낀 것과 같아야 정상)
               self.hat = HAT_BY_ID[msg.you.hat] ? msg.you.hat : S.hat;
@@ -25283,6 +25382,7 @@
               p.avatar = typeof msg.player.avatar === 'number' ? msg.player.avatar : p.avatar;
               if (typeof msg.player.hair === 'string') p.hair = HAIR_STYLE_BY_ID[msg.player.hair] ? msg.player.hair : '';
               if (typeof msg.player.hairColor === 'string') p.hairColor = HAIR_COLOR_BY_ID[msg.player.hairColor] ? msg.player.hairColor : '';
+              if ('skinTone' in msg.player) p.skinTone = normSkinTone(msg.player.skinTone);
               if (typeof msg.player.hat === 'string') p.hat = msg.player.hat;
               if (typeof msg.player.outfit === 'string') p.outfit = msg.player.outfit;
               // 🏷️ 다른 사람이 칭호를 달거나 벗으면 이름표 옆 배지도 바로 따라갑니다
@@ -26188,6 +26288,7 @@
         avatar: typeof p.avatar === 'number' ? p.avatar : 0,
         hair: (typeof p.hair === 'string' && HAIR_STYLE_BY_ID[p.hair]) ? p.hair : '',
         hairColor: (typeof p.hairColor === 'string' && HAIR_COLOR_BY_ID[p.hairColor]) ? p.hairColor : '',
+        skinTone: normSkinTone(p.skinTone),
         hat: typeof p.hat === 'string' && p.hat ? p.hat : '',
         outfit: typeof p.outfit === 'string' && p.outfit ? p.outfit : '',
         // 🏷️ 이름표 옆에 붙는 칭호 (''면 없음)
@@ -27474,7 +27575,7 @@
      서 있는 그림의 머리·몸통(0~19행)을 그대로 쓰고, 다리만 무릎을 굽힌 모습으로 다시 그립니다. */
   const poseCache = new Map();
 
-  function avatarPalette(index, outfitId) {
+  function avatarPalette(index, outfitId, extraPal) {
     const list = window.AVATARS || [];
     const base = list[Math.max(0, Math.min(list.length - 1, index | 0))];
     if (!base) return null;
@@ -27483,6 +27584,12 @@
     if (o) {
       if (o.pal) Object.assign(p, o.pal);
       if (o.cut) p.cut = o.cut;
+    }
+    // ☀️ 태닝 피부톤 — 치마 차림 다리 등 피부 색에도 반영
+    if (extraPal && typeof extraPal === 'object') {
+      ['skin', 'skinDark', 'skinLight'].forEach(function (k) {
+        if (typeof extraPal[k] === 'string' && extraPal[k]) p[k] = extraPal[k];
+      });
     }
     return p;
   }
@@ -27543,19 +27650,21 @@
     });
   }
 
-  function seatedSprite(index, dir, outfitId, hairStyle, hairColor) {
+  function seatedSprite(index, dir, outfitId, hairStyle, hairColor, skinTone) {
     const list = window.AVATARS || [];
     const i = Math.max(0, Math.min(list.length - 1, index | 0));
     const d = (dir === 'left' || dir === 'right' || dir === 'up') ? dir : 'down';
     const oid = (typeof outfitId === 'string' && OUTFIT_BY_ID[outfitId]) ? outfitId : '';
     const hs = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : '';
     const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
+    const tone = normSkinTone(skinTone);
+    const ex = skinPal(tone);
     // 🐑 붉은양 코스튬은 다리를 굽혀 다시 그리지 않고 24×28 스프라이트를 그대로 앉은 자세 그림으로 씁니다
-    if (SPR.hidesHat && SPR.hidesHat(oid)) return SPR.canvas(i, d, 0, oid, hs, hc);
-    const key = 'sit:' + i + ':' + oid + ':' + hs + ':' + hc + ':' + d;
+    if (SPR.hidesHat && SPR.hidesHat(oid)) return SPR.canvas(i, d, 0, oid, hs, hc, ex);
+    const key = 'sit:' + i + ':' + oid + ':' + hs + ':' + hc + ':' + d + (tone === null ? '' : ':' + tone);
     if (poseCache.has(key)) return poseCache.get(key);
-    const base = SPR.canvas(i, d, 0, oid, hs, hc);
-    const pal = avatarPalette(i, oid) || {};
+    const base = SPR.canvas(i, d, 0, oid, hs, hc, ex);
+    const pal = avatarPalette(i, oid, ex) || {};
     const c = document.createElement('canvas');
     c.width = SPR.width;
     c.height = SEAT_SPR_H;
@@ -27616,7 +27725,7 @@
   }
 
   function drawSeated(p, t) {
-    const sp = seatedSprite(p.avatar | 0, p.dir, p.outfit || '', p.hair || '', p.hairColor || '');
+    const sp = seatedSprite(p.avatar | 0, p.dir, p.outfit || '', p.hair || '', p.hairColor || '', p.skinTone);
     const pf = spriteFrame(p.outfit || '');
     const lift = seatLiftFor(p);
     const ox = Math.round(p.x - sp.width / 2);
@@ -27657,7 +27766,7 @@
   }
 
   function drawLying(p, t) {
-    const sp = SPR.canvas(p.avatar | 0, 'down', 0, p.outfit || '', p.hair || '', p.hairColor || '');
+    const sp = SPR.canvas(p.avatar | 0, 'down', 0, p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone));
     const pf = spriteFrame(p.outfit || '');
     const hs = (p.hat && HAT_SPRITES && pf.hat) ? HAT_SPRITES.canvas(p.hat, 'down', p.hair || '', p.hairColor || '', p.avatar | 0, 0) : null;
     // 침대 길이 방향으로, 머리는 베개 쪽에 두고 눕습니다
@@ -28895,6 +29004,7 @@
     self.outfit = S.outfit;
     self.hair = S.hair;
     self.hairColor = S.hairColor;
+    self.skinTone = S.skinTone;
     syncSelfPet();
     self.x = scene.spawn.x * TILE;
     self.y = scene.spawn.y * TILE;
@@ -29078,7 +29188,7 @@
       b.setAttribute('aria-label', o.name);
       b.dataset.outfit = o.id;
       const cv = document.createElement('canvas');
-      const src = SPR.lookPreview(S.avatar, o.id, S.hair, S.hairColor, 'down');
+      const src = SPR.lookPreview(S.avatar, o.id, S.hair, S.hairColor, 'down', 0, skinPal(S.skinTone));
       // 지금 쓴 모자까지 함께 보여 줍니다 — 모자 캔버스 위 여유(TOP_PAD)만큼 캔버스를 늘려 잘리지 않게
       // 🐑 붉은양 코스튬은 일체형 후드라 모자를 숨기고 24×28 그림 크기 그대로 보여 줍니다
       const hs = (S.hat && HAT_SPRITES && spriteFrame(o.id).hat) ? HAT_SPRITES.canvas(S.hat, 'down', S.hair || '', S.hairColor || '', S.avatar | 0, 0) : null;
@@ -29143,8 +29253,10 @@
   }
 
   // 지금(또는 고른) 머리·옷·모자까지 그대로 그린 내 캐릭터 캔버스
-  function lookCanvas(styleId, colorId, dir, frame, px) {
-    const src = SPR.lookPreview(S.avatar, S.outfit, styleId || '', colorId || '', dir || 'down', frame || 0);
+  // extraPal — undefined면 지금 내 피부톤(S.skinTone), null이면 기본 톤, 객체면 그 팔레트(태닝 모달 미리보기)
+  function lookCanvas(styleId, colorId, dir, frame, px, extraPal) {
+    const ex = (extraPal === undefined) ? skinPal(S.skinTone) : extraPal;
+    const src = SPR.lookPreview(S.avatar, S.outfit, styleId || '', colorId || '', dir || 'down', frame || 0, ex);
     const hs = (S.hat && HAT_SPRITES && spriteFrame(S.outfit).hat) ? HAT_SPRITES.canvas(S.hat, dir || 'down', styleId || '', colorId || '', S.avatar | 0, frame || 0) : null;
     const pad = hs ? HAT_TOP_PAD : 0;
     const cv = document.createElement('canvas');
@@ -29296,6 +29408,115 @@
     if (!dom.salonModal) return;
     dom.salonModal.hidden = true;
     salonOpen = false;
+  }
+
+  /* ------------------------------------------------------------------ ☀️ 미용실 태닝 기계 (?v=20270101c)
+   * 0~100 연속 슬라이더 · 1회 TANNING_PRICE(200)코인 · 원래 피부톤(null) 무료 복원
+   * 고른 톤은 S.skinTone → self.skinTone · persist() · 서버 update(skinTone)로 동기화됩니다. */
+  const TANNING_PRICE = 200;
+  let tanningOpen = false;
+  let tanningDraft = 50;   // 슬라이더로 고른 피부톤(0~100) — 아직 적용 전 미리보기 값
+
+  function skinToneName(tone) {
+    const t = normSkinTone(tone);
+    if (t === null) return '원래 피부톤';
+    if (t <= 12) return '밝은 뽀얀 톤';
+    if (t <= 40) return '내추럴 베이지';
+    if (t <= 66) return '건강한 꿀피부';
+    if (t <= 88) return '구릿빛 브론즈';
+    return '딥 초코 태닝';
+  }
+
+  function renderTanningPreview() {
+    if (dom.tanningPreview) {
+      dom.tanningPreview.innerHTML = '';
+      // 현재 옷·머리 모양·머리색 그대로, 고른 피부톤만 살짝 바뀐 내 모습(양 코스튬이면 후드 안쪽 얼굴에 그대로 반영)
+      dom.tanningPreview.appendChild(lookCanvas(S.hair, S.hairColor, 'down', 0, 132, skinTonePal(tanningDraft)));
+    }
+  }
+  function skinTonePal(tone) {
+    return skinPal(normSkinTone(tone));
+  }
+
+  function renderTanning() {
+    if (!dom.tanningModal || dom.tanningModal.hidden) return;
+    if (dom.tanningCoins) dom.tanningCoins.textContent = '🪙 ' + S.coins;
+    if (dom.tanningRange) dom.tanningRange.value = String(tanningDraft);
+    if (dom.tanningValue) dom.tanningValue.textContent = String(tanningDraft);
+    if (dom.tanningNow) {
+      dom.tanningNow.textContent = S.skinTone === null
+        ? '지금: 원래 피부톤'
+        : '지금: 태닝 ' + S.skinTone + ' · ' + skinToneName(S.skinTone);
+    }
+    if (dom.tanningNote) {
+      dom.tanningNote.textContent = '슬라이더를 움직이면 미리보기가 바로 바뀌어요 · 고른 톤 ' + tanningDraft + ' (' + skinToneName(tanningDraft) + ')';
+    }
+    const same = (S.skinTone !== null && S.skinTone === tanningDraft);
+    if (dom.tanningApply) {
+      dom.tanningApply.textContent = same ? '☀️ 지금 피부톤 그대로' : '☀️ 태닝하기 (' + TANNING_PRICE + '코인)';
+      dom.tanningApply.disabled = same;
+    }
+    if (dom.tanningReset) {
+      dom.tanningReset.disabled = (S.skinTone === null);
+      dom.tanningReset.textContent = (S.skinTone === null) ? '↺ 지금이 원래 피부톤이에요' : '↺ 원래 피부톤으로 (무료)';
+    }
+    renderTanningPreview();
+  }
+
+  function openTanning() {
+    if (!S.joined || !dom.tanningModal) return false;
+    tanningDraft = (S.skinTone === null) ? 50 : S.skinTone;
+    dom.tanningModal.hidden = false;
+    tanningOpen = true;
+    walkPath = null;
+    pendingTan = null;
+    setChatOpen(false);
+    renderTanning();
+    return true;
+  }
+
+  function closeTanning() {
+    if (!dom.tanningModal) return;
+    dom.tanningModal.hidden = true;
+    tanningOpen = false;
+  }
+
+  // ☀️ 태닝하기 — 200코인을 내고 슬라이더에서 고른 피부톤을 적용합니다
+  function applyTanning() {
+    if (S.skinTone !== null && S.skinTone === tanningDraft) {
+      toast('이미 이 피부톤이에요 · 원하는 톤으로 슬라이더를 움직여 보세요');
+      return false;
+    }
+    if (S.coins < TANNING_PRICE) {
+      toast('코인이 모자라요 · 태닝 1회 ' + TANNING_PRICE + '코인 (내 지갑 🪙 ' + S.coins + ')');
+      return false;
+    }
+    S.coins -= TANNING_PRICE;
+    updateWallet();
+    S.skinTone = tanningDraft;
+    self.skinTone = S.skinTone;
+    persist();
+    net.send({ t: 'update', skinTone: S.skinTone, prevNicks: S.nickHistory });
+    sfx.fanfare();
+    toast('☀️ 태닝 완료! 피부톤 ' + S.skinTone + ' · ' + skinToneName(S.skinTone) + ' (' + TANNING_PRICE + '코인)');
+    renderTanning();
+    return true;
+  }
+
+  // ↺ 원래 피부톤으로 — 기본 톤(null) 복원은 무료
+  function resetTanning() {
+    if (S.skinTone === null) {
+      toast('지금이 이미 원래 피부톤이에요');
+      return false;
+    }
+    S.skinTone = null;
+    self.skinTone = null;
+    persist();
+    net.send({ t: 'update', skinTone: null, prevNicks: S.nickHistory });
+    sfx.pickup();
+    toast('↺ 원래 피부톤으로 돌아갔어요 (무료)');
+    renderTanning();
+    return true;
   }
 
 
@@ -31049,7 +31270,7 @@
       return;
     }
     const pf = spriteFrame(p.outfit || '');
-    const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
+    const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone));
     // 🪑 앉기·눕기 자세는 아래에서 따로 그립니다
     // 🌅 떡국 해오름 금빛 오라 — 발밑 빛무리·등 뒤 빛줄기는 캐릭터보다 먼저 그립니다
     drawSunriseAuraBack(p, t);
@@ -36006,6 +36227,7 @@
       (dom.catModal && !dom.catModal.hidden) || (dom.seedModal && !dom.seedModal.hidden) ||
       (dom.shelterModal && !dom.shelterModal.hidden) || (dom.dailyModal && !dom.dailyModal.hidden) ||
       (dom.salonModal && !dom.salonModal.hidden) ||
+      (dom.tanningModal && !dom.tanningModal.hidden) ||
       (dom.jazzModal && !dom.jazzModal.hidden) ||
       (dom.hermitModal && !dom.hermitModal.hidden) ||
       (dom.petNameModal && !dom.petNameModal.hidden) ||
@@ -36109,6 +36331,8 @@
         // 💇 미용실에서 고른 머리 모양·색 (''이면 아바타 기본)
         hair: S.hair,
         hairColor: S.hairColor,
+        // ☀️ 미용실 태닝 기계로 고른 피부톤 (null 이면 기본 톤)
+        skinTone: S.skinTone,
         hairNow: currentHairStyle(),
         hairStyles: HAIR_STYLES.map(function (h) { return { id: h.id, name: h.name }; }),
         hairColors: HAIR_COLORS.map(function (c) { return { id: c.id, name: c.name }; }),
@@ -36174,9 +36398,9 @@
         baguettes: breadCount(),
         bag: { total: bagTotal(), max: bagMax(), inv: S.inv, fish: S.fishBag, wheat: S.wheatCount },
         bagModalOpen: !dom.bagModal.hidden,
-        self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hair: self.hair, hairColor: self.hairColor, hat: self.hat, outfit: self.outfit, title: self.title || '', bubble: self.bubble ? self.bubble.text : null },
+        self: { x: Math.round(self.x), y: Math.round(self.y), dir: self.dir, nickname: self.nickname, avatar: self.avatar, hair: self.hair, hairColor: self.hairColor, skinTone: self.skinTone, hat: self.hat, outfit: self.outfit, title: self.title || '', bubble: self.bubble ? self.bubble.text : null },
         others: Array.from(players.values()).map(function (p) {
-          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hair: p.hair || '', hairColor: p.hairColor || '', hat: p.hat || '', outfit: p.outfit || '', title: p.title || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null, fish: p.fish ? { x: Math.round(p.fish.x), y: Math.round(p.fish.y), bit: !!p.fish.bit, at: p.fish.at || 0, wait: p.fish.wait || 0 } : null };
+          return { id: p.id, nickname: p.nickname, avatar: p.avatar, hair: p.hair || '', hairColor: p.hairColor || '', skinTone: (typeof p.skinTone === 'number') ? p.skinTone : null, hat: p.hat || '', outfit: p.outfit || '', title: p.title || '', scene: p.scene, x: Math.round(p.x), y: Math.round(p.y), dir: p.dir, bubble: p.bubble ? p.bubble.text : null, fish: p.fish ? { x: Math.round(p.fish.x), y: Math.round(p.fish.y), bit: !!p.fish.bit, at: p.fish.at || 0, wait: p.fish.wait || 0 } : null };
         }),
         // 🏷️ 누적 기록과 칭호
         title: {
@@ -36502,7 +36726,7 @@
       function info(p) {
         if (!p || p.ghost || p.pose === 'sit' || p.pose === 'lie') return { nick: p ? p.nickname : '', hidden: false, covered: 0, total: 0, x: p ? Math.round(p.x) : 0, y: p ? Math.round(p.y) : 0, pets: [] };
         const pf = spriteFrame(p.outfit || '');
-        const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '');
+        const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone));
         const hs = (p.hat && HAT_SPRITES && pf.hat) ? HAT_SPRITES.canvas(p.hat, p.dir, p.hair || '', p.hairColor || '', p.avatar | 0, playerFrame(p)) : null;
         const pad = hs ? HAT_TOP_PAD : 0;
         const ox = Math.round(p.x - pf.width / 2), oy = Math.round(p.y) - pf.footY - pad;
@@ -37084,6 +37308,34 @@
     // 💇 미용실 (검수용)
     openSalon: openSalon,
     closeSalon: closeSalon,
+    // ☀️ 미용실 태닝 기계 (검수용)
+    openTanning: openTanning,
+    closeTanning: closeTanning,
+    applyTanning: applyTanning,
+    resetTanning: resetTanning,
+    setSkinTone: function (t) {
+      S.skinTone = normSkinTone(t); self.skinTone = S.skinTone; persist();
+      net.send({ t: 'update', skinTone: S.skinTone, prevNicks: S.nickHistory });
+      return S.skinTone;
+    },
+    setTanningDraft: function (v) {
+      const t = normSkinTone(v); tanningDraft = (t === null) ? 0 : t; renderTanning(); return tanningDraft;
+    },
+    tanningPanel: function () {
+      return {
+        open: !!(dom.tanningModal && !dom.tanningModal.hidden),
+        skinTone: S.skinTone, draft: tanningDraft, coins: S.coins,
+        value: dom.tanningValue ? dom.tanningValue.textContent : null,
+        rangeValue: dom.tanningRange ? dom.tanningRange.value : null,
+        now: dom.tanningNow ? dom.tanningNow.textContent : null,
+        note: dom.tanningNote ? dom.tanningNote.textContent : null,
+        applyText: dom.tanningApply ? dom.tanningApply.textContent : null,
+        applyDisabled: dom.tanningApply ? !!dom.tanningApply.disabled : null,
+        resetText: dom.tanningReset ? dom.tanningReset.textContent : null,
+        resetDisabled: dom.tanningReset ? !!dom.tanningReset.disabled : null,
+        preview: dom.tanningPreview ? { w: dom.tanningPreview.clientWidth, h: dom.tanningPreview.clientHeight, canvases: dom.tanningPreview.querySelectorAll('canvas').length } : null
+      };
+    },
     setHair: function (style, color) { applySalonLook(style || '', color || ''); return { hair: S.hair, hairColor: S.hairColor }; },
     resetHair: resetSalonLook,
     salonPanel: function () {
