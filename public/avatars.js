@@ -2727,13 +2727,15 @@ window.HAIR_COLORS = [
   const cache = new Map();
 
   /* ---------------------------------------------------------- 🐑 양 코스튬 스프라이트 (붉은양 · 흰양)
-   * 2027-01-01d — 일반 캐릭터(20×26·발밑 줄 22)를 베이스로 그린 뒤 양 코스튬을 입힙니다.
+   * 2027-01-01e — 일반 캐릭터(20×26·발밑 줄 22)를 베이스로 그린 뒤 양 코스튬을 입힙니다.
    *   ① 일반 캐릭터 build()로 아바타·머리 모양·머리색·태닝·방향·걷기 프레임을 그대로 그립니다.
    *   ② 상의·하의·신발 색을 양 팔레트(붉은양/흰양)로 물들이고, 머리(0~14행)를 지운 자리에
    *      양 후드·황금 뿔·양귀·얼굴 창·크림/흰 배·리본/목걸이·골드 벨·꼬리를 얹습니다.
    *   ③ 얼굴 창(앞 8~13행 · 옆 8~13행)에는 일반 캐릭터의 얼굴(피부·눈·볼·입·앞머리·머리색)을 그대로 비춥니다.
-   *   ④ 15행 아래에 남는 머리카락(포니테일 끝·긴 머리 갈래 등)은 몸 팔레트가 아닌 픽셀을 모두 걷어
-   *      23종 헤어 × 4방향 × 걷기 0/1/2 어디서도 후드 밖 머리카락이 0픽셀이 되게 합니다.
+   *   ④ 15행 아래 몸통은 머리카락이 덮기 전의 온전한 몸으로 먼저 채웁니다 — 가장 짧은 머리('buzz') 기준
+   *      build()에서 뽑은 몸통 픽셀만 사용(2027-01-01d에서 긴 머리 뒷모습의 몸통이 통째로 비던 구멍 수정).
+   *      머리카락(포니테일 끝·긴 머리 갈래)은 쓰지 않으므로 23종 헤어 × 4방향 × 걷기 0/1/2 어디서도
+   *      후드 밖 머리카락이 0픽셀이고, 몸통은 100% 꽉 찹니다.
    *   방향 down/up/right + left=right 좌우 반전, 걷기 0/1/2 — 모두 캐시합니다. */
   function isSheepOutfit(oid) {
     const o = oid ? OUTFIT_BY_ID[oid] : null;
@@ -2828,7 +2830,11 @@ window.HAIR_COLORS = [
   // 일반 캐릭터 팔레트(p)·방향(view: down|up|side)·걷기(frame: 0/1/2) → 양 코스튬 20×26 픽셀 격자
   function sheepCompose(kind, p, view, frame) {
     const kc = SHEEP_KINDS[kind] || SHEEP_KINDS.sheep;
+    // 얼굴 창(앞·옆)과 옆모습 손은 착용자의 진짜 머리(base)에서, 15행 아래 몸통은 가장 짧은 머리('buzz') 기준
+    // bodyBase 에서 뽑습니다 — 긴 머리(긴 생머리·웨이브 롱·레이어드 컷·반묶음 리본)가 등판을 덮고 있어도 몸통에 구멍이 생기지 않습니다
     const base = build(p, view, frame);
+    const pBody = Object.assign({}, p, { style: 'buzz' });
+    const bodyBase = build(pBody, view, frame);
     const out = [];
     const body = [];
     for (let y = 0; y < H; y++) {
@@ -2845,11 +2851,12 @@ window.HAIR_COLORS = [
     if (p.shoe) map[p.shoe] = kc.S;
     const bodyCol = {};
     [kc.M, kc.D, kc.L, kc.S, p.skin, p.skinDark].forEach(function (c) { if (c) bodyCol[c] = true; });
-    // 0~14행(머리)은 새로 그리므로 버리고, 15행 아래도 몸 팔레트가 아닌 픽셀(머리카락·머리끈·옛 외곽선)은
-    // 모두 걷어냅니다 — 포니테일 끝·긴 머리 갈래가 후드 밖으로 삐져나오지 않게.
+    // 0~14행(머리)은 새로 그리므로 버리고, 15행 아래는 짧은 머리 기준 몸통(bodyBase)에서 몸 팔레트(상의·하의·신발·
+    // 피부) 픽셀만 옮깁니다 — 머리카락·머리끈·옛 외곽선은 bodyBase 에 아예 없어 후드 밖으로 삐져나오지 않고,
+    // 긴 머리가 등판을 덮었던 자리도 몸통으로 100% 채워집니다.
     for (let y = 15; y < H; y++) {
       for (let x = 0; x < W; x++) {
-        const c0 = base[y][x];
+        const c0 = bodyBase[y][x];
         if (!c0) continue;
         const c = map[c0] || c0;
         if (bodyCol[c]) { out[y][x] = c; body[y][x] = true; }
@@ -2977,7 +2984,7 @@ window.HAIR_COLORS = [
     if (view === 'side') {
       for (let y = 15; y <= 19; y++) {
         for (let x = 0; x < W; x++) {
-          if (base[y][x] && base[y][x] === p.skin) { ov[y][x] = null; out[y][x] = base[y][x]; }
+          if (bodyBase[y][x] && bodyBase[y][x] === p.skin) { ov[y][x] = null; out[y][x] = bodyBase[y][x]; }
         }
       }
     }
@@ -3022,6 +3029,17 @@ window.HAIR_COLORS = [
       }
     }
     for (let i = 0; i < add.length; i++) ov[add[i][1]][add[i][0]] = 'O';
+    // 턱 밑 1px 빈틈 메우기 — 옆모습 14행(후드와 몸통 사이)에 좌우로 꽉 찬 칸 사이로 남는 투명 칸이
+    // 생기지 않도록 몸 외곽선으로 채웁니다 (2027-01-01e — 1픽셀 구멍 0)
+    for (let x = 0; x < W; x++) {
+      if (out[14][x] || ov[14][x]) continue;
+      let r = x;
+      while (r < W && !out[14][r] && !ov[14][r]) r++;
+      if (x > 0 && r < W && (out[14][x - 1] || ov[14][x - 1]) && (out[14][r] || ov[14][r])) {
+        for (let k = x; k < r; k++) out[14][k] = LINE;
+      }
+      x = r;
+    }
 
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
