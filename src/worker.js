@@ -1862,9 +1862,13 @@ const FOSSIL_NODE_LAYERS = {
 const FOSSIL_NODE_IDS = Object.keys(FOSSIL_NODE_LAYERS);
 const FOSSIL_REGEN_MIN = 45000;
 const FOSSIL_REGEN_MAX = 60000;
-// 🚧 화석 발굴터 임시 베타 — 지금은 거봉맘·거봉아빠 2명만 입장·발굴할 수 있습니다 (전체 오픈 때 이 배열만 비우면 됨)
+// 🚧 화석 발굴터 임시 베타 — 2027-01-01 14:00(KST)까지 거봉맘·거봉아빠 2명만 입장·발굴할 수 있습니다
+// 🎉 2027-01-01 14:00:00 KST = Date.UTC(2027, 0, 1, 5, 0, 0) — 이 서버 시각부터는 닉네임 제한이 자동으로 풀려 누구나 입장·발굴할 수 있습니다 (?v=20261231t)
 const FOSSIL_BETA_NICKS = ['거봉맘', '거봉아빠'];
-function fossilBetaAllowed(nick) {
+const FOSSIL_OPEN_AT = Date.UTC(2027, 0, 1, 5, 0, 0);
+function fossilBetaAllowed(nick, nowMs) {
+  const now = typeof nowMs === 'number' ? nowMs : Date.now();
+  if (now >= FOSSIL_OPEN_AT) return true;
   if (!FOSSIL_BETA_NICKS.length) return true;
   return FOSSIL_BETA_NICKS.indexOf(String(nick || '').trim()) !== -1;
 }
@@ -7708,7 +7712,7 @@ export class VillageRoom {
         });
       }
     }
-    const canSeeFossil = fossilBetaAllowed(viewerNick);
+    const canSeeFossil = fossilBetaAllowed(viewerNick, t);
     const news = this.boardListRef().filter(function (it) { return canSeeFossil || !it || it.kind !== 'fossil'; }).slice();
     return { t: 'board_state', now: t, ttlMs: BOARD_TTL_MS, events: events, news: news, today: this.weatherToday(t) };
   }

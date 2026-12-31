@@ -809,9 +809,13 @@
     const f = parseFossilId(id);
     return f ? (FOSSIL_RARITY[f.part.rarity] || { label: '', color: '#8a8a8a' }) : { label: '', color: '#8a8a8a' };
   }
-  // 🚧 화석 발굴터 임시 베타 — 지금은 거봉맘·거봉아빠 2명만 들어가 발굴할 수 있습니다 (전체 오픈 때 이 배열만 비우면 됨)
+  // 🚧 화석 발굴터 임시 베타 — 2027-01-01 14:00(KST)까지 거봉맘·거봉아빠 2명만 들어가 발굴할 수 있습니다
+  // 🎉 2027-01-01 14:00:00 KST = Date.UTC(2027, 0, 1, 5, 0, 0) — 서버 시각(serverNowMs)이 이 시각을 넘기면 닉네임 제한이 자동 해제됩니다 (?v=20261231t)
   const FOSSIL_BETA_NICKS = ['거봉맘', '거봉아빠'];
-  function fossilBetaAllowed(nick) {
+  const FOSSIL_OPEN_AT = Date.UTC(2027, 0, 1, 5, 0, 0);
+  function fossilBetaAllowed(nick, nowMs) {
+    const now = typeof nowMs === 'number' ? nowMs : serverNowMs();
+    if (now >= FOSSIL_OPEN_AT) return true;
     if (!FOSSIL_BETA_NICKS.length) return true;
     return FOSSIL_BETA_NICKS.indexOf(String(nick || '').trim()) !== -1;
   }
@@ -13592,6 +13596,35 @@
     });
     return { got: got, total: FOSSIL_PARTS.length, complete: got >= FOSSIL_PARTS.length, parts: parts };
   }
+  // 🦕 2026-12-31(?v=20261231t) 공룡 화석존 전시대 조명 3단계 — 화석 완성 여부에 따라 은은한 무드등 ↔ 밝은 박물관 스포트라이트
+  //   · tier 'mood' : 20부위 중 0~19부위(미완성) — 낮은 alpha·좁은 빛줄기·작은 빛웅덩이의 은은한 무드등(홀은 밝게 유지, 전시대 윤곽은 살짝 보임)
+  //   · tier 'spot' : 20/20 완성 · 좌우 열 — 밝은 스포트라이트지만 반경·alpha를 줄여 같은 열 짝꿍과 겹치지 않게 분리
+  //   · tier 'hero' : 20/20 완성 · 가운데 주인공(제1홀 브라키오사우루스 · 제2홀 티라노사우루스) — 가장 밝고 또렷한 주인공 스포트라이트
+  //   · 같은 x 열에 전시대가 2마리(colCount 2)면 빛줄기·천장 발광점 alpha를 그 수만큼 나눠(share) 합쳐도 가운데 주인공보다 밝아지지 않습니다
+  const DINO_STAND_MAIN = { museum_dino1: 'brachio', museum_dino2: 'trex' };
+  function dinoStandLight(o, stands) {
+    const complete = dinoAssembled(o.dino).complete;
+    const main = !!o && o.dino === DINO_STAND_MAIN[sceneId];
+    let colCount = 1;
+    if (Array.isArray(stands) && stands.length) {
+      colCount = 0;
+      stands.forEach(function (x) { if (Math.abs(x.x - o.x) < 0.05) colCount++; });
+      if (!colCount) colCount = 1;
+    }
+    const share = main ? 1 : 1 / colCount;
+    let p;
+    if (complete) {
+      p = main
+        ? { tier: 'hero', beamTop: 0.58, beamMid: 0.26, beamTopW: 15, beamBaseW: 58, ceilAlpha: 0.98, ceilR: 19, poolAlpha: 0.38, poolR: 70, haloR: 94, haloA: 0.34, horn: 0.55 }
+        : { tier: 'spot', beamTop: 0.40, beamMid: 0.13, beamTopW: 11, beamBaseW: 36, ceilAlpha: 0.62, ceilR: 13, poolAlpha: 0.28, poolR: 34, haloR: 40, haloA: 0.22, horn: 0.45 };
+    } else {
+      p = main
+        ? { tier: 'mood', beamTop: 0.13, beamMid: 0.05, beamTopW: 11, beamBaseW: 38, ceilAlpha: 0.30, ceilR: 13, poolAlpha: 0.12, poolR: 44, haloR: 0, haloA: 0, horn: 0 }
+        : { tier: 'mood', beamTop: 0.15, beamMid: 0.055, beamTopW: 8, beamBaseW: 28, ceilAlpha: 0.26, ceilR: 10, poolAlpha: 0.10, poolR: 30, haloR: 0, haloA: 0, horn: 0 };
+    }
+    p.complete = complete; p.main = main; p.share = share; p.colCount = colCount;
+    return p;
+  }
   let museumPendingId = '';
   let museumMineToastAt = 0;
   let museumTab = 'plant';
@@ -14230,35 +14263,40 @@
       gr.addColorStop(0, 'rgba(255,240,208,.16)'); gr.addColorStop(0.5, 'rgba(255,246,224,.06)'); gr.addColorStop(1, 'rgba(255,232,196,.12)');
       ctx.fillStyle = gr; ctx.fillRect(0, 0, rw, rh);
       // 전시대마다 천장(벽 위)에서 내려오는 따뜻한 스포트라이트 빛줄기 — 2026-12-31(?v=20261231f) 배율(scale)만큼 폭·바닥 빛웅덩이도 함께 커지거나 작아집니다
-      museumObj('museum_dinostand').forEach(function (o, i) {
+      // 🦕 2026-12-31(?v=20261231t) 화석 완성 여부(은은한 무드등 ↔ 밝은 스포트라이트) + 좌우 같은 열 짝꿍 겹침 해소 — 수치는 dinoStandLight(o) 한곳에서 관리
+      const dinoStands = museumObj('museum_dinostand');
+      dinoStands.forEach(function (o, i) {
         const key = DINO_HALLS[sceneId].key;
         const s = dinoStandScale(o), lift = dinoStandLift(o);
+        const lt = dinoStandLight(o, dinoStands);
+        const ba = lt.share;   // 같은 열 2마리가 빛줄기·천장 발광점을 나눠 합쳐도 가운데 주인공보다 밝아지지 않게
         const sx = o.x * TILE, sy = o.y * TILE - 34;   // 전시대 윗면
-        const beamTop = 22, beamW = 13 * s, baseW = 50 * s;
+        const beamTop = 22, beamW = lt.beamTopW * s, baseW = lt.beamBaseW * s;
         const fl = 0.86 + 0.14 * Math.sin(t * 0.0015 + i * 1.7 + (key === 'dino2' ? 2.1 : 0));
         // 밝은 석회벽·대리석 위에서도 빛줄기가 보이도록 'lighter' 합성으로 따뜻한 호박빛을 더합니다
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const bgr = ctx.createLinearGradient(0, beamTop, 0, sy + 4);
-        bgr.addColorStop(0, 'rgba(255,186,84,' + (0.40 * fl).toFixed(3) + ')');
-        bgr.addColorStop(0.45, 'rgba(255,196,96,' + (0.17 * fl).toFixed(3) + ')');
+        bgr.addColorStop(0, 'rgba(255,186,84,' + (lt.beamTop * fl * ba).toFixed(3) + ')');
+        bgr.addColorStop(0.45, 'rgba(255,196,96,' + (lt.beamMid * fl * ba).toFixed(3) + ')');
         bgr.addColorStop(1, 'rgba(255,196,96,0)');
         ctx.fillStyle = bgr;
         ctx.beginPath(); ctx.moveTo(sx - beamW, beamTop); ctx.lineTo(sx + beamW, beamTop); ctx.lineTo(sx + baseW, sy + 8); ctx.lineTo(sx - baseW, sy + 8); ctx.closePath(); ctx.fill();
         // 천장 스포트라이트 발광 점
-        const cg = ctx.createRadialGradient(sx, beamTop, 1, sx, beamTop, 16);
-        cg.addColorStop(0, 'rgba(255,236,170,' + (0.75 * fl).toFixed(3) + ')');
+        const cr = lt.ceilR * s;
+        const cg = ctx.createRadialGradient(sx, beamTop, 1, sx, beamTop, cr);
+        cg.addColorStop(0, 'rgba(255,236,170,' + (lt.ceilAlpha * fl * ba).toFixed(3) + ')');
         cg.addColorStop(1, 'rgba(255,220,130,0)');
-        ctx.fillStyle = cg; ctx.fillRect(sx - 16, beamTop - 16, 32, 32);
-        // 바닥에 내려앉는 빛 웅덩이 — 전시대 앞 대리석
-        const by = o.y * TILE + 16;
-        const pg = ctx.createRadialGradient(sx, by, 4, sx, by, 62 * s);
-        pg.addColorStop(0, 'rgba(255,198,104,.26)'); pg.addColorStop(1, 'rgba(255,198,104,0)');
-        ctx.fillStyle = pg; ctx.fillRect(sx - 66 * s, by - 28, 132 * s, 56);
-        // 🦕 둘리사우르스 — 황금 초능력 코뿔 끝으로 모으는 은은한 금빛 스포트라이트 하이라이트
-        if (o.dino === 'dooly') {
+        ctx.fillStyle = cg; ctx.fillRect(sx - cr, beamTop - cr, cr * 2, cr * 2);
+        // 바닥에 내려앉는 빛 웅덩이 — 전시대 앞 대리석 (좌우 같은 열은 반경을 줄여 서로 겹치지 않게 분리)
+        const by = o.y * TILE + 16, pr = lt.poolR * s;
+        const pg = ctx.createRadialGradient(sx, by, 4, sx, by, pr);
+        pg.addColorStop(0, 'rgba(255,198,104,' + (lt.poolAlpha * fl).toFixed(3) + ')'); pg.addColorStop(1, 'rgba(255,198,104,0)');
+        ctx.fillStyle = pg; ctx.fillRect(sx - pr * 1.0645, by - pr * 0.4516, pr * 2.129, pr * 0.9032);
+        // 🦕 둘리사우르스 — 황금 초능력 코뿔 끝으로 모으는 금빛 스포트라이트 하이라이트 (20/20 완성 때만 · 좌우 열 몫만큼 은은하게)
+        if (o.dino === 'dooly' && lt.horn > 0) {
           const hx = sx + 33 * s, hy = sy - lift - 95 * s;
           const hg = ctx.createRadialGradient(hx, hy, 1, hx, hy, 30 * s);
-          hg.addColorStop(0, 'rgba(255,228,132,' + (0.45 * fl).toFixed(3) + ')');
+          hg.addColorStop(0, 'rgba(255,228,132,' + (lt.horn * fl * ba).toFixed(3) + ')');
           hg.addColorStop(1, 'rgba(255,228,132,0)');
           ctx.fillStyle = hg; ctx.fillRect(hx - 32 * s, hy - 32 * s, 64 * s, 64 * s);
         }
@@ -15347,14 +15385,18 @@
     ctx.save();
     ctx.scale(s, s);
     if (complete) {
-      // 완성 연출 — 은은한 황금빛 빛무리 (밝은 홀 위에서도 빛나도록 'lighter' 합성 · ctx.scale 덕분에 배율만큼 함께 커집니다)
-      const gl = 0.55 + 0.25 * Math.sin(t * 0.0022 + (o.slot | 0) * 1.3);
+      // 완성 연출 — 황금빛 빛무리 (밝은 홀 위에서도 빛나도록 'lighter' 합성 · ctx.scale 덕분에 배율만큼 함께 커집니다)
+      // 🦕 2026-12-31(?v=20261231t) 가운데 주인공(hero)은 크고 밝게, 좌우 완성(spot)은 반경·alpha를 줄여 같은 열 짝꿍과 겹치지 않게
+      const lt = dinoStandLight(o, museumObj('museum_dinostand'));
+      const gl = (lt.main ? 0.62 : 0.50) + (lt.main ? 0.26 : 0.16) * Math.sin(t * 0.0022 + (o.slot | 0) * 1.3);
+      const hr = lt.haloR;
+      const hTop = -50 - hr - 4;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      const gr = ctx.createRadialGradient(0, -50, 6, 0, -50, 88);
-      gr.addColorStop(0, 'rgba(255,190,70,' + (0.30 * gl).toFixed(3) + ')');
-      gr.addColorStop(0.55, 'rgba(255,196,86,' + (0.14 * gl).toFixed(3) + ')');
+      const gr = ctx.createRadialGradient(0, -50, 6, 0, -50, hr);
+      gr.addColorStop(0, 'rgba(255,190,70,' + (lt.haloA * gl).toFixed(3) + ')');
+      gr.addColorStop(0.55, 'rgba(255,196,86,' + (lt.haloA * 0.47 * gl).toFixed(3) + ')');
       gr.addColorStop(1, 'rgba(255,196,86,0)');
-      ctx.fillStyle = gr; ctx.fillRect(-92, -142, 184, 162);
+      ctx.fillStyle = gr; ctx.fillRect(-hr - 4, hTop, hr * 2 + 8, Math.min(hr * 2 + 8, 20 - hTop));
       ctx.restore();
     }
     drawDinoSkeleton(def.id, asm.parts, t, o.slot | 0);
@@ -15371,12 +15413,14 @@
       if (!asm.complete) return;
       const s = dinoStandScale(o), lift = dinoStandLift(o);
       const topY = DINO_TOP_Y[def.id] || -90;
+      // 🦕 2026-12-31(?v=20261231t) 가운데 주인공(hero)의 반짝임은 그대로, 좌우 완성(spot)은 0.75배로 은은하게 — 주인공이 가장 눈에 띄게
+      const fxK = o.dino === DINO_STAND_MAIN[sceneId] ? 1 : 0.75;
       const bx = o.x * TILE, top = o.y * TILE - DINO_STAND_H - lift + (topY + 22) * s;   // 골격 윗부분 언저리 (배율에 맞춰 높낮이 조절)
       for (let k = 0; k < 4; k++) {
         const ph = ((t * 0.0005 + k * 0.25 + i * 0.17) % 1 + 1) % 1;
         const px = bx + Math.sin(ph * 6.283 + k * 1.7 + i) * (26 + k * 4) * s;
         const py = top + Math.cos(ph * 6.283 + k * 0.9) * 22 * s - 6;
-        const a = Math.sin(ph * Math.PI) * 0.85;
+        const a = Math.sin(ph * Math.PI) * 0.85 * fxK;
         if (a > 0.1) {
           ctx.fillStyle = 'rgba(255,240,180,' + a.toFixed(2) + ')';
           ctx.fillRect(Math.round(px) - 1, Math.round(py), 3, 1);
@@ -15384,7 +15428,7 @@
         }
       }
       for (let k = 0; k < 3; k++) {
-        const a2 = 0.35 + 0.35 * Math.sin(t * 0.004 + k * 2.1 + i);
+        const a2 = (0.35 + 0.35 * Math.sin(t * 0.004 + k * 2.1 + i)) * fxK;
         if (a2 <= 0.05) continue;
         const sx2 = bx - 26 * s + k * 24 * s + Math.sin(t * 0.001 + i + k) * 3;
         const sy2 = top + (10 + k * 9) * s;
@@ -38504,6 +38548,23 @@
     dinoSigns: function () { return museumObj('museum_dinosign').map(function (o) { return { v: o.v, x: Math.round(o.x * TILE), y: Math.round(o.y * TILE) }; }); },
     dinoStampDesks: function () { return museumObj('museum_stampdesk').map(function (o) { return { v: o.v, x: Math.round(o.x * TILE), y: Math.round(o.y * TILE) }; }); },
     dinoDrawProbe: function () { return JSON.parse(JSON.stringify(dinoDrawProbe)); },
+    // 🦕 2026-12-31(?v=20261231t) 전시대 조명 3단계 검수용 — 홀별 전시대의 tier·반경·alpha 계산값
+    dinoLights: function () {
+      if (!isDinoScene(sceneId)) return null;
+      const stands = museumObj('museum_dinostand').sort(function (a, b) { return (a.slot | 0) - (b.slot | 0); });
+      return stands.map(function (o) {
+        const lt = dinoStandLight(o, stands), s = dinoStandScale(o);
+        return { dinoId: o.dino, slot: o.slot | 0, x: o.x, y: o.y, tier: lt.tier, complete: lt.complete, main: lt.main, colCount: lt.colCount, share: lt.share,
+          beamTop: Number((lt.beamTop * lt.share).toFixed(3)), ceilAlpha: Number((lt.ceilAlpha * lt.share).toFixed(3)),
+          poolR: Math.round(lt.poolR * s), poolAlpha: lt.poolAlpha, haloR: Math.round(lt.haloR * s), haloA: lt.haloA, horn: lt.horn };
+      });
+    },
+    // 🦴 화석 발굴터 자동 오픈 게이트 검수용 — FOSSIL_OPEN_AT(2027-01-01 14:00 KST) 기준
+    fossilGate: function (nick, nowMs) {
+      const n = typeof nick === 'string' ? nick : S.nickname;
+      return { openAt: FOSSIL_OPEN_AT, serverNow: serverNowMs(), open: serverNowMs() >= FOSSIL_OPEN_AT, betaNicks: FOSSIL_BETA_NICKS.slice(), nick: n,
+        allowed: fossilBetaAllowed(n), allowedAt: typeof nowMs === 'number' ? fossilBetaAllowed(n, nowMs) : fossilBetaAllowed(n) };
+    },
     dinoSkelInfo: function () {
       return Object.keys(DINO_SKEL).map(function (id) {
         const sp = DINO_SKEL[id];
