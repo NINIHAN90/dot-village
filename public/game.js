@@ -19956,7 +19956,7 @@
       on: false,      // 소리 버튼이 켜져 BGM을 돌리는 중
       paused: false,  // 탭이 백그라운드라 잠시 멈춤
       duck: false,    // (예전 호환) 마피아방에서는 마을 BGM을 낮춥니다
-      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' | 'lowtide' | 'cave' | 'wolfship' | 'xmas' | 'sungarden' — 지금 흐르는 배경음악
+      theme: 'village', // 'village' | 'mafia' | 'tag' | 'holdem' | 'lowtide' | 'cave' | 'wolfship' | 'xmas' | 'sungarden' | 'museum' | 'dig' — 지금 흐르는 배경음악
       bus: null,
       bar: 0,
       tagBar: 0,      // 🏃 술래잡기 테마의 마디 번호
@@ -20870,6 +20870,236 @@
       return had;
     }
 
+    /* ----- 🏛️ 마을 박물관 BGM (public/bgm/museum.mp3) -----
+       · 2026-12-31 사용자 확정: 웅장한 오케스트라 곡(89초 · 평균 -16.7 dB·피크 -0.7 dB)을
+         박물관 전 구역 BGM으로 연결합니다. (동굴·선실 곡처럼 부드러운 리미터와 은은한 음량으로)
+       · 박물관(museum·museum_plant·museum_fish·museum_bug·museum_mine·museum_fossil·museum_dino1·museum_dino2)에
+         들어가면 마을 BGM이 서서히 잠기고 이 곡이 루프로 이어받습니다.
+       · 박물관 안에서 방을 옮길 때는 테마가 'museum' 그대로라 곡이 끊기거나 처음부터 다시 시작하지 않고
+         이어집니다. 박물관 밖으로 나오면 이 곡이 잠기고 마을 BGM이 다시 올라옵니다.
+       · 음소거(🔊 소리 버튼)·탭 가림·볼륨은 동굴·선실 테마와 똑같이 따릅니다. */
+    const MUSEUM_BGM_URL = './bgm/museum.mp3?v=20261231m';
+    const MUSEUM_BGM_LEVEL = 0.45;
+    const museumBgm = {
+      buf: null,
+      loading: false,
+      failed: false,
+      src: null,
+      gain: null,
+      comp: null,
+      offset: 0,
+      startedAt: 0
+    };
+    function museumBusNode(a) {
+      if (!museumBgm.gain) {
+        const g = a.createGain();
+        g.gain.value = 0.0001;
+        if (typeof a.createDynamicsCompressor === 'function') {
+          const comp = a.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 20;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.2;
+          g.connect(comp);
+          comp.connect(a.destination);
+          museumBgm.comp = comp;
+        } else {
+          g.connect(a.destination);
+        }
+        museumBgm.gain = g;
+      }
+      return museumBgm.gain;
+    }
+    function museumLevel() { return museumBgm.gain ? Math.round(museumBgm.gain.gain.value * 1000) / 1000 : 0; }
+    function rampMuseum(a, target, secs) {
+      if (!a || !museumBgm.gain) return;
+      const g = museumBgm.gain.gain;
+      const now = a.currentTime;
+      try {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
+      } catch (e) { g.value = target; }
+    }
+    function museumLoad() {
+      if (museumBgm.buf || museumBgm.loading || museumBgm.failed) return museumBgm.buf;
+      const a = ac;
+      if (!a || typeof fetch !== 'function') return null;
+      museumBgm.loading = true;
+      fetch(MUSEUM_BGM_URL).then(function (r) {
+        if (!r.ok) throw new Error('museum bgm ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (res, rej) { a.decodeAudioData(buf, res, rej); });
+      }).then(function (decoded) {
+        museumBgm.buf = decoded;
+        museumBgm.loading = false;
+        if (bgm.theme === 'museum' && bgm.on && !bgm.paused) museumStart(a);
+      }).catch(function () {
+        museumBgm.failed = true;
+        museumBgm.loading = false;
+        // 곡을 못 받아도 박물관이 무음이 되지 않게 마을 BGM을 다시 올립니다
+        if (bgm.theme === 'museum' && bgm.on && !bgm.paused && ac && bgm.bus) {
+          bgm.theme = 'village';
+          bgm.nextBar = ac.currentTime + 0.2;
+          rampBus(ac, BGM_LEVEL, 1.2);
+          bgmTick();
+        }
+      });
+      return null;
+    }
+    function museumStart(a) {
+      const A = a || ac;
+      if (!A) return false;
+      museumLoad();
+      museumBusNode(A);
+      if (!museumBgm.buf) return false;
+      if (!museumBgm.src) {
+        const src = A.createBufferSource();
+        src.buffer = museumBgm.buf;
+        src.loop = true;
+        src.connect(museumBgm.gain);
+        const dur = museumBgm.buf.duration || 0;
+        const off = dur > 0.5 ? (museumBgm.offset % dur) : 0;
+        try { src.start(A.currentTime, off); } catch (e) { try { src.start(); } catch (e2) {} }
+        museumBgm.src = src;
+        museumBgm.startedAt = A.currentTime - off;
+      }
+      rampMuseum(A, MUSEUM_BGM_LEVEL, 1.4);
+      return true;
+    }
+    function museumStop(a, secs) {
+      const A = a || ac;
+      if (!A) return false;
+      const had = !!museumBgm.src;
+      if (museumBgm.src) {
+        const dur = (museumBgm.buf && museumBgm.buf.duration) || 0;
+        const played = A.currentTime - museumBgm.startedAt;
+        museumBgm.offset = dur > 0.5 ? (played % dur) : 0;
+        const src = museumBgm.src;
+        museumBgm.src = null;
+        try { src.stop(A.currentTime + Math.max(0.05, secs || 0.9)); } catch (e) { try { src.stop(); } catch (e2) {} }
+      }
+      rampMuseum(A, 0.0001, secs || 0.9);
+      return had;
+    }
+
+    /* ----- ⛏️ 광산·화석 발굴터 BGM (public/bgm/dig.mp3) -----
+       · 2026-12-31 사용자 확정: 씩씩한 탐험 곡(89.8초 · 평균 -16.0 dB·피크 0.0 dB)을
+         깊은 광산(mine)과 화석 발굴터(fossil) 공용 BGM으로 연결합니다.
+         (동굴·선실 곡처럼 부드러운 리미터와 은은한 음량으로)
+       · 광산 또는 화석 발굴터에 들어가면 마을/동굴 BGM이 서서히 잠기고 이 곡이 루프로 이어받으며,
+         밖으로 나오면 이 곡이 잠기고 그 장소의 BGM(마을·동굴)이 다시 올라옵니다.
+       · 두 장소는 같은 테마('dig')라 오가도 곡이 끊기거나 처음부터 다시 시작하지 않습니다.
+       · 음소거(🔊 소리 버튼)·탭 가림·볼륨은 동굴·선실 테마와 똑같이 따릅니다. */
+    const DIG_BGM_URL = './bgm/dig.mp3?v=20261231m';
+    const DIG_BGM_LEVEL = 0.45;
+    const digBgm = {
+      buf: null,
+      loading: false,
+      failed: false,
+      src: null,
+      gain: null,
+      comp: null,
+      offset: 0,
+      startedAt: 0
+    };
+    function digBusNode(a) {
+      if (!digBgm.gain) {
+        const g = a.createGain();
+        g.gain.value = 0.0001;
+        if (typeof a.createDynamicsCompressor === 'function') {
+          const comp = a.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 20;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.003;
+          comp.release.value = 0.2;
+          g.connect(comp);
+          comp.connect(a.destination);
+          digBgm.comp = comp;
+        } else {
+          g.connect(a.destination);
+        }
+        digBgm.gain = g;
+      }
+      return digBgm.gain;
+    }
+    function digLevel() { return digBgm.gain ? Math.round(digBgm.gain.gain.value * 1000) / 1000 : 0; }
+    function rampDig(a, target, secs) {
+      if (!a || !digBgm.gain) return;
+      const g = digBgm.gain.gain;
+      const now = a.currentTime;
+      try {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.linearRampToValueAtTime(Math.max(0.0001, target), now + secs);
+      } catch (e) { g.value = target; }
+    }
+    function digLoad() {
+      if (digBgm.buf || digBgm.loading || digBgm.failed) return digBgm.buf;
+      const a = ac;
+      if (!a || typeof fetch !== 'function') return null;
+      digBgm.loading = true;
+      fetch(DIG_BGM_URL).then(function (r) {
+        if (!r.ok) throw new Error('dig bgm ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (res, rej) { a.decodeAudioData(buf, res, rej); });
+      }).then(function (decoded) {
+        digBgm.buf = decoded;
+        digBgm.loading = false;
+        if (bgm.theme === 'dig' && bgm.on && !bgm.paused) digStart(a);
+      }).catch(function () {
+        digBgm.failed = true;
+        digBgm.loading = false;
+        // 곡을 못 받아도 광산·화석 발굴터가 무음이 되지 않게 마을 BGM을 다시 올립니다
+        if (bgm.theme === 'dig' && bgm.on && !bgm.paused && ac && bgm.bus) {
+          bgm.theme = sceneId === 'cave' ? 'cave' : 'village';
+          bgm.nextBar = ac.currentTime + 0.2;
+          rampBus(ac, BGM_LEVEL, 1.2);
+          bgmTick();
+        }
+      });
+      return null;
+    }
+    function digStart(a) {
+      const A = a || ac;
+      if (!A) return false;
+      digLoad();
+      digBusNode(A);
+      if (!digBgm.buf) return false;
+      if (!digBgm.src) {
+        const src = A.createBufferSource();
+        src.buffer = digBgm.buf;
+        src.loop = true;
+        src.connect(digBgm.gain);
+        const dur = digBgm.buf.duration || 0;
+        const off = dur > 0.5 ? (digBgm.offset % dur) : 0;
+        try { src.start(A.currentTime, off); } catch (e) { try { src.start(); } catch (e2) {} }
+        digBgm.src = src;
+        digBgm.startedAt = A.currentTime - off;
+      }
+      rampDig(A, DIG_BGM_LEVEL, 1.4);
+      return true;
+    }
+    function digStop(a, secs) {
+      const A = a || ac;
+      if (!A) return false;
+      const had = !!digBgm.src;
+      if (digBgm.src) {
+        const dur = (digBgm.buf && digBgm.buf.duration) || 0;
+        const played = A.currentTime - digBgm.startedAt;
+        digBgm.offset = dur > 0.5 ? (played % dur) : 0;
+        const src = digBgm.src;
+        digBgm.src = null;
+        try { src.stop(A.currentTime + Math.max(0.05, secs || 0.9)); } catch (e) { try { src.stop(); } catch (e2) {} }
+      }
+      rampDig(A, 0.0001, secs || 0.9);
+      return had;
+    }
+
     // 짧은 잡음(드럼) 버퍼 — 한 번만 만들어 둡니다
     function holdemNoise(a) {
       if (holdemNoiseBuf && holdemNoiseBuf.sampleRate === a.sampleRate) return holdemNoiseBuf;
@@ -21339,7 +21569,7 @@
       const a = ac;
       if (!bgm.on || bgm.paused || !a) return;
       const theme = bgm.theme;
-      if (theme === 'mafia' || theme === 'holdem' || theme === 'lowtide' || theme === 'xmas' || theme === 'cave' || theme === 'wolfship') return;  // 전용 오디오 파일 재생 중엔 마디 예약 불필요
+      if (theme === 'mafia' || theme === 'holdem' || theme === 'lowtide' || theme === 'xmas' || theme === 'cave' || theme === 'wolfship' || theme === 'museum' || theme === 'dig') return;  // 전용 오디오 파일 재생 중엔 마디 예약 불필요
       const bus = theme === 'tag' ? tagBus : bgm.bus;
       if (!bus) return;
       const barLen = theme === 'tag' ? TAG_BGM_BAR : (theme === 'sungarden' ? SUN_BGM_BAR : BGM_BAR);
@@ -21384,6 +21614,10 @@
         wolfStart(a);                          // 🏴‍☠️ 고잉 울프호 선실이면 선실 전용 곡
       } else if (bgm.theme === 'xmas') {
         xmasStart(a);                          // 🎄 크리스마스 기간이면 캐롤
+      } else if (bgm.theme === 'museum') {
+        museumStart(a);                        // 🏛️ 박물관 전 구역이면 웅장한 오케스트라 곡
+      } else if (bgm.theme === 'dig') {
+        digStart(a);                           // ⛏️ 광산·화석 발굴터면 씩씩한 탐험 곡
       } else if (bgm.theme === 'sungarden') {
         rampBus(a, SUN_BGM_LEVEL, wasOn ? 0.9 : 1.5);   // ☀️ 숨겨진 낙원이면 낮 숲 바람 테마
         if (!wasOn || bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.18;
@@ -21409,6 +21643,8 @@
       if (a && caveBgm.src) caveStop(a, 0.35);
       if (a && wolfBgm.src) wolfStop(a, 0.35);
       if (a && xmasBgm.src) xmasStop(a, 0.35);
+      if (a && museumBgm.src) museumStop(a, 0.35);
+      if (a && digBgm.src) digStop(a, 0.35);
       return true;
     }
 
@@ -21425,6 +21661,8 @@
       if (a && caveBgm.src) caveStop(a, 0.25);
       if (a && wolfBgm.src) wolfStop(a, 0.25);
       if (a && xmasBgm.src) xmasStop(a, 0.25);
+      if (a && museumBgm.src) museumStop(a, 0.25);
+      if (a && digBgm.src) digStop(a, 0.25);
       return true;
     }
 
@@ -21450,6 +21688,10 @@
         wolfStart(a);
       } else if (bgm.theme === 'xmas') {
         xmasStart(a);
+      } else if (bgm.theme === 'museum') {
+        museumStart(a);
+      } else if (bgm.theme === 'dig') {
+        digStart(a);
       } else if (bgm.theme === 'sungarden') {
         if (a) rampBus(a, SUN_BGM_LEVEL, 1.0);
         if (a && bgm.nextBar < a.currentTime) bgm.nextBar = a.currentTime + 0.18;
@@ -21473,6 +21715,8 @@
       if (sceneId === 'cave') return 'cave';
       if (sceneId === 'going_merry') return 'wolfship';
       if (sceneId === 'sun_garden') return 'sungarden';
+      if (isMuseumScene(sceneId)) return 'museum';        // 🏛️ 박물관 전 구역 — 방을 옮겨도 같은 곡이 이어집니다
+      if (sceneId === 'mine' || sceneId === 'fossil') return 'dig';   // ⛏️ 광산·화석 발굴터 공용
       if (tagThemeWanted()) return 'tag';
       // 🎄 한국 시간 12월 24·25·26일에는 마을 BGM 자리에 크리스마스 캐롤 (못 받으면 원래 마을 BGM)
       if (xmasBgmWanted() && !xmasBgm.failed) return 'xmas';
@@ -21495,6 +21739,8 @@
         if (caveBgm.src) caveStop(a, 0.4);
         if (wolfBgm.src) wolfStop(a, 0.4);
         if (xmasBgm.src) xmasStop(a, 0.4);
+        if (museumBgm.src) museumStop(a, 0.4);
+        if (digBgm.src) digStop(a, 0.4);
         if (bgm.bus) rampBus(a, 0.0001, 1.2);
         if (bgm.on && !bgm.paused) mafiaStart(a);
         else mafiaLoad();
@@ -21506,6 +21752,8 @@
         if (caveBgm.src) caveStop(a, 0.5);
         if (wolfBgm.src) wolfStop(a, 0.5);
         if (xmasBgm.src) xmasStop(a, 0.5);
+        if (museumBgm.src) museumStop(a, 0.5);
+        if (digBgm.src) digStop(a, 0.5);
         tagBusNode(a);
         bgm.nextBar = a.currentTime + 0.12;
         if (bgm.on && !bgm.paused) rampTag(a, TAG_BGM_LEVEL, 0.7);
@@ -21517,6 +21765,8 @@
         if (caveBgm.src) caveStop(a, 0.5);
         if (wolfBgm.src) wolfStop(a, 0.5);
         if (xmasBgm.src) xmasStop(a, 0.5);
+        if (museumBgm.src) museumStop(a, 0.5);
+        if (digBgm.src) digStop(a, 0.5);
         if (tagBus) rampTag(a, 0.0001, 0.5);
         if (bgm.bus) rampBus(a, 0.0001, 0.8);
         if (bgm.on && !bgm.paused) holdemStart(a);
@@ -21528,6 +21778,8 @@
         if (caveBgm.src) caveStop(a, 1.0);
         if (wolfBgm.src) wolfStop(a, 1.0);
         if (xmasBgm.src) xmasStop(a, 1.0);
+        if (museumBgm.src) museumStop(a, 1.0);
+        if (digBgm.src) digStop(a, 1.0);
         if (tagBus) rampTag(a, 0.0001, 0.8);
         if (bgm.bus) rampBus(a, 0.0001, 1.0);
         if (bgm.on && !bgm.paused) lowtideStart(a);
@@ -21539,6 +21791,8 @@
         if (lowtideBgm.src) lowtideStop(a, 0.9);
         if (wolfBgm.src) wolfStop(a, 0.9);
         if (xmasBgm.src) xmasStop(a, 0.9);
+        if (museumBgm.src) museumStop(a, 0.9);
+        if (digBgm.src) digStop(a, 0.9);
         if (tagBus) rampTag(a, 0.0001, 0.8);
         if (bgm.bus) rampBus(a, 0.0001, 1.0);
         if (bgm.on && !bgm.paused) caveStart(a);
@@ -21550,6 +21804,8 @@
         if (lowtideBgm.src) lowtideStop(a, 0.9);
         if (caveBgm.src) caveStop(a, 0.9);
         if (xmasBgm.src) xmasStop(a, 0.9);
+        if (museumBgm.src) museumStop(a, 0.9);
+        if (digBgm.src) digStop(a, 0.9);
         if (tagBus) rampTag(a, 0.0001, 0.8);
         if (bgm.bus) rampBus(a, 0.0001, 1.0);
         if (bgm.on && !bgm.paused) wolfStart(a);
@@ -21562,6 +21818,8 @@
         if (lowtideBgm.src) lowtideStop(a, 0.9);
         if (caveBgm.src) caveStop(a, 0.9);
         if (wolfBgm.src) wolfStop(a, 0.9);
+        if (museumBgm.src) museumStop(a, 0.9);
+        if (digBgm.src) digStop(a, 0.9);
         if (bgm.bus) rampBus(a, 0.0001, 0.6);
         if (bgm.on && !bgm.paused) xmasStart(a);
         else xmasLoad();
@@ -21574,8 +21832,36 @@
         if (caveBgm.src) caveStop(a, 0.9);
         if (wolfBgm.src) wolfStop(a, 0.9);
         if (xmasBgm.src) xmasStop(a, 0.9);
+        if (museumBgm.src) museumStop(a, 0.9);
+        if (digBgm.src) digStop(a, 0.9);
         if (bgm.bus) rampBus(a, SUN_BGM_LEVEL, 1.2);
         if (bgm.on && !bgm.paused) bgm.nextBar = a.currentTime + 0.18;
+      } else if (next === 'museum') {
+        // 🏛️ 마을 박물관 — 마을 곡·다른 전용 곡을 잠기게 하고 웅장한 오케스트라 곡을 올립니다
+        if (mafiaBgm.src) mafiaStop(a, 0.8);
+        if (holdemBgm.src) holdemStop(a, 0.8);
+        if (lowtideBgm.src) lowtideStop(a, 0.9);
+        if (caveBgm.src) caveStop(a, 0.9);
+        if (wolfBgm.src) wolfStop(a, 0.9);
+        if (xmasBgm.src) xmasStop(a, 0.9);
+        if (digBgm.src) digStop(a, 0.9);
+        if (tagBus) rampTag(a, 0.0001, 0.8);
+        if (bgm.bus) rampBus(a, 0.0001, 1.0);
+        if (bgm.on && !bgm.paused) museumStart(a);
+        else museumLoad();
+      } else if (next === 'dig') {
+        // ⛏️ 광산·화석 발굴터 — 마을 곡·다른 전용 곡을 잠기게 하고 씩씩한 탐험 곡을 올립니다
+        if (mafiaBgm.src) mafiaStop(a, 0.8);
+        if (holdemBgm.src) holdemStop(a, 0.8);
+        if (lowtideBgm.src) lowtideStop(a, 0.9);
+        if (caveBgm.src) caveStop(a, 0.9);
+        if (wolfBgm.src) wolfStop(a, 0.9);
+        if (xmasBgm.src) xmasStop(a, 0.9);
+        if (museumBgm.src) museumStop(a, 0.9);
+        if (tagBus) rampTag(a, 0.0001, 0.8);
+        if (bgm.bus) rampBus(a, 0.0001, 1.0);
+        if (bgm.on && !bgm.paused) digStart(a);
+        else digLoad();
       } else {
         // 경기가 끝나거나 펍·재즈바를 나오면 전용 곡은 여운을 남기며 잠기고 마을 BGM이 부드럽게 돌아옵니다
         if (mafiaBgm.src) mafiaStop(a, 1.0);
@@ -21585,8 +21871,10 @@
         if (caveBgm.src) caveStop(a, 1.1);
         if (wolfBgm.src) wolfStop(a, 1.1);
         if (xmasBgm.src) xmasStop(a, 1.0);
+        if (museumBgm.src) museumStop(a, 1.1);
+        if (digBgm.src) digStop(a, 1.1);
         if (bgm.on && !bgm.paused && bgm.bus) {
-          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : (prev === 'lowtide' || prev === 'cave' || prev === 'wolfship' || prev === 'sungarden') ? 1.0 : prev === 'xmas' ? 1.0 : 0.25);
+          bgm.nextBar = a.currentTime + (prev === 'tag' ? 0.75 : prev === 'holdem' ? 0.6 : (prev === 'lowtide' || prev === 'cave' || prev === 'wolfship' || prev === 'sungarden' || prev === 'museum' || prev === 'dig') ? 1.0 : prev === 'xmas' ? 1.0 : 0.25);
           rampBus(a, busTarget(), 1.2);
         }
       }
@@ -21917,6 +22205,32 @@
             level: wolfLevel(),
             duration: wolfBgm.buf ? Math.round(wolfBgm.buf.duration * 10) / 10 : 0,
             offset: Math.round(wolfBgm.offset * 100) / 100,
+            scene: sceneId
+          },
+          // 🏛️ 마을 박물관 테마 — 박물관 전 구역에서 실제로 이 곡이 흐르는지 검수용
+          museum: {
+            url: MUSEUM_BGM_URL,
+            loaded: !!museumBgm.buf,
+            loading: museumBgm.loading,
+            failed: !!museumBgm.failed,
+            playing: !!museumBgm.src,
+            level: museumLevel(),
+            duration: museumBgm.buf ? Math.round(museumBgm.buf.duration * 10) / 10 : 0,
+            offset: Math.round(museumBgm.offset * 100) / 100,
+            startedAt: Math.round(museumBgm.startedAt * 100) / 100,
+            scene: sceneId
+          },
+          // ⛏️ 광산·화석 발굴터 테마 — 두 장소에서 실제로 이 곡이 흐르는지 검수용
+          dig: {
+            url: DIG_BGM_URL,
+            loaded: !!digBgm.buf,
+            loading: digBgm.loading,
+            failed: !!digBgm.failed,
+            playing: !!digBgm.src,
+            level: digLevel(),
+            duration: digBgm.buf ? Math.round(digBgm.buf.duration * 10) / 10 : 0,
+            offset: Math.round(digBgm.offset * 100) / 100,
+            startedAt: Math.round(digBgm.startedAt * 100) / 100,
             scene: sceneId
           },
           // 🎄 크리스마스 캐롤 테마 — 12월 24~26일(서울) 마을 BGM으로 실제 흐르는지 검수용
