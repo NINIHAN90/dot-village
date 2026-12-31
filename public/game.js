@@ -8941,6 +8941,263 @@
     return { x: scene.width * TILE / 2, y: scene.height * TILE / 2 };
   }
 
+  /* ----- ☀️ 빛 올빼미 · 빛의 횃대(light_perch) 집 안 3가지 행동 (2026-12-31 ?v=20261231n) ----- */
+  //  · 횃대에 배정된 owl만: ① 횃대 위에서 꾸벅꾸벅(perch) ② 집 안을 곡선으로 날기(fly) ③ 바닥을 아장아장 걷기(walk)
+  //  · 모두 화면 쪽 로컬 애니메이션 — 서버 통신 0 · 가구를 옮기거나 회수·배정 해제하면 즉시 안전하게 정리
+  const OWL_PERCH_NEST_H = 46;   // 빛의 횃대 그림에서 둥지 안쪽이 가구 발밑보다 46px 위
+  const OWL_PERCH_FLY_MS_MIN = 5000, OWL_PERCH_FLY_MS_VAR = 3000;   // 날기 5~8초
+  const OWL_PERCH_SIT_MS_MIN = 6000, OWL_PERCH_SIT_MS_VAR = 4000;   // 횃대 앉기 6~10초
+  const OWL_PERCH_WALK_MS_MIN = 5000, OWL_PERCH_WALK_MS_VAR = 4000; // 바닥 걷기 5~9초
+
+  // 빛의 횃대 위 둥지에 앉는 자리(발밑 기준 월드 좌표) — 가구 그림은 (f.x+span.w/2, (f.y+span.h)*TILE) 아래가 발밑
+  function lightPerchSpotFor(f) {
+    const span = furnSize(f);
+    const cx = (f.x + span.w / 2) * TILE;
+    const baseY = (f.y + span.h) * TILE;
+    return { x: cx, y: baseY - OWL_PERCH_NEST_H, baseY: baseY };
+  }
+
+  // 집 안 안전 경계 — 벽 아래 바닥 안쪽(비행·걷기가 절대 벗어나지 않는 범위)
+  function owlHouseBounds() {
+    const w = scene.width * TILE, h = scene.height * TILE;
+    const top = (scene.wallRows || 3) * TILE;
+    return { x0: 8, x1: w - 8, y0: top + 6, y1: h - 4, hardX: 6, hardY0: 8, hardY1: h - 6 };
+  }
+
+  function owlClamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  // 집 안 빈 바닥 자리 하나 — ref에서 minD~maxD 떨어진 설 수 있는 칸(벽·가구 제외)
+  function owlPickFloorSpot(refX, refY, minD, maxD) {
+    const b = owlHouseBounds();
+    const wr = scene.wallRows || 3;
+    const okSpot = function (tx, ty) {
+      if (!petTileWalkable(tx, ty)) return null;
+      const px = (tx + 0.5) * TILE, py = (ty + 0.8) * TILE;
+      if (px < b.x0 + 4 || px > b.x1 - 4 || py < b.y0 + 2 || py > b.y1 - 1) return null;
+      const d = Math.hypot(px - refX, py - refY);
+      if (d < minD || d > maxD) return null;
+      return { x: px, y: py };
+    };
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const tx = Math.floor(Math.random() * scene.width);
+      const ty = wr + Math.floor(Math.random() * Math.max(1, scene.height - wr));
+      const sp = okSpot(tx, ty);
+      if (sp) return sp;
+    }
+    // 가까운 순으로 한 번 훑어 가장 그럴듯한 칸
+    let best = null, bestD = 1e9;
+    for (let ty = wr; ty < scene.height; ty++) {
+      for (let tx = 0; tx < scene.width; tx++) {
+        const sp = okSpot(tx, ty);
+        if (!sp) continue;
+        const d = Math.abs(Math.hypot(sp.x - refX, sp.y - refY) - (minD + maxD) / 2);
+        if (d < bestD) { bestD = d; best = sp; }
+      }
+    }
+    return best;
+  }
+
+  // 걷기 다음 목적지 — 지금 자리에서 걸어갈 수 있는(길이 있는) 바닥 칸
+  function owlPickWalkTarget(s) {
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const spot = owlPickFloorSpot(s.x, s.y, 14, 44);
+      if (!spot) continue;
+      if (Math.hypot(spot.x - s.x, spot.y - s.y) < 10) continue;
+      const path = findPath(s.x, s.y, spot.x, spot.y);
+      if (!path || !path.length || path.length > 10) continue;
+      return { x: spot.x, y: spot.y, path: path };
+    }
+    return null;
+  }
+
+  // 부드러운 곡선(Catmull-Rom) — 점 배열을 따라 0~1 위치의 좌표
+  function owlRoutePoint(pts, u) {
+    const n = pts.length;
+    if (n < 2) return { x: pts[0].x, y: pts[0].y };
+    const seg = Math.min(n - 2, Math.floor(u * (n - 1)));
+    const t = Math.max(0, Math.min(1, u * (n - 1) - seg));
+    const p0 = pts[Math.max(0, seg - 1)], p1 = pts[seg], p2 = pts[seg + 1], p3 = pts[Math.min(n - 1, seg + 2)];
+    const cr = function (a, b, c, d, tt) {
+      const t2 = tt * tt, t3 = t2 * tt;
+      return 0.5 * (2 * b + (-a + c) * tt + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+    };
+    return { x: cr(p0.x, p1.x, p2.x, p3.x, t), y: cr(p0.y, p1.y, p2.y, p3.y, t) };
+  }
+
+  // 날기 시작 — kind 'floor'(횃대 → 바닥 착지) 또는 'perch'(바닥 → 횃대)
+  function owlStartFlight(s, kind, now) {
+    if (!s || !s.owlPerch || !s.perch) return;
+    const b = owlHouseBounds();
+    const from = { x: s.x, y: s.y };
+    let to = null;
+    if (kind === 'floor') {
+      to = owlPickFloorSpot(s.perch.x, s.perch.y, 34, 130) || owlPickFloorSpot(s.perch.x, s.perch.y, 8, 400);
+      if (!to) to = { x: owlClamp(s.perch.x + 48, b.x0 + 12, b.x1 - 12), y: owlClamp(s.perch.y + 56, b.y0 + 8, b.y1 - 6) };
+    } else {
+      to = { x: s.perch.x, y: s.perch.y };
+    }
+    // 중간 공중 경유지 2곳 — 벽·바닥 안쪽에서 곡선이 자연스럽게 휘도록
+    const pts = [from];
+    for (let i = 0; i < 2; i++) {
+      let px = 0, py = 0;
+      for (let tries = 0; tries < 24; tries++) {
+        px = b.x0 + 14 + Math.random() * Math.max(1, (b.x1 - b.x0 - 28));
+        py = b.y0 + 6 + Math.random() * Math.max(1, (b.y1 - b.y0 - 34));
+        if (Math.hypot(px - from.x, py - from.y) < 30) continue;
+        if (Math.hypot(px - to.x, py - to.y) < 26) continue;
+        const prev = pts[pts.length - 1];
+        if (pts.length > 1 && Math.hypot(px - prev.x, py - prev.y) < 34) continue;
+        break;
+      }
+      pts.push({ x: px, y: py });
+    }
+    pts.push(to);
+    s.flyPts = pts;
+    s.flyFrom = from; s.flyTo = to; s.flyKind = kind;
+    s.flyStart = now;
+    s.flyDur = OWL_PERCH_FLY_MS_MIN + Math.random() * OWL_PERCH_FLY_MS_VAR;
+    s.mode = 'fly';
+    s.flyZ = 0; s.flyEnv = 0;
+    s.walkPath = null; s.walkGoal = null; s.lookUntil = 0;
+    s.dir = to.x < from.x - 4 ? 'left' : (to.x > from.x + 4 ? 'right' : (to.y > from.y ? 'down' : 'up'));
+    s.drawSortY = null;
+  }
+
+  function owlPerchStartWalk(s, now) {
+    s.mode = 'walk';
+    s.stateUntil = now + OWL_PERCH_WALK_MS_MIN + Math.random() * OWL_PERCH_WALK_MS_VAR;
+    s.walkPath = null; s.walkGoal = null; s.lookUntil = 0; s.animT = 0; s.firstLookDone = false;
+    s.dir = 'down';
+    s.drawSortY = null;
+  }
+
+  function owlPerchStartSit(s, now) {
+    s.mode = 'perch'; s.flyZ = 0; s.flyEnv = 0;
+    s.x = s.perch.x; s.y = s.perch.y; s.dir = 'down';
+    s.stateUntil = now + OWL_PERCH_SIT_MS_MIN + Math.random() * OWL_PERCH_SIT_MS_VAR;
+    s.drawSortY = s.perch.baseY + 0.5;
+  }
+
+  function createOwlPerchState(key, ap, f, idx, perch, now) {
+    const s = {
+      key: key, sp: ap.sp, c: ap.c, n: ap.n,
+      furnId: f.id, furnIndex: idx, home: { x: perch.x, y: perch.y },
+      perch: perch, owlPerch: true,
+      x: perch.x, y: perch.y, dir: 'down',
+      mode: 'perch', animT: 0,
+      restUntil: 0, waitUntil: 0, target: null, speed: 22,
+      hearts: 0, talk: null, owner: null,
+      stateUntil: now + OWL_PERCH_SIT_MS_MIN + Math.random() * OWL_PERCH_SIT_MS_VAR,
+      flyZ: 0, flyEnv: 0, flyFrom: null, flyTo: null, flyPts: null, flyDur: 0, flyStart: 0, flyKind: null,
+      walkPath: null, walkGoal: null, lookUntil: 0, drawSortY: perch.baseY + 0.5
+    };
+    // 집에 들어왔을 때 늘 같은 자세가 아니도록 시작 상태를 조금 섞습니다
+    const r = Math.random();
+    if (r < 0.42) {
+      // 횃대 위에서 꾸벅꾸벅
+    } else if (r < 0.72) {
+      // 마침 횃대에서 날아오르는 중
+      owlStartFlight(s, 'floor', now);
+    } else {
+      // 바닥에서 아장아장 걷는 중
+      const spot = owlPickFloorSpot(perch.x, perch.y, 28, 130);
+      if (spot) {
+        s.x = spot.x; s.y = spot.y; s.drawSortY = null;
+        owlPerchStartWalk(s, now);
+      }
+    }
+    return s;
+  }
+
+  // 가구를 옮겼을 때 — 앉아 있었으면 새 둥지로, 걷거나 날고 있었으면 새 횃대로 날아갑니다
+  function owlPerchSyncFurniture(s, perch, now) {
+    const moved = Math.abs(perch.x - s.perch.x) > 0.5 || Math.abs(perch.y - s.perch.y) > 0.5 || Math.abs(perch.baseY - s.perch.baseY) > 0.5;
+    if (!moved) return;
+    s.perch = perch; s.home = { x: perch.x, y: perch.y };
+    if (s.mode === 'perch') {
+      s.x = perch.x; s.y = perch.y; s.flyZ = 0; s.drawSortY = perch.baseY + 0.5;
+    } else if (s.mode === 'walk' || (s.mode === 'fly' && s.flyKind === 'perch')) {
+      owlStartFlight(s, 'perch', now);
+    }
+    // (날며 바닥으로 가는 중이면 착지 후 걷고 나서 새 횃대로 돌아갑니다)
+  }
+
+  function updateOwlPerchPet(s, dt, now) {
+    const b = owlHouseBounds();
+    if (s.mode === 'perch') {
+      s.x = s.perch.x; s.y = s.perch.y; s.flyZ = 0; s.flyEnv = 0;
+      s.drawSortY = s.perch.baseY + 0.5;
+      if (now >= s.stateUntil) owlStartFlight(s, 'floor', now);
+      return;
+    }
+    if (s.mode === 'fly') {
+      const raw = Math.max(0, Math.min(1, (now - s.flyStart) / Math.max(1, s.flyDur)));
+      const u = raw < 0.5 ? 2 * raw * raw : 1 - 2 * (1 - raw) * (1 - raw);   // 이륙·착륙은 부드럽게
+      const p = owlRoutePoint(s.flyPts, u);
+      const px = s.x, py = s.y;
+      // 집 안(벽·바닥 바깥)으로는 절대 나가지 않게 안전 클램프
+      s.x = owlClamp(p.x, b.hardX, scene.width * TILE - b.hardX);
+      s.y = owlClamp(p.y, b.hardY0, b.hardY1);
+      const env = Math.max(0, Math.min(1, raw / 0.16, (1 - raw) / 0.16));
+      s.flyEnv = env;
+      s.flyZ = (11 + 4 * Math.sin(raw * Math.PI)) * env;   // 위로 살짝 뜬 공중감
+      const dx = s.x - px, dy = s.y - py;
+      if (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02) {
+        if (Math.abs(dx) >= Math.abs(dy) * 0.8) s.dir = dx > 0 ? 'right' : 'left';
+        else s.dir = dy > 0 ? 'down' : 'up';
+      }
+      s.drawSortY = null;
+      if (raw >= 1) {
+        if (s.flyKind === 'floor') {
+          s.x = owlClamp(s.flyTo.x, b.x0, b.x1); s.y = owlClamp(s.flyTo.y, b.y0, b.y1);
+          s.flyZ = 0; s.flyEnv = 0;
+          owlPerchStartWalk(s, now);
+        } else {
+          owlPerchStartSit(s, now);
+        }
+      }
+      return;
+    }
+    // walk — 바닥을 아장아장, 가끔 멈춰 두리번
+    if (now >= s.stateUntil) { owlStartFlight(s, 'perch', now); return; }
+    if (s.lookUntil && now < s.lookUntil) {
+      // 두리번 — 고개를 좌우로
+      s.dir = (Math.floor((s.lookUntil - now) / 430) % 2 === 0) ? 'left' : 'right';
+      s.drawSortY = null;
+      return;
+    }
+    if (s.lookUntil) s.lookUntil = 0;
+    if (s.walkPath && s.walkPath.length) {
+      const wp = s.walkPath[0];
+      const dx = wp.x - s.x, dy = wp.y - s.y;
+      const d = Math.hypot(dx, dy);
+      const step = s.speed * dt;
+      if (d <= Math.max(1.2, step)) {
+        s.x = wp.x; s.y = wp.y;
+        s.walkPath.shift();
+        if (!s.walkPath.length) {
+          s.walkPath = null;
+          // 목적지에 닿으면 멈춰 두리번 (첫 도착지는 꼭 한 번, 그 뒤로는 가끔)
+          if (!s.firstLookDone) { s.firstLookDone = true; s.lookUntil = now + 1100 + Math.random() * 500; s.dir = 'down'; }
+          else if (Math.random() < 0.6) { s.lookUntil = now + 800 + Math.random() * 900; s.dir = 'down'; }
+        }
+      } else {
+        s.x += dx / d * step; s.y += dy / d * step;
+        s.animT = (s.animT || 0) + dt * 6.0;
+        if (Math.abs(dx) > Math.abs(dy)) s.dir = dx > 0 ? 'right' : 'left';
+        else s.dir = dy > 0 ? 'down' : 'up';
+      }
+    } else {
+      const t = owlPickWalkTarget(s);
+      if (t) { s.walkPath = t.path; s.walkGoal = { x: t.x, y: t.y }; }
+      else s.lookUntil = now + 400;
+    }
+    // 바닥 안전 경계로 클램프
+    s.x = owlClamp(s.x, b.x0, b.x1);
+    s.y = owlClamp(s.y, b.y0, b.y1);
+    s.drawSortY = null;
+  }
+
   // 이 장면에서 같은 동물이 지금 누군가를 따라다니고 있으면 쉬는 모습은 숨깁니다(둘로 보이지 않게)
   function petStayShownWhileFollowing(sceneKey, key, mineHouse) {
     if (mineHouse) return !!followPetByKey(key);
@@ -9040,9 +9297,25 @@
       // 지금 이 장면에서 따라오고 있으면 쉬는 모습은 숨깁니다(둘로 보이지 않게)
       if (petStayShownWhileFollowing(sceneId, key, mineHouse)) { stayPets.delete(key); return; }
       seen[key] = true;
+      // ☀️ 빛의 횃대 + 빛 올빼미 — 횃대 앉기 · 집 안 날기 · 바닥 걷기 3가지 행동
+      if (f.id === 'light_perch' && ap.sp === 'owl') {
+        const perch = lightPerchSpotFor(f);
+        let so = stayPets.get(key);
+        if (!so || !so.owlPerch) {
+          so = createOwlPerchState(key, ap, f, idx, perch, now);
+          stayPets.set(key, so);
+        } else {
+          so.n = ap.n; so.furnId = f.id; so.furnIndex = idx;
+          owlPerchSyncFurniture(so, perch, now);
+        }
+        so.owner = mineHouse ? (S.pets.filter(function (p) { return petKeyOf(p.sp, p.c) === key; })[0] || null) : null;
+        if (mineHouse && so.owner) so.n = so.owner.n;
+        updateOwlPerchPet(so, dt, now);
+        return;
+      }
       const restSpot = petRestSpotFor(f);
       let s = stayPets.get(key);
-      if (!s) {
+      if (!s || s.owlPerch) {
         s = {
           key: key, sp: ap.sp, c: ap.c, n: ap.n,
           furnId: f.id, furnIndex: idx, home: restSpot,
@@ -31297,7 +31570,7 @@
     });
     // 🐾 집에 머무는 동물 — 배정된 가구가 놓인 이 층에만 보입니다
     stayPetsHere().forEach(function (s) {
-      drawables.push({ sortY: s.y, type: 'staypet', s: s });
+      drawables.push({ sortY: (s.drawSortY != null ? s.drawSortY : s.y), type: 'staypet', s: s });
     });
     // ☀️ 숨겨진 낙원 — 정원을 산책하는 바람 요정 실피 (사람·오브젝트와 깊이 정렬)
     if (sceneId === 'sun_garden' && silphiCur) {
@@ -32088,6 +32361,7 @@
   //    🦉 빛 올빼미는 쉴 때(빛의 횃대)만 owlRestCells로 얌전히 앉아 있고, 돌아다닐 때는 날개를 퍼덕이며 살짝 떠서 다녀요
   function drawStayPet(s, t) {
     if (!s) return;
+    if (s.owlPerch) { drawOwlPerchPet(s, t); return; }
     const inRest = s.mode === 'rest';
     const owlFly = !inRest && s.sp === 'owl';
     const sp = inRest
@@ -32101,6 +32375,54 @@
     ctx.drawImage(sp.canvas, Math.round(s.x - sp.ax), Math.round(s.y - sp.ay + hop + breathe + hover));
   }
 
+  // ☀️ 빛 올빼미 집 안 3가지 행동 그리기 — 횃대 위 꾸벅꾸벅(perch) / 곡선 비행(fly) / 바닥 아장걸음(walk)
+  function drawOwlPerchPet(s, t) {
+    const ph = petAnimPhase(s);
+    if (s.mode === 'perch') {
+      // 꾸벅꾸벅 — 가끔 눈을 번쩍 뜨는 깜빡임 + 살짝 들썩임 (가끔은 1px 들썩)
+      const blinkT = (((t + ph * 1.7) % 3.4) + 3.4) % 3.4;
+      const awake = blinkT < 0.2;
+      const nod = Math.round(Math.sin(t * 1.7 + ph) * 0.8);
+      const settle = ((((t + ph * 2.1) % 4.9) + 4.9) % 4.9) < 0.22 ? -1 : 0;
+      const sp = awake ? ART.owlWalkSprite(s.c, 0, 'down') : ART.petRestSprite('owl', s.c, false);
+      if (!sp) return;
+      ctx.drawImage(sp.canvas, Math.round(s.x - sp.ax), Math.round(s.y - sp.ay + nod + settle));
+      return;
+    }
+    if (s.mode === 'fly') {
+      const sp = ART.petSprite('owl', s.c, owlFlapFrame(t, s), s.dir || 'down');
+      if (!sp) return;
+      const z = s.flyZ || 0, env = s.flyEnv || 0;
+      const bob = Math.sin(t * 3.1 + ph) * 1.2;
+      const lift = Math.round(OWL_HOVER_H * env + z + bob);
+      drawOwlFlightShadow(s.x, s.y, z, t, s);
+      ctx.drawImage(sp.canvas, Math.round(s.x - sp.ax), Math.round(s.y - sp.ay - lift));
+      drawOwlSparkles(s.x, s.y - 8 - lift * 0.5, t, 3, 0.7);
+      return;
+    }
+    // walk — 날개 접고 아장아장 (걸을 때만 살짝 폴짝)
+    const moving = !!(s.walkPath && s.walkPath.length);
+    const sp = ART.owlWalkSprite(s.c, moving ? (Math.floor(s.animT || 0) % 2) : 0, s.dir || 'down');
+    if (!sp) return;
+    const hop = moving ? -Math.round(Math.abs(Math.sin((s.animT || 0) * Math.PI)) * 1.8) : 0;
+    ctx.fillStyle = 'rgba(36,40,58,.14)';
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y + 1, 7.0, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(sp.canvas, Math.round(s.x - sp.ax), Math.round(s.y - sp.ay + hop));
+  }
+
+  // 빛 올빼미 비행 그림자 — 높이(z)에 따라 작고 흐리게
+  function drawOwlFlightShadow(cx, cy, z, t, o) {
+    const k = Math.max(0, Math.min(1, z / 16));
+    const bob = 0.5 + 0.5 * Math.sin(t * 2.4 + petAnimPhase(o));
+    const rx = 8.2 - k * 2.8, ry = 2.9 - k * 0.9;
+    ctx.fillStyle = 'rgba(36,40,58,' + (0.13 - k * 0.05 + bob * 0.02).toFixed(2) + ')';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 1, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(36,40,58,' + (0.08 - k * 0.03).toFixed(2) + ')';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 1, rx * 0.62, ry * 0.66, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
   // 집에 머무는 동물의 이름표·배고픔 말풍선·잠자는 Zzz — 화면 공간에 그립니다
   function drawStayPetLabels(t) {
     const list = stayPetsHere();
@@ -32110,8 +32432,15 @@
     ctx.textBaseline = 'middle';
     list.forEach(function (s) {
       const pk = (ART.PET_SCALE && ART.PET_SCALE[s.sp]) || 1;
-      const flyLift = (s.sp === 'owl' && s.mode !== 'rest') ? OWL_HOVER_H + 4 + Math.round(Math.sin(t * 2.4 + petAnimPhase(s)) * OWL_HOVER_BOB) : 0;
-      const top = s.mode === 'rest' ? Math.round(13 * pk) + 4 : Math.round(26 * pk) + 3 + flyLift;
+      let top;
+      if (s.owlPerch) {
+        if (s.mode === 'perch') top = Math.round(13 * pk) + 14;
+        else if (s.mode === 'walk') top = Math.round(26 * pk) + 9;
+        else top = Math.round(26 * pk) + 3 + 10 + Math.round(s.flyZ || 0) + Math.round(Math.sin(t * 2.4 + petAnimPhase(s)) * OWL_HOVER_BOB);
+      } else {
+        const flyLift = (s.sp === 'owl' && s.mode !== 'rest') ? OWL_HOVER_H + 4 + Math.round(Math.sin(t * 2.4 + petAnimPhase(s)) * OWL_HOVER_BOB) : 0;
+        top = s.mode === 'rest' ? Math.round(13 * pk) + 4 : Math.round(26 * pk) + 3 + flyLift;
+      }
       const head = project(s.x, s.y - top);
       if (head.x < -70 || head.x > viewW + 70 || head.y < -50 || head.y > viewH + 50) return;
       const name = String(s.n || '친구');
@@ -32122,8 +32451,8 @@
       ctx.fill();
       ctx.fillStyle = '#5b4a3a';
       ctx.fillText(name, head.x, head.y + 0.5);
-      // 쉬는 중이면 머리 위로 살랑살랑 Zzz
-      if (s.mode === 'rest') {
+      // 쉬는 중이면 머리 위로 살랑살랑 Zzz (횃대 위에서 꾸벅꾸벅 졸아도 Zzz)
+      if (s.mode === 'rest' || (s.owlPerch && s.mode === 'perch')) {
         ctx.fillStyle = '#7c8fb0';
         ctx.font = '800 9px ' + FONT_STACK;
         for (let i = 0; i < 3; i++) {
@@ -37146,7 +37475,13 @@
         stayPets: stayPetsHere().map(function (s) {
           return { key: s.key, sp: s.sp, c: s.c, n: s.n, mode: s.mode, x: Math.round(s.x), y: Math.round(s.y),
             dir: s.dir, home: { x: Math.round(s.home.x), y: Math.round(s.home.y) }, furnId: s.furnId,
-            owner: !!s.owner, hungry: s.owner ? petHungry(s.owner) : null };
+            owner: !!s.owner, hungry: s.owner ? petHungry(s.owner) : null,
+            owlPerch: !!s.owlPerch, owlState: s.owlPerch ? s.mode : null,
+            flyZ: s.owlPerch ? Math.round((s.flyZ || 0) * 10) / 10 : 0,
+            flyProgress: (s.owlPerch && s.mode === 'fly') ? Math.round(Math.max(0, Math.min(1, (performance.now() - s.flyStart) / Math.max(1, s.flyDur))) * 100) / 100 : 0,
+            stateLeftMs: s.owlPerch ? Math.max(0, Math.round((s.stateUntil || 0) - performance.now())) : 0,
+            moving: !!(s.owlPerch && (s.mode === 'fly' || (s.walkPath && s.walkPath.length))),
+            perch: s.owlPerch ? { x: Math.round(s.perch.x), y: Math.round(s.perch.y), baseY: Math.round(s.perch.baseY) } : null };
         }),
         others: Array.from(players.values()).map(function (p) {
           return { nickname: p.nickname, scene: p.scene, pet: p.pet, pets: p.pets || [],

@@ -14332,6 +14332,159 @@ window.ART = (function () {
     return cells;
   }
 
+  // ☀️ 빛 올빼미가 집 안 바닥을 아장아장 걸을 때 — 날개를 접고 눈을 뜬 설백 수리부엉이 (2프레임 아장걸음)
+  //    f 짝수(0) = 두 발 모아 딛기 / f 홀수(1) = 한 발씩 살짝 들기 · view: 'down' | 'side' | 'up'
+  function owlWalkCells(P, f, view) {
+    const cells = new Map();
+    const put = function (x, y, col) { cells.set(Math.round(x) + ':' + Math.round(y), col); };
+    const box = function (x, y, w, h, col) {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, col);
+    };
+    const ell = function (cx, cy, rx, ry, col) {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+        const dy = (y + 0.5 - cy) / ry;
+        const dd = 1 - dy * dy;
+        if (dd <= 0) continue;
+        const w = Math.round(Math.sqrt(dd) * rx);
+        for (let x = Math.round(cx) - w; x <= Math.round(cx) + w; x++) put(x, y, col);
+      }
+    };
+    const poly = function (pts, col) {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      pts.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+      for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) {
+        for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) {
+          let inside = false;
+          for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+            const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+            if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+          }
+          if (inside) put(x, y, col);
+        }
+      }
+    };
+    const fur = P.fur, furL = P.furL, furD = P.furD, belly = P.belly;
+    const SLATE = '#6c80a0', SLATE2 = '#8ea3c0', INK = '#2e3a52', PALE = '#e6effa';
+    const GOLD = '#f6b73c', GOLD_L = '#ffe391', GOLD_D = '#c98830', EM = '#4fe0b0', RIB = '#5b8fc2';
+    const alt = (Math.round(Number(f) || 0) % 2) === 1;   // true = 한 발 살짝 듦
+    const eyeAt = function (x0, y0) {
+      box(x0, y0, 4, 3, EM);
+      box(x0 + 1, y0, 2, 3, GOLD);
+      put(x0 + 1, y0 + 1, INK); put(x0 + 1, y0 + 2, INK);
+      put(x0 + 2, y0 + 1, '#ffe391'); put(x0 + 2, y0 + 2, GOLD_D);
+      put(x0, y0, '#ffffff');
+      put(x0 + 3, y0 + 2, '#bff7e4');
+    };
+    const foot = function (x, y, lifted) {
+      // 3x2 발톱 — lifted=true면 1px 살짝 들어 올림 (아장아장)
+      const yy = lifted ? y - 1 : y;
+      box(x, yy, 3, 2, GOLD);
+      put(x, yy + 1, GOLD_D); put(x + 2, yy + 1, GOLD_D);
+    };
+    if (view === 'side') {
+      // 똬리 꽁지 — 진회청 깃
+      poly([[-7, -6], [-12, -4.6], [-12, 0], [-7, -1]], SLATE);
+      put(-10, -3, furL); put(-9, -2, furL); put(-11, -2, SLATE2);
+      // 발톱 — 뒷발·앞발 번갈아 살짝
+      foot(-3, -1, !alt);
+      foot(2, -1, alt);
+      // 몸통 — 곧게 선 자세
+      ell(-1, -9, 4.6, 6.2, fur);
+      ell(1.2, -8, 2.4, 3.6, belly);
+      put(2, -10, furD); put(3, -8, furD); put(2, -6, furD);
+      // 접은 날개 + 진회청 끝깃
+      ell(-2.8, -9.4, 2.8, 4.8, furD);
+      ell(-3.4, -11.6, 1.3, 1.6, furL);
+      poly([[-4.6, -9.2], [-5.2, -4.2], [-2.2, -3.8], [-1.0, -7.2]], SLATE);
+      put(-4, -5.4, '#40546f'); put(-3, -4.4, '#40546f');
+      // 머리 — 각진 얼굴
+      ell(3.8, -17.0, 5.0, 4.6, fur);
+      ell(6.0, -16.6, 2.2, 2.2, PALE);
+      // 귓깃 두 갈래 (뒤로 날렵하게)
+      put(4, -20, furL); put(5, -20, furL); put(5, -21, furL); put(6, -21, furL);
+      put(6, -22, furL); put(7, -22, SLATE2); put(7, -23, SLATE2); put(8, -23, SLATE); put(8, -24, SLATE); put(9, -24, SLATE);
+      put(2, -21, furD); put(1, -22, furD); put(0, -23, SLATE); put(0, -24, SLATE);
+      // V 눈썹선
+      put(8, -20, INK); put(7, -20, INK); put(6, -20, INK); put(5, -19, INK);
+      eyeAt(4, -19);
+      // 금빛 갈고리 부리
+      put(9, -17, GOLD); put(10, -16, GOLD_L); put(9, -16, GOLD_D); put(10, -15, GOLD_D);
+      // 이마 수호석
+      put(3, -20, EM);
+      // 목걸이 리본
+      box(0, -13, 7, 1, RIB); put(6, -12, GOLD);
+      return cells;
+    }
+    if (view === 'up') {
+      // 똬리 꽁지
+      poly([[-3, -4], [3, -4], [5, 1], [0, 2], [-5, 1]], SLATE);
+      put(-2, -2, furL); put(0, -1, furL); put(2, -2, furL);
+      // 발 — 번갈아 살짝
+      box(-4, alt ? -2 : -1, 2, 1, GOLD_D);
+      box(2, alt ? -1 : -2, 2, 1, GOLD_D);
+      // 등 — 은빛 등판
+      ell(0, -8.8, 5.6, 6.4, fur);
+      ell(0, -10.6, 3.6, 4.4, furD);
+      put(-4, -9, SLATE2); put(4, -9, SLATE2); put(-3, -12, SLATE2); put(3, -12, SLATE2);
+      put(-2, -11, '#b7c9de'); put(2, -11, '#b7c9de'); put(0, -13, '#b7c9de');
+      // 접은 날개 (양옆) + 진회청 끝
+      ell(-5.6, -9.2, 2.0, 4.4, furD); ell(5.6, -9.2, 2.0, 4.4, furD);
+      put(-5, -12, furL); put(5, -12, furL);
+      ell(-5.6, -5.6, 1.6, 1.8, SLATE); ell(5.6, -5.6, 1.6, 1.8, SLATE);
+      put(-6, -4, '#40546f'); put(6, -4, '#40546f');
+      // 뒷머리 + 긴 귓깃
+      ell(0, -17.2, 5.8, 4.8, fur);
+      ell(0, -19.8, 3.0, 1.2, furL);
+      [-1, 1].forEach(function (sx) {
+        put(4 * sx, -21, furL); put(5 * sx, -21, furL); put(5 * sx, -22, furL); put(6 * sx, -22, furL);
+        put(6 * sx, -23, SLATE2); put(7 * sx, -23, SLATE2); put(7 * sx, -24, SLATE); put(8 * sx, -24, SLATE);
+      });
+      put(-2, -20, furD); put(2, -20, furD); put(0, -19, furD);
+      // 목걸이
+      box(-4, -13, 9, 1, RIB); put(0, -12, GOLD);
+      return cells;
+    }
+    // 'down' — 앞모습 (횃대에서 쉬는 자세와 같은 몸통에 눈을 뜨고 발을 번갈아 딛습니다 — 깜빡임에도 그대로 씁니다)
+    // 꽁지 (오른쪽으로 살짝)
+    ell(6.4, -4.2, 2.2, 2.4, SLATE); put(5, -4, furL); put(6, -3, furL);
+    // 발톱 — 두 발 딛기(0) / 오른발 살짝 들기(1)
+    if (alt) {
+      box(-4, -2, 2, 2, GOLD); put(-4, -1, GOLD_D); put(-3, -1, GOLD_D);
+      box(2, -3, 2, 2, GOLD); put(2, -2, GOLD_D); put(3, -2, GOLD_D);
+    } else {
+      box(-4, -2, 2, 2, GOLD); put(-4, -1, GOLD_D); put(-3, -1, GOLD_D);
+      box(2, -2, 2, 2, GOLD); put(2, -1, GOLD_D); put(3, -1, GOLD_D);
+    }
+    // 몸통 — 웅크려 앉은 자세
+    ell(0, -8.2, 5.6, 6.2, fur);
+    ell(0, -7.2, 3.4, 4.2, belly);
+    put(-1, -9, furD); put(0, -8, furD); put(1, -9, furD);
+    put(-1, -6, furD); put(0, -5, furD); put(1, -6, furD);
+    // 접은 날개 + 진회청 끝깃
+    ell(-5.6, -9.2, 2.0, 4.4, furD); ell(5.6, -9.2, 2.0, 4.4, furD);
+    put(-5, -12, furL); put(5, -12, furL);
+    ell(-5.6, -5.6, 1.6, 1.8, SLATE); ell(5.6, -5.6, 1.6, 1.8, SLATE);
+    // 머리 — 각진 수리부엉이 얼굴 + 안면 원판
+    ell(0, -15.6, 6.0, 4.9, fur);
+    ell(-3.2, -15.2, 2.2, 2.2, PALE); ell(3.2, -15.2, 2.2, 2.2, PALE);
+    // 도톰하게 뻗은 귓깃
+    [-1, 1].forEach(function (sx) {
+      put(4 * sx, -19, furL); put(5 * sx, -19, furL); put(5 * sx, -20, furL); put(6 * sx, -20, furL);
+      put(6 * sx, -21, SLATE2); put(7 * sx, -21, SLATE2); put(7 * sx, -22, SLATE); put(8 * sx, -22, SLATE);
+    });
+    // V 눈썹선
+    [-1, 1].forEach(function (sx) { put(5 * sx, -18, INK); put(4 * sx, -18, INK); put(3 * sx, -17, INK); });
+    // 뜬 눈 — 에메랄드 테 황금빛 눈
+    eyeAt(-5, -17); eyeAt(2, -17);
+    // 금빛 갈고리 부리
+    put(0, -14, GOLD); put(-1, -13, GOLD_D); put(0, -13, GOLD_L); put(1, -13, GOLD_D); put(0, -12, GOLD_D);
+    // 이마 수호석
+    put(0, -18, EM); put(0, -19, '#bff7e4');
+    // 목걸이 리본 + 금 방울
+    box(-4, -11, 9, 1, RIB); put(0, -10, GOLD);
+    return cells;
+  }
+
   const petRestCache = new Map();
   function petRestSprite(sp, c, flip) {
     const species = PET_PAL[sp] ? sp : 'cat';
@@ -14451,6 +14604,26 @@ window.ART = (function () {
     const k = PET_SCALE[species] || 1;
     const out = k >= 1 ? base : shrinkSprite(base, k);
     petRestCache.set(key, out);
+    return out;
+  }
+
+  // ☀️ 빛 올빼미 바닥 아장걸음 스프라이트 (34×30 → PET_SCALE.owl 로 축소)
+  const owlWalkCache = new Map();
+  function owlWalkSprite(c, frame, dir) {
+    const colors = Object.keys(PET_PAL.owl);
+    const color = colors.indexOf(c) !== -1 ? c : colors[0];
+    const d = dir === 'left' || dir === 'right' || dir === 'up' ? dir : 'down';
+    const f = ((Math.round(Number(frame) || 0) % 2) + 2) % 2;
+    const key = 'owl-walk:' + color + ':' + f + ':' + d;
+    if (owlWalkCache.has(key)) return owlWalkCache.get(key);
+    const pal = petPal('owl', color);
+    const base = sprite('owlwalk:' + key, 34, 30, function (g) {
+      if (d === 'left') g.scale(-1, 1);
+      drawPetGrid(g, owlWalkCells(pal, f, d === 'up' ? 'up' : d === 'down' ? 'down' : 'side'));
+    });
+    const k = PET_SCALE.owl || 1;
+    const out = k >= 1 ? base : shrinkSprite(base, k);
+    owlWalkCache.set(key, out);
     return out;
   }
 
@@ -22044,6 +22217,7 @@ window.ART = (function () {
     catSprite: catSprite,
     petSprite: petSprite,
     petRestSprite: petRestSprite,
+    owlWalkSprite: owlWalkSprite,
     PET_SCALE: PET_SCALE,
     PET_PAL: PET_PAL,
     cowSprite: cowSprite,
