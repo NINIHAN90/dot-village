@@ -11721,6 +11721,7 @@
   const MINE_CART_RAIL = { mainY: 433.6, cx: 312, cy: 401.6, r: 32, branchX: 344, lift: 4.8 };
   const MINE_CART_DISMOUNT = { x: 20.5 * TILE, y: 18.5 * TILE };  // 정차 지점 왼쪽 옆 안전한 바닥 (328, 296 — 상자·광차 충돌 없음)
   const ORE_RADIUS = 34;
+  const MINE_RESYNC_MS = 3000;    // ⛏️ 리젠 시각이 지났는데 서버 확인이 밀린 광맥이 보일 때 mine_sync 재요청 최소 간격 (2026-12-31 ?v=20261231q)
   let cartRide = null;   // { kind:'cave'|'mineEnter'|'mineExit', t0, dur, pts:[{x,y,dir}], cum, total, cartId, toScene, at, notice, fading }
   let cartPending = null;   // 🛤️ 서버 cart_ride_ok를 기다리는 내 광차 탑승 { mode, until } — 거절(cart_busy)되면 출발하지 않습니다
   // ⛏️ 광맥 상태(서버 사본) — id -> { id, alive, regenAt, maxHits, hits, minerId, minerName }. oreId·등급은 서버가 깨질 때까지 보내지 않습니다
@@ -11742,12 +11743,16 @@
     }
     return regenLeftMs(id);
   }
+  // 광맥이 아직 잠겨(다시 자라는 중) 있는지 — 남은 리젠 시각(regenAt)이 있을 때만 잠깁니다.
+  //  · 2026-12-31(?v=20261231q): 서버의 mine_node_regen이 늦게(또는 끝내) 오지 않아도 regenAt이 지나면 즉시 풀린 것으로 봅니다.
+  //    예전엔 alive === false만 보고 잠가 두어, 혼자 가만히 있으면(WS 메시지가 없어 서버 tick이 안 돌면) '⛏️ 1초'에 영원히 멈췄습니다.
+  //    alive === false인데 regenAt이 0·과거인 비정상 상태도 잠그지 않습니다(서버 동기화로 곧 확정).
+  function oreNodeLocked(n) {
+    return !!(n && n.regenAt > 0 && n.regenAt > serverNowMs());
+  }
   function oreNodeReady(id) {
     const n = mineNodes[id];
-    if (n) {
-      if (n.alive === false || (n.regenAt > 0 && n.regenAt > serverNowMs())) return false;
-      return true;
-    }
+    if (n) return !oreNodeLocked(n);
     if (mineReadyServer) return true;   // 서버가 관리하는 광맥 — 아직 목록에 없는 광맥은 캘 수 있는 것으로 봅니다
     return regenReady(id);              // 오프라인 미리보기 옛 저장 호환
   }
@@ -11755,11 +11760,28 @@
   function mineNodeView(id) {
     const n = mineNodes[id];
     if (!n) return null;
-    if (n.alive === false || (n.regenAt > 0 && n.regenAt > serverNowMs())) {
+    if (oreNodeLocked(n)) {
       return { id: id, alive: false, regenAt: n.regenAt || 0, maxHits: n.maxHits || 0, hits: n.hits || 0, minerId: null, minerName: '' };
     }
-    if (n.regenAt > 0) return { id: id, alive: true, regenAt: 0, maxHits: 0, hits: 0, minerId: null, minerName: '' };
+    if (!n.alive || n.regenAt > 0) return { id: id, alive: true, regenAt: 0, maxHits: 0, hits: 0, minerId: null, minerName: '' };
     return { id: id, alive: true, regenAt: 0, maxHits: n.maxHits || 0, hits: n.hits || 0, minerId: n.minerId || null, minerName: n.minerName || '' };
+  }
+  // 리젠 시각이 지났는데 서버 확인(alive:true)이 아직 안 온 광맥이 보이면 mine_sync를 다시 청합니다 — 최소 3초 간격
+  let mineResyncAt = -1e9;
+  function maybeRequestMineResync() {
+    if (sceneId !== 'mine' || !S.connected || S.offline) return false;
+    const now = serverNowMs();
+    let stale = false;
+    for (const id in mineNodes) {
+      const n = mineNodes[id];
+      if (n && n.alive === false && !(n.regenAt > now)) { stale = true; break; }
+    }
+    if (!stale) return false;
+    const t = performance.now();
+    if (t - mineResyncAt < MINE_RESYNC_MS) return false;
+    mineResyncAt = t;
+    net.send({ t: 'mine_sync' });
+    return true;
   }
   function mineNodeObj(id) {
     if (sceneId !== 'mine') return null;
@@ -12745,13 +12767,16 @@
   // 화면 공간 — 캔 광맥 위에 다시 자라는 시간 (⛏️ 42초)
   function drawMineLabels(t) {
     if (sceneId !== 'mine') return;
+    maybeRequestMineResync();   // 리젠 시각이 지난 광맥이 남아 있으면 서버에 상태를 다시 청합니다 (3초에 최대 1회)
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     scene.objects.forEach(function (o) {
       if (o.kind !== 'ore_node' || oreNodeReady(o.id)) return;
+      const leftMs = oreRegenLeftMs(o.id);
+      if (leftMs <= 0) return;   // 2026-12-31(?v=20261231q): 남은 시간이 0 이하면 라벨을 그리지 않습니다 ('⛏️ 1초' 고정 방지)
       const pt = project(o.x * TILE, o.y * TILE - 32);
       if (pt.x < -40 || pt.x > viewW + 40 || pt.y < -30 || pt.y > viewH + 30) return;
-      const left = Math.max(1, Math.ceil(oreRegenLeftMs(o.id) / 1000));
+      const left = Math.max(1, Math.ceil(leftMs / 1000));
       const label = '⛏️ ' + left + '초';
       ctx.font = FONT_11B;
       const w = ctx.measureText(label).width + 12;
@@ -12768,6 +12793,7 @@
   //  · 필요 타격 수: 1층 황토 3타 · 2층 사암 5타 · 3층 청회 7타(둘리사우르스/두개골/시그니처는 8타) — 매 타격마다 흔들림·층 색 흙먼지·균열 단계·진행률 바(hits/maxHits)
   //  · 발굴 브러시 내구도 100 · 서버가 유효 타격을 인정했을 때만 −1 (거절·만석·미보유는 차감 없음)
   const FOSSIL_RADIUS = 36;
+  const FOSSIL_RESYNC_MS = 3000;   // 🦴 화석 노드 fossil_sync 재요청 최소 간격 (2026-12-31 ?v=20261231q)
   let fossilNodes = {};
   let fossilReadyServer = false;
   const fossilShakeAt = {};
@@ -12789,22 +12815,40 @@
     }
     return 0;
   }
+  // 화석 노드도 광맥과 같은 기준 — 남은 리젠 시각이 있을 때만 잠그고, 지나면 즉시 풀린 것으로 봅니다 (2026-12-31 ?v=20261231q)
+  function fossilNodeLocked(n) {
+    return !!(n && n.regenAt > 0 && n.regenAt > serverNowMs());
+  }
   function fossilNodeReady(id) {
     const n = fossilNodes[id];
-    if (n) {
-      if (n.alive === false || (n.regenAt > 0 && n.regenAt > serverNowMs())) return false;
-      return true;
-    }
+    if (n) return !fossilNodeLocked(n);
     return true;   // 서버 동기화 전·아직 목록에 없는 노드는 발굴 가능한 모습으로
   }
   function fossilNodeView(id) {
     const n = fossilNodes[id];
     if (!n) return null;
-    if (n.alive === false || (n.regenAt > 0 && n.regenAt > serverNowMs())) {
+    if (fossilNodeLocked(n)) {
       return { id: id, alive: false, regenAt: n.regenAt || 0, maxHits: n.maxHits || 0, hits: n.hits || 0, layer: n.layer || 0, minerId: null, minerName: '' };
     }
-    if (n.regenAt > 0) return { id: id, alive: true, regenAt: 0, maxHits: n.maxHits || 0, hits: 0, layer: n.layer || 0, minerId: null, minerName: '' };
+    if (!n.alive || n.regenAt > 0) return { id: id, alive: true, regenAt: 0, maxHits: n.maxHits || 0, hits: 0, layer: n.layer || 0, minerId: null, minerName: '' };
     return { id: id, alive: true, regenAt: 0, maxHits: n.maxHits || 0, hits: n.hits || 0, layer: n.layer || 0, minerId: n.minerId || null, minerName: n.minerName || '' };
+  }
+  // 리젠 시각이 지났는데 서버 확인(alive:true)이 아직 안 온 화석 노드가 보이면 fossil_sync를 다시 청합니다 — 최소 3초 간격
+  let fossilResyncAt = -1e9;
+  function maybeRequestFossilResync() {
+    if (sceneId !== 'fossil' || !S.connected || S.offline) return false;
+    const now = serverNowMs();
+    let stale = false;
+    for (const id in fossilNodes) {
+      const n = fossilNodes[id];
+      if (n && n.alive === false && !(n.regenAt > now)) { stale = true; break; }
+    }
+    if (!stale) return false;
+    const t = performance.now();
+    if (t - fossilResyncAt < FOSSIL_RESYNC_MS) return false;
+    fossilResyncAt = t;
+    net.send({ t: 'fossil_sync' });
+    return true;
   }
   function fossilNodeObj(id) {
     if (sceneId !== 'fossil') return null;
@@ -13286,13 +13330,16 @@
   // 다시 덮이는 중인 노드 위 카운트다운 (화면 공간)
   function drawFossilLabels(t) {
     if (sceneId !== 'fossil') return;
+    maybeRequestFossilResync();   // 리젠 시각이 지난 노드가 남아 있으면 서버에 상태를 다시 청합니다 (3초에 최대 1회)
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     scene.objects.forEach(function (o) {
       if (o.kind !== 'fossil_node' || fossilNodeReady(o.id)) return;
+      const leftMs = fossilRegenLeftMs(o.id);
+      if (leftMs <= 0) return;   // 2026-12-31(?v=20261231q): 남은 시간이 0 이하면 라벨을 그리지 않습니다 ('🦴 1초' 고정 방지)
       const pt = project(o.x * TILE, o.y * TILE - 34);
       if (pt.x < -40 || pt.x > viewW + 40 || pt.y < -30 || pt.y > viewH + 30) return;
-      const left = Math.max(1, Math.ceil(fossilRegenLeftMs(o.id) / 1000));
+      const left = Math.max(1, Math.ceil(leftMs / 1000));
       const label = '🦴 ' + left + '초';
       ctx.font = FONT_11B;
       const w = ctx.measureText(label).width + 12;

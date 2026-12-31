@@ -8236,6 +8236,18 @@ export class VillageRoom {
   }
   mineRollNode() { return makeMineNode(); }   // 검수용 — 새 광맥 1개를 뽑아 봅니다 (oreId·maxHits 확인)
 
+  // ⛏️ 2026-12-31(?v=20261231q) — 가장 먼저 되살아날 광맥의 시각(없으면 0). 아무도 메시지를 보내지 않아도
+  //  리젠 시각에 Durable Object 알람으로 깨어나 mineTick·브로드캐스트를 하도록 armAlarm이 씁니다.
+  mineNextRegenAt() {
+    const ores = this.mineOres;
+    if (!ores) return 0;
+    let next = 0;
+    MINE_NODE_IDS.forEach(function (id) {
+      const n = ores[id];
+      if (n && n.regenAt > 0 && (!next || n.regenAt < next)) next = n.regenAt;
+    });
+    return next;
+  }
   // 리젠 시간(now >= regenAt)이 지난 광맥을 새 광물·hits 0으로 되살립니다. 되살아난 id 목록을 돌려줍니다
   mineTick(now) {
     const t = Number.isFinite(now) ? now : Date.now();
@@ -8316,6 +8328,8 @@ export class VillageRoom {
     n.minerId = null;
     n.minerName = '';
     n.minerAt = 0;
+    // 리젠 시각에 알람을 걸어 둡니다 — 깊은 광산에 혼자 가만히 있어도(WS 메시지 0) mine_node_regen이 도착합니다
+    try { this.armAlarm(now).catch(function () {}); } catch (e) {}
     this.sendTo(ws, {
       t: 'mine_node_break', id: id, won: true, oreId: oreId, regenAt: n.regenAt,
       hits: maxHits, maxHits: maxHits, minerId: st.id, minerName: st.nickname || '', now: now
@@ -8336,6 +8350,17 @@ export class VillageRoom {
     return this.fossilNodes;
   }
   fossilRollNode(layer) { return makeFossilNode(layer || 1); }   // 검수용
+  // 🦴 2026-12-31(?v=20261231q) — 가장 먼저 되살아날 화석 노드의 시각(없으면 0)
+  fossilNextRegenAt() {
+    const nodes = this.fossilNodes;
+    if (!nodes) return 0;
+    let next = 0;
+    FOSSIL_NODE_IDS.forEach(function (id) {
+      const n = nodes[id];
+      if (n && n.regenAt > 0 && (!next || n.regenAt < next)) next = n.regenAt;
+    });
+    return next;
+  }
   fossilTick(now) {
     const t = Number.isFinite(now) ? now : Date.now();
     const nodes = this.fossilNodesEnsure();
@@ -8415,6 +8440,8 @@ export class VillageRoom {
     n.minerId = null;
     n.minerName = '';
     n.minerAt = 0;
+    // 리젠 시각에 알람 — 화석 발굴터에 혼자 있어도 fossil_node_regen이 도착합니다
+    try { this.armAlarm(now).catch(function () {}); } catch (e) {}
     this.sendTo(ws, {
       t: 'fossil_node_break', id: id, won: true, itemId: itemId, layer: layer, regenAt: n.regenAt,
       hits: maxHits, maxHits: maxHits, minerId: st.id, minerName: st.nickname || '', now: now
@@ -9729,6 +9756,11 @@ export class VillageRoom {
     // 🌦️ 날씨 — 접속자가 있는 동안 10분 뒤 갱신(또는 검수 강제값 만료)에 깨어나게 합니다
     const wx = this.weatherNextAlarmAt(t);
     if (wx && (!next || wx < next)) next = wx;
+    // ⛏️🦴 2026-12-31(?v=20261231q) — 광산·화석 발굴터의 리젠 시각에도 깨어나 되살리고 알립니다 (혼자 있어도 리젠)
+    const mr = this.mineNextRegenAt();
+    if (mr && (!next || mr < next)) next = mr;
+    const fr = this.fossilNextRegenAt();
+    if (fr && (!next || fr < next)) next = fr;
     try {
       if (next) await this.ctx.storage.setAlarm(Math.max(t + 10, next));
       else { await this.ctx.storage.deleteAlarm(); }
@@ -9982,6 +10014,17 @@ export class VillageRoom {
     try { this.maybeDailyFarmReset(); } catch (e) {}
     try { await this.tagAdvance(now); } catch (e) { /* 알람 하나가 실패해도 마을은 계속됩니다 */ }
     try { this.holdemGraceCheck(now); } catch (e) { /* 홀덤 유예 정산이 실패해도 마을은 계속됩니다 */ }
+    // ⛏️🦴 광산·화석 발굴터 — 리젠 시각이 지난 노드를 되살리고 같은 장소 사람들에게 알립니다 (2026-12-31 ?v=20261231q)
+    try {
+      const mineRevived = this.mineTick(now);
+      if (mineRevived.length) {
+        mineRevived.forEach((id) => this.broadcastScene({ t: 'mine_node_regen', id: id, now: now }, 'mine'));
+      }
+      const fossilRevived = this.fossilTick(now);
+      if (fossilRevived.length) {
+        fossilRevived.forEach((id) => this.broadcastScene({ t: 'fossil_node_regen', id: id, now: now }, 'fossil'));
+      }
+    } catch (e) { /* 리젠 알림이 실패해도 마을은 계속됩니다 */ }
     // 🌦️ 마을 실제 날씨 — 10분 캐시가 지났으면 새로 조회하고 바뀌면 접속 중인 모두에게 알립니다
     try { await this.weatherEnsure(); } catch (e) { /* 실패해도 직전 캐시 유지 */ }
     try { await this.armAlarm(Date.now()); } catch (e) {}
