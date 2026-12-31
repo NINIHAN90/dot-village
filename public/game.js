@@ -2930,8 +2930,8 @@
       case 'museum_plaque': return o.st ? null : { x0: x - 28, x1: x + 28, y0: y - 16, y1: y - 2 };
       case 'museum_log': return { x0: x - 30, x1: x + 30, y0: y - 16, y1: y };
       case 'museum_bench': return { x0: x - 22, x1: x + 22, y0: y - 8, y1: y };
-      // 🪑 2026-12-31(?v=20261231h) 공룡 화석존 — 카펫 좌우 고급 갤러리 의자 발밑만 막습니다 (36×48 · 다리·좌판 폭)
-      case 'museum_luxe_bench': return { x0: x - 13, x1: x + 13, y0: y - 8, y1: y };
+      // 🛋️ 2026-12-31(?v=20261231i) 공룡 화석존 — 카펫 좌우 «낮고 폭신한 보르도 벨벳 갤러리 벤치» 발밑만 막습니다 (52×20 · 쿠션·다리 폭 48px)
+      case 'museum_luxe_bench': return { x0: x - 24, x1: x + 24, y0: y - 6, y1: y };
       // 🌿 온실 — 구역별 화단·분수·가드닝 선반 (발밑 상자만, 그림 테두리보다 살짝 안쪽)
       //    2026-12-28(?v=20261228b): 세 화단 모두 112×60 스프라이트(테두리 안쪽 4px)에 맞춘 상자
       case 'museum_bed':
@@ -26147,10 +26147,10 @@
       });
     } else if (isMuseumScene(sceneId)) {
       // 🏛️ 박물관 전시관 — 관람 벤치에 앉아 전시품을 바라봅니다
-      //    🪑 2026-12-31(?v=20261231h) 공룡 화석존 카펫 좌우 고급 갤러리 의자(museum_luxe_bench) — 좌방석이 높아 lift 20, 앉으면 카펫 쪽(dir)을 바라봅니다
+      //    🛋️ 2026-12-31(?v=20261231i) 공룡 화석존 카펫 좌우 «낮고 폭신한 보르도 벨벳 갤러리 벤치»(museum_luxe_bench) — 쿠션 윗면이 땅에서 13px이라 lift 11(벨벳에 살짝 잠기는 높이), 정면(down)으로 앉습니다
       scene.objects.forEach(function (o) {
         if (o.kind === 'museum_luxe_bench') {
-          push({ kind: 'sit', x: o.x, y: o.y, lift: 20, dir: o.dir || 'down', key: 'mluxe:' + o.x + ',' + o.y });
+          push({ kind: 'sit', x: o.x, y: o.y, lift: 11, dir: o.dir || 'down', key: 'mluxe:' + o.x + ',' + o.y });
           return;
         }
         if (o.kind !== 'museum_bench') return;
