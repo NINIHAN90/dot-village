@@ -14024,7 +14024,9 @@
         const ph = ((t * 0.00036 + k * 0.33 + i * 0.21) % 1 + 1) % 1;
         const a = Math.sin(ph * Math.PI);
         if (a <= 0.06) continue;
-        const sx = x - 20 + k * 12, sy = y - 30 - k * 2;
+        // 2026-12-31(?v=20261231j) 보석 반짝 별가루는 좌우 소품 위에만 — 감정사 얼굴·머리 위(가운데)에는 띄우지 않습니다
+        const sx = k === 0 ? x - 24 : (k === 1 ? x - 21 : x + 24);
+        const sy = k === 0 ? y - 30 : (k === 1 ? y - 28.4 : y - 32);
         ctx.fillStyle = 'rgba(255,246,214,' + (0.75 * a).toFixed(3) + ')';
         ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
       }
