@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20261231r">
+<link rel="stylesheet" href="./style.css?v=20261231s">
 </head>
 <body>
 <div id="app">
@@ -430,6 +430,31 @@
       </div>
       <div id="museumList" class="shop-list museum-list"></div>
       <p id="museumNote" class="shop-tip"></p>
+    </div>
+  </div>
+
+  <!-- 🏆 2026-12-31 명예의 전당 — 박물관 로비 현판을 누르거나 [🏆 명예의 전당]으로 여는 기증자 순위 모달 -->
+  <div id="fameModal" class="overlay" hidden>
+    <div class="panel shop-panel fame-panel" role="dialog" aria-modal="true" aria-labelledby="fameHeading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">🏛️ 마을 박물관 · 기증자 명예의 전당</p>
+          <h2 id="fameHeading">🏆 명예의 전당</h2>
+        </div>
+        <button class="close" id="fameClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="fame-progress">
+        <div class="fame-prog-head">
+          <span class="fame-prog-label">전체 기증 진행률</span>
+          <b id="fameProgText" class="fame-prog-text">0 / 0종 · 0.0%</b>
+        </div>
+        <div class="fame-bar" role="progressbar" aria-label="전체 기증 진행률">
+          <div class="fame-bar-fill" id="fameBarFill"></div>
+        </div>
+        <p class="fame-sub" id="fameSub"></p>
+      </div>
+      <div id="fameList" class="fame-list"></div>
+      <p class="shop-tip">전시품을 가장 많이 기증해 주신 분들을 모았어요 · 동점이면 공동 순위로, 같은 순위 안에서는 먼저 기증한 순서예요</p>
     </div>
   </div>
 
@@ -1501,12 +1526,12 @@
 
 </div>
 
-<script src="./art.js?v=20261231r"></script>
-<script src="./avatars.js?v=20261231r"></script>
-<script src="./hats.js?v=20261231r"></script>
-<script src="./world.js?v=20261231r"></script>
-<script src="./items.js?v=20261231r"></script>
-<script src="./shop-data.js?v=20261231r"></script>
-<script src="./game.js?v=20261231r"></script>
+<script src="./art.js?v=20261231s"></script>
+<script src="./avatars.js?v=20261231s"></script>
+<script src="./hats.js?v=20261231s"></script>
+<script src="./world.js?v=20261231s"></script>
+<script src="./items.js?v=20261231s"></script>
+<script src="./shop-data.js?v=20261231s"></script>
+<script src="./game.js?v=20261231s"></script>
 </body>
 </html>

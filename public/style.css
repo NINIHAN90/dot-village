@@ -5025,6 +5025,42 @@ button.hermit-q-go {
   .dino-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+/* 🏆 명예의 전당 — 박물관 로비 기증자 순위 모달 (2026-12-31 ?v=20261231s) */
+.fame-panel { max-width: 500px; }
+.fame-progress { margin: 6px 0 12px; padding: 11px 13px 10px; border-radius: 15px; border: 1.5px solid #e6d5b2; background: linear-gradient(180deg, #fffaf0 0%, #fbf1dc 100%); }
+.fame-prog-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.fame-prog-label { font-size: 12.5px; font-weight: 900; color: #5d4a26; letter-spacing: -.01em; }
+.fame-prog-text { font-size: 13px; font-weight: 900; color: #9c6b1c; white-space: nowrap; }
+.fame-bar { height: 13px; border-radius: 999px; background: #efe3cb; border: 1px solid #dcc9a4; overflow: hidden; }
+.fame-bar-fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #e2c067 0%, #c9922f 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); transition: width .25s ease; }
+.fame-sub { margin: 7px 0 0; font-size: 11px; font-weight: 800; color: #8a7760; }
+.fame-list { display: flex; flex-direction: column; gap: 7px; }
+.fame-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; border: 1.5px solid #eadfc9; background: #fffdf7; }
+.fame-row.first { border-color: #e2c067; background: linear-gradient(180deg, #fff8e2 0%, #fbeecb 100%); box-shadow: 0 3px 10px rgba(180,140,60,.14); }
+.fame-row.podium { border-color: #e6d6b4; background: linear-gradient(180deg, #fffbf1 0%, #fbf3e0 100%); }
+.fame-row.me { border-color: #7fb0a8; box-shadow: 0 0 0 2px rgba(47,111,115,.26); }
+.fame-row.first.me { border-color: #c9a95a; box-shadow: 0 0 0 2px rgba(47,111,115,.28), 0 3px 10px rgba(180,140,60,.14); }
+.fame-rank { flex: none; width: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.fame-medal { font-size: 22px; line-height: 1; }
+.fame-rank-txt { font-size: 11px; font-weight: 900; color: #8a6a3a; letter-spacing: -.02em; white-space: nowrap; }
+.fame-row.first .fame-rank-txt { color: #9c6b1c; }
+.fame-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.fame-name-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.fame-name-txt { font-size: 14px; font-weight: 900; color: #3d2f20; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fame-me { flex: none; display: inline-flex; align-items: center; height: 17px; padding: 0 6px; border-radius: 999px; background: #2f6f73; color: #fff8e4; font-size: 10px; font-weight: 900; letter-spacing: -.01em; }
+.fame-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.fame-tag { display: inline-flex; align-items: center; height: 19px; padding: 0 6px; border-radius: 999px; background: #f6efe0; border: 1px solid #e6d8bd; color: #6b5a41; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+.fame-total { flex: none; font-size: 15px; font-weight: 900; color: #7a5518; letter-spacing: -.02em; white-space: nowrap; }
+.fame-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 14px 22px; border-radius: 16px; border: 1.5px dashed #dcc9a4; background: #fbf5e8; text-align: center; }
+.fame-empty-ico { font-size: 32px; line-height: 1; opacity: .82; }
+.fame-empty-txt { margin: 0; font-size: 12.5px; font-weight: 800; line-height: 1.5; color: #7a6a54; word-break: keep-all; }
+@media (max-width: 420px) {
+  .fame-row { padding: 8px 10px; gap: 8px; }
+  .fame-rank { width: 36px; }
+  .fame-name-txt { font-size: 13px; }
+  .fame-total { font-size: 14px; }
+}
+
 /* 🔨 보석 세공 작업대 — 보석 장식 12종 세공 모달 (2026-12-31 ver 20261231b) */
 .gem-panel { max-width: 560px; }
 .gem-wallet { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 4px 0 8px; }

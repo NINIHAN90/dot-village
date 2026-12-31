@@ -1927,6 +1927,9 @@
     // 🏛️ 마을 박물관 기증 창 (2026-12-27)
     museumModal: $('#museumModal'), museumClose: $('#museumClose'), museumCount: $('#museumCount'),
     museumList: $('#museumList'), museumNote: $('#museumNote'), museumTabs: $('#museumTabs'),
+    // 🏆 명예의 전당 — 박물관 로비 현판 기증자 순위 모달 (2026-12-31 ?v=20261231s)
+    fameModal: $('#fameModal'), fameClose: $('#fameClose'), fameProgText: $('#fameProgText'), fameBarFill: $('#fameBarFill'),
+    fameList: $('#fameList'), fameSub: $('#fameSub'),
     // 🦕 공룡 화석존 — 전시대 조립 현황·기증 모달 (2026-12-30 ?v=20261230q)
     dinoModal: $('#dinoModal'), dinoClose: $('#dinoClose'), dinoHeading: $('#dinoHeading'), dinoEyebrow: $('#dinoEyebrow'),
     dinoTip: $('#dinoTip'), dinoProgress: $('#dinoProgress'), dinoParts: $('#dinoParts'), dinoBag: $('#dinoBag'),
@@ -2712,6 +2715,7 @@
   let pendingSign = null;         // 표지판까지 걸어가면 열어 줄 표지판
   let pendingMail = null;         // 우편함까지 걸어가면 열어 줄 우편함
   let pendingBoard = null;        // 📋 마을 게시판까지 걸어가면 열어 줄 게시판
+  let pendingHall = null;         // 🏆 명예의 전당 현판까지 걸어가면 열어 줄 현판 (2026-12-31 ?v=20261231s)
   let catWalk = false;            // 고양이까지 걸어가면 고양이 창을 열어 줍니다
 
   const items = ITEMS.map(function (def, i) {
@@ -2960,6 +2964,8 @@
       case 'museum_plantpot': return { x0: x - 10, x1: x + 10, y0: y - 14, y1: y };
       // 벽면 현판(st:'board'·'wall')은 벽 타일(이미 막힘)에만 걸치므로 충돌 상자 없음 — 기존 바닥 입간판만 막습니다
       case 'museum_plaque': return o.st ? null : { x0: x - 28, x1: x + 28, y0: y - 16, y1: y - 2 };
+      // 🏆 2026-12-31(?v=20261231s) 명예의 전당 현판 — 원목 받침대 발밑만 막습니다 (통로는 그대로 트여 있음)
+      case 'museum_donor_board': return { x0: x - 24, x1: x + 24, y0: y - 10, y1: y - 1 };
       case 'museum_log': return { x0: x - 30, x1: x + 30, y0: y - 16, y1: y };
       case 'museum_bench': return { x0: x - 22, x1: x + 22, y0: y - 8, y1: y };
       // 🛋️ 2026-12-31(?v=20261231i) 공룡 화석존 — 카펫 좌우 «낮고 폭신한 보르도 벨벳 갤러리 벤치» 발밑만 막습니다 (52×20 · 쿠션·다리 폭 48px)
@@ -3537,6 +3543,7 @@
     pendingSign = null;
     pendingMail = null;
     pendingBoard = null;
+    pendingHall = null;
     pendingGift = null;
     catWalk = false;
     // 다른 공간으로 옻기면 앉기·눕기 자세는 풀립니다
@@ -3705,6 +3712,7 @@
       if (dom.pirateModal && !dom.pirateModal.hidden) { closePirateQuest(); return; }
       if (isBoardOpen()) { closeBoard(); return; }
       if (dom.hermitModal && !dom.hermitModal.hidden) { closeHermit(); return; }
+      if (dom.fameModal && !dom.fameModal.hidden) { closeHallOfFame(); return; }
       if (dom.museumModal && !dom.museumModal.hidden) { closeMuseum(); return; }
       if (dom.dinoModal && !dom.dinoModal.hidden) { closeDinoModal(); return; }
       if (dom.gemCraftModal && !dom.gemCraftModal.hidden) { closeGemCraft(); return; }
@@ -3772,7 +3780,7 @@
     const nx = dx / c.r, ny = dy / c.r;
     stick.x = Math.abs(nx) < STICK_DEAD ? 0 : nx;
     stick.y = Math.abs(ny) < STICK_DEAD ? 0 : ny;
-    if (stick.x || stick.y) { walkPath = null; pendingSign = null; }
+    if (stick.x || stick.y) { walkPath = null; pendingSign = null; pendingHall = null; }
   }
 
   function stickReset() {
@@ -3916,6 +3924,22 @@
       return;
     }
 
+    // 🏆 2026-12-31(?v=20261231s) 명예의 전당 현판을 톡 누르면 — 가까우면 바로, 멀면 앞까지 걸어가 엽니다
+    const fameHit = donorBoardAtPoint(wx, wy);
+    if (fameHit) {
+      if (nearDonorBoard()) { openHallOfFame(); return; }
+      const p = donorBoardFront(fameHit);
+      const path = findPath(self.x, self.y, p.x, p.y);
+      if (path && path.length) {
+        walkPath = path;
+        pendingHall = fameHit;
+        walkMark = { x: p.x, y: p.y, until: performance.now() + 900 };
+      } else {
+        openHallOfFame();
+      }
+      return;
+    }
+
     // 우편함을 누르면 앞까지 걸어가 바로 열어 줍니다
     const mb = mailboxAtPoint(wx, wy);
     if (mb) {
@@ -4037,6 +4061,7 @@
       pendingSign = null;
       pendingMail = null;
       pendingBoard = null;
+      pendingHall = null;
       pendingGift = null;
       catWalk = false;
       const len = Math.hypot(dx, dy) || 1;
@@ -4096,6 +4121,11 @@
     if (pendingBoard && (!walkPath || !walkPath.length)) {
       if (distToBoard(pendingBoard) <= 52) openBoard();
       pendingBoard = null;
+    }
+    // 🏆 명예의 전당 현판 앞까지 걸어오면 명예의 전당을 열어 줍니다 (2026-12-31 ?v=20261231s)
+    if (pendingHall && (!walkPath || !walkPath.length)) {
+      if (nearDonorBoard()) openHallOfFame();
+      pendingHall = null;
     }
     // 우편함 앞까지 걸어오면 편지함을 열어 줍니다
     if (pendingMail && (!walkPath || !walkPath.length)) {
@@ -13604,6 +13634,7 @@
     MUSEUM.donations = out;
     MUSEUM.loaded = true;
     if (S.museumOpen) renderMuseumModal();
+    if (dom.fameModal && !dom.fameModal.hidden) renderHallOfFame();
   }
   function museumObj(kind) {
     if (!isMuseumScene(sceneId)) return [];
@@ -14359,6 +14390,13 @@
       const fl = 0.84 + 0.16 * Math.sin(t * 0.0026 + i * 2.3);
       museumGlow(x, y - 14, 24, '255,196,110', 0.26 * fl);
       museumGlow(x, y - 14, 8, '255,236,180', 0.34 * fl);
+    });
+    // 🏆 2026-12-31(?v=20261231s) 명예의 전당 현판 — 은은한 금빛 스포트라이트
+    museumObj('museum_donor_board').forEach(function (o, i) {
+      const x = o.x * TILE, y = o.y * TILE;
+      const fl = 0.90 + 0.10 * Math.sin(t * 0.0018 + i * 1.3);
+      museumGlow(x, y - 38, 42, '255,214,140', 0.20 * fl);
+      museumGlow(x, y - 38, 54, '255,222,160', 0.08 * fl);
     });
   }
   // ⛏️ 2026-12-29g 광산존 — 투명 유리 쇼케이스 2동 「박물관이 살아있다」 야간 전시관 연출
@@ -15776,6 +15814,13 @@
         ctx.fillText(line2, px, py - 19.5);
       }
     });
+    // 🏆 2026-12-31(?v=20261231s) 명예의 전당 현판 제목 글씨 (스프라이트 안 'HALL OF FAME' 픽셀 글씨 아래 · 로컬 y -28)
+    museumObj('museum_donor_board').forEach(function (o) {
+      const fx = o.x * TILE, fy = o.y * TILE;
+      ctx.fillStyle = '#fff3c4';
+      ctx.font = '900 8.5px ' + FONT_STACK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('명예의 전당', fx, fy - 28);
+    });
     // 🦕 2026-12-31(?v=20261231g) 공룡 화석존 미니 안내 입간판 글씨 — 현판과 같은 금테 청록 판 위에 두 줄
     museumObj('museum_dinosign').forEach(function (o) {
       const sx = o.x * TILE, sy = o.y * TILE;
@@ -16011,6 +16056,151 @@
     dom.museumModal.hidden = true;
     S.museumOpen = false;
   }
+  /* ------------------------------------------------------------ 🏆 명예의 전당 (2026-12-31 ?v=20261231s) */
+  //  · 로비 남동쪽 코너 현판(museum_donor_board) — 새 DB 없이 서버 museumDonations(itemId -> { donor, at })를 그대로 집계합니다.
+  //  · 분야: 🐟 fish · 🦋 bug · 🌿 plant · 💎 ore · 🦴 fossil(지층화석 + 공룡 뼈) — 0인 분야 태그는 생략합니다.
+  //  · 정렬: 총 기증 수 내림차순 → 동점이면 공동 순위(1,1,3) · 같은 순위 안에서는 가장 먼저 기증한 시각(min at) 오름차순(안정 정렬).
+  //  · donor가 공백/빈값이거나 알 수 없는 아이템은 제외합니다. 기증 기록에 이미 있는 항목만 집계하고 따로 안내 문구는 넣지 않습니다.
+  const FAME_FIELDS = [['fish', '🐟'], ['bug', '🦋'], ['plant', '🌿'], ['ore', '💎'], ['fossil', '🦴']];
+  function museumHallField(id) {
+    if (MUSEUM_PLANT_IDS.indexOf(id) !== -1) return 'plant';
+    if (fishDef(id)) return 'fish';
+    if (bugDef(id)) return 'bug';
+    if (oreDef(id)) return 'ore';
+    if (strataDef(id) || parseFossilId(id)) return 'fossil';
+    return '';
+  }
+  function museumHallData() {
+    const byDonor = {};
+    const order = [];
+    Object.keys(MUSEUM.donations || {}).forEach(function (id) {
+      const rec = MUSEUM.donations[id];
+      if (!rec) return;
+      const donor = String(rec.donor || '').trim();
+      if (!donor) return;
+      const field = museumHallField(id);
+      if (!field) return;
+      let row = byDonor[donor];
+      if (!row) {
+        row = byDonor[donor] = { name: donor, total: 0, fish: 0, bug: 0, plant: 0, ore: 0, fossil: 0, firstAt: 0, idx: order.length };
+        order.push(donor);
+      }
+      row[field]++;
+      row.total++;
+      const at = Number(rec.at) || 0;
+      if (at > 0 && (!(row.firstAt > 0) || at < row.firstAt)) row.firstAt = at;
+    });
+    const list = order.map(function (k) { return byDonor[k]; });
+    // 총 기증 수 내림차순 → 최초 기증 시각 오름차순(모르면 맨 뒤) → 나머지는 원래 순서 그대로(안정 정렬)
+    list.sort(function (a, b) {
+      if (b.total !== a.total) return b.total - a.total;
+      const fa = a.firstAt > 0 ? a.firstAt : Infinity, fb = b.firstAt > 0 ? b.firstAt : Infinity;
+      if (fa !== fb) return fa < fb ? -1 : 1;
+      return a.idx - b.idx;
+    });
+    let prevTotal = -1, rank = 0;
+    list.forEach(function (r, i) {
+      if (r.total !== prevTotal) { rank = i + 1; prevTotal = r.total; }
+      r.rank = rank;
+    });
+    const st = museumStats();
+    const pct = st.max > 0 ? (st.total / st.max * 100) : 0;
+    return { list: list, total: st.total, max: st.max, pct: pct, donors: list.length };
+  }
+  function famePctText(data) {
+    return (Math.round(data.pct * 10) / 10).toFixed(1) + '%';
+  }
+  function renderHallOfFame() {
+    const data = museumHallData();
+    if (dom.fameProgText) dom.fameProgText.textContent = data.total + ' / ' + data.max + '종 · ' + famePctText(data);
+    if (dom.fameBarFill) dom.fameBarFill.style.width = Math.max(0, Math.min(100, data.pct)).toFixed(1) + '%';
+    if (dom.fameSub) dom.fameSub.textContent = data.donors > 0 ? ('참여 기증자 ' + data.donors + '명') : '아직 기증자가 없어요';
+    if (!dom.fameList) return;
+    dom.fameList.innerHTML = '';
+    if (!data.list.length) {
+      const empty = el('div', 'fame-empty');
+      empty.appendChild(el('div', 'fame-empty-ico', '🏆'));
+      empty.appendChild(el('p', 'fame-empty-txt', '아직 기증된 전시품이 없어요. 첫 기증자가 되어 보세요!'));
+      dom.fameList.appendChild(empty);
+      return;
+    }
+    const me = String(S.nickname || '').trim();
+    data.list.forEach(function (r) {
+      const isMe = !!me && r.name === me;
+      const row = el('div', 'fame-row' + (r.rank === 1 ? ' first' : r.rank <= 3 ? ' podium' : '') + (isMe ? ' me' : ''));
+      row.dataset.donor = r.name;
+      row.dataset.rank = String(r.rank);
+      const badge = el('div', 'fame-rank');
+      if (r.rank <= 3) {
+        badge.appendChild(el('span', 'fame-medal', r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : '🥉'));
+        badge.appendChild(el('span', 'fame-rank-txt', r.rank + '위'));
+      } else {
+        badge.appendChild(el('span', 'fame-rank-txt', r.rank + '위'));
+      }
+      row.appendChild(badge);
+      const info = el('div', 'fame-info');
+      const nameLine = el('div', 'fame-name-line');
+      nameLine.appendChild(el('span', 'fame-name-txt', r.name));
+      if (isMe) nameLine.appendChild(el('span', 'fame-me', '나'));
+      info.appendChild(nameLine);
+      const tags = el('div', 'fame-tags');
+      FAME_FIELDS.forEach(function (f) {
+        if (!r[f[0]]) return;
+        const tg = el('span', 'fame-tag', f[1] + ' ' + r[f[0]]);
+        tg.dataset.field = f[0];
+        tags.appendChild(tg);
+      });
+      info.appendChild(tags);
+      row.appendChild(info);
+      row.appendChild(el('div', 'fame-total', r.total + '개'));
+      dom.fameList.appendChild(row);
+    });
+  }
+  function openHallOfFame() {
+    if (!S.joined) return;
+    if (!MUSEUM.loaded) net.send({ t: 'museum_sync' });
+    renderHallOfFame();
+    if (dom.fameModal) dom.fameModal.hidden = false;
+    walkPath = null;
+    pendingHall = null;
+    setChatOpen(false);
+  }
+  function closeHallOfFame() {
+    if (!dom.fameModal) return;
+    dom.fameModal.hidden = true;
+  }
+  function donorBoardObject() {
+    if (sceneId !== 'museum') return null;
+    const list = scene.objects;
+    for (let i = 0; i < list.length; i++) if (list[i].kind === 'museum_donor_board') return list[i];
+    return null;
+  }
+  function donorBoardFront(o) { return { x: o.x * TILE, y: (o.y + 0.66) * TILE }; }
+  function distToDonorBoard(o) {
+    if (!o) return 1e9;
+    const dx = Math.abs(self.x - o.x * TILE), gap = (self.y - 2) - (o.y * TILE - 8);
+    if (dx > 40) return 1e9;
+    if (gap > 30 || gap < -26) return 1e9;
+    return Math.hypot(dx * 0.6, Math.max(0, gap - 6));
+  }
+  function nearDonorBoard() {
+    const o = donorBoardObject();
+    if (!o) return null;
+    const d = distToDonorBoard(o);
+    return d <= 44 ? { o: o, d: d } : null;
+  }
+  // 현판 그림을 톡 누르면 — 액자·받침까지 넉넉히 잡습니다
+  function donorBoardAtPoint(wx, wy) {
+    if (sceneId !== 'museum') return null;
+    const list = scene.objects;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o.kind !== 'museum_donor_board') continue;
+      const x = o.x * TILE, y = o.y * TILE;
+      if (wx > x - 32 && wx < x + 32 && wy > y - 70 && wy < y + 6) return o;
+    }
+    return null;
+  }
   function setMuseumTab(kind) {
     if (kind !== 'plant' && kind !== 'fish' && kind !== 'bug' && kind !== 'ore' && kind !== 'fossil' && kind !== 'dino') return;
     museumTab = kind;
@@ -16171,6 +16361,7 @@
     }
     if (S.museumOpen) renderMuseumModal();
     if (dinoModalId) renderDinoModal();
+    if (dom.fameModal && !dom.fameModal.hidden) renderHallOfFame();
   }
   function onMuseumDonateFail(msg) {
     museumPendingId = '';
@@ -17164,6 +17355,9 @@
         if (cd <= 46) {
           cands.push({ d: cd, make: function () { return { kind: 'museum', label: '🏛️ 기증하기' }; } });
         }
+        // 🏆 2026-12-31(?v=20261231s) 명예의 전당 현판 — 다가가면 [🏆 명예의 전당]
+        const hb = nearDonorBoard();
+        if (hb) cands.push({ d: hb.d, make: function () { return { kind: 'hallOfFame', label: '🏆 명예의 전당' }; } });
       }
       // 🏛️ 아치형 문 — 로비 5관 + ⛏️ 광산존 안의 🐚 화석존 아치 + 🦕 공룡 화석존 제1·제2홀 아치 (2026-12-30 ?v=20261230q)
       if (sceneId === 'museum' || sceneId === 'museum_mine' || isDinoScene(sceneId)) {
@@ -17335,6 +17529,7 @@
       case 'whaleFeed': openWhaleFeed(); break;
       case 'board': openBoard(); break;
       case 'museum': openMuseum(); break;
+      case 'hallOfFame': openHallOfFame(); break;
       case 'museumArch': enterMuseumArch(it.arch); break;
       case 'dinoStand': openDinoModal(it.dinoId); break;
       case 'dinoSign': dinoSignToast(it.sign); break;
@@ -34982,6 +35177,9 @@
   // 🏛️ 마을 박물관 기증 창 닫기
   if (dom.museumClose) dom.museumClose.addEventListener('click', closeMuseum);
   if (dom.museumModal) dom.museumModal.addEventListener('click', function (e) { if (e.target === dom.museumModal) closeMuseum(); });
+  // 🏆 2026-12-31(?v=20261231s) 명예의 전당 모달 닫기 (닫기 버튼 · 바깥 터치 · ESC)
+  if (dom.fameClose) dom.fameClose.addEventListener('click', closeHallOfFame);
+  if (dom.fameModal) dom.fameModal.addEventListener('click', function (e) { if (e.target === dom.fameModal) closeHallOfFame(); });
   if (dom.museumTabs) dom.museumTabs.addEventListener('click', function (e) {
     const b = e.target && e.target.closest ? e.target.closest('.museum-tab') : null;
     if (b && b.dataset.kind) setMuseumTab(b.dataset.kind);
@@ -35754,6 +35952,7 @@
       (dom.whaleModal && !dom.whaleModal.hidden) || (dom.whaleFeedModal && !dom.whaleFeedModal.hidden) ||
       (dom.sheepGiftModal && !dom.sheepGiftModal.hidden) ||
       (dom.boardModal && !dom.boardModal.hidden) || (dom.museumModal && !dom.museumModal.hidden) ||
+      (dom.fameModal && !dom.fameModal.hidden) ||
       (dom.dinoModal && !dom.dinoModal.hidden) || (dom.gemCraftModal && !dom.gemCraftModal.hidden) ||
       (dom.gemAppraiseModal && !dom.gemAppraiseModal.hidden) ||
       (dom.boxModal && !dom.boxModal.hidden) ||
@@ -38236,6 +38435,32 @@
         interaction: interaction ? { kind: interaction.kind, label: interaction.label } : null };
     },
     museumTab: function (k) { setMuseumTab(k); return museumTab; },
+    // 🏆 2026-12-31(?v=20261231s) 명예의 전당 — 현판 순위 모달 검수용
+    hallOfFame: function () {
+      const data = museumHallData();
+      const ob = donorBoardObject();
+      return { open: !!(dom.fameModal && !dom.fameModal.hidden),
+        total: data.total, max: data.max, pct: Math.round(data.pct * 10) / 10, donors: data.donors,
+        progText: dom.fameProgText ? dom.fameProgText.textContent : '',
+        barWidth: dom.fameBarFill ? dom.fameBarFill.style.width : '',
+        sub: dom.fameSub ? dom.fameSub.textContent : '',
+        near: !!nearDonorBoard(), board: ob ? { x: ob.x, y: ob.y } : null,
+        emptyText: dom.fameList ? ((dom.fameList.querySelector('.fame-empty-txt') || {}).textContent || '') : '',
+        rows: Array.prototype.map.call(dom.fameList ? dom.fameList.querySelectorAll('.fame-row') : [], function (r) {
+          return { rank: Number(r.dataset.rank), donor: r.dataset.donor, cls: r.className,
+            medal: (r.querySelector('.fame-medal') || {}).textContent || '',
+            rankText: (r.querySelector('.fame-rank-txt') || {}).textContent || '',
+            name: (r.querySelector('.fame-name-txt') || {}).textContent || '',
+            me: !!r.querySelector('.fame-me'),
+            total: (r.querySelector('.fame-total') || {}).textContent || '',
+            tags: Array.prototype.map.call(r.querySelectorAll('.fame-tag'), function (tg) { return { text: tg.textContent, field: tg.dataset.field }; }),
+            text: (r.textContent || '').replace(/\s+/g, ' ').trim() };
+        }),
+        data: data.list.map(function (d) { return { rank: d.rank, name: d.name, total: d.total, fish: d.fish, bug: d.bug, plant: d.plant, ore: d.ore, fossil: d.fossil, firstAt: d.firstAt > 0 ? d.firstAt : 0 }; }) };
+    },
+    openHallOfFame: openHallOfFame,
+    closeHallOfFame: closeHallOfFame,
+    donorBoard: function () { const o = donorBoardObject(); return o ? { x: o.x, y: o.y } : null; },
     museumModal: function () {
       return { open: !!(dom.museumModal && !dom.museumModal.hidden),
         rows: Array.prototype.map.call(dom.museumList ? dom.museumList.querySelectorAll('.shop-row') : [], function (r) {

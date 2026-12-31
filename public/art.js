@@ -19308,6 +19308,67 @@ window.ART = (function () {
     }, 4);
   }
 
+  function museumDonorBoard() {
+    // 🏆 2026-12-31(?v=20261231s) 로비 남동쪽 코너 「명예의 전당」 현판 — 금테·버건디 벨벳 액자 + 작은 황금 트로피·월계관 + 원목 받침 (64×74 · 아래 끝 +4)
+    //    · 스프라이트 안에 금빛 점선 테두리·트로피·월계관·'HALL OF FAME' 픽셀 글씨까지, 한글 「명예의 전당」 제목은 game.js drawMuseumBack이 그림 (로컬 y -28)
+    return sprite('museum_donor_board', 64, 74, function (g) {
+      const wood = '#3b2416', woodHi = '#5e3b22', woodLo = '#27170e';
+      const gold = '#e2c067', goldHi = '#f8e6a6', goldLo = '#b08a36', goldDk = '#7a571f';
+      const velvet = '#5a1d29', velvetHi = '#7a2b38', velvetLo = '#3d121b', velvetDk = '#280a11';
+      const leaf = '#a9c46c', leafHi = '#cfe08e', leafLo = '#6f8f47';
+      // 바닥 그림자
+      ellipse(g, 0, -1, 25, 4.2, 'rgba(40,36,28,.28)');
+      // 원목 받침대 (아래 2단) + 황동 발·명패
+      rect(g, -23, -12, 46, 8, wood); rect(g, -23, -12, 46, 2, woodHi); rect(g, -23, -6, 46, 2, woodLo);
+      rect(g, -26, -9, 4, 7, goldLo); rect(g, -26, -9, 4, 1, gold); rect(g, -26, -3, 4, 1, goldDk);
+      rect(g, 22, -9, 4, 7, goldLo); rect(g, 22, -9, 4, 1, gold); rect(g, 22, -3, 4, 1, goldDk);
+      rect(g, -15, -10, 30, 4, '#e9d79a'); rect(g, -15, -10, 30, 1, '#fff3c4'); rect(g, -15, -7, 30, 1, '#c9a95a');
+      rect(g, -4, -9, 8, 2, '#8a6a2a');
+      // 액자 테두리 (딥우드 2px + 금장 1px)
+      rect(g, -30, -68, 60, 57, wood);
+      rect(g, -30, -68, 60, 2, woodHi); rect(g, -30, -13, 60, 2, woodLo);
+      rect(g, -30, -68, 2, 57, woodHi); rect(g, 28, -68, 2, 57, woodLo);
+      rect(g, -29, -66, 58, 1, gold); rect(g, -29, -13, 58, 1, goldLo);
+      rect(g, -29, -66, 1, 54, gold); rect(g, 28, -66, 1, 54, gold);
+      // 꼭짓점 금장 못
+      rect(g, -30, -68, 3, 3, goldHi); rect(g, 27, -68, 3, 3, goldHi); rect(g, -30, -16, 3, 3, gold); rect(g, 27, -16, 3, 3, gold);
+      // 액자 꼭대기 작은 왕관 장식 (위쪽 2px)
+      rect(g, -6, -70, 12, 2, gold); rect(g, -6, -70, 3, 2, goldHi); rect(g, 3, -70, 3, 2, goldHi); rect(g, -1, -70, 2, 2, '#fff6cf');
+      // 버건디 벨벳 판 (안쪽 테두리 짙은 선 + 위쪽 하이라이트 + 옆면 음영)
+      rect(g, -26, -64, 52, 49, velvetDk);
+      rect(g, -25, -63, 50, 47, velvet);
+      rect(g, -25, -63, 50, 2, velvetHi); rect(g, -25, -18, 50, 2, velvetLo);
+      rect(g, -25, -63, 2, 47, velvetHi); rect(g, 23, -63, 2, 47, velvetLo);
+      rect(g, -18, -56, 1, 34, 'rgba(255,220,180,.07)');
+      rect(g, 18, -56, 1, 34, 'rgba(0,0,0,.12)');
+      // 안쪽 금빛 점선 (위·아래)
+      for (let x = -21; x <= 19; x += 4) { rect(g, x, -60, 2, 1, 'rgba(226,192,103,.55)'); rect(g, x, -20, 2, 1, 'rgba(226,192,103,.45)'); }
+      // 작은 황금 트로피 (가운데 · y -58 ~ -47)
+      rect(g, -5, -58, 10, 1, goldHi);            // 컵 아가리
+      rect(g, -4, -57, 8, 4, gold);               // 컵 몸통
+      rect(g, -3, -56, 2, 2, goldHi);             // 하이라이트
+      rect(g, 2, -56, 2, 1, goldLo); rect(g, 2, -55, 1, 2, goldLo);
+      rect(g, -7, -57, 1, 1, gold); rect(g, -7, -56, 1, 2, goldLo); rect(g, -6, -54, 1, 1, goldLo);   // 왼 손잡이
+      rect(g, 6, -57, 1, 1, gold); rect(g, 6, -56, 1, 2, goldLo); rect(g, 5, -54, 1, 1, goldLo);      // 오른 손잡이
+      rect(g, -3, -53, 6, 1, goldLo);             // 컵 바닥 곡선
+      rect(g, -1, -52, 2, 2, goldLo);             // 기둥
+      rect(g, -3, -50, 6, 1, gold); rect(g, -4, -49, 8, 1, goldLo);   // 받침
+      rect(g, -4, -49, 3, 1, gold); rect(g, -3, -50, 2, 1, goldHi);
+      // 양옆 작은 월계관 잎 (금빛 잎사귀)
+      rect(g, -13, -55, 4, 1, leaf); rect(g, -11, -57, 3, 1, leafHi); rect(g, -9, -53, 4, 1, leaf); rect(g, -10, -51, 2, 1, leafLo);
+      rect(g, 9, -55, 4, 1, leaf); rect(g, 8, -57, 3, 1, leafHi); rect(g, 5, -53, 4, 1, leaf); rect(g, 8, -51, 2, 1, leafLo);
+      rect(g, -8, -58, 1, 1, gold); rect(g, 7, -58, 1, 1, gold);
+      // 'HALL OF FAME' 픽셀 글씨 (y -46 ~ -42 · 가운데)
+      pixelText(g, 'HALL OF FAME', -23, -46, 1, '#f2d27c');
+      // 구분선 + 가운데 작은 금빛 다이아몬드
+      rect(g, -20, -38, 17, 1, 'rgba(226,192,103,.6)'); rect(g, 3, -38, 17, 1, 'rgba(226,192,103,.6)');
+      rect(g, -1, -40, 2, 2, goldHi); rect(g, -2, -39, 4, 1, gold); rect(g, -1, -38, 2, 2, goldLo);
+      // 아래쪽 작은 월계 잎 장식 (한글 제목 아래 · y -21 ~ -19)
+      rect(g, -10, -22, 3, 1, leaf); rect(g, -7, -21, 2, 1, leafLo); rect(g, 7, -22, 3, 1, leaf); rect(g, 5, -21, 2, 1, leafLo);
+      rect(g, -1, -23, 2, 2, goldHi); rect(g, -2, -22, 4, 1, gold);
+    }, 4);
+  }
+
   function museumWallPlaque() {
     // 전시관 상단 벽면에 붙는 작은 금테 현판 (92×32) — 「식물 온실 9/20종」 글씨는 game.js가 그림
     //    2026-12-28(?v=20261228b): 안쪽 패널 16 → 20px로 높여 숫자가 아래 금테 선에 닿지 않게 위아래 여백을 맞췄습니다
@@ -22079,6 +22140,7 @@ window.ART = (function () {
       case 'museum_arch': return museumArch(o.v || 'lobby');
       case 'museum_roomtitle': return museumRoomTitle();
       case 'museum_plaque': return o.st === 'board' ? museumStatusBoard() : (o.st === 'wall' ? museumWallPlaque() : museumPlaque());
+      case 'museum_donor_board': return museumDonorBoard();
       case 'museum_bigtank': return museumBigTank();
       case 'museum_log': return museumLog();
       case 'museum_plantpot': return museumPlantPot();
