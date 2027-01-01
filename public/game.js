@@ -965,6 +965,11 @@
   // 🐱 우물가 고양이 — 츄르를 먹여 하트를 채우면 고양이 모자를 받아요.
   const CAT_FEED_MAX = 10;
   const CHURU = 'churu';
+  // 🎆 폭죽 5종 (2027-01-02 ?v=20270102a) — items.js window.FIREWORKS · 잡화점 '🍬 잡화' 판매 · 서버 worker.js onFirework
+  const FIREWORKS = window.FIREWORKS || [];
+  const FIREWORK_BY_ID = {};
+  FIREWORKS.forEach(function (f) { FIREWORK_BY_ID[f.id] = f; });
+  const FIREWORK_COOLDOWN_MS = 1050;   // 서버(1,000ms) 쿨다운보다 살짝 길게 — 도배 방지
   const SHOP_CATS = window.SHOP_CATS || [{ id: 'tool', name: '🔧 도구' }];
   // 🪑 공방 가구점 — 가구·벽지·바닥재 판매와 집 업그레이드를 맡습니다 (shop-data.js)
   const WORKSHOP_CATS = window.WORKSHOP_CATS || [{ id: 'furniture', name: '🪑 가구' }];
@@ -4531,6 +4536,7 @@
     if (kind === 'fossil') { return fossilPieceName(id); }
     if (kind === 'bread') { const b = BREAD_BY_ID[id]; return b ? b.name : '빵'; }
     if (id === CHURU) return '고양이 간식 츄르';
+    if (kind === 'firework') { const fw = FIREWORK_BY_ID[id]; return fw ? fw.name : '폭죽'; }
     return (GATHER_ITEMS[id] || {}).name || '채집물';
   }
 
@@ -4778,6 +4784,7 @@
       syncToolFlags();
     }
     else if (row.kind === 'churu') S.inv[CHURU] = gatherCount(CHURU) + 1;
+    else if (row.kind === 'firework') S.inv[row.id] = gatherCount(row.id) + 1;
     else if (row.kind === 'ticket') S.tickets[row.item] = ticketCount(row.item) + 1;
     else if (row.kind === 'hat') S.hats.add(row.id);
     else if (row.kind === 'outfit') S.outfits.add(row.id);
@@ -4808,6 +4815,9 @@
     } else if (row.kind === 'churu') {
       sfx.pickup();
       toast('🐱 츄르를 샀어요 (가방 ' + gatherCount(CHURU) + '개)');
+    } else if (row.kind === 'firework') {
+      sfx.pickup();
+      toast('🎆 ' + row.name + josa(row.name, '을', '를') + ' 샀어요 (가방 ' + gatherCount(row.id) + '개) · 가방에서 [🎆 쏘기]!');
     } else if (row.kind === 'ticket') {
       sfx.fanfare();
       toast('🎫 ' + row.name + josa(row.name, '을', '를') + ' 샀어요 (보유 ' + ticketCount(row.item) + '장)');
@@ -5140,6 +5150,7 @@
       if (s.kind === 'rod' || s.kind === 'hoe' || s.kind === 'net' || s.kind === 'pickaxe' || s.kind === 'brush') wrap.appendChild(iconCanvas(s.id === 'brush' ? 'brush' : s.id, 30));
       else if (s.kind === 'bagplus') wrap.appendChild(iconCanvas('bag_plus', 30));
       else if (s.kind === 'churu') wrap.appendChild(iconCanvas('churu', 30));
+      else if (s.kind === 'firework') wrap.appendChild(iconCanvas(s.id, 30));
       else if (s.kind === 'ticket') {
         wrap.classList.add('emoji');
         wrap.textContent = s.icon || '🎫';
@@ -5170,6 +5181,9 @@
       }
       if (s.kind === 'churu') {
         meta.appendChild(el('span', 'have', ' · 가방 ' + gatherCount(CHURU) + '개'));
+      }
+      if (s.kind === 'firework') {
+        meta.appendChild(el('span', 'have', ' · 가방 ' + gatherCount(s.id) + '개'));
       }
       if (s.kind === 'ticket') {
         meta.appendChild(el('span', 'have', ' · 보유 ' + ticketCount(s.item) + '장'));
@@ -20535,6 +20549,7 @@
     let ac = null;
     let meowCount = 0;
     let meowLast = 0;
+    let fwSoundAttempts = 0;   // 🎆 폭죽 소리를 시도한 횟수 (검수용)
 
     function ctx() {
       if (!ac) {
@@ -23078,13 +23093,78 @@
       hermitReveal: function () { [660, 880, 1320].forEach(function (f, i) { tone(f, 0.22, 'sine', 0.045, i * 0.09); }); },
       // 🧙 도인이 점괘를 내려줄 때 (은은한 종소리)
       hermitChime: function () { [784, 988, 1175].forEach(function (f, i) { tone(f, 0.3, 'triangle', 0.04, i * 0.11); }); },
+      // 🎆 폭죽 — 슈우욱 상승음(밴드패스가 위로 솟는 잡음 + 가늘은 톤). 소리 버튼(S.sound)을 따르고 은은하게.
+      fireworkLaunch: function (id) {
+        fwSoundAttempts += 1;
+        play(function (a, now) {
+          const dur = (id === 'fw_willow' || id === 'fw_finale') ? 0.58 : 0.46;
+          const src = a.createBufferSource();
+          src.buffer = tagNoise(a); src.loop = true;
+          const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.setValueAtTime(0.9, now);
+          f.frequency.setValueAtTime(260, now);
+          f.frequency.exponentialRampToValueAtTime(2100, now + dur);
+          const g = a.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(0.032, now + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          src.connect(f).connect(g).connect(a.destination);
+          try { src.start(now); src.stop(now + dur + 0.03); } catch (e) {}
+          const o = a.createOscillator(), og = a.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(220, now);
+          o.frequency.exponentialRampToValueAtTime(id === 'fw_finale' ? 880 : 640, now + dur);
+          og.gain.setValueAtTime(0.0001, now);
+          og.gain.exponentialRampToValueAtTime(0.022, now + 0.09);
+          og.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          o.connect(og).connect(a.destination);
+          try { o.start(now); o.stop(now + dur + 0.03); } catch (e) {}
+        });
+      },
+      // 🎆 폭죽 팡 — 둔탁한 울림 + 지지직 퍼지는 잡음 + 반짝이 높은 음. 피날레·하트·버들폭포는 조금 더 크게.
+      fireworkBurst: function (id) {
+        fwSoundAttempts += 1;
+        play(function (a, now) {
+          const big = id === 'fw_finale' || id === 'fw_heart' || id === 'fw_willow';
+          const o = a.createOscillator(), g = a.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(big ? 145 : 170, now);
+          o.frequency.exponentialRampToValueAtTime(big ? 42 : 54, now + 0.26);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(big ? 0.085 : 0.065, now + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + (big ? 0.42 : 0.32));
+          o.connect(g).connect(a.destination);
+          try { o.start(now); o.stop(now + 0.46); } catch (e) {}
+          const src = a.createBufferSource(); src.buffer = tagNoise(a); src.loop = true;
+          const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.setValueAtTime(0.7, now);
+          f.frequency.setValueAtTime(big ? 2600 : 2000, now);
+          f.frequency.exponentialRampToValueAtTime(520, now + (big ? 0.6 : 0.42));
+          const ng = a.createGain();
+          ng.gain.setValueAtTime(0.0001, now);
+          ng.gain.exponentialRampToValueAtTime(big ? 0.055 : 0.042, now + 0.015);
+          ng.gain.exponentialRampToValueAtTime(0.0001, now + (big ? 0.72 : 0.5));
+          src.connect(f).connect(ng).connect(a.destination);
+          try { src.start(now); src.stop(now + 0.8); } catch (e) {}
+          const notes = id === 'fw_heart' ? [1318, 1568, 1976] : id === 'fw_finale' ? [1568, 1976, 2349, 2637] : [1175, 1568, 1976];
+          notes.forEach(function (freq, i) {
+            const to = a.createOscillator(), tg = a.createGain();
+            const t0 = now + 0.1 + i * 0.07;
+            to.type = 'sine'; to.frequency.setValueAtTime(freq, t0);
+            tg.gain.setValueAtTime(0.0001, t0);
+            tg.gain.exponentialRampToValueAtTime(0.016, t0 + 0.03);
+            tg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+            to.connect(tg).connect(a.destination);
+            try { to.start(t0); to.stop(t0 + 0.34); } catch (e) {}
+          });
+        });
+      },
       // 검수용 — 지금 소리 상태와 야옹~ 횟수
       status: function () {
         return {
           on: !!S.sound,
           state: ac ? ac.state : 'none',
           meows: meowCount,
-          lastMeowAt: Math.round(meowLast)
+          lastMeowAt: Math.round(meowLast),
+          fireworkSounds: fwSoundAttempts
         };
       },
       // 검수용 — 야옹~ 소리를 오프라인으로 렌더해 실제로 소리가 나는지(진폭) 확인
@@ -25397,6 +25477,9 @@
           }
           break;
         }
+        // 🎆 폭죽 5종 — 누군가 폭죽을 쏘면 접속한 모두의 화면 하늘에 터집니다 (?v=20270102a)
+        case 'firework': { onFireworkMsg(msg); break; }
+        case 'firework_fail': { onFireworkFail(msg); break; }
         case 'player_join': {
           const p = addPlayer(msg.player);
           // 🌙 숨겨진 낙원에서 돌아온 사람은 알림 없이 조용히 나타납니다 (silent)
@@ -26674,11 +26757,11 @@
 
   /* ------------------------------------------------------------------ 토스트 */
   let toastTimer = null;
-  function toast(text) {
+  function toast(text, ms) {
     dom.toast.textContent = text;
     dom.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { dom.toast.classList.remove('show'); }, 2400);
+    toastTimer = setTimeout(function () { dom.toast.classList.remove('show'); }, ms || 2400);
   }
 
   /* ------------------------------------------------------------------ 가방 */
@@ -26758,6 +26841,11 @@
     STRATA_FOSSILS.forEach(function (s) { const c = fossilBagCount(s.id); if (c > 0) rows.push({ id: s.id, kind: 'fossil', count: c }); });
     const churu = gatherCount(CHURU);
     if (churu > 0) rows.push({ id: CHURU, kind: 'churu', count: churu });
+    // 🎆 산 폭죽 5종 — 가방 칸을 쓰지 않는 소모품 (S.inv에 쌓이고 [🎆 쏘기]로 발사)
+    FIREWORKS.forEach(function (fw) {
+      const c = gatherCount(fw.id);
+      if (c > 0) rows.push({ id: fw.id, kind: 'firework', count: c });
+    });
 
     // ✨ 요리를 먹은 뒤 남은 반짝이 시간
     if (dom.bagSparkle) {
@@ -26794,7 +26882,11 @@
       if (r.kind === 'ore') meta.appendChild(el('span', 'desc', ' · ' + ((ORE_RARITY[(oreDef(r.id) || {}).rarity] || {}).label || '') + ' 광물'));
       if (r.kind === 'fossil') meta.appendChild(el('span', 'desc', ' · ' + (fossilRarityOf(r.id).label || '') + ' 화석'));
       const def = GATHER_ITEMS[r.id] || {};
-      if (r.kind === 'churu') {
+      if (r.kind === 'firework') {
+        const fw = FIREWORK_BY_ID[r.id] || {};
+        meta.appendChild(el('span', 'desc', ' · 가방 칸을 쓰지 않아요'));
+        if (fw.desc) meta.appendChild(el('span', 'desc', ' · ' + fw.desc));
+      } else if (r.kind === 'churu') {
         meta.appendChild(el('span', 'desc', ' · 우물가 고양이 간식 (가방 칸을 쓰지 않아요)'));
       } else if (r.id === TEOKGUK_ID) {
         // 🍜 새해 떡국 — 가방 칸을 쓰지 않고 먹으면 3시간 해오름 금빛 오라
@@ -26824,6 +26916,16 @@
           else eatBread(r.id);
         });
         act.appendChild(eat);
+        row.appendChild(act);
+      }
+      // 🎆 폭죽 — 가방에서 [🎆 쏘기]로 하늘에 발사 (실내에서는 안내 토스트)
+      if (r.kind === 'firework') {
+        const act = el('div', 'act');
+        const fbtn = el('button', 'mini accent', '🎆 쏘기');
+        fbtn.type = 'button';
+        fbtn.dataset.fireworkId = r.id;
+        fbtn.addEventListener('click', function () { fireFirework(r.id); });
+        act.appendChild(fbtn);
         row.appendChild(act);
       }
       dom.bagItemList.appendChild(row);
@@ -32227,7 +32329,557 @@
     ctx.restore();
   }
 
+  /* ------------------------------------------------------------------ 🎆 폭죽 5종 · 하늘 파티클 엔진 */
+  // 2027-01-02 ?v=20270102a — 잡화점 '🍬 잡화'에서 사는 폭죽 5종(1,000~3,000코인).
+  //  · 가방에서 [🎆 쏘기] → 서버(firework)가 id·쿨다운을 확인해 접속한 모두에게 broadcastAll.
+  //  · 쏜 사람 머리 위(또는 화면 아래)에서 빛줄기가 슈우욱 올라가 화면 위쪽 하늘 영역에서 팡 터집니다.
+  //  · 밤·노을에는 additive 글로우, 낮에는 하얀 연기·진한 대비 테두리·선명한 색과 반짝이 꼬리로 보이게 합니다.
+  //  · 가방 칸(bagTotal)을 쓰지 않아(S.inv 소모품 주머니) 가방이 가득 차도 살 수 있어요.
+  const FW_TAU = Math.PI * 2;
+  const FW_SKY_SCENES = ['outside', 'fossil', 'sun_garden'];   // 하늘이 보이는 야외 장면 (서버 FIREWORK_SKY_SCENES와 같음)
+  function fireworkSkyHere() {
+    return !scene.interior || !!scene.outdoor || FW_SKY_SCENES.indexOf(sceneId) !== -1;
+  }
+  const fwShows = [];          // 진행 중인 폭죽 연출 — 로켓 상승과 예약된 터짐
+  const fwParts = [];          // 반짝이·연기·잔불 입자
+  const fwGlowCache = {};
+  let fwSmokeSprite = null;
+  let fwLastSentAt = 0;        // 내가 마지막으로 쏜 시각(ms) — 1초 쿨다운
+  let fwPending = null;        // { id, at } 서버 응답 대기
+  let fwSoundPlays = 0;        // 검수용 — 폭죽 소리를 시도한 횟수
+  let fwBurstCount = 0;        // 검수용 — 지금까지 터진 폭죽 버스트 수
+  const fwShake = { until: 0, start: 0, dur: 1, amp: 0 };
+  const fwShakeView = { x: 0, y: 0 };
+
+  function fwRgb(hex) {
+    let h = String(hex || '#ffffff').replace('#', '');
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    const v = parseInt(h, 16);
+    if (!isFinite(v)) return [255, 255, 255];
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  }
+  const FW_PALETTES = {
+    star: [fwRgb('#ffd23f'), fwRgb('#ffb800'), fwRgb('#2f9bff'), fwRgb('#22d3c5'), fwRgb('#fff6c9')],
+    twinA: [fwRgb('#ff7a1a'), fwRgb('#ffb800'), fwRgb('#ff4d4d'), fwRgb('#ffe89a')],
+    twinB: [fwRgb('#8a4df5'), fwRgb('#ff5fa8'), fwRgb('#6b4ae0'), fwRgb('#efd9ff')],
+    heart: [fwRgb('#ff5fa8'), fwRgb('#ff8fc7'), fwRgb('#ffc0de'), fwRgb('#ffffff')],
+    willow: [fwRgb('#ffc61a'), fwRgb('#ff9e1a'), fwRgb('#ffe07a'), fwRgb('#fff3b0')],
+    rainbow: [fwRgb('#ff5f8a'), fwRgb('#ffd23f'), fwRgb('#22d3c5'), fwRgb('#2f9bff'), fwRgb('#9b5cff')],
+    finale: [
+      [fwRgb('#ff4d4d'), fwRgb('#ff7a1a'), fwRgb('#ffd23f'), fwRgb('#fff7c2')],
+      [fwRgb('#ffb800'), fwRgb('#ffd84a'), fwRgb('#ff8c1a'), fwRgb('#fff6d0')],
+      [fwRgb('#2f9bff'), fwRgb('#22d3c5'), fwRgb('#6fd3ff'), fwRgb('#e0fbff')],
+      [fwRgb('#9b5cff'), fwRgb('#ff5fa8'), fwRgb('#c99cff'), fwRgb('#ffe8ff')],
+      [fwRgb('#ff4d4d'), fwRgb('#ffb800'), fwRgb('#22d3c5'), fwRgb('#2f9bff'), fwRgb('#9b5cff'), fwRgb('#ff5fa8')]
+    ]
+  };
+
+  function fwGlow(rgb) {
+    const key = rgb[0] + ',' + rgb[1] + ',' + rgb[2];
+    if (fwGlowCache[key]) return fwGlowCache[key];
+    const cv = document.createElement('canvas');
+    cv.width = 32; cv.height = 32;
+    const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(' + key + ',0.95)');
+    gr.addColorStop(0.32, 'rgba(' + key + ',0.55)');
+    gr.addColorStop(0.68, 'rgba(' + key + ',0.16)');
+    gr.addColorStop(1, 'rgba(' + key + ',0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 32, 32);
+    fwGlowCache[key] = cv;
+    return cv;
+  }
+  function fwSmoke() {
+    if (fwSmokeSprite) return fwSmokeSprite;
+    const cv = document.createElement('canvas');
+    cv.width = 32; cv.height = 32;
+    const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,0.9)');
+    gr.addColorStop(0.55, 'rgba(244,246,255,0.45)');
+    gr.addColorStop(1, 'rgba(232,236,250,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 32, 32);
+    fwSmokeSprite = cv;
+    return cv;
+  }
+  function fwScaleNow() {
+    return Math.max(0.82, Math.min(1.35, Math.min(viewW, viewH) / 700));
+  }
+  function fwClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function fwAdd(o) {
+    if (fwParts.length >= 1100) fwParts.splice(0, 48);
+    o.age = 0;
+    o.px = o.x; o.py = o.y;
+    fwParts.push(o);
+    return o;
+  }
+  function fwSpark(x, y, vx, vy, rgb, o) {
+    o = o || {};
+    return fwAdd({
+      kind: o.kind || 'spark', x: x, y: y, vx: vx, vy: vy,
+      g: o.g != null ? o.g : 44, drag: o.drag != null ? o.drag : 2.5,
+      life: o.life || 1.2, size: o.size || 2.6, rgb: rgb, tw: Math.random() * FW_TAU,
+      trail: o.trail !== false, ember: o.ember || 0, rainbow: o.rainbow || null
+    });
+  }
+  function fwSmokePuff(x, y, size, mul, col) {
+    const ang = Math.random() * FW_TAU;
+    const sp = 6 + Math.random() * 20;
+    return fwAdd({
+      kind: 'smoke', x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 5,
+      g: -4, drag: 1.8, life: 0.9 + Math.random() * 0.8, size: size, rgb: col || [246, 248, 255], mul: mul || 1, tw: 0, trail: false
+    });
+  }
+  function fwFlash(x, y, r, rgb) {
+    return fwAdd({ kind: 'flash', x: x, y: y, vx: 0, vy: 0, g: 0, drag: 0, life: 0.24, size: r, rgb: rgb, tw: 0, trail: false });
+  }
+
+  // 쏜 사람이 지금 화면에 보이면 그 머리 위 좌표 — 아니면 화면 아래 가운데 부근에서 올라갑니다
+  function fireworkTargetX(nick) {
+    let p = null;
+    if (nick && nick === self.nickname) p = self;
+    if (!p && nick) players.forEach(function (q) { if (!p && q.nickname === nick && q.scene === sceneId) p = q; });
+    if (!p) return null;
+    const sc = project(p.x, p.y - 26);
+    if (sc.x < -80 || sc.x > viewW + 80 || sc.y < -120 || sc.y > viewH + 80) return null;
+    return { x: sc.x, y: sc.y };
+  }
+
+  function spawnFireworkShow(id, nick, at) {
+    const def = FIREWORK_BY_ID[id];
+    if (!def) return false;
+    const now = performance.now();
+    const W = viewW, H = viewH;
+    if (!(W > 0 && H > 0)) return false;
+    const sc = fwScaleNow();
+    const src = fireworkTargetX(nick);
+    const startX = src ? fwClamp(src.x, 30, W - 30) : W * (0.38 + Math.random() * 0.24);
+    const startY = src ? fwClamp(src.y, H * 0.42, H - 10) : H - 8;
+    const jit = function (r) { return (Math.random() * 2 - 1) * r; };
+    const skyY = function (v) { return fwClamp(v, Math.max(64, H * 0.1), H * 0.4); };
+    const bursts = [];
+    if (id === 'fw_star') {
+      bursts.push({ at: 0, rise: 0.62, tx: fwClamp(startX + jit(W * 0.07), W * 0.18, W * 0.82), ty: skyY(H * 0.25 + jit(H * 0.04)), kind: 'star', size: Math.min(W * 0.3, H * 0.2, 150) });
+    } else if (id === 'fw_twin') {
+      const bx = fwClamp(startX, W * 0.34, W * 0.66);
+      const spread = Math.min(W * 0.2, 165 * sc);
+      bursts.push({ at: 0, rise: 0.58, tx: fwClamp(bx - spread, W * 0.19, W * 0.81), ty: skyY(H * 0.27), kind: 'chrys', pal: FW_PALETTES.twinA, size: Math.min(W * 0.22, H * 0.15, 110) });
+      bursts.push({ at: 0.42, rise: 0.54, tx: fwClamp(bx + spread, W * 0.19, W * 0.81), ty: skyY(H * 0.20), kind: 'chrys', pal: FW_PALETTES.twinB, size: Math.min(W * 0.22, H * 0.15, 110) });
+    } else if (id === 'fw_heart') {
+      bursts.push({ at: 0, rise: 0.72, tx: fwClamp(W * 0.5 + (startX - W * 0.5) * 0.3, W * 0.36, W * 0.64), ty: skyY(H * 0.27), kind: 'heart', size: Math.min(W * 0.235, H * 0.175), pal: FW_PALETTES.heart });
+    } else if (id === 'fw_willow') {
+      bursts.push({ at: 0, rise: 0.9, tx: fwClamp(W * 0.5 + (startX - W * 0.5) * 0.25, W * 0.36, W * 0.64), ty: skyY(H * 0.16), kind: 'willow', size: Math.min(W * 0.23, H * 0.17), pal: FW_PALETTES.willow, rainbow: FW_PALETTES.rainbow });
+    } else if (id === 'fw_finale') {
+      // 5연발 — 짧은 간격으로 잇달아 터져 모두가 하늘에 함께 머무는 사이에 피날레가 완성됩니다
+      const baseR = Math.min(W * 0.3, H * 0.19, 150);
+      const slots = [
+        { at: 0, tx: W * 0.22, ty: H * 0.27, pal: 0, size: baseR * 1.0 },
+        { at: 0.24, tx: W * 0.78, ty: H * 0.23, pal: 1, size: baseR * 1.05 },
+        { at: 0.46, tx: W * 0.5, ty: H * 0.16, pal: 2, size: baseR * 1.3 },
+        { at: 0.68, tx: W * 0.32, ty: H * 0.32, pal: 3, size: baseR * 0.95 },
+        { at: 0.9, tx: W * 0.68, ty: H * 0.3, pal: 4, size: baseR * 1.12 }
+      ];
+      slots.forEach(function (s) {
+        bursts.push({
+          at: s.at, rise: 0.52 + s.at * 0.08, tx: fwClamp(s.tx + jit(W * 0.025), W * 0.16, W * 0.84),
+          ty: skyY(s.ty + jit(H * 0.02)), kind: 'finale', pal: FW_PALETTES.finale[s.pal], size: s.size,
+          rx: fwClamp(startX + jit(W * 0.16), W * 0.16, W * 0.84), ry: startY
+        });
+      });
+    }
+    if (!bursts.length) return false;
+    bursts.forEach(function (b) { b.launched = false; b.exploded = false; b.rocket = null; });
+    fwShows.push({ id: id, nick: nick || '이웃', born: now, bursts: bursts, startX: startX, startY: startY });
+    return true;
+  }
+
+  function fwShakeNow(now, amp, ms) {
+    const cur = fwShake.until > now ? fwShake.amp * ((fwShake.until - now) / fwShake.dur) : 0;
+    if (amp < cur) return;
+    fwShake.start = now; fwShake.until = now + ms; fwShake.dur = ms; fwShake.amp = amp;
+  }
+  function fwShakeOffset() {
+    const now = performance.now();
+    if (now >= fwShake.until) return { x: 0, y: 0 };
+    const k = (fwShake.until - now) / fwShake.dur;
+    const a = fwShake.amp * k;
+    return { x: (Math.random() * 2 - 1) * a, y: (Math.random() * 2 - 1) * a };
+  }
+
+  function fwAddSmokeRing(x, y, n, size, mul, pal) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * FW_TAU, d = Math.random() * size * 0.35;
+      const col = (pal && Math.random() < 0.35) ? pal[(Math.random() * pal.length) | 0] : null;
+      fwSmokePuff(x + Math.cos(a) * d, y + Math.sin(a) * d, size * (0.55 + Math.random() * 0.55), mul, col);
+    }
+  }
+
+  function fwBurstStar(x, y, R, cols, sc) {
+    // R = 다 퍼졌을 때의 목표 반지름(px). drag 2.35에서 v0≈R×drag가 되도록
+    const n = 64;
+    const vBase = R * 2.35;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * FW_TAU + (Math.random() - 0.5) * 0.2;
+      const sp = vBase * (0.55 + Math.random() * 0.5);
+      fwSpark(x, y, Math.cos(a) * sp, Math.sin(a) * sp, cols[(Math.random() * cols.length) | 0],
+        { g: 46, drag: 2.35, life: 0.95 + Math.random() * 0.55, size: 2.4 + Math.random() * 2.0 });
+    }
+    // 별똥별 — 길게 사선으로 흐르는 밝은 꼬리 10개
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI * (0.15 + Math.random() * 0.7);
+      const sp = vBase * (0.85 + Math.random() * 0.5);
+      fwSpark(x, y, Math.cos(a) * sp, Math.sin(a) * sp, cols[4], { g: 30, drag: 1.8, life: 1.25 + Math.random() * 0.4, size: 3.8 });
+    }
+    fwAddSmokeRing(x, y, 8, R * 1.5, 1, cols);
+  }
+
+  function fwBurstChrys(x, y, R, cols, sc) {
+    const n = 68;
+    const vBase = R * 2.05;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * FW_TAU + (Math.random() - 0.5) * 0.12;
+      const sp = vBase * (0.5 + Math.random() * 0.55);
+      fwSpark(x, y, Math.cos(a) * sp, Math.sin(a) * sp, cols[(Math.random() * cols.length) | 0],
+        { g: 38, drag: 2.05, life: 1.1 + Math.random() * 0.6, size: 2.2 + Math.random() * 1.9 });
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * FW_TAU + 0.3;
+      const sp = vBase * (0.22 + Math.random() * 0.2);
+      fwSpark(x, y, Math.cos(a) * sp, Math.sin(a) * sp, cols[3], { g: 28, drag: 2.2, life: 0.8 + Math.random() * 0.35, size: 2.4 });
+    }
+    fwAddSmokeRing(x, y, 7, R * 1.35, 1, cols);
+  }
+
+  function fwBurstHeart(x, y, R, cols, sc) {
+    const N = 88;
+    for (let i = 0; i < N; i++) {
+      const t = (i / N) * FW_TAU;
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      const ox = (hx / 16) * R;
+      const oy = ((hy - 6) / 16) * R;
+      // 목표 지점(ox, oy)까지 감속하며 퍼지도록: drag 2.9 기준 v0 ≈ offset × 3.0
+      const k = 3.0 + (Math.random() - 0.5) * 0.25;
+      const rgb = (i % 4 === 3) ? cols[3] : (i % 3 === 0 ? cols[1] : cols[0]);
+      fwSpark(x, y, ox * k, oy * k, rgb,
+        { g: 16, drag: 2.9, life: 1.5 + Math.random() * 0.45, size: (i % 4 === 3 ? 3.4 : 2.8 + Math.random() * 1.2) });
+    }
+    // 하트 안쪽을 채우는 옅은 핑크·화이트 반짝이 30개
+    for (let i = 0; i < 30; i++) {
+      const t = Math.random() * FW_TAU;
+      const hx = 16 * Math.pow(Math.sin(t), 3) * (0.25 + Math.random() * 0.55);
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      const ox = (hx / 16) * R;
+      const oy = ((hy - 6) / 16) * R * (0.3 + Math.random() * 0.5);
+      const k = 2.7 + Math.random() * 0.5;
+      fwSpark(x, y, ox * k, oy * k, cols[2 + ((Math.random() * 2) | 0)],
+        { g: 14, drag: 2.85, life: 1.35 + Math.random() * 0.4, size: 1.9 + Math.random() * 1.2 });
+    }
+    fwAddSmokeRing(x, y, 10, R * 1.0, 1, cols);
+  }
+
+  function fwBurstWillow(x, y, R, cols, rainbow, sc) {
+    const n = 96;
+    const vBase = R * 1.55;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * FW_TAU + (Math.random() - 0.5) * 0.14;
+      const sp = vBase * (0.5 + Math.random() * 0.65);
+      const rb = (Math.random() < 0.3 && rainbow) ? rainbow[(Math.random() * rainbow.length) | 0] : null;
+      fwSpark(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 12 * sc, rb || cols[(Math.random() * cols.length) | 0],
+        { g: 84, drag: 1.55, life: 2.5 + Math.random() * 1.1, size: 2.2 + Math.random() * 1.7, ember: 0.02 + Math.random() * 0.04, rainbow: rainbow });
+    }
+    fwAddSmokeRing(x, y, 9, R * 1.0, 1, cols);
+  }
+
+  function fwBurstFinale(x, y, R, cols, sc) {
+    const n = 84;
+    const vBase = R * 2.0;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * FW_TAU + (Math.random() - 0.5) * 0.16;
+      const sp = vBase * (0.5 + Math.random() * 0.55);
+      fwSpark(x, y, Math.cos(a) * sp, Math.sin(a) * sp, cols[(Math.random() * cols.length) | 0],
+        { g: 38, drag: 2.0, life: 1.5 + Math.random() * 0.8, size: 2.6 + Math.random() * 2.2 });
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * FW_TAU + 0.2;
+      const sp = vBase * (0.2 + Math.random() * 0.2);
+      fwSpark(x, y, Math.cos(a) * sp, Math.sin(a) * sp, cols[3], { g: 26, drag: 2.1, life: 1.1 + Math.random() * 0.5, size: 3.0 });
+    }
+    // 반짝이 여운 — 하늘에 잠시 머물다 가라앉는 흰·금빛 글리터
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * FW_TAU, d = R * (0.15 + Math.random() * 0.8);
+      fwAdd({
+        kind: 'glitter', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d,
+        vx: (Math.random() - 0.5) * 18, vy: 6 + Math.random() * 16, g: 8, drag: 1.4,
+        life: 2.0 + Math.random() * 1.4, size: 2.1 + Math.random() * 1.8,
+        rgb: cols[(Math.random() * cols.length) | 0], tw: Math.random() * FW_TAU, trail: false
+      });
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = Math.random() * FW_TAU, d = R * (0.2 + Math.random() * 0.6);
+      fwAdd({
+        kind: 'glitter', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d,
+        vx: (Math.random() - 0.5) * 12, vy: 4 + Math.random() * 10, g: 6, drag: 1.3,
+        life: 1.9 + Math.random() * 1.2, size: 3.4, rgb: [255, 252, 236], tw: Math.random() * FW_TAU, trail: false
+      });
+    }
+    fwAddSmokeRing(x, y, 10, R * 1.25, 1, cols);
+  }
+
+  function fwPlayLaunch(id) {
+    fwSoundPlays += 1;
+    try { if (sfx.fireworkLaunch) sfx.fireworkLaunch(id); } catch (e) {}
+  }
+  function fwPlayBurst(id) {
+    fwSoundPlays += 1;
+    try { if (sfx.fireworkBurst) sfx.fireworkBurst(id); } catch (e) {}
+  }
+
+  function fwExplode(b, now) {
+    const x = b.tx, y = b.ty, sc = fwScaleNow();
+    const cols = b.pal || FW_PALETTES.star;
+    fwBurstCount += 1;
+    fwFlash(x, y, b.size * 1.25, cols[0]);
+    if (b.kind === 'star') fwBurstStar(x, y, b.size, cols, sc);
+    else if (b.kind === 'chrys') fwBurstChrys(x, y, b.size, cols, sc);
+    else if (b.kind === 'heart') fwBurstHeart(x, y, b.size, cols, sc);
+    else if (b.kind === 'willow') fwBurstWillow(x, y, b.size, cols, b.rainbow, sc);
+    else fwBurstFinale(x, y, b.size, cols, sc);
+    if (b.kind === 'finale') {
+      if (fireworkSkyHere()) fwShakeNow(now, 2.2, 460);   // 미세한 화면 흔들림
+      fwPlayBurst('fw_finale');
+    } else {
+      fwPlayBurst(b.kind === 'heart' ? 'fw_heart' : b.kind === 'willow' ? 'fw_willow' : (b.kind === 'chrys' ? 'fw_twin' : 'fw_star'));
+    }
+  }
+
+  function updateFireworks(dt) {
+    const now = performance.now();
+    for (let i = fwShows.length - 1; i >= 0; i--) {
+      const show = fwShows[i];
+      const el = (now - show.born) / 1000;
+      for (let j = 0; j < show.bursts.length; j++) {
+        const b = show.bursts[j];
+        if (!b.launched) {
+          if (el >= b.at) {
+            b.launched = true;
+            const rx = b.rx != null ? b.rx : show.startX;
+            const ry = b.ry != null ? b.ry : show.startY;
+            b.rocket = { x0: rx, y0: ry, wob: (Math.random() * 2 - 1) * Math.min(viewW * 0.045, 26), lastTrail: 0, cur: null };
+            fwPlayLaunch(show.id);   // 슈우욱 — 상승 소리
+          }
+          continue;
+        }
+        if (!b.exploded) {
+          const p = Math.min(1, (el - b.at) / b.rise);
+          const rk = b.rocket;
+          const e = 1 - Math.pow(1 - p, 1.6);   // 처음엔 빠르게, 꼭대기에서 살짝 느려지며
+          const wob = Math.sin(p * Math.PI) * rk.wob;
+          const x = rk.x0 + (b.tx - rk.x0) * e + wob;
+          const y = rk.y0 + (b.ty - rk.y0) * e;
+          rk.cur = { x: x, y: y };
+          // 꼬리 입자 — 상승 궤적을 따라 밝은 불꽃과 연기가 남습니다
+          if (el - rk.lastTrail > 0.022) {
+            rk.lastTrail = el;
+            const cols = b.kind === 'heart' ? FW_PALETTES.heart : (b.kind === 'willow' ? FW_PALETTES.willow : (b.pal || FW_PALETTES.star));
+            fwSpark(x + (Math.random() - 0.5) * 3, y + (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 22, 20 + Math.random() * 22,
+              cols[(Math.random() * cols.length) | 0], { g: 10, drag: 2.2, life: 0.26 + Math.random() * 0.24, size: 1.6 + Math.random() * 1.4, trail: false });
+            if (Math.random() < 0.3) fwSmokePuff(x, y, 4 + Math.random() * 3, 0.45);
+          }
+          if (p >= 1) {
+            b.exploded = true;
+            fwExplode(b, now);
+          }
+        }
+      }
+      if (show.bursts.every(function (b) { return b.exploded; })) fwShows.splice(i, 1);
+    }
+    for (let i = fwParts.length - 1; i >= 0; i--) {
+      const p = fwParts[i];
+      p.age += dt;
+      if (p.age >= p.life) { fwParts.splice(i, 1); continue; }
+      p.px = p.x; p.py = p.y;
+      const damp = Math.exp(-p.drag * dt);
+      p.vx *= damp;
+      p.vy = p.vy * damp + p.g * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      // 버들폭포 — 흘러내리며 잔불(반딧불 같은 가루)을 조금씩 떨어뜨립니다
+      if (p.ember > 0) {
+        p.ember -= dt;
+        if (p.ember <= 0 && p.age < p.life * 0.8) {
+          p.ember = 0.055 + Math.random() * 0.05;
+          fwAdd({
+            kind: 'ember', x: p.x + (Math.random() - 0.5) * 3, y: p.y + (Math.random() - 0.5) * 3,
+            vx: (Math.random() - 0.5) * 14, vy: 10 + Math.random() * 18, g: 26, drag: 1.6,
+            life: 0.5 + Math.random() * 0.55, size: 1.2 + Math.random() * 1.2,
+            rgb: (p.rainbow && Math.random() < 0.4) ? p.rainbow[(Math.random() * p.rainbow.length) | 0] : p.rgb,
+            tw: Math.random() * FW_TAU, trail: false
+          });
+        }
+      }
+    }
+  }
+
+  function drawFireworks(t, shake) {
+    if (!fireworkSkyHere()) return;
+    if (!fwShows.length && !fwParts.length) return;
+    const night = TIME.phase !== 'day' && outdoorLighting();
+    const dayMul = night ? 0.55 : 0.5;
+    const sx = shake ? shake.x : 0, sy = shake ? shake.y : 0;
+    ctx.save();
+    ctx.translate(sx, sy);
+    // 1) 연기·번쩍임 (source-over)
+    const smokeSpr = fwSmoke();
+    for (let i = 0; i < fwParts.length; i++) {
+      const p = fwParts[i];
+      const k = p.age / p.life;
+      if (p.kind === 'smoke') {
+        const a = Math.min(1, k * 6) * (1 - k) * 0.5 * p.mul * dayMul;
+        if (a <= 0.01) continue;
+        const s = p.size * (1 + k * 1.8) * 2.0;
+        ctx.globalAlpha = Math.min(1, a);
+        ctx.drawImage(smokeSpr, p.x - s / 2, p.y - s / 2, s, s);
+      } else if (p.kind === 'flash') {
+        const a = (1 - k) * (1 - k);
+        const s = p.size * (1.2 + k * 1.6);
+        ctx.globalAlpha = a * (night ? 0.9 : 0.75);
+        ctx.drawImage(fwGlow(p.rgb), p.x - s, p.y - s, s * 2, s * 2);
+      }
+    }
+    ctx.globalAlpha = 1;
+    // 2) 로켓 — 상승 빛줄기
+    for (let si = 0; si < fwShows.length; si++) {
+      const show = fwShows[si];
+      for (let j = 0; j < show.bursts.length; j++) {
+        const b = show.bursts[j];
+        if (!b.launched || b.exploded || !b.rocket || !b.rocket.cur) continue;
+        const c = b.rocket.cur;
+        const cols = b.pal || FW_PALETTES.star;
+        const rgb = cols[0];
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = night ? 0.9 : 0.75;
+        const gs = 26;
+        ctx.drawImage(fwGlow(rgb), c.x - gs / 2, c.y - gs / 2, gs, gs);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fff8d8';
+        ctx.fillRect(Math.round(c.x) - 1, Math.round(c.y) - 2, 2, 4);
+        ctx.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.95)';
+        ctx.fillRect(Math.round(c.x) - 1, Math.round(c.y) + 2, 2, 4);
+      }
+    }
+    // 3) 반짝이 입자 — 밤·노을엔 additive 글로우, 낮엔 선명한 사각 픽셀 + 은은한 연출
+    ctx.globalCompositeOperation = night ? 'lighter' : 'source-over';
+    for (let i = 0; i < fwParts.length; i++) {
+      const p = fwParts[i];
+      if (p.kind === 'smoke' || p.kind === 'flash') continue;
+      const k = p.age / p.life;
+      let a = Math.min(1, (1 - k) * 1.7);
+      if (p.kind === 'glitter') a *= 0.45 + 0.55 * Math.abs(Math.sin(t * 9 + p.tw));
+      else if (k > 0.55) a *= 0.65 + 0.35 * Math.abs(Math.sin(t * 16 + p.tw));
+      if (a <= 0.02) continue;
+      const rgb = p.rgb;
+      const key = rgb[0] + ',' + rgb[1] + ',' + rgb[2];
+      const sz = Math.max(1, p.size * (1 - k * 0.35));
+      const gs = sz * (night ? 7.5 : 5.0);
+      ctx.globalAlpha = a * (night ? 0.8 : 0.45);
+      ctx.drawImage(fwGlow(rgb), p.x - gs / 2, p.y - gs / 2, gs, gs);
+      ctx.globalAlpha = 1;
+      // 꼬리 — 이전 위치에서 지금 위치까지 짧은 도트 선
+      if (p.trail !== false && p.px != null) {
+        const dx = p.x - p.px, dy = p.y - p.py;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.min(8, Math.max(1, Math.round(dist / 2.2)));
+        ctx.fillStyle = 'rgba(' + key + ',' + (a * (night ? 0.5 : 0.38)).toFixed(3) + ')';
+        for (let s = 1; s <= steps; s++) {
+          const f = s / steps;
+          const px = p.px + dx * f, py = p.py + dy * f;
+          const ts = Math.max(1, sz * 0.5 * f);
+          ctx.fillRect(Math.round(px - ts / 2), Math.round(py - ts / 2), Math.max(1, Math.round(ts)), Math.max(1, Math.round(ts)));
+        }
+      }
+      // 밝은 사각 코어 — 낮엔 어두운 테두리로 하늘·풍경과 대비
+      if (!night && sz >= 2.2) {
+        ctx.fillStyle = 'rgba(32,24,54,' + (a * 0.42).toFixed(3) + ')';
+        ctx.fillRect(Math.round(p.x - sz / 2) - 1, Math.round(p.y - sz / 2) - 1, Math.round(sz) + 2, Math.round(sz) + 2);
+      }
+      ctx.fillStyle = 'rgba(' + key + ',' + Math.min(1, a).toFixed(3) + ')';
+      const core = Math.max(1, Math.round(sz));
+      ctx.fillRect(Math.round(p.x - core / 2), Math.round(p.y - core / 2), core, core);
+      if (sz >= 2.6 && a > 0.5) {
+        ctx.fillStyle = 'rgba(255,255,255,' + (a * (night ? 0.85 : 0.65)).toFixed(3) + ')';
+        ctx.fillRect(Math.round(p.x - core / 2), Math.round(p.y - core / 2), Math.max(1, Math.round(core * 0.5)), Math.max(1, Math.round(core * 0.5)));
+      }
+    }
+    ctx.restore();
+  }
+
+  // 가방 [🎆 쏘기] · 서버 firework/firework_fail 응답 처리
+  function fireworkToastText(id, nick) {
+    const def = FIREWORK_BY_ID[id];
+    const nm = def ? (def.short || def.name) : '폭죽';
+    return '🎆 ' + nick + '님이 [' + nm + ']' + josa(nm, '을', '를') + ' 쐈어요!' + (id === 'fw_finale' ? ' ✨' : '');
+  }
+
+  function fireFirework(id) {
+    const def = FIREWORK_BY_ID[id];
+    if (!def) return false;
+    if (gatherCount(id) <= 0) { toast('🎆 ' + def.name + '이 없어요 · 잡화점 🍬 잡화에서 살 수 있어요'); return false; }
+    if (!fireworkSkyHere()) { toast('하늘이 보이는 야외에서 쏴 주세요!'); return false; }
+    const now = performance.now();
+    if (now - fwLastSentAt < FIREWORK_COOLDOWN_MS) { toast('🎆 방금 폭죽을 쐈어요 · 잠깐 뒤에 다시 쏴 주세요'); return false; }
+    // 소모품 1개 사용 — 서버가 broadcastAll로 확인해 주면 모두의 화면에서 터지고, 거절되면 firework_fail에서 돌려받습니다
+    const left = Math.max(0, gatherCount(id) - 1);
+    if (left > 0) S.inv[id] = left; else delete S.inv[id];
+    persist();
+    updateBag();
+    fwLastSentAt = now;
+    fwPending = { id: id, at: now };
+    const sent = net.send({ t: 'firework', id: id });
+    if (!sent) {
+      fwPending = null; fwLastSentAt = 0;
+      S.inv[id] = gatherCount(id) + 1;
+      persist(); updateBag();
+      toast('지금은 마을에 연결되어 있지 않아 폭죽을 쏠 수 없어요');
+      return false;
+    }
+    return true;
+  }
+
+  function onFireworkMsg(msg) {
+    const id = String(msg.id || '');
+    if (!FIREWORK_BY_ID[id]) return;
+    const nick = String(msg.nick || '이웃').slice(0, 12);
+    const isMine = nick === S.nickname || nick === self.nickname;
+    if (isMine && fwPending && fwPending.id === id) fwPending = null;
+    // 하늘이 보이는 장면에서만 연출 — 실내에서 접속 중이면 토스트만 받습니다
+    if (fireworkSkyHere()) spawnFireworkShow(id, nick, Number(msg.at) || Date.now());
+    toast(fireworkToastText(id, nick), id === 'fw_finale' ? 3200 : 2400);
+  }
+
+  function onFireworkFail(msg) {
+    const id = String(msg.id || '');
+    const reason = String(msg.reason || '');
+    if (fwPending && fwPending.id === id) {
+      // 차감했던 폭죽 1개를 그대로 돌려받습니다
+      if (FIREWORK_BY_ID[id]) {
+        S.inv[id] = gatherCount(id) + 1;
+        persist(); updateBag();
+      }
+      fwPending = null;
+    }
+    if (reason === 'cooldown') toast('🎆 방금 쏜 폭죽이 아직 터지는 중이에요 · 잠깐 뒤에 다시 쏴 주세요');
+    else if (reason === 'indoor') { fwLastSentAt = 0; toast('하늘이 보이는 야외에서 쏴 주세요!'); }
+    else if (reason !== 'bad') toast('폭죽을 쏘지 못했어요');
+  }
+
   function render(t) {
+    const fwSh = fwShakeOffset();
+    fwShakeView.x = fwSh.x; fwShakeView.y = fwSh.y;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
     if (scene.interior) {
@@ -32262,7 +32914,7 @@
 
     ctx.save();
     ctx.scale(zoom, zoom);
-    ctx.translate(-cam.x, -cam.y);
+    ctx.translate(-cam.x + fwShakeView.x / zoom, -cam.y + fwShakeView.y / zoom);
 
     if (scene.interior) {
       const rw = scene.width * TILE, rh = scene.height * TILE;
@@ -32638,6 +33290,8 @@
     drawRainbow(t);
     // 🦋 반딧불이·황금 풍뎅이·무지개 모르포 나비·은빛 동굴 나방의 은은한 발광 (어둠 위에 얹음)
     if (sceneId === 'outside' || sceneId === 'cave') drawBugGlows(t);
+    // 🎆 폭죽 5종 — 화면 위쪽 하늘 영역에 터지는 파티클 (어둠·날씨 위에 얹고 이름표 아래)
+    drawFireworks(t, fwShakeView);
 
     // 🐟 대형 수족관 — 깊은 남청색 딥씨 무드 (화면 전체에 은은한 물속 어두움)
     if (sceneId === 'museum_fish') {
@@ -33752,7 +34406,7 @@
   function drawNightLights(t, strength) {
     ctx.save();
     ctx.scale(zoom, zoom);
-    ctx.translate(-cam.x, -cam.y);
+    ctx.translate(-cam.x + fwShakeView.x / zoom, -cam.y + fwShakeView.y / zoom);
     ctx.globalCompositeOperation = 'lighter';
 
     for (let i = 0; i < scene.objects.length; i++) {
@@ -34083,6 +34737,7 @@
     updateBeachFootprints(now);
     updatePuddles(now);   // 🌧️ 비 오는 날 마을 물웅덩이 — 비·장면 조건과 밟기 판정
     updateParticles(dt);
+    updateFireworks(dt);
     mafiaTick();
     holdemTick();
     refreshTime();
@@ -37216,6 +37871,37 @@
         fishNote: dom.bagFishNote.textContent,
         fishRows: rows(dom.bagFishList),
         tip: (dom.bagModal.querySelector('.shop-tip') || {}).textContent || null
+      };
+    },
+    // 🎆 폭죽 5종 (검수용) — 보유·진행 중 연출·입자 수·화면 흔들림·소리 횟수
+    giveFirework: function (id, n) {
+      if (!FIREWORK_BY_ID[id]) return 0;
+      const add = Math.floor(Number(n == null ? 1 : n) || 0);
+      const next = Math.max(0, gatherCount(id) + add);
+      if (next > 0) S.inv[id] = next; else delete S.inv[id];
+      persist(); updateBag();
+      return gatherCount(id);
+    },
+    fireFirework: function (id) { return fireFirework(id); },
+    fireworks: function () {
+      const nowP = performance.now();
+      return {
+        items: FIREWORKS.map(function (f) { return { id: f.id, name: f.name, short: f.short, price: f.price, desc: f.desc, have: gatherCount(f.id) }; }),
+        skyVisible: fireworkSkyHere(),
+        shows: fwShows.map(function (s) {
+          return { id: s.id, nick: s.nick, ageMs: Math.round(nowP - s.born), bursts: s.bursts.length, exploded: s.bursts.filter(function (b) { return b.exploded; }).length };
+        }),
+        particles: fwParts.length,
+        sparkParticles: fwParts.filter(function (p) { return p.kind !== 'smoke' && p.kind !== 'flash'; }).length,
+        smokeParticles: fwParts.filter(function (p) { return p.kind === 'smoke'; }).length,
+        trailParticles: fwParts.filter(function (p) { return p.kind === 'ember' || p.kind === 'glitter'; }).length,
+        shakeActive: fwShake.until > nowP,
+        shakeAmp: fwShake.amp,
+        lastSentAt: fwLastSentAt,
+        pending: fwPending ? { id: fwPending.id, at: fwPending.at } : null,
+        soundPlays: fwSoundPlays,
+        soundAttempts: (sfx.status().fireworkSounds || 0),
+        burstCount: fwBurstCount
       };
     },
     // 🥖 빵집 검수용 — 퀘스트 상태·모은 밀을 바로 맞추고 제빵사 창도 새로 그립니다

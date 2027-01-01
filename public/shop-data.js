@@ -899,7 +899,7 @@
     { id: 'outfit', name: '👕 의상', desc: '한 번 사면 평생 보유 · 언제든 갈아입어요' },
     { id: 'hat', name: '🎩 액세서리', desc: '한 번 사면 평생 보유' },
     { id: 'home', name: '📦 생활용품', desc: '집에 놓고 쓰는 살림살이' },
-    { id: 'goods', name: '🍬 잡화', desc: '쓰면 줄어드는 소모품' }
+    { id: 'goods', name: '🍬 잡화', desc: '쓰면 줄어드는 소모품 · 🎆 폭죽 5종' }
   ];
 
   /* ------------------------------------------------------------ 🪑 공방 가구점 '사기' 카테고리 */
@@ -957,6 +957,13 @@
     return { id: f.id, kind: 'floor', cat: 'decor', item: f.id, name: f.name, price: f.price, icon: '🪵', desc: f.desc };
   });
 
+  // 🎆 폭죽 5종 (2027-01-02 ?v=20270102a) — 잡화점 '🍬 잡화' 탭에서 1,000 ~ 3,000코인에 팔아요.
+  //    · 여러 개 구매 가능 · 가방 칸(bagTotal)을 쓰지 않아 가방이 가득 차도 살 수 있어요.
+  //    · 가방에서 [🎆 쏘기] → 서버(worker.js onFirework)가 id·쿨다운을 확인해 마을 모두의 하늘에 알립니다.
+  var FIREWORK_STOCK = (window.FIREWORKS || []).map(function (f) {
+    return { id: f.id, kind: 'firework', cat: 'goods', name: f.name, price: f.price, icon: '🎆', desc: f.desc };
+  });
+
   window.STOCK = [
     // 🔧 도구 — 낚시대·호미·잠자리채·곡괭이 4종 모두 내구도 100회 · 언제든 예비를 여러 개 사 둘 수 있어요 (2026-12-29 ?v=20261229f)
     { id: 'rod', kind: 'rod', cat: 'tool', name: '낚시대', price: 120,
@@ -985,7 +992,7 @@
       desc: '내 캐릭터 창에서 닉네임을 한 번 바꿔요.' },
     { id: 'ticket-avatar', kind: 'ticket', cat: 'goods', item: 'avatar', icon: '🎫', name: '아바타 변경권', price: 200,
       desc: '내 캐릭터 창에서 아바타를 한 번 바꿔요.' }
-  ].concat(OUTFIT_STOCK).concat(HAT_STOCK);
+  ].concat(OUTFIT_STOCK).concat(HAT_STOCK).concat(FIREWORK_STOCK);
 
   /* ------------------------------------------------------------ 🪑 공방 가구점 '🪑 가구' 소분류 (2026-12-20) */
   // 공방 가구점의 🪑 가구 탭 바로 아래에 뜨는 필터 칩 6개(전체 + 5가지)와 가구별 소분류 표입니다.

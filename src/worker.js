@@ -30,6 +30,12 @@ const RESPAWN_MS = 60 * 1000;
 const MAX_PLAYERS = 40;
 // 🍳 요리를 먹으면 음식에 따라 최대 10분(600초) 동안 캐릭터 주변에 반짝이가 떠다닙니다
 const SPARKLE_MS = 10 * 60 * 1000;
+// 🎆 폭죽 5종 (2027-01-02 ?v=20270102a) — 잡화점 '🍬 잡화'에서 파는 소모품.
+//    · 클라이언트가 보낸 fw_id를 이 화이트리스트로 확인하고, 1인 1초 쿨다운(GIFT_GAP_MS와 별개) 뒤 접속한 모두에게 broadcastAll로 알립니다.
+//    · 상태 저장 없음(부하 거의 0) · 하늘이 보이는 야외 장면(outside·fossil·sun_garden)에서만 받습니다.
+const FIREWORK_IDS = ['fw_star', 'fw_twin', 'fw_heart', 'fw_willow', 'fw_finale'];
+const FIREWORK_COOLDOWN_MS = 1000;
+const FIREWORK_SKY_SCENES = ['outside', 'fossil', 'sun_garden'];
 // 2026-12-18 동쪽 20칸 확장 — 마을 64×60 → 84×60 (1344×960px). 0~63열 좌표는 그대로입니다.
 const WORLD_W = 1344;
 const WORLD_H = 960;
@@ -2918,6 +2924,8 @@ export class VillageRoom {
     this.fossilNodes = makeFossilNodes();
     // 🛤️ 광차 1대 단독 운행 락 — { id, nick, until } (서버 시각이 지나면 자동 만료 · 끊기면 해제)
     this.cartLock = null;
+    // 🎆 폭죽 1인 1초 쿨다운 — 닉네임 -> 마지막으로 쏜 서버 시각(ms). 메모리에만 두어 저장 부하가 없습니다
+    this.fireworkLast = {};
     // 🏛️ 마을 박물관 기증 기록 — itemId -> { donor, at } (ctx.storage('museumDonations'))
     this.museumDonations = {};
     this.sunSpots = { sg1: null, sg2: null };   // ☀️ 낙원 한정 식물 현재 자리(후보 인덱스) — 리젠 때마다 랜덤 이동
@@ -3631,6 +3639,8 @@ export class VillageRoom {
       case 'sparkle': return this.onSparkle(ws, st, msg);
       // 🌅 떡국 해오름 금빛 오라 — 남은 시간을 같은 장면 사람들에게 알립니다 (?v=20261230b)
       case 'sunrise': return this.onSunrise(ws, st, msg);
+      // 🎆 폭죽 쏘기 — id 화이트리스트 · 1초 쿨다운 확인 후 접속한 모두의 하늘에 알립니다 (?v=20270102a)
+      case 'firework': return this.onFirework(ws, st, msg);
       // ⛺ 캠핑장 모닥불에 간식을 굽기 시작하면 같은 장면 사람들에게 알립니다
       case 'camp_grill': return this.onCampGrill(ws, st, msg);
       // 🪑 앉기·눕기 자세를 같은 장면 사람들에게 알립니다
@@ -4360,6 +4370,39 @@ export class VillageRoom {
     ws.serializeAttachment(st);
     this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene || 'outside', ws);
     this.sendTo(ws, { t: 'sunrise_ok', leftMs: left });
+  }
+
+  /* ------------------------------ 🎆 폭죽 5종 ------------------------------ */
+  // 잡화점에서 산 폭죽 id를 화이트리스트로 확인하고 1인 1초 쿨다운을 지켜 접속한 모두에게 알립니다.
+  //  · 하늘이 보이는 야외(마을·화석 발굴터·숨겨진 낙원)에서만 — 실내에서 누른 경우는 firework_fail(indoor)로 돌려줍니다.
+  //  · 서버는 상태를 저장하지 않습니다(부하 거의 0). 응답은 가짜가 아니라 실제 수신자 모두에게 broadcastAll.
+  onFirework(ws, st, msg) {
+    if (!st.joined) return;
+    const fwId = String(msg.id || '');
+    if (FIREWORK_IDS.indexOf(fwId) === -1) {
+      this.sendTo(ws, { t: 'firework_fail', id: fwId.slice(0, 24), reason: 'bad' });
+      return;
+    }
+    const scene = st.scene || 'outside';
+    if (FIREWORK_SKY_SCENES.indexOf(scene) === -1) {
+      this.sendTo(ws, { t: 'firework_fail', id: fwId, reason: 'indoor' });
+      return;
+    }
+    const now = Date.now();
+    const nick = st.nickname || '';
+    if (!this.fireworkLast || typeof this.fireworkLast !== 'object') this.fireworkLast = {};
+    const prev = this.fireworkLast[nick] || 0;
+    if (now - prev < FIREWORK_COOLDOWN_MS) {
+      this.sendTo(ws, { t: 'firework_fail', id: fwId, reason: 'cooldown', waitMs: FIREWORK_COOLDOWN_MS - (now - prev) });
+      return;
+    }
+    this.fireworkLast[nick] = now;
+    // 오래된 쿨다운 기록은 가끔 정리 (메모리 누수 방지)
+    const keys = Object.keys(this.fireworkLast);
+    if (keys.length > 200) {
+      keys.forEach((k) => { if (now - this.fireworkLast[k] > 60000) delete this.fireworkLast[k]; });
+    }
+    this.broadcastAll({ t: 'firework', id: fwId, nick: nick, at: now });
   }
 
   // ⛺ 캠핑장 모닥불 굽기 — CAMP_GRILL에 있는 생 간식만 받아, 같은 장면 사람들에게 굽는 중임을 알립니다.

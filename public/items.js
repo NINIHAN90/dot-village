@@ -400,3 +400,21 @@ window.GEM_ITEMS = [
   { id: 'gem_legend_trophy', name: '전설의 다이아 트로피', emoji: '🏆', group: 'legend', kind: 'furniture', rarity: 'legend', chance: 35, price: 2800,
     desc: '다이아몬드와 금·루비로 완성한 전설의 트로피. 어떤 방에 두어도 시선을 단번에 사로잡아요.' }
 ];
+
+/* 🎆 폭죽 5종 (2027-01-02 ?v=20270102a) — 동네 잡화점 '🍬 잡화' 탭에서 파는 소모품 (1,000 ~ 3,000코인).
+ *    · window.FIREWORKS : 잡화점 판매 목록(STOCK) · 가방 · 서버(worker.js FIREWORK_IDS) · 하늘 연출(game.js)이 같은 id를 씁니다.
+ *    · 가방 칸(bagTotal)을 쓰지 않아 가방이 가득 차도 살 수 있어요 — S.inv에 쌓이고 가방에서 [🎆 쏘기]로 사용합니다.
+ *    · short : 토스트에 보여 주는 짧은 이름 · desc : 잡화점·가방 설명
+ *    · 아이콘(16×16)은 public/art.js drawItem의 fw_* 그림입니다. */
+window.FIREWORKS = [
+  { id: 'fw_star', name: '별똥별 폭죽', short: '별똥별 폭죽', price: 1000,
+    desc: '단발 컬러 스타버스트 · 노랑·하늘·민트 불꽃이 반짝' },
+  { id: 'fw_twin', name: '쌍둥이 국화 폭죽', short: '쌍둥이 국화 폭죽', price: 1500,
+    desc: '2연발 둥근 국화 불꽃 · 주황·보라 불빛이 나란히' },
+  { id: 'fw_heart', name: '핑크 하트 폭죽', short: '하트 폭죽', price: 2000,
+    desc: '하늘에 하트 모양으로 크게 퍼지는 핑크·화이트 불꽃' },
+  { id: 'fw_willow', name: '금빛 버들 폭포 폭죽', short: '금빛 버들 폭포 폭죽', price: 2500,
+    desc: '높이 올라가 길게 흘러내리는 금빛·무지개 꼬리 버들 불꽃' },
+  { id: 'fw_finale', name: '그랜드 피날레 폭죽', short: '그랜드 피날레 폭죽', price: 3000,
+    desc: '5연발 초대형 멀티 컬러 · 미세한 화면 흔들림과 반짝이 여운' }
+];
