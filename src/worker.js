@@ -17,7 +17,7 @@
 const ROOM_NAME = 'main-village';
 // 🛠️ 2027-01-01 긴급 전체 점검 — true인 동안 마을 전체(정적 페이지·WebSocket·Durable Object)를 닫습니다.
 //    false로 되돌리면 바로 정상 오픈. /health만 예외로 200 { ok: true, maintenance: true }를 돌려줍니다.
-const MAINTENANCE_MODE = true;
+const MAINTENANCE_MODE = false;
 const MAINTENANCE_MESSAGE = '점검 중입니다';
 const MAINTENANCE_HTML = '<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>소소한 동네 마을 — 점검 중</title>\n<style>\n  html,body{margin:0;height:100%}\n  body{display:flex;align-items:center;justify-content:center;background:#f4efe2;color:#3c3a33;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}\n  main{max-width:420px;padding:32px 24px;text-align:center}\n  .icon{font-size:56px;line-height:1;margin-bottom:18px}\n  h1{margin:0 0 12px;font-size:22px;font-weight:800;letter-spacing:-.02em}\n  p{margin:0;font-size:15px;line-height:1.6;color:#6b6659;word-break:keep-all}\n</style>\n</head>\n<body>\n<main>\n  <div class="icon">🛠️</div>\n  <h1>잠시 점검 중이에요</h1>\n  <p>더 나은 마을로 곧 다시 열릴게요!</p>\n</main>\n</body>\n</html>';
 function maintenancePageResponse() {
