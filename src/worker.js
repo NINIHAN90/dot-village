@@ -439,11 +439,11 @@ const JAZZ_ALCOHOL_DRINKS = ['bluelagoon', 'oldfashioned', 'gingerhighball'];
 const JAZZ_DRINK_COUNTS_KEY = 'jazzDrinkCounts';
 const JAZZ_HIDDEN_TITLES_KEY = 'jazzHiddenTitles';
 const JAZZ_HIDDEN_TITLE_IDS = [JAZZ_DRUNK_TITLE_ID];
-// 🐲 히든 칭호 '요리왕비룡' — 조리 시간 20초 이상인 부엌 요리를 100번 완성하면 해금 (한 번 해금하면 계속 유지·장착)
-//    · 화면이 완성할 때마다 보내는 누적 횟수(cook20)를 닉네임별로 저장·검증하고, 100 이상일 때만 칭호를 열어 줍니다.
+// 🐲 히든 칭호 '요리왕비룡' — 조리 시간 20초 이상인 부엌 요리를 50번 완성하면 해금 (한 번 해금하면 계속 유지·장착)
+//    · 화면이 완성할 때마다 보내는 누적 횟수(cook20)를 닉네임별로 저장·검증하고, 50 이상일 때만 칭호를 열어 줍니다.
 //    · 모닥불 굽기(CAMP_GRILL, 2~2.5초)는 이 횟수에 포함되지 않습니다.
 const COOK20_TITLE_ID = 'cook_master_dragon';
-const COOK20_TITLE_NEED = 100;
+const COOK20_TITLE_NEED = 50;
 const COOK20_COUNT_MAX = 999999;
 const COOK20_COUNTS_KEY = 'cook20Counts';
 const COOK20_HIDDEN_TITLES_KEY = 'cook20HiddenTitles';
@@ -553,7 +553,7 @@ const TITLE_NAMES = {
   jazz_drunk: '주정뱅이',
   // 🐋 고래가 나타났다! — 물고기 500마리를 모아 고래를 보내 준 기여자 모두에게 주는 히든 칭호
   whale_savior: '고래의 은인',
-  // 🐲 20초 이상 부엌 요리 100개 완성 → 요리왕비룡
+  // 🐲 20초 이상 부엌 요리 50개 완성 → 요리왕비룡
   cook_master_dragon: '요리왕비룡',
   // 🛒 광차 100번 탑승 → 레일 폭주족
   rail_racer: '레일 폭주족',
@@ -2895,7 +2895,7 @@ export class VillageRoom {
     this.silphiTitles = {};      // 닉네임 -> { silphi_love, silphi_friend, silphi_outcast } 한 번 해금하면 계속 유지
     this.jazzDrinkCounts = {};  // 🥴 닉네임 -> 로우 타이드 술 메뉴 구매 횟수 (0~50) — 50회에 주정뱅이 해금
     this.jazzTitles = {};        // 🥴 닉네임 -> { jazz_drunk } 한 번 해금하면 계속 유지
-    this.cook20Counts = {};     // 🐲 닉네임 -> 20초 이상 부엌 요리 완성 누적 횟수 (100에서 요리왕비룡 해금)
+    this.cook20Counts = {};     // 🐲 닉네임 -> 20초 이상 부엌 요리 완성 누적 횟수 (50에서 요리왕비룡 해금)
     this.cook20Titles = {};      // 🐲 닉네임 -> { cook_master_dragon } 한 번 해금하면 계속 유지
     this.railCounts = {};       // 🛒 닉네임 -> 광차 탑승 누적 횟수 (100에서 레일 폭주족 해금)
     this.railTitles = {};        // 🛒 닉네임 -> { rail_racer } 한 번 해금하면 계속 유지
@@ -3178,7 +3178,7 @@ export class VillageRoom {
           if (Object.keys(rec).length) this.cook20Titles[k] = rec;
         });
       }
-      // 저장본에 횟수 100 이상이 남아 있으면 해금 기록도 함께 맞춰 둡니다
+      // 저장본에 횟수 50 이상이 남아 있으면 해금 기록도 함께 맞춰 둡니다
       Object.keys(this.cook20Counts).forEach((k) => {
         if (this.cook20Counts[k] >= COOK20_TITLE_NEED) {
           if (!this.cook20Titles[k] || typeof this.cook20Titles[k] !== 'object') this.cook20Titles[k] = {};
@@ -3697,7 +3697,7 @@ export class VillageRoom {
       case 'jazz_key': return this.jazzIssueKey(ws, st);
       // 🥴 로우 타이드 술 메뉴 주문 — 술 50회 구매 시 히든 칭호 '주정뱅이' 해금
       case 'jazz_drink': return this.onJazzDrink(ws, st, msg);
-      // 🐲 20초 이상 부엌 요리 완성 횟수 동기화 — 100개째에 히든 칭호 '요리왕비룡' 해금
+      // 🐲 20초 이상 부엌 요리 완성 횟수 동기화 — 50개째에 히든 칭호 '요리왕비룡' 해금
       case 'cook20': return this.onCook20(ws, st, msg);
       // 🛒 광차 탑승 누적 횟수 동기화 — 100번째에 히든 칭호 '레일 폭주족' 해금 (탑승 자체는 cart_ride가 셉니다)
       case 'rail_sync': return this.onRailSync(ws, st, msg);
@@ -6886,7 +6886,7 @@ export class VillageRoom {
   }
 
   // 화면이 20초 이상 요리를 완성할 때마다 보내는 누적 횟수 — 줄어들지 않게 최대값만 저장하고,
-  // 100 이상이 되면(또는 이미 그 이상이면) 히든 칭호 '요리왕비룡'을 한 번만 열어 줍니다.
+  // 50 이상이 되면(또는 이미 그 이상이면) 히든 칭호 '요리왕비룡'을 한 번만 열어 줍니다.
   async onCook20(ws, st, msg) {
     if (!st.joined) return;
     const key = String(st.nickname || '').trim().slice(0, 10);
@@ -7835,7 +7835,7 @@ export class VillageRoom {
     const titleId = String((msg && msg.titleId) || '').slice(0, 32);
     if (!TITLE_NAMES[titleId]) return;
     // 서버가 직접 해금하는 칭호(실피·주정뱅이)는 여기서 받지 않고, 서버 내부에서 바로 기록합니다.
-    // 🐲 요리왕비룡은 서버에 저장된 완성 횟수가 100 이상이거나 이미 해금된 사람만 게시판에 올릴 수 있습니다.
+    // 🐲 요리왕비룡은 서버에 저장된 완성 횟수가 50 이상이거나 이미 해금된 사람만 게시판에 올릴 수 있습니다.
     const allowed = TITLE_IDS.indexOf(titleId) !== -1 || titleId === 'pirate_ally'
       || (titleId === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(st.nickname))
       || (titleId === COOK20_TITLE_ID && (this.cook20HiddenTitleUnlocked(nick, titleId) || this.cook20CountOf(nick) >= COOK20_TITLE_NEED))

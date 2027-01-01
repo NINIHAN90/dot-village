@@ -2106,7 +2106,7 @@
     { id: 'jazz_drunk', kind: 'jazz', emoji: '🥴', name: '주정뱅이' },
     // 🐋 고래가 나타났다! — 물고기 50마리 이상을 모아 고래를 보내 준 은인에게만 (따기 전에는 목록·개수 어디에도 안 보임)
     { id: 'whale_savior', kind: 'whale', emoji: '🐋', name: '고래의 은인' },
-    // 🐲 히든 칭호 '요리왕비룡' — 조리 시간 20초 이상인 부엌 요리를 100번 완성하면 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
+    // 🐲 히든 칭호 '요리왕비룡' — 조리 시간 20초 이상인 부엌 요리를 50번 완성하면 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
     { id: 'cook_master_dragon', kind: 'cook20', emoji: '🐲', name: '요리왕비룡' },
     // 🛒 히든 칭호 '레일 폭주족' — 광차를 100번 타면 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
     { id: 'rail_racer', kind: 'rail', emoji: '🛒', name: '레일 폭주족' },
@@ -2117,9 +2117,9 @@
   function isSilphiHiddenTitle(id) { return id === 'silphi_love' || id === 'silphi_friend' || id === 'silphi_outcast'; }
   function isJazzHiddenTitle(id) { return id === 'jazz_drunk'; }
   function isWhaleHiddenTitle(id) { return id === 'whale_savior'; }
-  // 🐲 요리왕비룡 — 20초 이상 걸리는 COOK_RECIPES만 1개씩 세어 100개에서 해금 (모닥불 굽기 CAMP_GRILL은 2~2.5초라 제외)
+  // 🐲 요리왕비룡 — 20초 이상 걸리는 COOK_RECIPES만 1개씩 세어 50개에서 해금 (모닥불 굽기 CAMP_GRILL은 2~2.5초라 제외)
   const COOK20_HIDDEN_TITLE_ID = 'cook_master_dragon';
-  const COOK20_TITLE_NEED = 100;
+  const COOK20_TITLE_NEED = 50;
   const COOK20_MIN_MS = 20000;
   const COOK20_COUNT_MAX = 999999;
   function isCook20HiddenTitle(id) { return id === COOK20_HIDDEN_TITLE_ID; }
@@ -6525,7 +6525,7 @@
     if (isJazzHiddenTitle(id)) return Array.isArray(S.jazzTitles) && S.jazzTitles.indexOf(id) !== -1;
     // 🐋 고래의 은인 — 고래가 떠난 뒤 물고기 50마리 이상 기여자에게 받은 히든 칭호
     if (isWhaleHiddenTitle(id)) return Array.isArray(S.whaleTitles) && S.whaleTitles.indexOf(id) !== -1;
-    // 🐲 요리왕비룡 — 20초 이상 부엌 요리 100개 완성(로컬) 또는 서버 해금 확인
+    // 🐲 요리왕비룡 — 20초 이상 부엌 요리 50개 완성(로컬) 또는 서버 해금 확인
     if (isCook20HiddenTitle(id)) return (S.cook20Count || 0) >= COOK20_TITLE_NEED || (Array.isArray(S.cook20Titles) && S.cook20Titles.indexOf(id) !== -1);
     // 🛒 레일 폭주족 — 광차 100회 탑승(로컬) 또는 서버 해금 확인
     if (isRailHiddenTitle(id)) return (S.railCount || 0) >= RAIL_TITLE_NEED || (Array.isArray(S.railTitles) && S.railTitles.indexOf(id) !== -1);
@@ -6637,7 +6637,7 @@
     if (!S.connected) return false;
     return net.send({ t: 'cook20', count: S.cook20Count || 0 });
   }
-  // 100개 달성 — 목록·토스트·자동 장착(아직 칭호가 없을 때만)까지 다른 히든 칭호와 같은 흐름
+  // 50개 달성 — 목록·토스트·자동 장착(아직 칭호가 없을 때만)까지 다른 히든 칭호와 같은 흐름
   function grantCook20TitleLocal() {
     const t = TITLE_BY_ID[COOK20_HIDDEN_TITLE_ID];
     if (!t) return false;
@@ -6671,7 +6671,7 @@
     const before = S.cook20Count || 0;
     S.cook20Count = Math.min(COOK20_COUNT_MAX, before + 1);
     persist();
-    // 100개째라면 'cook20' 카운트를 먼저 보내 서버가 해금을 확인한 뒤 장착(title)·게시판(title_unlock) 순서로 갑니다
+    // 50개째라면 'cook20' 카운트를 먼저 보내 서버가 해금을 확인한 뒤 장착(title)·게시판(title_unlock) 순서로 갑니다
     sendCook20Progress();
     if ((S.cook20Count || 0) >= COOK20_TITLE_NEED && (!Array.isArray(S.cook20Titles) || S.cook20Titles.indexOf(COOK20_HIDDEN_TITLE_ID) === -1)) {
       grantCook20TitleLocal();
@@ -10688,7 +10688,7 @@
     }
     sfx.cookDone();
     toast(cookStationIcon(stStation) + ' ' + r.name + ' 완성! 가방에 담았어요');
-    // 🐲 20초 이상 요리(COOK_RECIPES ms >= 20000)만 완성 수령 시 1개씩 세고, 100개째에 히든 칭호 '요리왕비룡' 해금
+    // 🐲 20초 이상 요리(COOK_RECIPES ms >= 20000)만 완성 수령 시 1개씩 세고, 50개째에 히든 칭호 '요리왕비룡' 해금
     bumpCook20Count(r);
     return true;
   }
