@@ -285,19 +285,20 @@ window.OUTFITS = [
            inner: '#f8f6f0', accent: '#0066b2',
            sleeve: '#dc052d', sleeveDark: '#9c021f', sock: '#dc052d', sockDark: '#9c021f' }
   },
-  // 🐑 2027 정미년(붉은 양의 해) 새해 한정 — 1월 1일·2일 접속 선물로만 받는 코스튬 · 잡화점에서는 팔지 않습니다(giftOnly)
+  // 🐑 2027 정미년(붉은 양의 해) 새해 한정 — 1월 1일·2일 접속 선물로 받는 붉은양 코스튬(몸통) · 잡화점에서는 팔지 않습니다(giftOnly)
+  //    · 2027-01-01f: 후드(모자 슬롯 red_sheep_hood)와 몸통(의상 슬롯)으로 분리 — 단독으로 입으면 내 원래 머리·얼굴 그대로
   {
     id: 'red_sheep_suit', name: '붉은양 코스튬', price: 0, giftOnly: true,
-    desc: '붉은 양의 해를 맞아 새해 선물로 받은 포근한 붉은양 후드 코스튬. 시나몬롤 금색 뿔과 처진 양귀, 크림색 배와 리본까지 한 벌로 입어요.',
+    desc: '붉은 양의 해를 맞아 새해 선물로 받은 포근한 붉은양 코스튬의 몸통. 양털 몸통과 크림색 배, 골드 벨 목걸이, 동글 꼬리가 있어요. 붉은양 후드와 함께 입으면 한 벌의 양 코스튬이 돼요.',
     cut: 'pants', collar: 'onesie',
     art: 'sheep'
   },
-  // 🐑 2027 새해 — 2027-01-01 00:00:00 KST(서버 시각)부터 잡화점 의상 탭에서 300코인 상시 판매하는 흰양(크림양) 코스튬
+  // 🐑 2027 새해 — 2027-01-01 00:00:00 KST(서버 시각)부터 잡화점 의상 탭에서 150코인 상시 판매하는 흰양(크림양) 코스튬 몸통
   //    · releaseAt(2026-12-31T15:00:00Z = 2027-01-01 00:00 KST) 전에는 잡화점 목록에 보이지 않습니다 — game.js가 서버 시각으로 판정합니다.
   {
-    id: 'cream_sheep_suit', name: '흰양 코스튬', price: 300,
+    id: 'cream_sheep_suit', name: '흰양 코스튬', price: 150,
     releaseAt: Date.parse('2026-12-31T15:00:00.000Z'),
-    desc: '포근한 크림빛 양털 후드 코스튬. 시나몬롤 금색 뿔과 처진 양귀, 새하얀 배와 빨간 리본까지 한 벌로 입어요.',
+    desc: '포근한 크림빛 양털 코스튬의 몸통. 새하얀 배와 빨간 리본, 동글 꼬리가 있어요. 흰양 후드와 함께 입으면 한 벌의 양 코스튬이 돼요.',
     cut: 'pants', collar: 'onesie',
     art: 'sheep_cream'
   }
@@ -3069,9 +3070,100 @@ window.HAIR_COLORS = [
     return c;
   }
 
-  // 양 코스튬 캔버스 — art · dir · frame · avatar · hairStyle · hairColor · 실제 색(피부톤 포함)이 모두 캐시 키에 들어가
+  /* ---------------------------------------------------------- 🐑 양 코스튬 후드·몸통 분리 (2027-01-01f)
+   *  · 후드(모자 슬롯 red_sheep_hood / cream_sheep_hood): 0~14행의 오버레이(얼굴 창은 비움)만 뽑아
+   *    hats.js가 모자 스프라이트로 그립니다. 후드 그림은 아바타·헤어·머리색·피부톤·걷기 프레임과 무관하게
+   *    kind·view마다 하나로 고정입니다(전수 검사로 확인).
+   *  · 몸통(의상 슬롯 red_sheep_suit / cream_sheep_suit): 15~25행은 전체 세트와 100% 같은 양 몸통,
+   *    0~14행은 단독이면 착용자 본인의 머리·얼굴 그대로, 후드를 함께 쓰면(masked) 얼굴 창만 남깁니다.
+   *    → 후드 오버레이 + (얼굴 창만 남긴) 몸통 = 기존 20270101e 전체 세트와 픽셀 동일. */
+  const SHEEP_HOOD_ART = { red_sheep_hood: 'sheep', cream_sheep_hood: 'sheep_cream' };
+  function sheepHoodArtOf(hatId) {
+    return (typeof hatId === 'string' && SHEEP_HOOD_ART[hatId]) ? SHEEP_HOOD_ART[hatId] : '';
+  }
+  const sheepWinCache = {};
+  function sheepInWin(view, x, y) {
+    let m = sheepWinCache[view];
+    if (!m) {
+      m = {};
+      const win = SHEEP_WIN[view] || [];
+      for (let i = 0; i < win.length; i++) {
+        for (let k = win[i][1]; k <= win[i][2]; k++) m[win[i][0] + ',' + k] = true;
+      }
+      sheepWinCache[view] = m;
+    }
+    return !!m[y + ',' + x];
+  }
+  // 후드 오버레이 격자(0~14행만, 얼굴 창은 투명) — kind·view마다 한 번만 계산합니다
+  const sheepHoodGrids = {};
+  function sheepHoodGrid(kind, view) {
+    const k = (kind === 'sheep_cream' ? 'sheep_cream' : 'sheep') + ':' + view;
+    if (sheepHoodGrids[k]) return sheepHoodGrids[k];
+    const ref = buildPalette(0, '', 'buzz', '', null);
+    ref.cut = 'pants'; ref.outfit = ''; ref.accent = '';
+    const full = sheepCompose(kind, ref, view, 0);
+    const grid = [];
+    for (let y = 0; y < H; y++) {
+      const row = new Array(W).fill(null);
+      if (y <= 14) {
+        for (let x = 0; x < W; x++) {
+          if (sheepInWin(view, x, y)) continue;
+          row[x] = full[y][x] || null;
+        }
+      }
+      grid.push(row);
+    }
+    sheepHoodGrids[k] = grid;
+    return grid;
+  }
+  const sheepHoodCanvases = {};
+  function sheepHoodCanvas(kind, view) {
+    const k = (kind === 'sheep_cream' ? 'sheep_cream' : 'sheep') + ':' + view;
+    if (sheepHoodCanvases[k]) return sheepHoodCanvases[k];
+    const c = sheepToCanvas(sheepHoodGrid(kind, view));
+    sheepHoodCanvases[k] = c;
+    return c;
+  }
+  // 몸통 전용 격자 — masked=true(후드와 함께): 0~14행은 얼굴 창만 / masked=false(단독): 0~14행은 본인 머리·얼굴
+  function sheepBodyCells(kind, p, view, frame, masked) {
+    const full = sheepCompose(kind, p, view, frame);
+    let base = null;
+    const out = [];
+    for (let y = 0; y < H; y++) {
+      const row = new Array(W).fill(null);
+      if (y <= 14) {
+        if (masked) {
+          for (let x = 0; x < W; x++) if (sheepInWin(view, x, y)) row[x] = full[y][x] || null;
+        } else {
+          if (!base) base = build(p, view, frame);
+          for (let x = 0; x < W; x++) row[x] = base[y][x] || null;
+        }
+      } else {
+        for (let x = 0; x < W; x++) row[x] = full[y][x] || null;
+      }
+      out.push(row);
+    }
+    return out;
+  }
+  // 후드를 쓸 때 평상복 캐릭터의 0~14행은 얼굴 창만 남기고 지우고, 15행 아래는 긴 머리끝·포니테일 꼬리가
+  // 후드 밑으로 삐져나오지 않도록 가장 짧은 머리('buzz') 기준의 같은 몸·옷을 씁니다 — 목·어깨·뒷머리 삐져나옴 0px
+  function hoodComposeCells(base, body, view) {
+    const out = [];
+    for (let y = 0; y < H; y++) {
+      const row = new Array(W).fill(null);
+      if (y <= 14) {
+        for (let x = 0; x < W; x++) if (sheepInWin(view, x, y)) row[x] = base[y][x] || null;
+      } else {
+        for (let x = 0; x < W; x++) row[x] = body[y][x] || null;
+      }
+      out.push(row);
+    }
+    return out;
+  }
+
+  // 양 몸통 캔버스 — art · dir · frame · avatar · hairStyle · hairColor · 실제 색(피부톤 포함) · 후드 동반 여부가 모두 캐시 키에 들어가
   // 방향·걷기 프레임마다, 또 유저마다 다른 그림을 돌려줍니다
-  function sheepCanvas(art, dir, frame, avatarIndex, hairStyle, hairColor, extraPal) {
+  function sheepCanvas(art, dir, frame, avatarIndex, hairStyle, hairColor, extraPal, masked) {
     const kind = SHEEP_KINDS[art] ? art : 'sheep';
     const d = (dir === 'up' || dir === 'left' || dir === 'right') ? dir : 'down';
     const f = (frame === 1 || frame === 2) ? frame : 0;
@@ -3082,10 +3174,10 @@ window.HAIR_COLORS = [
     const p = buildPalette(i, '', hs, hc, extraPal);
     p.cut = 'pants'; p.outfit = ''; p.accent = '';   // 양 코스튬은 바지 차림 — 깃(카라)은 아바타 기본값 유지(베이스 그림과 동일)
     const key = 'sheep20:' + kind + ':' + d + ':' + f + ':' + i + ':' + (p.style || '') + ':' + hc + ':' +
-      [p.skin, p.skinDark, p.skinLight, p.hair, p.hairDark, p.hairLight].join(',');
+      [p.skin, p.skinDark, p.skinLight, p.hair, p.hairDark, p.hairLight].join(',') + (masked ? ':hood' : '');
     if (cache.has(key)) return cache.get(key);
     const view = (d === 'left' || d === 'right') ? 'side' : d;
-    let cells = sheepCompose(kind, p, view, f);
+    let cells = sheepBodyCells(kind, p, view, f, !!masked);
     if (d === 'left') cells = cells.map(function (r) { return r.slice().reverse(); });
     const c = sheepToCanvas(cells);
     cache.set(key, c);
@@ -3182,21 +3274,32 @@ window.HAIR_COLORS = [
 
   // outfitId 가 없으면 기본 복장. 캐시 키에 의상·머리 모양·머리색을 넣어 섞이지 않게 합니다.
   // extraPal(선택) — 추후 피부톤(태닝) 같은 pal 값을 덮어씌워 양 코스튬에도 그대로 반영됩니다.
-  function avatarCanvas(index, dir, frame, outfitId, hairStyle, hairColor, extraPal) {
+  // hatId(선택) — 양 후드(red_sheep_hood · cream_sheep_hood)를 쓰면 0~14행을 얼굴 창만 남기고 지워
+  //               후드 스프라이트가 머리·머리카락을 온전히 덮게 합니다(후드 단독 + 평상복 착용용).
+  function avatarCanvas(index, dir, frame, outfitId, hairStyle, hairColor, extraPal, hatId) {
     const i = Math.max(0, Math.min(window.AVATARS.length - 1, index | 0));
     const d = dir === 'left' || dir === 'right' || dir === 'up' ? dir : 'down';
     const oid = (typeof outfitId === 'string' && OUTFIT_BY_ID[outfitId]) ? outfitId : '';
-    // 🐑 양 코스튬(붉은양·흰양)은 일반 캐릭터 20×26 위에 후드를 얹어 그립니다 — dir(정면·뒷모습·좌우 옆모습)·frame(걷기)과
-    //    착용한 유저의 아바타·머리 모양·머리색·피부톤을 그대로 반영
-    if (isSheepOutfit(oid)) return sheepCanvas(OUTFIT_BY_ID[oid].art, d, frame, i, hairStyle, hairColor, extraPal);
+    const hoodArt = sheepHoodArtOf(hatId);
+    // 🐑 양 코스튬(붉은양·흰양)은 몸통 전용 의상 — 후드를 함께 쓰면(hoodArt) 얼굴 창만 남기고 후드가 덮습니다
+    if (isSheepOutfit(oid)) return sheepCanvas(OUTFIT_BY_ID[oid].art, d, frame, i, hairStyle, hairColor, extraPal, !!hoodArt);
     const f = frame === 1 || frame === 2 ? frame : 0;
     const hs = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : '';
     const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
     const ex = skinExtraKey(extraPal);
-    const key = i + ':' + oid + ':' + hs + ':' + hc + ':' + d + ':' + f + (ex ? ':' + ex : '');
+    const key = i + ':' + oid + ':' + hs + ':' + hc + ':' + d + ':' + f + (ex ? ':' + ex : '') + (hoodArt ? ':hood' : '');
     if (cache.has(key)) return cache.get(key);
     const view = d === 'left' || d === 'right' ? 'side' : d;
-    let c = toCanvas(build(buildPalette(i, oid, hs, hc, extraPal), view, f));
+    const pal = buildPalette(i, oid, hs, hc, extraPal);
+    let cells;
+    if (hoodArt) {
+      const base = build(pal, view, f);
+      const body = build(Object.assign({}, pal, { style: 'buzz' }), view, f);
+      cells = hoodComposeCells(base, body, view);
+    } else {
+      cells = build(pal, view, f);
+    }
+    let c = toCanvas(cells);
     if (d === 'left') c = flip(c);
     cache.set(key, c);
     return c;
@@ -3217,22 +3320,28 @@ window.HAIR_COLORS = [
       return { base: base.pal.hair, dark: base.pal.hairDark, light: base.pal.hairLight };
     },
     // 🐑 의상별 스프라이트 기준 — 양 코스튬(붉은양·흰양)도 일반 캐릭터와 같은 20×26(발밑 줄 footY 22)
-    //    일체형 후드라 모자만 숨김. 기본 의상은 모자 표시. game.js가 그림을 놓을 때 이 기준을 씁니다.
+    //    · 2027-01-01f 분리 후에는 양 코스튬도 몸통 전용 의상 — 모자(후드·다른 모자)를 그대로 얹습니다
     frame: function (outfitId) {
-      if (isSheepOutfit(outfitId)) return { width: W, height: H, footY: H - 4, hat: false };
       return { width: W, height: H, footY: H - 4, hat: true };
     },
     // 🐑 양 코스튬 오버레이가 20×26 격자 밖으로 나간 픽셀 수(자동 검사용 — 0이어야 정상)
     sheepClipped: function () { return sheepClip.n; },
-    hidesHat: function (outfitId) { return isSheepOutfit(outfitId); },
+    // 2027-01-01f: 양 코스튬이 몸통 전용이 되며 모자를 더 이상 숨기지 않습니다(호환용으로 남김)
+    hidesHat: function () { return false; },
+    // 🐑 양 몸통 의상인지(붉은양·흰양) — 앉기 자세 등에 씁니다
+    isSheepSuit: function (outfitId) { return isSheepOutfit(outfitId || ''); },
+    // 🐑 양 후드(모자 슬롯)의 art(kind) — 'sheep' | 'sheep_cream' | ''
+    sheepHoodArt: function (hatId) { return sheepHoodArtOf(hatId); },
+    // 🐑 후드 오버레이 스프라이트(20×26 · 0~14행 · 얼굴 창은 투명) — hats.js가 모자 캔버스로 옮겨 그립니다
+    sheepHood: function (kind, view) { return sheepHoodCanvas(kind, view || 'down'); },
     preview: function (index) { return avatarCanvas(index, 'down', 0); },
-    // 옷 미리보기 — 그 의상을 입은 내 캐릭터(모자 없이, extraPal: 피부톤 등 선택)
-    outfitPreview: function (index, outfitId, dir, hairStyle, hairColor, extraPal) {
-      return avatarCanvas(index, dir || 'down', 0, outfitId, hairStyle || '', hairColor || '', extraPal);
+    // 옷 미리보기 — 그 의상을 입은 내 캐릭터(모자 없이, extraPal: 피부톤 등 선택 · hatId: 쓰고 있는 후드가 있으면 얼굴 창 처리)
+    outfitPreview: function (index, outfitId, dir, hairStyle, hairColor, extraPal, hatId) {
+      return avatarCanvas(index, dir || 'down', 0, outfitId, hairStyle || '', hairColor || '', extraPal, hatId || '');
     },
-    // 💇 미용실 미리보기 — 지금 옷·머리 모양·머리색을 그대로 그린 내 캐릭터 (extraPal: 피부톤 등 선택)
-    lookPreview: function (index, outfitId, hairStyle, hairColor, dir, frame, extraPal) {
-      return avatarCanvas(index, dir || 'down', frame || 0, outfitId || '', hairStyle || '', hairColor || '', extraPal);
+    // 💇 미용실 미리보기 — 지금 옷·머리 모양·머리색을 그대로 그린 내 캐릭터 (extraPal: 피부톤 등 선택 · hatId: 후드)
+    lookPreview: function (index, outfitId, hairStyle, hairColor, dir, frame, extraPal, hatId) {
+      return avatarCanvas(index, dir || 'down', frame || 0, outfitId || '', hairStyle || '', hairColor || '', extraPal, hatId || '');
     },
     styles: window.HAIR_STYLES || [],
     colors: window.HAIR_COLORS || [],

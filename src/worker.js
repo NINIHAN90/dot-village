@@ -363,7 +363,9 @@ const HAT_IDS = [
   'cap_red', 'cap_blue', 'flower_crown', 'sunglasses', 'straw_hat',
   'beanie', 'beret', 'bunny_ears', 'star_pin', 'crown', 'santa_hat', 'chef_hat', 'mafia_hat', 'cat_hat', 'backcap',
   'rudolph_antler', 'frog_hat', 'detective_cap', 'earmuffs', 'pirate_hat',
-  'squid_hat', 'crab_headband', 'panda_hood', 'elephant_hat'
+  'squid_hat', 'crab_headband', 'panda_hood', 'elephant_hat',
+  // 🐑 2027-01-01f 양 코스튬 후드·몸통 분리 — 붉은양 후드(새해 선물 한정) · 흰양 후드(2027-01-01 00:00 KST부터 판매)
+  'red_sheep_hood', 'cream_sheep_hood'
 ];
 
 // avatars.js의 OUTFITS와 같은 의상 id — 서버도 알아야 다른 사람 화면에 그 옷이 보입니다.
@@ -375,9 +377,9 @@ const OUTFIT_IDS = [
   'squid_suit', 'crab_suit', 'panda_suit', 'elephant_suit', 'arsenal_uniform',
   // ⚽ 바이에른 뮌헨 유니폼 — 잡화점 의상 탭 상시 판매(280코인, 1안 · 올레드 홈)
   'bayern_uniform',
-  // 🐑 2027 정미년 새해 한정 — 1월 1일·2일 접속 선물로만 받는 붉은양 코스튬(잡화점 판매 목록에는 없음)
+  // 🐑 2027 정미년 새해 한정 — 1월 1일·2일 접속 선물로만 받는 붉은양 코스튬 몸통(후드는 red_sheep_hood · 잡화점 판매 목록에는 없음)
   'red_sheep_suit',
-  // 🐑 흰양 코스튬 — 2027-01-01 00:00 KST부터 잡화점 의상 탭에서 300코인 상시 판매
+  // 🐑 흰양 코스튬 몸통 — 2027-01-01 00:00 KST부터 잡화점 의상 탭에서 150코인 상시 판매(후드 cream_sheep_hood는 모자 탭 150코인)
   'cream_sheep_suit'
 ];
 
@@ -476,7 +478,7 @@ function sheepGiftOpenAt(t) {
   const now = (typeof t === 'number' && isFinite(t)) ? t : Date.now();
   return now >= SHEEP_GIFT_OPENS_AT && now < SHEEP_GIFT_ENDS_AT;
 }
-// 🐑 흰양 코스튬 — 한국 시간 2027-01-01 00:00:00부터 잡화점 의상 탭에서 300코인 상시 판매(끝 시각 없음)
+// 🐑 흰양 코스튬 몸통 — 한국 시간 2027-01-01 00:00:00부터 잡화점 의상 탭에서 150코인 상시 판매(끝 시각 없음 · 2027-01-01f 후드와 분리)
 //   · 판매 여부는 기기 시계가 아니라 서버 시각(Date.now()) 기준입니다 — 내려 주는 now와 함께 클라이언트가 이 시각으로 판정합니다.
 const CREAM_SHEEP_OPENS_AT = Date.parse('2026-12-31T15:00:00.000Z');    // 2027-01-01 00:00:00 KST
 const CREAM_SHEEP_ID = 'cream_sheep_suit';
@@ -4775,7 +4777,7 @@ export class VillageRoom {
         // 🐑 서버 시각(ms) — 기기 시계가 틀려도 새해 붉은양 코스튬 지급 기간을 서버 시각 기준으로 판단하게 합니다
         now: wnow,
         sheepGift: sheepGiftOpenAt(wnow),
-        // 🐑 흰양 코스튬 판매 여부 — 2027-01-01 00:00 KST 이상이면 잡화점 의상 탭에서 300코인 상시 판매
+        // 🐑 흰양 코스튬·후드 판매 여부 — 2027-01-01 00:00 KST 이상이면 잡화점에서 상시 판매(몸통 150 · 후드 150)
         creamSheep: creamSheepOnSaleAt(wnow),
         // 🦋 마을 공용 곤충 (타일 좌표) · 🏛️ 마을 박물관 기증 기록 (itemId -> { donor, at })
         bugs: this.bugPublic(st.scene === 'cave' ? 'cave' : 'outside'),
@@ -12195,8 +12197,12 @@ function freeFurnitureSpot(list, id, rot, pref) {
   return spots.length ? { x: spots[0].x, y: spots[0].y } : null;
 }
 
+// 🐑 흰양 후드는 흰양 코스튬과 같은 판매 시작(2027-01-01 00:00 KST) 전에는 서버도 받지 않습니다 — 기기 시계 조작 방어
+const CREAM_SHEEP_HAT_ID = 'cream_sheep_hood';
 function validHat(v) {
-  return typeof v === 'string' && HAT_IDS.indexOf(v) !== -1 ? v : '';
+  if (typeof v !== 'string' || HAT_IDS.indexOf(v) === -1) return '';
+  if (v === CREAM_SHEEP_HAT_ID && !creamSheepOnSaleAt(Date.now())) return '';
+  return v;
 }
 
 function validOutfit(v) {

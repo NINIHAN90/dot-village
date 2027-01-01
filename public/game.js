@@ -897,7 +897,7 @@
   // 🎩 모자 캔버스는 캐릭터(20×26) 위쪽에 여유 줄(HAT_TOP_PAD)이 더 있는 20×(26+pad) 그림입니다.
   //    캐릭터를 (ox, oy)에 그릴 때 모자는 oy - pad에서 그려야 머리 위 자리가 그대로 유지됩니다.
   const HAT_TOP_PAD = (HAT_SPRITES && HAT_SPRITES.topPad) || 0;
-  // 🐑 의상별 그림 기준 — 기본 의상은 20×26(발밑 줄 22·모자 보임), 양 코스튬(붉은양·흰양)도 같은 20×26(발밑 줄 22·모자 숨김).
+  // 🐑 의상별 그림 기준 — 모든 의상이 20×26(발밑 줄 22·모자 보임). 양 코스튬(붉은양·흰양)도 2027-01-01f부터 몸통 전용 의상이라 모자(후드)를 그대로 얹습니다.
   //    캐릭터 그림을 놓을 때 ox = p.x - width/2, oy = p.y - footY 로 맞춥니다.
   function spriteFrame(outfitId) {
     if (SPR.frame) return SPR.frame(outfitId || '');
@@ -1563,6 +1563,9 @@
         hat: S.hat,
         ownedOutfits: Array.from(S.outfits),
         outfit: S.outfit,
+        // 🐑 양 코스튬 후드·몸통 분리 1회성 마이그레이션 완료 · 처음 착용 시 후드 자동 페어링한 의상 목록 (2027-01-01f)
+        sheepSplitMigrated: !!S.sheepSplitMigrated,
+        sheepPaired: Array.isArray(S.sheepPaired) ? S.sheepPaired.slice() : [],
         coins: S.coins,
         // 🎒 잡화점 '가방 확장 주머니'로 늘린 횟수 — 가방 최대 칸수 = 30 + bagPlus × 10
         bagPlus: S.bagPlus || 0,
@@ -2201,6 +2204,15 @@
   function skinPal(tone) {
     return (window.AVATAR_SPRITES && window.AVATAR_SPRITES.skinTonePal) ? window.AVATAR_SPRITES.skinTonePal(tone) : null;
   }
+  // 🐑 2027-01-01f 양 코스튬 후드·몸통 분리 — 의상(몸통) ↔ 모자(후드) 짝 (마이그레이션·처음 착용 페어링에 쓴다)
+  const SHEEP_PAIR = { red_sheep_suit: 'red_sheep_hood', cream_sheep_suit: 'cream_sheep_hood' };
+  function cleanSheepPaired(list) {
+    const out = [];
+    (Array.isArray(list) ? list : []).forEach(function (id) {
+      if (typeof id === 'string' && SHEEP_PAIR[id] && out.indexOf(id) === -1) out.push(id);
+    });
+    return out;
+  }
 
   const S = {
     joined: false,
@@ -2248,6 +2260,9 @@
       return typeof id === 'string' && !!OUTFIT_BY_ID[id];
     })),
     outfit: typeof save.outfit === 'string' ? save.outfit : '',
+    // 🐑 양 코스튬 후드·몸통 분리 마이그레이션 플래그(1회성) · 처음 착용 시 후드 자동 페어링한 의상 목록 (2027-01-01f)
+    sheepSplitMigrated: save.sheepSplitMigrated === true,
+    sheepPaired: cleanSheepPaired(save.sheepPaired),
     claims: {},
     ownedHouses: [],
     selfId: null,
@@ -2698,6 +2713,25 @@
     if (!net.send || !S.connected) return;
     myHouses().forEach(function (mine) { sendFurniture(mine); });
   }
+
+  // 🐑 2027-01-01f — 양 코스튬 후드·몸통 분리 마이그레이션 (기존 저장본 1회성)
+  //  · 예전 저장본에서 양 코스튬(red_sheep_suit · cream_sheep_suit)을 보유했으면 대응 후드를 모자 목록에 자동으로 넣어 줍니다.
+  //  · 예전에 양 코스튬을 입고 있던 유저는 같은 모습(후드+몸통)이 되도록 대응 후드를 1회 자동으로 씌웁니다.
+  //    sheepSplitMigrated 플래그를 남겨, 그 뒤 유저가 직접 후드를 벗으면 다시 강제로 씌우지 않습니다.
+  (function migrateSheepSplit() {
+    let changed = false;
+    Object.keys(SHEEP_PAIR).forEach(function (suit) {
+      const hood = SHEEP_PAIR[suit];
+      if (S.outfits.has(suit) && HAT_BY_ID[hood] && !S.hats.has(hood)) { S.hats.add(hood); changed = true; }
+    });
+    if (!S.sheepSplitMigrated) {
+      const hood = SHEEP_PAIR[S.outfit];
+      if (hood && S.hats.has(hood)) S.hat = hood;
+      S.sheepSplitMigrated = true;
+      changed = true;
+    }
+    if (changed) persist();
+  })();
 
   // 가진 적 없는 모자를 쓰고 있었다면 벗깁니다. (저장 데이터가 지워졌거나 다른 기기에서 들어온 경우)
   if (!S.hats.has(S.hat)) S.hat = '';
@@ -4846,7 +4880,7 @@
 
   // 👕 의상 아이콘 — 내 캐릭터가 그 옷을 입은 모습(지금 쓴 모자까지)을 도트로 그립니다.
   function outfitIconCanvas(id, px, avatarIndex, hairStyle, hairColor) {
-    const src = SPR.lookPreview(avatarIndex | 0, id, hairStyle || '', hairColor || '', 'down', 0, skinPal(S.skinTone));
+    const src = SPR.lookPreview(avatarIndex | 0, id, hairStyle || '', hairColor || '', 'down', 0, skinPal(S.skinTone), S.hat || '');
     if (!src) return null;
     const hs = (S.hat && HAT_SPRITES && spriteFrame(id).hat) ? HAT_SPRITES.canvas(S.hat, 'down', hairStyle || '', hairColor || '', avatarIndex | 0, 0) : null;
     const pad = hs ? HAT_TOP_PAD : 0;
@@ -12882,7 +12916,7 @@
   function drawCartRideFor(p, ride, t) {
     if (!p || !ride) return;
     const pf = spriteFrame(p.outfit || '');
-    const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone));
+    const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone), p.hat || '');
     const px = Math.round(p.x), py = Math.round(p.y) - 15;
     drawSunriseAuraBack(p, t);
     const ox = Math.round(px - pf.width / 2);
@@ -12903,7 +12937,7 @@
   function drawLiftRideFor(p, ride, t) {
     if (!p || !ride) return;
     const pf = spriteFrame(p.outfit || '');
-    const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone));
+    const sp = SPR.canvas(p.avatar | 0, p.dir, 0, p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone), p.hat || '');
     const bx = Math.round(p.x), by = Math.round(p.y);
     const k = Math.max(0, Math.min(1, (performance.now() - ride.t0) / ride.dur));
     const sway = Math.sin(t * 2.1 + k * 5.5) * 1.5 * (1 - k * 0.75);
@@ -27650,7 +27684,7 @@
     });
   }
 
-  function seatedSprite(index, dir, outfitId, hairStyle, hairColor, skinTone) {
+  function seatedSprite(index, dir, outfitId, hairStyle, hairColor, skinTone, hatId) {
     const list = window.AVATARS || [];
     const i = Math.max(0, Math.min(list.length - 1, index | 0));
     const d = (dir === 'left' || dir === 'right' || dir === 'up') ? dir : 'down';
@@ -27659,11 +27693,14 @@
     const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
     const tone = normSkinTone(skinTone);
     const ex = skinPal(tone);
-    // 🐑 양 코스튬은 다리를 굽혀 다시 그리지 않고 20×26 스프라이트를 그대로 앉은 자세 그림으로 씁니다
-    if (SPR.hidesHat && SPR.hidesHat(oid)) return SPR.canvas(i, d, 0, oid, hs, hc, ex);
-    const key = 'sit:' + i + ':' + oid + ':' + hs + ':' + hc + ':' + d + (tone === null ? '' : ':' + tone);
+    const hat = (typeof hatId === 'string') ? hatId : '';
+    // 🐑 양 코스튬 몸통 의상은 다리를 굽혀 다시 그리지 않고 20×26 스프라이트를 그대로 앉은 자세 그림으로 씁니다
+    //    (후드를 쓰고 있으면 SPR.canvas가 얼굴 창만 남기고, 그 위에 drawSeated가 후드를 얹습니다)
+    if (SPR.isSheepSuit && SPR.isSheepSuit(oid)) return SPR.canvas(i, d, 0, oid, hs, hc, ex, hat);
+    const hoodKey = (SPR.sheepHoodArt && SPR.sheepHoodArt(hat)) ? ':hood' : '';
+    const key = 'sit:' + i + ':' + oid + ':' + hs + ':' + hc + ':' + d + (tone === null ? '' : ':' + tone) + hoodKey;
     if (poseCache.has(key)) return poseCache.get(key);
-    const base = SPR.canvas(i, d, 0, oid, hs, hc, ex);
+    const base = SPR.canvas(i, d, 0, oid, hs, hc, ex, hat);
     const pal = avatarPalette(i, oid, ex) || {};
     const c = document.createElement('canvas');
     c.width = SPR.width;
@@ -27725,7 +27762,7 @@
   }
 
   function drawSeated(p, t) {
-    const sp = seatedSprite(p.avatar | 0, p.dir, p.outfit || '', p.hair || '', p.hairColor || '', p.skinTone);
+    const sp = seatedSprite(p.avatar | 0, p.dir, p.outfit || '', p.hair || '', p.hairColor || '', p.skinTone, p.hat || '');
     const pf = spriteFrame(p.outfit || '');
     const lift = seatLiftFor(p);
     const ox = Math.round(p.x - sp.width / 2);
@@ -27766,7 +27803,7 @@
   }
 
   function drawLying(p, t) {
-    const sp = SPR.canvas(p.avatar | 0, 'down', 0, p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone));
+    const sp = SPR.canvas(p.avatar | 0, 'down', 0, p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone), p.hat || '');
     const pf = spriteFrame(p.outfit || '');
     const hs = (p.hat && HAT_SPRITES && pf.hat) ? HAT_SPRITES.canvas(p.hat, 'down', p.hair || '', p.hairColor || '', p.avatar | 0, 0) : null;
     // 침대 길이 방향으로, 머리는 베개 쪽에 두고 눕습니다
@@ -29123,7 +29160,7 @@
       b.setAttribute('aria-label', o.name);
       b.dataset.hat = o.id;
       const cv = document.createElement('canvas');
-      const src = HAT_SPRITES ? HAT_SPRITES.worn(o.id || null, S.avatar, 'down', S.outfit, S.hair, S.hairColor) : null;
+      const src = HAT_SPRITES ? HAT_SPRITES.worn(o.id || null, S.avatar, 'down', S.outfit, S.hair, S.hairColor, skinPal(S.skinTone)) : null;
       cv.width = src ? src.width : 20;
       cv.height = src ? src.height : 26;
       const g = cv.getContext('2d');
@@ -29160,13 +29197,22 @@
   function outfitName(id) { return (OUTFIT_BY_ID[id] || {}).name || '의상'; }
 
   // 의상을 입거나(보유 중인 것만) 기본 복장(id '')으로 돌립니다. 서버에도 바로 알려 다른 사람 화면에 보이게 합니다.
+  // 🐑 양 코스튬(red_sheep_suit · cream_sheep_suit)을 처음 입을 때 같은 양의 후드를 이미 가지고 있으면
+  //    후드까지 함께 착용합니다(1회성 — 그 뒤 후드를 벗겨도 다시 강제로 씌우지 않습니다).
   function equipOutfit(id) {
     const next = (typeof id === 'string' && S.outfits.has(id)) ? id : '';
     const changed = next !== S.outfit;
     S.outfit = next;
     self.outfit = next;
+    let pairedHat = '';
+    const hood = SHEEP_PAIR[next];
+    if (hood && S.hats.has(hood) && S.sheepPaired.indexOf(next) === -1) {
+      S.sheepPaired.push(next);
+      if (S.hat !== hood) { S.hat = hood; self.hat = hood; pairedHat = hood; }
+    }
     persist();
-    net.send({ t: 'update', outfit: next, prevNicks: S.nickHistory });
+    if (pairedHat) net.send({ t: 'update', outfit: next, hat: pairedHat, prevNicks: S.nickHistory });
+    else net.send({ t: 'update', outfit: next, prevNicks: S.nickHistory });
     renderOutfitListIfOpen();
     renderHatListIfOpen();   // 모자 미리보기도 지금 옷을 입은 모습으로 다시 그립니다
     return changed;
@@ -29188,9 +29234,9 @@
       b.setAttribute('aria-label', o.name);
       b.dataset.outfit = o.id;
       const cv = document.createElement('canvas');
-      const src = SPR.lookPreview(S.avatar, o.id, S.hair, S.hairColor, 'down', 0, skinPal(S.skinTone));
+      const src = SPR.lookPreview(S.avatar, o.id, S.hair, S.hairColor, 'down', 0, skinPal(S.skinTone), S.hat || '');
       // 지금 쓴 모자까지 함께 보여 줍니다 — 모자 캔버스 위 여유(TOP_PAD)만큼 캔버스를 늘려 잘리지 않게
-      // 🐑 양 코스튬은 일체형 후드라 모자를 숨기고 일반 캐릭터와 같은 20×26 그림 그대로 보여 줍니다
+      // 🐑 2027-01-01f 분리 후에는 양 코스튬 몸통 위에 후드를 그대로 얹습니다(풀세트는 기존과 같은 모습)
       const hs = (S.hat && HAT_SPRITES && spriteFrame(o.id).hat) ? HAT_SPRITES.canvas(S.hat, 'down', S.hair || '', S.hairColor || '', S.avatar | 0, 0) : null;
       const pad = hs ? HAT_TOP_PAD : 0;
       cv.width = src ? src.width : 20;
@@ -29256,7 +29302,7 @@
   // extraPal — undefined면 지금 내 피부톤(S.skinTone), null이면 기본 톤, 객체면 그 팔레트(태닝 모달 미리보기)
   function lookCanvas(styleId, colorId, dir, frame, px, extraPal) {
     const ex = (extraPal === undefined) ? skinPal(S.skinTone) : extraPal;
-    const src = SPR.lookPreview(S.avatar, S.outfit, styleId || '', colorId || '', dir || 'down', frame || 0, ex);
+    const src = SPR.lookPreview(S.avatar, S.outfit, styleId || '', colorId || '', dir || 'down', frame || 0, ex, S.hat || '');
     const hs = (S.hat && HAT_SPRITES && spriteFrame(S.outfit).hat) ? HAT_SPRITES.canvas(S.hat, dir || 'down', styleId || '', colorId || '', S.avatar | 0, frame || 0) : null;
     const pad = hs ? HAT_TOP_PAD : 0;
     const cv = document.createElement('canvas');
@@ -31270,7 +31316,7 @@
       return;
     }
     const pf = spriteFrame(p.outfit || '');
-    const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone));
+    const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone), p.hat || '');
     // 🪑 앉기·눕기 자세는 아래에서 따로 그립니다
     // 🌅 떡국 해오름 금빛 오라 — 발밑 빛무리·등 뒤 빛줄기는 캐릭터보다 먼저 그립니다
     drawSunriseAuraBack(p, t);
@@ -31282,7 +31328,7 @@
     const oy = Math.round(p.y) - pf.footY;
     ctx.drawImage(sp, ox, oy);
     // 머리에 쓴 모자 — 캐릭터 그림과 같은 자리에 겹쳐 그립니다 (모자 캔버스 위 여유 TOP_PAD만큼 위로)
-    // 🐑 붉은양 코스튬은 후드가 머리까지 덮는 일체형이라 모자를 얹지 않습니다
+    // 🐑 양 코스튬은 후드(모자 슬롯)와 몸통(의상 슬롯)으로 나뉘어 — 후드를 쓰면 여기서 후드를 얹습니다(얼굴 창은 SPR.canvas가 처리)
     let hs = null;
     if (p.hat && HAT_SPRITES && pf.hat) {
       hs = HAT_SPRITES.canvas(p.hat, p.dir, p.hair || '', p.hairColor || '', p.avatar | 0, playerFrame(p));
@@ -35467,9 +35513,10 @@
   //  · 이미 받았으면(옷장에 있음) 재접속·새로고침해도 다시 지급하거나 알림창을 띄우지 않습니다.
   //  · 잡화점 판매 목록에는 넣지 않고(shop-data.js giftOnly), 옷장(코디)에서 언제든 입고 벗을 수 있습니다.
   const SHEEP_GIFT_ID = 'red_sheep_suit';
+  const SHEEP_GIFT_HAT_ID = 'red_sheep_hood';   // 🐑 2027-01-01f 후드·몸통 분리 — 선물은 후드와 코스튬(몸통) 둘 다 지급
   const SHEEP_GIFT_FROM = Date.parse('2026-12-31T15:00:00.000Z');    // 2027-01-01 00:00:00 KST
   const SHEEP_GIFT_UNTIL = Date.parse('2027-01-02T15:00:00.000Z');   // 2027-01-03 00:00:00 KST (이 시각부터 지급 안 함)
-  const SHEEP_GIFT_TEXT_1 = '붉은 양의 해를 맞아 붉은양 코스튬을 드려요';
+  const SHEEP_GIFT_TEXT_1 = '붉은 양의 해를 맞아 붉은양 후드 & 코스튬을 드려요';
   const SHEEP_GIFT_TEXT_2 = '새해복 많이 받으세요';
   const SHEEP_GIFT_IMG = './red-sheep.png?v=20261227a';
   const SERVER_CLOCK = { skew: 0, known: false, at: 0 };
@@ -35487,9 +35534,9 @@
   function isSheepGiftOpen() { return !!(dom.sheepGiftModal && !dom.sheepGiftModal.hidden); }
 
   /* ------------------------------------------------------------------ 🐑 흰양 코스튬 — 잡화점 판매 시작
-   * 2027-01-01 00:00:00 KST(서버 시각)부터 잡화점 👕 의상 탭에서 300코인으로 상시 판매합니다(이후 영구 판매).
+   * 2027-01-01 00:00:00 KST(서버 시각)부터 잡화점 👕 의상 탭에서 흰양 코스튬(몸통) 150코인 · 🎩 모자·액세서리 탭에서 흰양 후드 150코인으로 상시 판매합니다(이후 영구 판매 · 합 300코인).
    *  · 기기 시계가 1월 1일로 틀려 있어도 서버 시각(known · skew 보정)이 기준이라 그 전에는 목록에 보이지 않고 살 수도 없습니다.
-   *  · 판매 시작 시각은 avatars.js OUTFITS의 releaseAt → shop-data.js STOCK의 releaseAt으로 실려 옵니다. */
+   *  · 판매 시작 시각은 avatars.js OUTFITS · hats.js HATS의 releaseAt → shop-data.js STOCK의 releaseAt으로 실려 옵니다. */
   const CREAM_SHEEP_ID = 'cream_sheep_suit';
   const CREAM_SHEEP_FROM = Date.parse('2026-12-31T15:00:00.000Z');   // 2027-01-01 00:00:00 KST
   function shopRowOnSale(s) {
@@ -35518,7 +35565,7 @@
     while (body.firstChild) body.removeChild(body.firstChild);
     while (acts.firstChild) acts.removeChild(acts.firstChild);
     if (dom.sheepGiftEyebrow) dom.sheepGiftEyebrow.textContent = '🐑 2027 정미년 새해 선물';
-    if (dom.sheepGiftTitle) dom.sheepGiftTitle.textContent = '🎁 붉은양 코스튬이 도착했어요!';
+    if (dom.sheepGiftTitle) dom.sheepGiftTitle.textContent = '🎁 붉은양 후드 & 코스튬이 도착했어요!';
     // 새해 인사 문구 — 정한 문구 그대로, 모바일에서 읽기 좋게 두 줄로 나눕니다
     const story = el('p', 'sheep-gift-story');
     story.appendChild(el('span', 'sheep-gift-line', SHEEP_GIFT_TEXT_1));
@@ -35530,14 +35577,14 @@
     const wrap = el('div', 'sheep-gift-preview');
     const img = document.createElement('img');
     img.src = SHEEP_GIFT_IMG;
-    img.alt = '붉은양 코스튬';
+    img.alt = '붉은양 후드 & 코스튬';
     img.width = 96; img.height = 112;
     img.draggable = false;
     wrap.appendChild(img);
     card.appendChild(wrap);
     const info = el('div', 'info');
-    info.appendChild(el('div', 'sheep-gift-name', '붉은양 코스튬'));
-    info.appendChild(el('div', 'sheep-gift-meta', '옷장(코디)에 한 벌 자동으로 들어왔어요 · 언제든 자유롭게 입고 벗을 수 있어요'));
+    info.appendChild(el('div', 'sheep-gift-name', '붉은양 후드 & 코스튬'));
+    info.appendChild(el('div', 'sheep-gift-meta', '옷장(코디)에 후드(모자)와 코스튬(몸통)이 함께 들어왔어요 · 언제든 자유롭게 입고 벗을 수 있어요'));
     info.appendChild(el('div', 'sheep-gift-meta', '2027 정미년 새해 접속 선물 · 잡화점에서는 팔지 않아요'));
     card.appendChild(info);
     body.appendChild(card);
@@ -35554,18 +35601,21 @@
   // 지급 조건: 서버 시각을 받았고, 그 시각이 2027-01-01 00:00 ~ 2027-01-03 00:00(KST) 안이며, 아직 받은 적 없을 때
   function maybeGrantSheepGift() {
     if (!S.joined) return false;
-    if (S.outfits.has(SHEEP_GIFT_ID)) return false;   // 이미 받음(옷장에 있음) — 다시 지급·알림 없음
+    if (S.outfits.has(SHEEP_GIFT_ID) && S.hats.has(SHEEP_GIFT_HAT_ID)) return false;   // 이미 받음(옷장에 후드·몸통 둘 다 있음) — 다시 지급·알림 없음
     if (!SERVER_CLOCK.known) return false;            // 서버 시각을 받기 전에는 판단하지 않음
     if (!inSheepGiftWindow(serverNowMs())) return false;
     const now = Date.now();
     if (now - SHEEP.lastGrantAt < 1000) return false;
     SHEEP.lastGrantAt = now;
+    // 🐑 2027-01-01f: 후드(모자)와 코스튬(몸통)을 둘 다 지급합니다
     S.outfits.add(SHEEP_GIFT_ID);
+    S.hats.add(SHEEP_GIFT_HAT_ID);
     persist();
     renderOutfitListIfOpen();
+    renderHatListIfOpen();
     SHEEP.pending = true;
     try { sfx.fanfare(); } catch (e) { /* 소리가 안 나도 지급은 그대로 */ }
-    toast('🐑 붉은양 코스튬을 받았어요! 옷장에서 입어 볼 수 있어요');
+    toast('🐑 붉은양 후드 & 코스튬을 받았어요! 옷장에서 입어 볼 수 있어요');
     maybeShowSheepGift();
     return true;
   }
@@ -35591,11 +35641,12 @@
       setTimeout(function () { maybeAutoWhalePopup(); }, 220);
     }
   }
-  // [바로 입어보기] — 붉은양 코스튬을 바로 입고 알림창을 닫습니다(서버로도 알려 다른 사람 화면에 보임)
+  // [바로 입어보기] — 붉은양 후드와 코스튬(몸통)을 함께 입고 알림창을 닫습니다(서버로도 알려 다른 사람 화면에 보임)
   function wearSheepGift() {
     if (S.outfits.has(SHEEP_GIFT_ID)) {
       equipOutfit(SHEEP_GIFT_ID);
-      if (S.outfit === SHEEP_GIFT_ID) toast('👕 붉은양 코스튬을 입었어요');
+      if (S.hats.has(SHEEP_GIFT_HAT_ID)) equipHat(SHEEP_GIFT_HAT_ID);
+      if (S.outfit === SHEEP_GIFT_ID && S.hat === SHEEP_GIFT_HAT_ID) toast('👕 붉은양 후드 & 코스튬을 입었어요');
     }
     closeSheepGift();
   }
@@ -35604,7 +35655,7 @@
   if (dom.sheepGiftClose) dom.sheepGiftClose.addEventListener('click', closeSheepGift);
   // 접속을 이어 가다 1월 1일 0시(KST)를 넘기거나 서버 시각이 새로 들어왔을 때도 놓치지 않게 주기적으로 확인합니다
   setInterval(function () {
-    if (!S.joined || S.outfits.has(SHEEP_GIFT_ID) || !SERVER_CLOCK.known) return;
+    if (!S.joined || (S.outfits.has(SHEEP_GIFT_ID) && S.hats.has(SHEEP_GIFT_HAT_ID)) || !SERVER_CLOCK.known) return;
     maybeGrantSheepGift();
   }, 15000);
 
@@ -36466,6 +36517,7 @@
         sheepGift: {
           open: isSheepGiftOpen(), pending: SHEEP.pending,
           owns: S.outfits.has(SHEEP_GIFT_ID),
+          ownsHood: S.hats.has(SHEEP_GIFT_HAT_ID),
           known: SERVER_CLOCK.known, skew: SERVER_CLOCK.skew, serverNow: serverNowMs(),
           from: SHEEP_GIFT_FROM, until: SHEEP_GIFT_UNTIL
         },
@@ -36473,7 +36525,9 @@
         creamSheep: {
           onSale: SERVER_CLOCK.known && serverNowMs() >= CREAM_SHEEP_FROM,
           owned: S.outfits.has(CREAM_SHEEP_ID),
+          ownedHood: S.hats.has('cream_sheep_hood'),
           inShopList: !!(dom.shopModal && !dom.shopModal.hidden) && Array.prototype.some.call(dom.buyList.querySelectorAll('.shop-row'), function (r) { return r.dataset.stockId === CREAM_SHEEP_ID; }),
+          hoodInShopList: !!(dom.shopModal && !dom.shopModal.hidden) && Array.prototype.some.call(dom.buyList.querySelectorAll('.shop-row'), function (r) { return r.dataset.stockId === 'cream_sheep_hood'; }),
           known: SERVER_CLOCK.known, skew: SERVER_CLOCK.skew, serverNow: serverNowMs(), from: CREAM_SHEEP_FROM
         },
         appVersion: APP_VERSION,
@@ -36726,7 +36780,7 @@
       function info(p) {
         if (!p || p.ghost || p.pose === 'sit' || p.pose === 'lie') return { nick: p ? p.nickname : '', hidden: false, covered: 0, total: 0, x: p ? Math.round(p.x) : 0, y: p ? Math.round(p.y) : 0, pets: [] };
         const pf = spriteFrame(p.outfit || '');
-        const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone));
+        const sp = SPR.canvas(p.avatar | 0, p.dir, playerFrame(p), p.outfit || '', p.hair || '', p.hairColor || '', skinPal(p.skinTone), p.hat || '');
         const hs = (p.hat && HAT_SPRITES && pf.hat) ? HAT_SPRITES.canvas(p.hat, p.dir, p.hair || '', p.hairColor || '', p.avatar | 0, playerFrame(p)) : null;
         const pad = hs ? HAT_TOP_PAD : 0;
         const ox = Math.round(p.x - pf.width / 2), oy = Math.round(p.y) - pf.footY - pad;

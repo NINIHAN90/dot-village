@@ -62,7 +62,15 @@ window.HATS = [
   { id: 'panda_hood', name: '판다 귀 모자', price: 190,
     desc: '폭신한 하얀 후드 위로 동글동글한 까만 판다 귀가 쏙 올라온 모자.' },
   { id: 'elephant_hat', name: '코끼리 귀·코 모자', price: 210,
-    desc: '양옆으로 넓게 펼친 큰 코끼리 귀와 앞쪽으로 귀엽게 뻗은 작은 코가 달린 회색 모자.' }
+    desc: '양옆으로 넓게 펼친 큰 코끼리 귀와 앞쪽으로 귀엽게 뻗은 작은 코가 달린 회색 모자.' },
+  // 🐑 2027 정미년 새해 — 양 코스튬을 후드(모자 슬롯)와 몸통(의상 슬롯)으로 분리 (2027-01-01f)
+  //    · 붉은양 후드: 1월 1일·2일 접속 선물로만 받는 한정판(giftOnly) — 잡화점에서는 팔지 않아요
+  //    · 흰양 후드: 2027-01-01 00:00 KST(서버 시각)부터 잡화점 🎩 모자·액세서리 탭에서 150코인 상시 판매
+  { id: 'red_sheep_hood', name: '붉은양 후드', price: 0, giftOnly: true, art: 'sheep',
+    desc: '붉은 양의 해를 맞아 새해 선물로 받은 포근한 붉은양 양털 후드. 시나몬롤 금색 뿔과 처진 양귀, 이마 위 작은 양 얼굴이 달려 있어요. 평상복 위에 쓰거나 붉은양 코스튬과 함께 입으면 돼요.' },
+  { id: 'cream_sheep_hood', name: '흰양 후드', price: 150, art: 'sheep_cream',
+    releaseAt: Date.parse('2026-12-31T15:00:00.000Z'),
+    desc: '포근한 크림빛 양털 후드. 시나몬롤 금색 뿔과 처진 양귀, 이마 위 작은 양 얼굴이 달려 있어요. 평상복 위에 쓰거나 흰양 코스튬과 함께 입으면 돼요.' }
 ];
 
 (function () {
@@ -1043,8 +1051,35 @@ window.HATS = [
 
   const cache = new Map();
 
+  // 🐑 양 후드(red_sheep_hood · cream_sheep_hood) — avatars.js가 만든 20×26 후드 오버레이(0~14행 · 얼굴 창은 투명)를
+  //    모자 캔버스(20×(26+TOP_PAD))의 TOP_PAD만큼 내려 옮겨 그립니다. 왼쪽 보기는 좌우 반전.
+  function hoodCanvas(kind, dir) {
+    const avs = window.AVATAR_SPRITES;
+    if (!avs || !avs.sheepHood) return null;
+    const view = dir === 'left' || dir === 'right' ? 'side' : dir;
+    const src = avs.sheepHood(kind, view);
+    if (!src) return null;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = GH;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    if (dir === 'left') { g.translate(W, 0); g.scale(-1, 1); }
+    g.drawImage(src, 0, TOP_PAD);
+    return c;
+  }
+
   function hatCanvas(id, dir, hairStyle, hairColor, avatarIndex, frame) {
     const view = dir === 'left' || dir === 'right' ? 'side' : dir;
+    // 🐑 양 후드 — 아바타·헤어·걸기 프레임과 무관하게 kind·방향마다 한 장으로 고정입니다
+    const hoodKind = (window.AVATAR_SPRITES && window.AVATAR_SPRITES.sheepHoodArt) ? window.AVATAR_SPRITES.sheepHoodArt(id) : '';
+    if (hoodKind) {
+      const hkey = 'hood:' + id + ':' + view + (dir === 'left' ? ':left' : '');
+      if (cache.has(hkey)) return cache.get(hkey);
+      const hc = hoodCanvas(hoodKind, dir);
+      if (!hc) return null;
+      cache.set(hkey, hc);
+      return hc;
+    }
     // 🎀 하이 포니테일 + 뒤통수를 덮는 모자 옆모습 — 머리색·아바타·걷기 프레임까지 캐시 키에 넣습니다
     const pony = (view === 'side' && hairStyle === 'highpony' && PONY_TAIL_HATS[id]) ? 1 : 0;
     // 왼쪽은 오른쪽 그림을 뒤집어 씁니다 — 캐시 키에 방향을 넣지 않으면
@@ -1073,10 +1108,11 @@ window.HATS = [
     topPad: TOP_PAD,
     canvas: hatCanvas,
     // 캐릭터 그림 위에 모자를 얹은 미리보기 캔버스 (outfitId·머리 모양·머리색을 주면 그 모습 그대로)
-    // 🐑 양 코스튬처럼 후드가 머리까지 덮는 일체형 의상(frame().hat === false)은 모자를 얹지 않고,
-    //    캔버스 크기를 그림(20×26)에 맞춥니다.
+    // 🐑 양 후드(red_sheep_hood · cream_sheep_hood)는 SPR.canvas 가 0~14행을 얼굴 창만 남긴 뒤 그 위에 후드를 얹습니다.
+    //    (frame().hat 은 2027-01-01f 분리 후 모든 의상에서 true)
     worn: function (hatId, avatarIndex, dir, outfitId, hairStyle, hairColor, extraPal) {
-      const av = (window.AVATAR_SPRITES ? window.AVATAR_SPRITES.canvas(avatarIndex | 0, dir || 'down', 0, outfitId || '', hairStyle || '', hairColor || '', extraPal) : null);
+      // 🐑 후드를 쓰면 아바타 0~14행이 얼굴 창만 남도록 SPR.canvas 에 hatId를 넘깁니다
+      const av = (window.AVATAR_SPRITES ? window.AVATAR_SPRITES.canvas(avatarIndex | 0, dir || 'down', 0, outfitId || '', hairStyle || '', hairColor || '', extraPal, hatId || '') : null);
       const fr = (window.AVATAR_SPRITES && window.AVATAR_SPRITES.frame) ? window.AVATAR_SPRITES.frame(outfitId || '') : null;
       const showHat = !fr || fr.hat !== false;
       const c = document.createElement('canvas');

@@ -929,12 +929,14 @@
   window.FARM_HARVEST_MAX = 5;       // 한 밭에서 모두 다섯 번 수확하면 다시 빈 밭
 
   /* ------------------------------------------------------------ 잡화점 판매 목록 */
-  // 모자·액세서리 20종은 hats.js의 HATS에서 그대로 가져옵니다(그림도 hats.js).
-  // 요리사·마피아·고양이 모자처럼 퀘스트로만 받는 모자는 잡화점에 넣지 않습니다.
+  // 모자·액세서리 — hats.js의 HATS에서 그대로 가져옵니다(그림도 hats.js).
+  // 요리사·마피아·고양이 모자처럼 퀘스트로만 받는 모자와 giftOnly(붉은양 후드)는 잡화점에 넣지 않습니다.
+  // releaseAt이 있는 모자(흰양 후드 — 2027-01-01 00:00 KST부터)는 game.js가 서버 시각으로 판매 시작을 판정해
+  // 그 전에는 목록에 보이지 않습니다.
   var HAT_STOCK = (window.HATS || []).filter(function (h) {
-    return !h.chefOnly && !h.questOnly;
+    return !h.chefOnly && !h.questOnly && !h.giftOnly;
   }).map(function (h) {
-    return { id: h.id, kind: 'hat', cat: 'hat', name: h.name, price: h.price, icon: '🎩', desc: h.desc };
+    return { id: h.id, kind: 'hat', cat: 'hat', name: h.name, price: h.price, icon: '🎩', desc: h.desc, releaseAt: h.releaseAt || 0 };
   });
 
   // 👕 의상(코디)은 avatars.js의 OUTFITS에서 그대로 가져옵니다(그림도 avatars.js).
