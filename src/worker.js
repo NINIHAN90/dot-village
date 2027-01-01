@@ -1817,8 +1817,8 @@ const FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
 const FOSSIL_LAYERS = {
   1: { hits: 3, dinos: { trike: 35, stego: 35, anky: 30 } },
   2: { hits: 5, dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
-  // 🎯 2027-01-01 극악극악 — 둘리사우르스 2%→0.5% · 티라노·스피노 49.75%씩 (합 100%)
-  3: { hits: 7, dinos: { trex: 49.75, spino: 49.75, dooly: 0.5 } }
+  // 🎯 2027-01-01 — 둘리사우르스 0.5%→5% · 티라노·스피노 47.5%씩 (합 100%)
+  3: { hits: 7, dinos: { trex: 47.5, spino: 47.5, dooly: 5 } }
 };
 const FOSSIL_HEAVY_HITS = 8;
 // 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p) — public/items.js window.STRATA_FOSSILS · shop-data.js STRATA_LAYERS와 같은 값

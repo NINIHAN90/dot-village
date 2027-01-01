@@ -481,7 +481,7 @@
       dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
     3: { name: '깊은 청회 암반층', short: '3층 암반', color: '#4a5d72', dark: '#2b3848', light: '#8ea3b8',
       dust: ['#5d7188', '#3a4a5e', '#8ea3b8', '#25303e'], hits: 7,
-      dinos: { trex: 49.75, spino: 49.75, dooly: 0.5 } }
+      dinos: { trex: 47.5, spino: 47.5, dooly: 5 } }
   };
   window.FOSSIL_REGEN_MIN = 45 * 1000;
   window.FOSSIL_REGEN_MAX = 60 * 1000;
