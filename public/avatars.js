@@ -2829,7 +2829,9 @@ window.HAIR_COLORS = [
   }
 
   // 일반 캐릭터 팔레트(p)·방향(view: down|up|side)·걷기(frame: 0/1/2) → 양 코스튬 20×26 픽셀 격자
-  function sheepCompose(kind, p, view, frame) {
+  // hairTail=true(양 후드 없이 몸통만 단독 착용, 2027-01-01h): 15행 아래로 내려오는 착용자의 진짜 머리카락을
+  //   양 몸통 위에 그대로 덮습니다. false(후드와 함께 착용)면 기존처럼 buzz 기준 몸통만 남깁니다.
+  function sheepCompose(kind, p, view, frame, hairTail) {
     const kc = SHEEP_KINDS[kind] || SHEEP_KINDS.sheep;
     // 얼굴 창(앞·옆)과 옆모습 손은 착용자의 진짜 머리(base)에서, 15행 아래 몸통은 가장 짧은 머리('buzz') 기준
     // bodyBase 에서 뽑습니다 — 긴 머리(긴 생머리·웨이브 롱·레이어드 컷·반묶음 리본)가 등판을 덮고 있어도 몸통에 구멍이 생기지 않습니다
@@ -3042,8 +3044,52 @@ window.HAIR_COLORS = [
       x = r;
     }
 
+    // 후드를 함께 쓰면(hairTail=false) 기존 그대로 — 후드 밖으로 머리카락이 삐져나오지 않게 buzz 기준 몸통만 남깁니다
+    if (!hairTail) {
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const role = ov[y][x];
+          if (role === null) continue;
+          const h = kc[role];
+          if (!h) continue;
+          out[y][x] = h;
+        }
+      }
+      return out;
+    }
+
+    // ④ 2027-01-01h — 양 후드 없이 양 몸통만 단독 착용:
+    //    15행 아래로 내려오는 착용자 본인의 실제 머리카락(긴 생머리·웨이브 롱·레이어드 컷·반묶음 리본·
+    //    포니테일·하이 포니테일·단발 보브·트윈테일 꼬리, 머리끈·장식, 머리 외곽선)을 양 몸통 위에 그대로 덮습니다.
+    //    base(실제 머리로 그린 일반 캐릭터)와 bodyBase(가장 짧은 머리 buzz 기준 몸통)의 15행 아래에서
+    //    서로 다른 픽셀이 곧 착용자의 머리카락 레이어입니다 — 일반 평상복 + 같은 머리일 때와 머리 실루엣이
+    //    100% 같아지고 머리카락 잘림 0px. 몸통에 가려져 원래 안 보이던 뒤머리 픽셀은 차이에 없으므로
+    //    몸통 안쪽을 머리카락으로 침범하지 않습니다.
+    //    단, 양 꼬리 뭉치(뒷모습 17행 아래 · 옆모습 뒤쪽 16행 아래)만은 머리카락 위에 마지막으로 얹어
+    //    긴 머리를 입어도 양 꼬리가 귀엽게 그대로 보이도록 합니다.
+    const isTail = function (x, y) {
+      if (view === 'up') return y >= 17;
+      if (view === 'side') return x <= 8 && y >= 16;
+      return false;
+    };
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
+        const role = ov[y][x];
+        if (role === null || isTail(x, y)) continue;
+        const h = kc[role];
+        if (!h) continue;
+        out[y][x] = h;
+      }
+    }
+    for (let y = 15; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const hb = base[y][x], bb = bodyBase[y][x];
+        if (hb !== bb && hb) out[y][x] = hb;
+      }
+    }
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (!isTail(x, y)) continue;
         const role = ov[y][x];
         if (role === null) continue;
         const h = kc[role];
@@ -3126,7 +3172,8 @@ window.HAIR_COLORS = [
   }
   // 몸통 전용 격자 — masked=true(후드와 함께): 0~14행은 얼굴 창만 / masked=false(단독): 0~14행은 본인 머리·얼굴
   function sheepBodyCells(kind, p, view, frame, masked) {
-    const full = sheepCompose(kind, p, view, frame);
+    // 후드 없이 몸통만 단독(masked=false)이면 15행 아래에도 착용자의 진짜 머리카락을 덮습니다(2027-01-01h)
+    const full = sheepCompose(kind, p, view, frame, !masked);
     let base = null;
     const out = [];
     for (let y = 0; y < H; y++) {
