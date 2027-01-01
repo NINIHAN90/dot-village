@@ -15,6 +15,17 @@
  */
 
 const ROOM_NAME = 'main-village';
+// 🛠️ 2027-01-01 긴급 전체 점검 — true인 동안 마을 전체(정적 페이지·WebSocket·Durable Object)를 닫습니다.
+//    false로 되돌리면 바로 정상 오픈. /health만 예외로 200 { ok: true, maintenance: true }를 돌려줍니다.
+const MAINTENANCE_MODE = true;
+const MAINTENANCE_MESSAGE = '점검 중입니다';
+const MAINTENANCE_HTML = '<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>소소한 동네 마을 — 점검 중</title>\n<style>\n  html,body{margin:0;height:100%}\n  body{display:flex;align-items:center;justify-content:center;background:#f4efe2;color:#3c3a33;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}\n  main{max-width:420px;padding:32px 24px;text-align:center}\n  .icon{font-size:56px;line-height:1;margin-bottom:18px}\n  h1{margin:0 0 12px;font-size:22px;font-weight:800;letter-spacing:-.02em}\n  p{margin:0;font-size:15px;line-height:1.6;color:#6b6659;word-break:keep-all}\n</style>\n</head>\n<body>\n<main>\n  <div class="icon">🛠️</div>\n  <h1>잠시 점검 중이에요</h1>\n  <p>더 나은 마을로 곧 다시 열릴게요!</p>\n</main>\n</body>\n</html>';
+function maintenancePageResponse() {
+  return new Response(MAINTENANCE_HTML, {
+    status: 503,
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }
+  });
+}
 const RESPAWN_MS = 60 * 1000;
 const MAX_PLAYERS = 40;
 // 🍳 요리를 먹으면 음식에 따라 최대 10분(600초) 동안 캐릭터 주변에 반짝이가 떠다닙니다
@@ -2417,6 +2428,24 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // 🛠️ 전체 점검 모드 — /health만 200으로 상태를 알리고, WebSocket은 503 거절, 나머지는 점검 페이지 503
+    if (MAINTENANCE_MODE) {
+      if (url.pathname === '/health') {
+        return new Response(JSON.stringify({ ok: true, maintenance: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+        });
+      }
+      const isWs = url.pathname === '/ws' || String(request.headers.get('Upgrade') || '').toLowerCase() === 'websocket';
+      if (isWs) {
+        return new Response(JSON.stringify({ ok: false, maintenance: true, error: 'maintenance', message: MAINTENANCE_MESSAGE }), {
+          status: 503,
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+        });
+      }
+      return maintenancePageResponse();
+    }
+
     if (url.pathname === '/ws') {
       if (request.headers.get('Upgrade') !== 'websocket') {
         return new Response('이 경로는 WebSocket 연결만 받습니다.', {
@@ -3362,6 +3391,11 @@ export class VillageRoom {
   async fetch(request) {
     // 🥃 재즈바 — 워커가 대신 부르는 프롬프트 준비/결과 저장 (내부 호출만)
     const rurl = new URL(request.url);
+    // 🛠️ 전체 점검 모드 — 붙어 있는 소켓은 모두 1012로 닫고 새 입장·모든 요청을 거절합니다
+    if (MAINTENANCE_MODE) {
+      this.maintenanceCloseAll();
+      return json({ ok: false, maintenance: true, error: 'maintenance', message: MAINTENANCE_MESSAGE }, 503);
+    }
     // 🩺 진단 — 마지막 폴백 사유와 최근 기록 (워커의 /health가 읽어 갑니다)
     if (rurl.pathname === '/diag-jazz') {
       await this.ready;
@@ -3462,9 +3496,25 @@ export class VillageRoom {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  // 🛠️ 점검 모드 — 지금 붙어 있는 모든 WebSocket을 1012(점검 중)로 닫습니다
+  maintenanceCloseAll() {
+    try {
+      const list = (this.ctx && this.ctx.getWebSockets) ? this.ctx.getWebSockets() : [];
+      for (let i = 0; i < list.length; i++) {
+        const ws = list[i];
+        try { ws.close(1012, MAINTENANCE_MESSAGE); } catch (e) { try { ws.close(1000, MAINTENANCE_MESSAGE); } catch (e2) {} }
+      }
+    } catch (e) {}
+  }
+
   // 소켓을 광장에 받아들이고 접속자 상태를 붙여 둡니다.
   // (fetch에서도, 로컬 테스트 하네스에서도 같은 길을 씁니다.)
   accept(server) {
+    // 🛠️ 점검 모드 — 새 소켓은 받지 않고 바로 1012로 닫습니다
+    if (MAINTENANCE_MODE) {
+      try { server.close(1012, MAINTENANCE_MESSAGE); } catch (e) { try { server.close(1000, MAINTENANCE_MESSAGE); } catch (e2) {} }
+      return;
+    }
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({
       id: crypto.randomUUID().slice(0, 8),
@@ -3506,6 +3556,12 @@ export class VillageRoom {
   }
 
   async webSocketMessage(ws, message) {
+    // 🛠️ 점검 모드 — 들어오는 메시지를 처리하지 않고 붙어 있는 모든 소켓을 1012로 닫습니다
+    if (MAINTENANCE_MODE) {
+      this.maintenanceCloseAll();
+      try { ws.close(1012, MAINTENANCE_MESSAGE); } catch (e) {}
+      return;
+    }
     await this.ready;
     // 🌅 매일 08:00(KST)이 지나면 밭을 새로 시작합니다 — 첫 메시지에서 바로 반영
     try { this.maybeDailyFarmReset(); } catch (e) {}
@@ -10134,6 +10190,8 @@ export class VillageRoom {
 
   // Cloudflare Durable Object 알람 — 술래잡기 카운트다운 전환과 90초 종료를 정확히 맞춥니다.
   async alarm() {
+    // 🛠️ 점검 모드 — 알람이 돌 때도 붙어 있는 소켓을 모두 1012로 닫고 리젠·날씨·재예약은 멈춥니다
+    if (MAINTENANCE_MODE) { this.maintenanceCloseAll(); return; }
     try { await this.ready; } catch (e) {}
     const now = Date.now();
     try { this.maybeDailyFarmReset(); } catch (e) {}
