@@ -4631,6 +4631,40 @@ export class VillageRoom {
     return true;
   }
 
+  // 닉네임을 바꾼 사람이 보낸 예전 이름들(prevNicks)로 남아 있는 박물관 기증 기록의 기증자 이름을 새 닉네임으로 승계합니다.
+  // 지금 다른 사람이 쓰고 있는 닉네임과 겹치는 예전 이름은 건너뜁니다(사칭·충돌 방지).
+  // 실제로 바뀐 항목이 있을 때만 true — 저장(ctx.storage.put)과 전파(broadcastAll)는 호출부에서 합니다.
+  adoptMuseumDonorsByPrevNicks(st, prevNicks) {
+    if (!st || !this.museumDonations) return false;
+    const current = cleanNickname(st.nickname);
+    if (!current || current === '이웃') return false;
+    const list = safePrevNicks(prevNicks, current).filter(function (n) { return n && n !== '이웃'; });
+    if (!list.length) return false;
+    // 지금 접속 중인 다른 플레이어의 닉네임은 승계 대상에서 뺍니다.
+    const inUse = {};
+    try {
+      this.joinedSockets().forEach(function (w) {
+        const s = safeState(w);
+        if (!s || !s.joined || s.kicked) return;
+        if (s.id === st.id) return;
+        const n = cleanNickname(s.nickname);
+        if (n) inUse[n] = true;
+      });
+    } catch (e) {}
+    const from = list.filter(function (n) { return !inUse[n]; });
+    if (!from.length) return false;
+    let changed = false;
+    Object.keys(this.museumDonations).forEach((id) => {
+      const rec = this.museumDonations[id];
+      if (!rec || typeof rec !== 'object') return;
+      const donor = cleanNickname(rec.donor);
+      if (!donor || from.indexOf(donor) === -1) return;
+      rec.donor = current;
+      changed = true;
+    });
+    return changed;
+  }
+
   /* ------------------------------ 📲 캐릭터 이어하기 ------------------------------ */
 
   // 6자리 코드 한 개 — 헷갈리는 0·O·1·I·L은 뺀 대문자/숫자
@@ -4781,6 +4815,11 @@ export class VillageRoom {
     if (this.adoptClaimsByPrevNicks(st, msg.prevNicks)) {
       await this.ctx.storage.put('claims', this.claims);
       this.broadcastAll({ t: 'houses', houses: this.claims });
+    }
+    // 🏛️ 예전 이름으로 남은 박물관 기증 기록의 기증자 이름도 새 닉네임으로 승계합니다.
+    if (this.adoptMuseumDonorsByPrevNicks(st, msg.prevNicks)) {
+      try { await this.ctx.storage.put(MUSEUM_KEY, this.museumDonations); } catch (e) {}
+      this.broadcastAll({ t: 'museum_state', donations: this.museumDonations });
     }
 
     // 🛋️ 집 주인이 자기 집(1·2·3층)에 들어와 있으면 그 방의 기본 바닥 가구를 1회 편입합니다
@@ -9131,6 +9170,14 @@ export class VillageRoom {
     if (changed) {
       this.ctx.storage.put('claims', this.claims).catch(function () {});
       this.broadcastAll({ t: 'houses', houses: this.claims });
+    }
+    // 🏛️ 닉네임 변경 직후 — 예전 이름으로 남은 박물관 기증 기록의 기증자 이름도 바로 승계합니다.
+    if (this.adoptMuseumDonorsByPrevNicks(
+      st,
+      (prevNick ? [prevNick] : []).concat(Array.isArray(msg.prevNicks) ? msg.prevNicks : [])
+    )) {
+      this.ctx.storage.put(MUSEUM_KEY, this.museumDonations).catch(function () {});
+      this.broadcastAll({ t: 'museum_state', donations: this.museumDonations });
     }
     this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene, ws);
   }
