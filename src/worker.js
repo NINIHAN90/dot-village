@@ -376,7 +376,9 @@ const HAT_IDS = [
   'rudolph_antler', 'frog_hat', 'detective_cap', 'earmuffs', 'pirate_hat',
   'squid_hat', 'crab_headband', 'panda_hood', 'elephant_hat',
   // 🐑 2027-01-01f 양 코스튬 후드·몸통 분리 — 붉은양 후드(새해 선물 한정) · 흰양 후드(2027-01-01 00:00 KST부터 판매)
-  'red_sheep_hood', 'cream_sheep_hood'
+  'red_sheep_hood', 'cream_sheep_hood',
+  // 🐷 2027-01-01k 아기돼지 후드 — 잡화점 150코인 상시 판매(날짜 게이트 없음)
+  'pig_hood'
 ];
 
 // avatars.js의 OUTFITS와 같은 의상 id — 서버도 알아야 다른 사람 화면에 그 옷이 보입니다.
@@ -391,7 +393,9 @@ const OUTFIT_IDS = [
   // 🐑 2027 정미년 새해 한정 — 1월 1일·2일 접속 선물로만 받는 붉은양 코스튬 몸통(후드는 red_sheep_hood · 잡화점 판매 목록에는 없음)
   'red_sheep_suit',
   // 🐑 흰양 코스튬 몸통 — 2027-01-01 00:00 KST부터 잡화점 의상 탭에서 150코인 상시 판매(후드 cream_sheep_hood는 모자 탭 150코인)
-  'cream_sheep_suit'
+  'cream_sheep_suit',
+  // 🐷 2027-01-01k 아기돼지 코스튬 몸통 — 잡화점 의상 탭에서 150코인 상시 판매(후드 pig_hood는 모자 탭 150코인)
+  'pig_suit'
 ];
 
 // 💇 avatars.js의 HAIR_STYLES·HAIR_COLORS와 같은 id — 미용실에서 고른 머리 모양·색도

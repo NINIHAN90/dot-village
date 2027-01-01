@@ -70,7 +70,10 @@ window.HATS = [
     desc: '붉은 양의 해를 맞아 새해 선물로 받은 포근한 붉은양 양털 후드. 시나몬롤 금색 뿔과 처진 양귀, 이마 위 작은 양 얼굴이 달려 있어요. 평상복 위에 쓰거나 붉은양 코스튬과 함께 입으면 돼요.' },
   { id: 'cream_sheep_hood', name: '흰양 후드', price: 150, art: 'sheep_cream',
     releaseAt: Date.parse('2026-12-31T15:00:00.000Z'),
-    desc: '포근한 크림빛 양털 후드. 시나몬롤 금색 뿔과 처진 양귀, 이마 위 작은 양 얼굴이 달려 있어요. 평상복 위에 쓰거나 흰양 코스튬과 함께 입으면 돼요.' }
+    desc: '포근한 크림빛 양털 후드. 시나몬롤 금색 뿔과 처진 양귀, 이마 위 작은 양 얼굴이 달려 있어요. 평상복 위에 쓰거나 흰양 코스튬과 함께 입으면 돼요.' },
+  // 🐷 2027-01-01k 아기돼지 후드 — 동네 잡화점 모자·액세서리 탭에서 150코인 상시 판매
+  { id: 'pig_hood', name: '아기돼지 후드', price: 150, art: 'pig_c',
+    desc: '동그란 귀와 돼지 코 포인트가 귀여운 분홍 아기돼지 후드. 얼굴 창으로 내 얼굴이 그대로 보여요.' }
 ];
 
 (function () {
@@ -1068,8 +1071,35 @@ window.HATS = [
     return c;
   }
 
+  // 🐷 아기돼지 후드(pig_hood) — avatars.js가 만든 20×26 후드 오버레이(0~14행 · 얼굴 창은 투명)를
+  //    모자 캔버스(20×(26+TOP_PAD))의 TOP_PAD만큼 내려 옮겨 그립니다. 왼쪽 보기는 좌우 반전. kind·방향마다 한 장 고정.
+  function pigHoodCanvas(dir) {
+    const avs = window.AVATAR_SPRITES;
+    if (!avs || !avs.pigHood) return null;
+    const view = dir === 'left' || dir === 'right' ? 'side' : dir;
+    const src = avs.pigHood('pig_c', view);
+    if (!src) return null;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = GH;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    if (dir === 'left') { g.translate(W, 0); g.scale(-1, 1); }
+    g.drawImage(src, 0, TOP_PAD);
+    return c;
+  }
+
   function hatCanvas(id, dir, hairStyle, hairColor, avatarIndex, frame) {
     const view = dir === 'left' || dir === 'right' ? 'side' : dir;
+    // 🐷 아기돼지 후드 — 아바타·헤어·걷기 프레임과 무관하게 방향마다 한 장으로 고정입니다
+    const pigKind = (window.AVATAR_SPRITES && window.AVATAR_SPRITES.pigHoodArt) ? window.AVATAR_SPRITES.pigHoodArt(id) : '';
+    if (pigKind) {
+      const pk = 'pighood:' + id + ':' + view + (dir === 'left' ? ':left' : '');
+      if (cache.has(pk)) return cache.get(pk);
+      const pc = pigHoodCanvas(dir);
+      if (!pc) return null;
+      cache.set(pk, pc);
+      return pc;
+    }
     // 🐑 양 후드 — 아바타·헤어·걸기 프레임과 무관하게 kind·방향마다 한 장으로 고정입니다
     const hoodKind = (window.AVATAR_SPRITES && window.AVATAR_SPRITES.sheepHoodArt) ? window.AVATAR_SPRITES.sheepHoodArt(id) : '';
     if (hoodKind) {

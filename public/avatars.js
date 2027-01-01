@@ -301,6 +301,13 @@ window.OUTFITS = [
     desc: '포근한 크림빛 양털 코스튬의 몸통. 새하얀 배와 빨간 리본, 동글 꼬리가 있어요. 흰양 후드와 함께 입으면 한 벌의 양 코스튬이 돼요.',
     cut: 'pants', collar: 'onesie',
     art: 'sheep_cream'
+  },
+  // 🐷 2027-01-01k 아기돼지 코스튬 몸통 — 동네 잡화점 의상 탭에서 150코인 상시 판매(후드 pig_hood는 모자 탭 150코인)
+  {
+    id: 'pig_suit', name: '아기돼지 코스튬', price: 150,
+    desc: '크림 배와 꼬불꼬불 꼬리가 포인트인 분홍 아기돼지 코스튬. 아기돼지 후드와 함께 입으면 한 벌의 아기돼지 코스튬이 돼요.',
+    cut: 'pants', collar: 'onesie',
+    art: 'pig_c'
   }
 ];
 
@@ -3231,6 +3238,423 @@ window.HAIR_COLORS = [
     return c;
   }
 
+  /* ---------------------------------------------------------- 🐷 아기돼지 코스튬 후드·몸통 분리 (2027-01-01k)
+   * 확정 시안(베이비 핑크 아기돼지 몸통·크림 배·금색 단추·이마 코·꼬불꼬리 + 동그란 돼지 귀)을
+   * 양 코스튬(2027-01-01f·h)과 똑같이 후드(모자 슬롯 pig_hood) + 몸통(의상 슬롯 pig_suit)으로 나눕니다.
+   *   · 후드: 동그란 돼지 귀 · 이마 돼지 코 포인트 · 얼굴 창(착용자 본인 얼굴·앞머리·피부톤 그대로)
+   *   · 몸통: 핑크 돼지 + 크림 배·금색 단추 · 꼬불꼬불 말린 꼬리(뒷모습·옆모습)
+   *   · 후드 밖 머리카락 0px · 몸통 단독(긴 머리) 잘림 0px — 양 코스튬과 같은 규칙. */
+  function isPigOutfit(oid) {
+    const o = oid ? OUTFIT_BY_ID[oid] : null;
+    return !!(o && o.art === 'pig_c');
+  }
+  // 팔레트 — O 외곽선 · M 몸통(피부) · D 그늘 · L 밝음 · X 하이라이트 · W/w 배
+  //   N/n/o/H 코주부·콧구멍·코 하이라이트 · E/e/K 귀 안쪽·눈·볼 · G/g/y 금색 단추 · r 목둘레 · S 발굽 · h 꼬리 말림 그늘
+  const PIG_COLORS = {
+    O: '#4a2a30',
+    M: '#f6a8bf', D: '#dd84a1', L: '#ffc7d7', X: '#ffe1ea',
+    W: '#fff4e6', w: '#f0d5c2',
+    N: '#ee7f9d', n: '#d4637f', o: '#7c3348', H: '#ffb5c9',
+    E: '#ffd0dc', e: '#3a2a24', K: '#f28aa6',
+    R: '#fff4e6', r: '#ecd2b8', s: '#ffffff', P: '#fffaf2',
+    G: '#f5c453', g: '#c88f2c', y: '#ffe9a4',
+    V: '#8a4b5c', v: '#6c3947', U: '#a86273',
+    S: '#8a4b5c', h: '#c2657f'
+  };
+  // 얼굴 창 — 양 코스튬과 같은 자리(일반 캐릭터의 진짜 얼굴을 그대로 비춥니다)
+  const PIG_WIN = SHEEP_WIN;
+  // 후드 기본 실루엣 (귀·코·디테일은 따로 얹습니다) — 20칸 × 0~14행
+  const PIG_DOME = {
+    down: [
+      '....................',
+      '.......XXMMMD.......',
+      '.....XXMMMMMMDD.....',
+      '....XMMMMMMMDDDD....',
+      '...XMMMMMMMMMDDDD...',
+      '...LMMMMMMMMMDDDD...',
+      '..LLMMMMMMMMMMMDDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '...LMMMMMMMMMMMDD...',
+      '.....MM......MM.....'
+    ],
+    up: [
+      '....................',
+      '.......XXMMMD.......',
+      '.....XXMMMMMMDD.....',
+      '....XMMMMMMMDDDD....',
+      '...XMMMMMMMMMDDDD...',
+      '...LMMMMMMMMMDDDD...',
+      '..LLMMMMMMMMMMMDDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '..LMMMMMMMMMMMMMDD..',
+      '...LMMMMMMMMMMMDD...',
+      '......MMMMMMMM......'
+    ],
+    side: [
+      '....................',
+      '......XXMMMD........',
+      '....XXMMMMMMD.......',
+      '...XMMMMMMMMMD......',
+      '..XMMMMMMMMMMDD.....',
+      '..LMMMMMMMMMMDD.....',
+      '.XMMMMMMMMMMMMDD....',
+      '.LMMMMMMMMMMMMDD....',
+      '.LMMMMMMMMMMD.......',
+      '.LMMMMMMMMD.........',
+      '.LMMMMMMD...........',
+      '.LMMMMMD............',
+      '..LMMMMD............',
+      '...LMMMD............',
+      '....LMMMD...........'
+    ]
+  };
+  // 동그란 돼지 귀
+  const PIG_EAR = {
+    down: ['.LLM.', 'LLMMD', 'LEEMD', '.MDD.'],
+    side: ['.LLM.', 'LLMMD', 'LEEMD', '.MDD.']
+  };
+  // 꼬불꼬불 돼지 꼬리 — 뒷모습(오른쪽 엉덩이 옆으로 말려 나온 소용돌이) · 옆모습(뒤쪽으로 말린 꼬리)
+  const PIG_TAIL_UP = [
+    '..OOOO',
+    '.OMMLMO',
+    'OMMDDMO',
+    'OMODDMO',
+    'OMMOMMO',
+    '.OMMMO.'
+  ];
+  const PIG_TAIL_SIDE = [
+    '.OOO...',
+    'OMLMO..',
+    'OMOhMO.',
+    '.OMMMOO',
+    '..OOOO.'
+  ];
+  const pigClip = { n: 0 };
+
+  function pigPut(ov, x, y, role) {
+    if (x >= 0 && x < W && y >= 0 && y < H) ov[y][x] = role;
+    else pigClip.n++;
+  }
+  function pigRow(ov, y, x0, x1, role) {
+    for (let x = x0; x <= x1; x++) pigPut(ov, x, y, role);
+  }
+  function pigAscii(ov, rows, x0, y0, mirror) {
+    for (let j = 0; j < rows.length; j++) {
+      const row = rows[j];
+      for (let i = 0; i < row.length; i++) {
+        const ch = row.charAt(i);
+        if (ch === '.' || ch === ' ') continue;
+        const x = mirror ? (x0 + row.length - 1 - i) : (x0 + i);
+        pigPut(ov, x, y0 + j, ch);
+      }
+    }
+  }
+  // 좌우 대칭으로 한 쌍 찍기 — 왼쪽은 x0에서, 오른쪽은 격자 오른쪽 끝에 맞춰 뒤집어 찍습니다
+  function pigAsciiPair(ov, rows, x0, y0) {
+    const w = rows[0].length;
+    pigAscii(ov, rows, x0, y0, false);
+    pigAscii(ov, rows, W - x0 - w, y0, true);
+  }
+  // 양 코스튬과 같은 방식 — 일반 캐릭터 팔레트(p)·방향·걷기 프레임 → 아기돼지 코스튬 20×26 격자
+  // hairTail=true(몸통만 단독): 15행 아래 착용자의 진짜 머리카락을 돼지 몸통 위에 그대로 덮습니다.
+  function pigCompose(p, view, frame, hairTail) {
+    const kc = PIG_COLORS;
+    const base = build(p, view, frame);
+    const pBody = Object.assign({}, p, { style: 'buzz' });
+    const bodyBase = build(pBody, view, frame);
+    const out = [];
+    const body = [];
+    for (let y = 0; y < H; y++) {
+      out.push(new Array(W).fill(null));
+      body.push(new Array(W).fill(false));
+    }
+    // ① 몸(상의·하의·신발)을 핑크 아기돼지 팔레트로 물들입니다 — 상의·하의 모두 핑크
+    const map = {};
+    if (p.top) map[p.top] = kc.M;
+    if (p.topDark) map[p.topDark] = kc.D;
+    if (p.topLight) map[p.topLight] = kc.L;
+    if (p.pants) map[p.pants] = kc.M;
+    if (p.pantsDark) map[p.pantsDark] = kc.D;
+    if (p.shoe) map[p.shoe] = kc.S;
+    const bodyCol = {};
+    [kc.M, kc.D, kc.L, kc.S, kc.V, kc.v, kc.U, p.skin, p.skinDark].forEach(function (c) { if (c) bodyCol[c] = true; });
+    for (let y = 15; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const c0 = bodyBase[y][x];
+        if (!c0) continue;
+        const c = map[c0] || c0;
+        if (bodyCol[c]) { out[y][x] = c; body[y][x] = true; }
+      }
+    }
+    // 몸 실루엣 외곽선
+    for (let y = 15; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (out[y][x]) continue;
+        if ((x > 0 && body[y][x - 1]) || (x < W - 1 && body[y][x + 1]) ||
+            (y > 15 && body[y - 1][x]) || (y < H - 1 && body[y + 1][x])) out[y][x] = kc.O;
+      }
+    }
+
+    // ② 후드 실루엣 + 귀 + 이마 돼지 코·눈·볼
+    const ov = [];
+    for (let y = 0; y < H; y++) ov.push(new Array(W).fill(null));
+    const dome = PIG_DOME[view] || PIG_DOME.down;
+    pigAscii(ov, dome, 0, 0, false);
+    const ear = PIG_EAR[view] || PIG_EAR.down;
+    if (view === 'down' || view === 'up') {
+      pigAsciiPair(ov, ear, 3, 0);
+    } else {
+      pigAscii(ov, ear, 4, 0, false);
+    }
+    if (view === 'down') {
+      // 이마 콧구멍 포인트 — 동그란 돼지 코
+      pigRow(ov, 2, 8, 11, 'N');
+      pigRow(ov, 3, 7, 12, 'N');
+      pigPut(ov, 8, 3, 'H');
+      pigPut(ov, 7, 4, 'N'); pigPut(ov, 8, 4, 'o'); pigPut(ov, 9, 4, 'N');
+      pigPut(ov, 10, 4, 'N'); pigPut(ov, 11, 4, 'o'); pigPut(ov, 12, 4, 'N');
+      pigRow(ov, 5, 8, 11, 'n');
+      // 작은 돼지 눈 두 개 + 볼터치
+      pigPut(ov, 5, 4, 'e'); pigPut(ov, 14, 4, 'e');
+      pigPut(ov, 4, 5, 'K'); pigPut(ov, 15, 5, 'K');
+    } else if (view === 'side') {
+      // 옆모습 — 앞쪽으로 동그랗게 뻗은 돼지 코 (콧구멍 포인트)
+      pigPut(ov, 14, 4, 'N'); pigPut(ov, 15, 4, 'H'); pigPut(ov, 16, 4, 'N');
+      pigPut(ov, 14, 5, 'N'); pigPut(ov, 15, 5, 'N'); pigPut(ov, 16, 5, 'o'); pigPut(ov, 17, 5, 'N');
+      pigPut(ov, 14, 6, 'n'); pigPut(ov, 15, 6, 'n'); pigPut(ov, 16, 6, 'n');
+      pigPut(ov, 11, 4, 'e');
+      pigPut(ov, 9, 6, 'K');
+    } else {
+      // 뒷모습 — 후드 가운데 잔잔한 세로 박음질 선
+      for (let y = 5; y <= 12; y++) pigPut(ov, 9, y, 'D');
+    }
+
+    // ③ 배·목둘레(금색 단추)·꼬리
+    if (view === 'down') {
+      // 크림 배 + 크림 목둘레 + 작은 금색 단추
+      pigRow(ov, 15, 8, 11, 'W');
+      pigRow(ov, 16, 7, 12, 'W');
+      pigRow(ov, 17, 7, 12, 'W');
+      pigRow(ov, 18, 8, 11, 'W');
+      pigPut(ov, 8, 18, 'w'); pigPut(ov, 11, 18, 'w');
+      pigPut(ov, 7, 14, 'r'); pigRow(ov, 14, 8, 11, 'W'); pigPut(ov, 12, 14, 'r');
+      pigPut(ov, 9, 15, 'G'); pigPut(ov, 10, 15, 'y');
+      pigPut(ov, 8, 15, 'W'); pigPut(ov, 11, 15, 'W');
+    } else if (view === 'up') {
+      // 뒷모습 — 꼬불꼬불 꼬리 (오른쪽 엉덩이 옆으로 말려 나온 소용돌이)
+      pigAscii(ov, PIG_TAIL_UP, 11, 15, false);
+      pigPut(ov, 8, 13, 'r'); pigPut(ov, 11, 13, 'r');
+    } else {
+      // 옆모습 — 배·꼬불꼬리·단추
+      pigRow(ov, 15, 12, 13, 'W');
+      pigRow(ov, 16, 11, 13, 'W');
+      pigRow(ov, 17, 11, 13, 'W');
+      pigRow(ov, 18, 11, 13, 'W');
+      pigRow(ov, 19, 11, 13, 'w');
+      pigAscii(ov, PIG_TAIL_SIDE, 2, 16, false);
+      pigRow(ov, 14, 10, 13, 'r');
+      pigPut(ov, 12, 14, 'G'); pigPut(ov, 13, 14, 'y');
+      pigPut(ov, 12, 15, 'G'); pigPut(ov, 13, 15, 'g');
+    }
+
+    // 옆모습 — 배 앞으로 흔들리는 손(일반 캐릭터의 피부 픽셀)을 그대로 되살립니다
+    if (view === 'side') {
+      for (let y = 15; y <= 19; y++) {
+        for (let x = 0; x < W; x++) {
+          if (bodyBase[y][x] && bodyBase[y][x] === p.skin) { ov[y][x] = null; out[y][x] = bodyBase[y][x]; }
+        }
+      }
+    }
+
+    // ④ 얼굴 창 — 일반 캐릭터의 진짜 얼굴(피부·눈·볼·입·앞머리·머리색·태닝)을 그대로 비춥니다
+    const win = PIG_WIN[view] || [];
+    const winSet = {};
+    for (let i = 0; i < win.length; i++) {
+      const y = win[i][0];
+      for (let x = win[i][1]; x <= win[i][2]; x++) {
+        winSet[x + ',' + y] = true;
+        out[y][x] = base[y][x] || null;
+        ov[y][x] = null;
+      }
+    }
+    // 얼굴 창 테두리 — 창에 맞닿은 후드 칸을 외곽선으로
+    for (let i = 0; i < win.length; i++) {
+      const y = win[i][0];
+      for (let x = win[i][1]; x <= win[i][2]; x++) {
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          const nx = x + d[0], ny = y + d[1];
+          if (nx < 0 || nx >= W || ny < 0 || ny >= H) return;
+          if (winSet[nx + ',' + ny]) return;
+          if (ov[ny][nx] !== null) ov[ny][nx] = 'O';
+        });
+      }
+    }
+    // 후드 실루엣 1px 외곽선
+    const add = [];
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const role = ov[y][x];
+        if (role === null || role === 'O') continue;
+        let edge = false;
+        const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (let k = 0; k < 4 && !edge; k++) {
+          const nx = x + nb[k][0], ny = y + nb[k][1];
+          if (nx < 0 || nx >= W || ny < 0 || ny >= H) edge = true;
+          else if (ov[ny][nx] === null && !out[ny][nx]) edge = true;
+        }
+        if (edge) add.push([x, y]);
+      }
+    }
+    for (let i = 0; i < add.length; i++) ov[add[i][1]][add[i][0]] = 'O';
+    // 턱 밑 1px 빈틈 메우기 (양 코스튬과 동일)
+    for (let x = 0; x < W; x++) {
+      if (out[14][x] || ov[14][x]) continue;
+      let r = x;
+      while (r < W && !out[14][r] && !ov[14][r]) r++;
+      if (x > 0 && r < W && (out[14][x - 1] || ov[14][x - 1]) && (out[14][r] || ov[14][r])) {
+        for (let k = x; k < r; k++) out[14][k] = kc.O;
+      }
+      x = r;
+    }
+
+    // 후드를 함께 쓰면(hairTail=false) — 후드 밖으로 머리카락이 삐져나오지 않게 buzz 기준 몸통만 남깁니다
+    if (!hairTail) {
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const role = ov[y][x];
+          if (role === null) continue;
+          const h = kc[role];
+          if (!h) continue;
+          out[y][x] = h;
+        }
+      }
+      return out;
+    }
+
+    // 몸통만 단독(hairTail=true) — 15행 아래 착용자의 진짜 머리카락을 돼지 몸통 위에 덮고,
+    // 꼬리(뒷모습 15행 아래 · 옆모습 뒤쪽)만 머리카락 위에 마지막으로 얹습니다
+    const isTail = function (x, y) {
+      if (view === 'up') return y >= 15 && x >= 10;
+      if (view === 'side') return x <= 9 && y >= 16;
+      return false;
+    };
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const role = ov[y][x];
+        if (role === null || isTail(x, y)) continue;
+        const h = kc[role];
+        if (!h) continue;
+        out[y][x] = h;
+      }
+    }
+    for (let y = 15; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const hb = base[y][x], bb = bodyBase[y][x];
+        if (hb !== bb && hb) out[y][x] = hb;
+      }
+    }
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (!isTail(x, y)) continue;
+        const role = ov[y][x];
+        if (role === null) continue;
+        const h = kc[role];
+        if (!h) continue;
+        out[y][x] = h;
+      }
+    }
+    return out;
+  }
+
+  /* ---- 🐷 아기돼지 코스튬 후드·몸통 분리
+   *  · 후드(모자 슬롯 pig_hood): 0~14행의 오버레이(얼굴 창은 비움)
+   *  · 몸통(의상 슬롯 pig_suit): 15~25행은 풀세트와 100% 같은 돼지 몸통,
+   *    0~14행은 단독이면 착용자 본인의 머리·얼굴 그대로, 후드를 함께 쓰면(masked) 얼굴 창만 남깁니다. */
+  const PIG_HOOD_ART = { pig_hood: 'pig_c' };
+  function pigHoodArtOf(hatId) {
+    return (typeof hatId === 'string' && PIG_HOOD_ART[hatId]) ? PIG_HOOD_ART[hatId] : '';
+  }
+  function pigInWin(view, x, y) {
+    return sheepInWin(view, x, y);
+  }
+  const pigHoodGrids = {};
+  function pigHoodGrid(view) {
+    const k = 'pig_c:' + view;
+    if (pigHoodGrids[k]) return pigHoodGrids[k];
+    const ref = buildPalette(0, '', 'buzz', '', null);
+    ref.cut = 'pants'; ref.outfit = ''; ref.accent = '';
+    const full = pigCompose(ref, view, 0);
+    const grid = [];
+    for (let y = 0; y < H; y++) {
+      const row = new Array(W).fill(null);
+      if (y <= 14) {
+        for (let x = 0; x < W; x++) {
+          if (pigInWin(view, x, y)) continue;
+          row[x] = full[y][x] || null;
+        }
+      }
+      grid.push(row);
+    }
+    pigHoodGrids[k] = grid;
+    return grid;
+  }
+  const pigHoodCanvases = {};
+  function pigHoodCanvas(view) {
+    const k = 'pig_c:' + view;
+    if (pigHoodCanvases[k]) return pigHoodCanvases[k];
+    const c = sheepToCanvas(pigHoodGrid(view));
+    pigHoodCanvases[k] = c;
+    return c;
+  }
+  // 몸통 전용 격자 — masked=true(후드와 함께): 0~14행은 얼굴 창만 / masked=false(단독): 0~14행은 본인 머리·얼굴
+  function pigBodyCells(p, view, frame, masked) {
+    const full = pigCompose(p, view, frame, !masked);
+    let base = null;
+    const out = [];
+    for (let y = 0; y < H; y++) {
+      const row = new Array(W).fill(null);
+      if (y <= 14) {
+        if (masked) {
+          for (let x = 0; x < W; x++) if (pigInWin(view, x, y)) row[x] = full[y][x] || null;
+        } else {
+          if (!base) base = build(p, view, frame);
+          for (let x = 0; x < W; x++) row[x] = base[y][x] || null;
+        }
+      } else {
+        for (let x = 0; x < W; x++) row[x] = full[y][x] || null;
+      }
+      out.push(row);
+    }
+    return out;
+  }
+  function pigCanvas(dir, frame, avatarIndex, hairStyle, hairColor, extraPal, masked) {
+    const d = (dir === 'up' || dir === 'left' || dir === 'right') ? dir : 'down';
+    const f = (frame === 1 || frame === 2) ? frame : 0;
+    const i = Math.max(0, Math.min(window.AVATARS.length - 1, avatarIndex | 0));
+    const hs = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : '';
+    const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
+    const p = buildPalette(i, '', hs, hc, extraPal);
+    p.cut = 'pants'; p.outfit = ''; p.accent = '';
+    const key = 'pig20:' + d + ':' + f + ':' + i + ':' + (p.style || '') + ':' + hc + ':' +
+      [p.skin, p.skinDark, p.skinLight, p.hair, p.hairDark, p.hairLight].join(',') + (masked ? ':hood' : '');
+    if (cache.has(key)) return cache.get(key);
+    const view = (d === 'left' || d === 'right') ? 'side' : d;
+    let cells = pigBodyCells(p, view, f, !!masked);
+    if (d === 'left') cells = cells.map(function (r) { return r.slice().reverse(); });
+    const c = sheepToCanvas(cells);
+    cache.set(key, c);
+    return c;
+  }
+
   /* ---------------- ☀️ 태닝 피부톤(0~100) 팔레트 (?v=20270101c)
    * tone: null/undefined(또는 빈 값·비정상) → null — 아바타 원래 skin/skinDark/skinLight 그대로(기본 톤)
    *        0~100 숫자 → 뽀얀 톤(0) → 내추럴 베이지(30) → 건강한 꿀피부(55) → 구릿빛 브론즈(80) → 딥 초코 태닝(100)
@@ -3330,16 +3754,19 @@ window.HAIR_COLORS = [
     const hoodArt = sheepHoodArtOf(hatId);
     // 🐑 양 코스튬(붉은양·흰양)은 몸통 전용 의상 — 후드를 함께 쓰면(hoodArt) 얼굴 창만 남기고 후드가 덮습니다
     if (isSheepOutfit(oid)) return sheepCanvas(OUTFIT_BY_ID[oid].art, d, frame, i, hairStyle, hairColor, extraPal, !!hoodArt);
+    // 🐷 아기돼지 코스튬 — 몸통 전용 의상 · 후드(pig_hood)를 함께 쓰면 얼굴 창만 남기고 후드가 덮습니다
+    const pigKind = pigHoodArtOf(hatId);
+    if (isPigOutfit(oid)) return pigCanvas(d, frame, i, hairStyle, hairColor, extraPal, !!(hoodArt || pigKind));
     const f = frame === 1 || frame === 2 ? frame : 0;
     const hs = (typeof hairStyle === 'string' && HAIR_STYLE_BY_ID[hairStyle]) ? hairStyle : '';
     const hc = (typeof hairColor === 'string' && HAIR_COLOR_BY_ID[hairColor] && hairColor) ? hairColor : '';
     const ex = skinExtraKey(extraPal);
-    const key = i + ':' + oid + ':' + hs + ':' + hc + ':' + d + ':' + f + (ex ? ':' + ex : '') + (hoodArt ? ':hood' : '');
+    const key = i + ':' + oid + ':' + hs + ':' + hc + ':' + d + ':' + f + (ex ? ':' + ex : '') + (hoodArt ? ':hood' : '') + (pigKind ? ':pighood' : '');
     if (cache.has(key)) return cache.get(key);
     const view = d === 'left' || d === 'right' ? 'side' : d;
     const pal = buildPalette(i, oid, hs, hc, extraPal);
     let cells;
-    if (hoodArt) {
+    if (hoodArt || pigKind) {
       const base = build(pal, view, f);
       const body = build(Object.assign({}, pal, { style: 'buzz' }), view, f);
       cells = hoodComposeCells(base, body, view);
@@ -3373,6 +3800,14 @@ window.HAIR_COLORS = [
     },
     // 🐑 양 코스튬 오버레이가 20×26 격자 밖으로 나간 픽셀 수(자동 검사용 — 0이어야 정상)
     sheepClipped: function () { return sheepClip.n; },
+    // 🐷 아기돼지 코스튬 오버레이가 20×26 격자 밖으로 나간 픽셀 수(자동 검사용 — 0이어야 정상)
+    pigClipped: function () { return pigClip.n; },
+    // 🐷 아기돼지 몸통 의상인지 — 앉기 자세 등에 씁니다
+    isPigSuit: function (outfitId) { return isPigOutfit(outfitId || ''); },
+    // 🐷 아기돼지 후드(모자 슬롯)의 art(kind) — 'pig_c' | ''
+    pigHoodArt: function (hatId) { return pigHoodArtOf(hatId); },
+    // 🐷 후드 오버레이 스프라이트(20×26 · 0~14행 · 얼굴 창은 투명) — hats.js가 모자 캔버스로 옮겨 그립니다
+    pigHood: function (kind, view) { return pigHoodCanvas(view || 'down'); }, 
     // 2027-01-01f: 양 코스튬이 몸통 전용이 되며 모자를 더 이상 숨기지 않습니다(호환용으로 남김)
     hidesHat: function () { return false; },
     // 🐑 양 몸통 의상인지(붉은양·흰양) — 앉기 자세 등에 씁니다

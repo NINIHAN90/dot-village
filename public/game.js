@@ -2225,10 +2225,12 @@
   }
   // 🐑 2027-01-01f 양 코스튬 후드·몸통 분리 — 의상(몸통) ↔ 모자(후드) 짝 (마이그레이션·처음 착용 페어링에 쓴다)
   const SHEEP_PAIR = { red_sheep_suit: 'red_sheep_hood', cream_sheep_suit: 'cream_sheep_hood' };
+  // 🐷 2027-01-01k 아기돼지 코스튬 후드·몸통 분리 — pig_suit ↔ pig_hood (같은 구조 · 상시 판매라 기존 저장본 마이그레이션은 없다)
+  const PIG_PAIR = { pig_suit: 'pig_hood' };
   function cleanSheepPaired(list) {
     const out = [];
     (Array.isArray(list) ? list : []).forEach(function (id) {
-      if (typeof id === 'string' && SHEEP_PAIR[id] && out.indexOf(id) === -1) out.push(id);
+      if (typeof id === 'string' && (SHEEP_PAIR[id] || PIG_PAIR[id]) && out.indexOf(id) === -1) out.push(id);
     });
     return out;
   }
@@ -27715,8 +27717,8 @@
     const hat = (typeof hatId === 'string') ? hatId : '';
     // 🐑 양 코스튬 몸통 의상은 다리를 굽혀 다시 그리지 않고 20×26 스프라이트를 그대로 앉은 자세 그림으로 씁니다
     //    (후드를 쓰고 있으면 SPR.canvas가 얼굴 창만 남기고, 그 위에 drawSeated가 후드를 얹습니다)
-    if (SPR.isSheepSuit && SPR.isSheepSuit(oid)) return SPR.canvas(i, d, 0, oid, hs, hc, ex, hat);
-    const hoodKey = (SPR.sheepHoodArt && SPR.sheepHoodArt(hat)) ? ':hood' : '';
+    if ((SPR.isSheepSuit && SPR.isSheepSuit(oid)) || (SPR.isPigSuit && SPR.isPigSuit(oid))) return SPR.canvas(i, d, 0, oid, hs, hc, ex, hat);
+    const hoodKey = ((SPR.sheepHoodArt && SPR.sheepHoodArt(hat)) || (SPR.pigHoodArt && SPR.pigHoodArt(hat))) ? ':hood' : '';
     const key = 'sit:' + i + ':' + oid + ':' + hs + ':' + hc + ':' + d + (tone === null ? '' : ':' + tone) + hoodKey;
     if (poseCache.has(key)) return poseCache.get(key);
     const base = SPR.canvas(i, d, 0, oid, hs, hc, ex, hat);
@@ -29224,7 +29226,7 @@
     S.outfit = next;
     self.outfit = next;
     let pairedHat = '';
-    const hood = SHEEP_PAIR[next];
+    const hood = SHEEP_PAIR[next] || PIG_PAIR[next];
     if (hood && S.hats.has(hood) && S.sheepPaired.indexOf(next) === -1) {
       S.sheepPaired.push(next);
       if (S.hat !== hood) { S.hat = hood; self.hat = hood; pairedHat = hood; }
