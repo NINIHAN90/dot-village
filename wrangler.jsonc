@@ -4,7 +4,9 @@
   "compatibility_date": "2026-12-06",
   "assets": {
     "directory": "./public",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // 🛠️ 정적 파일(/·index.html 포함)도 워커를 먼저 거치게 합니다 — MAINTENANCE_MODE=true일 때 루트까지 503 점검 페이지로 답하려면 필요
+    "run_worker_first": true
   },
   "durable_objects": {
     "bindings": [
