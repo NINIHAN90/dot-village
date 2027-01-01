@@ -461,14 +461,14 @@
 
   /* ------------------------------------------------------------ 🦴 공룡 화석 (2026-12-30 ?v=20261230k) */
   // 공룡 10종·부위 20개 이름/가격은 items.js의 window.FOSSILS·window.FOSSIL_PARTS에 있습니다.
-  //   weight : 부위를 뽑을 때 등급 확률(%) — 흔함 58.4(각 7.3×8) · 보통 29.4(각 4.2×7) · 희귀 11.5(4.1·4.1·3.3) · 극악 핵심 0.7(두개골 0.5·시그니처 0.2) = 합 100
-  //   · 🎯 2026-12-31(?v=20261231e) 공룡만 매운맛 — 두개골 3%→0.5% · 시그니처 2%→0.2%
+  //   weight : 부위를 뽑을 때 등급 확률(%) — 흔함 58.8(각 7.35×8) · 보통 29.4(각 4.2×7) · 희귀 11.5(4.1·4.1·3.3) · 극악 핵심 0.3(두개골 0.2·시그니처 0.1) = 합 100
+  //   · 🎯 2027-01-01 극악극악 — 두개골 0.5%→0.2% · 시그니처 0.2%→0.1%
   //   · src/worker.js FOSSIL_RARITY·FOSSIL_PARTS·game.js rollFossilPart 와 같은 값이어야 합니다
   window.FOSSIL_RARITY = {
-    common:   { label: '흔함', color: '#8a8f7a', weight: 58.4 },
+    common:   { label: '흔함', color: '#8a8f7a', weight: 58.8 },
     uncommon: { label: '보통', color: '#4f8f56', weight: 29.4 },
     rare:     { label: '희귀', color: '#8a5fc0', weight: 11.5 },
-    epic:     { label: '극악 핵심', color: '#d98a1f', weight: 0.7 }
+    epic:     { label: '극악 핵심', color: '#d98a1f', weight: 0.3 }
   };
   window.FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
   // 층별 정보 — 필요 타격 수(1층 3타 · 2층 5타 · 3층 7타, 3층에서 둘리사우르스/두개골/시그니처는 8타) · 흙먼지 색
@@ -481,7 +481,7 @@
       dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
     3: { name: '깊은 청회 암반층', short: '3층 암반', color: '#4a5d72', dark: '#2b3848', light: '#8ea3b8',
       dust: ['#5d7188', '#3a4a5e', '#8ea3b8', '#25303e'], hits: 7,
-      dinos: { trex: 49, spino: 49, dooly: 2 } }
+      dinos: { trex: 49.75, spino: 49.75, dooly: 0.5 } }
   };
   window.FOSSIL_REGEN_MIN = 45 * 1000;
   window.FOSSIL_REGEN_MAX = 60 * 1000;
@@ -490,7 +490,7 @@
 
   /* ------------------------------------------------------------ 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p) */
   // 화석 20종의 이름·가격·설명은 items.js의 window.STRATA_FOSSILS에 있습니다.
-  //   STRATA_FOSSIL_DROP_CHANCE(%): fossil 노드를 막타로 깼을 때 공룡 조각 대신 지층화석이 나올 확률 — 서버(worker.js)가 단일 원본
+  //   STRATA_FOSSIL_DROP_CHANCE(%): fossil 노드를 막타로 깼을 때 공룡 조각 대신 지층화석이 나올 확률(85%) — 서버(worker.js)가 단일 원본
   //   STRATA_LAYERS[layer].weights: 그 층에서 지층화석이 나올 때 종별 가중치(층마다 합 100)
   //   · 필요 타격 수는 그 층의 공룡 조각과 같고(1층 3타 · 2층 5타 · 3층 7타), 3층의 전설(운석 파편·신비한 알)만 8타
   //   · src/worker.js STRATA_FOSSIL_RARITY·STRATA_FOSSIL_DROP_CHANCE·STRATA_LAYER_WEIGHTS 와 같은 값이어야 합니다
@@ -501,7 +501,7 @@
     legend:   { label: '전설', color: '#c9922f' }
   };
   window.STRATA_FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'legend'];
-  window.STRATA_FOSSIL_DROP_CHANCE = 40;
+  window.STRATA_FOSSIL_DROP_CHANCE = 85;
   window.STRATA_LAYERS = {
     1: { name: '황토 흙층', short: '1층 황토', color: '#c9974a', dark: '#8f6428', light: '#e7c584',
       weights: { sf_fern: 20, sf_shell: 20, sf_snail: 16, sf_leaf: 16, sf_insect_track: 14, sf_minifish: 8, sf_mammoth: 6 } },
