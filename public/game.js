@@ -20757,14 +20757,23 @@
     ctx.restore();
   }
 
+  // 🦉✨ 해 질 녘~밤 강도 — 마을 야외(outside·fossil)에서만. 낮 0 · 해 질 녘 0.42 · 밤 1 (drawDayNight의 strength와 같은 값)
+  function owlSparkleNightStrength() {
+    if (!outdoorLighting()) return 0;
+    return TIME.phase === 'night' ? 1 : TIME.phase === 'dusk' ? 0.42 : 0;
+  }
+
   // 🦉✨ 은빛 반짝이 이펙트 — 1px 점 + 4가래 십자 반짝임이 천천히 번갈아 빛납니다 (#f4f9ff · #d6e6ff · #ffffff)
   //    숨겨진 낙원 솟대 위 빛 올빼미와 입양 후 따라다니는 반려동물 빛 올빼미 모두에게
+  //    2027-01-02(?v=20270102n): 해 질 녘~밤(nightK > 0)에는 점·십자 별빛을 더 밝고 촘촘하게 (낮에는 기존 그대로)
   function drawOwlSparkles(cx, cy, t, seed, sizeK) {
     const K = sizeK || 1;
-    const cols = ['#f4f9ff', '#ffffff', '#d6e6ff'];
+    const nightK = owlSparkleNightStrength();
+    const night = nightK > 0;
+    const cols = night ? ['#fff6d0', '#ffe7a6', '#fffdf2', '#d4e8ff'] : ['#f4f9ff', '#ffffff', '#d6e6ff'];
     ctx.save();
-    // ① 작은 1px 은빛 점들 — 주위를 느리게 떠다니며 부드럽게 밝아졌다 사라집니다
-    for (let i = 0; i < 9; i++) {
+    // ① 작은 1px 점들 — 주위를 느리게 떠다니며 부드럽게 밝아졌다 사라집니다
+    for (let i = 0, n = night ? 12 : 9; i < n; i++) {
       const ph = t * (0.55 + (i % 3) * 0.12) + i * 1.7 + seed * 2.1;
       const tw = 0.5 + 0.5 * Math.sin(ph);
       if (tw < 0.22) continue;
@@ -20772,23 +20781,24 @@
       const rad = (9 + ART.hash2(i, seed + 3, 2212) * 11) * K;
       const px = Math.round(cx + Math.cos(ang) * rad);
       const py = Math.round(cy + Math.sin(ang) * rad * 0.78 - ((t * 3 + i * 5) % 9) * 0.6);
-      ctx.globalAlpha = 0.28 + 0.62 * tw;
-      ctx.fillStyle = cols[i % 3];
+      ctx.globalAlpha = Math.min(1, (0.28 + 0.62 * tw) * (night ? (1.1 + 0.45 * nightK) : 1));
+      ctx.fillStyle = cols[i % cols.length];
       ctx.fillRect(px, py, 1, 1);
+      if (night && tw > 0.7) { ctx.fillRect(px - 1, py, 1, 1); ctx.fillRect(px + 1, py, 1, 1); }
     }
-    // ② 4가래 십자 반짝임 3개 — 천천히 번갈아 커졌다 작아지며 품위 있게
-    for (let i = 0; i < 3; i++) {
+    // ② 4가래 십자 반짝임 — 낮 3개, 해 질 녘~밤에는 4개로 더 밝고 크게
+    for (let i = 0, n = night ? 4 : 3; i < n; i++) {
       const ph = t * (0.72 + i * 0.16) + i * 2.4 + seed;
       const tw = Math.sin(ph);
-      if (tw < 0.45) continue;
-      const k = (tw - 0.45) / 0.55;
+      if (tw < (night ? 0.3 : 0.45)) continue;
+      const k = night ? (tw - 0.3) / 0.7 : (tw - 0.45) / 0.55;
       const ang = ART.hash2(i, seed + 7, 2221) * Math.PI * 2;
       const rad = (11 + ART.hash2(i, seed + 9, 2222) * 8) * K;
       const px = Math.round(cx + Math.cos(ang) * rad);
       const py = Math.round(cy + Math.sin(ang) * rad * 0.8);
-      const arm = k > 0.62 ? 2 : 1;
-      ctx.globalAlpha = 0.35 + 0.55 * k;
-      ctx.fillStyle = i === 1 ? '#d6e6ff' : '#f4f9ff';
+      const arm = k > (night ? 0.55 : 0.62) ? (night && k > 0.86 ? 3 : 2) : 1;
+      ctx.globalAlpha = Math.min(1, (0.35 + 0.55 * k) * (night ? 1.25 : 1));
+      ctx.fillStyle = night ? (i % 2 ? '#ffe9b0' : '#fff7d6') : (i === 1 ? '#d6e6ff' : '#f4f9ff');
       ctx.fillRect(px - arm, py, arm * 2 + 1, 1);
       ctx.fillRect(px, py - arm, 1, arm * 2 + 1);
       ctx.globalAlpha = 0.55 + 0.4 * k;
@@ -20797,11 +20807,87 @@
       // 짚은 가장자리 보석빛(대각 1px) — 십자임을 선명하게
       if (k > 0.68) {
         ctx.globalAlpha = 0.28 + 0.3 * k;
-        ctx.fillStyle = '#d6e6ff';
+        ctx.fillStyle = night ? '#d4e8ff' : '#d6e6ff';
         ctx.fillRect(px - 1, py - 1, 1, 1); ctx.fillRect(px + 1, py + 1, 1, 1);
       }
     }
     ctx.restore();
+  }
+
+  // 🦉✨ 빛 올빼미 옆 반짝이의 밤 발광 (2027-01-02 ?v=20270102n)
+  //    해 질 녘~밤(strength > 0)에만 drawNightLights의 어둠 위 'lighter' 합성으로 그립니다.
+  //    아이보리·금빛 코어 + 따뜻한 하늘빛 빛무리가 숨 쉬는 펄스로 번지고, 금빛·아이보리 4가래 별빛이 밤하늘처럼 영롱하게 번쩍입니다.
+  function drawOwlNightSparkles(cx, cy, t, strength, sizeK) {
+    const s = Math.max(0, Math.min(1, Number(strength) || 0));
+    if (s <= 0) return;
+    const K = sizeK || 1;
+    const breathe = 0.78 + 0.22 * Math.sin(t * 2.1);
+    // ① 넓게 퍼지는 발광 — 올빼미 몸은 덜 덮고 둘레를 금빛·아이보리빛으로 밝히는 고리형 빛무리 (중심은 살짝만)
+    const rOuter = 31 * K * (0.94 + 0.06 * breathe);
+    const g1 = ctx.createRadialGradient(cx, cy, 0, cx, cy, rOuter);
+    g1.addColorStop(0, 'rgba(255,248,220,' + (0.30 * s * breathe).toFixed(3) + ')');
+    g1.addColorStop(0.3, 'rgba(255,234,170,' + (0.52 * s * breathe).toFixed(3) + ')');
+    g1.addColorStop(0.58, 'rgba(255,224,150,' + (0.34 * s * breathe).toFixed(3) + ')');
+    g1.addColorStop(0.8, 'rgba(194,226,255,' + (0.24 * s * breathe).toFixed(3) + ')');
+    g1.addColorStop(1, 'rgba(170,210,255,0)');
+    ctx.fillStyle = g1;
+    ctx.fillRect(cx - rOuter, cy - rOuter, rOuter * 2, rOuter * 2);
+    // ② 코어 — 빛 올빼미 몸 둘레의 은은한 아이보리빛 무리 (숨쉬는 펄스)
+    const rCore = 13 * K;
+    const g2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, rCore);
+    g2.addColorStop(0, 'rgba(255,253,236,' + (0.24 * s * breathe).toFixed(3) + ')');
+    g2.addColorStop(0.6, 'rgba(255,238,182,' + (0.26 * s * breathe).toFixed(3) + ')');
+    g2.addColorStop(1, 'rgba(255,216,132,0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(cx - rCore, cy - rCore, rCore * 2, rCore * 2);
+    // ③ 떠다니는 별빛 — 1px 점 14개 (금빛·아이보리·백색·하늘빛)
+    const cols = ['#fff6d0', '#ffe6a2', '#fffdf2', '#cfe6ff'];
+    for (let i = 0; i < 14; i++) {
+      const ph = t * (0.62 + (i % 3) * 0.14) + i * 1.9 + 4.2;
+      const tw = 0.5 + 0.5 * Math.sin(ph);
+      if (tw < 0.15) continue;
+      const ang = ART.hash2(i, 9, 2311) * Math.PI * 2 + t * 0.24 * (i % 2 ? 1 : -1);
+      const rad = (8 + ART.hash2(i, 12, 2312) * 13) * K;
+      const px = Math.round(cx + Math.cos(ang) * rad);
+      const py = Math.round(cy + Math.sin(ang) * rad * 0.8 - ((t * 3 + i * 5) % 10) * 0.7);
+      ctx.globalAlpha = (0.5 + 0.5 * tw) * Math.min(1, 0.6 + 0.4 * s);
+      ctx.fillStyle = cols[i % 4];
+      ctx.fillRect(px, py, 1, 1);
+      if (tw > 0.68) {
+        ctx.globalAlpha *= 0.75;
+        ctx.fillRect(px - 1, py, 3, 1);
+        ctx.fillRect(px, py - 1, 1, 3);
+      }
+    }
+    // ④ 4가래 십자 별빛 5개 — 숨 쉬듯 커졌다 작아지며 영롱하게 (금빛·아이보리 코어 + 하늘빛 가장자리)
+    for (let i = 0; i < 5; i++) {
+      const ph = t * (0.7 + i * 0.17) + i * 2.1 + 1.3;
+      const tw = Math.sin(ph);
+      if (tw < 0.3) continue;
+      const k = (tw - 0.3) / 0.7;
+      const ang = ART.hash2(i, 17, 2321) * Math.PI * 2;
+      const rad = (10 + ART.hash2(i, 19, 2322) * 11) * K;
+      const px = Math.round(cx + Math.cos(ang) * rad);
+      const py = Math.round(cy + Math.sin(ang) * rad * 0.8);
+      const arm = k > 0.55 ? (k > 0.84 ? 3 : 2) : 1;
+      const hr = (8 + arm * 2.8) * K;
+      const hg = ctx.createRadialGradient(px, py, 0, px, py, hr);
+      hg.addColorStop(0, 'rgba(255,246,202,' + (0.88 * k * s).toFixed(3) + ')');
+      hg.addColorStop(0.5, 'rgba(255,222,146,' + (0.46 * k * s).toFixed(3) + ')');
+      hg.addColorStop(1, 'rgba(190,220,255,0)');
+      ctx.fillStyle = hg;
+      ctx.fillRect(px - hr, py - hr, hr * 2, hr * 2);
+      ctx.globalAlpha = Math.min(1, (0.55 + 0.45 * k) * Math.min(1, 0.65 + 0.35 * s));
+      ctx.fillStyle = '#dbe9ff';
+      ctx.fillRect(px - arm - 1, py, 1, 1); ctx.fillRect(px + arm + 1, py, 1, 1);
+      ctx.fillRect(px, py - arm - 1, 1, 1); ctx.fillRect(px, py + arm + 1, 1, 1);
+      ctx.fillStyle = i % 2 ? '#ffe7a8' : '#fff6cf';
+      ctx.fillRect(px - arm, py, arm * 2 + 1, 1);
+      ctx.fillRect(px, py - arm, 1, arm * 2 + 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(px, py, 1, 1);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // 🦉 빛 올빼미 이름표·교감 진행도 (N / 100) — 숨겨진 낙원 안에서만
@@ -36918,6 +37004,19 @@
         ctx.restore();
       }
     }
+
+    // 🦉✨ 빛 올빼미 반려동물 — 해 질 녘~밤에 옆 반짝이가 낮보다 훨씬 밝고 영롱하게 빛나도록 어둠 위에 발광을 얹습니다 (2027-01-02 ?v=20270102n)
+    const owlNightList = [];
+    if ((self.pets || []).length) owlNightList.push(self);
+    players.forEach(function (p) { if ((p.pets || []).length && p.scene === sceneId) owlNightList.push(p); });
+    owlNightList.forEach(function (p) {
+      const pets = p.pets || [], slots = p.petSlots || [];
+      for (let i = 0; i < pets.length; i++) {
+        const pet = pets[i], slot = slots[i];
+        if (!pet || !slot || pet.sp !== 'owl') continue;
+        drawOwlNightSparkles(slot.x, slot.y - 9 + owlHoverOffset(t, slot), t, strength, 0.85);
+      }
+    });
 
     ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
