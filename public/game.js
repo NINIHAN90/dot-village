@@ -20781,7 +20781,7 @@
       const rad = (9 + ART.hash2(i, seed + 3, 2212) * 11) * K;
       const px = Math.round(cx + Math.cos(ang) * rad);
       const py = Math.round(cy + Math.sin(ang) * rad * 0.78 - ((t * 3 + i * 5) % 9) * 0.6);
-      ctx.globalAlpha = Math.min(1, (0.28 + 0.62 * tw) * (night ? (1.1 + 0.45 * nightK) : 1));
+      ctx.globalAlpha = Math.min(1, (0.28 + 0.62 * tw) * (night ? (1.05 + 0.3 * nightK) : 1));
       ctx.fillStyle = cols[i % cols.length];
       ctx.fillRect(px, py, 1, 1);
       if (night && tw > 0.7) { ctx.fillRect(px - 1, py, 1, 1); ctx.fillRect(px + 1, py, 1, 1); }
@@ -20796,8 +20796,8 @@
       const rad = (11 + ART.hash2(i, seed + 9, 2222) * 8) * K;
       const px = Math.round(cx + Math.cos(ang) * rad);
       const py = Math.round(cy + Math.sin(ang) * rad * 0.8);
-      const arm = k > (night ? 0.55 : 0.62) ? (night && k > 0.86 ? 3 : 2) : 1;
-      ctx.globalAlpha = Math.min(1, (0.35 + 0.55 * k) * (night ? 1.25 : 1));
+      const arm = k > (night ? 0.55 : 0.62) ? 2 : 1;   // 20270102o: 밤에도 십자 날개는 최대 2px(5px 폭)로 작게
+      ctx.globalAlpha = Math.min(1, (0.35 + 0.55 * k) * (night ? 1.12 : 1));
       ctx.fillStyle = night ? (i % 2 ? '#ffe9b0' : '#fff7d6') : (i === 1 ? '#d6e6ff' : '#f4f9ff');
       ctx.fillRect(px - arm, py, arm * 2 + 1, 1);
       ctx.fillRect(px, py - arm, 1, arm * 2 + 1);
@@ -20814,29 +20814,31 @@
     ctx.restore();
   }
 
-  // 🦉✨ 빛 올빼미 옆 반짝이의 밤 발광 (2027-01-02 ?v=20270102n)
+  // 🦉✨ 빛 올빼미 옆 반짝이의 밤 발광 (2027-01-02 ?v=20270102n → 20270102o 은은하게)
   //    해 질 녘~밤(strength > 0)에만 drawNightLights의 어둠 위 'lighter' 합성으로 그립니다.
-  //    아이보리·금빛 코어 + 따뜻한 하늘빛 빛무리가 숨 쉬는 펄스로 번지고, 금빛·아이보리 4가래 별빛이 밤하늘처럼 영롱하게 번쩍입니다.
+  //    20270102o: "올빼미 넘. 심하게 빛나" 피드백 — 배경 빛무리 알파·반경을 20~25% 수준으로 낮춰 올빼미 도트가 또렷하게 보이고,
+  //    옆에 떠다니는 작은 점·4가래 십자 별빛만 밤 어둠 속에서 콕콕 은은하게 빛납니다.
   function drawOwlNightSparkles(cx, cy, t, strength, sizeK) {
     const s = Math.max(0, Math.min(1, Number(strength) || 0));
     if (s <= 0) return;
     const K = sizeK || 1;
     const breathe = 0.78 + 0.22 * Math.sin(t * 2.1);
-    // ① 넓게 퍼지는 발광 — 올빼미 몸은 덜 덮고 둘레를 금빛·아이보리빛으로 밝히는 고리형 빛무리 (중심은 살짝만)
-    const rOuter = 31 * K * (0.94 + 0.06 * breathe);
+    // ① 넓게 퍼지는 발광 — 20270102o: 반지름 31→25, 알파 ×0.25 수준. 올빼미 몸 중심(0~42%)은 거의 비우고
+    //    몸 바깥 테두리(64% 고리)에만 은은한 금빛 잔광이 번져 올빼미 도트 실루엣이 또렷하게 보입니다.
+    const rOuter = 25 * K * (0.94 + 0.06 * breathe);
     const g1 = ctx.createRadialGradient(cx, cy, 0, cx, cy, rOuter);
-    g1.addColorStop(0, 'rgba(255,248,220,' + (0.30 * s * breathe).toFixed(3) + ')');
-    g1.addColorStop(0.3, 'rgba(255,234,170,' + (0.52 * s * breathe).toFixed(3) + ')');
-    g1.addColorStop(0.58, 'rgba(255,224,150,' + (0.34 * s * breathe).toFixed(3) + ')');
-    g1.addColorStop(0.8, 'rgba(194,226,255,' + (0.24 * s * breathe).toFixed(3) + ')');
+    g1.addColorStop(0, 'rgba(255,248,220,' + (0.022 * s * breathe).toFixed(3) + ')');
+    g1.addColorStop(0.42, 'rgba(255,234,170,' + (0.062 * s * breathe).toFixed(3) + ')');
+    g1.addColorStop(0.64, 'rgba(255,228,158,' + (0.186 * s * breathe).toFixed(3) + ')');
+    g1.addColorStop(0.84, 'rgba(194,226,255,' + (0.087 * s * breathe).toFixed(3) + ')');
     g1.addColorStop(1, 'rgba(170,210,255,0)');
     ctx.fillStyle = g1;
     ctx.fillRect(cx - rOuter, cy - rOuter, rOuter * 2, rOuter * 2);
-    // ② 코어 — 빛 올빼미 몸 둘레의 은은한 아이보리빛 무리 (숨쉬는 펄스)
-    const rCore = 13 * K;
+    // ② 코어 — 20270102o: 반지름 13→10, 알파 ×0.2 수준 (올빼미 실루엣을 덮지 않는 은은한 아이보리 잔광)
+    const rCore = 10 * K;
     const g2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, rCore);
-    g2.addColorStop(0, 'rgba(255,253,236,' + (0.24 * s * breathe).toFixed(3) + ')');
-    g2.addColorStop(0.6, 'rgba(255,238,182,' + (0.26 * s * breathe).toFixed(3) + ')');
+    g2.addColorStop(0, 'rgba(255,253,236,' + (0.045 * s * breathe).toFixed(3) + ')');
+    g2.addColorStop(0.6, 'rgba(255,238,182,' + (0.065 * s * breathe).toFixed(3) + ')');
     g2.addColorStop(1, 'rgba(255,216,132,0)');
     ctx.fillStyle = g2;
     ctx.fillRect(cx - rCore, cy - rCore, rCore * 2, rCore * 2);
@@ -20859,7 +20861,7 @@
         ctx.fillRect(px, py - 1, 1, 3);
       }
     }
-    // ④ 4가래 십자 별빛 5개 — 숨 쉬듯 커졌다 작아지며 영롱하게 (금빛·아이보리 코어 + 하늘빛 가장자리)
+    // ④ 4가래 십자 별빛 5개 — 숨 쉬듯 커졌다 작아지며 은은하게 (금빛·아이보리 코어 + 하늘빛 가장자리)
     for (let i = 0; i < 5; i++) {
       const ph = t * (0.7 + i * 0.17) + i * 2.1 + 1.3;
       const tw = Math.sin(ph);
@@ -20869,11 +20871,12 @@
       const rad = (10 + ART.hash2(i, 19, 2322) * 11) * K;
       const px = Math.round(cx + Math.cos(ang) * rad);
       const py = Math.round(cy + Math.sin(ang) * rad * 0.8);
-      const arm = k > 0.55 ? (k > 0.84 ? 3 : 2) : 1;
-      const hr = (8 + arm * 2.8) * K;
+      const arm = k > 0.55 ? 2 : 1;   // 20270102o: 밤에도 작은 십자(최대 5px 폭)
+      // 20270102o: 십자 둘레 발광도 20~25% 수준으로 낮춰(반지름·알파) 십자 픽셀 자체만 또렷하게
+      const hr = (6 + arm * 2) * K;
       const hg = ctx.createRadialGradient(px, py, 0, px, py, hr);
-      hg.addColorStop(0, 'rgba(255,246,202,' + (0.88 * k * s).toFixed(3) + ')');
-      hg.addColorStop(0.5, 'rgba(255,222,146,' + (0.46 * k * s).toFixed(3) + ')');
+      hg.addColorStop(0, 'rgba(255,246,202,' + (0.26 * k * s).toFixed(3) + ')');
+      hg.addColorStop(0.5, 'rgba(255,222,146,' + (0.13 * k * s).toFixed(3) + ')');
       hg.addColorStop(1, 'rgba(190,220,255,0)');
       ctx.fillStyle = hg;
       ctx.fillRect(px - hr, py - hr, hr * 2, hr * 2);
