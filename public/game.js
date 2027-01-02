@@ -1948,6 +1948,9 @@
     starDex: $('#starDex'), starDexClose: $('#starDexClose'), starDexTabs: $('#starDexTabs'),
     starDexNow: $('#starDexNow'), starDexList: $('#starDexList'), starDexHeaderCount: $('#starDexHeaderCount'),
     starDexTitles: $('#starDexTitles'),
+    // 🧭 하늘 방향 돌려 보기(◀ ▶) · 별 보면서 나누는 채팅 바(최근 3줄 + 입력창)
+    starDirPrev: $('#starDirPrev'), starDirNext: $('#starDirNext'), starDirLabel: $('#starDirLabel'),
+    starChatForm: $('#starChatForm'), starChatInput: $('#starChatInput'), starChatSend: $('#starChatSend'), starChatLog: $('#starChatLog'),
     // 🍽️ 반려동물 관리 창에서 작물·과일·요리 간식 주기 (2026-12-21)
     petSnackModal: $('#petSnackModal'), petSnackClose: $('#petSnackClose'), petSnackTitle: $('#petSnackTitle'),
     petSnackNote: $('#petSnackNote'), petSnackList: $('#petSnackList'),
@@ -2143,10 +2146,11 @@
     { id: 'fossil_100',  kind: 'fossil', need: 100,  emoji: '🏺', name: '고고학자' },
     { id: 'fossil_500',  kind: 'fossil', need: 500,  emoji: '🗺️', name: '지층 탐험가' },
     { id: 'fossil_1000', kind: 'fossil', need: 1000, emoji: '🦕', name: '공룡 박사' },
-    // 🔭 캠핑장 별자리 관찰 칭호 3종 (2027-01-02 ?v=20270102g) — 발견한 별자리 1 · 6 · 12종 (누구나 얻는 공정한 칭호)
+    // 🔭 캠핑장 별자리 관찰 칭호 4종 (2027-01-02 ?v=20270102h) — 발견한 별자리 1 · 12 · 24 · 36종 (누구나 얻는 공정한 칭호)
     { id: 'star_1',  kind: 'star', need: 1,  emoji: '🔭', name: '별의 목격자' },
-    { id: 'star_6',  kind: 'star', need: 6,  emoji: '🌌', name: '별자리 산책자' },
-    { id: 'star_12', kind: 'star', need: 12, emoji: '✨', name: '별자리 수집가' }
+    { id: 'star_12', kind: 'star', need: 12, emoji: '✨', name: '별자리 수집가' },
+    { id: 'star_24', kind: 'star', need: 24, emoji: '🌠', name: '은하수 탐험가' },
+    { id: 'star_36', kind: 'star', need: 36, emoji: '🪐', name: '밤하늘 대가' }
   ];
   const TITLE_BY_ID = {};
   TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
@@ -2191,10 +2195,11 @@
   const HERMIT_COUNT_MAX = 999999;
   function isHermitHiddenTitle(id) { return id === HERMIT_HIDDEN_TITLE_ID; }
 
-  // ------------------------------------------------------------------ 🔭 캠핑장 통나무 의자 별자리 관찰 (2027-01-02 ?v=20270102g)
-  //  · 계절 4 × 3 = 12별자리 — 실제 별자리 모양을 딴 별 좌표(x·y 0~1) · 밝기 m(1~4) · 연결선(edges)
-  //  · 지금 계절 3종이 하늘에 뜨고, 12종 모두 [📖 별자리 도감]의 계절 탭에서 실루엣·힌트·이야기를 볼 수 있어요.
-  //  · 발견하면 S.starDex(로컬 저장 + 칭호 기록)에 도장이 찍히고 별자리 칭호 3종(1·6·12개)이 열립니다.
+  // ------------------------------------------------------------------ 🔭 캠핑장 통나무 의자 별자리 관찰 (2027-01-02 ?v=20270102h)
+  //  · 계절 4 × 9 = 36별자리 — 실제 별자리 모양을 딴 별 좌표(x·y 0~1) · 밝기 m(1~4) · 연결선(edges)
+  //  · 계절 9종은 세 방향 하늘(동·남·서)에 3종씩 나뉘어 떠요 — 시간대에 따라 자동으로 바뀌고 ◀ ▶로 바로 돌려 볼 수 있어요.
+  //  · 36종 모두 [📖 별자리 도감]의 계절 탭에서 실루엣·힌트·이야기를 볼 수 있어요.
+  //  · 발견하면 S.starDex(로컬 저장 + 칭호 기록)에 도장이 찍히고 별자리 칭호 4종(1·12·24·36개)이 열립니다.
   const STAR_SEASONS = [
     { id: 'spring', name: '봄', emoji: '🌸', months: [3, 4, 5] },
     { id: 'summer', name: '여름', emoji: '🌊', months: [6, 7, 8] },
@@ -2209,6 +2214,16 @@
       if (STAR_SEASONS[i].months.indexOf(mo) !== -1) return STAR_SEASONS[i].id;
     }
     return 'winter';
+  }
+  // 하늘 방향 3곳 — 계절 9종을 3종씩 나눠 돌려 봅니다 (22~05시 동쪽 · 06~13시 남쪽 · 14~21시 서쪽)
+  const STAR_DIRECTIONS = [
+    { id: 'east', name: '동쪽 하늘', emoji: '🌅' },
+    { id: 'south', name: '남쪽 하늘', emoji: '🌌' },
+    { id: 'west', name: '서쪽 하늘', emoji: '🌇' }
+  ];
+  function starAutoDirectionIndex() {
+    const h = ((Number(TIME.hour) || 0) % 24 + 24) % 24;
+    return Math.floor((((h - 22) + 24) % 24) / 8) % 3;
   }
   const STAR_CONSTELLATIONS = [
     // ── 봄 (3~5월) ──
@@ -2227,9 +2242,9 @@
       edges: [[0,1],[1,2],[2,3],[3,4],[2,5],[5,6],[5,0]]
     },
     {
-      id: 'ursa_major', name: '큰곰자리', emoji: '🐻', season: 'spring',
-      hint: '국자 모양 일곱 별 — 북극성을 찾아가요.',
-      story: '국자 모양 일곱 별이 북쪽 하늘을 지켜요. 국자 끝 두 별을 따라가면 언제나 북극성을 만날 수 있어요.',
+      id: 'ursa_major', name: '큰곰자리', aka: '북두칠성·국자', emoji: '🐻', season: 'spring',
+      hint: '국자 모양 일곱 별(북두칠성) — 북극성을 찾아가요.',
+      story: '국자 모양 일곱 별(북두칠성·국자)이 북쪽 하늘을 지켜요. 국자 끝 두 별을 따라가면 언제나 북극성을 만날 수 있어요.',
       stars: [[0.14,0.34,3],[0.16,0.54,2],[0.38,0.56,2],[0.42,0.36,1],[0.60,0.34,2],[0.76,0.32,2],[0.90,0.44,2],[0.16,0.76,1],[0.56,0.16,1]],
       edges: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6],[1,7],[4,8]]
     },
@@ -2298,6 +2313,183 @@
       story: '가장 밝은 별 시리우스가 이끄는 큰 개 — 겨울 밤의 길잡이처럼 반짝여요.',
       stars: [[0.48,0.44,4],[0.20,0.32,2],[0.68,0.56,2],[0.46,0.78,3],[0.24,0.86,1],[0.58,0.86,1],[0.26,0.50,1]],
       edges: [[1,0],[0,2],[0,3],[3,4],[3,5],[6,1]]
+    },
+    // ── 신규 24종 (계절별 6종 — 남쪽 하늘 3종 · 서쪽 하늘 3종) ──
+    // 봄 · 남쪽 하늘
+    {
+      id: 'bootes', name: '목동자리', emoji: '🪁', season: 'spring',
+      hint: '아르크투루스라는 밝은 별이 아래에 달린 연 모양이에요.',
+      story: '연처럼 길쭉한 몸통 끝에 가장 밝은 별 아르크투루스가 반짝여요. 북두칠성의 국자 손잡이를 따라가면 만나는 목동이에요.',
+      stars: [[0.36,0.78,4],[0.20,0.56,1],[0.24,0.34,1],[0.42,0.18,2],[0.62,0.20,2],[0.68,0.44,1],[0.58,0.64,2],[0.50,0.46,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[5,7],[7,0]]
+    },
+    {
+      id: 'corona_borealis', name: '왕관자리', emoji: '👑', season: 'spring',
+      hint: '일곱 별이 반원 모양 왕관을 이루고 있어요.',
+      story: '공주 아리아드네가 쓴 보석 왕관이 하늘에 걸린 모습이에요. 가운데 알페카 별이 진주처럼 빛나요.',
+      stars: [[0.10,0.46,1],[0.22,0.32,2],[0.36,0.24,1],[0.50,0.46,3],[0.64,0.24,2],[0.78,0.32,1],[0.90,0.46,2]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]]
+    },
+    {
+      id: 'corvus', name: '까마귀자리', emoji: '🪶', season: 'spring',
+      hint: '네 별이 만든 네모꼴이 까마귀의 몸통이에요.',
+      story: '아폴론의 까마귀가 물컵을 등에 지고 간 모습 — 네 별이 만든 네모꼴이 봄 밤 남쪽 하늘에 낮게 떠요.',
+      stars: [[0.24,0.28,2],[0.66,0.22,2],[0.82,0.52,2],[0.40,0.80,2],[0.16,0.58,3],[0.62,0.76,1]],
+      edges: [[0,1],[1,2],[2,5],[5,3],[3,0],[3,4],[4,0]]
+    },
+    // 봄 · 서쪽 하늘
+    {
+      id: 'canes_venatici', name: '사냥개자리', emoji: '🐶', season: 'spring',
+      hint: '큰곰자리 국자 손잡이 아래를 따라가는 두 사냥개예요.',
+      story: '북두칠성의 국자 손잡이를 놓고 큰곰을 쫓아다니는 두 사냥개 — 목걸이 별 코르 카롤리가 유난히 밝아요.',
+      stars: [[0.30,0.34,3],[0.62,0.26,2],[0.82,0.44,1],[0.50,0.56,1],[0.24,0.66,1],[0.70,0.70,2]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[3,5]]
+    },
+    {
+      id: 'hydra', name: '바다뱀자리', emoji: '🐍', season: 'spring',
+      hint: '하늘에서 가장 길게 뻗은 뱀 — 가운데 알파드 별이 심장이에요.',
+      story: '머리부터 꼬리까지 하늘을 가로지르는 긴 바다뱀 — 봄 밤 남쪽 하늘에서 가장 긴 별자리예요.',
+      stars: [[0.08,0.58,1],[0.16,0.50,1],[0.26,0.56,2],[0.38,0.62,1],[0.50,0.60,4],[0.62,0.66,1],[0.74,0.72,1],[0.86,0.68,2],[0.92,0.50,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8]]
+    },
+    {
+      id: 'cancer', name: '게자리', emoji: '🦀', season: 'spring',
+      hint: '거꾸로 선 Y자 모양에 양쪽 집게가 달린 작은 게예요.',
+      story: '집게발을 든 게가 거꾸로 매달린 Y자 모양 — 별은 어둡지만 봄 하늘 한가운데서 조용히 숨 쉬고 있어요.',
+      stars: [[0.50,0.14,2],[0.50,0.42,3],[0.30,0.62,1],[0.70,0.62,1],[0.18,0.80,1],[0.08,0.70,2],[0.82,0.80,1],[0.92,0.70,2]],
+      edges: [[0,1],[1,2],[2,4],[4,5],[1,3],[3,6],[6,7]]
+    },
+    // 여름 · 남쪽 하늘
+    {
+      id: 'scorpius', name: '전갈자리', emoji: '🦂', season: 'summer',
+      hint: '붉은 안타레스가 심장인 J자 모양 전갈이에요.',
+      story: '붉게 빛나는 심장 별 안타레스와 길게 말린 꼬리 — 여름 남쪽 하늘 낮게 전갈이 엎드려 있어요.',
+      stars: [[0.20,0.16,1],[0.30,0.24,1],[0.36,0.32,2],[0.42,0.42,2],[0.46,0.52,4],[0.50,0.62,1],[0.54,0.72,2],[0.62,0.80,1],[0.72,0.82,2],[0.82,0.76,1],[0.88,0.66,1],[0.86,0.56,2]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11]]
+    },
+    {
+      id: 'sagittarius', name: '궁수자리', emoji: '🏹', season: 'summer',
+      hint: '찻주전자 모양 — 은하수 한가운데 있는 궁수예요.',
+      story: '활을 쏘는 궁수를 닮기도 했지만, 별들이 찻주전자 모양을 이뤄요. 은하수 한가운데서 여름 밤을 지켜요.',
+      stars: [[0.22,0.34,2],[0.36,0.42,2],[0.44,0.54,3],[0.60,0.48,2],[0.72,0.36,1],[0.68,0.66,2],[0.50,0.74,1],[0.30,0.62,1],[0.84,0.58,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[3,5],[5,6],[6,7],[7,1],[4,8]]
+    },
+    {
+      id: 'ophiuchus', name: '뱀주인자리', emoji: '🐍', season: 'summer',
+      hint: '뱀을 양손으로 잡고 있는 큰 사람 모양이에요.',
+      story: '양손으로 뱀을 잡아 올린 뱀주인 — 하늘의 큰 약사로 불리며, 여름 밤 은하수 곁에 크게 자리해요.',
+      stars: [[0.50,0.10,3],[0.34,0.22,2],[0.66,0.22,1],[0.28,0.48,1],[0.72,0.48,2],[0.40,0.74,2],[0.60,0.74,1],[0.52,0.90,2]],
+      edges: [[0,1],[0,2],[1,2],[1,3],[2,4],[3,5],[4,6],[5,7],[6,7]]
+    },
+    // 여름 · 서쪽 하늘
+    {
+      id: 'hercules', name: '헤르쿨레스자리', emoji: '💪', season: 'summer',
+      hint: '네 별이 만든 사다리꼴 몸통에 팔다리를 뻗은 영웅이에요.',
+      story: '하늘의 영웅 헤르쿨레스가 한 무릎을 꿇은 모습 — 네 별의 사다리꼴이 몸통이에요.',
+      stars: [[0.42,0.40,1],[0.58,0.38,1],[0.60,0.54,3],[0.44,0.56,2],[0.24,0.28,2],[0.12,0.44,1],[0.50,0.18,1],[0.76,0.30,1],[0.80,0.50,1],[0.68,0.70,1],[0.82,0.86,2],[0.36,0.72,1]],
+      edges: [[0,1],[1,2],[2,3],[3,0],[0,4],[4,5],[1,6],[1,7],[7,8],[2,9],[9,10],[3,11]]
+    },
+    {
+      id: 'delphinus', name: '돌고래자리', emoji: '🐬', season: 'summer',
+      hint: '작은 다이아몬드 몸통에 꼬리를 단 돌고래예요.',
+      story: '바다의 음악가 돌고래가 별들 사이를 뛰어오르는 모습 — 작지만 또렷한 다이아몬드 모양이 여름 은하수 곁에 있어요.',
+      stars: [[0.58,0.24,2],[0.72,0.36,1],[0.58,0.48,3],[0.42,0.36,1],[0.30,0.62,1],[0.44,0.76,2]],
+      edges: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5]]
+    },
+    {
+      id: 'sagitta', name: '화살자리', emoji: '🏹', season: 'summer',
+      hint: '작은 화살이 은하수를 가로질러 날아가는 모양이에요.',
+      story: '헤라클레스의 화살이 은하수 한복판을 향해 날아가요. 하늘에서 세 번째로 작은 별자리예요.',
+      stars: [[0.72,0.22,1],[0.60,0.32,1],[0.48,0.42,3],[0.34,0.52,1],[0.20,0.62,2],[0.28,0.72,1],[0.14,0.70,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[4,6],[5,6]]
+    },
+    // 가을 · 남쪽 하늘
+    {
+      id: 'aquarius', name: '물병자리', emoji: '🏺', season: 'autumn',
+      hint: '물병에서 물줄기가 길게 흘러내리는 모양이에요.',
+      story: '청년이 든 물병에서 물이 줄지어 쏟아져요. 가을 남쪽 하늘 깊은 곳에서 은은하게 빛나는 물병자리예요.',
+      stars: [[0.22,0.30,2],[0.38,0.26,1],[0.44,0.40,1],[0.34,0.48,3],[0.52,0.52,1],[0.58,0.66,1],[0.50,0.80,1],[0.66,0.86,2],[0.80,0.74,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[3,5]]
+    },
+    {
+      id: 'pisces', name: '물고기자리', emoji: '🐟', season: 'autumn',
+      hint: '끈으로 이어진 두 물고기가 V자로 벌어져 있어요.',
+      story: '두 물고기가 리본으로 묶인 듯 V자로 헤엄쳐요. 가을 밤하늘을 천천히 가로지르는 별자리예요.',
+      stars: [[0.20,0.26,2],[0.32,0.36,1],[0.44,0.44,1],[0.56,0.52,3],[0.68,0.44,1],[0.80,0.36,2],[0.82,0.22,1],[0.72,0.66,1],[0.62,0.78,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[3,7],[7,8],[8,3]]
+    },
+    {
+      id: 'aries', name: '양자리', emoji: '🐏', season: 'autumn',
+      hint: '네 별이 완만한 곡선을 그리는 양의 뿔이에요.',
+      story: '황금 양모의 전설을 품은 양 — 가장 밝은 별 하말이 뿔처럼 휘어진 별선을 이끌어요.',
+      stars: [[0.22,0.42,3],[0.42,0.36,2],[0.62,0.46,1],[0.82,0.64,1],[0.30,0.70,1]],
+      edges: [[0,1],[1,2],[2,3],[0,4]]
+    },
+    // 가을 · 서쪽 하늘
+    {
+      id: 'capricornus', name: '염소자리', emoji: '🐐', season: 'autumn',
+      hint: '큰 삼각형처럼 보이는 염소자리예요.',
+      story: '염소의 뿔과 꼬리를 합쳐 놓은 듯한 삼각형 — 가을 남쪽 하늘에서 가장 눈에 띄는 큰 삼각형이에요.',
+      stars: [[0.12,0.36,2],[0.28,0.44,1],[0.46,0.52,2],[0.70,0.62,2],[0.88,0.54,3],[0.78,0.76,1],[0.52,0.74,1],[0.26,0.68,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,1]]
+    },
+    {
+      id: 'piscis_austrinus', name: '남쪽물고기자리', emoji: '🐠', season: 'autumn',
+      hint: '밝은 별 포말하우트가 입가에 있는 남쪽 물고기예요.',
+      story: '가을 하늘 남쪽 끝에서 포말하우트가 입가에 반짝여요. 둥그런 물고기 모양이 가을의 마지막 별빛을 지켜요.',
+      stars: [[0.50,0.10,3],[0.66,0.22,1],[0.76,0.40,1],[0.74,0.58,1],[0.64,0.76,2],[0.50,0.86,1],[0.34,0.74,1],[0.24,0.56,1],[0.26,0.36,1],[0.36,0.22,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,0]]
+    },
+    {
+      id: 'triangulum', name: '삼각형자리', emoji: '🔺', season: 'autumn',
+      hint: '세 별이 만든 작고 또렷한 삼각형이에요.',
+      story: '자그마한 삼각형 세 별이 나란히 — 안드로메다와 페르세우스 사이에 조용히 놓인 삼각형자리예요.',
+      stars: [[0.50,0.16,2],[0.20,0.72,2],[0.80,0.68,3]],
+      edges: [[0,1],[1,2],[2,0]]
+    },
+    // 겨울 · 남쪽 하늘
+    {
+      id: 'taurus', name: '황소자리', emoji: '🐂', season: 'winter',
+      hint: '붉은 알데바란과 V자 얼굴, 길게 뻗은 두 뿔이 특징이에요.',
+      story: '붉은 눈동자 알데바란과 황소 얼굴을 이룬 V자 별들, 하늘로 길게 뻗은 두 뿔 — 겨울 밤하늘을 힘차게 달려요.',
+      stars: [[0.10,0.24,2],[0.26,0.34,1],[0.40,0.44,2],[0.50,0.64,1],[0.62,0.52,4],[0.76,0.40,2],[0.88,0.28,1],[0.58,0.76,1],[0.74,0.62,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[3,7],[7,8],[8,4]]
+    },
+    {
+      id: 'auriga', name: '마차부자리', emoji: '🛞', season: 'winter',
+      hint: '가장 밝은 별 카펠라가 꼭짓점에 있는 오각형이에요.',
+      story: '마차를 몰며 별을 지키는 마차부 — 밝은 카펠라를 꼭짓점으로 한 오각형이 겨울 북쪽 하늘을 밝혀요.',
+      stars: [[0.32,0.14,4],[0.58,0.24,2],[0.66,0.56,1],[0.44,0.80,2],[0.20,0.52,2]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,0]]
+    },
+    {
+      id: 'canis_minor', name: '작은개자리', emoji: '🐩', season: 'winter',
+      hint: '밝은 별 프로키온이 이끄는 작은 개예요.',
+      story: '큰개자리의 시리우스와 함께 겨울 밤을 밝히는 작은 개 — 밝은 프로키온이 먼저 자리를 알려요.',
+      stars: [[0.30,0.30,4],[0.60,0.50,2],[0.82,0.68,1]],
+      edges: [[0,1],[1,2]]
+    },
+    // 겨울 · 서쪽 하늘
+    {
+      id: 'lepus', name: '토끼자리', emoji: '🐰', season: 'winter',
+      hint: '오리온자리 발밑에 웅크린 작은 토끼예요.',
+      story: '사냥꾼 오리온의 발 아래 바짝 엎드린 토끼 — 겨울 밤하늘 한켠에 조그맣게 숨어 있어요.',
+      stars: [[0.28,0.24,3],[0.66,0.20,1],[0.74,0.42,1],[0.50,0.46,2],[0.24,0.46,1],[0.40,0.68,1],[0.60,0.74,2],[0.78,0.66,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,0],[3,5],[5,6],[6,7],[7,2]]
+    },
+    {
+      id: 'perseus', name: '페르세우스자리', emoji: '🛡️', season: 'winter',
+      hint: '머리 쪽의 변광성 알골이 메두사의 눈을 이루고 있어요.',
+      story: '메두사의 머리를 든 영웅 페르세우스 — 깜빡이는 별 알골이 겨울 밤의 눈처럼 빛나요.',
+      stars: [[0.30,0.76,2],[0.40,0.58,1],[0.46,0.44,3],[0.36,0.40,1],[0.28,0.52,1],[0.58,0.36,2],[0.72,0.22,1],[0.82,0.32,1],[0.54,0.62,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,1],[2,5],[5,6],[6,7],[5,8],[8,0]]
+    },
+    {
+      id: 'ursa_minor', name: '작은곰자리', aka: '작은 국자·북극성', emoji: '🌟', season: 'winter',
+      hint: '작은 국자 모양 — 손잡이 끝에 북극성이 반짝여요.',
+      story: '작은 국자(작은곰)의 손잡이 끝에 북극성이 반짝여요. 북쪽 하늘에서 길잡이처럼 늘 같은 자리를 지켜요.',
+      stars: [[0.50,0.10,4],[0.44,0.30,1],[0.52,0.46,2],[0.48,0.62,1],[0.62,0.70,1],[0.76,0.62,2],[0.78,0.46,1],[0.66,0.44,1]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,3]]
     }
   ];
   const STAR_BY_ID = {};
@@ -2404,7 +2596,7 @@
     return out;
   }
 
-  // 🔭 캠핑장 별자리 관찰 — 저장된 발견 별자리(12종) id 목록 · 발견 수(칭호 기록과 같은 값)
+  // 🔭 캠핑장 별자리 관찰 — 저장된 발견 별자리(36종) id 목록 · 발견 수(칭호 기록과 같은 값)
   const savedStarDex = new Set((Array.isArray(save.starDex) ? save.starDex : []).filter(function (id) {
     return typeof id === 'string' && !!STAR_BY_ID[id];
   }));
@@ -2419,7 +2611,7 @@
     // ☀️ 미용실 태닝 기계로 고른 피부톤 (null 이면 기본 톤)
     skinTone: normSkinTone(save.skinTone),
     collection: new Set(Array.isArray(save.collection) ? save.collection : []),
-    // 🔭 별자리 관찰 — 발견한 별자리 id 목록(Set) · 발견 수(별자리 칭호 1·6·12개)
+    // 🔭 별자리 관찰 — 발견한 별자리 id 목록(Set) · 발견 수(별자리 칭호 1·12·24·36개)
     starDex: savedStarDex,
     starCount: savedStarDex.size,
     wheatCount: Number.isFinite(save.wheatCount) ? save.wheatCount : 0,
@@ -3984,8 +4176,9 @@
 
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
-      // 🔭 별자리 관찰 — 풀스크린 하늘 뷰에서는 ESC가 먼저 닫아요 (도감이 열려 있으면 도감부터)
+      // 🔭 별자리 관찰 — 풀스크린 하늘 뷰에서는 ESC가 먼저 닫아요 (도감이 열려 있으면 도감부터, 채팅 입력 중이면 입력창만 닫기)
       if (dom.starSky && !dom.starSky.hidden) {
+        if (dom.starChatInput && document.activeElement === dom.starChatInput) { dom.starChatInput.blur(); return; }
         if (STAR_VIEW.dexOpen) closeStarDex(); else closeStarSky();
         return;
       }
@@ -7174,7 +7367,7 @@
     if (dom.titleBugCount) dom.titleBugCount.textContent = String(titleCountOf('bug'));
     if (dom.titleOreCount) dom.titleOreCount.textContent = String(titleCountOf('ore'));
     if (dom.titleFossilCount) dom.titleFossilCount.textContent = String(titleCountOf('fossil'));
-    if (dom.titleStarCount) dom.titleStarCount.textContent = String(titleCountOf('star'));
+    if (dom.titleStarCount) dom.titleStarCount.textContent = titleCountOf('star') + '/36';
     dom.titleList.innerHTML = '';
     // 달고 있는 칭호가 있으면 맨 위에 [칭호 없음]으로 벗을 수 있게
     if (S.title) {
@@ -7292,6 +7485,7 @@
     meteors: [], meteorTimer: 1.2, meteorSeq: 0,
     wishTimer: 0, unlockTimer: 0,
     cloudK: 0, dexOpen: false, dexTab: '', labelSeason: '',
+    dirOffset: 0, viewKey: '', dirLabel: '',
     noteText: ''
   };
 
@@ -7341,6 +7535,19 @@
   function starSeasonConstellations(season) {
     return STAR_CONSTELLATIONS.filter(function (c) { return c.season === season; });
   }
+  // 지금 시각의 기본 하늘 방향 + 사용자가 ◀ ▶로 돌린 만큼(dirOffset)
+  function starCurrentDirectionIndex() {
+    const a = starAutoDirectionIndex();
+    return (((a + (STAR_VIEW.dirOffset || 0)) % 3) + 3) % 3;
+  }
+  // 현재 계절 9종 중 지금 보고 있는 방향의 3종
+  function starVisibleConstellations() {
+    const list = starSeasonConstellations(starCurrentSeason());
+    const d = starCurrentDirectionIndex();
+    return list.slice(d * 3, d * 3 + 3);
+  }
+  // 카드·도감에 쓰는 이름 — 별명(북두칠성·국자 / 작은 국자·북극성)이 있으면 괄호로 함께
+  function starDisplayName(c) { return c.aka ? (c.name + ' (' + c.aka + ')') : c.name; }
   // 캠핑장 모닥불 앞 통나무 의자(logseat)에 앉아 있을 때만 별자리 보기 가능
   function starIsOnLogSeat() {
     return S.joined && sceneId === 'outside' && self.pose === 'sit' && String(self.poseKey || '').indexOf('logseat:') === 0;
@@ -7440,7 +7647,7 @@
     if (!dom.starLabels) return;
     dom.starLabels.innerHTML = '';
     STAR_VIEW.labels = {};
-    starSeasonConstellations(starCurrentSeason()).forEach(function (c) {
+    starVisibleConstellations().forEach(function (c) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'star-name';
@@ -7461,9 +7668,9 @@
 
   function starRefreshCountUI() {
     const n = S.starDex.size;
-    if (dom.starDexCount) dom.starDexCount.textContent = n + '/12';
-    if (dom.starDexHeaderCount) dom.starDexHeaderCount.textContent = '발견 ' + n + '/12';
-    if (dom.titleStarCount) dom.titleStarCount.textContent = String(titleCountOf('star'));
+    if (dom.starDexCount) dom.starDexCount.textContent = n + '/36';
+    if (dom.starDexHeaderCount) dom.starDexHeaderCount.textContent = '발견 ' + n + '/36';
+    if (dom.titleStarCount) dom.titleStarCount.textContent = titleCountOf('star') + '/36';
   }
 
   function openStarSky() {
@@ -7476,6 +7683,7 @@
     STAR_VIEW.selected = ''; STAR_VIEW.newId = ''; STAR_VIEW.meteors = [];
     STAR_VIEW.meteorTimer = 0.9; STAR_VIEW.cloudK = 0; STAR_VIEW.lastT = 0; STAR_VIEW.noteText = '';
     STAR_VIEW.dexOpen = false; STAR_VIEW.dexTab = starCurrentSeason();
+    STAR_VIEW.dirOffset = 0; STAR_VIEW.viewKey = ''; STAR_VIEW.dirLabel = '';
     dom.starSky.hidden = false;
     dom.starDex.hidden = true;
     dom.starCard.hidden = true;
@@ -7484,9 +7692,10 @@
     dom.starDayNote.hidden = true;
     dom.starWeatherNote.hidden = true; dom.starWeatherNote.textContent = '';
     starRefreshCountUI();
-    STAR_VIEW.labelSeason = starCurrentSeason();
-    starBuildLabels();
+    syncStarChatFromMain();
     resizeStarCanvas();
+    starSyncView();
+    starComputeLayout();
     updateStarBtn();
     if (STAR_VIEW.raf) cancelAnimationFrame(STAR_VIEW.raf);
     STAR_VIEW.raf = requestAnimationFrame(starSkyFrame);
@@ -7498,6 +7707,7 @@
     if (!STAR_VIEW.open) return false;
     STAR_VIEW.open = false;
     if (STAR_VIEW.raf) { cancelAnimationFrame(STAR_VIEW.raf); STAR_VIEW.raf = 0; }
+    if (dom.starChatInput) dom.starChatInput.blur();
     dom.starSky.hidden = true;
     dom.starDex.hidden = true;
     dom.starCard.hidden = true;
@@ -7511,19 +7721,59 @@
     return true;
   }
 
+  // 지금 보이는 계절·방향(viewKey)이 바뀌면 이름표를 다시 만들고 선택을 풀어요
+  function starSyncView() {
+    const season = starCurrentSeason();
+    const dirIdx = starCurrentDirectionIndex();
+    const dir = STAR_DIRECTIONS[dirIdx];
+    const key = season + ':' + dirIdx;
+    if (STAR_VIEW.viewKey !== key) {
+      STAR_VIEW.viewKey = key;
+      STAR_VIEW.selected = '';
+      STAR_VIEW.newId = '';
+      if (dom.starCard) dom.starCard.hidden = true;
+      starBuildLabels();
+    }
+    const dirTxt = dir.emoji + ' ' + dir.name + ' · ' + (dirIdx + 1) + '/3';
+    if (STAR_VIEW.dirLabel !== dirTxt) {
+      STAR_VIEW.dirLabel = dirTxt;
+      if (dom.starDirLabel) dom.starDirLabel.textContent = dirTxt;
+    }
+    return dirIdx;
+  }
+
+  // 하늘 방향 돌려 보기 ◀ ▶ — 계절 9종을 세 방향(3종씩)으로 바로 돌려 봐요
+  function starStepDirection(delta) {
+    if (!STAR_VIEW.open) return false;
+    STAR_VIEW.dirOffset = (((STAR_VIEW.dirOffset || 0) + delta) % 3 + 3) % 3;
+    starSyncView();
+    if (STAR_VIEW.W && STAR_VIEW.H) starComputeLayout();
+    sfx.chat();
+    return true;
+  }
+
   function starComputeLayout() {
     const W = STAR_VIEW.W, H = STAR_VIEW.H;
-    const cons = starSeasonConstellations(starCurrentSeason());
-    // 별자리 세 개가 하늘 가운데를 중심으로 천천히 돌아요 — 밤 21시에 첫 별자리가 꼭대기, 24시간에 한 바퀴
+    const cons = starVisibleConstellations();
+    // 별자리 세 개가 하늘 가운데를 중심으로 천천히 돌아요 — 24시간에 한 바퀴
     const rot = (((TIME.hour - 21) % 24 + 24) % 24) / 24 * Math.PI * 2;
-    const px = W * 0.5, py = H * 0.42;
-    const R = Math.min(W * 0.25, H * 0.21);
-    const boxW = Math.min(W * 0.40, H * 0.36);
+    const cssH = STAR_VIEW.cssH || H;
+    const toC = H / cssH; // css px → 캔버스 px
+    const boxW = Math.min(W * 0.34, H * 0.26);
     const boxH = boxW * 0.82;
+    // 위쪽 안내 배너와 아래쪽 UI(방향 버튼·이야기 카드·채팅 바) 자리를 비워 둔 하늘 영역 안에 고리를 맞춥니다
+    const topSafe = Math.min(H * 0.30, 120 * toC);
+    const reserveCss = Math.min(300, Math.max(232, cssH * 0.33));
+    const labelPad = 34 * toC;
+    const bottomSafe = Math.min(H * 0.42, reserveCss * toC + labelPad);
+    let R = Math.min(W * 0.27, H * 0.22, (H - topSafe - bottomSafe - boxH) / 2);
+    R = Math.max(W * 0.16, R);
+    const px = W * 0.5, py = topSafe + (H - topSafe - bottomSafe) / 2;
     const out = [];
+    const n = Math.max(1, cons.length);
     for (let i = 0; i < cons.length; i++) {
       const c = cons[i];
-      const a = -Math.PI / 2 + (i * Math.PI * 2 / 3) + rot;
+      const a = -Math.PI / 2 + (i * Math.PI * 2 / n) + rot;
       const cx = px + Math.cos(a) * R;
       const cy = py + Math.sin(a) * R;
       const stars = c.stars.map(function (s) {
@@ -7681,7 +7931,7 @@
       dom.starCard.hidden = false;
       dom.starCard.classList.remove('new');
       if (wasNew) { void dom.starCard.offsetWidth; dom.starCard.classList.add('new'); }
-      dom.starCardName.textContent = c.emoji + ' ' + c.name;
+      dom.starCardName.textContent = c.emoji + ' ' + starDisplayName(c);
       const sm = STAR_SEASON_BY_ID[c.season];
       dom.starCardSeason.textContent = sm.emoji + ' ' + sm.name + ' 별자리';
       dom.starCardStory.textContent = c.story;
@@ -7767,8 +8017,8 @@
     const season = STAR_VIEW.dexTab || starCurrentSeason();
     const sm = STAR_SEASON_BY_ID[season] || STAR_SEASON_BY_ID.winter;
     const cur = starCurrentSeason();
-    if (dom.starDexCount) dom.starDexCount.textContent = S.starDex.size + '/12';
-    dom.starDexHeaderCount.textContent = '발견 ' + S.starDex.size + '/12';
+    if (dom.starDexCount) dom.starDexCount.textContent = S.starDex.size + '/36';
+    dom.starDexHeaderCount.textContent = '발견 ' + S.starDex.size + '/36';
     Array.prototype.forEach.call(dom.starDexTabs ? dom.starDexTabs.querySelectorAll('button') : [], function (b) {
       const on = b.dataset.season === season;
       b.classList.toggle('active', on);
@@ -7776,7 +8026,7 @@
       const bs = STAR_SEASON_BY_ID[b.dataset.season];
       b.textContent = bs.emoji + ' ' + bs.name + (b.dataset.season === cur ? ' · 지금' : '');
     });
-    dom.starDexNow.textContent = '이번 달(' + TIME.month + '월)은 ' + STAR_SEASON_BY_ID[cur].name + ' — 지금 하늘에는 ' + STAR_SEASON_BY_ID[cur].name + ' 별자리 3종이 떠 있어요.';
+    dom.starDexNow.textContent = '이번 달(' + TIME.month + '월)은 ' + STAR_SEASON_BY_ID[cur].name + ' — 지금 하늘에는 ' + STAR_SEASON_BY_ID[cur].name + ' 별자리 9종이 세 방향(동·남·서)에 3종씩 나뉘어 떠 있어요.';
     dom.starDexList.innerHTML = '';
     starSeasonConstellations(season).forEach(function (c) {
       const got = S.starDex.has(c.id);
@@ -7788,7 +8038,7 @@
       thumb.appendChild(cv);
       const info = document.createElement('div'); info.className = 'star-dex-info';
       const name = document.createElement('div'); name.className = 'star-dex-name';
-      name.appendChild(document.createTextNode(got ? (c.emoji + ' ' + c.name) : '???'));
+      name.appendChild(document.createTextNode(got ? (c.emoji + ' ' + starDisplayName(c)) : '???'));
       const sea = document.createElement('span'); sea.className = 'star-dex-season';
       sea.textContent = sm.emoji + ' ' + sm.name;
       name.appendChild(sea);
@@ -7846,13 +8096,8 @@
     const wk = starWeatherKey();
     const wDim = starWeatherDim(wk);
     dom.starSky.setAttribute('data-phase', phase);
-    // 날짜가 바뀌어 계절이 달라지면 하늘의 별자리 이름표도 새 계절로 갈아 끼웁니다
-    if (STAR_VIEW.labelSeason !== season) {
-      STAR_VIEW.labelSeason = season;
-      STAR_VIEW.selected = '';
-      if (dom.starCard) dom.starCard.hidden = true;
-      starBuildLabels();
-    }
+    // 계절이나 하늘 방향(시간대 자동 전환·◀ ▶)이 바뀌면 별자리 이름표를 새 조로 갈아 끼웁니다
+    starSyncView();
 
     const smNow = STAR_SEASON_BY_ID[season];
     const subTxt = smNow.emoji + ' ' + smNow.name + ' · ' + TIME.month + '월 · ' + starPhaseLabel(phase);
@@ -8072,6 +8317,14 @@
     renderStarDex();
   });
   if (dom.starCanvas) dom.starCanvas.addEventListener('click', onStarCanvasClick);
+  if (dom.starDirPrev) dom.starDirPrev.addEventListener('click', function () { starStepDirection(-1); });
+  if (dom.starDirNext) dom.starDirNext.addEventListener('click', function () { starStepDirection(1); });
+  // 🔭 별 보면서 나누는 채팅 — 기존 마을 채팅(sendChat)을 그대로 재사용합니다
+  if (dom.starChatForm) dom.starChatForm.addEventListener('submit', function (e) { sendChat(e, dom.starChatInput); });
+  if (dom.starChatSend) dom.starChatSend.addEventListener('click', function (e) { sendChat(e, dom.starChatInput); });
+  if (dom.starChatInput) dom.starChatInput.addEventListener('focus', function () {
+    setTimeout(function () { try { dom.starChatInput.scrollIntoView({ block: 'nearest' }); } catch (e) {} }, 120);
+  });
   window.addEventListener('resize', function () { if (STAR_VIEW.open) resizeStarCanvas(); });
 
   /* ------------------------------------------------------------------ 내 집 가구 */
@@ -27776,6 +28029,27 @@
     dom.chatLog.appendChild(li);
     while (dom.chatLog.children.length > 60) dom.chatLog.removeChild(dom.chatLog.firstChild);
     dom.chatLog.scrollTop = dom.chatLog.scrollHeight;
+    // 🔭 별자리 하늘 뷰 — 최근 채팅 말풍선 3줄까지 아래쪽에 은은하게 같이 보여 줍니다 (시스템 안내는 제외)
+    if (dom.starChatLog && !o.system) {
+      const clone = li.cloneNode(true);
+      clone.classList.add('star-chat-line');
+      dom.starChatLog.appendChild(clone);
+      while (dom.starChatLog.children.length > 3) dom.starChatLog.removeChild(dom.starChatLog.firstChild);
+    }
+  }
+
+  // 하늘 뷰를 열 때, 마을 채팅 기록의 마지막 말 3줄을 그대로 가져와 바로 이어 보여 줍니다
+  function syncStarChatFromMain() {
+    if (!dom.starChatLog || !dom.chatLog) return;
+    dom.starChatLog.innerHTML = '';
+    const lines = Array.prototype.filter.call(dom.chatLog.children, function (li) {
+      return !li.classList.contains('sys');
+    });
+    lines.slice(-3).forEach(function (li) {
+      const clone = li.cloneNode(true);
+      clone.classList.add('star-chat-line');
+      dom.starChatLog.appendChild(clone);
+    });
   }
 
   function openChat() {
@@ -27810,18 +28084,19 @@
   }
   syncChatTop();
 
-  function sendChat(e) {
+  function sendChat(e, inputEl) {
     if (e) e.preventDefault();
-    const text = dom.chatInput.value.trim().slice(0, 120);
+    const input = inputEl || dom.chatInput;
+    const text = input.value.trim().slice(0, 120);
     if (!text) return;
     const mode = mafiaChatMode();
     if (mode === 'muted') {
-      dom.chatInput.value = '';
+      input.value = '';
       toast(mafiaMuteReason());
-      dom.chatInput.blur();
+      input.blur();
       return;
     }
-    dom.chatInput.value = '';
+    input.value = '';
     const whisper = mode === 'whisper';
     // 귓속말은 다른 사람에게 보이지 않으니 말풍선도 띄우지 않습니다
     if (!whisper) self.bubble = { text: text, until: performance.now() + BUBBLE_MS };
@@ -27840,7 +28115,7 @@
       silphiAsk(text);
     }
     // 보내고 나면 바로 다시 걸어다닐 수 있게 입력에서 손을 뗍니다
-    dom.chatInput.blur();
+    input.blur();
   }
 
   dom.chatBar.addEventListener('submit', sendChat);
@@ -41643,6 +41918,8 @@
       const W = STAR_VIEW.W, H = STAR_VIEW.H;
       const kx = W ? STAR_VIEW.cssW / W : 1, ky = H ? STAR_VIEW.cssH / H : 1;
       const season = starCurrentSeason();
+      const dirIdx = starCurrentDirectionIndex();
+      const dirDef = STAR_DIRECTIONS[dirIdx];
       const cons = STAR_CONSTELLATIONS.filter(function (c) { return c.season === season; });
       const rect = dom.starSky ? dom.starSky.getBoundingClientRect() : null;
       const cs = dom.starSky ? getComputedStyle(dom.starSky) : null;
@@ -41652,6 +41929,9 @@
         open: !!(STAR_VIEW.open && dom.starSky && !dom.starSky.hidden),
         phase: phase, phaseRaw: TIME.phase, phaseLabel: starPhaseLabel(phase),
         hour: Math.round(TIME.hour * 100) / 100, month: TIME.month, season: season, seasonName: STAR_SEASON_BY_ID[season].name,
+        direction: dirIdx, directionName: dirDef.name, directionEmoji: dirDef.emoji, directionTotal: STAR_DIRECTIONS.length,
+        autoDirection: starAutoDirectionIndex(), dirOffset: STAR_VIEW.dirOffset,
+        dirLabel: dom.starDirLabel ? dom.starDirLabel.textContent : '',
         weather: starWeatherKey(),
         skyRect: rect ? { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height), vw: window.innerWidth, vh: window.innerHeight } : null,
         position: cs ? cs.position : '',
@@ -41666,7 +41946,7 @@
           const stars = L.stars.map(function (st) { return { x: Math.round(st.x * kx * 10) / 10, y: Math.round(st.y * ky * 10) / 10, m: st.m }; });
           let big = 0;
           L.c.stars.forEach(function (s, i) { if (s[2] > L.c.stars[big][2]) big = i; });
-          return { id: L.id, name: L.c.name, season: L.c.season, discovered: S.starDex.has(L.id), selected: STAR_VIEW.selected === L.id,
+          return { id: L.id, name: L.c.name, displayName: starDisplayName(L.c), aka: L.c.aka || '', season: L.c.season, discovered: S.starDex.has(L.id), selected: STAR_VIEW.selected === L.id,
             cx: Math.round(L.cx * kx * 10) / 10, cy: Math.round(L.cy * ky * 10) / 10,
             hit: stars[big] || stars[0], stars: stars,
             label: dom.starLabels && STAR_VIEW.labels[L.id] ? STAR_VIEW.labels[L.id].textContent : '' };
@@ -41691,10 +41971,20 @@
           return { id: r.dataset.title || '', cls: r.className, text: (r.textContent || '').replace(/\s+/g, ' ').trim() };
         }),
         layoutCount: STAR_VIEW.layout.length, cloudK: Math.round(STAR_VIEW.cloudK * 100) / 100,
-        constellationDefs: STAR_CONSTELLATIONS.map(function (c) { return { id: c.id, name: c.name, season: c.season, emoji: c.emoji }; }),
+        constellationDefs: STAR_CONSTELLATIONS.map(function (c) { return { id: c.id, name: c.name, aka: c.aka || '', season: c.season, emoji: c.emoji, starCount: c.stars.length, edgeCount: c.edges.length }; }),
         titlesUnlocked: TITLES.filter(function (t) { return t.kind === 'star' && titleUnlocked(t.id); }).map(function (t) { return t.id; }),
+        titleDefs: TITLES.filter(function (t) { return t.kind === 'star'; }).map(function (t) { return { id: t.id, name: t.name, need: t.need, emoji: t.emoji }; }),
         starBtnVisible: !!(dom.starBtn && !dom.starBtn.hidden),
-        starBtnText: dom.starBtn ? dom.starBtn.textContent.trim() : ''
+        starBtnText: dom.starBtn ? dom.starBtn.textContent.trim() : '',
+        starChat: {
+          visible: !!(dom.starChatForm && dom.starChatForm.getBoundingClientRect().width > 0 && dom.starChatForm.getBoundingClientRect().height > 0 && dom.starSky && !dom.starSky.hidden),
+          inputValue: dom.starChatInput ? dom.starChatInput.value : '',
+          placeholder: dom.starChatInput ? dom.starChatInput.placeholder : '',
+          inputDisabled: !!(dom.starChatInput && dom.starChatInput.disabled),
+          lines: Array.prototype.map.call(dom.starChatLog ? dom.starChatLog.children : [], function (li) { return (li.textContent || '').replace(/\s+/g, ' ').trim(); }),
+          logRect: dom.starChatLog && dom.starChatLog.children.length ? (function () { const r = dom.starChatLog.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; })() : null,
+          formRect: dom.starChatForm ? (function () { const r = dom.starChatForm.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; })() : null
+        }
       };
     },
     openStarSky: function () { return openStarSky(); },
@@ -41703,7 +41993,10 @@
     closeStarDex: function () { return closeStarDex(); },
     starSpawnMeteor: function () { const m = spawnStarMeteor(true); return m ? { id: m.id } : null; },
     starSelect: function (id) { return selectStarConstellation(id); },
-    starSetDexTab: function (s) { if (!STAR_SEASON_BY_ID[s]) return false; STAR_VIEW.dexTab = s; if (STAR_VIEW.dexOpen) renderStarDex(); return true; }
+    starSetDexTab: function (s) { if (!STAR_SEASON_BY_ID[s]) return false; STAR_VIEW.dexTab = s; if (STAR_VIEW.dexOpen) renderStarDex(); return true; },
+    starDirStep: function (d) { return starStepDirection(Number(d) || 0); },
+    starChatType: function (text) { if (!dom.starChatInput) return false; dom.starChatInput.value = String(text == null ? '' : text); return true; },
+    starChatSend: function (text) { if (!dom.starChatInput) return false; if (text != null) dom.starChatInput.value = String(text); sendChat(null, dom.starChatInput); return true; }
   };
   // 🦋 곤충 도망 판정·광산존 안내·bug_sync 주기 (1.2초마다)
   setInterval(bugTickLocal, 1200);

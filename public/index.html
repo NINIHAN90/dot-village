@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20270102g">
+<link rel="stylesheet" href="./style.css?v=20270102h">
 </head>
 <body>
 <div id="app">
@@ -1447,7 +1447,7 @@
         </div>
         <div class="title-stat star">
           <span class="title-stat-ico" aria-hidden="true">🔭</span>
-          <div class="title-stat-body"><b id="titleStarCount">0</b><small>개 발견</small></div>
+          <div class="title-stat-body"><b id="titleStarCount">0/36</b><small>발견</small></div>
         </div>
       </div>
       <div id="titleList" class="title-list"></div>
@@ -1606,7 +1606,7 @@
         <div class="star-sub" id="starSubNote">겨울 · 1월 · 밤</div>
       </div>
       <div class="star-top-btns">
-        <button id="starDexBtn" type="button">📖 별자리 도감 <b id="starDexCount">0/12</b></button>
+        <button id="starDexBtn" type="button">📖 별자리 도감 <b id="starDexCount">0/36</b></button>
         <button id="starClose" type="button" aria-label="별 그만 보기">별 그만 보기 ✕</button>
       </div>
     </div>
@@ -1614,22 +1614,36 @@
     <div id="starWeatherNote" class="star-weather-note" hidden></div>
     <div id="starUnlock" class="star-unlock" hidden></div>
     <div id="starWishToast" class="star-wish-toast" hidden>🌠 소원이 반짝였어요!</div>
-    <div id="starCard" class="star-card" hidden>
-      <div class="star-card-head">
-        <span id="starCardName" class="star-card-name">오리온자리</span>
-        <span id="starCardSeason" class="star-card-season">❄️ 겨울 별자리</span>
-        <span id="starCardStamp" class="star-card-stamp">발견!</span>
+    <div class="star-bottom">
+      <!-- 🧭 하늘 방향 돌려 보기 — 계절 9종을 3종씩 세 방향으로 돌려 봐요 -->
+      <div id="starDirBar" class="star-dir-bar" role="group" aria-label="하늘 방향 돌려 보기">
+        <button id="starDirPrev" type="button" aria-label="이전 하늘 방향">◀</button>
+        <span id="starDirLabel" class="star-dir-label">🌅 동쪽 하늘 · 1/3</span>
+        <button id="starDirNext" type="button" aria-label="다음 하늘 방향">▶</button>
       </div>
-      <p id="starCardStory" class="star-card-story"></p>
-      <p class="star-card-foot">별점·연결선·이름을 누르면 별자리 이야기가 보여요 · 도감에서 12종을 모아 보세요</p>
+      <div id="starCard" class="star-card" hidden>
+        <div class="star-card-head">
+          <span id="starCardName" class="star-card-name">오리온자리</span>
+          <span id="starCardSeason" class="star-card-season">❄️ 겨울 별자리</span>
+          <span id="starCardStamp" class="star-card-stamp">발견!</span>
+        </div>
+        <p id="starCardStory" class="star-card-story"></p>
+        <p class="star-card-foot">별점·이름을 누르면 이야기 · 도감에서 36종 모아 보기</p>
+      </div>
+      <!-- 💬 별 보면서 나누는 채팅 — 최근 말풍선 3줄 + 입력창 (기존 마을 채팅과 실시간 동기화) -->
+      <ul id="starChatLog" class="star-chat-log" aria-label="최근 대화" aria-live="polite"></ul>
+      <form id="starChatForm" class="star-chat-bar" autocomplete="off">
+        <input id="starChatInput" maxlength="120" placeholder="별 보면서 한마디…" aria-label="별자리 화면 대화 입력" enterkeyhint="send">
+        <button id="starChatSend" type="submit" aria-label="보내기">보내기</button>
+      </form>
     </div>
 
     <div id="starDex" class="star-dex" hidden role="dialog" aria-modal="true" aria-label="별자리 도감">
       <div class="star-dex-panel">
         <div class="star-dex-head">
           <div>
-            <p class="star-dex-eyebrow">계절별 별자리 12종</p>
-            <h2>📖 별자리 도감 <span id="starDexHeaderCount">발견 0/12</span></h2>
+            <p class="star-dex-eyebrow">계절별 별자리 36종</p>
+            <h2>📖 별자리 도감 <span id="starDexHeaderCount">발견 0/36</span></h2>
           </div>
           <button id="starDexClose" class="star-dex-close" type="button" aria-label="별자리 도감 닫기">✕</button>
         </div>
@@ -1648,12 +1662,12 @@
 
 </div>
 
-<script src="./art.js?v=20270102g"></script>
-<script src="./avatars.js?v=20270102g"></script>
-<script src="./hats.js?v=20270102g"></script>
-<script src="./world.js?v=20270102g"></script>
-<script src="./items.js?v=20270102g"></script>
-<script src="./shop-data.js?v=20270102g"></script>
-<script src="./game.js?v=20270102g"></script>
+<script src="./art.js?v=20270102h"></script>
+<script src="./avatars.js?v=20270102h"></script>
+<script src="./hats.js?v=20270102h"></script>
+<script src="./world.js?v=20270102h"></script>
+<script src="./items.js?v=20270102h"></script>
+<script src="./shop-data.js?v=20270102h"></script>
+<script src="./game.js?v=20270102h"></script>
 </body>
 </html>
