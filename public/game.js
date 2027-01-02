@@ -3214,6 +3214,7 @@
   let pendingHall = null;         // 🏆 명예의 전당 현판까지 걸어가면 열어 줄 현판 (2026-12-31 ?v=20261231s)
   let pendingTan = null;          // ☀️ 미용실 태닝 기계까지 걸어가면 열어 줄 태닝 모달 (2027-01-01 ?v=20270101c)
   let pendingClaw = null;         // 🧸 인형뽑기 기계까지 걸어가면 열어 줄 뽑기 창 (2027-01-02 ?v=20270102d)
+  let pendingCoin = null;         // 🪙 동전 교환기까지 걸어가면 짤랑 소리를 낼 자리 (2027-01-02 ?v=20270102k)
   let catWalk = false;            // 고양이까지 걸어가면 고양이 창을 열어 줍니다
 
   const items = ITEMS.map(function (def, i) {
@@ -3300,6 +3301,13 @@
       case 'claw_shop': return { x0: x - 58, x1: x + 58, y0: y - 51, y1: y - 1 };
       case 'claw_machine': return { x0: x - 10, x1: x + 10, y0: y - 12, y1: y - 1 };
       case 'claw_signboard': return null;
+      // 🕹️ 2027-01-02(?v=20270102k) 레트로 오락실 내부 소품 — 벽면 간판·진열장·게임기·발판은 통행을 막지 않고,
+      //    입구 옆 동전 교환기·미니 쓰레기통·대기 스툴만 딛고 선 발밑만 작게 막습니다 (기계 10대 동선 그대로)
+      case 'claw_neon': case 'claw_prizecase': case 'claw_minicab': case 'claw_pumpscreen':
+      case 'claw_pumppad': case 'claw_mat': return null;
+      case 'claw_coinchanger': return { x0: x - 11, x1: x + 11, y0: y - 8, y1: y - 1 };
+      case 'claw_trashcan': return { x0: x - 5, x1: x + 5, y0: y - 6, y1: y - 1 };
+      case 'claw_stool': return { x0: x - 5, x1: x + 5, y0: y - 5, y1: y - 1 };
       // 💇 동네 미용실 — 건물과 실내 소품
       case 'salon': return { x0: x - 48, x1: x + 48, y0: y - 41, y1: y - 1 };
       // 🥃 바닷가 재즈바 — 평지붕 네모 건물이라 벽 폭·높이 그대로 (지붕이 땅을 덮지 않습니다)
@@ -4056,6 +4064,7 @@
     pendingGift = null;
     pendingTan = null;
     pendingClaw = null;
+    pendingCoin = null;
     catWalk = false;
     // ☀️ 태닝 모달을 열어 둔 채 장소를 옮기면 접습니다 (2027-01-01 ?v=20270101c)
     if (dom.tanningModal && !dom.tanningModal.hidden) closeTanning();
@@ -4304,7 +4313,7 @@
     const nx = dx / c.r, ny = dy / c.r;
     stick.x = Math.abs(nx) < STICK_DEAD ? 0 : nx;
     stick.y = Math.abs(ny) < STICK_DEAD ? 0 : ny;
-    if (stick.x || stick.y) { walkPath = null; pendingSign = null; pendingHall = null; pendingTan = null; pendingClaw = null; }
+    if (stick.x || stick.y) { walkPath = null; pendingSign = null; pendingHall = null; pendingTan = null; pendingClaw = null; pendingCoin = null; }
   }
 
   function stickReset() {
@@ -4496,6 +4505,22 @@
       return;
     }
 
+    // 🪙 2027-01-02(?v=20270102k) 동전 교환기를 톡 누르면 — 가까우면 바로 짤랑!, 멀면 앞까지 걸어가 짤랑!
+    const coinHit = clawCoinChangerAtPoint(wx, wy);
+    if (coinHit) {
+      if (nearClawCoinChanger()) { clawCoinClink(); return; }
+      const cf = clawCoinFront(coinHit);
+      const cpath = findPath(self.x, self.y, cf.x, cf.y);
+      if (cpath && cpath.length) {
+        walkPath = cpath;
+        pendingCoin = coinHit;
+        walkMark = { x: cf.x, y: cf.y, until: performance.now() + 900 };
+      } else {
+        clawCoinClink();
+      }
+      return;
+    }
+
     // 우편함을 누르면 앞까지 걸어가 바로 열어 줍니다
     const mb = mailboxAtPoint(wx, wy);
     if (mb) {
@@ -4621,6 +4646,7 @@
       pendingGift = null;
       pendingTan = null;
       pendingClaw = null;
+      pendingCoin = null;
       catWalk = false;
       const len = Math.hypot(dx, dy) || 1;
       // 🥖 바게트 1.4배 · 🏃 술래 1.15배 — 한 번에 벽을 넘지 않게 잘게 나눠 옮깁니다.
@@ -4694,6 +4720,11 @@
     if (pendingClaw && (!walkPath || !walkPath.length)) {
       if (nearClawMachine() === pendingClaw) openClawMachine(pendingClaw);
       pendingClaw = null;
+    }
+    // 🪙 동전 교환기 앞까지 걸어오면 짤랑! (2027-01-02 ?v=20270102k)
+    if (pendingCoin && (!walkPath || !walkPath.length)) {
+      if (nearClawCoinChanger()) clawCoinClink();
+      pendingCoin = null;
     }
     // 우편함 앞까지 걸어오면 편지함을 열어 줍니다
     if (pendingMail && (!walkPath || !walkPath.length)) {
@@ -19056,6 +19087,12 @@
       if (cm) {
         candsClaw.push({ d: 1, make: function () { return { kind: 'clawMachine', label: '🧸 ' + clawMachineTitle(cm) + ' 뽑기', machine: cm }; } });
       }
+      const cc = nearClawCoinChanger();
+      if (cc) {
+        const cf = clawCoinFront(cc);
+        const cd = Math.hypot(cf.x - self.x, cf.y - (self.y - 2));
+        candsClaw.push({ d: cd, make: function () { return { kind: 'clawCoin', label: '🪙 동전 교환기' }; } });
+      }
       if (!candsClaw.length) return null;
       candsClaw.sort(function (a, b) { return a.d - b.d; });
       return candsClaw[0].make();
@@ -19196,6 +19233,7 @@
       case 'salon': openSalon(); break;
       case 'salonTanning': openTanning(); break;
       case 'clawMachine': openClawMachine(it.machine); break;
+      case 'clawCoin': clawCoinClink(); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
       case 'door': enterBuilding(it.door); break;
@@ -31205,6 +31243,7 @@
     busy: false, result: null, granted: {} };
   function plushDef(id) { return PLUSH_BY_ID[id] || null; }
   function plushName(id) { const d = plushDef(id); return d ? d.name : '인형'; }
+  const CLAW_COIN_MSG = '짤랑! 동전 교환기에서 반짝이는 소리가 나요 (기계에서 바로 500코인으로 뽑을 수 있어요!)';
   function clawMachineIndex(o) { return Math.max(0, Math.min(9, Math.round(Number(o && o.m) || 0))); }
   function clawMachinePair(o) {
     const m = clawMachineIndex(o);
@@ -31239,6 +31278,30 @@
     });
     return hit;
   }
+  // 🪙 동전 교환기 (2027-01-02 ?v=20270102k) — 입구 옆 왼쪽 모서리. 가까이서 톡 누르면 짤랑! 토스트만 띄웁니다 (실제 코인은 기계에서 500코인으로 뽑음)
+  function clawCoinFront(o) { return { x: o.x * TILE + 19, y: o.y * TILE - 3 }; }
+  function nearClawCoinChanger() {
+    if (sceneId !== 'claw') return null;
+    let best = null, bestD = 30;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'claw_coinchanger') return;
+      const f = clawCoinFront(o);
+      const d = Math.hypot(f.x - self.x, f.y - (self.y - 2));
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+  function clawCoinChangerAtPoint(wx, wy) {
+    if (sceneId !== 'claw') return null;
+    let hit = null;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'claw_coinchanger') return;
+      const cx = o.x * TILE, cy = o.y * TILE;
+      if (wx > cx - 13 && wx < cx + 13 && wy > cy - 32 && wy < cy + 4) hit = o;
+    });
+    return hit;
+  }
+  function clawCoinClink() { toast(CLAW_COIN_MSG); }
 
   function clawStopAnim() { if (CLAW.raf) { cancelAnimationFrame(CLAW.raf); CLAW.raf = 0; } }
   function clawStartAnim() { clawStopAnim(); CLAW.lastT = 0; CLAW.raf = requestAnimationFrame(clawAnimTick); }
@@ -35146,6 +35209,8 @@
         const spr = (b.o.kind === 'tree' && b.o.fruit) ? fruitTreeSprite(b.o) : b.sprite;
         const ox = Math.round(b.x - spr.ax), oy = Math.round(b.y - spr.ay);
         ctx.drawImage(spr.canvas, ox, oy);
+        // 🕹️ 2027-01-02(?v=20270102k) 레트로 오락실 — 마퀴 전구 추격 점등·네온 별 반짝·미니 게임기 화면 반짝 (1px 도트)
+        if (sceneId === 'claw' && (b.o.kind === 'claw_signboard' || b.o.kind === 'claw_neon' || b.o.kind === 'claw_minicab' || b.o.kind === 'claw_pumpscreen' || b.o.kind === 'claw_coinchanger')) ART.drawClawArcadeFxOne(ctx, b.o, t);
         // 🪧 온실 화단 구역 푯말 — 판 위에 구역 이름 글씨 (같은 순서로 그려 캐릭터가 앞에 서면 자연스럽게 가려집니다)
         if (b.o.kind === 'museum_bedsign') drawMuseumBedSignLabel(b.o);
         // ⛏️ 깊은 갱도 문 옆 경고 팻말 — 판 위 글씨

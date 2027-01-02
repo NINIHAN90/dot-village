@@ -1536,7 +1536,30 @@ window.ART = (function () {
       const base2 = th.wall2 || shade(base, -0.05);
       rect(g, x, y, TILE, TILE, base);
 
-      if (wallStyle === 'stripe') {
+      if (wallStyle === 'arcade') {
+        // 🕹️ 레트로 오락실 벽 — 깊은 남보라 밤하늘 벽. 세로 패널 이음·옅은 가로선·별가루·네온 점
+        rect(g, x, y, TILE, TILE, shade(base, (hash2(tx, ty, 71) - 0.5) * 0.05));
+        // 32px 패널 이음 — 두 칸마다 짙은 세로 선과 옅은 하이라이트
+        if (tx % 2 === 0) {
+          rect(g, x, y, 1, TILE, 'rgba(8,6,26,.46)');
+          rect(g, x + 1, y, 1, TILE, 'rgba(150,132,240,.12)');
+        }
+        // 옅은 가로 몰딩 띠
+        rect(g, x, y + 3, TILE, 1, 'rgba(126,110,232,.12)');
+        rect(g, x, y + 12, TILE, 1, 'rgba(10,8,28,.22)');
+        // 별가루 — 작은 보랏빛·하늘빛 점, 드문드문 금빛 반짝
+        if (n > 0.46) {
+          const sx = x + 2 + Math.floor(hash2(tx, ty, 73) * 12);
+          const sy = y + 2 + Math.floor(hash2(tx, ty, 74) * 12);
+          set(g, sx, sy, n > 0.85 ? 'rgba(186,238,255,.62)' : 'rgba(160,142,235,.30)');
+        }
+        if (n > 0.93) {
+          const sx = x + 3 + Math.floor(hash2(tx, ty, 75) * 9);
+          const sy = y + 4 + Math.floor(hash2(tx, ty, 76) * 8);
+          set(g, sx, sy, 'rgba(255,216,132,.72)');
+          set(g, sx + 1, sy, 'rgba(255,216,132,.30)');
+        }
+      } else if (wallStyle === 'stripe') {
         // 벽지 세로 줄무늬 + 작은 꽃점 무늬
         rect(g, x + 4, y, 2, TILE, base2);
         rect(g, x + 11, y, 2, TILE, base2);
@@ -1976,7 +1999,44 @@ window.ART = (function () {
       return;
     }
 
-    if (floorStyle === 'plank' || floorStyle === 'darkPlank') {
+    if (floorStyle === 'arcadecarpet') {
+      // 🕹️ 레트로 오락실 카펫 — 남보라·딥틸 체커(16px) 안에 8px 미니 체커, 이음선, 별·도트 미세 포인트
+      const ind1 = '#2b2362', ind2 = '#241c53';
+      const tea1 = '#1c4f5e', tea2 = '#173f4d';
+      const warm = ((tx + ty) % 2 === 1);
+      for (let k = 0; k < 2; k++) {
+        for (let j = 0; j < 2; j++) {
+          const sub = ((tx * 2 + j) + (ty * 2 + k)) % 2 === 0;
+          const col = warm ? (sub ? tea1 : tea2) : (sub ? ind1 : ind2);
+          rect(g, x + j * 8, y + k * 8, 8, 8, col);
+        }
+      }
+      // 8px 미니 체커 이음 — 아주 얇은 어두운 실과 윗선 하이라이트
+      rect(g, x, y + 7, TILE, 1, 'rgba(6,8,22,.34)');
+      rect(g, x + 7, y, 1, TILE, 'rgba(6,8,22,.34)');
+      rect(g, x, y, TILE, 1, 'rgba(255,255,255,.045)');
+      rect(g, x, y, 1, TILE, 'rgba(255,255,255,.04)');
+      // 별·도트 미세 포인트 — 타일마다 아주 드물게 (진한 카펫 위 알록달록한 실 반짝)
+      const h = hash2(tx, ty, 137);
+      if (h > 0.80) {
+        const sx = x + 3 + Math.floor(hash2(tx, ty, 138) * 9);
+        const sy = y + 3 + Math.floor(hash2(tx, ty, 139) * 9);
+        const c = h > 0.955 ? '#e8c25e' : (h > 0.93 ? '#58cfd6' : (h > 0.89 ? '#d86aa0' : 'rgba(190,180,255,.5)'));
+        if (h > 0.955) {
+          // 네 갈래 작은 별 (3×3 십자)
+          set(g, sx, sy - 1, c); set(g, sx - 1, sy, c); set(g, sx, sy, '#fff3c4'); set(g, sx + 1, sy, c); set(g, sx, sy + 1, c);
+        } else {
+          set(g, sx, sy, c);
+          if (h > 0.89) set(g, sx + 2, sy + 1, c);
+        }
+      } else if (h < 0.17) {
+        // 아주 작은 도트 두세 개 — 카펫 위 잔 별가루
+        const sx = x + 2 + Math.floor(hash2(tx, ty, 140) * 11);
+        const sy = y + 2 + Math.floor(hash2(tx, ty, 141) * 11);
+        set(g, sx, sy, 'rgba(150,200,235,.34)');
+        set(g, sx + 1, sy + 2, 'rgba(150,200,235,.22)');
+      }
+    } else if (floorStyle === 'plank' || floorStyle === 'darkPlank') {
       // 집·마피아방 — 엇갈린 원목 마루판 (이음새·나뭇결·옹이)
       const dark = floorStyle === 'darkPlank';
       const base = th.floorBase || (dark ? '#6d4b35' : '#c99b6c');
@@ -2225,6 +2285,48 @@ window.ART = (function () {
       rect(g, x, y, TILE, 4, 'rgba(50,32,20,.20)');
       rect(g, x, y, TILE, 1, 'rgba(40,26,16,.16)');
     }
+  }
+
+  /* ---------------- 🕹️ 2027-01-02(?v=20270102k) 레트로 오락실 벽 하단·카펫 가장자리 ---------------- */
+  // 벽 아래 몰딩을 딥틸로 정리하고 그 위로 1px 청록 네온 튜브 한 줄을 지나가게 합니다 (과한 번짐 없이 또렷하게).
+  function paintArcadeWallBase(g, world) {
+    const W = world.width * TILE;
+    const top = (world.wallRows || 3) * TILE;   // 바닥이 시작하는 줄 (48)
+    const y = top - 9;                           // 몰딩 윗선 (39)
+    rect(g, 0, y, W, 9, '#1a4a5a');
+    rect(g, 0, y, W, 1, '#2c7d8e');
+    rect(g, 0, y + 2, W, 1, 'rgba(6,20,30,.40)');
+    rect(g, 0, y + 6, W, 1, 'rgba(6,20,30,.34)');
+    rect(g, 0, y + 8, W, 1, 'rgba(4,10,20,.55)');
+    // 1px 네온 튜브 — 8px마다 밝은 심지, 위아래 옅은 헤일로
+    rect(g, 0, y - 1, W, 1, 'rgba(80,228,238,.20)');
+    rect(g, 0, y - 3, W, 1, 'rgba(80,228,238,.07)');
+    for (let x = 0; x < W; x += 8) {
+      rect(g, x, y, 8, 1, '#3fb8c8');
+      rect(g, x, y + 1, 8, 1, 'rgba(80,228,238,.26)');
+      rect(g, x + 1, y, 5, 1, '#8bf6f2');
+      set(g, x + 2, y, '#e8fffe');
+    }
+  }
+  // 카펫 가장자리 — 왼·오른·아래 3px 딥틸 바인딩과 안쪽 4px 금빛 스티치 점선.
+  function paintArcadeCarpetEdge(g, world) {
+    const W = world.width * TILE, H = world.height * TILE;
+    const top = (world.wallRows || 3) * TILE;
+    rect(g, 0, top, 3, H - top, '#10323e');
+    rect(g, W - 3, top, 3, H - top, '#10323e');
+    rect(g, 0, H - 3, W, 3, '#10323e');
+    rect(g, 2, top, 1, H - top, '#0a2230');
+    rect(g, W - 3, top, 1, H - top, '#0a2230');
+    rect(g, 0, H - 3, W, 1, '#0a2230');
+    rect(g, 3, top, 1, H - top, 'rgba(74,168,186,.28)');
+    rect(g, W - 4, top, 1, H - top, 'rgba(74,168,186,.28)');
+    rect(g, 0, H - 4, W, 1, 'rgba(74,168,186,.28)');
+    for (let y = top + 2; y < H - 5; y += 4) {
+      set(g, 5, y, '#d9b45a'); set(g, W - 6, y, '#d9b45a');
+    }
+    for (let x = 5; x < W - 5; x += 4) set(g, x, H - 6, '#d9b45a');
+    // 벽 바로 아래 옅은 그늘
+    rect(g, 0, top, W, 2, 'rgba(4,8,18,.35)');
   }
 
   /* ---------------- 🪑 공방 쇼룸 — 셰브론 원목 마루와 우드 웨인스코팅 ---------------- */
@@ -3664,6 +3766,9 @@ window.ART = (function () {
     }
     if (world.interior) {
       const th = world.theme || {};
+      // 🕹️ 2027-01-02(?v=20270102k) 레트로 오락실 — 벽 하단 네온 몰딩과 카펫 가장자리 바인딩
+      if (th.wallStyle === 'arcade') paintArcadeWallBase(g, world);
+      if (th.floorStyle === 'arcadecarpet') paintArcadeCarpetEdge(g, world);
       if (th.floorStyle === 'showroom') paintChevronFloor(g, world);
       if (th.wallStyle === 'showroom') paintShowroomWainscot(g, world);
       if (th.floorStyle === 'tentmat') paintTentFloor(g, world);
@@ -22525,34 +22630,520 @@ window.ART = (function () {
     }, 4);
   }
 
-  // 벽면 인형뽑기 간판 — 민트 액자에 인형 두 마리와 하트 집게
+  /* ================================================================ 🕹️ 2027-01-02(?v=20270102k) 레트로 오락실 풀코스 내부
+   *  인형뽑기 가게(claw) 실내를 동네 레트로 오락실 감성으로 꾸미는 도트 소품·네온 간판입니다.
+   *  · 네온은 1px 또렷한 도트 글꼴 + 1px 헤일로로 은은하게 빛나게 (밤낮없이 실내에서 발광)
+   *  · 기계 10대 위치·통로는 그대로 두고 벽면·입구 옆·구석에만 소품을 둡니다. */
+  // 5×7 픽셀 글꼴 (네온 간판용 대문자·숫자)
+  const ARC_F5 = {
+    A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+    B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+    C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
+    D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+    E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+    F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
+    G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'],
+    H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+    I: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '#####'],
+    J: ['..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..'],
+    K: ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'],
+    L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
+    M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
+    N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'],
+    O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+    P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+    Q: ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'],
+    R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+    S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
+    T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+    U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+    V: ['#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..'],
+    W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'],
+    X: ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'],
+    Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
+    Z: ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'],
+    '0': ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'],
+    '1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
+    '2': ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'],
+    '3': ['####.', '....#', '....#', '.###.', '....#', '....#', '####.'],
+    '4': ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'],
+    '5': ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'],
+    '6': ['.###.', '#....', '#....', '####.', '#...#', '#...#', '.###.'],
+    '7': ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'],
+    '8': ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'],
+    '9': ['.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.']
+  };
+  // 3×5 초소형 픽셀 글꼴 (기계 이름표·입구 매트용 대문자·숫자)
+  const ARC_F3 = {
+    A: ['.#.', '#.#', '###', '#.#', '#.#'], B: ['##.', '#.#', '##.', '#.#', '##.'],
+    C: ['.##', '#..', '#..', '#..', '.##'], D: ['##.', '#.#', '#.#', '#.#', '##.'],
+    E: ['###', '#..', '##.', '#..', '###'], F: ['###', '#..', '##.', '#..', '#..'],
+    G: ['.##', '#..', '#.#', '#.#', '.##'], H: ['#.#', '#.#', '###', '#.#', '#.#'],
+    I: ['###', '.#.', '.#.', '.#.', '###'], J: ['..#', '..#', '..#', '#.#', '.#.'],
+    K: ['#.#', '#.#', '##.', '#.#', '#.#'], L: ['#..', '#..', '#..', '#..', '###'],
+    M: ['#.#', '###', '###', '#.#', '#.#'], N: ['#.#', '##.', '###', '.##', '#.#'],
+    O: ['.#.', '#.#', '#.#', '#.#', '.#.'], P: ['##.', '#.#', '##.', '#..', '#..'],
+    Q: ['.#.', '#.#', '#.#', '##.', '.##'], R: ['##.', '#.#', '##.', '#.#', '#.#'],
+    S: ['.##', '#..', '.#.', '..#', '##.'], T: ['###', '.#.', '.#.', '.#.', '.#.'],
+    U: ['#.#', '#.#', '#.#', '#.#', '.#.'], V: ['#.#', '#.#', '#.#', '.#.', '.#.'],
+    W: ['#.#', '#.#', '###', '###', '#.#'], X: ['#.#', '#.#', '.#.', '#.#', '#.#'],
+    Y: ['#.#', '#.#', '.#.', '.#.', '.#.'], Z: ['###', '..#', '.#.', '#..', '###'],
+    '0': ['###', '#.#', '#.#', '#.#', '###'], '1': ['.#.', '##.', '.#.', '.#.', '###'],
+    '2': ['##.', '..#', '.#.', '#..', '###'], '3': ['##.', '..#', '.#.', '..#', '##.'],
+    '4': ['#.#', '#.#', '###', '..#', '..#'], '5': ['###', '#..', '##.', '..#', '##.'],
+    '6': ['.##', '#..', '##.', '#.#', '.#.'], '7': ['###', '..#', '.#.', '.#.', '.#.'],
+    '8': ['.#.', '#.#', '.#.', '#.#', '.#.'], '9': ['.#.', '#.#', '.##', '..#', '##.']
+  };
+  function arcHexA(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  function arcAdvance(font, ch, s, step) {
+    if (ch === ' ') return 3 * s;
+    const gl = font[ch];
+    return (gl ? gl[0].length : 4) * s + step;
+  }
+  function arcTextW(text, font, s, gap) {
+    s = s || 1; const step = gap == null ? s : gap;
+    let w = 0;
+    for (let i = 0; i < text.length; i++) w += arcAdvance(font, text.charAt(i), s, step);
+    return w - step;
+  }
+  // 픽셀 글자 — haloCol(1px 헤일로)을 먼저 깔고 본 글자를 얹습니다. coreCol이 있으면 속이 찬 픽셀만 밝게.
+  function arcText(g, text, x, y, font, s, col, gap, haloCol, coreCol) {
+    s = s || 1; const step = gap == null ? s : gap;
+    function pass(px, py, c, interiorOnly) {
+      let cx = px;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text.charAt(i);
+        if (ch === ' ') { cx += 3 * s; continue; }
+        const gl = font[ch];
+        if (!gl) { cx += 4 * s; continue; }
+        const gw = gl[0].length, gh = gl.length;
+        for (let ry = 0; ry < gh; ry++) for (let rx = 0; rx < gw; rx++) {
+          if (gl[ry].charAt(rx) !== '#') continue;
+          if (interiorOnly && !(rx > 0 && rx < gw - 1 && ry > 0 && ry < gh - 1 &&
+            gl[ry - 1].charAt(rx) === '#' && gl[ry + 1].charAt(rx) === '#' &&
+            gl[ry].charAt(rx - 1) === '#' && gl[ry].charAt(rx + 1) === '#')) continue;
+          rect(g, cx + rx * s, py + ry * s, s, s, c);
+        }
+        cx += gw * s + step;
+      }
+    }
+    if (haloCol) { pass(x - 1, y, haloCol, false); pass(x + 1, y, haloCol, false); pass(x, y - 1, haloCol, false); pass(x, y + 1, haloCol, false); }
+    pass(x, y, col, false);
+    if (coreCol) pass(x, y, coreCol, true);
+  }
+  // 도트 아이콘 (문자별 색 팔레트 + 1px 헤일로)
+  const ARC_IC = {
+    heart: ['.........', '.........', '..##.##..', '.#######.', '.#######.', '..#####..', '...###...', '....#....', '.........'],
+    star: ['....#....', '...###...', '...###...', '#########', '.#######.', '..#####..', '..##.##..', '.##...##.', '.#.....#.'],
+    bolt: ['...###', '..###.', '.###..', '######', '.###..', '###...', '##....'],
+    joy: ['...rrr...', '...rrr...', '...rrr...', '....c....', '....c....', '....c....', '.ccccccc.', '.cccyycc.', '.ccccccc.']
+  };
+  function arcIcon(g, rows, ox, oy, pal, haloCol) {
+    const paint = function (dx, dy, coreOnly) {
+      for (let ry = 0; ry < rows.length; ry++) for (let rx = 0; rx < rows[ry].length; rx++) {
+        const ch = rows[ry].charAt(rx);
+        if (ch === '.' || ch === ' ') continue;
+        const c = pal[ch];
+        if (!c) continue;
+        if (coreOnly && !(rx > 0 && ry > 0 && rx < rows[ry].length - 1 && ry < rows.length - 1 &&
+          rows[ry - 1].charAt(rx) !== '.' && rows[ry + 1].charAt(rx) !== '.' &&
+          rows[ry].charAt(rx - 1) !== '.' && rows[ry].charAt(rx + 1) !== '.')) continue;
+        set(g, ox + rx + dx, oy + ry + dy, coreOnly ? shade(c, 0.55) : c);
+      }
+    };
+    if (haloCol) { paint(-1, 0, false); paint(1, 0, false); paint(0, -1, false); paint(0, 1, false); }
+    paint(0, 0, false);
+    paint(0, 0, true);
+  }
+
+  // 🕹️ 메인 마퀴 간판 — 네온 'ARCADE' + 곰돌이·별빛 고양이 + 추격전구 테두리
+  const ARC_MARQ_BULBS = (function () {
+    const out = [];
+    for (let i = 0; i < 10; i++) {
+      const x = -36 + i * 8;
+      out.push({ x: x, y: -35, col: i % 2 ? '#ff86c2' : '#ffd76a' });
+      out.push({ x: x, y: -10, col: i % 2 ? '#ffd76a' : '#ff86c2' });
+    }
+    return out;
+  })();
   function clawSignboard() {
     return sprite('claw_signboard', 88, 42, function (g) {
-      // 줄 걸이
-      rect(g, -32, -34, 2, 8, '#b98a5c'); rect(g, 30, -34, 2, 8, '#b98a5c');
-      // 민트 액자 + 크림 패널
-      rect(g, -42, -36, 84, 30, '#4f9380');
-      rect(g, -41, -35, 82, 28, '#8fd0b8');
-      rect(g, -39, -33, 78, 24, '#fff8e8');
-      rect(g, -39, -33, 78, 2, '#ffffff');
-      rect(g, -39, -11, 78, 2, '#e8d8c0');
-      // 인형 두 마리(18×18)
-      drawPlushGrid(g, 'plush_bear', -36, -32, 1, 0);
-      drawPlushGrid(g, 'plush_starcat', 18, -32, 1, 0);
-      // 가운데 — 집게와 하트
-      rect(g, -1, -30, 2, 4, '#9aa4b0');
-      rect(g, -4, -26, 8, 2, '#f6c453');
-      rect(g, -6, -24, 2, 2, '#e8b244'); rect(g, 4, -24, 2, 2, '#e8b244');
-      rect(g, -1, -24, 2, 1, '#e8b244');
-      rect(g, -2, -22, 1, 2, '#ff7fa8'); rect(g, 1, -22, 1, 2, '#ff7fa8');
-      rect(g, -2, -21, 4, 1, '#ff7fa8'); rect(g, -1, -20, 2, 1, '#ff7fa8'); set(g, 0, -19, '#ff7fa8');
-      set(g, -1, -22, '#ffc2d6'); set(g, 0, -21, '#ffc2d6');
-      // 액자 전구
-      [-30, -10, 10, 30].forEach(function (x, i) {
-        rect(g, x, -35, 2, 2, i % 2 ? '#ff9ec0' : '#ffe27a');
-        rect(g, x, -8, 2, 2, i % 2 ? '#ffe27a' : '#ff9ec0');
+      // 천장 줄 걸이 (금색 사슬)
+      rect(g, -30, -38, 2, 5, '#c9a04a'); rect(g, 28, -38, 2, 5, '#c9a04a');
+      set(g, -30, -37, '#fff0b0'); set(g, 28, -37, '#fff0b0');
+      // 바깥 케이스(짙은 남보라)
+      rect(g, -42, -36, 84, 30, '#100b26');
+      rect(g, -41, -35, 82, 28, '#2b2270');
+      rect(g, -40, -34, 80, 26, '#1a1448');
+      // 핑크 네온 테두리 튜브 + 1px 헤일로
+      const tube = '#ff5aa8';
+      const halo = 'rgba(255,90,168,.30)';
+      rect(g, -40, -35, 80, 1, halo); rect(g, -40, -8, 80, 1, halo);
+      rect(g, -41, -34, 1, 26, halo); rect(g, 40, -34, 1, 26, halo);
+      rect(g, -40, -34, 80, 1, tube); rect(g, -40, -9, 80, 1, tube);
+      rect(g, -40, -34, 1, 26, tube); rect(g, 39, -34, 1, 26, tube);
+      // 안쪽 네온 액자면 (짙은 밤색)
+      rect(g, -38, -32, 76, 21, '#0c0920');
+      rect(g, -38, -32, 76, 1, 'rgba(255,90,168,.14)');
+      // 네온 'ARCADE' — 밝은 핑크 심지 + 헤일로
+      arcText(g, 'ARCADE', -17, -24, ARC_F5, 1, '#ff8ac4', 1, 'rgba(255,90,168,.42)', '#ffe0f0');
+      // 위: 네온 하트 (핑크)
+      arcIcon(g, ARC_IC.heart, -4, -33, { '#': '#ff5a8a' }, 'rgba(255,90,138,.35)');
+      // 양옆 인형 — 곰돌이 & 별빛 고양이 (16×16으로 잘라 1px 테두리 제거)
+      drawPlushGrid(g, 'plush_bear', -36, -29, 1, 1);
+      drawPlushGrid(g, 'plush_starcat', 20, -29, 1, 1);
+      // 아래: 작은 반짝 별 세 개 (금·청록·핑크)
+      ['#ffd85a', '#5fe8f0', '#ff86c2'].forEach(function (c, i) {
+        const sx = -10 + i * 10;
+        set(g, sx, -17, c); set(g, sx - 1, -16, c); set(g, sx, -16, '#ffffff'); set(g, sx + 1, -16, c); set(g, sx, -15, c);
+      });
+      // 전구 테두리 (은은하게 켜 둔 기본색 — game.js의 추격 점등이 위에 덧칠)
+      ARC_MARQ_BULBS.forEach(function (b) {
+        rect(g, b.x - 1, b.y, 2, 2, b.col);
+        set(g, b.x - 1, b.y, '#fff6d8');
       });
     }, 4);
+  }
+
+  // 🕹️ 벽면 네온 간판 — 왼쪽 '★ ARCADE ⚡'(청록), 오른쪽 '🕹 CLAW ♥'(핑크), 가운데 아래 아이콘 줄
+  function clawNeon(v) {
+    if (v === 'icons') return clawNeonIcons();
+    const claw = v === 'claw';
+    return sprite('claw_neon:' + (claw ? 'claw' : 'arcade'), 64, 28, function (g) {
+      // 줄 걸이
+      rect(g, -24, -24, 2, 3, '#c9a04a'); rect(g, 22, -24, 2, 3, '#c9a04a');
+      // 케이스 + 네온 액자
+      rect(g, -32, -21, 64, 24, '#100b26');
+      rect(g, -31, -20, 62, 22, '#2b2270');
+      rect(g, -30, -19, 60, 20, '#1a1448');
+      rect(g, -29, -18, 58, 18, '#0c0920');
+      const tube = claw ? '#ff5aa8' : '#3fe0ea';
+      const halo = claw ? 'rgba(255,90,168,.30)' : 'rgba(63,224,234,.30)';
+      rect(g, -30, -20, 60, 1, halo); rect(g, -30, 1, 60, 1, halo);
+      rect(g, -31, -19, 1, 20, halo); rect(g, 30, -19, 1, 20, halo);
+      rect(g, -30, -19, 60, 1, tube); rect(g, -30, 0, 60, 1, tube);
+      rect(g, -30, -19, 1, 20, tube); rect(g, 29, -19, 1, 20, tube);
+      // 모서리 전구
+      rect(g, -30, -19, 2, 2, claw ? '#ffe27a' : '#ff86c2');
+      rect(g, 28, -19, 2, 2, claw ? '#3fe0ea' : '#ffd85a');
+      rect(g, -30, -1, 2, 2, claw ? '#3fe0ea' : '#ffd85a');
+      rect(g, 28, -1, 2, 2, claw ? '#ffe27a' : '#ff86c2');
+      if (claw) {
+        arcIcon(g, ARC_IC.joy, -24, -14, { r: '#ff6ea8', c: '#5fe8f0', y: '#ffd85a' }, 'rgba(120,230,240,.24)');
+        arcText(g, 'CLAW', -12, -13, ARC_F5, 1, '#ff8ac4', 1, 'rgba(255,90,168,.42)', '#ffe0f0');
+        arcIcon(g, ARC_IC.heart, 14, -15, { '#': '#ff5a8a' }, 'rgba(255,90,138,.35)');
+      } else {
+        arcIcon(g, ARC_IC.star, -27, -14, { '#': '#ffd85a' }, 'rgba(255,216,90,.28)');
+        arcText(g, 'ARCADE', -16, -13, ARC_F5, 1, '#7feef2', 1, 'rgba(63,224,234,.42)', '#e0ffff');
+        arcIcon(g, ARC_IC.bolt, 21, -13, { '#': '#ff86c2' }, 'rgba(255,134,194,.34)');
+      }
+      // 작은 반짝 점
+      set(g, -27, -17, 'rgba(190,240,255,.5)'); set(g, 25, -16, 'rgba(255,230,160,.55)');
+    }, 4);
+  }
+  // 가느다란 네온 줄에 이어 달린 아이콘 네 개 — 하트·별·번개·조이스틱
+  function clawNeonIcons() {
+    return sprite('claw_neon:icons', 56, 14, function (g) {
+      arcIcon(g, ARC_IC.heart, -25, -11, { '#': '#ff5a8a' }, 'rgba(255,90,138,.36)');
+      arcIcon(g, ARC_IC.star, -11, -10, { '#': '#ffd85a' }, 'rgba(255,216,90,.30)');
+      arcIcon(g, ARC_IC.bolt, 3, -10, { '#': '#9d7bff' }, 'rgba(157,123,255,.34)');
+      arcIcon(g, ARC_IC.joy, 15, -10, { r: '#ff6ea8', c: '#5fe8f0', y: '#ffd85a' }, 'rgba(120,230,240,.24)');
+    }, 2);
+  }
+
+  // 🕹️ 오락실 창문 — 딥틸 창틀·골드 커튼봉·자주빛 커튼 (창밖 하늘은 game.js가 시간대에 맞춰 채웁니다)
+  function arcadeWindow() {
+    return sprite('window:arcade', 28, 26, function (g) {
+      // 창틀 네 변
+      rect(g, -12, -22, 24, 2, '#2c6f86'); rect(g, -12, -22, 24, 1, '#5fc4d6');
+      rect(g, -12, -4, 24, 2, '#1b4a5a'); rect(g, -12, -3, 24, 1, '#0f2c38');
+      rect(g, -12, -22, 2, 20, '#225a70'); rect(g, 10, -22, 2, 20, '#1b4a5a');
+      rect(g, -12, -22, 1, 20, '#4a9ab0');
+      // 유리 안쪽 얇은 네온 테두리 빛
+      rect(g, -10, -21, 20, 1, 'rgba(120,240,240,.55)');
+      // 창틀 살대
+      rect(g, -1, -20, 2, 16, '#225a70'); rect(g, -10, -12, 20, 2, '#225a70');
+      rect(g, 0, -20, 1, 16, '#3f8fa6'); rect(g, -10, -11, 20, 1, '#3f8fa6');
+      // 자주빛 커튼 (양옆)
+      rect(g, -13, -21, 3, 19, '#6a2456'); rect(g, -13, -21, 1, 19, '#a8427e');
+      rect(g, 10, -21, 3, 19, '#6a2456'); rect(g, 11, -21, 1, 19, '#a8427e');
+      set(g, -13, -3, '#d9b45a'); set(g, 12, -3, '#d9b45a');
+      // 골드 커튼봉
+      rect(g, -14, -22, 28, 1, '#d9b45a'); rect(g, -14, -21, 28, 1, '#8a6a2a');
+      rect(g, -14, -22, 1, 2, '#fff0b0'); rect(g, 13, -22, 1, 2, '#fff0b0');
+    }, 4);
+  }
+
+  // 🧸 뽑힌 인형 유리 진열장 — 벽면 왼쪽에 6종 인형을 2단으로 진열 (기존 인형 도트 16×16 활용)
+  function clawPrizeCase() {
+    return sprite('claw_prizecase', 62, 46, function (g) {
+      // 바깥 케이스 + 기둥
+      rect(g, -31, -46, 62, 46, '#0e0a24');
+      rect(g, -30, -45, 60, 44, '#241b52');
+      rect(g, -30, -45, 2, 44, '#3a2e7a'); rect(g, -30, -45, 1, 44, '#5a4bb0');
+      rect(g, 28, -45, 2, 44, '#1f1850');
+      // 머리띠 'PRIZE' (청록 네온 글씨)
+      rect(g, -28, -45, 56, 6, '#0f3a48');
+      rect(g, -28, -45, 56, 1, '#2b7f92');
+      arcText(g, 'PRIZE', -10, -44, ARC_F3, 1, '#a8fbff', 1, 'rgba(63,224,234,.45)', null);
+      rect(g, -27, -43, 2, 2, '#ffd76a'); rect(g, 25, -43, 2, 2, '#ff86c2');
+      // 네온 밑줄
+      rect(g, -27, -39, 54, 1, '#57e6ee');
+      rect(g, -27, -38, 54, 1, 'rgba(63,224,234,.22)');
+      // 유리 진열실 (짙은 남색 유리)
+      rect(g, -28, -38, 56, 35, '#0b1730');
+      rect(g, -28, -38, 56, 5, 'rgba(120,200,255,.07)');
+      // 1단 인형 — 곰돌이 · 개구리 · 병아리
+      drawPlushGrid(g, 'plush_bear', -27, -38, 1, 1);
+      drawPlushGrid(g, 'plush_frog', -8, -38, 1, 1);
+      drawPlushGrid(g, 'plush_chick', 11, -38, 1, 1);
+      // 유리 선반 1
+      rect(g, -28, -22, 56, 2, '#3a2a70'); rect(g, -28, -22, 56, 1, '#6a55b8');
+      // 2단 인형 — 아기 펭귄 · 레서판다 · 유니콘
+      drawPlushGrid(g, 'plush_penguin', -27, -20, 1, 1);
+      drawPlushGrid(g, 'plush_redpanda', -8, -20, 1, 1);
+      drawPlushGrid(g, 'plush_unicorn', 11, -20, 1, 1);
+      // 유리 선반 2 + 받침대
+      rect(g, -28, -4, 56, 2, '#3a2a70'); rect(g, -28, -4, 56, 1, '#6a55b8');
+      rect(g, -30, -2, 60, 2, '#191338');
+      for (let x = -27; x < 27; x += 6) rect(g, x, -2, 2, 2, (x / 6) % 2 === 0 ? '#ffd76a' : '#ff86c2');
+      // 유리 반짝임 — 1px 사선 하이라이트와 반짝 점
+      rect(g, -24, -37, 1, 9, 'rgba(255,255,255,.17)'); rect(g, -22, -37, 1, 4, 'rgba(255,255,255,.12)');
+      rect(g, 20, -19, 1, 8, 'rgba(255,255,255,.13)'); rect(g, 22, -19, 1, 3, 'rgba(255,255,255,.10)');
+      set(g, 0, -35, 'rgba(255,255,255,.55)'); set(g, 1, -35, 'rgba(255,255,255,.35)'); set(g, 0, -34, 'rgba(255,255,255,.35)');
+      set(g, -14, -7, 'rgba(255,255,255,.5)'); set(g, 24, -26, 'rgba(255,255,255,.4)');
+      // 얇은 유리 앞면 틴트
+      rect(g, -28, -38, 56, 34, 'rgba(150,220,255,.05)');
+    }, 0);
+  }
+
+  // 🕹️ 미니 아케이드 게임기 — 왼쪽 벽 모서리 소품 (1UP 마퀴·우주 침략자 화면·조이스틱)
+  function clawMiniCab() {
+    return sprite('claw_minicab', 20, 36, function (g) {
+      rect(g, -10, -36, 20, 36, '#0c0820');
+      rect(g, -9, -35, 18, 35, '#3a2b84');
+      rect(g, -9, -35, 1, 35, '#5a4cb8'); rect(g, 8, -35, 1, 35, '#291d62');
+      // 마퀴 '1UP'
+      rect(g, -8, -34, 16, 5, '#ffd85a'); rect(g, -8, -34, 16, 1, '#fff2ae');
+      arcText(g, '1UP', -6, -34, ARC_F3, 1, '#6a2a12', 1, null, null);
+      // 화면 베젤 + 유리
+      rect(g, -8, -29, 16, 14, '#1a1440');
+      rect(g, -7, -28, 14, 12, '#081028');
+      rect(g, -9, -28, 1, 12, 'rgba(95,240,224,.30)'); rect(g, 8, -28, 1, 12, 'rgba(95,240,224,.30)');
+      // 우주 침략자
+      arcIcon(g, ['.####.', '######', '#.##.#'], -4, -26, { '#': '#ff6ec7' }, null);
+      set(g, -5, -26, '#7fe8ff'); set(g, 5, -27, '#ffd85a'); set(g, 2, -27, '#ffffff');
+      set(g, -2, -22, '#ffd85a'); set(g, 4, -21, '#7fe8ff'); set(g, -6, -20, '#5fe8f0'); set(g, 1, -23, '#ffffff');
+      // 내 우주선
+      arcIcon(g, ['..##..', '.####.', '######'], -3, -20, { '#': '#5ff0e0' }, 'rgba(95,240,224,.25)');
+      set(g, 0, -20, '#e8fffe');
+      rect(g, -7, -17, 14, 1, '#1a4a5a');
+      // 조작 패널 (조이스틱 + 버튼)
+      rect(g, -9, -15, 18, 5, '#241a56'); rect(g, -9, -15, 18, 1, '#3a2c7c');
+      rect(g, -7, -15, 3, 2, '#ff8ac0'); set(g, -7, -15, '#ffd0e6');
+      rect(g, -6, -13, 1, 2, '#c9d2dc');
+      rect(g, 2, -14, 2, 2, '#ffd85a'); rect(g, 5, -14, 2, 2, '#5fe8f0');
+      // 아랫몸통 장식 + 동전구멍
+      rect(g, -8, -10, 16, 9, '#3a2b84');
+      rect(g, -8, -8, 16, 1, '#ff5aa8'); rect(g, -8, -6, 16, 1, '#3fe0ea');
+      arcIcon(g, ['.#.', '###', '.#.'], -1, -5, { '#': '#ffd85a' }, null);
+      rect(g, 3, -4, 2, 2, '#ffd85a'); set(g, 3, -4, '#6a2a12');
+      rect(g, -9, -2, 18, 2, '#0c0820');
+    }, 0);
+  }
+
+  // 🕹️ 펌프·리듬게임 화면 기둥 — 오른쪽 벽 모서리에 세운 슬림 리듬게임기 (바닥 발판은 clawPumpPad)
+  function clawPumpScreen() {
+    return sprite('claw_pumpscreen', 20, 40, function (g) {
+      rect(g, -10, -40, 20, 40, '#0c0820');
+      rect(g, -9, -39, 18, 39, '#3a2b84');
+      rect(g, -9, -39, 1, 39, '#6a4ac0'); rect(g, 8, -39, 1, 39, '#291d62');
+      // 머리띠 'PUMP'
+      rect(g, -8, -38, 16, 6, '#ff5aa8'); rect(g, -8, -38, 16, 1, '#ff9cc8');
+      arcText(g, 'PUMP', -7, -37, ARC_F3, 1, '#fff6e0', 1, null, null);
+      // 화면 베젤 + 유리
+      rect(g, -8, -32, 16, 16, '#1a1440');
+      rect(g, -7, -31, 14, 14, '#081028');
+      rect(g, -9, -31, 1, 14, 'rgba(255,110,199,.26)'); rect(g, 8, -31, 1, 14, 'rgba(255,110,199,.26)');
+      // 2×2 대각선 화살표 발판 (핑크·청록·노랑·초록)
+      arcIcon(g, ['###..', '##...', '#.#..', '...#.', '....#'], -6, -30, { '#': '#ff6ec7' }, null);
+      arcIcon(g, ['..###', '...##', '..#.#', '.#...', '#....'], 0, -30, { '#': '#5fe8f0' }, null);
+      arcIcon(g, ['....#', '...#.', '#.#..', '##...', '###..'], -6, -24, { '#': '#ffd85a' }, null);
+      arcIcon(g, ['#....', '.#...', '..#.#', '...##', '..###'], 0, -24, { '#': '#6ff08a' }, null);
+      // 화면 아래 스피커 불빛
+      for (let x = -7; x <= 6; x += 2) set(g, x, -15, (x / 2) % 2 === 0 ? '#ff86c2' : '#5fe8f0');
+      // 아랫몸통 장식
+      rect(g, -8, -13, 16, 12, '#3a2b84');
+      rect(g, -8, -11, 16, 1, '#ff5aa8'); rect(g, -8, -9, 16, 1, '#3fe0ea');
+      arcIcon(g, ['..#..', '.###.', '#####', '..#..', '..#..'], -2, -7, { '#': '#ffd85a' }, null);
+      rect(g, 3, -6, 2, 2, '#ffd85a'); set(g, 3, -6, '#6a2a12');
+      rect(g, -9, -2, 18, 2, '#0c0820');
+    }, 0);
+  }
+
+  // 🕹️ 펌프 발판 — 바닥에 깔린 2×2 대각선 화살표 발판 (flat, 통행 막지 않음)
+  function clawPumpPad() {
+    return sprite('claw_pumppad', 22, 16, function (g) {
+      rect(g, -11, -7, 22, 15, 'rgba(4,6,18,.5)');
+      rect(g, -10, -8, 20, 15, '#0e0a24');
+      rect(g, -10, -7, 20, 14, '#3a2b84');
+      const pads = [
+        { x: -9, y: -6, base: '#a8326e', hi: '#c94a8a', col: '#ffc0e0', glyph: ['###..', '##...', '#.#..', '...#.', '....#'] },
+        { x: 1, y: -6, base: '#1a7f8a', hi: '#2b9faa', col: '#b8f8ff', glyph: ['..###', '...##', '..#.#', '.#...', '#....'] },
+        { x: -9, y: 1, base: '#94721a', hi: '#b8932b', col: '#fff0b0', glyph: ['....#', '...#.', '#.#..', '##...', '###..'] },
+        { x: 1, y: 1, base: '#1f7a44', hi: '#2f9a5b', col: '#c8ffd8', glyph: ['#....', '.#...', '..#.#', '...##', '..###'] }
+      ];
+      pads.forEach(function (p) {
+        rect(g, p.x, p.y, 9, 6, p.base); rect(g, p.x, p.y, 9, 1, p.hi);
+        arcIcon(g, p.glyph, p.x + 2, p.y, { '#': p.col }, null);
+      });
+      set(g, -1, 0, '#fff6d8'); set(g, 0, 0, '#fff6d8');
+    }, 8);
+  }
+
+  // 🪙 동전 교환기 — 입구 옆 왼쪽 모서리의 빨강·노랑 동전 교환기 ('COIN' 마퀴 · 금화 · 500)
+  function clawCoinChanger() {
+    return sprite('claw_coinchanger', 26, 36, function (g) {
+      ellipse(g, 0, -1, 11, 2.4, 'rgba(4,6,16,.5)');
+      // 받침
+      rect(g, -11, -3, 22, 3, '#4a1c20'); rect(g, -11, -3, 22, 1, '#6a2a2e');
+      // 빨간 몸통
+      rect(g, -12, -25, 24, 22, '#d6403a');
+      rect(g, -12, -25, 1, 22, '#ef6156'); rect(g, 10, -25, 2, 22, '#a52a28');
+      rect(g, -12, -25, 24, 1, '#f07066');
+      // 노랑 마퀴 'COIN'
+      rect(g, -12, -33, 24, 8, '#ffd75a');
+      rect(g, -12, -33, 24, 1, '#fff2ae'); rect(g, -12, -26, 24, 1, '#e0a92a');
+      arcText(g, 'COIN', -7, -32, ARC_F3, 1, '#7a2a1a', 1, null, null);
+      rect(g, -11, -31, 2, 2, '#ff86c2'); rect(g, 10, -31, 2, 2, '#8bf6f2');
+      // 크림 패널 — 동전 투입구와 금화
+      rect(g, -9, -24, 18, 10, '#fff0cf');
+      rect(g, -9, -24, 18, 1, '#ffffff'); rect(g, -9, -15, 18, 1, '#e0c08a');
+      rect(g, 2, -22, 2, 5, '#4a2a24'); set(g, 2, -22, '#7a4a40');
+      [[-7, -23], [-3, -20], [-6, -18]].forEach(function (p) {
+        rect(g, p[0], p[1], 3, 3, '#f2c23c'); set(g, p[0], p[1], '#fff2a8'); set(g, p[0] + 2, p[1] + 2, '#c9921e');
+      });
+      set(g, 6, -18, '#ffd75a'); set(g, 7, -19, '#ffd75a');
+      // 파랑 패널 '500'
+      rect(g, -9, -14, 18, 9, '#1f5fc4'); rect(g, -9, -14, 18, 1, '#4a8ff0');
+      arcText(g, '500', -7, -12, ARC_F3, 1, '#ffe27a', 1, null, null);
+      rect(g, 4, -11, 3, 3, '#f2c23c'); set(g, 4, -11, '#fff2a8');
+    }, 4);
+  }
+
+  // 🗑️ 미니 쓰레기통 — 오른쪽 아래 구석의 핑크 림 스틸 휴지통
+  function clawTrashCan() {
+    return sprite('claw_trashcan', 14, 20, function (g) {
+      ellipse(g, 0, -1, 6, 1.8, 'rgba(4,6,16,.5)');
+      poly(g, [[-5, -12], [4, -12], [5, -1], [-6, -1]], '#3e6b8f');
+      rect(g, -5, -12, 1, 11, '#6a9ec4');
+      rect(g, -2, -11, 1, 9, '#2c4e6c'); rect(g, 1, -11, 1, 9, '#2c4e6c'); rect(g, 3, -11, 1, 9, '#2c4e6c');
+      // 핑크 네온 림
+      rect(g, -6, -14, 12, 2, '#ff5aa8'); rect(g, -6, -14, 12, 1, '#ffa6d2');
+      // 작은 금색 반짝
+      set(g, 0, -9, '#ffe27a'); set(g, -1, -8, '#ffe27a'); set(g, 1, -8, '#ffe27a'); set(g, 0, -7, '#ffe27a');
+    }, 4);
+  }
+
+  // 🪑 대기 스툴 의자 (v=0 핑크 · v=1 청록) — 입구 양옆
+  function clawStool(v) {
+    const vv = v === 1 ? 1 : 0;
+    const pal = vv ? { edge: '#1f8a8a', main: '#3fd0c8', hi: '#a8f4ef' } : { edge: '#8a2a58', main: '#ff5aa8', hi: '#ffb0d4' };
+    return sprite('claw_stool:' + vv, 14, 16, function (g) {
+      ellipse(g, 0, -1, 5.5, 1.6, 'rgba(4,6,16,.5)');
+      ellipse(g, 0, -1, 5, 1.4, '#7a8498'); ellipse(g, 0, -1.4, 3, 0.8, '#a8b4c8');
+      rect(g, -1, -6, 2, 5, '#9aa4b8'); rect(g, -1, -6, 1, 5, '#c9d2e0');
+      ellipse(g, 0, -8.4, 6, 3, pal.edge);
+      ellipse(g, 0, -9, 5.6, 2.6, pal.main);
+      ellipse(g, 0, -9.8, 4, 1.5, pal.hi);
+    }, 4);
+  }
+
+  // 🚪 입구 매트 — 'WELCOME' 도트 글씨 + 전구 테두리 + 아래쪽 출구 화살표
+  function clawArcadeMat() {
+    return sprite('claw_arcade_mat', 68, 22, function (g) {
+      rect(g, -34, -16, 68, 22, '#081a26');
+      rect(g, -33, -15, 66, 20, '#123f4d');
+      for (let y = -13; y <= 2; y += 2) rect(g, -31, y, 62, 1, 'rgba(255,255,255,.035)');
+      // 전구 테두리 (핑크·노랑 교차 1px 점)
+      for (let x = -30; x <= 30; x += 4) {
+        const c1 = ((x + 30) / 4) % 2 === 0 ? '#ff86c2' : '#ffd76a';
+        set(g, x, -14, c1); set(g, x, 3, c1);
+      }
+      // 'WELCOME' — 3×5 글꼴을 2배(6×10)로 키워 도톰하게
+      arcText(g, 'WELCOME', -27, -11, ARC_F3, 2, '#8a5a1e', 2, null, null);
+      arcText(g, 'WELCOME', -27, -12, ARC_F3, 2, '#ffe27a', 2, 'rgba(255,226,122,.30)', null);
+      // 아래쪽 출구 화살표 세 개 (청록)
+      [-8, 0, 8].forEach(function (cx) {
+        set(g, cx - 1, 1, '#8bf6f2'); set(g, cx, 2, '#8bf6f2'); set(g, cx + 1, 1, '#8bf6f2');
+      });
+      rect(g, -33, 4, 66, 1, '#0a2a36');
+    }, 6);
+  }
+
+  // 🕹️ 레트로 오락실 살아 있는 불빛 — 마퀴 전구 추격 점등·네온 별 반짝·미니 게임기 화면 반짝 (1px 도트)
+  //  오브젝트 스프라이트를 그린 직후 바로 얹도록 한 개(o)씩 그립니다.
+  function drawClawArcadeFxOne(c, o, t) {
+    if (!o) return;
+    if (o.kind === 'claw_signboard') {
+      const beat = Math.floor(t * 5);
+      c.save(); c.translate(Math.round(o.x * TILE), Math.round(o.y * TILE));
+      for (let k = 0; k < ARC_MARQ_BULBS.length; k++) {
+        const b = ARC_MARQ_BULBS[k];
+        if (((k + beat) % 4) !== 0) continue;
+        c.fillStyle = 'rgba(255,240,190,.42)';
+        c.fillRect(b.x - 2, b.y - 1, 4, 4);
+        c.fillStyle = b.col;
+        c.fillRect(b.x - 1, b.y, 2, 2);
+        c.fillStyle = '#fffdf0';
+        c.fillRect(b.x - 1, b.y, 1, 1);
+      }
+      c.restore();
+    } else if (o.kind === 'claw_neon') {
+      const v = o.v === 'claw' ? 'claw' : (o.v === 'icons' ? 'icons' : 'arcade');
+      c.save(); c.translate(Math.round(o.x * TILE), Math.round(o.y * TILE));
+      const pts = v === 'arcade' ? [[-27, -16], [26, -15], [-2, -4]]
+        : v === 'claw' ? [[-27, -15], [26, -16], [3, -4]]
+          : [[-7, -11], [9, -10], [-19, -10]];
+      for (let j = 0; j < pts.length; j++) {
+        const tw = Math.sin(t * 2.6 + j * 1.9 + (v === 'claw' ? 1.7 : 0.6));
+        if (tw < 0.2) continue;
+        const a = Math.min(1, tw * 1.15).toFixed(2);
+        c.fillStyle = v === 'claw' ? 'rgba(255,206,236,' + a + ')' : (v === 'arcade' ? 'rgba(196,252,255,' + a + ')' : 'rgba(255,244,196,' + a + ')');
+        const p = pts[j];
+        c.fillRect(p[0], p[1] - 1, 1, 1); c.fillRect(p[0] - 1, p[1], 1, 1); c.fillRect(p[0], p[1], 1, 1);
+        c.fillRect(p[0] + 1, p[1], 1, 1); c.fillRect(p[0], p[1] + 1, 1, 1);
+      }
+      c.restore();
+    } else if (o.kind === 'claw_minicab') {
+      c.save(); c.translate(Math.round(o.x * TILE), Math.round(o.y * TILE));
+      const f = Math.floor(t * 2.2) % 3;
+      c.fillStyle = 'rgba(255,246,190,.9)'; c.fillRect(-5 + (f % 2), -26, 1, 1);
+      c.fillStyle = 'rgba(127,232,255,.9)'; c.fillRect(5, -27 + (f % 2), 1, 1);
+      c.fillStyle = 'rgba(255,110,199,.85)';
+      if (f !== 1) { c.fillRect(-4, -26, 6, 1); c.fillRect(-3, -25, 4, 1); }
+      c.fillStyle = 'rgba(95,232,240,.55)'; c.fillRect(-2, -19, 5, 1);
+      c.restore();
+    } else if (o.kind === 'claw_pumpscreen') {
+      c.save(); c.translate(Math.round(o.x * TILE), Math.round(o.y * TILE));
+      const idx = Math.floor(t * 4) % 4;
+      const ap = [[-6, -30], [0, -30], [-6, -24], [0, -24]][idx];
+      c.fillStyle = 'rgba(255,255,255,.9)';
+      c.fillRect(ap[0] + 2, ap[1] + 2, 1, 1);
+      c.fillStyle = 'rgba(255,246,190,.85)'; c.fillRect(-7, -16, 1, 1);
+      c.restore();
+    } else if (o.kind === 'claw_coinchanger') {
+      c.save(); c.translate(Math.round(o.x * TILE), Math.round(o.y * TILE));
+      const tw = Math.sin(t * 3.1);
+      if (tw > 0.25) {
+        c.fillStyle = 'rgba(255,250,214,' + Math.min(1, tw).toFixed(2) + ')';
+        c.fillRect(-7, -23, 1, 1); c.fillRect(-3, -20, 1, 1); c.fillRect(4, -11, 1, 1);
+      }
+      c.restore();
+    }
   }
 
   // 🧸 인형 가구 — 집에 놓는 1×1 가구 20종 (인형 격자 18×18을 그대로 세웁니다)
@@ -22626,6 +23217,16 @@ window.ART = (function () {
       case 'claw_shop': return clawShopBuilding(o);
       case 'claw_machine': return clawMachine(o);
       case 'claw_signboard': return clawSignboard();
+      // 🕹️ 2027-01-02(?v=20270102k) 레트로 오락실 내부 소품 — 네온 간판·인형 진열장·미니 게임기·펌프·동전 교환기·매트
+      case 'claw_neon': return clawNeon(o.v);
+      case 'claw_prizecase': return clawPrizeCase();
+      case 'claw_minicab': return clawMiniCab();
+      case 'claw_pumpscreen': return clawPumpScreen();
+      case 'claw_pumppad': return clawPumpPad();
+      case 'claw_coinchanger': return clawCoinChanger();
+      case 'claw_trashcan': return clawTrashCan();
+      case 'claw_stool': return clawStool(o.v);
+      case 'claw_mat': return clawArcadeMat();
       case 'salon': return salonBuilding(o);
       case 'salon_mirror': return salonMirror();
       case 'salon_chair': return salonChair();
@@ -22714,7 +23315,7 @@ window.ART = (function () {
       case 'counter': return o.shop ? counterShop() : counter();
       case 'oven': return oven();
       case 'baker': return baker();
-      case 'window': return wallWindow();
+      case 'window': return o.v === 'arcade' ? arcadeWindow() : wallWindow();
       case 'wall_clock': return wallClock();
       case 'wall_frame': return wallFrame();
       case 'wall_shelf': return wallShelf();
@@ -22893,6 +23494,7 @@ window.ART = (function () {
     backdrop: backdrop,
     buildObjects: buildObjects,
     objectSprite: objectSprite,
+    drawClawArcadeFxOne: drawClawArcadeFxOne,
     bugSprite: bugSprite,
     drawBugSprite: drawBugSprite,
     windowGeom: windowGeom,

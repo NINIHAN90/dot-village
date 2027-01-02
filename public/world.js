@@ -928,11 +928,14 @@
   //   · 아랫줄(앞): 양쪽 1대씩 정면 [↓] [↓] = 2대 (m8·m9) — 합계 10대
   //   · 각 기계의 인형 2종은 items.js PLUSH_MACHINES[기계번호] · 양옆·가운데 통로를 넉넉히 띄워 어느 기계든 정면 앞까지 걸어갈 수 있습니다.
   //   · 기계 앞 상호작용 자리: dir left → 왼쪽(x-13px) · right → 오른쪽(x+13px) · down → 아래(y+14px)
+  //   · 2027-01-02(?v=20270102k) 🕹️ 레트로 오락실 풀코스 내부 — 남보라·딥틸 체커 카펫, 네온 간판(ARCADE·CLAW·아이콘),
+  //     인형 유리 진열장, 미니 아케이드 게임기, 펌프 발판, 입구 매트, 동전 교환기·쓰레기통·대기 스툴을 벽면·구석에만 두어
+  //     기계 10대 위치·ID·통로·상호작용 자리는 한 픽셀도 바꾸지 않았습니다.
   scenes.claw = {
     id: 'claw',
     name: '인형뽑기 가게',
     interior: true,
-    theme: { wall: '#eef7f1', wall2: '#dcefe4', trim: '#a4cdb9', floor: 'w', floorBase: '#f4ecda', wallStyle: 'stripe', floorStyle: 'checker' },
+    theme: { wall: '#241a4a', wall2: '#2c2158', trim: '#1d4f5f', floor: 'w', floorBase: '#241c53', wallStyle: 'arcade', floorStyle: 'arcadecarpet' },
     width: 20,
     height: 14,
     wallRows: 3,
@@ -941,8 +944,18 @@
     solidTiles: '~W',
     map: room(20, 14, 'w'),
     objects: [
-      { kind: 'window', x: 2.2, y: 2.0 }, { kind: 'window', x: 17.8, y: 2.0 },
+      { kind: 'window', v: 'arcade', x: 2.2, y: 2.0 }, { kind: 'window', v: 'arcade', x: 17.8, y: 2.0 },
       { kind: 'claw_signboard', x: 10, y: 2.05 },
+      // 벽면 네온 간판 — 왼쪽 ARCADE · 오른쪽 CLAW · 마퀴 아래 아이콘 줄(하트·별·번개·조이스틱)
+      { kind: 'claw_neon', v: 'arcade', x: 5.15, y: 2.375 },
+      { kind: 'claw_neon', v: 'claw', x: 14.85, y: 2.375 },
+      { kind: 'claw_neon', v: 'icons', x: 10, y: 2.3 },
+      // 벽면 소품 — 왼쪽 인형 유리 진열장(2단 6종) · 왼쪽 모서리 미니 아케이드 게임기 · 오른쪽 모서리 펌프 화면+바닥 발판
+      { kind: 'claw_prizecase', x: 5.15, y: 3.0 },
+      { kind: 'claw_minicab', x: 0.66, y: 3.0 },
+      { kind: 'claw_pumpscreen', x: 19.32, y: 3.0 },
+      { kind: 'plant', x: 0.9, y: 4.2 },
+      { kind: 'claw_pumppad', flat: true, x: 19.3, y: 4.25 },
       // 윗줄 (뒤) — 등 맞댄 두 쌍
       { kind: 'claw_machine', m: 0, dir: 'left', x: 4.0, y: 5.6 },
       { kind: 'claw_machine', m: 1, dir: 'right', x: 6.75, y: 5.6 },
@@ -956,9 +969,13 @@
       // 아랫줄 (앞) — 정면을 바라보는 두 대
       { kind: 'claw_machine', m: 8, dir: 'down', x: 5.375, y: 11.8 },
       { kind: 'claw_machine', m: 9, dir: 'down', x: 14.625, y: 11.8 },
-      { kind: 'plant', x: 1.2, y: 12.6 },
-      { kind: 'plant', x: 18.8, y: 12.6 },
-      { kind: 'exitmat', flat: true, x: 10, y: 13.25 }
+      // 입구 주변 — 왼쪽 모서리 동전 교환기 · 오른쪽 화분과 미니 쓰레기통 · 출입문 양옆 대기 스툴 · WELCOME 입구 매트
+      { kind: 'claw_coinchanger', x: 1.0, y: 13.65 },
+      { kind: 'plant', x: 18.0, y: 12.6 },
+      { kind: 'claw_trashcan', x: 19.3, y: 13.65 },
+      { kind: 'claw_stool', v: 0, x: 7.0, y: 13.7 },
+      { kind: 'claw_stool', v: 1, x: 13.0, y: 13.7 },
+      { kind: 'claw_mat', flat: true, x: 10, y: 13.5 }
     ],
     exit: { x: 10, y: 13.22, scene: 'outside' }
   };
