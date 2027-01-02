@@ -818,8 +818,8 @@
   const FOSSIL_PART_BY_ID = {};
   FOSSIL_PARTS.forEach(function (p) { FOSSIL_PART_BY_ID[p.id] = p; });
   const FOSSIL_RARITY = window.FOSSIL_RARITY || {
-    common: { label: '흔함', color: '#8a8f7a', weight: 58.4 }, uncommon: { label: '보통', color: '#4f8f56', weight: 29.4 },
-    rare: { label: '희귀', color: '#8a5fc0', weight: 11.5 }, epic: { label: '극악 핵심', color: '#d98a1f', weight: 0.7 }
+    common: { label: '흔함', color: '#8a8f7a', weight: 55.12 }, uncommon: { label: '보통', color: '#4f8f56', weight: 27.58 },
+    rare: { label: '희귀', color: '#8a5fc0', weight: 10.8 }, epic: { label: '극악 핵심', color: '#d98a1f', weight: 6.5 }
   };
   const FOSSIL_RARITY_ORDER = window.FOSSIL_RARITY_ORDER || ['common', 'uncommon', 'rare', 'epic'];
   const FOSSIL_LAYERS = window.FOSSIL_LAYERS || {};
@@ -836,7 +836,7 @@
     rare: { label: '희귀', color: '#8a5fc0' }, legend: { label: '전설', color: '#c9922f' }
   };
   const STRATA_FOSSIL_RARITY_ORDER = window.STRATA_FOSSIL_RARITY_ORDER || ['common', 'uncommon', 'rare', 'legend'];
-  const STRATA_FOSSIL_DROP_CHANCE = window.STRATA_FOSSIL_DROP_CHANCE || 40;
+  const STRATA_FOSSIL_DROP_CHANCE = window.STRATA_FOSSIL_DROP_CHANCE || 60;
   const STRATA_LAYERS = window.STRATA_LAYERS || {};
   function strataDef(id) { return STRATA_BY_ID[id] || null; }
   function strataLayerInfo(layer) { return STRATA_LAYERS[layer] || STRATA_LAYERS[1] || {}; }
@@ -13320,7 +13320,7 @@
   }
   function rollFossilPiece(layer) {
     const lv = (layer === 2 || layer === 3) ? layer : 1;
-    // 🐚 일반 지층화석(~40%) / 공룡 조각(~60%) — 서버 worker.js makeFossilNode와 같은 규칙
+    // 🐚 일반 지층화석(60%) / 공룡 조각(40%) — 서버 worker.js makeFossilNode와 같은 규칙
     if (Math.random() * 100 < STRATA_FOSSIL_DROP_CHANCE) {
       const sfId = rollStrataFossil(lv);
       const sf = strataDef(sfId);

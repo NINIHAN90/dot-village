@@ -1867,27 +1867,27 @@ const FOSSIL_DINOS = {
   mosa: { name: '모사사우루스', layer: 2, sig: '지느러미뼈' }
 };
 const FOSSIL_PARTS = {
-  rib_l: { name: '갈비뼈(좌)', rarity: 'common', weight: 7.35, price: 30 },
-  rib_r: { name: '갈비뼈(우)', rarity: 'common', weight: 7.35, price: 30 },
-  spine: { name: '등뼈', rarity: 'common', weight: 7.35, price: 30 },
-  lumbar: { name: '허리뼈', rarity: 'common', weight: 7.35, price: 30 },
-  tail: { name: '꼬리뼈', rarity: 'common', weight: 7.35, price: 30 },
-  tooth: { name: '이빨', rarity: 'common', weight: 7.35, price: 30 },
-  shin: { name: '정강이뼈', rarity: 'common', weight: 7.35, price: 30 },
-  forefoot: { name: '앞발뼈', rarity: 'common', weight: 7.35, price: 30 },
-  neck: { name: '목뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  sacrum: { name: '엉치뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  chest: { name: '가슴뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  shoulder: { name: '어깨뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  upperarm: { name: '위팔뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  lowerarm: { name: '아래팔뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  hindfoot: { name: '뒷발뼈', rarity: 'uncommon', weight: 4.2, price: 50 },
-  hip: { name: '골반뼈', rarity: 'rare', weight: 4.1, price: 90 },
-  femur: { name: '넓적다리뼈', rarity: 'rare', weight: 4.1, price: 90 },
-  jaw: { name: '아래턱뼈', rarity: 'rare', weight: 3.3, price: 90 },
-  // 🎯 2027-01-01 극악극악 — 두개골 0.5%→0.2% · 시그니처 0.2%→0.1% (줄어든 0.4만큼 흔함 8종에 0.05씩 균등 추가: 흔함 58.8 · 보통 29.4 · 희귀 11.5 · 극악 핵심 0.3 = 합 100%)
-  skull: { name: '두개골', rarity: 'epic', weight: 0.2, price: 220 },
-  sig: { name: '시그니처', rarity: 'epic', weight: 0.1, price: 360 }
+  rib_l: { name: '갈비뼈(좌)', rarity: 'common', weight: 6.89, price: 30 },
+  rib_r: { name: '갈비뼈(우)', rarity: 'common', weight: 6.89, price: 30 },
+  spine: { name: '등뼈', rarity: 'common', weight: 6.89, price: 30 },
+  lumbar: { name: '허리뼈', rarity: 'common', weight: 6.89, price: 30 },
+  tail: { name: '꼬리뼈', rarity: 'common', weight: 6.89, price: 30 },
+  tooth: { name: '이빨', rarity: 'common', weight: 6.89, price: 30 },
+  shin: { name: '정강이뼈', rarity: 'common', weight: 6.89, price: 30 },
+  forefoot: { name: '앞발뼈', rarity: 'common', weight: 6.89, price: 30 },
+  neck: { name: '목뼈', rarity: 'uncommon', weight: 3.94, price: 50 },
+  sacrum: { name: '엉치뼈', rarity: 'uncommon', weight: 3.94, price: 50 },
+  chest: { name: '가슴뼈', rarity: 'uncommon', weight: 3.94, price: 50 },
+  shoulder: { name: '어깨뼈', rarity: 'uncommon', weight: 3.94, price: 50 },
+  upperarm: { name: '위팔뼈', rarity: 'uncommon', weight: 3.94, price: 50 },
+  lowerarm: { name: '아래팔뼈', rarity: 'uncommon', weight: 3.94, price: 50 },
+  hindfoot: { name: '뒷발뼈', rarity: 'uncommon', weight: 3.94, price: 50 },
+  hip: { name: '골반뼈', rarity: 'rare', weight: 3.85, price: 90 },
+  femur: { name: '넓적다리뼈', rarity: 'rare', weight: 3.85, price: 90 },
+  jaw: { name: '아래턱뼈', rarity: 'rare', weight: 3.10, price: 90 },
+  // 🎯 2027-01-02 둘리 시그니처 1/1000 — 두개골 0.2%→4.0% · 시그니처 0.1%→2.5% (늘어난 6.2만큼 나머지 18부위를 기존 비율 그대로 비례 축소: 흔함 55.12 · 보통 27.58 · 희귀 10.80 · 극악 핵심 6.5 = 합 100%)
+  skull: { name: '두개골', rarity: 'epic', weight: 4.0, price: 220 },
+  sig: { name: '시그니처', rarity: 'epic', weight: 2.5, price: 360 }
 };
 const FOSSIL_PART_IDS = Object.keys(FOSSIL_PARTS);
 const FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
@@ -1895,12 +1895,12 @@ const FOSSIL_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic'];
 const FOSSIL_LAYERS = {
   1: { hits: 3, dinos: { trike: 35, stego: 35, anky: 30 } },
   2: { hits: 5, dinos: { brachio: 30, raptor: 30, ptera: 22, mosa: 18 } },
-  // 🎯 2027-01-01 — 둘리사우르스 0.5%→5% · 티라노·스피노 47.5%씩 (합 100%)
-  3: { hits: 7, dinos: { trex: 47.5, spino: 47.5, dooly: 5 } }
+  // 🎯 2027-01-02 — 둘리사우르스 5%→10% · 티라노·스피노 45%씩 (합 100%)
+  3: { hits: 7, dinos: { trex: 45, spino: 45, dooly: 10 } }
 };
 const FOSSIL_HEAVY_HITS = 8;
 // 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p) — public/items.js window.STRATA_FOSSILS · shop-data.js STRATA_LAYERS와 같은 값
-//  · fossil 노드를 막타로 깼을 때 STRATA_FOSSIL_DROP_CHANCE(85%) 확률로 공룡 조각 대신 그 층의 지층화석이 나옵니다(나머지 15%는 기존 공룡 조각 — 공룡 내부 확률은 그대로).
+//  · fossil 노드를 막타로 깼을 때 STRATA_FOSSIL_DROP_CHANCE(60%) 확률로 공룡 조각 대신 그 층의 지층화석이 나옵니다(나머지 40%는 기존 공룡 조각 — 공룡 내부 확률은 그대로).
 //  · 필요 타격 수는 그 층의 공룡 조각과 같고(1층 3 · 2층 5 · 3층 7), 3층의 전설(운석 파편 화석·신비한 알 화석)만 8타(FOSSIL_HEAVY_HITS).
 const STRATA_FOSSILS = {
   sf_fern: { name: '고사리 잎 화석', layer: 1, rarity: 'common', price: 26 },
@@ -1925,7 +1925,7 @@ const STRATA_FOSSILS = {
   sf_mystery_egg: { name: '신비한 알 화석', layer: 3, rarity: 'legend', price: 360 }
 };
 const STRATA_FOSSIL_IDS = Object.keys(STRATA_FOSSILS);
-const STRATA_FOSSIL_DROP_CHANCE = 85;
+const STRATA_FOSSIL_DROP_CHANCE = 60;
 const STRATA_LAYER_WEIGHTS = {
   1: { sf_fern: 20, sf_shell: 20, sf_snail: 16, sf_leaf: 16, sf_insect_track: 14, sf_minifish: 8, sf_mammoth: 6 },
   2: { sf_conch: 22, sf_starfish: 18, sf_dragonfly: 16, sf_ammonite: 16, sf_coral: 12, sf_dinotrack: 10, sf_amber_mosquito: 6 },
@@ -1994,7 +1994,7 @@ function rollFossilPart() {
 function makeFossilNode(layer) {
   const lv = (layer === 2 || layer === 3) ? layer : 1;
   const baseHits = FOSSIL_LAYERS[lv].hits;
-  // 🐚 일반 지층화석(85%) — 공룡 조각(15%)과 섞여 나옵니다. 공룡 쪽 확률(층별 dinos·부위 weight)은 건드리지 않습니다.
+  // 🐚 일반 지층화석(60%) — 공룡 조각(40%)과 섞여 나옵니다. 공룡 쪽 확률(층별 dinos·부위 weight)은 건드리지 않습니다.
   if (Math.random() * 100 < STRATA_FOSSIL_DROP_CHANCE) {
     const sfId = rollStrataFossil(lv);
     const sf = STRATA_FOSSILS[sfId];

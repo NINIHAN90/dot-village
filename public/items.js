@@ -199,34 +199,34 @@ window.FOSSILS = [
 ];
 
 window.FOSSIL_PARTS = [
-  /* 흔함 8부위 — 각 7% (합 56%) */
-  { id: 'rib_l', name: '갈비뼈(좌)', rarity: 'common', weight: 7.3, price: 30, icon: 'rib' },
-  { id: 'rib_r', name: '갈비뼈(우)', rarity: 'common', weight: 7.3, price: 30, icon: 'rib' },
-  { id: 'spine', name: '등뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'spine' },
-  { id: 'lumbar', name: '허리뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'spine' },
-  { id: 'tail', name: '꼬리뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'tail' },
-  { id: 'tooth', name: '이빨', rarity: 'common', weight: 7.3, price: 30, icon: 'tooth' },
-  { id: 'shin', name: '정강이뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'leg' },
-  { id: 'forefoot', name: '앞발뼈', rarity: 'common', weight: 7.3, price: 30, icon: 'foot' },
-  /* 보통 7부위 — 각 4% (합 28%) */
-  { id: 'neck', name: '목뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'neck' },
-  { id: 'sacrum', name: '엉치뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'hip' },
-  { id: 'chest', name: '가슴뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'chest' },
-  { id: 'shoulder', name: '어깨뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'blade' },
-  { id: 'upperarm', name: '위팔뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'leg' },
-  { id: 'lowerarm', name: '아래팔뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'leg' },
-  { id: 'hindfoot', name: '뒷발뼈', rarity: 'uncommon', weight: 4.2, price: 50, icon: 'foot' },
-  /* 희귀 3부위 — 골반 4% · 넓적다리 4% · 아래턱 3% (합 11%) */
-  { id: 'hip', name: '골반뼈', rarity: 'rare', weight: 4.1, price: 90, icon: 'hip' },
-  { id: 'femur', name: '넓적다리뼈', rarity: 'rare', weight: 4.1, price: 90, icon: 'leg' },
-  { id: 'jaw', name: '아래턱뼈', rarity: 'rare', weight: 3.3, price: 90, icon: 'jaw' },
-  /* 극악 핵심 2부위 — 두개골 0.5% · #20 시그니처 0.2% (합 0.7%) · 🎯 2026-12-31 ?v=20261231e 공룡만 매운맛 */
-  { id: 'skull', name: '두개골', rarity: 'epic', weight: 0.5, price: 220, icon: 'skull' },
-  { id: 'sig', name: '시그니처', rarity: 'epic', weight: 0.2, price: 360, icon: 'sig' }
+  /* 흔함 8부위 — 각 6.89% (합 55.12%) */
+  { id: 'rib_l', name: '갈비뼈(좌)', rarity: 'common', weight: 6.89, price: 30, icon: 'rib' },
+  { id: 'rib_r', name: '갈비뼈(우)', rarity: 'common', weight: 6.89, price: 30, icon: 'rib' },
+  { id: 'spine', name: '등뼈', rarity: 'common', weight: 6.89, price: 30, icon: 'spine' },
+  { id: 'lumbar', name: '허리뼈', rarity: 'common', weight: 6.89, price: 30, icon: 'spine' },
+  { id: 'tail', name: '꼬리뼈', rarity: 'common', weight: 6.89, price: 30, icon: 'tail' },
+  { id: 'tooth', name: '이빨', rarity: 'common', weight: 6.89, price: 30, icon: 'tooth' },
+  { id: 'shin', name: '정강이뼈', rarity: 'common', weight: 6.89, price: 30, icon: 'leg' },
+  { id: 'forefoot', name: '앞발뼈', rarity: 'common', weight: 6.89, price: 30, icon: 'foot' },
+  /* 보통 7부위 — 각 3.94% (합 27.58%) */
+  { id: 'neck', name: '목뼈', rarity: 'uncommon', weight: 3.94, price: 50, icon: 'neck' },
+  { id: 'sacrum', name: '엉치뼈', rarity: 'uncommon', weight: 3.94, price: 50, icon: 'hip' },
+  { id: 'chest', name: '가슴뼈', rarity: 'uncommon', weight: 3.94, price: 50, icon: 'chest' },
+  { id: 'shoulder', name: '어깨뼈', rarity: 'uncommon', weight: 3.94, price: 50, icon: 'blade' },
+  { id: 'upperarm', name: '위팔뼈', rarity: 'uncommon', weight: 3.94, price: 50, icon: 'leg' },
+  { id: 'lowerarm', name: '아래팔뼈', rarity: 'uncommon', weight: 3.94, price: 50, icon: 'leg' },
+  { id: 'hindfoot', name: '뒷발뼈', rarity: 'uncommon', weight: 3.94, price: 50, icon: 'foot' },
+  /* 희귀 3부위 — 골반 3.85% · 넓적다리 3.85% · 아래턱 3.10% (합 10.80%) */
+  { id: 'hip', name: '골반뼈', rarity: 'rare', weight: 3.85, price: 90, icon: 'hip' },
+  { id: 'femur', name: '넓적다리뼈', rarity: 'rare', weight: 3.85, price: 90, icon: 'leg' },
+  { id: 'jaw', name: '아래턱뼈', rarity: 'rare', weight: 3.10, price: 90, icon: 'jaw' },
+  /* 극악 핵심 2부위 — 두개골 4.0% · #20 시그니처 2.5% (합 6.5%) · 🎯 2027-01-02 ?v=20270102f 둘리 시그니처 1/1000 */
+  { id: 'skull', name: '두개골', rarity: 'epic', weight: 4.0, price: 220, icon: 'skull' },
+  { id: 'sig', name: '시그니처', rarity: 'epic', weight: 2.5, price: 360, icon: 'sig' }
 ];
 
 /* 🐚 일반 지층화석 20종 (2026-12-30 ?v=20261230p)
- *    · 화석 발굴터('fossil')의 3단 지층에서 공룡 뼈 조각과 함께 발굴됩니다 — 공룡 조각 ~60% / 지층화석 ~40%.
+ *    · 화석 발굴터('fossil')의 3단 지층에서 공룡 뼈 조각과 함께 발굴됩니다 — 지층화석 60% / 공룡 조각 40%.
  *    · 1층 황토 흙층 7종(흔함/보통) · 2층 붉은 사암층 7종(보통/희귀) · 3층 깊은 청회 암반층 6종(희귀/전설).
  *    · id = 'sf_…' (공룡 조각 'fossil_<공룡>_<부위>'와 겹치지 않음) · 가방(S.fossilBag)·도감(S.fossilDex)을 공룡 화석과 함께 씁니다.
  *    · 이름·가격·등급·층 가중치는 src/worker.js STRATA_FOSSILS·STRATA_LAYER_WEIGHTS, shop-data.js STRATA_FOSSIL_RARITY·STRATA_LAYERS와 같은 값이어야 합니다.
