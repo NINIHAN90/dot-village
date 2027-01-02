@@ -11628,7 +11628,9 @@ window.ART = (function () {
     gem_amethyst_lamp: furnGemAmethystLamp, gem_crystal_vase: furnGemCrystalVase,
     gem_gold_mirror: furnGemGoldMirror, gem_star_jewelbox: furnGemStarJewelbox,
     gem_rock_cluster: furnGemRockCluster, gem_moon_orb: furnGemMoonOrb,
-    gem_rainbow_mobile: furnGemRainbowMobile, gem_legend_trophy: furnGemLegendTrophy
+    gem_rainbow_mobile: furnGemRainbowMobile, gem_legend_trophy: furnGemLegendTrophy,
+    // 🧸 2027-01-02(?v=20270102d) 인형뽑기 가게 — 도트 인형 20종 (1×1 가구)
+    plush_bear: furnPlush('bear'), plush_rabbit: furnPlush('rabbit'), plush_shiba: furnPlush('shiba'), plush_calico: furnPlush('calico'), plush_chick: furnPlush('chick'), plush_frog: furnPlush('frog'), plush_penguin: furnPlush('penguin'), plush_duck: furnPlush('duck'), plush_hamster: furnPlush('hamster'), plush_squirrel: furnPlush('squirrel'), plush_panda: furnPlush('panda'), plush_otter: furnPlush('otter'), plush_seal: furnPlush('seal'), plush_redpanda: furnPlush('redpanda'), plush_fennec: furnPlush('fennec'), plush_pig: furnPlush('pig'), plush_dragon: furnPlush('dragon'), plush_unicorn: furnPlush('unicorn'), plush_goldbear: furnPlush('goldbear'), plush_starcat: furnPlush('starcat')
   };
 
   // rot 0~3 (없거나 이상한 값은 0). 방향마다 다른 도트를 돌려줍니다.
@@ -12986,7 +12988,10 @@ window.ART = (function () {
   }
 
   function drawItem(g, id) {
-    if (id === 'clover') {
+    if (String(id || '').indexOf('plush_') === 0) {
+      // 🧸 인형뽑기 가게 — 인형 아이콘 (18×18 바깥 1px를 잘라 16×16으로)
+      drawPlushGrid(g, id, -8, -9, 1, 1);
+    } else if (id === 'clover') {
       rect(g, -1, -1, 2, 6, '#4f8f56');
       ellipse(g, -2.5, -4, 3.4, 2.8, '#5fb45f');
       ellipse(g, 2.5, -4, 3.4, 2.8, '#5fb45f');
@@ -22120,6 +22125,468 @@ window.ART = (function () {
     }, 4);
   }
 
+
+  /* ================================================================== 🧸 인형뽑기 가게 (2027-01-02 ?v=20270102d) */
+  // A안(파스텔 민트·크림 평평 지붕) 외관 — tmp/claw_shop_ext/art.py draw_A를 도트 마을 캔버스로 옮겼습니다.
+  //   152×112 · 발밑 원점 (76,106) = sprite(..., 6) · 바깥 1px 외곽선(#3a2e33)은 그리기를 마친 뒤 픽셀 검사로 두릅니다.
+  function clawShopBuilding() {
+    return sprite('claw_shop', 152, 112, function (g) {
+      const R = function (x, y, w, h, c) { rect(g, Math.round(x), Math.round(y), Math.round(w), Math.round(h), c); };
+      const P = function (x, y, c) { set(g, Math.round(x), Math.round(y), c); };
+      const H = function (x0, x1, y, c) { R(x0, y, x1 - x0 + 1, 1, c); };
+      const V = function (x, y0, y1, c) { R(x, y0, 1, y1 - y0 + 1, c); };
+      const RR = function (x, y, w, h, r, c) {
+        x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+        for (let i = 0; i < h; i++) {
+          const cut = r > 0 ? Math.max(0, r - 1 - Math.min(i, h - 1 - i)) : 0;
+          R(x + cut, y + i, w - cut * 2, 1, c);
+        }
+      };
+      const TL = function (x0, y0, x1, y1, c, t) {
+        for (let k = 0; k < (t || 1); k++) line(g, Math.round(x0 + k), Math.round(y0), Math.round(x1 + k), Math.round(y1), c);
+      };
+      const SPK = function (x, y, c, big) {
+        P(x, y, c); P(x - 1, y, c); P(x + 1, y, c); P(x, y - 1, c); P(x, y + 1, c);
+        if (big) { P(x - 2, y, c); P(x + 2, y, c); P(x, y - 2, c); P(x, y + 2, c); }
+      };
+      const HRT = function (x, y, c, light) {
+        ['X.X', 'XXX', 'XXX', '.X.'].forEach(function (row, ry) {
+          for (let rx = 0; rx < row.length; rx++) {
+            if (row[rx] === 'X') P(x + rx, y + ry, (light && rx === 1 && ry === 1) ? light : c);
+          }
+        });
+      };
+
+      // 기단·그림자
+      ellipse(g, 0, 1.5, 62, 7.5, 'rgba(40,64,36,.24)');
+      R(-58, -9, 116, 9, '#cfc2a8');
+      R(-58, -9, 116, 2, '#e3d7c0');
+      for (let i = 0; i < 7; i++) R(-52 + i * 16, -6, 1, 5, '#b7aa90');
+      R(-58, -2, 116, 1, '#a99b83');
+
+      // 벽 — 크림 + 민트 널 하단
+      R(-54, -50, 108, 41, '#fbf1de');
+      R(41, -50, 13, 41, '#f2e0c4');
+      [-43, -35, -27].forEach(function (yy) { H(-54, 40, yy, '#f0e0c6'); });
+      R(-54, -24, 108, 15, '#a9dcc8');
+      R(-54, -26, 108, 2, '#c99a67');
+      H(-54, 53, -26, '#e0b98a');
+      for (let i = 0; i < 13; i++) V(-46 + i * 8, -22, -11, '#8fcbb6');
+      R(-54, -12, 108, 2, '#86bfa9');
+      // 기둥
+      R(-54, -50, 3, 41, '#caa06d');
+      V(-54, -50, -10, '#b4855a');
+      R(51, -50, 3, 41, '#b88b5e');
+      V(53, -50, -10, '#9a7148');
+      // 처마 그늘
+      R(-54, -50, 108, 2, 'rgba(60,40,30,.22)');
+
+      // ── 평평한 지붕(패러핏) ──
+      R(-59, -63, 118, 4, '#fff6e6');
+      H(-59, 58, -63, '#fffdf7');
+      H(-59, 58, -60, '#e8d8c0');
+      R(-57, -60, 114, 10, '#8bd0b8');
+      R(-57, -60, 114, 1, 'rgba(40,60,50,.22)');
+      H(-57, 56, -52, '#5ba48f');
+      H(-57, 56, -51, '#4b9380');
+      for (let i = 0; i < 8; i++) V(-50 + i * 14, -59, -53, '#79c0a9');
+      // 패러핏 전구 줄
+      for (let i = 0; i < 13; i++) {
+        const x = -48 + i * 8;
+        const col = i % 2 === 0 ? '#ffe27a' : '#ff9ec0';
+        P(x, -57, '#4b9380');
+        R(x, -56, 2, 2, col);
+        P(x, -56, '#fff8d8');
+      }
+
+      // 지붕 위 작은 제비꼬리 깃발
+      V(49, -84, -64, '#b98a5c');
+      P(49, -84, '#e0b98a');
+      poly(g, [[50.5, -82], [61.5, -82], [56.5, -77], [61.5, -72], [50.5, -72]], '#ff8fb1');
+      P(53, -80, '#ffd3e0'); P(53, -75, '#ffd3e0');
+
+      // 지붕 위 도트 인형+집게 조명 간판
+      R(-14, -68, 3, 6, '#a87a4f');
+      R(2, -68, 3, 6, '#a87a4f');
+      RR(-32, -97, 52, 32, 3, '#33655b');
+      RR(-31, -96, 50, 30, 3, '#8fd0b8');
+      RR(-30, -95, 48, 28, 2, '#6fb8a3');
+      RR(-27, -92, 42, 22, 2, '#fff8e8');
+      H(-25, 12, -92, '#ffffff');
+      // 패널 안 — 앉아 있는 곰인형(왼쪽)
+      const bx = -14;
+      ellipse(g, bx - 4.6, -89.2, 2.3, 2.3, '#b97a4e');
+      ellipse(g, bx + 4.6, -89.2, 2.3, 2.3, '#b97a4e');
+      P(bx - 5, -89, '#e2b489'); P(bx + 4, -89, '#e2b489');
+      ellipse(g, bx, -86, 5.5, 4.7, '#b97a4e');
+      ellipse(g, bx - 2, -87.6, 2.4, 1.4, '#cf9566');
+      ellipse(g, bx, -82.8, 2.6, 2.0, '#f6dfbc');
+      R(bx - 1, -84, 2, 1, '#5a3a2c');
+      P(bx - 3, -86, '#35251d'); P(bx + 3, -86, '#35251d');
+      P(bx - 3, -87, '#35251d');
+      R(bx - 3, -80, 7, 1, '#ff9fb8'); P(bx, -79, '#ffd76b');
+      ellipse(g, bx, -75.6, 4.8, 4.8, '#b97a4e');
+      ellipse(g, bx, -75.4, 2.8, 3.0, '#f6dfbc');
+      ellipse(g, bx - 5.2, -76.4, 2.0, 2.6, '#b97a4e');
+      ellipse(g, bx + 5.2, -76.4, 2.0, 2.6, '#b97a4e');
+      ellipse(g, bx - 3, -72.2, 2.2, 2.0, '#b97a4e');
+      ellipse(g, bx + 3, -72.2, 2.2, 2.0, '#b97a4e');
+      P(bx - 3, -72, '#f6dfbc'); P(bx + 3, -72, '#f6dfbc');
+      // 패널 안 — 하트를 낚아 올린 집게(오른쪽)
+      const cx = 4;
+      R(cx - 1, -92, 2, 4, '#a8adb8');
+      R(cx - 4, -88, 8, 3, '#f6c453');
+      H(cx - 4, cx + 3, -86, '#d99a2e');
+      TL(cx - 4, -86, cx - 7, -82, '#e8b244', 1);
+      line(g, cx - 7, -82, cx - 5, -79, '#e8b244');
+      TL(cx + 3, -86, cx + 6, -82, '#e8b244', 1);
+      line(g, cx + 6, -82, cx + 4, -79, '#e8b244');
+      line(g, cx - 1, -85, cx - 1, -82, '#e8b244');
+      HRT(cx - 1, -81, '#ff7fa8', '#ffc2d6');
+      SPK(12, -89, '#f6c453'); SPK(-24, -76, '#f6c453');
+      // 간판 테두리 전구
+      [-26, -14, -2, 10].forEach(function (x, i) {
+        const col = i % 2 === 0 ? '#ffe27a' : '#ff9ec0';
+        R(x, -95, 2, 2, col); R(x, -69, 2, 2, col);
+      });
+
+      // ── 줄무늬 어닝(민트·크림) ──
+      const ax0 = -56, stripes = 11, sw = 9;
+      for (let i = 0; i < stripes; i++) {
+        const col = i % 2 === 0 ? '#7fcbb2' : '#fff8ec';
+        const x = ax0 + i * sw;
+        R(x, -51, sw, 7, col);
+        R(x + 1, -44, sw - 2, 2, col);
+        R(x + 3, -42, sw - 6, 1, col);
+      }
+      R(ax0, -51, stripes * sw, 1, '#ffffff');
+      R(ax0, -45, stripes * sw, 1, 'rgba(50,60,55,.16)');
+      R(ax0, -41, stripes * sw, 1, 'rgba(60,40,30,.14)');
+
+      // ── 통유리창 쇼윈도 ──
+      R(-51, -43, 64, 29, '#4f9682');
+      R(-50, -42, 62, 27, '#7fc2ab');
+      R(-47, -40, 57, 23, '#fdeae0');
+      R(-47, -40, 57, 2, '#f6ddd2');
+      R(-47, -27, 57, 4, '#fbe3d6');
+      R(-47, -23, 57, 1, '#e8cdbd');
+      R(-47, -22, 57, 5, '#f3e1c8');
+      H(-47, 9, -22, '#e2caab');
+      // 통유리창 안 미니 뽑기 기계 3대
+      const miniMachine = function (x, ytop, body, bodyD, bodyL, header, plush, plushEar) {
+        const w = 14, h = 19;
+        R(x, ytop, w, 4, bodyD);
+        R(x + 1, ytop + 1, w - 2, 2, header);
+        P(x + 7, ytop + 1, '#fffdf2');
+        R(x, ytop + 4, w, 11, bodyD);
+        R(x + 1, ytop + 5, w - 2, 9, bodyL);
+        R(x + 2, ytop + 6, w - 4, 8, '#eef9f7');
+        V(x + 7, ytop + 6, ytop + 8, '#7f8894');
+        R(x + 5, ytop + 9, 5, 1, '#7f8894');
+        P(x + 5, ytop + 10, '#7f8894'); P(x + 9, ytop + 10, '#7f8894');
+        R(x + 3, ytop + 11, 5, 3, plush);
+        P(x + 3, ytop + 10, plushEar); P(x + 7, ytop + 10, plushEar);
+        P(x + 4, ytop + 12, '#3a2a22'); P(x + 6, ytop + 12, '#3a2a22');
+        R(x + 9, ytop + 11, 3, 3, plushEar);
+        P(x + 10, ytop + 12, '#ffffff');
+        R(x, ytop + 15, w, 4, body);
+        R(x, ytop + 18, w, 1, bodyD);
+        P(x + 1, ytop + 15, bodyL);
+        R(x + 2, ytop + 16, 2, 2, '#5a4a44');
+        R(x + w - 4, ytop + 16, 2, 2, '#f6d36b');
+      };
+      miniMachine(-45, -40, '#f48fb1', '#c7628a', '#ffc0d5', '#ffe27a', '#fff3c0', '#f6c453');
+      miniMachine(-26, -40, '#7fd0bd', '#4fa08e', '#b2eadf', '#ffd76b', '#f48fb1', '#ffb6cf');
+      miniMachine(-7, -40, '#f7cf6f', '#c79a3a', '#ffe9ab', '#ff9ec0', '#8fc6f0', '#bfe0f8');
+      // 천장 펜던트 전구
+      [-29, -10].forEach(function (x) {
+        V(x, -40, -36, '#b98a5c');
+        R(x - 1, -35, 3, 2, '#ffe27a');
+        P(x, -35, '#fff8d8');
+      });
+      // 유리 반짝임
+      TL(-43, -35, -37, -40, 'rgba(255,255,255,.55)', 2);
+      line(g, -31, -21, -27, -25, 'rgba(255,255,255,.45)');
+      R(-47, -40, 1, 23, 'rgba(120,170,155,.35)');
+      // 창턱
+      R(-52, -18, 66, 3, '#c99a67');
+      H(-52, 13, -18, '#e3bd90');
+      H(-52, 13, -16, '#a87a4f');
+      R(-52, -14, 66, 1, 'rgba(60,40,30,.18)');
+
+      // ── 유리문 ──
+      R(14, -42, 22, 33, '#3f7f70');
+      R(15, -41, 20, 31, '#7fc2ab');
+      R(18, -39, 14, 24, '#ffe9bd');
+      R(18, -39, 14, 5, '#fff5d8');
+      R(18, -22, 14, 7, '#f4d7a2');
+      // 문 유리 곰인형 스티커
+      ellipse(g, 25, -34, 3.2, 2.9, '#b97a4e');
+      P(22, -37, '#b97a4e'); P(28, -37, '#b97a4e');
+      ellipse(g, 25, -33, 1.5, 1.2, '#f6dfbc');
+      P(25, -34, '#5a3a2c'); P(24, -35, '#35251d'); P(26, -35, '#35251d');
+      TL(21, -30, 25, -37, 'rgba(255,255,255,.55)', 2);
+      R(18, -15, 14, 4, '#f1dfc2');
+      H(18, 31, -15, '#d9c3a1');
+      R(30, -30, 2, 4, '#f2d27c');
+      P(30, -30, '#fff0b8'); P(31, -27, '#c79a3a');
+      // 현관 매트
+      R(13, -8, 23, 3, '#d6c5ac');
+      H(13, 35, -8, '#e6d8c1');
+      H(13, 35, -6, '#bfae94');
+
+      // ── 캡슐 토이 머신(문 오른쪽) ──
+      R(38, -20, 14, 11, '#7fcab3');
+      R(38, -20, 14, 1, '#a9dcc8');
+      R(38, -11, 14, 1, '#5fa790');
+      R(40, -18, 10, 6, '#a9dcc8');
+      R(41, -14, 3, 2, '#4f7f74');
+      R(46, -16, 3, 3, '#d99a2e');
+      R(46, -16, 2, 2, '#f2c14e');
+      P(46, -16, '#fff0b8');
+      ellipse(g, 45, -28, 8.2, 8.2, '#eaf8f6');
+      ellipse(g, 45, -28, 7.0, 7.0, '#d6efec');
+      [[-4, -3, '#ff8fb4'], [0, -4, '#ffd76b'], [4, 0, '#8fc6f0'],
+       [-2, 2, '#b7a6e8'], [2, 3, '#7fd4bd'], [-5, 1, '#ff9677']].forEach(function (cc) {
+        R(45 + cc[0] - 1, -28 + cc[1] - 1, 2, 2, cc[2]);
+        P(45 + cc[0] - 1, -28 + cc[1] - 1, '#ffffff');
+      });
+      P(40, -32, 'rgba(255,255,255,.85)');
+      P(41, -33, 'rgba(255,255,255,.8)');
+      P(42, -34, 'rgba(255,255,255,.7)');
+      R(43, -38, 5, 2, '#5fa790');
+      ellipse(g, 45, -39, 1.8, 1.2, '#4f9682');
+      H(39, 50, -21, '#5fa790');
+
+      // 문 왼쪽 화분
+      R(-52, -14, 8, 5, '#c99a67');
+      H(-53, -44, -14, '#e0b98a');
+      ellipse(g, -48, -18, 5.4, 3.8, '#6cbb6e');
+      ellipse(g, -50, -20, 3.0, 2.4, '#8ad07a');
+      ellipse(g, -45, -16, 2.6, 2.0, '#5aa25c');
+      P(-51, -19, '#ff9ec0'); P(-46, -21, '#ffe27a');
+
+      // 실루엣 바깥 1px 외곽선 (#3a2e33) — 반투명 그림자 픽셀은 제외하고 실루엣만 두릅니다
+      try {
+        const cv = g.canvas;
+        const im = g.getImageData(0, 0, cv.width, cv.height);
+        const d = im.data, W = cv.width, Hh = cv.height;
+        const filled = new Uint8Array(W * Hh);
+        for (let i = 0; i < W * Hh; i++) if (d[i * 4 + 3] >= 180) filled[i] = 1;
+        const add = [];
+        for (let y = 0; y < Hh; y++) {
+          for (let x = 0; x < W; x++) {
+            const i = y * W + x;
+            if (filled[i] || d[i * 4 + 3] > 120) continue;
+            if ((x + 1 < W && filled[i + 1]) || (x > 0 && filled[i - 1]) ||
+                (y + 1 < Hh && filled[i + W]) || (y > 0 && filled[i - W])) add.push(i);
+          }
+        }
+        for (let k = 0; k < add.length; k++) {
+          const i = add[k] * 4;
+          d[i] = 0x3a; d[i + 1] = 0x2e; d[i + 2] = 0x33; d[i + 3] = 255;
+        }
+        g.putImageData(im, 0, 0);
+      } catch (e) { /* 외곽선을 못 그려도 건물은 그대로 */ }
+    }, 6);
+  }
+
+  /* ---------------------------------------------------------------- 🧸 도트 인형 20종 (18×18 픽셀 격자) */
+  const PLUSH_GRID = {
+    bear: { p: { 'a':'#3a2a22','b':'#d5a171','c':'#8c5c37','d':'#e9bd90','e':'#b47e4e','f':'#ffffff','g':'#2a211e','h':'#f3e1c2','i':'#4a2f25','j':'#dcc5a0','k':'#f79bb0','l':'#ffb9c8','m':'#7a5238','n':'#d9c19c','o':'#7a4f2e' }, r: ['....aa......aa....','...abca.aa.abca...','..abdecabcabedca..','..abdbbbeebbcdca..','..acbeeeeeeeecca..','..abeefgeefgeeca..','..abeeggeeggeeca..','..abeeehiijeeeca..','..ackljhhhhjlkca..','...abeejmmjeeca...','..abccemjjmeccca..','..abecccccccbeca..','..abecehhhnebeca..','..accchhhhhnccca..','...aabnhhhhnoaa...','...aohhnnnnhhoa...','....aoooaaoooa....','.....aaa..aaa.....'] },
+    rabbit: { p: { 'a':'#3a2a22','b':'#ffffff','c':'#d9d1c8','d':'#f7a8ba','e':'#f7f2ea','f':'#2a211e','g':'#f79bb0','h':'#ffb9c8','i':'#f2839b','j':'#c27a86','k':'#e4ddd5','l':'#cfc6bd','m':'#f7b6c4' }, r: ['......aa...aa.....','.....abcaaabca....','....abdcbcabdca...','....abbbeebbcca...','...abeeeeeeeeca...','..abeebfeebfeeca..','..abeeffeeffeeca..','..abeeeeeeeeeeca..','..acgheeiieehgca..','...abeeejjeeeca...','..abcceeeeeeccca..','..abecccccccbeca..','..abecebbbkebeca..','..acccbbbbbkccca..','...aabkbbbbklaa...','...almmkkkkmmla...','....alllaallla....','.....aaa..aaa.....'] },
+    shiba: { p: { 'a':'#3a2a22','b':'#e3a55e','c':'#f7cb8f','d':'#f6d6b0','e':'#c07f3f','f':'#fbf0d8','g':'#ffffff','h':'#2a211e','i':'#4a3226','j':'#f79bb0','k':'#ffb9c8','l':'#7a5a44','m':'#e2d2b4','n':'#a86c33' }, r: ['....a........a....','...aba..aa..aba...','..acdeaaceaacdea..','.acddcccbbcceddea.','acbbcbffbbffbebbea','.aacbbghbbghbbeaa.','..acbbhhbbhhbbea..','..acbbbbiibbbbea..','..aejkffllffkjea..','...affflfflfffaa..','..aceffffffffeeea.','..acbefffmffcbebea','..acbebfffmbcbefea','..aeeefffffmeeefa.','...aacmffffmnaaa..','...anbbmmmmbbna...','....annnaannna....','.....aaa..aaa.....'] },
+    calico: { p: { 'a':'#3a2a22','b':'#f9f3e9','c':'#ffffff','d':'#f7a8ba','e':'#d8cfc4','f':'#f4b06a','g':'#c47a34','h':'#5e5054','i':'#2c2426','j':'#e8964a','k':'#3f3336','l':'#2a211e','m':'#f79bb0','n':'#ffb9c8','o':'#f2839b','p':'#c27a86','q':'#f8b878','r':'#4a3b3a','s':'#cfc5b8' }, r: ['....a........a....','...aba..aa..aba...','..acdeaaceaacdea..','.acddffgbbchiddea.','acbbfjjjgbhkkibbea','.aafjjclbbclkkiaa.','..agggllbblliiia..','..acbbbbbbbbbbea..','..aemnbboobbnmea..','...acbbppppbbeaa..','..aceebbbbbbeeega.','..acbeeeeeeecbekka','..acbqqqbbbbcbekka','..aeeqqqqbbrreejga','...aaqqqbbrrragga.','...asbbseerrrsaa..','....asssaasssa....','.....aaa..aaa.....'] },
+    chick: { p: { 'a':'#3a2a22','b':'#ffd84d','c':'#e8b02e','d':'#fff09a','e':'#ffffff','f':'#2a211e','g':'#fbb347','h':'#f79bb0','i':'#ffb9c8','j':'#f59a34','k':'#e88a26','l':'#fff3b0','m':'#ecd98a','n':'#d9771f' }, r: ['........aa........','.......abca.......','.....aaadcbaa.....','....adddbbddca....','...adbbbbbbbbca...','...adbefbbefbca...','..adbbffbbffbbca..','..adbbbbggbbbbca..','..achibjkkjbihca..','...acbbbbbbbbca...','..adccbbbbbbcdca..','..adbcccccccdbca..','..adbcblllmbdbca..','..accclllllmccca..','...aadmllllmnaa...','...anjjmmmmjjna...','....annnaannna....','.....aaa..aaa.....'] },
+    frog: { p: { 'a':'#3a2a22','b':'#ffffff','c':'#a9e184','d':'#559e42','e':'#2a211e','f':'#7cc65c','g':'#4a8f3a','h':'#f79bb0','i':'#ffb9c8','j':'#2e5e27','k':'#f1eec4','l':'#d6d3a2' }, r: ['..................','...aaaa....aaa....','..abbcda..abbda...','..abefdaaaabefda..','..adffdccccdffda..','...addffffffdda...','..acffffggffffda..','..acffffffffffda..','..ahifjffffjfiha..','..adfffjjjjfffda..','..acddffffffddda..','..acfdddddddcfda..','..acfdfkkklfcfda..','..adddkkkkklddda..','...aaclkkkklgaa...','...agffllllffga...','....agggaaggga....','.....aaa..aaa.....'] },
+    penguin: { p: { 'a':'#262a45','b':'#3d4d70','c':'#2a3450','d':'#5c7099','e':'#ffffff','f':'#2a211e','g':'#f7f4ee','h':'#d6d8e0','i':'#f79bb0','j':'#ffb9c8','k':'#fbb347','l':'#e88a26','m':'#d9771f','n':'#f59a34' }, r: ['........aa........','.......abca.......','.....aaadcaaa.....','....adddbbddca....','...adbbbbbbbbca...','...adbefggefbca...','..adbgffggffhbca..','..adggggggggghca..','..acijggkkggjica..','...ahgggllgggha...','..adchgggggghdca..','..adbchhghhhdbca..','..adbcggggghdbca..','..acccggggghccca..','...aadhgggghmaa...','...amnnhhhhnnma...','....ammmaammma....','.....aaa..aaa.....'] },
+    duck: { p: { 'a':'#3a2a22','b':'#ffe27a','c':'#e6bb4a','d':'#fff3b4','e':'#ffffff','f':'#2a211e','g':'#fbb347','h':'#f79bb0','i':'#ffb9c8','j':'#e88a26','k':'#fff8cc','l':'#f0df9a','m':'#d9771f','n':'#f59a34' }, r: ['........aa........','.......abca.......','.....aaddcaaa.....','....adddbbddca....','...adbbbbbbbbca...','...adbefbbefbca...','..adbbffbbffbbca..','..adbbbbggbbbbca..','..achibggggbihca..','...acbbjjjjbbca...','..adccbbbbbbcdca..','..adbcccccccdbca..','..adbcbkkklbdbca..','..accckkkkklccca..','...aadlkkkklmaa...','...amnnllllnnma...','....ammmaammma....','.....aaa..aaa.....'] },
+    hamster: { p: { 'a':'#3a2a22','b':'#ffdba4','c':'#cf9550','d':'#f7a8ba','e':'#f0bd77','f':'#ffffff','g':'#2a211e','h':'#fff6e8','i':'#f08ca0','j':'#f9a3b4','k':'#ffc3d0','l':'#b57a86','m':'#e6d3b0','n':'#8a674c','o':'#4a3325','p':'#c9ae86','q':'#5c4130','r':'#c98b4c' }, r: ['..................','....aaa.aa.aaa....','...abbcabcabbca...','..abdbbbeebbcdca..','..acbeeeeeeeecca..','..abeefgeefgeeca..','..abeeggeeggeeca..','..abeeehhhheeeca..','..achhhhiihhhhca..','..ajkhhhllhhhkja..','..abhhhhhhhhhhca..','..abechhhhhhbeca..','..abeceemneebeca..','..acccenmoneccca..','...aabbnpqqbraa...','...areernqbeera...','....arrraarrra....','.....aaa..aaa.....'] },
+    squirrel: { p: { 'a':'#3a2a22','b':'#cf7638','c':'#eb9c5f','d':'#f7c0a4','e':'#a85625','f':'#ffffff','g':'#2a211e','h':'#4a3226','i':'#f79bb0','j':'#ffb9c8','k':'#fbe8cc','l':'#7a5a44','m':'#7a4f2e','n':'#8a5a33','o':'#e0a85c','p':'#f0c887','q':'#e2cea8','r':'#b8863e','s':'#96491f' }, r: ['....a........a....','...aba..aa..aba...','..acdeaaceaacdea..','.acddcccbbccedcea.','acbbcbbbbbbbbecbea','.aacbbfgbbfgbbcbea','..acbbggbbggbcccea','..acbbbbhhbbbcccea','..aeijkkllkkjecbea','...ackklkklkkecbea','..acekkkkkkkkeceea','..acbekkmmkkcbccea','..acbebnnnnbcbccea','..aeeekoppoqeeccea','...aacqooorqsaeea.','...asbbqqqqbbsaa..','....asssaasssa....','.....aaa..aaa.....'] },
+    panda: { p: { 'a':'#3a2a22','b':'#4d4a57','c':'#232028','d':'#34313b','e':'#ffffff','f':'#dcd8d2','g':'#f7f5f0','h':'#2a211e','i':'#f79bb0','j':'#ffb9c8','k':'#7a7068','l':'#e4e0da' }, r: ['....aa......aa....','...abca.aa.abca...','..abddcaefabddca..','..abdeeeggeefdca..','..acegcggggcgfca..','..aegeecggbeegfa..','..aegehcggbhegfa..','..aegcdcggcdcgfa..','..afggcgddgcggfa..','..aijgggkkgggjia..','..abffgkggkgffca..','..abdcffffffbdca..','..abdcgeeelgbdca..','..accceeeeelccca..','...aableeeelcaa...','...acddllllddca...','....acccaaccca....','.....aaa..aaa.....'] },
+    otter: { p: { 'a':'#3a2a22','b':'#ad8162','c':'#6d4833','d':'#8d6247','e':'#d9b18c','f':'#ffffff','g':'#2a211e','h':'#eed5b2','i':'#5c4434','j':'#3c2a22','k':'#f79bb0','l':'#ffb9c8','m':'#6a4a36','n':'#fff1ea','o':'#e6b7ab','p':'#d2a79d','q':'#f8dcd2','r':'#5c3b28' }, r: ['..................','........aa........','...aaaaabcaaaaa...','..abcbbbddbbcbca..','.abebddddddddceca.','.acebdfgddfgdceca.','..abddggddggddca..','..abdddhijhdddca..','..acklhhjjhhlkca..','...ahhhhhhhhhha...','..abchhhmmhhhbca..','..abdchnoophbdca..','..abdcnpqqppbdca..','..acccnpnnppccca..','...aabppqqppraa...','...arddrppbddra...','....arrraarrra....','.....aaa..aaa.....'] },
+    seal: { p: { 'a':'#262a45','b':'#cfe4f0','c':'#7fa2bd','d':'#a9c6da','e':'#ffffff','f':'#2a211e','g':'#eef6fb','h':'#5c6480','i':'#3a3f52','j':'#f79bb0','k':'#ffb9c8','l':'#6f7a94','m':'#c9dce8','n':'#6f93b0','o':'#9ab9cf' }, r: ['..................','.......aaaa.......','.....aabbbcaa.....','....abbddddbca....','...abddddddddca...','...abdefggefdca...','..abddffggffddca..','..abdggghigggdca..','.aeejkggiiggkjeea.','..aaggggggggggaa..','.aeecggllllggbeea.','..abdcdggmgdbdca..','..abdcgggggmbdca..','..acccgggggmccca..','...aabmggggmnaa...','...anoommmmoona...','....annnaannna....','.....aaa..aaa.....'] },
+    redpanda: { p: { 'a':'#3a2a22','b':'#ee8a5c','c':'#aa4724','d':'#fbf3e6','e':'#d4633a','f':'#ffffff','g':'#2a211e','h':'#8f3a1c','i':'#f79bb0','j':'#ffb9c8','k':'#3f2a22','l':'#7a5a44','m':'#e2d2b4','n':'#f6d0a0' }, r: ['....aa......aa....','...abca.aa.abca...','..abddcabcabddca..','..abebbbeebbceca..','..acbddeeeeddcca..','..abeefgeefgeeca..','..abeeggeeggeeca..','..abeeheeeeheeca..','..acijddkkddjica..','...addddllddddbca.','..abcddddddddcceca','..abecddddddbececa','..abecedddmebecnna','..acccdddddmcccnna','...aabmddddmhaeea.','...aheemmmmeehaa..','....ahhhaahhha....','.....aaa..aaa.....'] },
+    fennec: { p: { 'a':'#3a2a22','b':'#ffe6bb','c':'#c99c60','d':'#f9c9bc','e':'#ecc78d','f':'#ffffff','g':'#2a211e','h':'#f79bb0','i':'#ffb9c8','j':'#fff4df','k':'#5a4030','l':'#8a6a50','m':'#e8d8bc','n':'#b98c52' }, r: ['....aa......aa....','...abca....abca...','..abddcaaaabddca..','..abddbbbbbcddca..','..abdbeeeeeecdca..','..acbefgeefgecca..','..abeeggeeggeeca..','..abeeeeeeeeeeca..','..achijjkkjjihca..','...abjjjlljjjcaa..','..abcjjjjjjjjccca.','..abecjjjjjjbececa','..abecejjjmebececa','..acccmjjjjmcccjja','...aabbmjjmbnajjja','...aneenmmbeenaaa.','....annnaannna....','.....aaa..aaa.....'] },
+    pig: { p: { 'a':'#3a2a22','b':'#ffd0dc','c':'#f58fa8','d':'#dd7f97','e':'#f7a8bc','f':'#ffffff','g':'#2a211e','h':'#ffc0d0','i':'#d76f8b','j':'#b95772','k':'#f993ac','l':'#ef7f9f','m':'#ffa8c0','n':'#ffd4de','o':'#eeacc0','p':'#d1708a' }, r: ['..................','...aaa..aa..aaa...','..abcdaabdaabcda..','..abcbbbeebbdcda..','..adbeeeeeeeedda..','..abeefgeefgeeda..','..abeeggeeggeeda..','..abeeehhhieeeda..','..adeeejkkjeeeda..','..almeeikkieemlea.','..abddeeiieeddeada','..abedddddddbedda.','..abedennnoebeda..','..adddnnnnnoddda..','...aabonnnnopaa...','...apppoooopppa...','....apppaapppa....','.....aaa..aaa.....'] },
+    dragon: { p: { 'a':'#2b2630','b':'#fff0c2','c':'#b3f2dc','d':'#56b898','e':'#ffe27a','f':'#fffbe6','g':'#82dfc0','h':'#e0c98a','i':'#fff7c2','j':'#ffffff','k':'#2f6b5c','l':'#7cc2ae','m':'#1f4d42','n':'#a6efd6','o':'#4aa98c','p':'#f79bb0','q':'#ffb9c8','r':'#3e8a72','s':'#c7f6e4','t':'#2f7a63','u':'#f6f7d2','v':'#d9dcae','w':'#3f9b80' }, r: ['.....a......a.....','....aba.aa.aba....','....abaacdaaba....','..eafcccggccdha...','.eiecggggggggdae..','..eacgjkggjkgdeie.','..acggklggklggde..','..acggmkggmkggda..','..adggggggggggda..','.anopqggrrggqpnoa.','anscddggttggdcdsoa','anscgddtuvtdcgdsba','aoscgdgvvvjgcgdfbh','.aoddduuuuuvddcgda','..aaacvvvvvvwdggda','...awggvvvvggwdda.','....awwwaawwwaaa..','.....aaa..aaa.....'] },
+    unicorn: { p: { 'a':'#2b2630','b':'#ddd5e6','c':'#ffe89a','d':'#ffffff','e':'#fdf8f2','f':'#f7c94a','g':'#e0a82e','h':'#ffd6e8','i':'#f7a8ba','j':'#fff7c2','k':'#ff9fc4','l':'#8fe0cf','m':'#b89cf0','n':'#2a211e','o':'#ffe07a','p':'#8f7c6a','q':'#d6c4ff','r':'#4c3a30','s':'#fff0b0','t':'#f2839b','u':'#f79bb0','v':'#ffb9c8','w':'#c27a86','x':'#e07aa0','y':'#e6dcf0','z':'#9276cc','A':'#d9b8e0','B':'#5fb8aa','C':'#fbe9f3' }, r: ['.....a..aa..a.....','....abaaccaaba....','...adebafgadeba...','..hbiidddddbiiba..','.hjhkkeeeeeella...','..hakmdneednloa...','..ammmnpeenpoooa..','..amqerneerneosa..','..abeeeetteeeeba..','...auveewweevuaa..','..adbbeeeeeebbbka.','..adebbbbbbbdebkxa','..adebedddyedebmza','..abbbdddddybbbmza','...aadyddddyAallBa','...aACCyyyyCCAaaa.','....aAAAaaAAAa....','.....aaa..aaa.....'] },
+    goldbear: { p: { 'a':'#3a2a22','b':'#fff08f','c':'#c08a1e','d':'#ffe89a','e':'#fff3c4','f':'#f2c23c','g':'#fff3b0','h':'#e85a6a','i':'#e0a52a','j':'#ffffff','k':'#ffe07a','l':'#3a2a10','m':'#fffbe0','n':'#6a4a12','o':'#e6cf94','p':'#f7a07a','q':'#ffbf9a','r':'#9a7a3a','s':'#fff8d0','t':'#fff0b0','u':'#e6c96a','v':'#a8751a' }, r: ['....aaa.aa.aaa....','...abcdaddadbca...','..abefdghhgdfeca..','..abebiiiiiiceca..','..acbjfffffffcck..','..abjfjlffjlffkmk.','..abffllffllffck..','..kbfffennofffca..','.kmkpqoeeeeoqpca..','..kabfforroffsa...','..abccfroorfccca..','..abfcccccccbfck..','..abfcftttufbfkmk.','..accctttttuccck..','...aabuttttuvaa...','...avttuuuuttva...','....avvvaavvva....','.....aaa..aaa.....'] },
+    starcat: { p: { 'a':'#262a45','b':'#313a70','c':'#4e5a9c','d':'#7d6bd0','e':'#1f2548','f':'#ffe27a','g':'#fff3b0','h':'#ffffff','i':'#b8862e','j':'#3f4a86','k':'#c8b06a','l':'#8f6ad0','m':'#b89af0','n':'#6a78c0','o':'#3e4a88','p':'#2a3260','q':'#1a2040' }, r: ['....a........a....','...aba..aa..aba...','..acdeaaffaacdeaf.','.afddccffffceddfgf','afgfcbbbffbbbebbfa','.afcbbhfbbhfbbeaa.','..acbbfgbbfgbbea..','..acbbifbbifbbea..','..aebbbjkkjbbbea..','..almbjjkkjjbmlfa.','..aceejnjjnjeefffa','..acbeeejjeeccbfea','..fcbebofopbcebbea','.fgfeeofffopeecbea','..faacpofoopqaeea.','...aqbbppppbbqaa..','....aqqqaaqqqa....','.....aaa..aaa.....'] },
+  };
+
+  function plushKeyOf(id) {
+    const s = String(id || '');
+    return s.indexOf('plush_') === 0 ? s.slice(6) : s;
+  }
+  // 인형 격자를 (ox, oy)에 scale배로 찍습니다 — crop=1이면 18×18 바깥 1px 테두리를 잘라 16×16 아이콘으로 씁니다.
+  function drawPlushGrid(g, id, ox, oy, scale, crop) {
+    const grid = PLUSH_GRID[plushKeyOf(id)];
+    if (!grid) return;
+    const s = scale || 1;
+    const a = crop ? 1 : 0;
+    const b = 18 - a;
+    for (let y = a; y < b; y++) {
+      const row = grid.r[y];
+      for (let x = a; x < b; x++) {
+        const ch = row.charAt(x);
+        if (ch === '.') continue;
+        const col = grid.p[ch];
+        if (!col) continue;
+        g.fillStyle = col;
+        g.fillRect(ox + (x - a) * s, oy + (y - a) * s, s, s);
+      }
+    }
+  }
+  function plushCanvas(id, px) {
+    const c = document.createElement('canvas');
+    c.width = 18; c.height = 18;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    drawPlushGrid(g, id, 0, 0, 1, 0);
+    const size = px || 18;
+    c.style.width = size + 'px';
+    c.style.height = size + 'px';
+    c.style.imageRendering = 'pixelated';
+    return c;
+  }
+  // 3×5 픽셀 숫자 (기계 번호 1~10)
+  const PIX_DIGIT = {
+    '0': ['111', '101', '101', '101', '111'], '1': ['010', '110', '010', '010', '111'],
+    '2': ['111', '001', '111', '100', '111'], '3': ['111', '001', '111', '001', '111'],
+    '4': ['101', '101', '111', '001', '001'], '5': ['111', '100', '111', '001', '111'],
+    '6': ['111', '100', '111', '101', '111'], '7': ['111', '001', '010', '010', '010'],
+    '8': ['111', '101', '111', '101', '111'], '9': ['111', '101', '111', '001', '111']
+  };
+  function drawPixNumber(g, n, cx, cy, col) {
+    const s = String(n);
+    const wTot = s.length * 4 - 1;
+    let x0 = Math.round(cx - wTot / 2), y0 = Math.round(cy - 2.5);
+    for (let i = 0; i < s.length; i++) {
+      const rows = PIX_DIGIT[s.charAt(i)] || PIX_DIGIT['0'];
+      for (let ry = 0; ry < 5; ry++) {
+        for (let rx = 0; rx < 3; rx++) {
+          if (rows[ry].charAt(rx) === '1') set(g, x0 + i * 4 + rx, y0 + ry, col);
+        }
+      }
+    }
+  }
+
+  // 🧸 인형뽑기 기계 — 기계번호 m(0..9)의 인형 2종을 유리 진열창 안에 나란히 보여 줍니다.
+  //    dir: 'left' | 'right' (옆을 향한 등 맞댄 기계) | 'down' (정면). 왼쪽은 좌우 반전해 방향을 맞춥니다.
+  function drawClawMachine(g, dir, m, p0, p1) {
+    const mirror = dir === 'left';
+    if (mirror) g.scale(-1, 1);
+    // 바닥 그림자
+    ellipse(g, 0, 0, 20, 3.4, 'rgba(40,64,36,.20)');
+    // 기단
+    rect(g, -21, -8, 42, 8, '#78c4ae');
+    rect(g, -21, -8, 42, 2, '#a6dfd0');
+    rect(g, -21, -3, 42, 1, '#5aa790');
+    rect(g, -18, -5, 5, 2, '#5fa790'); rect(g, 13, -5, 5, 2, '#5fa790');
+    // 본체
+    rect(g, -21, -45, 42, 37, '#fdf3df');
+    rect(g, 15, -45, 6, 37, '#f0e0c6');
+    rect(g, -21, -45, 3, 37, '#caa06d');
+    rect(g, 18, -45, 3, 37, '#b88b5e');
+    // 상단 헤더(민트) — 번호판과 전구
+    rect(g, -21, -47, 42, 8, '#4f9380');
+    rect(g, -20, -46, 40, 5, '#7fcbb2');
+    rect(g, -20, -46, 40, 1, '#a9dcc8');
+    rect(g, -8, -45, 16, 4, '#fff8e8');
+    drawPixNumber(g, m + 1, 0, -43, '#33655b');
+    rect(g, -16, -44, 2, 2, m % 2 === 0 ? '#ffe27a' : '#ff9ec0');
+    rect(g, 14, -44, 2, 2, m % 2 === 0 ? '#ff9ec0' : '#ffe27a');
+    set(g, -16, -44, '#fff8d8'); set(g, 14, -44, '#fff8d8');
+    // 유리 진열창 프레임 + 유리
+    rect(g, -21, -39, 42, 28, '#4f9380');
+    rect(g, -19, -38, 38, 25, '#7fc2ab');
+    rect(g, -18, -37, 36, 23, '#e9f8f5');
+    rect(g, -18, -37, 36, 3, '#d4efec');
+    rect(g, -18, -20, 36, 6, '#c9e8e2');
+    rect(g, -18, -15, 36, 1, '#9fd2c8');
+    // 유리 안 — 인형 2종 (18×18 그대로)
+    drawPlushGrid(g, p0, -18, -38, 1, 0);
+    drawPlushGrid(g, p1, 0, -38, 1, 0);
+    // 집게(위에서 내려온 은색 갈고리)
+    rect(g, -1, -37, 2, 3, '#9aa4b0');
+    rect(g, -3, -34, 6, 2, '#c9d2dc');
+    rect(g, -4, -32, 1, 2, '#9aa4b0'); rect(g, 3, -32, 1, 2, '#9aa4b0');
+    rect(g, -2, -32, 1, 2, '#9aa4b0'); rect(g, 1, -32, 1, 2, '#9aa4b0');
+    // 유리 반짝임
+    rect(g, -17, -36, 1, 8, 'rgba(255,255,255,.65)');
+    rect(g, -16, -35, 1, 3, 'rgba(255,255,255,.55)');
+    set(g, 14, -24, 'rgba(255,255,255,.75)'); set(g, 15, -25, 'rgba(255,255,255,.65)');
+    // 조작 패널
+    rect(g, -21, -11, 42, 3, '#8fd0b8');
+    rect(g, -21, -9, 42, 1, '#5fa790');
+    // 조이스틱(왼쪽) · 뽑기 버튼(오른쪽) · 동전 투입구
+    rect(g, -15, -18, 2, 8, '#8a94a0'); rect(g, -16, -19, 4, 2, '#b9c2cc');
+    ellipse(g, -14, -20, 2.2, 1.8, '#f6d36b'); set(g, -15, -21, '#fff6c8');
+    rect(g, -18, -12, 3, 2, '#4f7f74');
+    ellipse(g, 12, -15, 3.2, 2.8, '#ff8fb1'); set(g, 11, -16, '#ffd0df');
+    rect(g, 16, -16, 2, 3, '#5fa790');
+    // 기단 위 방향 화살표(오른쪽·왼쪽·아래) — 어느 쪽에서 서는지 알려 줍니다
+    if (dir === 'down') {
+      set(g, 0, -5, '#33655b'); rect(g, -1, -6, 3, 1, '#33655b');
+      set(g, -2, -7, '#33655b'); set(g, 2, -7, '#33655b');
+    } else {
+      rect(g, 10, -6, 4, 1, '#33655b'); set(g, 14, -7, '#33655b'); set(g, 14, -5, '#33655b'); set(g, 15, -6, '#33655b');
+    }
+  }
+  function clawMachine(o) {
+    const m = Math.max(0, Math.min(9, Math.round(Number(o.m) || 0)));
+    const pair = (window.PLUSH_MACHINES || [])[m] || ['plush_bear', 'plush_rabbit'];
+    const dir = o.dir === 'left' || o.dir === 'right' ? o.dir : 'down';
+    return sprite('claw_machine:' + m + ':' + dir, 44, 56, function (g) {
+      drawClawMachine(g, dir, m, pair[0], pair[1]);
+    }, 4);
+  }
+
+  // 벽면 인형뽑기 간판 — 민트 액자에 인형 두 마리와 하트 집게
+  function clawSignboard() {
+    return sprite('claw_signboard', 88, 42, function (g) {
+      // 줄 걸이
+      rect(g, -32, -34, 2, 8, '#b98a5c'); rect(g, 30, -34, 2, 8, '#b98a5c');
+      // 민트 액자 + 크림 패널
+      rect(g, -42, -36, 84, 30, '#4f9380');
+      rect(g, -41, -35, 82, 28, '#8fd0b8');
+      rect(g, -39, -33, 78, 24, '#fff8e8');
+      rect(g, -39, -33, 78, 2, '#ffffff');
+      rect(g, -39, -11, 78, 2, '#e8d8c0');
+      // 인형 두 마리(18×18)
+      drawPlushGrid(g, 'plush_bear', -36, -32, 1, 0);
+      drawPlushGrid(g, 'plush_starcat', 18, -32, 1, 0);
+      // 가운데 — 집게와 하트
+      rect(g, -1, -30, 2, 4, '#9aa4b0');
+      rect(g, -4, -26, 8, 2, '#f6c453');
+      rect(g, -6, -24, 2, 2, '#e8b244'); rect(g, 4, -24, 2, 2, '#e8b244');
+      rect(g, -1, -24, 2, 1, '#e8b244');
+      rect(g, -2, -22, 1, 2, '#ff7fa8'); rect(g, 1, -22, 1, 2, '#ff7fa8');
+      rect(g, -2, -21, 4, 1, '#ff7fa8'); rect(g, -1, -20, 2, 1, '#ff7fa8'); set(g, 0, -19, '#ff7fa8');
+      set(g, -1, -22, '#ffc2d6'); set(g, 0, -21, '#ffc2d6');
+      // 액자 전구
+      [-30, -10, 10, 30].forEach(function (x, i) {
+        rect(g, x, -35, 2, 2, i % 2 ? '#ff9ec0' : '#ffe27a');
+        rect(g, x, -8, 2, 2, i % 2 ? '#ffe27a' : '#ff9ec0');
+      });
+    }, 4);
+  }
+
+  // 🧸 인형 가구 — 집에 놓는 1×1 가구 20종 (인형 격자 18×18을 그대로 세웁니다)
+  function furnPlush(key) {
+    return function (rot) {
+      const r = ((Math.round(Number(rot)) % 4) + 4) % 4;
+      return sprite('furn:plush_' + key + ':' + r, 24, 30, function (g) {
+        ellipse(g, 0, -1.4, 8.2, 2.2, 'rgba(90,64,40,.22)');
+        if (r === 3) g.scale(-1, 1);
+        drawPlushGrid(g, 'plush_' + key, -9, -20, 1, 0);
+      });
+    };
+  }
+  const PLUSH_KEYS = ['bear', 'rabbit', 'shiba', 'calico', 'chick', 'frog', 'penguin', 'duck', 'hamster', 'squirrel',
+    'panda', 'otter', 'seal', 'redpanda', 'fennec', 'pig', 'dragon', 'unicorn', 'goldbear', 'starcat'];
+
   function objectSprite(o) {
     switch (o.kind) {
       // 🦕 2026-12-31(?v=20261231g) 공룡 화석존 — 중앙 벨벳 러너·시대 포스터 액자·미니 안내 입간판·기념 스탬프 책상
@@ -22174,6 +22641,9 @@ window.ART = (function () {
       case 'shelter_counter': return shelterCounter();
       case 'shelter_staff': return shelterStaff();
       // 💇 동네 미용실 — 건물과 실내 소품·미용사
+      case 'claw_shop': return clawShopBuilding(o);
+      case 'claw_machine': return clawMachine(o);
+      case 'claw_signboard': return clawSignboard();
       case 'salon': return salonBuilding(o);
       case 'salon_mirror': return salonMirror();
       case 'salon_chair': return salonChair();
@@ -22449,6 +22919,8 @@ window.ART = (function () {
     museumMobileShape: museumMobileShape,
     drawGrillFish: drawGrillFish,
     furnitureSprite: furnitureSprite,
+    plushCanvas: plushCanvas,
+    drawPlushGrid: drawPlushGrid,
     catSprite: catSprite,
     petSprite: petSprite,
     petRestSprite: petRestSprite,

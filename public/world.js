@@ -135,8 +135,17 @@
       { kind: 'fossil_entrance', x: 2.0, y: 27.0, scene: 'fossil', doorAt: { x: 3.2, y: 26.5 } },
       { kind: 'house', id: 'house-3', x: 57.0, y: 28.6, roof: 'moss', wall: 'mint', flip: 'True',
         scene: 'house-3', doorAt: { x: 56.4, y: 29.5 } },
-      { kind: 'house', id: 'house-4', x: 41.0, y: 36.4, roof: 'terracotta', wall: 'rose',
-        scene: 'house-4', doorAt: { x: 41.6, y: 37.5 } },
+      // 🏡 2027-01-02(?v=20270102d) 이동 — 4번 집(루미)은 옛 11번 집 자리(48.8, 36.4)로 좌표만 옮겼습니다.
+      //    ID·소유권·내부 가구·문패·우편함 데이터는 고스란히 house-4 그대로입니다.
+      { kind: 'house', id: 'house-4', x: 48.8, y: 36.4, roof: 'terracotta', wall: 'rose',
+        scene: 'house-4', doorAt: { x: 49.4, y: 37.5 } },
+      // 🧸 인형뽑기 가게 (A안 파스텔 민트·크림 평평 지붕) — 옛 4번 집 자리(41.0, 36.4).
+      //    건물 스프라이트 152×112 · 발밑 원점 (76,106) → 벽·기단 폭 ±58px, 지붕 위 계단 간판 포함.
+      //    문은 건물 앞면 오른쪽 유리문(중심 x +25px)이라 문 앞은 (41.7, 37.5) 37행 흙길.
+      //    4번 집(48.8) 옆 처마와 붙지 않도록 x를 40.15로 살짝 왼쪽에 앉혔습니다(오른쪽 끝 44.9타일).
+      //    ⚠️ 2027-01-02 거봉맘 비공개 테스트 중 — 입장 권한은 클라이언트·서버 양쪽에서 거봉맘만 허용합니다.
+      { kind: 'claw_shop', x: 40.15, y: 36.4, scene: 'claw',
+        doorAt: { x: 41.7, y: 37.5 } },
       { kind: 'house', id: 'house-5', x: 58.0, y: 36.4, roof: 'slate', wall: 'cream',
         scene: 'house-5', doorAt: { x: 58.6, y: 37.5 } },
       // 🏡 8번 집(복숭아색 집) · 9번 집(세이지색 집) — 2026-12-18 동쪽 확장 주거 구역
@@ -164,12 +173,10 @@
       // 기존 나무·덤불은 좌우·남쪽으로 비켜 심었습니다.
       { kind: 'house', id: 'house-10', x: 50.0, y: 43.4, roof: 'ocean', wall: 'ivory',
         scene: 'house-10', doorAt: { x: 50.6, y: 44.5 } },
-      // 🏡 11번 집(구름색 집) — 2026-12-25 사용자 요청: 4번 집(루미집) 바로 옆, 같은 36.4행 라인 오른쪽.
-      // 문은 남쪽 37행 해변 길을 향하고, 왼쪽 4번 집 지붕 처마와는 반 칸 이상 띄웠습니다.
-      // 오른쪽 세로 오솔길이 52열 → 53열로 한 칸 비켜나 11번 집과 잡화점 앞길을 그대로 잇습니다.
-      // 자리에 있던 벚나무·덤불·바위는 옛 11번 집 터(동쪽 공원)로 비켜 옮겼습니다.
-      { kind: 'house', id: 'house-11', x: 48.8, y: 36.4, roof: 'berry', wall: 'cloud',
-        scene: 'house-11', doorAt: { x: 49.4, y: 37.5 } },
+      // 🏡 11번 집(구름색 집) — 2027-01-02(?v=20270102d) 사용자 확정: 5번 집(피루기, 58.0) 오른쪽 빈 잔디(68.6, 36.4)로 이동.
+      // 문은 남쪽 37행 해변 길을 향하고, 자리에 있던 풀·바위·벚나무는 양옆으로 비켜 옮겼습니다.
+      { kind: 'house', id: 'house-11', x: 68.6, y: 36.4, roof: 'berry', wall: 'cloud',
+        scene: 'house-11', doorAt: { x: 69.2, y: 37.5 } },
       // 💇 동네 미용실 — 부두로 내려가는 세로 길(32~33열) 바로 오른쪽, 4번 집 왼쪽 아래 잔디.
       // 문은 남쪽 해변 길(44행)을 향하고, 지붕이 그 길과 4번 집 문 앞 통행을 가리지 않게 붙였습니다.
       // 2026-12-16 사용자 요청으로 피루기 집(5번) 아래에서 이 자리로 옮겼습니다.
@@ -199,12 +206,12 @@
       { kind: 'sign', house: 'house-7', x: 62.8, y: 18.2 },
       { kind: 'sign', house: 'house-2', x: 11.2, y: 25.8 },
       { kind: 'sign', house: 'house-3', x: 59.8, y: 29.2 },
-      { kind: 'sign', house: 'house-4', x: 43.8, y: 37.0 },
+      { kind: 'sign', house: 'house-4', x: 51.6, y: 37.0 },   // 2027-01-02(?v=20270102d) 옛 11번 집 자리로 이동
       { kind: 'sign', house: 'house-5', x: 60.8, y: 37.0 },
       { kind: 'sign', house: 'house-8', x: 72.6, y: 18.2 },
       { kind: 'sign', house: 'house-9', x: 68.4, y: 30.45 },  // 2026-12-27i: 29행 새 직선 길 모퉁이 남쪽 잔디로 비킴
       { kind: 'sign', house: 'house-10', x: 52.8, y: 44.0 },
-      { kind: 'sign', house: 'house-11', x: 51.6, y: 37.0 },
+      { kind: 'sign', house: 'house-11', x: 71.4, y: 37.0 },   // 2027-01-02(?v=20270102d) 5번 집 오른쪽 새 자리
 
       // 집 앞 작은 우편함 — 푯말 반대쪽(집 왼쪽 앞), 푯말과 같은 높이·같은 앞쪽 간격
       // [들어가기]와 [편지함]이 서로 겹치지 않게 두었습니다. (칸 한가운데에 세워 둡니다)
@@ -213,12 +220,12 @@
       { kind: 'mailbox', house: 'house-7', tint: 'cream', x: 57.6, y: 18.2 },
       { kind: 'mailbox', house: 'house-2', tint: 'butter', x: 6.0, y: 25.8 },
       { kind: 'mailbox', house: 'house-3', tint: 'mint', x: 57.8, y: 29.2 },
-      { kind: 'mailbox', house: 'house-4', tint: 'rose', x: 38.6, y: 37.0 },
+      { kind: 'mailbox', house: 'house-4', tint: 'rose', x: 46.4, y: 37.0 },   // 2027-01-02(?v=20270102d) 옛 11번 집 자리로 이동
       { kind: 'mailbox', house: 'house-5', tint: 'lilac', x: 55.6, y: 37.0 },
       { kind: 'mailbox', house: 'house-8', tint: 'butter', x: 67.4, y: 18.2 },
       { kind: 'mailbox', house: 'house-9', tint: 'mint', x: 63.2, y: 29.2 },
       { kind: 'mailbox', house: 'house-10', tint: 'butter', x: 47.6, y: 44.0 },
-      { kind: 'mailbox', house: 'house-11', tint: 'lilac', x: 46.4, y: 37.0 },
+      { kind: 'mailbox', house: 'house-11', tint: 'lilac', x: 66.2, y: 37.0 },   // 2027-01-02(?v=20270102d) 5번 집 오른쪽 새 자리
 
       // 밀밭 — 가로 4 × 세로 3 = 열두 포기 (1분마다 다시 자랍니다)
       // 흙 밭(V)은 x23~30 · y27~32. 밀 이삭이 밭 밖으로 나가지 않도록 포기마다 여백을 두었습니다.
@@ -386,7 +393,7 @@
       { kind: 'tree', x: 78.2, y: 12, size: 'small' },
       { kind: 'tree', x: 74.2, y: 11, size: 'small' },
       { kind: 'tree', x: 80.8, y: 20.2, size: 'small' },
-      { kind: 'tree', x: 64.8, y: 36, size: 'small' },
+      { kind: 'tree', x: 63.4, y: 36.1, size: 'small' },   // 2027-01-02 11번 집 새 자리(68.6)를 비켜 왼쪽으로
       // 🍊 동쪽 곳곳에 흩어 심은 과일나무 5그루 (2026-12-19 재배치) — 위(북쪽 공터)·8·9번 집 아래·중부·남동 공원
       //   2026-12-27i: 박물관(78.5, 28.6) 앞·주변에 몰려 있던 과일나무 3그루·채집 식물 5종은 개수·종류 그대로
       //   마을 곳곳 여유 잔디로 골고루 옮겨 심었습니다(박물관 앞 직선 길·기단 주변은 깔끔한 잔디와 꽃만 남김).
@@ -414,12 +421,12 @@
       { kind: 'flower', x: 72.0, y: 27.4, tint: 'pink' },
       { kind: 'flower', x: 83.0, y: 28.9, tint: 'white' },   // 확대된 박물관 기단(±70px) 밖으로 비켜 심음(2026-12-27)
       { kind: 'flower', x: 77.2, y: 39.0, tint: 'yellow' },
-      { kind: 'flower', x: 67.0, y: 34.8, tint: 'red' },
+      { kind: 'flower', x: 63.6, y: 34.8, tint: 'red' },   // 2027-01-02 11번 집 새 자리(68.6)를 비켜 왼쪽으로
       { kind: 'flower', x: 81.2, y: 33.8, tint: 'yellow' },
       { kind: 'bush', x: 68.8, y: 24.6 },
       { kind: 'bush', x: 74.0, y: 24.8 },
       { kind: 'bush', x: 79.8, y: 24.6 },
-      { kind: 'bush', x: 66.0, y: 32.6 },
+      { kind: 'bush', x: 63.2, y: 32.4 },   // 2027-01-02 11번 집 새 자리(68.6)를 비켜 왼쪽으로
       { kind: 'bush', x: 52.6, y: 46.0 },
       { kind: 'bush', x: 79.4, y: 40.4 },
       { kind: 'bush', x: 82.2, y: 36.0 },
@@ -429,7 +436,7 @@
       { kind: 'flower', x: 70.2, y: 27.8, tint: 'pink' },
       { kind: 'flower', x: 71.0, y: 28.4, tint: 'yellow' },
       { kind: 'flower', x: 75.4, y: 28.8, tint: 'white' },
-      { kind: 'flower', x: 68.0, y: 33.6, tint: 'pink' },
+      { kind: 'flower', x: 65.8, y: 30.8, tint: 'pink' },   // 2027-01-02 11번 집 새 자리(68.6) 지붕 위쪽 잔디로
       { kind: 'flower', x: 76.9, y: 31.8, tint: 'yellow' },
       { kind: 'flower', x: 75.2, y: 38.6, tint: 'pink' },
       { kind: 'flower', x: 80.6, y: 39.2, tint: 'white' },
@@ -606,7 +613,7 @@
       // 🎀 벚나무 — 미용실이 들어온 자리라 옛 미용실 자리 잔디로 옮겼습니다 (2026-12-16)
       // 캠핑장이 4·5번 집 사이로 들어와 해변 쪽 벚나무는 5번 집 오른쪽 잔디로 비켰습니다 (2026-12-18)
       { kind: 'cherry', x: 49.4, y: 46.6 },
-      { kind: 'cherry', x: 72.4, y: 34.8 },   // 2026-12-25 11번 집 새 자리(4번 집 옆)를 비켜 옛 11번 집 터로
+      { kind: 'cherry', x: 74.0, y: 36.0 },   // 2027-01-02 11번 집 새 자리(68.6) 오른쪽으로 비켜
       { kind: 'tree', x: 3.55, y: 3.4, size: 'big' },
       { kind: 'tree', x: 2.4, y: 9.6, size: 'small' },
       { kind: 'tree', x: 3.5, y: 13.2, size: 'small' },
@@ -695,7 +702,7 @@
       { kind: 'rock', x: 20.5, y: 35 },
       { kind: 'rock', x: 6.5, y: 34.5 },
       { kind: 'rock', x: 74.6, y: 17.6 },
-      { kind: 'rock', x: 69.4, y: 34.8 },     // 11번 집 새 자리를 비켜 옛 터로 (2026-12-25)
+      { kind: 'rock', x: 73.4, y: 34.2 },     // 2027-01-02 11번 집 새 자리(68.6) 오른쪽으로 비켜
       { kind: 'pot', x: 25.0, y: 15.7 },
       { kind: 'pot', x: 39.9, y: 15.7 },
       { kind: 'pot', x: 25.0, y: 24.3 },
@@ -913,6 +920,48 @@
     upper(2);
     upper(3);
   });
+
+  /* ------------------------------------------------------------------ 🧸 인형뽑기 가게 실내 (2027-01-02 ?v=20270102d) */
+  // 사용자 손그림 배치를 그대로 옮긴 20×14 방입니다 — 아래쪽 가운데 출입문.
+  //   · 윗줄(뒤): 등 맞댄 2쌍 [←][→] [←][→] = 4대 (m0~m3)
+  //   · 중간줄:   등 맞댄 2쌍 [←][→] [←][→] = 4대 (m4~m7)
+  //   · 아랫줄(앞): 양쪽 1대씩 정면 [↓] [↓] = 2대 (m8·m9) — 합계 10대
+  //   · 각 기계의 인형 2종은 items.js PLUSH_MACHINES[기계번호] · 양옆·가운데 통로를 넉넉히 띄워 어느 기계든 정면 앞까지 걸어갈 수 있습니다.
+  //   · 기계 앞 상호작용 자리: dir left → 왼쪽(x-13px) · right → 오른쪽(x+13px) · down → 아래(y+14px)
+  scenes.claw = {
+    id: 'claw',
+    name: '인형뽑기 가게',
+    interior: true,
+    theme: { wall: '#eef7f1', wall2: '#dcefe4', trim: '#a4cdb9', floor: 'w', floorBase: '#f4ecda', wallStyle: 'stripe', floorStyle: 'checker' },
+    width: 20,
+    height: 14,
+    wallRows: 3,
+    spawn: { x: 10, y: 12.5 },
+    walkableTiles: 'w',
+    solidTiles: '~W',
+    map: room(20, 14, 'w'),
+    objects: [
+      { kind: 'window', x: 2.2, y: 2.0 }, { kind: 'window', x: 17.8, y: 2.0 },
+      { kind: 'claw_signboard', x: 10, y: 2.05 },
+      // 윗줄 (뒤) — 등 맞댄 두 쌍
+      { kind: 'claw_machine', m: 0, dir: 'left', x: 4.0, y: 5.6 },
+      { kind: 'claw_machine', m: 1, dir: 'right', x: 6.75, y: 5.6 },
+      { kind: 'claw_machine', m: 2, dir: 'left', x: 13.25, y: 5.6 },
+      { kind: 'claw_machine', m: 3, dir: 'right', x: 16.0, y: 5.6 },
+      // 중간줄 — 등 맞댄 두 쌍
+      { kind: 'claw_machine', m: 4, dir: 'left', x: 4.0, y: 8.8 },
+      { kind: 'claw_machine', m: 5, dir: 'right', x: 6.75, y: 8.8 },
+      { kind: 'claw_machine', m: 6, dir: 'left', x: 13.25, y: 8.8 },
+      { kind: 'claw_machine', m: 7, dir: 'right', x: 16.0, y: 8.8 },
+      // 아랫줄 (앞) — 정면을 바라보는 두 대
+      { kind: 'claw_machine', m: 8, dir: 'down', x: 5.375, y: 11.8 },
+      { kind: 'claw_machine', m: 9, dir: 'down', x: 14.625, y: 11.8 },
+      { kind: 'plant', x: 1.2, y: 12.6 },
+      { kind: 'plant', x: 18.8, y: 12.6 },
+      { kind: 'exitmat', flat: true, x: 10, y: 13.25 }
+    ],
+    exit: { x: 10, y: 13.22, scene: 'outside' }
+  };
 
   /* ------------------------------------------------------------------ 빵집 실내 */
   scenes.bakery = {

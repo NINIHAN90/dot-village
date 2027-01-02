@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20270102c">
+<link rel="stylesheet" href="./style.css?v=20270102d">
 </head>
 <body>
 <div id="app">
@@ -548,6 +548,36 @@
       </div>
       <div id="sheepGiftBody" class="whale-body sheep-gift-body"></div>
       <div id="sheepGiftActions" class="modal-actions whale-actions sheep-gift-actions"></div>
+    </div>
+  </div>
+
+  <!-- 🎁 2027-01-02 전 유저 1회 선물 — 쌍둥이 국화 폭죽 1개 알림창 -->
+  <div id="fwGiftModal" class="overlay" hidden>
+    <div class="panel whale-panel sheep-gift-panel fw-gift-panel" role="dialog" aria-modal="true" aria-labelledby="fwGiftTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">🎁 폭죽 선물</p>
+          <h2 id="fwGiftTitle">🎆 폭죽 선물이 도착했어요!</h2>
+        </div>
+        <button class="close" id="fwGiftClose" aria-label="폭죽 선물 알림창 닫기">✕</button>
+      </div>
+      <div id="fwGiftBody" class="whale-body sheep-gift-body"></div>
+      <div id="fwGiftActions" class="modal-actions whale-actions sheep-gift-actions"></div>
+    </div>
+  </div>
+
+  <!-- 🧸 인형뽑기 가게 — 기계 미리보기 · 집게 내리기 · 타이밍 뽑기 (거봉맘 비공개 테스트) -->
+  <div id="clawModal" class="overlay" hidden>
+    <div class="panel claw-panel" role="dialog" aria-modal="true" aria-labelledby="clawTitle">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow" id="clawEyebrow">🧸 인형뽑기 가게 · 1판 500코인</p>
+          <h2 id="clawTitle">🧸 1번 인형뽑기 기계</h2>
+        </div>
+        <button class="close" id="clawClose" aria-label="인형뽑기 창 닫기">✕</button>
+      </div>
+      <div id="clawBody" class="claw-body"></div>
+      <div id="clawActions" class="modal-actions claw-actions"></div>
     </div>
   </div>
 
@@ -1561,12 +1591,12 @@
 
 </div>
 
-<script src="./art.js?v=20270102c"></script>
-<script src="./avatars.js?v=20270102c"></script>
-<script src="./hats.js?v=20270102c"></script>
-<script src="./world.js?v=20270102c"></script>
-<script src="./items.js?v=20270102c"></script>
-<script src="./shop-data.js?v=20270102c"></script>
-<script src="./game.js?v=20270102c"></script>
+<script src="./art.js?v=20270102d"></script>
+<script src="./avatars.js?v=20270102d"></script>
+<script src="./hats.js?v=20270102d"></script>
+<script src="./world.js?v=20270102d"></script>
+<script src="./items.js?v=20270102d"></script>
+<script src="./shop-data.js?v=20270102d"></script>
+<script src="./game.js?v=20270102d"></script>
 </body>
 </html>

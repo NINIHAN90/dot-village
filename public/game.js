@@ -24,7 +24,7 @@
   // 새로 배포할 때마다 APP_VERSION을 올리고 UPDATE_POSTS 맨 앞에 그날의 소식을 적습니다.
   // 처음 들어온 사람이나 마지막으로 본 버전과 다른 사람에게는 이 창을 한 번만 띄웁니다.
   // 같은 버전에서는 [확인]·닫기를 누른 뒤 새로고침해도 다시 뜨지 않습니다.
-  const APP_VERSION = '20270101b';
+  const APP_VERSION = '20270102d';
   const SEEN_VERSION_KEY = 'dotvillage.seenVersion';
     // ♠️ 홀덤펍 오류(선차감·중복 차감)로 빠진 코인을 따로 복구해 줍니다 — 계정당 한 번만
   const HOLDEM_REFUND_KEY = 'dotvillage.holdemRefund20261215';
@@ -33,6 +33,17 @@
   // 📢 업데이트 소식 — 날짜별 게시글 하나씩. 각 글은 접어 두고 제목을 눌러 펼칩니다.
   // 새 버전 첫 접속 시 1회 자동으로 열리고, 이후에는 내 캐릭터 창의 [📢 업데이트 소식]에서 다시 볼 수 있습니다.
   const UPDATE_POSTS = [
+    {
+      date: '2027-01-02',
+      title: '1월 2일 업데이트 — 🎆 폭죽 5종 잡화점 판매 · 쌍둥이 국화 폭죽 선물!',
+      summary: '🎆 동네 잡화점 🍬 잡화 탭에 폭죽 5종이 추가됐어요 — 별똥별 폭죽·쌍둥이 국화 폭죽·핑크 하트 폭죽·금빛 버들 폭포 폭죽·그랜드 피날레 폭죽(1,000~3,000코인)! 야외에서 쏘면 마을 하늘에 실시간으로 터져요 · 🎁 폭죽 아이템이 잡화점에 추가되어 폭죽을 선물로 드립니다 — 쌍둥이 국화 폭죽 1개를 선물로 받았어요!',
+      items: [
+        { icon: '🎆', title: '동네 잡화점 🍬 잡화 탭에 폭죽 5종 등장 (1,000~3,000코인)',
+          body: '동네 잡화점의 🍬 잡화 탭에서 별똥별 폭죽(1,000코인)·쌍둥이 국화 폭죽(1,500코인)·핑크 하트 폭죽(2,000코인)·금빛 버들 폭포 폭죽(2,500코인)·그랜드 피날레 폭죽(3,000코인)을 살 수 있어요. 가방에서 [🎆 쏘기]를 누르면 하늘이 보이는 야외에서 마을 하늘에 실시간으로 터져요. 하나를 쏘고 잠깐 뒤 다시 쏠 수 있어요.' },
+        { icon: '🎁', title: '쌍둥이 국화 폭죽 1개 선물 지급',
+          body: '폭죽 아이템이 잡화점에 추가되어 폭죽을 선물로 드립니다. 접속한 모든 분께 쌍둥이 국화 폭죽 1개를 가방에 넣어 드렸어요. 가방에서 [🎆 쏘기]로 바로 쏘거나 이웃에게 선물할 수도 있어요.' }
+      ]
+    },
     {
       date: '2027-01-01',
       title: '1월 1일 업데이트 — 🦕 공룡 화석 발굴터 정식 오픈! (3단 지층 발굴 · 박물관 제1·2홀 조립 · 명예의 전당)',
@@ -852,6 +863,10 @@
     return FOSSIL_BETA_NICKS.indexOf(String(nick || '').trim()) !== -1;
   }
   const FOSSIL_BETA_MSG = '🚧 아직 발굴터 점검 중이에요!';
+  // 🧸 2027-01-02(?v=20270102d) 인형뽑기 가게 — 거봉맘 비공개 테스트 중. 서버(worker.js clawAllowed)도 같은 규칙으로 막습니다.
+  const CLAW_TEST_NICK = '거봉맘';
+  function clawAllowed(nick) { return String(nick || '').trim() === CLAW_TEST_NICK; }
+  const CLAW_TEST_MSG = '🚧 인형뽑기 가게는 아직 준비 중이에요!';
   const FOSSIL_HIT_CD_MS = 240;       // 발굴 브러시 연타 쿨다운
   const FOSSIL_PENDING_MS = 1800;     // fossil_hit 응답 대기 최대 시간
   function fossilItemId(dinoId, partId) { return 'fossil_' + dinoId + '_' + partId; }
@@ -969,6 +984,12 @@
   const FIREWORKS = window.FIREWORKS || [];
   const FIREWORK_BY_ID = {};
   FIREWORKS.forEach(function (f) { FIREWORK_BY_ID[f.id] = f; });
+  // 🧸 2027-01-02(?v=20270102d) 인형뽑기 가게 — 도트 인형 20종 · 기계 10대의 인형 2종 배정 · 등급 표시
+  const PLUSH_LIST = window.PLUSHIES || [];
+  const PLUSH_BY_ID = {};
+  PLUSH_LIST.forEach(function (p) { PLUSH_BY_ID[p.id] = p; });
+  const PLUSH_MACHINES = window.PLUSH_MACHINES || [];
+  const PLUSH_RARITY = window.PLUSH_RARITY || { common: { label: '일반' }, uncommon: { label: '귀함' }, epic: { label: '희귀' } };
   // 🎆 2027-01-02 1회성 선물 (?v=20270102b) — 서버가 거봉맘 계정에만 보내는 폭죽 5종 선물의 id
   const FIREWORK_GIFT_ID = 'fw_gift_geobongmom_20270102';
   const FIREWORK_COOLDOWN_MS = 1050;   // 서버(1,000ms) 쿨다운보다 살짝 길게 — 도배 방지
@@ -1667,6 +1688,7 @@
         tteokgukGift: !!S.tteokgukGift,
         // 🎆 2027-01-02 1회성 선물(?v=20270102b) — 거봉맘 계정 폭죽 5종을 이 기기에서 이미 받았는지 (서버 ack 유실 때 중복 지급 방지)
         fwGiftGeobongmom20270102: !!S.fwGiftGeobongmom20270102,
+        fwTwinGift: !!S.fwTwinGift,
         // ⏱️ 요리 중인 음식 { recipeId, readyAt } — 조리 중 새로고침해도 남은 시간이 이어집니다
         cooking: S.cooking || null,
         // 🔥 모닥불에 굽는 중인 간식 { raw, readyAt }
@@ -1879,6 +1901,11 @@
     // 🐑 2027 정미년 새해 한정 — 붉은양 코스튬 자동 지급 알림창
     sheepGiftModal: $('#sheepGiftModal'), sheepGiftClose: $('#sheepGiftClose'), sheepGiftEyebrow: $('#sheepGiftEyebrow'),
     sheepGiftTitle: $('#sheepGiftTitle'), sheepGiftBody: $('#sheepGiftBody'), sheepGiftActions: $('#sheepGiftActions'),
+    // 🎁 2027-01-02 전 유저 폭죽 선물 알림창 (?v=20270102d)
+    fwGiftModal: $('#fwGiftModal'), fwGiftClose: $('#fwGiftClose'), fwGiftBody: $('#fwGiftBody'), fwGiftActions: $('#fwGiftActions'),
+    // 🧸 인형뽑기 가게 — 기계 미리보기·집게·타이밍 뽑기 창 (?v=20270102d)
+    clawModal: $('#clawModal'), clawClose: $('#clawClose'), clawTitle: $('#clawTitle'), clawEyebrow: $('#clawEyebrow'),
+    clawBody: $('#clawBody'), clawActions: $('#clawActions'),
     // 📋 우물 옆 마을 게시판 — 최근 3일 마을 소식(이벤트·칭호·전설 물고기)
     boardModal: $('#boardModal'), boardClose: $('#boardClose'), boardBody: $('#boardBody'), boardFoot: $('#boardFoot'),
     // 📲 캐릭터 이어하기 · 💬 카톡 탈출 안내 · 바탕화면 앱 추가
@@ -2334,6 +2361,7 @@
     tteokgukGift: !!save.tteokgukGift,
     // 🎆 2027-01-02 1회성 선물(?v=20270102b) — 거봉맘 계정 폭죽 5종을 이 기기에서 이미 받았는지 (로컬 1회 가드)
     fwGiftGeobongmom20270102: !!save.fwGiftGeobongmom20270102,
+    fwTwinGift: !!save.fwTwinGift,
     // ⏱️ 조리 중인 음식 — { recipeId, readyAt }. 예전 저장에는 없으므로 없으면 null.
     // 저장된 시각이 지났으면 첫 프레임에서 바로 완성되고, 시계가 이상하면 요리 시간만큼으로 묶어 둡니다.
     cooking: (function () {
@@ -2823,6 +2851,7 @@
   let pendingBoard = null;        // 📋 마을 게시판까지 걸어가면 열어 줄 게시판
   let pendingHall = null;         // 🏆 명예의 전당 현판까지 걸어가면 열어 줄 현판 (2026-12-31 ?v=20261231s)
   let pendingTan = null;          // ☀️ 미용실 태닝 기계까지 걸어가면 열어 줄 태닝 모달 (2027-01-01 ?v=20270101c)
+  let pendingClaw = null;         // 🧸 인형뽑기 기계까지 걸어가면 열어 줄 뽑기 창 (2027-01-02 ?v=20270102d)
   let catWalk = false;            // 고양이까지 걸어가면 고양이 창을 열어 줍니다
 
   const items = ITEMS.map(function (def, i) {
@@ -2905,6 +2934,10 @@
       case 'mafia_hall': return { x0: x - 64, x1: x + 64, y0: y - 60, y1: y - 1 };
       // 🐾 유기동물 분양소 — 건물과 실내 소품
       case 'shelter': return { x0: x - 58, x1: x + 58, y0: y - 52, y1: y - 1 };
+      // 🧸 인형뽑기 가게 — 외관 기단·벽(±58px · 위로 50px), 실내 기계(±10px · 위로 12px), 벽 간판은 장식
+      case 'claw_shop': return { x0: x - 58, x1: x + 58, y0: y - 51, y1: y - 1 };
+      case 'claw_machine': return { x0: x - 10, x1: x + 10, y0: y - 12, y1: y - 1 };
+      case 'claw_signboard': return null;
       // 💇 동네 미용실 — 건물과 실내 소품
       case 'salon': return { x0: x - 48, x1: x + 48, y0: y - 41, y1: y - 1 };
       // 🥃 바닷가 재즈바 — 평지붕 네모 건물이라 벽 폭·높이 그대로 (지붕이 땅을 덮지 않습니다)
@@ -3597,6 +3630,11 @@
       if (sceneId !== 'fossil') toast(FOSSIL_BETA_MSG);
       return;
     }
+    // 🧸 인형뽑기 가게 — 거봉맘 비공개 테스트 중 (다른 닉네임은 입장 자체를 막습니다)
+    if (id === 'claw' && !clawAllowed(S.nickname)) {
+      if (sceneId !== 'claw') toast(CLAW_TEST_MSG);
+      return;
+    }
     liftRide = null;   // 🛗 장소를 옮기면 진행 중인 화석 발굴터 리프트 연출은 깔끔하게 접습니다
     const sc = SCENES[id];
     if (!sc || id === sceneId && !(opts && opts.force)) return;
@@ -3655,9 +3693,12 @@
     pendingHall = null;
     pendingGift = null;
     pendingTan = null;
+    pendingClaw = null;
     catWalk = false;
     // ☀️ 태닝 모달을 열어 둔 채 장소를 옮기면 접습니다 (2027-01-01 ?v=20270101c)
     if (dom.tanningModal && !dom.tanningModal.hidden) closeTanning();
+    // 🧸 인형뽑기 창을 열어 둔 채 장소를 옮기면 진행 중인 판을 취소하고 접습니다 (2027-01-02 ?v=20270102d)
+    if (dom.clawModal && !dom.clawModal.hidden) closeClawMachine();
     // 다른 공간으로 옻기면 앉기·눕기 자세는 풀립니다
     self.pose = '';
     self.poseKey = '';
@@ -3820,6 +3861,8 @@
       if (S.mailOpen) { closeMailbox(); return; }
       if (S.questOpen) { closeQuest(); return; }
       if (dom.tanningModal && !dom.tanningModal.hidden) { closeTanning(); return; }
+      if (dom.clawModal && !dom.clawModal.hidden) { closeClawMachine(); return; }
+      if (dom.fwGiftModal && !dom.fwGiftModal.hidden) { closeFwTwinGift(); return; }
       if (dom.salonModal && !dom.salonModal.hidden) { closeSalon(); return; }
       if (dom.jazzModal && !dom.jazzModal.hidden) { closeJazzDrinks(); return; }
       if (dom.pirateModal && !dom.pirateModal.hidden) { closePirateQuest(); return; }
@@ -3893,7 +3936,7 @@
     const nx = dx / c.r, ny = dy / c.r;
     stick.x = Math.abs(nx) < STICK_DEAD ? 0 : nx;
     stick.y = Math.abs(ny) < STICK_DEAD ? 0 : ny;
-    if (stick.x || stick.y) { walkPath = null; pendingSign = null; pendingHall = null; pendingTan = null; }
+    if (stick.x || stick.y) { walkPath = null; pendingSign = null; pendingHall = null; pendingTan = null; pendingClaw = null; }
   }
 
   function stickReset() {
@@ -4069,6 +4112,22 @@
       return;
     }
 
+    // 🧸 2027-01-02(?v=20270102d) 인형뽑기 기계를 톡 누르면 — 가까우면 바로, 멀면 앞까지 걸어가 뽑기 창을 엽니다
+    const clawHit = clawMachineAtPoint(wx, wy);
+    if (clawHit) {
+      if (nearClawMachine() === clawHit) { openClawMachine(clawHit); return; }
+      const cf = clawMachineFront(clawHit);
+      const cpath = findPath(self.x, self.y, cf.x, cf.y);
+      if (cpath && cpath.length) {
+        walkPath = cpath;
+        pendingClaw = clawHit;
+        walkMark = { x: cf.x, y: cf.y, until: performance.now() + 900 };
+      } else {
+        openClawMachine(clawHit);
+      }
+      return;
+    }
+
     // 우편함을 누르면 앞까지 걸어가 바로 열어 줍니다
     const mb = mailboxAtPoint(wx, wy);
     if (mb) {
@@ -4193,6 +4252,7 @@
       pendingHall = null;
       pendingGift = null;
       pendingTan = null;
+      pendingClaw = null;
       catWalk = false;
       const len = Math.hypot(dx, dy) || 1;
       // 🥖 바게트 1.4배 · 🏃 술래 1.15배 — 한 번에 벽을 넘지 않게 잘게 나눠 옮깁니다.
@@ -4261,6 +4321,11 @@
     if (pendingTan && (!walkPath || !walkPath.length)) {
       if (nearTanning()) openTanning();
       pendingTan = null;
+    }
+    // 🧸 인형뽑기 기계 앞까지 걸어오면 뽑기 창을 엽니다 (2027-01-02 ?v=20270102d)
+    if (pendingClaw && (!walkPath || !walkPath.length)) {
+      if (nearClawMachine() === pendingClaw) openClawMachine(pendingClaw);
+      pendingClaw = null;
     }
     // 우편함 앞까지 걸어오면 편지함을 열어 줍니다
     if (pendingMail && (!walkPath || !walkPath.length)) {
@@ -4647,6 +4712,7 @@
   }
 
   function sellOne(kind, id) {
+    if (GATHER_ITEMS[id] && GATHER_ITEMS[id].plush) { toast('🧸 인형은 팔 수 없어요 · 집에 가구로 놓거나 이웃에게 선물해 보세요'); return 0; }
     if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
     if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) { toast('🍜 떡국은 팔 수 없어요 · 가방에서 [먹기]로 먹어 보세요'); return 0; }
     const have = kind === 'fish' ? fishBagCount(id)
@@ -4669,6 +4735,7 @@
   }
 
   function sellStack(kind, id) {
+    if (GATHER_ITEMS[id] && GATHER_ITEMS[id].plush) { toast('🧸 인형은 팔 수 없어요 · 집에 가구로 놓거나 이웃에게 선물해 보세요'); return 0; }
     if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
     if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) { toast('🍜 떡국은 팔 수 없어요 · 가방에서 [먹기]로 먹어 보세요'); return 0; }
     const c = kind === 'fish' ? fishBagCount(id)
@@ -4696,6 +4763,7 @@
       if (isQuestItem(id)) return;
       if (GATHER_ITEMS[id] && GATHER_ITEMS[id].event) return;   // 🐋 특별 이벤트 아이템은 '전부 팔기'에서 빼요 (한 줄에서 따로 팔기)
       if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) return; // 🍜 새해 떡국은 팔지 않아요
+      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].plush) return;   // 🧸 인형은 팔지 않아요 (가구 배치·선물 전용)
       const c = gatherCount(id);
       if (!c) return;
       total += sellPrice('gather', id) * c;
@@ -4999,6 +5067,7 @@
     GATHER_ITEMS_IDS.forEach(function (id) {
       if (isQuestItem(id)) return;
       if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) return;   // 🍜 새해 떡국은 팔지 않아요
+      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].plush) return;     // 🧸 인형은 팔지 않아요 (가구 배치·선물 전용)
       const c = gatherCount(id);
       if (c > 0) rows.push({ kind: 'gather', id: id, count: c });
     });
@@ -7059,6 +7128,14 @@
     return n;
   }
 
+  // 🧸 2027-01-02(?v=20270102d) 인형뽑기 인형 — 가방(S.inv)에 있으면서 집에 1×1 가구(FUR[plush_*])로 놓을 수 있어요
+  //    · 보유 수 = 가구 보관함(S.owned) + 가방의 인형 수 ( 인형뽑기 성공 시 S.inv[plush] +1 )
+  function furnOwnedTotal(id) {
+    const own = Math.max(0, Math.floor(Number(S.owned[id]) || 0));
+    if (FURN[id] && FURN[id].plush) return own + gatherCount(id);
+    return own;
+  }
+
   // 🏡 내가 가진 집 전부(최대 두 채)의 모든 층에 놓인 같은 가구의 수
   function myHousesPlacedCount(id) {
     let n = 0;
@@ -7434,7 +7511,7 @@
 
   function renderFurnish() {
     const house = sceneId;
-    const ownedIds = Object.keys(FURN).filter(function (id) { return (S.owned[id] || 0) > 0; });
+    const ownedIds = Object.keys(FURN).filter(function (id) { return furnOwnedTotal(id) > 0; });
     const rawList = placedFor(house);
     const list = rawList.filter(function (f) { return !!FURN[f.id]; });
     const ownTab = furnishTab === 'owned';
@@ -7458,7 +7535,7 @@
     if (dom.furnishSummary) {
       if (ownTab) {
         const placeable = ownedIds.filter(function (id) {
-          return Math.max(0, (S.owned[id] || 0) - housePlacedCount(id, house)) > 0;
+          return Math.max(0, furnOwnedTotal(id) - housePlacedCount(id, house)) > 0;
         }).length;
         dom.furnishSummary.textContent = placeable ? '놓을 수 있는 가구 ' + placeable + '종' : '모두 다 놓았어요';
       } else {
@@ -7475,7 +7552,7 @@
     const ready = [];   // 아직 놓을 수 있는 가구 (남은 수 > 0)
     const done = [];    // 다 놓은 가구 (남은 수 0 → 반투명·맨 뒤·비활성)
     ownedIds.filter(inCat).forEach(function (id) {
-      const total = S.owned[id] || 0;
+      const total = furnOwnedTotal(id);
       const used = housePlacedCount(id, house);
       const remain = Math.max(0, total - used);
       if (remain > 0) ready.push({ id: id, total: total, used: used, remain: remain });
@@ -10385,6 +10462,8 @@
   //    (바깥을 잘못 눌러 닫히지 않게 ✕·ESC로만 닫습니다)
   if (dom.tanningClose) dom.tanningClose.addEventListener('click', closeTanning);
   if (dom.tanningApply) dom.tanningApply.addEventListener('click', applyTanning);
+  if (dom.clawClose) dom.clawClose.addEventListener('click', closeClawMachine);
+  if (dom.clawModal) dom.clawModal.addEventListener('click', function (e) { if (e.target === dom.clawModal) closeClawMachine(); });
   if (dom.tanningReset) dom.tanningReset.addEventListener('click', resetTanning);
   if (dom.tanningRange) dom.tanningRange.addEventListener('input', function () {
     const v = normSkinTone(dom.tanningRange.value);
@@ -17618,6 +17697,22 @@
       cands.sort(function (a, b) { return a.d - b.d; });
       return cands[0].make();
     }
+    if (sceneId === 'claw') {
+      // 🧸 인형뽑기 가게 안 — 나가기 · 가까운 인형뽑기 기계 중 가까운 것
+      const candsClaw = [];
+      const exCl = nearExit();
+      if (exCl) {
+        candsClaw.push({ d: Math.hypot(exCl.x * TILE - self.x, exCl.y * TILE - (self.y - 2)),
+          make: function () { return { kind: 'exit', label: '나가기', exit: exCl }; } });
+      }
+      const cm = nearClawMachine();
+      if (cm) {
+        candsClaw.push({ d: 1, make: function () { return { kind: 'clawMachine', label: '🧸 ' + clawMachineTitle(cm) + ' 뽑기', machine: cm }; } });
+      }
+      if (!candsClaw.length) return null;
+      candsClaw.sort(function (a, b) { return a.d - b.d; });
+      return candsClaw[0].make();
+    }
     // 집 안 — 가스레인지 · 보관함 상자 · 계단 · 의자/침대 · 나가기 중 가장 가까운 것
     const cands = [];
     const st = stairNear();
@@ -17753,6 +17848,7 @@
       case 'gemAppraiser': openGemAppraise(); break;
       case 'salon': openSalon(); break;
       case 'salonTanning': openTanning(); break;
+      case 'clawMachine': openClawMachine(it.machine); break;
       case 'cage': openShelter(it.cage ? it.cage.sp : ''); break;
       case 'sign': openSign(it.sign); break;
       case 'door': enterBuilding(it.door); break;
@@ -17782,6 +17878,11 @@
       toast(FOSSIL_BETA_MSG);
       return;
     }
+    // 🧸 인형뽑기 가게 — 거봉맘만 입장 (다른 닉네임은 준비 중 토스트만)
+    if (o.scene === 'claw' && !clawAllowed(S.nickname)) {
+      toast(CLAW_TEST_MSG);
+      return;
+    }
     // 🏃 술래잡기 중에는 참가자가 건물로 숨을 수 없어요 (구경하는 사람은 평소처럼 출입)
     if (tagBuildingLocked()) {
       toast('🏃 술래잡기 중엔 건물에 들어갈 수 없어요!');
@@ -17803,6 +17904,7 @@
         : o.scene === 'going_merry' ? '🏴‍☠️ 고잉 울프호에 올랐어요'
         : o.scene === 'museum' ? '🏛️ 마을 박물관에 들어왔어요'
         : o.scene === 'fossil' ? '🛗 나무 리프트를 타고 화석 발굴터에 내려왔어요'
+        : o.scene === 'claw' ? '🧸 인형뽑기 가게에 들어왔어요'
         : '집 안으로 들어왔어요'
     });
     // 🛗 화석 발굴터 — 들어가자마자 나무 도르래 리프트를 타고 협곡 아래(spawn)까지 약 1.5초 내려오는 연출 (클라 로컬)
@@ -17843,6 +17945,7 @@
         : leaving === 'museum_dino2' ? '🦕 공룡 화석존 제2홀에서 나와 중앙 로비로 돌아왔어요'
         : leaving === 'museum' ? '🏛️ 마을 박물관에서 나왔어요'
         : leaving === 'fossil' ? '🦴 화석 발굴터에서 계단으로 올라왔어요'
+        : leaving === 'claw' ? '🧸 인형뽑기 가게에서 나왔어요'
         : '집 밖으로 나왔어요'
     });
     sfx.door();
@@ -25464,6 +25567,8 @@
           setTimeout(function () { maybeGrantSheepGift(); }, 360);
           // 🍜 2027 새해 떡국 — 같은 기간에 접속했으면 가방에 떡국 1개를 1인 1회 넣어 줍니다
           setTimeout(function () { maybeGrantTteokgukGift(); }, 420);
+          // 🎁 2027-01-02 전 유저 1회 선물 — 쌍둥이 국화 폭죽 1개 (알림창은 업데이트 공지·새해 알림창이 닫힌 뒤 순서대로)
+          setTimeout(function () { maybeGrantFwTwinGift(); }, 480);
           // 🎣 다시 연결됐을 때 낚시 중이었다면 내 낚시 모습을 다시 알립니다
           if (fishing) sendFishState();
           ensurePetCookTitleOnBoard();
@@ -25488,6 +25593,13 @@
         case 'firework_fail': { onFireworkFail(msg); break; }
         // 🎆 2027-01-02 1회성 선물 (?v=20270102b) — 거봉맘 계정에만 서버가 보내는 폭죽 5종 (반영·저장 뒤 ack)
         case 'firework_gift': { onFireworkGiftMsg(msg); break; }
+        // 🧸 인형뽑기 가게 (?v=20270102d) — 서버가 잠금·코인·타이밍을 검증하고 결과를 보냅니다
+        case 'claw_started': { onClawStarted(msg); break; }
+        case 'claw_gauge': { onClawGauge(msg); break; }
+        case 'claw_busy': { onClawBusy(msg); break; }
+        case 'claw_fail': { onClawFail(msg); break; }
+        case 'claw_result': { onClawResult(msg); break; }
+        case 'claw_blocked': { toast(CLAW_TEST_MSG); if (sceneId === 'claw') enterScene('outside', outsideDoorFor('claw'), {}); break; }
         case 'player_join': {
           const p = addPlayer(msg.player);
           // 🌙 숨겨진 낙원에서 돌아온 사람은 알림 없이 조용히 나타납니다 (silent)
@@ -26495,7 +26607,7 @@
   /* ------------------------------------------------------------------ 👥 접속자 목록 (전체 위치) */
   // 왼쪽 위 '🟢 N명'을 누르면 지금 접속한 모두와 있는 자리를 보여 줍니다 (2026-12-29 ?v=20261229j).
   // · 서버가 닉네임·장소만 보내 주고(좌표 없음), 숨겨진 낙원에 있는 사람은 숫자·목록 모두에서 빠집니다.
-  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', fossil: '🦴', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️', museum_fossil: '🦴', museum_dino1: '🦕', museum_dino2: '🦕' };
+  const WHO_ICON = { outside: '🌳', bakery: '🥖', shop: '🧺', workshop: '🪑', shelter: '🐾', salon: '💇', claw: '🧸', holdem: '♠️', mafia: '🕵️', jazzbar: '🥃', tent: '⛺', cave: '🪨', mine: '⛏️', fossil: '🦴', going_merry: '🏴‍☠️', sun_garden: '☀️', museum: '🏛️', museum_plant: '🌿', museum_fish: '🐟', museum_bug: '🦋', museum_mine: '⛏️', museum_fossil: '🦴', museum_dino1: '🦕', museum_dino2: '🦕' };
   let whoTimer = null;
 
   function whoWhere(sc) {
@@ -26518,7 +26630,7 @@
     bakery: '동네 빵집', shop: '동네 잡화점', workshop: '공방 가구점', shelter: '분양소',
     salon: '동네 미용실', holdem: '홀덤펍', mafia: '마피아 회관', jazzbar: '로우 타이드',
     tent: '캠핑장 텐트', cave: '비밀 동굴', mine: '깊은 광산', going_merry: '고잉 울프호',
-    fossil: '화석 발굴터',
+    fossil: '화석 발굴터', claw: '인형뽑기 가게',
     sun_garden: '숨겨진 낙원',
     // 접속자 목록은 앞의 아이콘(WHO_ICON)을 붙여 보여 주므로 이름만 넣습니다 → "🏛️ 마을 박물관·🌿 식물 온실·🐟 대형 수족관·🦋 곤충관·⛏️ 깊은 광산·⛏️ 광산존"
     museum: '마을 박물관', museum_plant: '식물 온실', museum_fish: '대형 수족관', museum_bug: '곤충관', museum_mine: '광산화석존', museum_fossil: '화석관',
@@ -26666,6 +26778,7 @@
     if (sceneId === 'cave') return '비밀 동굴';
     if (sceneId === 'mine') return '깊은 광산';
     if (sceneId === 'fossil') return '화석 발굴터';
+    if (sceneId === 'claw') return '인형뽑기 가게';
     if (sceneId === 'going_merry') return '고잉 울프호';
     if (sceneId === 'sun_garden') return '숨겨진 낙원';
     if (MUSEUM_SCENE_LABEL[sceneId]) return MUSEUM_SCENE_LABEL[sceneId];
@@ -26900,6 +27013,10 @@
         // 🍜 새해 떡국 — 가방 칸을 쓰지 않고 먹으면 3시간 해오름 금빛 오라
         meta.appendChild(el('span', 'desc', ' · 새해 떡국 · 가방 칸을 쓰지 않아요'));
         meta.appendChild(el('span', 'hot', ' · 먹으면 3시간 해오름 금빛 오라'));
+      } else if (def.plush) {
+        // 🧸 2027-01-02(?v=20270102d) 인형뽑기 인형 — 집에 가구로 놓거나 이웃에게 선물할 수 있어요 (잡화점 판매 불가)
+        const pr = PLUSH_RARITY[(PLUSH_BY_ID[r.id] || {}).rarity] || PLUSH_RARITY.common;
+        meta.appendChild(el('span', 'desc', ' · ' + (pr.label || '') + ' 인형 · 집에 가구로 놓거나 선물할 수 있어요'));
       } else if (isQuestItem(r.id)) {
         meta.appendChild(el('span', 'desc', r.id === 'rum' ? ' · 고잉 울프호 해적 선장에게' : ' · 고잉 울프호 해적 퀘스트'));
       } else {
@@ -27465,8 +27582,12 @@
 
   function sendGiftItem() {
     if (!giftTarget || !giftPick) return;
-    const cnt = Math.max(1, Math.min(giftQty, bagCountOf(giftPick.kind, giftPick.id)));
-    if (cnt < 1) { toast('가방에 그만큼 없어요'); return; }
+    let avail = bagCountOf(giftPick.kind, giftPick.id);
+    const gdef = GATHER_ITEMS[giftPick.id];
+    // 🧸 인형은 집에 놓아 둔 수를 빼고 남은 여분만 선물할 수 있어요 (놓인 인형과 겹쳐 두 개가 되지 않게)
+    if (gdef && gdef.plush) avail = Math.max(0, avail - myHousesPlacedCount(giftPick.id));
+    const cnt = Math.max(1, Math.min(giftQty, avail));
+    if (avail < 1) { toast(gdef && gdef.plush ? '집에 놓아 둔 인형은 선물할 수 없어요 · 여분이 있어야 선물할 수 있어요' : '가방에 그만큼 없어요'); return; }
     if (!net.send) return;
     const nm = itemName(giftPick.kind, giftPick.id);
     const kind = giftPick.kind;
@@ -28092,6 +28213,7 @@
     if (o.kind === 'mafia_hall') return '🕵️ 마피아방';
     if (o.kind === 'holdem_pub') return '♠️ 홀덤펍';
     if (o.kind === 'salon') return '💇 미용실';
+    if (o.kind === 'claw_shop') return '🧸 인형뽑기';
     if (o.kind === 'jazzbar') return '🥃 로우 타이드';
     if (o.kind === 'museum') return '🏛️ 박물관';
     const n = HOUSE_IDS.indexOf(o.id) + 1;
@@ -28476,6 +28598,29 @@
         p(13, 3, 2, 2, '#f2788e'); p(16, 3, 2, 2, '#f2788e'); p(15, 3, 1, 2, '#d95a74'); p(13, 2, 2, 1, '#ffd3dc');
       });
     }
+    if (kind === 'claw_shop') {
+      // 🧸 인형뽑기 가게 — 민트·크림 평평 지붕 미니 건물 (art.js clawShopBuilding과 같은 배치)
+      return mapPx('mclaw', 30, 29, function (p) {
+        p(4, 25, 22, 2, '#cfc2a8'); p(5, 25, 20, 1, '#e3d7c0');
+        p(5, 15, 20, 10, '#fbf1de'); p(22, 15, 3, 10, '#f2e0c4');
+        p(5, 20, 20, 5, '#a9dcc8'); p(5, 20, 20, 1, '#c99a67');
+        // 통유리창 + 미니 기계 3대 + 유리문
+        p(6, 16, 12, 6, '#4f9380'); p(7, 17, 10, 4, '#fdeae0');
+        p(8, 18, 2, 2, '#f48fb1'); p(11, 18, 2, 2, '#7fd0bd'); p(14, 18, 2, 2, '#f7cf6f');
+        p(19, 16, 4, 7, '#4f9380'); p(20, 17, 2, 5, '#ffe9bd');
+        for (let x = 5, i = 0; x < 25; x += 3, i++) p(x, 14, 3, 2, i % 2 ? '#fff8ec' : '#7fcbb2');
+        // 평평한 민트 지붕 + 크림 패러핏 + 전구
+        p(4, 8, 22, 3, '#fff6e6'); p(4, 8, 22, 1, '#fffdf7');
+        p(5, 11, 20, 3, '#8bd0b8'); p(5, 13, 20, 1, '#5ba48f');
+        for (let x = 6; x < 24; x += 4) p(x, 12, 1, 1, x % 8 === 2 ? '#ffe27a' : '#ff9ec0');
+        // 지붕 위 계단식 인형+집게 간판
+        p(8, 2, 14, 6, '#33655b'); p(9, 3, 12, 4, '#fff8e8');
+        p(11, 4, 2, 2, '#b97a4e'); p(15, 4, 2, 2, '#ff7fa8'); p(13, 5, 2, 2, '#f6c453');
+        p(10, 1, 10, 1, '#8fd0b8');
+        // 깃발
+        p(26, 4, 1, 8, '#b98a5c'); p(27, 4, 3, 2, '#ff8fb1');
+      });
+    }
     if (kind === 'museum') {
       // 🏛️ 마을 박물관 — 아이보리 석조 기둥·청록 박공 지붕·금색 현판
       return mapPx('mmuseum', 30, 29, function (p) {
@@ -28830,12 +28975,12 @@
     const labels = [];
     const BUILD_W = {
       house: 6.1, bakery: 8.2, shop: 8.2, workshop: 8.2, shelter: 8.2,
-      mafia_hall: 8.6, holdem_pub: 8.2, salon: 7.8, jazzbar: 7.8, museum: 6.6
+      mafia_hall: 8.6, holdem_pub: 8.2, salon: 7.8, jazzbar: 7.8, museum: 6.6, claw_shop: 8.4
     };
     outside.objects.forEach(function (o) {
       const isHouse = o.kind === 'house';
       if (!isHouse && o.kind !== 'bakery' && o.kind !== 'shop' && o.kind !== 'workshop' && o.kind !== 'mafia_hall' &&
-          o.kind !== 'holdem_pub' && o.kind !== 'shelter' && o.kind !== 'salon' && o.kind !== 'jazzbar' && o.kind !== 'museum') return;
+          o.kind !== 'holdem_pub' && o.kind !== 'shelter' && o.kind !== 'salon' && o.kind !== 'jazzbar' && o.kind !== 'museum' && o.kind !== 'claw_shop') return;
       const cx = ox + o.x * sc, by = oy + o.y * sc;
       const spr = isHouse ? mapHouseSprite(o.wall || 'cream', o.roof || 'terracotta') : mapBigSprite(o.kind);
       if (!spr) return;
@@ -29656,6 +29801,398 @@
     if (!dom.tanningModal) return;
     dom.tanningModal.hidden = true;
     tanningOpen = false;
+  }
+
+  /* ------------------------------------------------------------------ 🧸 인형뽑기 가게 (?v=20270102d)
+   * 1판 CLAW_PRICE(500)코인 · 1기계 1인 잠금(서버 claw_start/claw_aim/claw_finish가 검증)
+   *  1단계: 좌우로 왕복하는 집게를 원하는 인형 위에서 [⬇ 집게 내리기] — 빈 곳이면 헛잡기
+   *  2단계: 좌우로 움직이는 타이밍 바늘이 초록 스위트 스폿에 왔을 때 [✋ 당기기] — 등급별 속도·폭 차등
+   * 성공 시 서버 claw_result를 받아 가방(S.inv)에 인형 +1 → 집에 가구로 배치·이웃 선물 가능 */
+  const CLAW_PRICE = 500;
+  const CLAW = { open: false, machine: null, stage: 'preview', sessionId: '', lastSessionId: '', gauge: null,
+    marker: 0, gaugeDir: 1, clawX: 0.5, clawDir: 1, dropT: 0, dropMiss: false, aim: '', raf: 0, lastT: 0,
+    busy: false, result: null, granted: {} };
+  function plushDef(id) { return PLUSH_BY_ID[id] || null; }
+  function plushName(id) { const d = plushDef(id); return d ? d.name : '인형'; }
+  function clawMachineIndex(o) { return Math.max(0, Math.min(9, Math.round(Number(o && o.m) || 0))); }
+  function clawMachinePair(o) {
+    const m = clawMachineIndex(o);
+    return (PLUSH_MACHINES[m] || ['plush_bear', 'plush_rabbit']).slice();
+  }
+  function clawMachineTitle(o) { return (clawMachineIndex(o) + 1) + '번 기계'; }
+  // 기계마다 서는 자리 — 왼쪽·오른쪽을 향한 기계는 앞면 쪽, 정면 기계는 아래쪽
+  function clawMachineFront(o) {
+    const x = o.x * TILE, y = o.y * TILE;
+    if (o.dir === 'left') return { x: x - 13, y: y + 2 };
+    if (o.dir === 'right') return { x: x + 13, y: y + 2 };
+    return { x: x, y: y + 14 };
+  }
+  function nearClawMachine() {
+    if (sceneId !== 'claw') return null;
+    let best = null, bestD = 30;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'claw_machine') return;
+      const f = clawMachineFront(o);
+      const d = Math.hypot(f.x - self.x, f.y - (self.y - 2));
+      if (d < bestD) { bestD = d; best = o; }
+    });
+    return best;
+  }
+  function clawMachineAtPoint(wx, wy) {
+    if (sceneId !== 'claw') return null;
+    let hit = null;
+    scene.objects.forEach(function (o) {
+      if (o.kind !== 'claw_machine') return;
+      const cx = o.x * TILE, cy = o.y * TILE;
+      if (wx > cx - 22 && wx < cx + 22 && wy > cy - 47 && wy < cy + 4) hit = o;
+    });
+    return hit;
+  }
+
+  function clawStopAnim() { if (CLAW.raf) { cancelAnimationFrame(CLAW.raf); CLAW.raf = 0; } }
+  function clawStartAnim() { clawStopAnim(); CLAW.lastT = 0; CLAW.raf = requestAnimationFrame(clawAnimTick); }
+  function clawAnimTick(t) {
+    if (!CLAW.open) { CLAW.raf = 0; return; }
+    if (document.hidden) { CLAW.raf = requestAnimationFrame(clawAnimTick); return; }
+    const dt = CLAW.lastT ? Math.min(0.05, (t - CLAW.lastT) / 1000) : 0.016;
+    CLAW.lastT = t;
+    if (CLAW.stage === 'stage1') {
+      CLAW.clawX += CLAW.clawDir * 0.66 * dt;
+      if (CLAW.clawX > 0.9) { CLAW.clawX = 0.9; CLAW.clawDir = -1; }
+      if (CLAW.clawX < 0.1) { CLAW.clawX = 0.1; CLAW.clawDir = 1; }
+      clawDraw();
+    } else if (CLAW.stage === 'dropping') {
+      CLAW.dropT += dt;
+      clawDraw();
+      if (CLAW.dropT >= 0.36) clawAfterDrop();
+    } else if (CLAW.stage === 'stage2' && CLAW.gauge) {
+      CLAW.marker += CLAW.gaugeDir * CLAW.gauge.speed * dt;
+      if (CLAW.marker >= 1000) { CLAW.marker = 1000; CLAW.gaugeDir = -1; }
+      if (CLAW.marker <= 0) { CLAW.marker = 0; CLAW.gaugeDir = 1; }
+      clawDraw();
+      const mk = document.getElementById('clawMarker');
+      if (mk) mk.style.left = (CLAW.marker / 10).toFixed(2) + '%';
+    }
+    CLAW.raf = requestAnimationFrame(clawAnimTick);
+  }
+  function clawDraw() {
+    const cv = document.getElementById('clawStage');
+    if (!cv) return;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const W = cv.width, H = cv.height;
+    g.fillStyle = '#eef7f1'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#f7efe0'; g.fillRect(0, 46, W, H - 46);
+    // 기계 프레임
+    g.fillStyle = '#4f9380'; g.fillRect(16, 6, W - 32, H - 12);
+    g.fillStyle = '#fff3df'; g.fillRect(19, 9, W - 38, H - 18);
+    g.fillStyle = '#7fcbb2'; g.fillRect(19, 9, W - 38, 20);
+    g.fillStyle = '#a9dcc8'; g.fillRect(19, 9, W - 38, 2);
+    // 기계 번호
+    const mNo = CLAW.machine ? clawMachineIndex(CLAW.machine) + 1 : 1;
+    g.fillStyle = '#fff8e8'; g.fillRect(W / 2 - 20, 12, 40, 13);
+    g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#33655b'; g.fillText(mNo + '번 기계', W / 2, 19);
+    // 유리 진열창
+    g.fillStyle = '#4f9380'; g.fillRect(30, 34, W - 60, 112);
+    g.fillStyle = '#7fc2ab'; g.fillRect(32, 36, W - 64, 108);
+    g.fillStyle = '#e9f8f5'; g.fillRect(34, 38, W - 68, 104);
+    g.fillStyle = '#d4efec'; g.fillRect(34, 38, W - 68, 6);
+    g.fillStyle = '#c9e8e2'; g.fillRect(34, 130, W - 68, 12);
+    g.fillStyle = '#9fd2c8'; g.fillRect(34, 129, W - 68, 2);
+    // 배출구
+    g.fillStyle = '#33655b'; g.fillRect(42, 112, 26, 18);
+    g.fillStyle = '#234f48'; g.fillRect(45, 115, 20, 12);
+    // 레일
+    g.fillStyle = '#b7d8d0'; g.fillRect(40, 42, W - 80, 2);
+    g.fillStyle = '#4f9380'; g.fillRect(40, 42, 10, 2); g.fillRect(W - 50, 42, 10, 2);
+    // 인형 2종
+    const pair = CLAW.machine ? clawMachinePair(CLAW.machine) : [];
+    const centers = [110, 190];
+    const stage = CLAW.stage;
+    const res = CLAW.result;
+    const success = stage === 'result' && res && res.success;
+    const holding = stage === 'stage2' || (stage === 'waiting' && !!CLAW.aim) || success;
+    pair.forEach(function (pid, i) {
+      let px = centers[i] - 27;
+      let py = 72;
+      if (holding && CLAW.aim === pid) {
+        py = success ? 54 : 46;
+        if (success) px = W / 2 - 27;
+      }
+      ART.drawPlushGrid(g, pid, px, py, 3, 0);
+    });
+    // 집게 그리기
+    let cx = 50 + CLAW.clawX * 200;
+    let clawY = 46;
+    if (stage === 'dropping') clawY = 46 + Math.min(1, CLAW.dropT / 0.36) * 46;
+    else if (stage === 'stage2' || (stage === 'waiting' && CLAW.aim) || success) {
+      const idx = pair.indexOf(CLAW.aim);
+      cx = success ? W / 2 : (idx === 1 ? centers[1] : centers[0]);
+      clawY = success ? 46 : 38;
+    }
+    // 집게 — 레일 위 트롤리 · 케이블 · 네 갈래 갈고리 (한눈에 잘 보이게 진한 회색)
+    g.fillStyle = '#7d8794'; g.fillRect(Math.round(cx) - 7, 42, 14, 4);
+    g.fillStyle = '#aab4c0'; g.fillRect(Math.round(cx) - 1, 46, 2, Math.max(0, Math.round(clawY) - 46));
+    g.fillStyle = '#6b7683'; g.fillRect(Math.round(cx) - 9, Math.round(clawY) - 3, 18, 4);
+    g.fillStyle = '#515c6b';
+    g.fillRect(Math.round(cx) - 10, Math.round(clawY) + 1, 3, 10);
+    g.fillRect(Math.round(cx) + 7, Math.round(clawY) + 1, 3, 10);
+    g.fillRect(Math.round(cx) - 4, Math.round(clawY) + 1, 2, 7);
+    g.fillRect(Math.round(cx) + 2, Math.round(clawY) + 1, 2, 7);
+    // 성공 반짝이
+    if (success) {
+      g.fillStyle = '#ffe27a';
+      [[80, 70], [220, 64], [70, 110], [232, 112], [150, 50]].forEach(function (p, i) {
+        g.fillRect(p[0] - 2, p[1], 5, 1); g.fillRect(p[0], p[1] - 2, 1, 5);
+      });
+    }
+  }
+  function clawCanvasEl() {
+    const cv = document.createElement('canvas');
+    cv.id = 'clawStage'; cv.className = 'claw-canvas';
+    cv.width = 300; cv.height = 190;
+    return cv;
+  }
+  function clawRender() {
+    if (!dom.clawModal) return;
+    const m = CLAW.machine;
+    const mNo = m ? clawMachineIndex(m) + 1 : 1;
+    if (dom.clawTitle) dom.clawTitle.textContent = '🧸 ' + mNo + '번 인형뽑기 기계';
+    if (dom.clawEyebrow) dom.clawEyebrow.textContent = '🧸 인형뽑기 가게 · 1판 ' + CLAW_PRICE + '코인';
+    const body = dom.clawBody, acts = dom.clawActions;
+    if (!body || !acts) return;
+    body.innerHTML = ''; acts.innerHTML = '';
+    const pair = m ? clawMachinePair(m) : [];
+    const stage = CLAW.stage;
+    const mkClose = function () {
+      const b = el('button', 'ghost', '닫기'); b.type = 'button'; b.id = 'clawClose2';
+      b.addEventListener('click', closeClawMachine); return b;
+    };
+    if (stage === 'preview') {
+      body.appendChild(el('p', 'claw-intro', '이 기계에는 인형 2종이 들어 있어요 · 한 판 ' + CLAW_PRICE + '코인 · 내 지갑 🪙 ' + S.coins));
+      const grid = el('div', 'claw-plush-grid');
+      pair.forEach(function (pid) {
+        const def = plushDef(pid) || { name: '인형', rarity: 'common', desc: '' };
+        const rar = PLUSH_RARITY[def.rarity] || PLUSH_RARITY.common;
+        const card = el('div', 'claw-plush-card');
+        card.dataset.plush = pid;
+        const thumb = el('div', 'claw-plush-thumb');
+        thumb.appendChild(ART.plushCanvas(pid, 72));
+        card.appendChild(thumb);
+        card.appendChild(el('div', 'claw-plush-name', def.name + ' 인형'));
+        const badge = el('span', 'claw-rarity', rar.label);
+        badge.style.color = rar.color; badge.style.background = rar.bg; badge.style.borderColor = rar.line;
+        card.appendChild(badge);
+        card.appendChild(el('div', 'claw-plush-have', '가방에 ' + gatherCount(pid) + '개'));
+        card.appendChild(el('div', 'claw-plush-desc', def.desc || ''));
+        grid.appendChild(card);
+      });
+      body.appendChild(grid);
+      body.appendChild(el('p', 'claw-tip', S.coins < CLAW_PRICE
+        ? '코인이 모자라요 · 1판 ' + CLAW_PRICE + '코인이 필요해요 (내 지갑 🪙 ' + S.coins + ')'
+        : '뽑은 인형은 가방에 들어가고, 집에 가구로 놓거나 이웃에게 선물할 수 있어요!'));
+      const start = el('button', 'primary', CLAW.busy ? '확인 중...' : '🧸 ' + CLAW_PRICE + '코인 뽑기');
+      start.type = 'button'; start.id = 'clawStartBtn';
+      start.disabled = CLAW.busy || S.coins < CLAW_PRICE;
+      start.addEventListener('click', clawRequestStart);
+      acts.appendChild(start); acts.appendChild(mkClose());
+      return;
+    }
+    if (stage === 'stage1' || stage === 'dropping') {
+      body.appendChild(el('p', 'claw-hint', '1단계 · 좌우로 움직이는 집게를 원하는 인형 위에 맞춰 [⬇ 집게 내리기]를 눌러요! 빈 곳에서 내리면 헛잡기예요.'));
+      body.appendChild(clawCanvasEl());
+      body.appendChild(el('p', 'claw-tip', '이 기계: ' + pair.map(function (p) { return plushName(p) + ' 인형'; }).join(' · ')));
+      const drop = el('button', 'primary', stage === 'dropping' ? '집게가 내려가는 중...' : '⬇ 집게 내리기');
+      drop.type = 'button'; drop.id = 'clawDropBtn';
+      drop.disabled = stage === 'dropping';
+      drop.addEventListener('click', clawDropNow);
+      acts.appendChild(drop);
+      const cancel = el('button', 'ghost', '그만두기'); cancel.type = 'button'; cancel.id = 'clawCancelBtn';
+      cancel.addEventListener('click', closeClawMachine);
+      acts.appendChild(cancel);
+      clawDraw();
+      if (stage === 'stage1') clawStartAnim();
+      return;
+    }
+    if (stage === 'stage2' && CLAW.gauge) {
+      const def = plushDef(CLAW.aim) || {};
+      const rar = PLUSH_RARITY[def.rarity] || PLUSH_RARITY.common;
+      const diff = def.rarity === 'epic' ? '아주 좁고 빠름' : def.rarity === 'uncommon' ? '조금 좁고 빠름' : '여유 구간';
+      body.appendChild(el('p', 'claw-hint', '2단계 · 바늘이 초록 성공 구간에 왔을 때 [✋ 당기기]를 눌러요! (' + rar.label + ' · ' + diff + ')'));
+      body.appendChild(clawCanvasEl());
+      const track = el('div', 'claw-gauge-track'); track.id = 'clawGaugeTrack';
+      const sweet = el('div', 'claw-sweet'); sweet.id = 'clawSweet';
+      sweet.style.left = ((CLAW.gauge.target - CLAW.gauge.half) / 10) + '%';
+      sweet.style.width = ((CLAW.gauge.half * 2) / 10) + '%';
+      const marker = el('div', 'claw-marker'); marker.id = 'clawMarker';
+      marker.style.left = (CLAW.marker / 10).toFixed(2) + '%';
+      track.appendChild(sweet); track.appendChild(marker);
+      body.appendChild(track);
+      body.appendChild(el('p', 'claw-tip', '노리는 인형: ' + plushName(CLAW.aim) + ' 인형 · 초록 구간 밖에서 누르면 인형이 미끄러져 떨어져요!'));
+      const pull = el('button', 'primary', '✋ 당기기'); pull.type = 'button'; pull.id = 'clawPullBtn';
+      pull.addEventListener('click', clawPullNow);
+      acts.appendChild(pull); acts.appendChild(mkClose());
+      clawDraw(); clawStartAnim();
+      return;
+    }
+    if (stage === 'waiting') {
+      body.appendChild(el('p', 'claw-hint', CLAW.aim ? '집게가 인형을 잡았어요! 타이밍 게이지를 준비하는 중...' : '집게가 내려가는 중...'));
+      body.appendChild(clawCanvasEl());
+      clawDraw();
+      return;
+    }
+    // 결과
+    const res = CLAW.result || { success: false, reason: 'empty', plushId: CLAW.aim };
+    body.appendChild(clawCanvasEl());
+    clawDraw();
+    const card = el('div', 'claw-result-card' + (res.success ? ' ok' : ' fail'));
+    if (res.success) {
+      const thumb = el('div', 'claw-result-thumb');
+      thumb.appendChild(ART.plushCanvas(res.plushId, 64));
+      card.appendChild(thumb);
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'claw-result-title', '🎉 ' + plushName(res.plushId) + ' 인형을 뽑았어요!'));
+      info.appendChild(el('div', 'claw-result-desc', '가방에 넣었어요 (보유 ' + gatherCount(res.plushId) + '개) · 집에 가구로 놓거나 이웃에게 선물할 수 있어요'));
+      card.appendChild(info);
+    } else {
+      const why = res.reason === 'slip' ? '아쉽게 인형이 미끄러져 떨어졌어요!'
+        : res.reason === 'timeout' ? '시간이 초과되어 집게가 풀렸어요.'
+        : res.reason === 'empty' ? '헛잡기! 집게가 빈 곳에 내려갔어요!'
+        : '이번 판은 아쉽게 놓쳤어요!';
+      card.appendChild(el('div', 'claw-result-title', '😢 ' + why));
+      card.appendChild(el('div', 'claw-result-desc', '한 판 ' + CLAW_PRICE + '코인 · 다시 도전해 볼까요?'));
+    }
+    body.appendChild(card);
+    const retry = el('button', 'primary', '🔄 한 판 더 (' + CLAW_PRICE + '코인)');
+    retry.type = 'button'; retry.id = 'clawRetryBtn';
+    retry.disabled = CLAW.busy || S.coins < CLAW_PRICE;
+    retry.addEventListener('click', clawRequestStart);
+    acts.appendChild(retry); acts.appendChild(mkClose());
+  }
+  function openClawMachine(o) {
+    if (!S.joined || !dom.clawModal || !o) return false;
+    if (!clawAllowed(S.nickname)) { toast(CLAW_TEST_MSG); return false; }
+    CLAW.machine = o; CLAW.stage = 'preview'; CLAW.sessionId = ''; CLAW.gauge = null; CLAW.result = null;
+    CLAW.busy = false; CLAW.aim = '';
+    clawStopAnim();
+    dom.clawModal.hidden = false; CLAW.open = true;
+    walkPath = null; pendingClaw = null;
+    setChatOpen(false);
+    clawRender();
+    return true;
+  }
+  function closeClawMachine() {
+    if (CLAW.sessionId && net.send) {
+      net.send({ t: 'claw_cancel', machineId: CLAW.machine ? clawMachineIndex(CLAW.machine) : 0, sessionId: CLAW.sessionId });
+    }
+    clawStopAnim();
+    if (dom.clawModal) dom.clawModal.hidden = true;
+    CLAW.open = false; CLAW.machine = null; CLAW.stage = 'preview'; CLAW.sessionId = '';
+    CLAW.gauge = null; CLAW.result = null; CLAW.busy = false; CLAW.aim = '';
+  }
+  function clawRequestStart() {
+    if (CLAW.busy || !CLAW.machine || !S.joined || !net.send) return;
+    if (S.coins < CLAW_PRICE) { toast('코인이 모자라요 · 인형뽑기 1판 ' + CLAW_PRICE + '코인 (내 지갑 🪙 ' + S.coins + ')'); return; }
+    CLAW.busy = true;
+    CLAW.result = null;
+    net.send({ t: 'claw_start', machineId: clawMachineIndex(CLAW.machine), coins: S.coins, reqId: 'c' + Date.now().toString(36) });
+    clawRender();
+  }
+  function clawDropNow() {
+    if (CLAW.stage !== 'stage1') return;
+    const pair = clawMachinePair(CLAW.machine);
+    const cx = CLAW.clawX;
+    let idx = -1;
+    if (cx >= 0.15 && cx <= 0.45) idx = 0;
+    else if (cx >= 0.55 && cx <= 0.85) idx = 1;
+    CLAW.dropMiss = idx < 0;
+    CLAW.aim = idx >= 0 ? pair[idx] : '';
+    CLAW.stage = 'dropping';
+    CLAW.dropT = 0;
+    const btn = document.getElementById('clawDropBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '집게가 내려가는 중...'; }
+    clawStartAnim();
+  }
+  function clawAfterDrop() {
+    const mId = CLAW.machine ? clawMachineIndex(CLAW.machine) : 0;
+    CLAW.stage = 'waiting';
+    if (CLAW.dropMiss) {
+      net.send({ t: 'claw_finish', machineId: mId, sessionId: CLAW.sessionId, hit: false, pos: 0 });
+      clawRender();
+    } else {
+      net.send({ t: 'claw_aim', machineId: mId, sessionId: CLAW.sessionId, aim: CLAW.aim });
+      clawRender();
+    }
+  }
+  function clawPullNow() {
+    if (CLAW.stage !== 'stage2' || !CLAW.gauge) return;
+    const pos = Math.max(0, Math.min(1000, Math.round(CLAW.marker)));
+    const mId = CLAW.machine ? clawMachineIndex(CLAW.machine) : 0;
+    CLAW.stage = 'waiting';
+    clawStopAnim();
+    net.send({ t: 'claw_finish', machineId: mId, sessionId: CLAW.sessionId, hit: true, pos: pos, aim: CLAW.aim });
+    clawRender();
+  }
+  function onClawStarted(msg) {
+    if (msg && typeof msg.coinsAfter === 'number' && isFinite(msg.coinsAfter)) {
+      S.coins = Math.max(0, Math.floor(msg.coinsAfter));
+      persist(); updateWallet();
+    }
+    if (!CLAW.open || !CLAW.machine) return;
+    if (Number(msg.machineId) !== clawMachineIndex(CLAW.machine)) return;
+    CLAW.busy = false;
+    CLAW.sessionId = String(msg.sessionId || '');
+    CLAW.gauge = null; CLAW.result = null; CLAW.aim = '';
+    CLAW.stage = 'stage1'; CLAW.clawX = 0.5; CLAW.clawDir = 1; CLAW.dropT = 0; CLAW.dropMiss = false;
+    clawRender();
+  }
+  function onClawGauge(msg) {
+    if (!CLAW.open || !CLAW.sessionId || String(msg.sessionId || '') !== CLAW.sessionId) return;
+    CLAW.gauge = { target: Number(msg.target) || 500, half: Math.max(10, Number(msg.half) || 100), speed: Math.max(100, Number(msg.speed) || 800) };
+    CLAW.aim = String(msg.aim || CLAW.aim);
+    CLAW.marker = 0; CLAW.gaugeDir = 1;
+    CLAW.stage = 'stage2';
+    clawRender();
+  }
+  function onClawBusy(msg) {
+    CLAW.busy = false;
+    const who = String((msg && msg.byNick) || '다른 분');
+    toast(who + '님이 지금 뽑기 중이에요!', 2800);
+    if (CLAW.open && CLAW.stage === 'preview') clawRender();
+  }
+  function onClawFail(msg) {
+    CLAW.busy = false;
+    const reason = String((msg && msg.reason) || '');
+    if (reason === 'coins') toast('코인이 모자라요 · 인형뽑기 1판 ' + CLAW_PRICE + '코인');
+    else if (reason === 'nick' || reason === 'scene') toast(CLAW_TEST_MSG);
+    else toast('지금은 뽑을 수 없어요 · 잠시 뒤 다시 시도해 주세요');
+    if (CLAW.open && (CLAW.stage === 'preview' || CLAW.stage === 'result')) clawRender();
+  }
+  function onClawResult(msg) {
+    const ok = !!(msg && msg.ok !== false);
+    const success = !!(msg && msg.success);
+    const plushId = String((msg && msg.plushId) || '');
+    const sid = String((msg && msg.sessionId) || '');
+    const machineId = Number(msg && msg.machineId);
+    if (ok && success && PLUSH_BY_ID[plushId] && sid && !CLAW.granted[sid]) {
+      CLAW.granted[sid] = true;
+      S.inv[plushId] = gatherCount(plushId) + 1;
+      persist(); updateBag();
+      if (S.furnishOpen) renderFurnish();
+      if (S.shopOpen) renderShopIfOpen();
+      try { sfx.fanfare(); } catch (e) { /* 소리가 안 나도 지급은 그대로 */ }
+      toast('🎉 ' + plushName(plushId) + ' 인형을 뽑았어요! 가방에 넣었어요', 3000);
+    }
+    CLAW.busy = false;
+    if (!CLAW.open || !CLAW.machine) return;
+    if (Number.isFinite(machineId) && machineId !== clawMachineIndex(CLAW.machine)) return;
+    if (CLAW.sessionId && sid && sid !== CLAW.sessionId) return;
+    CLAW.result = ok ? msg : { success: false, reason: String(msg && msg.reason || 'empty'), plushId: CLAW.aim };
+    CLAW.stage = 'result';
+    CLAW.sessionId = '';
+    clawStopAnim();
+    clawRender();
   }
 
   // ☀️ 태닝하기 — 200코인을 내고 슬라이더에서 고른 피부톤을 적용합니다
@@ -32909,6 +33446,71 @@
     net.send({ t: 'firework_gift_ack', id: FIREWORK_GIFT_ID });
   }
 
+  /* ------------------------------------------------------------------ 🎁 2027-01-02 전 유저 1회 선물 — 쌍둥이 국화 폭죽 1개 (?v=20270102d)
+   *  · S.fwTwinGift 플래그를 세이브(localStorage)에 남겨 기기·세이브당 1회만 지급합니다 (떡국·붉은양과 같은 방식).
+   *  · 기존 거봉맘 전용 폭죽 5종 선물(firework_gift)과는 별개라 서로 충돌하지 않습니다.
+   *  · 알림창 문구는 사용자 지정 그대로 보여 주고, [확인]을 눌러야 닫힙니다. */
+  const FW_TWIN_GIFT_ID = 'fw_twin';
+  const FW_TWIN_GIFT_TEXT = '폭죽아이템이 잡화점에 추가되어 폭죽을 선물로 드립니다';
+  const FW_TWIN = { pending: false, lastAt: 0 };
+  function isFwTwinGiftOpen() { return !!(dom.fwGiftModal && !dom.fwGiftModal.hidden); }
+  function maybeGrantFwTwinGift() {
+    if (!S.joined) return false;
+    if (S.fwTwinGift) return false;                 // 이미 받음 — 새로고침·재접속에도 중복 지급·알림 없음
+    const now = Date.now();
+    if (now - FW_TWIN.lastAt < 800) return false;
+    FW_TWIN.lastAt = now;
+    S.fwTwinGift = true;
+    S.inv[FW_TWIN_GIFT_ID] = gatherCount(FW_TWIN_GIFT_ID) + 1;
+    persist();
+    updateBag();
+    renderShopIfOpen();
+    FW_TWIN.pending = true;
+    try { sfx.fanfare(); } catch (e) { /* 소리가 안 나도 지급은 그대로 */ }
+    toast('🎆 쌍둥이 국화 폭죽 1개를 선물로 받았어요! 가방에서 [🎆 쏘기]로 쏠 수 있어요', 3000);
+    maybeShowFwTwinGift();
+    return true;
+  }
+  function maybeShowFwTwinGift() {
+    if (!FW_TWIN.pending || !dom.fwGiftModal) return false;
+    if (isUpdateOpen() || isSheepGiftOpen() || isWhaleEventOpen() || isFwTwinGiftOpen()) return false;
+    if (dom.fwGiftBody) {
+      dom.fwGiftBody.innerHTML = '';
+      const p = el('p', 'fw-gift-text', FW_TWIN_GIFT_TEXT);
+      p.id = 'fwGiftText';
+      dom.fwGiftBody.appendChild(p);
+      const card = el('div', 'fw-gift-card');
+      const wrap = el('div', 'fw-gift-icon');
+      wrap.appendChild(iconCanvas(FW_TWIN_GIFT_ID, 54));
+      card.appendChild(wrap);
+      const info = el('div', 'info');
+      info.appendChild(el('div', 'fw-gift-name', '🎆 쌍둥이 국화 폭죽 1개'));
+      info.appendChild(el('div', 'fw-gift-meta', '가방에 넣었어요 (보유 ' + gatherCount(FW_TWIN_GIFT_ID) + '개) · 가방에서 [🎆 쏘기]로 야외 하늘에 쏠 수 있어요'));
+      card.appendChild(info);
+      dom.fwGiftBody.appendChild(card);
+    }
+    if (dom.fwGiftActions) {
+      dom.fwGiftActions.innerHTML = '';
+      const ok = el('button', 'primary', '확인'); ok.type = 'button'; ok.id = 'fwGiftOk';
+      ok.addEventListener('click', closeFwTwinGift);
+      dom.fwGiftActions.appendChild(ok);
+    }
+    dom.fwGiftModal.hidden = false;
+    FW_TWIN.pending = false;
+    return true;
+  }
+  function closeFwTwinGift() {
+    if (!dom.fwGiftModal) return;
+    dom.fwGiftModal.hidden = true;
+    if (SHEEP.pending && maybeShowSheepGift()) return;
+    if (isFwTwinGiftOpen()) return;
+    if (W.pendingAuto) {
+      W.pendingAuto = false;
+      setTimeout(function () { maybeAutoWhalePopup(); }, 220);
+    }
+  }
+  if (dom.fwGiftClose) dom.fwGiftClose.addEventListener('click', closeFwTwinGift);
+
   function render(t) {
     const fwSh = fwShakeOffset();
     fwShakeView.x = fwSh.x; fwShakeView.y = fwSh.y;
@@ -34387,6 +34989,14 @@
         return { x: bx + (o.flip ? -(wx + 16) : wx), y: by - 42, w: 16, h: 12 };
       });
     }
+    // 🧸 인형뽑기 가게 — 통유리 쇼윈도(창)와 유리문 (art.js clawShopBuilding과 같은 자리)
+    if (o.kind === 'claw_shop') {
+      const bx = o.x * TILE, by = o.y * TILE;
+      return [
+        { x: bx - 47, y: by - 40, w: 57, h: 23 },
+        { x: bx + 18, y: by - 39, w: 14, h: 24 }
+      ];
+    }
     // 💇 동네 미용실 — 가발 마네킹을 세운 쇼윈도 두 개 (art.js의 salonBuilding과 같은 자리)
     if (o.kind === 'salon') {
       const bx = o.x * TILE, by = o.y * TILE;
@@ -34451,7 +35061,7 @@
         ctx.fillStyle = 'rgba(255,238,180,' + (0.32 * strength).toFixed(2) + ')';
         ctx.fillRect(x - 3, y - 3, 6, 6);
       } else if (o.kind === 'house' || o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'holdem_pub' ||
-                 o.kind === 'workshop' || o.kind === 'shelter' || o.kind === 'salon') {
+                 o.kind === 'workshop' || o.kind === 'shelter' || o.kind === 'salon' || o.kind === 'claw_shop') {
         // 🏠 주인 없는 빈집은 밤·해질녘에도 창문 불빛·빛무리·문 앞 등불을 끄고 어둡게 둡니다 (2026-12-30)
         //    주인이 있는 집과 가게(빵집·잡화점·공방·분양소·미용실·홀덤펍)만 불을 켭니다.
         if (o.kind === 'house' && !houseOwned(o.id)) continue;
@@ -36343,6 +36953,8 @@
   function closeSheepGift() {
     if (!dom.sheepGiftModal) return;
     dom.sheepGiftModal.hidden = true;
+    // 🎁 기다리던 폭죽 선물 알림창이 있으면 이어서 띄웁니다
+    if (maybeShowFwTwinGift()) return;
     // 🐋 기다리던 고래 이벤트 창이 있으면 이어서 띄웁니다
     if (W.pendingAuto) {
       W.pendingAuto = false;
@@ -36516,10 +37128,11 @@
     if (!dom.updateModal) return;
     dom.updateModal.hidden = true;
     rememberSeenVersion();
-    // 🐑 업데이트 공지를 닫으면 기다리던 새해 붉은양 알림창→고래 이벤트 창을 겹치지 않게 순서대로 띄웁니다
-    if (W.pendingAuto || SHEEP.pending) {
+    // 🐑 업데이트 공지를 닫으면 기다리던 새해 붉은양 알림창 → 🎁 폭죽 선물 알림창 → 고래 이벤트 창을 겹치지 않게 순서대로 띄웁니다
+    if (W.pendingAuto || SHEEP.pending || FW_TWIN.pending) {
       setTimeout(function () {
         if (maybeShowSheepGift()) return;
+        if (maybeShowFwTwinGift()) return;
         if (W.pendingAuto) {
           W.pendingAuto = false;
           maybeAutoWhalePopup();
@@ -36975,7 +37588,8 @@
       !dom.bagModal.hidden || !dom.walletModal.hidden || !dom.furnishModal.hidden || !dom.mapModal.hidden || !dom.mailboxModal.hidden ||
       !dom.updateModal.hidden ||
       (dom.whaleModal && !dom.whaleModal.hidden) || (dom.whaleFeedModal && !dom.whaleFeedModal.hidden) ||
-      (dom.sheepGiftModal && !dom.sheepGiftModal.hidden) ||
+      (dom.sheepGiftModal && !dom.sheepGiftModal.hidden) || (dom.fwGiftModal && !dom.fwGiftModal.hidden) ||
+      (dom.clawModal && !dom.clawModal.hidden) ||
       (dom.boardModal && !dom.boardModal.hidden) || (dom.museumModal && !dom.museumModal.hidden) ||
       (dom.fameModal && !dom.fameModal.hidden) ||
       (dom.dinoModal && !dom.dinoModal.hidden) || (dom.gemCraftModal && !dom.gemCraftModal.hidden) ||
@@ -38104,6 +38718,19 @@
     // ☀️ 미용실 태닝 기계 (검수용)
     openTanning: openTanning,
     closeTanning: closeTanning,
+    // 🧸 인형뽑기 가게 (검수용)
+    openClaw: openClawMachine,
+    closeClaw: closeClawMachine,
+    clawState: function () {
+      return { open: CLAW.open, stage: CLAW.stage, machine: CLAW.machine ? clawMachineIndex(CLAW.machine) : -1,
+        sessionId: CLAW.sessionId, aim: CLAW.aim, busy: CLAW.busy, clawX: CLAW.clawX,
+        gauge: CLAW.gauge ? { target: CLAW.gauge.target, half: CLAW.gauge.half, speed: CLAW.gauge.speed } : null,
+        marker: CLAW.marker, result: CLAW.result };
+    },
+    clawSetClawX: function (v) { CLAW.clawX = Math.max(0, Math.min(1, Number(v))); return CLAW.clawX; },
+    clawSetMarker: function (v) { CLAW.marker = Math.max(0, Math.min(1000, Number(v))); return CLAW.marker; },
+    clawMachineFront: function (o) { const ob = o || nearClawMachine(); return ob ? clawMachineFront(ob) : null; },
+    fwTwinGiftState: function () { return { granted: !!S.fwTwinGift, have: gatherCount('fw_twin'), modalOpen: isFwTwinGiftOpen() }; },
     applyTanning: applyTanning,
     resetTanning: resetTanning,
     setSkinTone: function (t) {

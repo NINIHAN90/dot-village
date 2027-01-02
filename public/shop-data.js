@@ -335,6 +335,17 @@
     };
   });
 
+  /* 🧸 2027-01-02(?v=20270102d) 인형뽑기 가게 — 도트 인형 20종을 GATHER_ITEMS에 등록해 가방·선물·편지 동봉을 그대로 씁니다.
+     · plush: true — 잡화점 시세표·팔기·전부 팔기 목록에서는 빼고, 가방에 있을 때만 보여요(가방 칸은 씁니다).
+     · 집에는 FURNITURE의 1×1 가구(plush_*)로도 등록되어 [🪑 가구 배치]에서 놓을 수 있어요. */
+  (window.PLUSHIES || []).forEach(function (p) {
+    window.GATHER_ITEMS[p.id] = {
+      name: p.name + ' 인형', price: p.price, fixed: true, secret: true, plush: true,
+      desc: p.desc,
+      hint: '🧸 인형뽑기 가게'
+    };
+  });
+
   /* ------------------------------------------------------------ 🔨 보석 세공 작업대 (2026-12-31 ?v=20261231b)
      · 광산화석존(museum_mine)의 보석 세공 작업대에서 깊은 광산 원석(ORES 20종)으로 보석 장식을 만듭니다.
      · rarity: normal 성공 80% · rare 성공 55% · legend 성공 35% (🌶️ 중맛 · 사용자 확정)
@@ -745,7 +756,50 @@
     gem_rainbow_mobile: { id: 'gem_rainbow_mobile', name: '무지개 프리즘 모빌', price: 2600, w: 1, h: 1, flat: false, glow: true, secret: true,
       desc: '에메랄드·오팔·토파즈를 프리즘처럼 매단 모빌. 창가에 걸면 햇살이 무지개빛으로 흩어져요.' },
     gem_legend_trophy: { id: 'gem_legend_trophy', name: '전설의 다이아 트로피', price: 2800, w: 1, h: 1, flat: false, glow: true, secret: true,
-      desc: '다이아몬드와 금·루비로 완성한 전설의 트로피. 어떤 방에 두어도 시선을 단번에 사로잡아요.' }
+      desc: '다이아몬드와 금·루비로 완성한 전설의 트로피. 어떤 방에 두어도 시선을 단번에 사로잡아요.' },
+
+    // 🧸 2027-01-02(?v=20270102d) 인형뽑기 가게 — 도트 인형 20종 (1×1 가구 · 공방 비판매 secret · 인형뽑기 성공 시 가방에 들어와 집에 배치 가능)
+    //    · 이름·가격은 public/items.js PLUSHIES와 같은 아이디입니다. 서버 src/worker.js FURNITURE에도 같은 칸 수·가격이 있습니다.
+    plush_bear: { id: 'plush_bear', name: '곰돌이 인형', price: 60, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '클래식 1등 인형 · 크림 주둥이. 집에 가구로 놓을 수 있어요.' },
+    plush_rabbit: { id: 'plush_rabbit', name: '흰 토끼 인형', price: 60, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '길쭉 분홍 귀 · 흰 동글 몸. 집에 가구로 놓을 수 있어요.' },
+    plush_shiba: { id: 'plush_shiba', name: '시바견 인형', price: 60, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '눈썹 점 · 크림 볼 시바견. 집에 가구로 놓을 수 있어요.' },
+    plush_calico: { id: 'plush_calico', name: '삼색 고양이 인형', price: 60, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '삼색 얼룩 · 줄무늬 꼬리. 집에 가구로 놓을 수 있어요.' },
+    plush_chick: { id: 'plush_chick', name: '병아리 인형', price: 60, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '노란 솜털 · 작은 주황 부리. 집에 가구로 놓을 수 있어요.' },
+    plush_frog: { id: 'plush_frog', name: '개구리 인형', price: 60, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '볼록 눈두덩이 · 초록 개구리. 집에 가구로 놓을 수 있어요.' },
+    plush_penguin: { id: 'plush_penguin', name: '아기 펭귄 인형', price: 60, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '하얀 얼굴 · 주황 부리와 발. 집에 가구로 놓을 수 있어요.' },
+    plush_duck: { id: 'plush_duck', name: '아기 오리 인형', price: 60, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '넓적 주황 부리 · 아기 오리. 집에 가구로 놓을 수 있어요.' },
+    plush_hamster: { id: 'plush_hamster', name: '햄스터 인형', price: 60, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '해바라기씨 꼭 안고 있기. 집에 가구로 놓을 수 있어요.' },
+    plush_squirrel: { id: 'plush_squirrel', name: '다람쥐 인형', price: 60, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '부슬부슬 큰 꼬리 · 도토리. 집에 가구로 놓을 수 있어요.' },
+    plush_panda: { id: 'plush_panda', name: '판다 인형', price: 120, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '검은 눈 패치 · 하얀 배. 집에 가구로 놓을 수 있어요.' },
+    plush_otter: { id: 'plush_otter', name: '수달 인형', price: 120, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '부채꼴 조개를 꼭 들고 있기. 집에 가구로 놓을 수 있어요.' },
+    plush_seal: { id: 'plush_seal', name: '물개 인형', price: 120, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '몽글몽글 하늘색 · 수염. 집에 가구로 놓을 수 있어요.' },
+    plush_redpanda: { id: 'plush_redpanda', name: '레서판다 인형', price: 120, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '흰 볼 · 줄무늬 꼬리. 집에 가구로 놓을 수 있어요.' },
+    plush_fennec: { id: 'plush_fennec', name: '사막여우 인형', price: 120, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '커다란 귀 · 흰 꼬리 끝. 집에 가구로 놓을 수 있어요.' },
+    plush_pig: { id: 'plush_pig', name: '아기 돼지 인형', price: 120, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '분홍 돼지코 · 꼬불꼬리. 집에 가구로 놓을 수 있어요.' },
+    plush_dragon: { id: 'plush_dragon', name: '아기 용 인형', price: 220, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '민트빛 아기 용 · 작은 날개와 뿔. 집에 가구로 놓을 수 있어요.' },
+    plush_unicorn: { id: 'plush_unicorn', name: '유니콘 인형', price: 220, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '무지개 갈기 · 황금 뿔. 집에 가구로 놓을 수 있어요.' },
+    plush_goldbear: { id: 'plush_goldbear', name: '황금 곰돌이 인형', price: 220, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '반짝이는 황금빛 · 아기 왕관. 집에 가구로 놓을 수 있어요.' },
+    plush_starcat: { id: 'plush_starcat', name: '별빛 고양이 인형', price: 220, w: 1, h: 1, flat: false, secret: true, plush: true,
+      desc: '네이비 별무늬 · 노란 별눈. 집에 가구로 놓을 수 있어요.' }
   };
 
   /* ------------------------------------------------------------ 🐄 목장 · 🍳 요리 */

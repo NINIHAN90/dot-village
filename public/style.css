@@ -5235,3 +5235,34 @@ button.hermit-q-go {
 .ga-recipe-note { margin-top: 6px; font-size: 10.5px; font-weight: 800; color: #8a7760; line-height: 1.4; }
 @keyframes gaSweep { 0%, 100% { transform: translateX(-7px) rotate(-8deg); } 50% { transform: translateX(7px) rotate(8deg); } }
 @keyframes gaPop { 0% { transform: scale(.96); opacity: .3; } 100% { transform: scale(1); opacity: 1; } }
+
+
+/* ================================================================== 🧸 인형뽑기 가게 (?v=20270102d) */
+.claw-panel { max-width: 420px; }
+.claw-body { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.claw-intro, .claw-hint, .claw-tip { margin: 0; font-size: 13px; line-height: 1.45; color: #5c534b; }
+.claw-tip { color: #8a7f73; font-size: 12px; }
+.claw-hint { font-weight: 700; color: #2f6a5b; }
+.claw-plush-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.claw-plush-card { background: #fffaf1; border: 1px solid #e7dcc8; border-radius: 12px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.claw-plush-thumb { display: flex; align-items: center; justify-content: center; height: 76px; }
+.claw-plush-thumb canvas, .claw-result-thumb canvas { image-rendering: pixelated; }
+.claw-plush-name { font-weight: 700; font-size: 14px; color: #3a2e25; }
+.claw-rarity { display: inline-block; font-size: 11px; font-weight: 700; border: 1px solid; border-radius: 999px; padding: 1px 8px; }
+.claw-plush-have { font-size: 12px; color: #7b6f62; }
+.claw-plush-desc { font-size: 11px; color: #978b7d; line-height: 1.35; }
+.claw-canvas { width: 100%; max-width: 300px; aspect-ratio: 300 / 190; align-self: center; image-rendering: pixelated; border-radius: 10px; border: 2px solid #4f9380; background: #eef7f1; }
+.claw-gauge-track { position: relative; height: 22px; border-radius: 999px; background: #e9e2d2; border: 2px solid #8a7f6e; overflow: hidden; }
+.claw-sweet { position: absolute; top: 0; bottom: 0; background: #7fd6a4; border-left: 2px solid #2f9a63; border-right: 2px solid #2f9a63; box-sizing: border-box; }
+.claw-marker { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #e0524d; border-radius: 2px; box-shadow: 0 0 0 1px #fff; }
+.claw-result-card { display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 10px 12px; background: #eef8f2; border: 1px solid #b9decb; }
+.claw-result-card.fail { background: #fbf1ea; border-color: #e8cdbb; }
+.claw-result-thumb { flex: 0 0 auto; }
+.claw-result-title { font-weight: 700; font-size: 14px; color: #2f3b34; }
+.claw-result-desc { font-size: 12px; color: #6f665c; margin-top: 2px; line-height: 1.4; }
+.claw-actions .primary { background: #4f9380; border-color: #3d7a69; }
+.fw-gift-text { margin: 0 0 10px; font-size: 16px; font-weight: 700; line-height: 1.5; color: #3a2e25; text-align: center; }
+.fw-gift-card { display: flex; align-items: center; gap: 10px; background: #fff7ec; border: 1px solid #eadcc6; border-radius: 12px; padding: 10px 12px; }
+.fw-gift-icon { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
+.fw-gift-name { font-weight: 700; font-size: 14px; color: #3a2e25; }
+.fw-gift-meta { font-size: 12px; color: #7b6f62; line-height: 1.4; margin-top: 2px; }

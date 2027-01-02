@@ -43,6 +43,35 @@ const FIREWORK_SKY_SCENES = ['outside', 'fossil', 'sun_garden'];
 const FIREWORK_GIFT_NICK = '거봉맘';
 const FIREWORK_GIFT_ID = 'fw_gift_geobongmom_20270102';
 const FIREWORK_GIFT_KEY = 'fireworkGiftGeobongmom20270102Done';
+// 🧸 2027-01-02(?v=20270102d) 인형뽑기 가게 — 거봉맘 비공개 테스트 중. 입장·코인·1기계 1인 잠금·타이밍 결과를 서버가 검증합니다.
+//    · 클라는 보유 코인(coins) 스냅샷만 보내고, 서버가 500코인 차감 후 coinsAfter를 돌려줍니다 (gem_craft와 같은 방식).
+//    · 기계 10대의 인형 2종은 public/items.js PLUSH_MACHINES와 같은 순서·id입니다 (20종 중복 없음).
+//    · 잠금은 machineId 0..9마다 { byNick, byId, since, ws, sessionId, stage, aim, target, half, speed } — 45초 지나면 자동 해제.
+const CLAW_TEST_NICK = '거봉맘';
+function clawAllowed(nick) { return String(nick || '').trim() === CLAW_TEST_NICK; }
+function clawMachineId(v) { const n = Number(v); return (Number.isInteger(n) && n >= 0 && n <= 9) ? n : -1; }   // 기계 번호는 정확히 0..9 정수만 (99 같은 값은 -1)
+const CLAW_PRICE = 500;
+const CLAW_LOCK_MS = 45000;
+const CLAW_TOLERANCE = 14;      // 탭 위치(0..1000)와 스위트 스폿 중심의 허용 오차 (터치·전송 지연)
+const CLAW_MACHINES = [
+  ['plush_bear', 'plush_rabbit'], ['plush_shiba', 'plush_calico'],
+  ['plush_chick', 'plush_duck'], ['plush_frog', 'plush_penguin'],
+  ['plush_hamster', 'plush_squirrel'], ['plush_panda', 'plush_otter'],
+  ['plush_seal', 'plush_redpanda'], ['plush_fennec', 'plush_pig'],
+  ['plush_dragon', 'plush_unicorn'], ['plush_goldbear', 'plush_starcat']
+];
+const CLAW_PLUSH_RARITY = {};
+CLAW_MACHINES.forEach(function (pair, idx) {
+  pair.forEach(function (id) {
+    CLAW_PLUSH_RARITY[id] = idx >= 8 ? 'epic' : (idx >= 5 ? 'uncommon' : 'common');
+  });
+});
+// 등급별 타이밍 난이도 — half: 성공 구간 반폭(0..1000) · speed: 바늘이 1초에 움직이는 눈금
+const CLAW_TIER = {
+  common: { half: 150, speed: 720 },
+  uncommon: { half: 116, speed: 880 },
+  epic: { half: 92, speed: 1020 }
+};
 // 2026-12-18 동쪽 20칸 확장 — 마을 64×60 → 84×60 (1344×960px). 0~63열 좌표는 그대로입니다.
 const WORLD_W = 1344;
 const WORLD_H = 960;
@@ -282,7 +311,7 @@ const MAX_HOUSE_LEVEL = 3;
 // 🦕 2026-12-30(?v=20261230q): 공룡 화석존 대형 홀 2개(museum_dino1 제1홀 · museum_dino2 제2홀) 오픈 — 전체 유저 공개
 const MUSEUM_SCENES = ['museum', 'museum_plant', 'museum_fish', 'museum_bug', 'museum_mine', 'museum_fossil', 'museum_dino1', 'museum_dino2'];
 function isMuseumSceneId(id) { return MUSEUM_SCENES.indexOf(id) !== -1; }
-const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden', 'mine', 'fossil'].concat(MUSEUM_SCENES)
+const SCENES = ['outside', 'shop', 'bakery', 'shelter', 'mafia', 'holdem', 'salon', 'jazzbar', 'workshop', 'tent', 'cave', 'going_merry', 'sun_garden', 'mine', 'fossil', 'claw'].concat(MUSEUM_SCENES)
   .concat(HOUSE_IDS).concat(HOUSE_FLOOR_SCENES);
 
 // ☀️ 숨겨진 낙원 — 비밀 동굴 오른쪽 벽 뒤의 비밀 공간. 아무에게도 알리지 않는 곳입니다.
@@ -1513,7 +1542,28 @@ const FURNITURE = {
   gem_rock_cluster: { w: 1, h: 1, flat: false, price: 1150 },
   gem_moon_orb: { w: 1, h: 1, flat: false, price: 2600 },
   gem_rainbow_mobile: { w: 1, h: 1, flat: false, price: 2600 },
-  gem_legend_trophy: { w: 1, h: 1, flat: false, price: 2800 }
+  gem_legend_trophy: { w: 1, h: 1, flat: false, price: 2800 },
+  // 🧸 2027-01-02(?v=20270102d) 인형뽑기 가게 — 도트 인형 20종 (1×1 가구 · shop-data.js FURNITURE와 같은 칸 수·가격)
+  plush_bear: { w: 1, h: 1, flat: false, price: 60 },
+  plush_rabbit: { w: 1, h: 1, flat: false, price: 60 },
+  plush_shiba: { w: 1, h: 1, flat: false, price: 60 },
+  plush_calico: { w: 1, h: 1, flat: false, price: 60 },
+  plush_chick: { w: 1, h: 1, flat: false, price: 60 },
+  plush_frog: { w: 1, h: 1, flat: false, price: 60 },
+  plush_penguin: { w: 1, h: 1, flat: false, price: 60 },
+  plush_duck: { w: 1, h: 1, flat: false, price: 60 },
+  plush_hamster: { w: 1, h: 1, flat: false, price: 60 },
+  plush_squirrel: { w: 1, h: 1, flat: false, price: 60 },
+  plush_panda: { w: 1, h: 1, flat: false, price: 120 },
+  plush_otter: { w: 1, h: 1, flat: false, price: 120 },
+  plush_seal: { w: 1, h: 1, flat: false, price: 120 },
+  plush_redpanda: { w: 1, h: 1, flat: false, price: 120 },
+  plush_fennec: { w: 1, h: 1, flat: false, price: 120 },
+  plush_pig: { w: 1, h: 1, flat: false, price: 120 },
+  plush_dragon: { w: 1, h: 1, flat: false, price: 220 },
+  plush_unicorn: { w: 1, h: 1, flat: false, price: 220 },
+  plush_goldbear: { w: 1, h: 1, flat: false, price: 220 },
+  plush_starcat: { w: 1, h: 1, flat: false, price: 220 }
 };
 // 💰 공방 가구 팔기 (2026-12-28 ?v=20261228f) — 안 쓰는 가구를 원가의 30%에 되팔아요
 //    · 가격은 반드시 이 서버 가격표(FURNITURE[id].price)에서만 계산합니다(클라이언트가 보낸 금액은 쓰지 않음).
@@ -2931,6 +2981,8 @@ export class VillageRoom {
     this.fossilNodes = makeFossilNodes();
     // 🛤️ 광차 1대 단독 운행 락 — { id, nick, until } (서버 시각이 지나면 자동 만료 · 끊기면 해제)
     this.cartLock = null;
+    // 🧸 인형뽑기 기계 10대 잠금 — machineId 0..9마다 { byNick, byId, since, ws, sessionId, ... } 또는 null (45초 자동 만료)
+    this.clawLocks = new Array(10).fill(null);
     // 🎆 폭죽 1인 1초 쿨다운 — 닉네임 -> 마지막으로 쏜 서버 시각(ms). 메모리에만 두어 저장 부하가 없습니다
     this.fireworkLast = {};
     // 🎆 2027-01-02 1회성 선물(?v=20270102b) — 거봉맘 계정 폭죽 5종 1회 지급 완료 플래그 (ctx.storage(FIREWORK_GIFT_KEY)에 영구 저장)
@@ -3655,6 +3707,11 @@ export class VillageRoom {
       case 'firework': return this.onFirework(ws, st, msg);
       // 🎆 폭죽 5종 1회 선물 확인 — 거봉맘 계정에 딱 1번만 지급되도록 완료를 확정 저장합니다 (?v=20270102b)
       case 'firework_gift_ack': return this.onFireworkGiftAck(ws, st, msg);
+      // 🧸 인형뽑기 가게 — 1판 500코인 · 1기계 1인 잠금 · 타이밍 서버 검증 (?v=20270102d)
+      case 'claw_start': return this.onClawStart(ws, st, msg);
+      case 'claw_aim': return this.onClawAim(ws, st, msg);
+      case 'claw_finish': return this.onClawFinish(ws, st, msg);
+      case 'claw_cancel': return this.onClawCancel(ws, st, msg);
       // ⛺ 캠핑장 모닥불에 간식을 굽기 시작하면 같은 장면 사람들에게 알립니다
       case 'camp_grill': return this.onCampGrill(ws, st, msg);
       // 🪑 앉기·눕기 자세를 같은 장면 사람들에게 알립니다
@@ -3775,6 +3832,8 @@ export class VillageRoom {
       }
       // 🛤️ 광차를 타고 가던 사람이 끊겨도 락이 영영 남지 않게 바로 풀고, 남은 사람들에게 접속자 목록을 다시 알립니다
       if (st && this.cartLock && this.cartLock.id === st.id) this.cartLock = null;
+      // 🧸 인형뽑기 기계 잠금 — 소켓이 끊기면 그 사람이 잡고 있던 기계를 바로 풀어 줍니다
+      this.releaseClawByPlayer(st && st.id, ws);
       if (st && st.joined) this.broadcastOnline(ws);
     } catch (e) { /* 정리 중 오류가 나도 소켓 닫기는 그대로 진행 */ }
     try { ws.close(code === 1006 ? 1000 : code, reason); } catch (e) {}
@@ -3790,6 +3849,7 @@ export class VillageRoom {
         this.broadcastScene({ t: 'player_leave', id: st.id, nickname: st.nickname }, st.scene || 'outside');
       }
       if (st && this.cartLock && this.cartLock.id === st.id) this.cartLock = null;
+      this.releaseClawByPlayer(st && st.id, ws);
       if (st && st.joined) this.broadcastOnline(ws);
     } catch (e) { /* 오류 소켓 정리 중 오류는 무시 */ }
   }
@@ -4446,6 +4506,135 @@ export class VillageRoom {
     try { ws.send(JSON.stringify({ t: 'firework_gift_done', id: FIREWORK_GIFT_ID })); } catch (e) {}
   }
 
+  /* ------------------------------ 🧸 인형뽑기 가게 (2027-01-02 ?v=20270102d) ------------------------------ */
+  // machineId 0..9 잠금 조회 — 45초가 지났으면 자동으로 풀고(result: timeout) null
+  clawLockOf(machineId) {
+    const m = clawMachineId(machineId);
+    if (m < 0) return null;
+    const l = this.clawLocks[m] || null;
+    if (l && Date.now() - l.since >= CLAW_LOCK_MS) {
+      this.releaseClaw(m, 'timeout');
+      return null;
+    }
+    return l;
+  }
+  releaseClaw(machineId, reason) {
+    const m = clawMachineId(machineId);
+    if (m < 0) return false;
+    const l = this.clawLocks[m];
+    if (!l) return false;
+    this.clawLocks[m] = null;
+    if (l.ws) {
+      try {
+        if (l.ws.readyState === 1) {
+          l.ws.send(JSON.stringify({ t: 'claw_result', ok: false, success: false, reason: reason || 'timeout',
+            machineId: m, sessionId: l.sessionId, plushId: '', aim: l.aim || '', pos: 0, target: l.target || 0, half: l.half || 0, at: Date.now() }));
+        }
+      } catch (e) { /* 끊긴 소켓은 그냥 지나갑니다 */ }
+    }
+    return true;
+  }
+  releaseClawByPlayer(byId, wsRef) {
+    if (!this.clawLocks) this.clawLocks = new Array(10).fill(null);
+    for (let m = 0; m < 10; m++) {
+      const l = this.clawLocks[m];
+      if (!l) continue;
+      if ((byId && l.byId === byId) || (wsRef && l.ws === wsRef)) this.clawLocks[m] = null;
+    }
+  }
+  clawTick(now) {
+    if (!this.clawLocks) return;
+    for (let m = 0; m < 10; m++) {
+      const l = this.clawLocks[m];
+      if (l && now - l.since >= CLAW_LOCK_MS) this.releaseClaw(m, 'timeout');
+    }
+  }
+  onClawStart(ws, st, msg) {
+    if (!st.joined) return;
+    const m = clawMachineId(msg && msg.machineId);
+    const fail = (reason, extra) => this.sendTo(ws, Object.assign({ t: 'claw_fail', reason: reason, machineId: m < 0 ? 0 : m }, extra || {}));
+    if (!clawAllowed(st.nickname)) { this.sendTo(ws, { t: 'claw_blocked', reason: 'nick' }); return fail('nick'); }
+    if ((st.scene || 'outside') !== 'claw') return fail('scene');
+    if (m < 0) return fail('machine');
+    const coins = Math.floor(Number(msg && msg.coins));
+    if (!isFinite(coins) || coins < 0 || coins > 100000000) return fail('coins');
+    if (coins < CLAW_PRICE) return fail('coins', { price: CLAW_PRICE });
+    const now = Date.now();
+    if (!this.clawLocks) this.clawLocks = new Array(10).fill(null);
+    this.clawTick(now);
+    const held = this.clawLocks[m];
+    if (held && held.byId !== st.id) {
+      this.sendTo(ws, { t: 'claw_busy', machineId: m, byNick: held.byNick || '이웃' });
+      return;
+    }
+    // 같은 사람이 다른 기계를 잡고 있었다면 그 잠금은 풀고 새 판으로 시작합니다
+    this.releaseClawByPlayer(st.id, null);
+    const sessionId = 'cl' + now.toString(36) + Math.random().toString(36).slice(2, 8);
+    this.clawLocks[m] = { machineId: m, byNick: st.nickname || '이웃', byId: st.id, since: now, ws: ws,
+      sessionId: sessionId, stage: 'aim', aim: '', target: 0, half: 0, speed: 0, done: false };
+    this.sendTo(ws, { t: 'claw_started', machineId: m, sessionId: sessionId, coinsAfter: coins - CLAW_PRICE, price: CLAW_PRICE, lockMs: CLAW_LOCK_MS });
+  }
+  // 1단계에서 인형을 잡았을 때 — 노린 인형이 그 기계의 2종 중 하나인지 확인하고 등급별 타이밍 값을 내려 줍니다
+  onClawAim(ws, st, msg) {
+    if (!st.joined) return;
+    const m = clawMachineId(msg && msg.machineId);
+    if (!clawAllowed(st.nickname) || (st.scene || 'outside') !== 'claw') { this.sendTo(ws, { t: 'claw_fail', reason: 'scene', machineId: m < 0 ? 0 : m }); return; }
+    if (m < 0) return;
+    const l = this.clawLockOf(m);
+    if (!l || l.byId !== st.id || l.sessionId !== String(msg.sessionId || '') || l.stage !== 'aim' || l.done) {
+      this.sendTo(ws, { t: 'claw_fail', reason: 'session', machineId: m });
+      return;
+    }
+    const aim = String(msg.aim || '');
+    const pair = CLAW_MACHINES[m] || [];
+    if (pair.indexOf(aim) === -1) { this.sendTo(ws, { t: 'claw_fail', reason: 'aim', machineId: m }); return; }
+    const rarity = CLAW_PLUSH_RARITY[aim] || 'common';
+    const tier = CLAW_TIER[rarity] || CLAW_TIER.common;
+    const target = 220 + Math.floor(Math.random() * 560);   // 스위트 스폿 중심 220..779 (가장자리 제외)
+    l.stage = 'gauge'; l.aim = aim; l.target = target; l.half = tier.half; l.speed = tier.speed;
+    this.sendTo(ws, { t: 'claw_gauge', machineId: m, sessionId: l.sessionId, aim: aim, rarity: rarity,
+      target: target, half: l.half, speed: l.speed, lockMs: CLAW_LOCK_MS });
+  }
+  // 결과 판정 — 유효한 active 세션일 때만 한 번 처리하고(중복 finish 차단) 기계 잠금을 풉니다
+  onClawFinish(ws, st, msg) {
+    if (!st.joined) return;
+    const m = clawMachineId(msg && msg.machineId);
+    if (!clawAllowed(st.nickname) || (st.scene || 'outside') !== 'claw') { this.sendTo(ws, { t: 'claw_fail', reason: 'scene', machineId: m < 0 ? 0 : m }); return; }
+    if (m < 0) return;
+    const sid = String(msg.sessionId || '');
+    const l = this.clawLockOf(m);
+    if (!l || l.byId !== st.id || l.sessionId !== sid || l.done) {
+      // 이미 끝난 판·남의 판·만료된 판 — 보상을 두 번 주지 않습니다
+      this.sendTo(ws, { t: 'claw_result', ok: false, success: false, reason: 'done', machineId: m, sessionId: sid,
+        plushId: '', aim: '', pos: 0, target: 0, half: 0, at: Date.now() });
+      return;
+    }
+    l.done = true;
+    let success = false, reason = '';
+    const pos = Number(msg.pos);
+    if (msg.hit !== true) reason = 'empty';
+    else if (l.stage !== 'gauge' || !l.aim) reason = 'empty';
+    else if (!isFinite(pos)) reason = 'slip';
+    else if (Math.abs(pos - l.target) <= l.half + CLAW_TOLERANCE) { success = true; reason = 'ok'; }
+    else reason = 'slip';
+    const out = { t: 'claw_result', ok: true, success: success, reason: reason, machineId: m, sessionId: sid,
+      plushId: success ? l.aim : '', aim: l.aim || '', rarity: CLAW_PLUSH_RARITY[l.aim] || '',
+      pos: isFinite(pos) ? Math.round(pos) : 0, target: l.target || 0, half: l.half || 0, at: Date.now() };
+    this.clawLocks[m] = null;
+    this.sendTo(ws, out);
+  }
+  onClawCancel(ws, st, msg) {
+    if (!st.joined) return;
+    const m = clawMachineId(msg && msg.machineId);
+    if (m < 0) return;
+    const l = this.clawLocks[m];
+    if (!l || l.byId !== st.id) return;
+    const sid = String(msg.sessionId || '');
+    if (sid && sid !== l.sessionId) return;
+    this.clawLocks[m] = null;
+    this.sendTo(ws, { t: 'claw_released', machineId: m, sessionId: l.sessionId });
+  }
+
   // ⛺ 캠핑장 모닥불 굽기 — CAMP_GRILL에 있는 생 간식만 받아, 같은 장면 사람들에게 굽는 중임을 알립니다.
   // (굽기가 끝난 구운 간식은 소모품이라 브라우저 가방을 진짜로 두고, 서버는 이름·시간만 검증해 중계합니다)
   onCampGrill(ws, st, msg) {
@@ -4874,6 +5063,7 @@ export class VillageRoom {
     const reqScene = rejoinHidden ? HIDDEN_GATE_SCENE
       : (msg.rejoin && typeof msg.scene === 'string' && SCENES.indexOf(msg.scene) !== -1 &&
         (msg.scene !== 'fossil' || fossilBetaAllowed(nickname)) &&
+        (msg.scene !== 'claw' || clawAllowed(nickname)) &&
         (houseFloorNum(msg.scene) <= 1 || houseFloorNum(msg.scene) <= (this.levels[houseBaseId(msg.scene)] || 1)))
         ? msg.scene : 'outside';
     const reqX = Number(msg.x), reqY = Number(msg.y);
@@ -8040,6 +8230,11 @@ export class VillageRoom {
       this.sendTo(ws, { t: 'fossil_blocked', reason: 'beta' });
       return;
     }
+    // 🧸 인형뽑기 가게 — 거봉맘 비공개 테스트 중. 다른 닉네임의 장면 전환은 서버가 거절합니다
+    if (next === 'claw' && !clawAllowed(st.nickname)) {
+      this.sendTo(ws, { t: 'claw_blocked', reason: 'nick' });
+      return;
+    }
     // 🏡 위층 방은 그 집이 그 층까지 올라가 있어야 들어갈 수 있습니다
     const nextFloor = houseFloorNum(next);
     if (nextFloor > 1) {
@@ -8051,6 +8246,8 @@ export class VillageRoom {
     // ☀️ 숨겨진 낙원 — 비밀 동굴의 숨겨진 벽에서만 들어올 수 있습니다 (비밀번호 없이 바로 입장 · 다른 장면에서는 막힘)
     if (next === HIDDEN_SCENE && prev !== HIDDEN_GATE_SCENE) return;
     st.scene = next;
+    // 🧸 인형뽑기 가게를 나가면 그 사람이 잡고 있던 기계 잠금을 바로 풀어 줍니다
+    if (prev === 'claw' && next !== 'claw') this.releaseClawByPlayer(st.id, ws);
     // 다른 공간으로 옮기면 앉기·눕기 자세와 낚시 모습은 풀립니다(가구는 그 공간에만 있으니까요)
     st.pose = '';
     st.fish = null;
@@ -10336,6 +10533,8 @@ export class VillageRoom {
     try { this.maybeDailyFarmReset(); } catch (e) {}
     try { await this.tagAdvance(now); } catch (e) { /* 알람 하나가 실패해도 마을은 계속됩니다 */ }
     try { this.holdemGraceCheck(now); } catch (e) { /* 홀덤 유예 정산이 실패해도 마을은 계속됩니다 */ }
+    // 🧸 인형뽑기 기계 잠금 — 45초 타임아웃 자동 해제 + 결과 통보
+    try { this.clawTick(now); } catch (e) { /* 잠금 정리가 실패해도 마을은 계속됩니다 */ }
     // ⛏️🦴 광산·화석 발굴터 — 리젠 시각이 지난 노드를 되살리고 같은 장소 사람들에게 알립니다 (2026-12-31 ?v=20261231q)
     try {
       const mineRevived = this.mineTick(now);
