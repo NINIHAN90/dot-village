@@ -209,7 +209,7 @@
       { kind: 'sign', house: 'house-4', x: 51.6, y: 37.0 },   // 2027-01-02(?v=20270102d) 옛 11번 집 자리로 이동
       { kind: 'sign', house: 'house-5', x: 60.8, y: 37.0 },
       { kind: 'sign', house: 'house-8', x: 72.6, y: 18.2 },
-      { kind: 'sign', house: 'house-9', x: 68.4, y: 30.45 },  // 2026-12-27i: 29행 새 직선 길 모퉁이 남쪽 잔디로 비킴
+      { kind: 'sign', house: 'house-9', x: 70.45, y: 29.2 },  // 2027-01-02(?v=20270102l): 67열 세로 흙길 위를 막던 자리(68.4, 30.45)에서 집 오른쪽 옆(70.45, 29.2)으로 이동
       { kind: 'sign', house: 'house-10', x: 52.8, y: 44.0 },
       { kind: 'sign', house: 'house-11', x: 71.4, y: 37.0 },   // 2027-01-02(?v=20270102d) 5번 집 오른쪽 새 자리
 
@@ -433,8 +433,8 @@
       { kind: 'rock', x: 76.3, y: 33.6 },
       { kind: 'rock', x: 81.0, y: 34.6 },
       { kind: 'rock', x: 77.4, y: 13.2 },
-      { kind: 'flower', x: 70.2, y: 27.8, tint: 'pink' },
-      { kind: 'flower', x: 71.0, y: 28.4, tint: 'yellow' },
+      { kind: 'flower', x: 73.4, y: 28.3, tint: 'pink' },   // 2027-01-02(?v=20270102l) 9번 집 문패를 비켜 오른쪽으로
+      { kind: 'flower', x: 73.9, y: 27.5, tint: 'yellow' },   // 2027-01-02(?v=20270102l) 9번 집 문패를 비켜 오른쪽으로
       { kind: 'flower', x: 75.4, y: 28.8, tint: 'white' },
       { kind: 'flower', x: 65.8, y: 30.8, tint: 'pink' },   // 2027-01-02 11번 집 새 자리(68.6) 지붕 위쪽 잔디로
       { kind: 'flower', x: 76.9, y: 31.8, tint: 'yellow' },
