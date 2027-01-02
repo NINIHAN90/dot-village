@@ -521,6 +521,16 @@ const HERMIT_COUNT_MAX = 999999;
 const HERMIT_COUNTS_KEY = 'hermitPaidCounts';
 const HERMIT_HIDDEN_TITLES_KEY = 'hermitHiddenTitles';
 const HERMIT_HIDDEN_TITLE_IDS = [HERMIT_TITLE_ID];
+// 💸 히든 칭호 '코인 플렉서' — 인형뽑기 누적 사용 코인 50,000 이상(1판 500코인 × 100판)에서 해금 (한 번 해금하면 계속 유지·장착)
+//    · 서버가 claw_start를 받아들일 때마다 1판 값(CLAW_PRICE=500)을 닉네임별로 더해 셉니다 — 거절(코인 부족·잠금 등)된 시작은 세지 않습니다.
+//    · 화면이 함께 보내는 누적 사용 코인(msg.count · claw_sync)이 더 크면 그쪽을 따릅니다(다른 기기 이어받기·오프라인 기록).
+//    · 기존 누적 판수(clawPlays·claw_plays)만 있는 저장본은 × CLAW_PRICE(500)로 보정합니다.
+const CLAW_FLEXER_TITLE_ID = 'coin_flexer';
+const CLAW_FLEXER_TITLE_NEED = 50000;
+const CLAW_FLEXER_COUNT_MAX = 999999999;
+const CLAW_SPENT_COUNTS_KEY = 'clawSpentCoins';
+const CLAW_FLEXER_HIDDEN_TITLES_KEY = 'clawFlexerHiddenTitles';
+const CLAW_FLEXER_HIDDEN_TITLE_IDS = [CLAW_FLEXER_TITLE_ID];
 // 🐋 고래가 나타났다! 특별 이벤트 — 남쪽 바다의 거대한 고래에게 마을 사람들이 힘을 합쳐 물고기 500마리를 먹이는 공용 협동 이벤트.
 //   전 마을 공용 상태는 ctx.storage('whaleEvent')에 저장합니다.
 //   · contributions: 닉네임(플레이어 키) -> 먹인 물고기 누적 수 · claimed: 닉네임 -> 용연향 선물 수령 여부
@@ -573,7 +583,7 @@ const BOARD_ORE_RARITIES = { legend: true };                // ⛏️ 게시판�
 // 🦴 2026-12-30(?v=20261230r) 게시판에 올리는 공룡 핵심 화석 부위 — 두개골·시그니처만 · fossil 지층 베타(거봉맘·거봉아빠)에게만 보입니다
 const BOARD_FOSSIL_PARTS = { skull: true, sig: true };
 const BOARD_FISH_RARITIES = { rare: true, legend: true };    // 저장돼 있던 옛 소식 검증용 — 기존 '희귀' 소식은 임의로 지우지 않고 72시간 지나 저절로 내려갑니다
-const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS).concat(COOK20_HIDDEN_TITLE_IDS).concat(RAIL_HIDDEN_TITLE_IDS).concat(HERMIT_HIDDEN_TITLE_IDS);
+const HIDDEN_TITLE_IDS = ['pirate_ally', WHALE_SAVIOR_TITLE_ID].concat(SILPHI_HIDDEN_TITLE_IDS).concat(JAZZ_HIDDEN_TITLE_IDS).concat(COOK20_HIDDEN_TITLE_IDS).concat(RAIL_HIDDEN_TITLE_IDS).concat(HERMIT_HIDDEN_TITLE_IDS).concat(CLAW_FLEXER_HIDDEN_TITLE_IDS);
 // 실피 히든 칭호 해금 조건 — (id, 해금 판정 함수)
 const SILPHI_HIDDEN_TITLE_RULES = [
   { id: 'silphi_love', test: function (aff) { return aff >= 90; } },      // 🌷 바람의 사랑 (90 이상)
@@ -615,7 +625,9 @@ const TITLE_NAMES = {
   // 🛒 광차 100번 탑승 → 레일 폭주족
   rail_racer: '레일 폭주족',
   // 📿 도인 유료 상담(운세·사주·로또) 합산 30회 → 사주 광신도
-  saju_fanatic: '사주 광신도'
+  saju_fanatic: '사주 광신도',
+  // 💸 인형뽑기 누적 사용 코인 50,000 이상 → 코인 플렉서
+  coin_flexer: '💸 코인 플렉서'
 };
 // 🐾 데리고 다니는 반려동물(종류 + 색) → 사람이 읽는 이름 (shop-data.js의 PET_SPECIES와 같은 동물)
 const PET_DISPLAY = {
@@ -2979,6 +2991,8 @@ export class VillageRoom {
     this.railTitles = {};        // 🛒 닉네임 -> { rail_racer } 한 번 해금하면 계속 유지
     this.hermitPaidCounts = {}; // 📿 닉네임 -> 도인 유료 상담(코인 차감 성공) 누적 횟수 (30에서 사주 광신도 해금)
     this.hermitTitles = {};      // 📿 닉네임 -> { saju_fanatic } 한 번 해금하면 계속 유지
+    this.clawSpentCoins = {};    // 💸 닉네임 -> 인형뽑기 누적 사용 코인 (50,000에서 코인 플렉서 해금)
+    this.clawFlexerTitles = {};  // 💸 닉네임 -> { coin_flexer } 한 번 해금하면 계속 유지
     this.sunOwl = {};            // 닉네임 -> { fed: 0~100, adopted: bool } 빛 올빼미 교감·입양.
     // 🐋 고래가 나타났다! 특별 이벤트 — 전 마을 공용 상태 (ctx.storage('whaleEvent'))
     this.whaleEvent = whaleEventEmpty();
@@ -3026,7 +3040,7 @@ export class VillageRoom {
         JAZZ_MEMORY_KEY, JAZZ_SHARED_KEY, JAZZ_ROOM_LOG_KEY, JAZZ_ERR_KEY, WEATHER_KEY,
         PIRATE_MEMORY_KEY, PIRATE_ROOM_LOG_KEY, PIRATE_AFFINITY_KEY, PIRATE_VIBE_KEY, PIRATE_QUESTS_KEY, PIRATE_ACCEPTED_KEY,
         SILPHI_MEMORY_KEY, SILPHI_ROOM_LOG_KEY, SILPHI_AFFINITY_KEY, 'silphiHiddenTitles',
-        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, COOK20_COUNTS_KEY, COOK20_HIDDEN_TITLES_KEY, RAIL_COUNTS_KEY, RAIL_HIDDEN_TITLES_KEY, HERMIT_COUNTS_KEY, HERMIT_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
+        JAZZ_DRINK_COUNTS_KEY, JAZZ_HIDDEN_TITLES_KEY, COOK20_COUNTS_KEY, COOK20_HIDDEN_TITLES_KEY, RAIL_COUNTS_KEY, RAIL_HIDDEN_TITLES_KEY, HERMIT_COUNTS_KEY, HERMIT_HIDDEN_TITLES_KEY, CLAW_SPENT_COUNTS_KEY, CLAW_FLEXER_HIDDEN_TITLES_KEY, SUN_OWL_KEY, WHALE_EVENT_KEY, BOARD_NEWS_KEY,
         HOLDEM_CASHOUT_KEY, HOLDEM_SEATS_KEY, BUG_KEY, MUSEUM_KEY,
         JAZZ_KEYS_KEY, JAZZ_REQS_KEY, PIRATE_KEYS_KEY, PIRATE_REQS_KEY,
         FURN_SELL_LOG_KEY,
@@ -3316,6 +3330,41 @@ export class VillageRoom {
         if (this.hermitPaidCounts[k] >= HERMIT_TITLE_NEED) {
           if (!this.hermitTitles[k] || typeof this.hermitTitles[k] !== 'object') this.hermitTitles[k] = {};
           this.hermitTitles[k][HERMIT_TITLE_ID] = true;
+        }
+      });
+      // 💸 코인 플렉서 히든 칭호 — 인형뽑기 누적 사용 코인·해금 기록
+      const savedClawSpent = await readKey(CLAW_SPENT_COUNTS_KEY);
+      if (savedClawSpent && typeof savedClawSpent === 'object') {
+        Object.keys(savedClawSpent).forEach((k) => {
+          const raw = savedClawSpent[k];
+          let n = 0;
+          if (raw && typeof raw === 'object') {
+            // 누적 사용 코인(coins/spent) 또는 누적 판수(plays) × 1판 값(500) 호환 보정
+            n = Math.floor(Number(raw.coins !== undefined ? raw.coins : raw.spent) || 0);
+            const plays = Math.floor(Number(raw.plays) || 0);
+            if (raw.coins === undefined && raw.spent === undefined) n = plays * CLAW_PRICE;
+            else if (plays * CLAW_PRICE > n) n = plays * CLAW_PRICE;
+          } else {
+            n = Math.floor(Number(raw) || 0);
+          }
+          n = Math.max(0, Math.min(CLAW_FLEXER_COUNT_MAX, n));
+          if (n > 0) this.clawSpentCoins[k] = n;
+        });
+      }
+      const savedClawTitles = await readKey(CLAW_FLEXER_HIDDEN_TITLES_KEY);
+      if (savedClawTitles && typeof savedClawTitles === 'object') {
+        Object.keys(savedClawTitles).forEach((k) => {
+          const v = savedClawTitles[k];
+          if (!v || typeof v !== 'object') return;
+          const rec = {};
+          CLAW_FLEXER_HIDDEN_TITLE_IDS.forEach(function (id) { if (v[id]) rec[id] = true; });
+          if (Object.keys(rec).length) this.clawFlexerTitles[k] = rec;
+        });
+      }
+      Object.keys(this.clawSpentCoins).forEach((k) => {
+        if (this.clawSpentCoins[k] >= CLAW_FLEXER_TITLE_NEED) {
+          if (!this.clawFlexerTitles[k] || typeof this.clawFlexerTitles[k] !== 'object') this.clawFlexerTitles[k] = {};
+          this.clawFlexerTitles[k][CLAW_FLEXER_TITLE_ID] = true;
         }
       });
       const savedSunOwl = await readKey(SUN_OWL_KEY);
@@ -3799,6 +3848,8 @@ export class VillageRoom {
       case 'rail_sync': return this.onRailSync(ws, st, msg);
       // 📿 도인 유료 상담 누적 횟수 동기화 — 30번째에 히든 칭호 '사주 광신도' 해금
       case 'hermit_paid_sync': return this.onHermitPaidSync(ws, st, msg);
+      // 💸 인형뽑기 누적 사용 코인 동기화 — 50,000코인째에 히든 칭호 '코인 플렉서' 해금 (플레이 자체는 claw_start가 셉니다)
+      case 'claw_sync': return this.onClawSync(ws, st, msg);
       // 🏴‍☠️ 고잉 울프호 해적 선장 — 대화 열쇠·인사, 퀘스트 제출
       case 'pirate_hello': return this.pirateIssueKey(ws, st, true);
       case 'pirate_key': return this.pirateIssueKey(ws, st, false);
@@ -4564,7 +4615,7 @@ export class VillageRoom {
       if (l && now - l.since >= CLAW_LOCK_MS) this.releaseClaw(m, 'timeout');
     }
   }
-  onClawStart(ws, st, msg) {
+  async onClawStart(ws, st, msg) {
     if (!st.joined) return;
     const m = clawMachineId(msg && msg.machineId);
     const fail = (reason, extra) => this.sendTo(ws, Object.assign({ t: 'claw_fail', reason: reason, machineId: m < 0 ? 0 : m }, extra || {}));
@@ -4587,7 +4638,18 @@ export class VillageRoom {
     const sessionId = 'cl' + now.toString(36) + Math.random().toString(36).slice(2, 8);
     this.clawLocks[m] = { machineId: m, byNick: st.nickname || '이웃', byId: st.id, since: now, ws: ws,
       sessionId: sessionId, stage: 'aim', aim: '', target: 0, half: 0, speed: 0, done: false };
-    this.sendTo(ws, { t: 'claw_started', machineId: m, sessionId: sessionId, coinsAfter: coins - CLAW_PRICE, price: CLAW_PRICE, lockMs: CLAW_LOCK_MS });
+    // 💸 히든 칭호 '코인 플렉서' — 받아들여진 판 시작 1회마다 1판 값(500코인)을 누적 사용 코인에 더합니다
+    //    (코인 부족·잠금 거절은 여기까지 오지 않습니다). 화면이 보낸 누적 값(spent·count)이 더 크면 그쪽을 따릅니다.
+    const rawSpent = (msg && msg.spent !== undefined) ? msg.spent : (msg && msg.count);
+    const pr = await this.clawApplyProgress(ws, st, rawSpent, CLAW_PRICE, now);
+    const spent = pr ? pr.count : 0;
+    const unlocked = !!(pr && (this.clawFlexerHiddenTitleUnlocked(st.nickname, CLAW_FLEXER_TITLE_ID) || spent >= CLAW_FLEXER_TITLE_NEED));
+    this.sendTo(ws, { t: 'claw_started', machineId: m, sessionId: sessionId, coinsAfter: coins - CLAW_PRICE, price: CLAW_PRICE, lockMs: CLAW_LOCK_MS, spent: spent, unlocked: unlocked });
+    if (pr && pr.opened.length) {
+      this.sendTo(ws, { t: 'claw_title_unlock', titles: pr.opened });
+      // 📋 서버가 직접 연 히든 칭호 — 마을 게시판에도 바로 기록합니다 (boardAddTitle이 중복을 걸러 냅니다)
+      for (let i = 0; i < pr.opened.length; i++) await this.boardAddTitle(pr.key, pr.opened[i], now);
+    }
   }
   // 1단계에서 인형을 잡았을 때 — 노린 인형이 그 기계의 2종 중 하나인지 확인하고 등급별 타이밍 값을 내려 줍니다
   onClawAim(ws, st, msg) {
@@ -4650,6 +4712,92 @@ export class VillageRoom {
     if (sid && sid !== l.sessionId) return;
     this.clawLocks[m] = null;
     this.sendTo(ws, { t: 'claw_released', machineId: m, sessionId: l.sessionId });
+  }
+
+  /* ------------------------------ 💸 히든 칭호 '코인 플렉서' (2027-01-02 ?v=20270102j) ------------------------------ */
+  // 인형뽑기 누적 사용 코인 — 50,000 이상(1판 500코인 × 100판)에서 해금 (서버 저장, '검수' 이름은 저장 제외)
+  clawSpentOf(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    if (!key) return 0;
+    const n = Math.floor(Number((this.clawSpentCoins || {})[key]) || 0);
+    return Math.max(0, Math.min(CLAW_FLEXER_COUNT_MAX, n));
+  }
+
+  clawFlexerTitlesFor(nick) {
+    const key = String(nick || '').trim().slice(0, 10);
+    const rec = key && this.clawFlexerTitles ? this.clawFlexerTitles[key] : null;
+    const out = [];
+    if (!rec) return out;
+    CLAW_FLEXER_HIDDEN_TITLE_IDS.forEach(function (id) { if (rec[id]) out.push(id); });
+    return out;
+  }
+
+  clawFlexerHiddenTitleUnlocked(nick, id) {
+    return this.clawFlexerTitlesFor(nick).indexOf(id) !== -1;
+  }
+
+  clawSpentStateFor(nick) {
+    return { count: this.clawSpentOf(nick), titles: this.clawFlexerTitlesFor(nick) };
+  }
+
+  clawSpentSaveCounts() {
+    const out = {};
+    Object.keys(this.clawSpentCoins || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.clawSpentCoins[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(CLAW_SPENT_COUNTS_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  clawFlexerSaveTitles() {
+    const out = {};
+    Object.keys(this.clawFlexerTitles || {}).forEach(function (k) {
+      if (k.indexOf('검수') !== 0) out[k] = this.clawFlexerTitles[k];
+    }.bind(this));
+    try { return this.ctx.storage.put(CLAW_FLEXER_HIDDEN_TITLES_KEY, out); } catch (e) { return Promise.resolve(); }
+  }
+
+  // 인형뽑기 사용 코인을 반영하고 50,000 이상이면 '코인 플렉서'를 한 번만 열어 줍니다.
+  //  · addCoins=CLAW_PRICE : 받아들여진 판 시작 1회 — 무조건 +500 (줄어들지 않음) · 화면이 보낸 누적 값이 더 크면 그쪽을 따릅니다
+  //  · addCoins=0          : claw_sync — 저장된 누적 값과 큰 쪽만 취합니다
+  async clawApplyProgress(ws, st, rawCount, addCoins, now) {
+    const key = String(st.nickname || '').trim().slice(0, 10);
+    if (!key) return null;
+    if (!this.clawSpentCoins || typeof this.clawSpentCoins !== 'object') this.clawSpentCoins = {};
+    const before = Math.max(0, Math.min(CLAW_FLEXER_COUNT_MAX, Math.floor(Number(this.clawSpentCoins[key]) || 0)));
+    const raw = Math.floor(Number(rawCount));
+    let next = before + (addCoins || 0);
+    if (isFinite(raw) && raw > next) next = raw;
+    const count = Math.max(0, Math.min(CLAW_FLEXER_COUNT_MAX, next));
+    if (count !== before) { this.clawSpentCoins[key] = count; await this.clawSpentSaveCounts(); }
+    const opened = [];
+    if (count >= CLAW_FLEXER_TITLE_NEED) {
+      if (!this.clawFlexerTitles || typeof this.clawFlexerTitles !== 'object') this.clawFlexerTitles = {};
+      let rec = this.clawFlexerTitles[key];
+      if (!rec || typeof rec !== 'object') rec = this.clawFlexerTitles[key] = {};
+      if (!rec[CLAW_FLEXER_TITLE_ID]) { rec[CLAW_FLEXER_TITLE_ID] = true; opened.push(CLAW_FLEXER_TITLE_ID); await this.clawFlexerSaveTitles(); }
+    }
+    return { key: key, count: count, opened: opened };
+  }
+
+  // 화면이 접속·재접속 때 보내는 누적 사용 코인 동기화 (다른 기기 이어받기·옛 기록 보정)
+  async onClawSync(ws, st, msg) {
+    if (!st.joined) return;
+    let raw = Math.floor(Number(msg && msg.count));
+    if (!isFinite(raw) || raw < 0) {
+      // 누적 판수만 보낸 경우(호환) — × 1판 값(500)
+      const plays = Math.floor(Number(msg && (msg.plays !== undefined ? msg.plays : msg.clawPlays)));
+      if (!isFinite(plays) || plays < 0) return;
+      raw = plays * CLAW_PRICE;
+    }
+    const now = Date.now();
+    const pr = await this.clawApplyProgress(ws, st, raw, 0, now);
+    if (!pr) return;
+    const unlocked = this.clawFlexerHiddenTitleUnlocked(st.nickname, CLAW_FLEXER_TITLE_ID) || pr.count >= CLAW_FLEXER_TITLE_NEED;
+    this.sendTo(ws, { t: 'claw_spent_ok', count: pr.count, unlocked: unlocked });
+    if (pr.opened.length) {
+      this.sendTo(ws, { t: 'claw_title_unlock', titles: pr.opened });
+      for (let i = 0; i < pr.opened.length; i++) await this.boardAddTitle(pr.key, pr.opened[i], now);
+    }
   }
 
   // ⛺ 캠핑장 모닥불 굽기 — CAMP_GRILL에 있는 생 간식만 받아, 같은 장면 사람들에게 굽는 중임을 알립니다.
@@ -5164,6 +5312,8 @@ export class VillageRoom {
         rail: this.railStateFor(nickname),
         // 📿 사주 광신도 — 내 도인 유료 상담 누적 횟수 · 해금된 히든 칭호
         hermitPaid: this.hermitPaidStateFor(nickname),
+        // 💸 코인 플렉서 — 내 인형뽑기 누적 사용 코인 · 해금된 히든 칭호
+        clawSpent: this.clawSpentStateFor(nickname),
         // 🐑 서버 시각(ms) — 기기 시계가 틀려도 새해 붉은양 코스튬 지급 기간을 서버 시각 기준으로 판단하게 합니다
         now: wnow,
         sheepGift: sheepGiftOpenAt(wnow),
@@ -5430,6 +5580,7 @@ export class VillageRoom {
     if (v === COOK20_TITLE_ID && (this.cook20HiddenTitleUnlocked(nick, v) || this.cook20CountOf(nick) >= COOK20_TITLE_NEED)) return v;
     if (v === RAIL_TITLE_ID && (this.railHiddenTitleUnlocked(nick, v) || this.railCountOf(nick) >= RAIL_TITLE_NEED)) return v;
     if (v === HERMIT_TITLE_ID && (this.hermitHiddenTitleUnlocked(nick, v) || this.hermitPaidCountOf(nick) >= HERMIT_TITLE_NEED)) return v;
+    if (v === CLAW_FLEXER_TITLE_ID && (this.clawFlexerHiddenTitleUnlocked(nick, v) || this.clawSpentOf(nick) >= CLAW_FLEXER_TITLE_NEED)) return v;
     // 🐋 고래를 도와준(기여 1마리 이상) 사람만 — 고래가 떠난 뒤에만 '고래의 은인'을 달 수 있습니다
     if (v === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(nick)) return v;
     return '';
@@ -8133,7 +8284,8 @@ export class VillageRoom {
       || (titleId === WHALE_SAVIOR_TITLE_ID && this.whaleHasSavior(st.nickname))
       || (titleId === COOK20_TITLE_ID && (this.cook20HiddenTitleUnlocked(nick, titleId) || this.cook20CountOf(nick) >= COOK20_TITLE_NEED))
       || (titleId === RAIL_TITLE_ID && (this.railHiddenTitleUnlocked(nick, titleId) || this.railCountOf(nick) >= RAIL_TITLE_NEED))
-      || (titleId === HERMIT_TITLE_ID && (this.hermitHiddenTitleUnlocked(nick, titleId) || this.hermitPaidCountOf(nick) >= HERMIT_TITLE_NEED));
+      || (titleId === HERMIT_TITLE_ID && (this.hermitHiddenTitleUnlocked(nick, titleId) || this.hermitPaidCountOf(nick) >= HERMIT_TITLE_NEED))
+      || (titleId === CLAW_FLEXER_TITLE_ID && (this.clawFlexerHiddenTitleUnlocked(nick, titleId) || this.clawSpentOf(nick) >= CLAW_FLEXER_TITLE_NEED));
     if (!allowed) return;
     const now = Date.now();
     if (!(now - (st.titleNewsAt || 0) < 5000)) { st.titleNewsAt = now; st.titleNewsCount = 0; }

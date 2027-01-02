@@ -1737,6 +1737,9 @@
         // 📿 사주 광신도 히든 칭호 — 도인 유료 상담(코인 차감 성공) 누적 횟수 · 해금 목록
         hermitPaidCount: S.hermitPaidCount || 0,
         hermitTitles: S.hermitTitles || [],
+        // 💸 코인 플렉서 히든 칭호 — 인형뽑기 누적 사용 코인 · 해금 목록
+        clawSpentCoins: S.clawSpentCoins || 0,
+        clawFlexerTitles: S.clawFlexerTitles || [],
         owlFed: S.owlFed || 0,
         owlAdopted: !!S.owlAdopted,
         sunSpots: S.sunSpots || {},
@@ -2104,7 +2107,9 @@
     // 🛒 레일 폭주족 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
     rail: { key: 'railCount', icon: '🛒', name: '광차', unit: '회', short: '회', badge: '#5a4636', bar: 'linear-gradient(90deg, #d9c3a5, #8a6a4a)' },
     // 📿 사주 광신도 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
-    hermit: { key: 'hermitPaidCount', icon: '📿', name: '도인 상담', unit: '회', short: '회', badge: '#5a3f6e', bar: 'linear-gradient(90deg, #d9c2ea, #8a6ab0)' }
+    hermit: { key: 'hermitPaidCount', icon: '📿', name: '도인 상담', unit: '회', short: '회', badge: '#5a3f6e', bar: 'linear-gradient(90deg, #d9c2ea, #8a6ab0)' },
+    // 💸 코인 플렉서 히든 칭호 배지 색 (일반 칭호 목록 TITLE_KIND_ORDER에는 넣지 않습니다)
+    claw: { key: 'clawSpentCoins', icon: '🧸', name: '인형뽑기', unit: '코인', short: '코인', badge: '#5a3f7a', bar: 'linear-gradient(90deg, #d9c2f0, #8a6ab8)' }
   };
   const TITLE_KIND_ORDER = ['farm', 'fish', 'bake', 'game', 'holdem', 'petcook', 'bug', 'ore', 'fossil', 'star'];
   const TITLES = [
@@ -2176,7 +2181,9 @@
     // 🛒 히든 칭호 '레일 폭주족' — 광차를 100번 타면 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
     { id: 'rail_racer', kind: 'rail', emoji: '🛒', name: '레일 폭주족' },
     // 📿 히든 칭호 '사주 광신도' — 도인에게 코인을 내고 유료 메뉴(운세·사주·로또)를 합산 30회 이용하면 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
-    { id: 'saju_fanatic', kind: 'hermit', emoji: '📿', name: '사주 광신도' }
+    { id: 'saju_fanatic', kind: 'hermit', emoji: '📿', name: '사주 광신도' },
+    // 💸 히든 칭호 '코인 플렉서' — 인형뽑기 누적 사용 코인 50,000 이상(1판 500코인 × 100판)에서 해금 (따기 전에는 목록·진행도·개수 어디에도 안 보임)
+    { id: 'coin_flexer', kind: 'claw', emoji: '💸', name: '코인 플렉서' }
   ];
   HIDDEN_TITLES.forEach(function (t) { TITLE_BY_ID[t.id] = t; });
   function isSilphiHiddenTitle(id) { return id === 'silphi_love' || id === 'silphi_friend' || id === 'silphi_outcast'; }
@@ -2198,6 +2205,11 @@
   const HERMIT_TITLE_NEED = 30;
   const HERMIT_COUNT_MAX = 999999;
   function isHermitHiddenTitle(id) { return id === HERMIT_HIDDEN_TITLE_ID; }
+  // 💸 코인 플렉서 — 인형뽑기 누적 사용 코인 1판당 500코인씩 세어 50,000코인(100판)에서 해금
+  const CLAW_FLEXER_HIDDEN_TITLE_ID = 'coin_flexer';
+  const CLAW_FLEXER_TITLE_NEED = 50000;
+  const CLAW_FLEXER_COUNT_MAX = 999999999;
+  function isClawFlexerHiddenTitle(id) { return id === CLAW_FLEXER_HIDDEN_TITLE_ID; }
 
   // ------------------------------------------------------------------ 🔭 캠핑장 통나무 의자 별자리 관찰 (2027-01-02 ?v=20270102h)
   //  · 계절 4 × 9 = 36별자리 — 실제 별자리 모양을 딴 별 좌표(x·y 0~1) · 밝기 m(1~4) · 연결선(edges)
@@ -2893,6 +2905,19 @@
     hermitTitles: (function () {
       const arr = Array.isArray(save.hermitTitles) ? save.hermitTitles : [];
       return arr.filter(function (id, i) { return isHermitHiddenTitle(id) && arr.indexOf(id) === i; });
+    })(),
+    // 💸 코인 플렉서 히든 칭호 — 인형뽑기 누적 사용 코인 · 해금 목록 (서버와 동기화)
+    //    · 예전 누적 판수(clawPlays·claw_plays)만 있으면 × 1판 값(500코인)으로 보정합니다
+    clawSpentCoins: (function () {
+      const cur = Number.isFinite(save.clawSpentCoins) ? Math.max(0, Math.floor(Number(save.clawSpentCoins))) : 0;
+      const plays = Math.floor(Number(save.clawPlays !== undefined ? save.clawPlays : save.claw_plays) || 0);
+      const legacy = Math.max(0, plays) * 500;
+      const oldSpend = Math.floor(Number(save.clawSpend) || 0);
+      return Math.max(0, Math.min(CLAW_FLEXER_COUNT_MAX, Math.max(cur, legacy, Math.max(0, oldSpend))));
+    })(),
+    clawFlexerTitles: (function () {
+      const arr = Array.isArray(save.clawFlexerTitles) ? save.clawFlexerTitles : [];
+      return arr.filter(function (id, i) { return isClawFlexerHiddenTitle(id) && arr.indexOf(id) === i; });
     })(),
     // 🦉 빛 올빼미 교감 횟수(0~100)와 입양 여부 (서버 저장이 진짜, 화면은 사본)
     owlFed: Number.isFinite(save.owlFed) ? Math.max(0, Math.min(100, Math.floor(Number(save.owlFed)))) : 0,
@@ -6993,6 +7018,8 @@
     if (isRailHiddenTitle(id)) return (S.railCount || 0) >= RAIL_TITLE_NEED || (Array.isArray(S.railTitles) && S.railTitles.indexOf(id) !== -1);
     // 📿 사주 광신도 — 도인 유료 상담 30회(로컬) 또는 서버 해금 확인
     if (isHermitHiddenTitle(id)) return (S.hermitPaidCount || 0) >= HERMIT_TITLE_NEED || (Array.isArray(S.hermitTitles) && S.hermitTitles.indexOf(id) !== -1);
+    // 💸 코인 플렉서 — 인형뽑기 누적 사용 코인 50,000 이상(로컬) 또는 서버 해금 확인
+    if (isClawFlexerHiddenTitle(id)) return (S.clawSpentCoins || 0) >= CLAW_FLEXER_TITLE_NEED || (Array.isArray(S.clawFlexerTitles) && S.clawFlexerTitles.indexOf(id) !== -1);
     const t = TITLE_BY_ID[id];
     return !!t && titleCountOf(t.kind) >= t.need;
   }
@@ -7009,7 +7036,7 @@
     if (!S.connected || !S.joined) return [];
     if (!Array.isArray(S.boardTitlesSent)) S.boardTitlesSent = [];
     // 🐲 요리왕비룡·🛒 레일 폭주족 히든 칭호도 해금됐는데 게시판 소식이 빠졌으면 함께 재전송합니다 (다른 히든 칭호는 기존처럼 서버가 직접 기록)
-    const backfillHidden = HIDDEN_TITLES.filter(function (t) { return isCook20HiddenTitle(t.id) || isRailHiddenTitle(t.id) || isHermitHiddenTitle(t.id); });
+    const backfillHidden = HIDDEN_TITLES.filter(function (t) { return isCook20HiddenTitle(t.id) || isRailHiddenTitle(t.id) || isHermitHiddenTitle(t.id) || isClawFlexerHiddenTitle(t.id); });
     const todo = TITLES.concat(backfillHidden).filter(function (t) { return titleUnlocked(t.id) && S.boardTitlesSent.indexOf(t.id) === -1; });
     if (!todo.length) return [];
     const sentIds = [];
@@ -7351,6 +7378,97 @@
     return S.hermitPaidCount;
   }
 
+  /* ------------------------------------------------------------------ 💸 히든 칭호 '코인 플렉서' */
+  // 인형뽑기에서 서버가 받아들여 코인이 실제로 차감된 판(claw_started)마다 1판 값(500코인)씩 셉니다.
+  // 50,000코인(100판)째에 해금 — 따기 전에는 칭호 목록·진행도·개수 어디에도 보이지 않습니다.
+  function clawFlexerTitleUnlocked() { return titleUnlocked(CLAW_FLEXER_HIDDEN_TITLE_ID); }
+  function sendClawSpentProgress() {
+    if (!S.connected) return false;
+    return net.send({ t: 'claw_sync', count: S.clawSpentCoins || 0 });
+  }
+  function grantClawFlexerTitleLocal() {
+    const t = TITLE_BY_ID[CLAW_FLEXER_HIDDEN_TITLE_ID];
+    if (!t) return false;
+    if (!Array.isArray(S.clawFlexerTitles)) S.clawFlexerTitles = [];
+    if (S.clawFlexerTitles.indexOf(t.id) !== -1) return false;
+    S.clawFlexerTitles.push(t.id);
+    persist();
+    updateTitleChip();
+    if (S.titleOpen) renderTitlePanel();
+    sfx.fanfare();
+    if (!S.title) equipTitle(t.id);
+    toast('🏅 숨겨진 칭호 「' + t.name + '」' + josa(t.name, '을', '를') + ' 얻었어요!');
+    return true;
+  }
+  function announceClawFlexerTitleIfNeeded() {
+    if (!clawFlexerTitleUnlocked()) return false;
+    if (!Array.isArray(S.boardTitlesSent)) S.boardTitlesSent = [];
+    if (S.boardTitlesSent.indexOf(CLAW_FLEXER_HIDDEN_TITLE_ID) !== -1) return false;
+    const t = TITLE_BY_ID[CLAW_FLEXER_HIDDEN_TITLE_ID];
+    if (!t) return false;
+    if (net.send({ t: 'title_unlock', titleId: t.id, titleName: t.name })) {
+      markTitleSent(t.id);
+      return true;
+    }
+    return false;
+  }
+  // 서버가 해금을 확인해 알려 준 경우 — 보통은 화면이 이미 50,000코인째에 먼저 열어 두어 중복 알림이 나지 않습니다
+  function onClawTitleUnlock(titles) {
+    if (!Array.isArray(titles)) return;
+    if (!Array.isArray(S.clawFlexerTitles)) S.clawFlexerTitles = [];
+    const fresh = [];
+    titles.forEach(function (id) {
+      if (!isClawFlexerHiddenTitle(id)) return;
+      if (S.clawFlexerTitles.indexOf(id) === -1) { S.clawFlexerTitles.push(id); fresh.push(id); }
+    });
+    if (!fresh.length) return;
+    persist();
+    updateTitleChip();
+    if (S.titleOpen) renderTitlePanel();
+    const names = fresh.map(function (id) { const t = TITLE_BY_ID[id]; return t ? t.name : id; });
+    sfx.fanfare();
+    if (!S.title) equipTitle(fresh[fresh.length - 1]);
+    toast('🏅 숨겨진 칭호 「' + names.join('」 · 「') + '」' + josa(names[names.length - 1], '을', '를') + ' 얻었어요!');
+  }
+  // 서버 state의 clawSpent { count, titles } — 새 기기·다른 접속에서도 진행도·해금을 이어받습니다
+  function applyClawSpentState(src) {
+    if (!src || typeof src !== 'object') return;
+    let changed = false;
+    const sc = Math.max(0, Math.min(CLAW_FLEXER_COUNT_MAX, Math.floor(Number(src.count) || 0)));
+    if (sc > (S.clawSpentCoins || 0)) { S.clawSpentCoins = sc; changed = true; }
+    if (!Array.isArray(S.clawFlexerTitles)) S.clawFlexerTitles = [];
+    const serverTitles = Array.isArray(src.titles) ? src.titles : [];
+    serverTitles.forEach(function (id) {
+      if (isClawFlexerHiddenTitle(id) && S.clawFlexerTitles.indexOf(id) === -1) { S.clawFlexerTitles.push(id); changed = true; }
+    });
+    if ((S.clawSpentCoins || 0) >= CLAW_FLEXER_TITLE_NEED && S.clawFlexerTitles.indexOf(CLAW_FLEXER_HIDDEN_TITLE_ID) === -1) {
+      S.clawFlexerTitles.push(CLAW_FLEXER_HIDDEN_TITLE_ID); changed = true;
+    }
+    if (changed) { persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel(); }
+    // 이 기기에 더 많이 기록돼 있으면(다른 기기·옛 기록) 서버로 올려 맞춥니다
+    if (S.connected && (S.clawSpentCoins || 0) > sc) sendClawSpentProgress();
+    if (clawFlexerTitleUnlocked() && serverTitles.indexOf(CLAW_FLEXER_HIDDEN_TITLE_ID) === -1) {
+      // 이미 50,000코인을 넘긴 기록을 이어받은 경우 — 처음 열리는 순간 해금 안내
+      grantClawFlexerTitleLocal();
+      announceClawFlexerTitleIfNeeded();
+    }
+  }
+  // 인형뽑기 판 시작(claw_started) 1회 반영 — 서버가 센 spent(있으면)와 이 기기 기록 중 큰 쪽을 쓰고, 50,000코인째에 해금
+  function bumpClawSpent(serverSpent) {
+    const before = S.clawSpentCoins || 0;
+    const sc = Math.floor(Number(serverSpent));
+    let after = before + CLAW_PRICE;
+    if (isFinite(sc) && sc > after) after = sc;
+    S.clawSpentCoins = Math.max(0, Math.min(CLAW_FLEXER_COUNT_MAX, after));
+    persist();
+    if ((S.clawSpentCoins || 0) >= CLAW_FLEXER_TITLE_NEED && (!Array.isArray(S.clawFlexerTitles) || S.clawFlexerTitles.indexOf(CLAW_FLEXER_HIDDEN_TITLE_ID) === -1)) {
+      grantClawFlexerTitleLocal();
+      sendClawSpentProgress();
+    }
+    announceClawFlexerTitleIfNeeded();
+    return S.clawSpentCoins;
+  }
+
   function updateTitleChip() {
     if (!dom.btnTitle) return;
     const t = TITLE_BY_ID[S.title] || null;
@@ -7422,7 +7540,7 @@
       });
     });
     // 🏴‍☠️ ☀️ 히든 칭호 — 해금된 뒤에만 목록에 나타납니다 (달성 전에는 존재 자체를 보여 주지 않음)
-    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }, { kind: 'jazz', label: '🥃 로우 타이드 칭호' }, { kind: 'whale', label: '🐋 고래 칭호' }, { kind: 'cook20', label: '🐲 요리 칭호' }, { kind: 'rail', label: '🛒 광차 칭호' }, { kind: 'hermit', label: '📿 도인 칭호' }].forEach(function (hk) {
+    [{ kind: 'pirate', label: '🏴‍☠️ 해적 칭호' }, { kind: 'silphi', label: '🌿 낙원 칭호' }, { kind: 'jazz', label: '🥃 로우 타이드 칭호' }, { kind: 'whale', label: '🐋 고래 칭호' }, { kind: 'cook20', label: '🐲 요리 칭호' }, { kind: 'rail', label: '🛒 광차 칭호' }, { kind: 'hermit', label: '📿 도인 칭호' }, { kind: 'claw', label: '🧸 인형뽑기 칭호' }].forEach(function (hk) {
       const got = HIDDEN_TITLES.filter(function (t) { return t.kind === hk.kind && titleUnlocked(t.id); });
       if (!got.length) return;
       dom.titleList.appendChild(el('p', 'title-group', hk.label));
@@ -26785,6 +26903,8 @@
           if (msg.rail && typeof msg.rail === 'object') applyRailState(msg.rail);
           // 📿 사주 광신도 — 서버에 저장된 도인 유료 상담 누적 횟수·해금 칭호 (count · titles)
           if (msg.hermitPaid && typeof msg.hermitPaid === 'object') applyHermitPaidState(msg.hermitPaid);
+          // 💸 코인 플렉서 — 서버에 저장된 인형뽑기 누적 사용 코인·해금 칭호 (count · titles)
+          if (msg.clawSpent && typeof msg.clawSpent === 'object') applyClawSpentState(msg.clawSpent);
           // 📋 접속할 때 한 번 — 아직 게시판에 안 알린 칭호(예전 해금 포함)를 재전송합니다
           scheduleTitleBackfill();
           // 🐋 고래가 나타났다! — 전 마을 공용 진행률 + 내 기여도·수령 여부 (업데이트 공지와 별도로 이벤트 창을 띄움)
@@ -27078,6 +27198,25 @@
         }
         case 'hermit_title_unlock': {
           onHermitTitleUnlock(msg.titles);
+          break;
+        }
+        // 💸 히든 칭호 '코인 플렉서' — 인형뽑기 누적 사용 코인 동기화・서버 해금 확인
+        case 'claw_spent_ok': {
+          if (typeof msg.count === 'number' && isFinite(msg.count)) {
+            const sc = Math.max(0, Math.min(CLAW_FLEXER_COUNT_MAX, Math.floor(msg.count)));
+            if (sc > (S.clawSpentCoins || 0)) {
+              S.clawSpentCoins = sc;
+              if (sc >= CLAW_FLEXER_TITLE_NEED && (!Array.isArray(S.clawFlexerTitles) || S.clawFlexerTitles.indexOf(CLAW_FLEXER_HIDDEN_TITLE_ID) === -1)) {
+                if (!Array.isArray(S.clawFlexerTitles)) S.clawFlexerTitles = [];
+                S.clawFlexerTitles.push(CLAW_FLEXER_HIDDEN_TITLE_ID);
+              }
+              persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel();
+            }
+          }
+          break;
+        }
+        case 'claw_title_unlock': {
+          onClawTitleUnlock(msg.titles);
           break;
         }
         case 'sun_owl_feed_ok': {
@@ -31391,6 +31530,8 @@
     if (msg && typeof msg.coinsAfter === 'number' && isFinite(msg.coinsAfter)) {
       S.coins = Math.max(0, Math.floor(msg.coinsAfter));
       persist(); updateWallet();
+      // 💸 히든 칭호 '코인 플렉서' — 서버가 받아들인 판 시작 1회 = 500코인 사용 누적 (50,000코인째 해금)
+      bumpClawSpent(msg && msg.spent);
     }
     if (!CLAW.open || !CLAW.machine) return;
     if (Number(msg.machineId) !== clawMachineIndex(CLAW.machine)) return;
@@ -41296,6 +41437,16 @@
       persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel();
       return S.hermitPaidCount;
     },
+    // 💸 코인 플렉서 히든 칭호 검수용
+    simulateClawFlexerUnlock: function (titles) { onClawTitleUnlock(titles); return (S.clawFlexerTitles || []).slice(); },
+    clawSpentState: function () { return { count: S.clawSpentCoins || 0, titles: (S.clawFlexerTitles || []).slice(), unlocked: titleUnlocked('coin_flexer'), equipped: S.title }; },
+    applyClawSpentState: function (m) { applyClawSpentState(m); return { count: S.clawSpentCoins || 0, titles: (S.clawFlexerTitles || []).slice(), unlocked: titleUnlocked('coin_flexer'), equipped: S.title }; },
+    setClawSpentCoins: function (n) {
+      S.clawSpentCoins = Math.max(0, Math.min(CLAW_FLEXER_COUNT_MAX, Math.floor(Number(n) || 0)));
+      persist(); updateTitleChip(); if (S.titleOpen) renderTitlePanel();
+      return S.clawSpentCoins;
+    },
+    bumpClawSpent: function (serverSpent) { return bumpClawSpent(serverSpent); },
     openSilphi: function () { talkToSilphi(); return false; },
     closeSilphi: function () { setChatOpen(false); return true; },
     silphiAsk: function (text) { appendSilphiLine('me', text); silphiEngageUntil = Date.now() + 8000; silphiAsk(text); return true; },
