@@ -336,11 +336,13 @@
   });
 
   /* 🧸 2027-01-02(?v=20270102d) 인형뽑기 가게 — 도트 인형 20종을 GATHER_ITEMS에 등록해 가방·선물·편지 동봉을 그대로 씁니다.
-     · plush: true — 잡화점 시세표·팔기·전부 팔기 목록에서는 빼고, 가방에 있을 때만 보여요(가방 칸은 씁니다).
+     · plush: true — 2027-01-02(?v=20270102e)부터 잡화점 [팔기]에서 등급별 고정가(일반 150 · 귀함 250 · 희귀 400코인)로 팔 수 있어요.
+       단, 집에 가구로 놓아 둔 인형은 빼고 미배치 여분만(plushSellRemaining = furnOwnedTotal - myHousesPlacedCount) 팔 수 있고,
+       '가방 전부 팔기'와 시세표(secret)에는 올리지 않습니다. 가격은 PLUSHIES의 sell 값(고정가)입니다.
      · 집에는 FURNITURE의 1×1 가구(plush_*)로도 등록되어 [🪑 가구 배치]에서 놓을 수 있어요. */
   (window.PLUSHIES || []).forEach(function (p) {
     window.GATHER_ITEMS[p.id] = {
-      name: p.name + ' 인형', price: p.price, fixed: true, secret: true, plush: true,
+      name: p.name + ' 인형', price: (p.sell || p.price), fixed: true, secret: true, plush: true, rarity: p.rarity,
       desc: p.desc,
       hint: '🧸 인형뽑기 가게'
     };

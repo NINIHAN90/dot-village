@@ -422,33 +422,37 @@ window.FIREWORKS = [
 /* 🧸 인형뽑기 가게 (2027-01-02 ?v=20270102d) — 도트 인형 20종 (일반 10 · 귀함 6 · 희귀 4)
  *    · id 'plush_<key>' — 가방(S.inv · shop-data.js GATHER_ITEMS 등록)과 집 가구(FURNITURE 1×1)에서 같은 id를 씁니다.
  *    · PLUSH_MACHINES[기계번호 0..9] = [인형A, 인형B] — 20종을 중복 없이 두 종씩 배정합니다.
- *    · 등급별 집게 난이도·성공 구간은 서버(src/worker.js CLAW_TIER)가 정합니다. */
+ *    · 등급별 집게 난이도·성공 구간은 서버(src/worker.js CLAW_TIER)가 정합니다.
+ *    · 2027-01-02(?v=20270102e) 잡화점 [팔기] — 잡화점 판매가(고정)는 등급별 PLUSH_SELL(일반 150 · 귀함 250 · 희귀 400코인),
+ *      집에 가구로 놓아 둔 인형은 제외한 '미배치 여분'만 팔 수 있습니다. */
 window.PLUSH_RARITY = {
   common: { label: '일반', color: '#4f9a52', bg: '#def0d6', line: '#b8d3a8' },
   uncommon: { label: '귀함', color: '#3f6fc4', bg: '#dbe5f6', line: '#b0c5e8' },
   epic: { label: '희귀', color: '#c98a1e', bg: '#fbe9c5', line: '#e7cb8e' }
 };
+// 💰 2027-01-02(?v=20270102e) 잡화점 인형 판매가(고정) — 일반 150 · 귀함 250 · 희귀 400코인
+window.PLUSH_SELL = { common: 150, uncommon: 250, epic: 400 };
 window.PLUSHIES = [
-  { id: 'plush_bear', key: 'bear', name: '곰돌이', rarity: 'common', price: 60, desc: '클래식 1등 인형 · 크림 주둥이' },
-  { id: 'plush_rabbit', key: 'rabbit', name: '흰 토끼', rarity: 'common', price: 60, desc: '길쭉 분홍 귀 · 흰 동글 몸' },
-  { id: 'plush_shiba', key: 'shiba', name: '시바견', rarity: 'common', price: 60, desc: '눈썹 점 · 크림 볼 시바견' },
-  { id: 'plush_calico', key: 'calico', name: '삼색 고양이', rarity: 'common', price: 60, desc: '삼색 얼룩 · 줄무늬 꼬리' },
-  { id: 'plush_chick', key: 'chick', name: '병아리', rarity: 'common', price: 60, desc: '노란 솜털 · 작은 주황 부리' },
-  { id: 'plush_frog', key: 'frog', name: '개구리', rarity: 'common', price: 60, desc: '볼록 눈두덩이 · 초록 개구리' },
-  { id: 'plush_penguin', key: 'penguin', name: '아기 펭귄', rarity: 'common', price: 60, desc: '하얀 얼굴 · 주황 부리와 발' },
-  { id: 'plush_duck', key: 'duck', name: '아기 오리', rarity: 'common', price: 60, desc: '넓적 주황 부리 · 아기 오리' },
-  { id: 'plush_hamster', key: 'hamster', name: '햄스터', rarity: 'common', price: 60, desc: '해바라기씨 꼭 안고 있기' },
-  { id: 'plush_squirrel', key: 'squirrel', name: '다람쥐', rarity: 'common', price: 60, desc: '부슬부슬 큰 꼬리 · 도토리' },
-  { id: 'plush_panda', key: 'panda', name: '판다', rarity: 'uncommon', price: 120, desc: '검은 눈 패치 · 하얀 배' },
-  { id: 'plush_otter', key: 'otter', name: '수달', rarity: 'uncommon', price: 120, desc: '부채꼴 조개를 꼭 들고 있기' },
-  { id: 'plush_seal', key: 'seal', name: '물개', rarity: 'uncommon', price: 120, desc: '몽글몽글 하늘색 · 수염' },
-  { id: 'plush_redpanda', key: 'redpanda', name: '레서판다', rarity: 'uncommon', price: 120, desc: '흰 볼 · 줄무늬 꼬리' },
-  { id: 'plush_fennec', key: 'fennec', name: '사막여우', rarity: 'uncommon', price: 120, desc: '커다란 귀 · 흰 꼬리 끝' },
-  { id: 'plush_pig', key: 'pig', name: '아기 돼지', rarity: 'uncommon', price: 120, desc: '분홍 돼지코 · 꼬불꼬리' },
-  { id: 'plush_dragon', key: 'dragon', name: '아기 용', rarity: 'epic', price: 220, desc: '민트빛 아기 용 · 작은 날개와 뿔' },
-  { id: 'plush_unicorn', key: 'unicorn', name: '유니콘', rarity: 'epic', price: 220, desc: '무지개 갈기 · 황금 뿔' },
-  { id: 'plush_goldbear', key: 'goldbear', name: '황금 곰돌이', rarity: 'epic', price: 220, desc: '반짝이는 황금빛 · 아기 왕관' },
-  { id: 'plush_starcat', key: 'starcat', name: '별빛 고양이', rarity: 'epic', price: 220, desc: '네이비 별무늬 · 노란 별눈' }
+  { id: 'plush_bear', key: 'bear', name: '곰돌이', rarity: 'common', price: 60, sell: 150, desc: '클래식 1등 인형 · 크림 주둥이' },
+  { id: 'plush_rabbit', key: 'rabbit', name: '흰 토끼', rarity: 'common', price: 60, sell: 150, desc: '길쭉 분홍 귀 · 흰 동글 몸' },
+  { id: 'plush_shiba', key: 'shiba', name: '시바견', rarity: 'common', price: 60, sell: 150, desc: '눈썹 점 · 크림 볼 시바견' },
+  { id: 'plush_calico', key: 'calico', name: '삼색 고양이', rarity: 'common', price: 60, sell: 150, desc: '삼색 얼룩 · 줄무늬 꼬리' },
+  { id: 'plush_chick', key: 'chick', name: '병아리', rarity: 'common', price: 60, sell: 150, desc: '노란 솜털 · 작은 주황 부리' },
+  { id: 'plush_frog', key: 'frog', name: '개구리', rarity: 'common', price: 60, sell: 150, desc: '볼록 눈두덩이 · 초록 개구리' },
+  { id: 'plush_penguin', key: 'penguin', name: '아기 펭귄', rarity: 'common', price: 60, sell: 150, desc: '하얀 얼굴 · 주황 부리와 발' },
+  { id: 'plush_duck', key: 'duck', name: '아기 오리', rarity: 'common', price: 60, sell: 150, desc: '넓적 주황 부리 · 아기 오리' },
+  { id: 'plush_hamster', key: 'hamster', name: '햄스터', rarity: 'common', price: 60, sell: 150, desc: '해바라기씨 꼭 안고 있기' },
+  { id: 'plush_squirrel', key: 'squirrel', name: '다람쥐', rarity: 'common', price: 60, sell: 150, desc: '부슬부슬 큰 꼬리 · 도토리' },
+  { id: 'plush_panda', key: 'panda', name: '판다', rarity: 'uncommon', price: 120, sell: 250, desc: '검은 눈 패치 · 하얀 배' },
+  { id: 'plush_otter', key: 'otter', name: '수달', rarity: 'uncommon', price: 120, sell: 250, desc: '부채꼴 조개를 꼭 들고 있기' },
+  { id: 'plush_seal', key: 'seal', name: '물개', rarity: 'uncommon', price: 120, sell: 250, desc: '몽글몽글 하늘색 · 수염' },
+  { id: 'plush_redpanda', key: 'redpanda', name: '레서판다', rarity: 'uncommon', price: 120, sell: 250, desc: '흰 볼 · 줄무늬 꼬리' },
+  { id: 'plush_fennec', key: 'fennec', name: '사막여우', rarity: 'uncommon', price: 120, sell: 250, desc: '커다란 귀 · 흰 꼬리 끝' },
+  { id: 'plush_pig', key: 'pig', name: '아기 돼지', rarity: 'uncommon', price: 120, sell: 250, desc: '분홍 돼지코 · 꼬불꼬리' },
+  { id: 'plush_dragon', key: 'dragon', name: '아기 용', rarity: 'epic', price: 220, sell: 400, desc: '민트빛 아기 용 · 작은 날개와 뿔' },
+  { id: 'plush_unicorn', key: 'unicorn', name: '유니콘', rarity: 'epic', price: 220, sell: 400, desc: '무지개 갈기 · 황금 뿔' },
+  { id: 'plush_goldbear', key: 'goldbear', name: '황금 곰돌이', rarity: 'epic', price: 220, sell: 400, desc: '반짝이는 황금빛 · 아기 왕관' },
+  { id: 'plush_starcat', key: 'starcat', name: '별빛 고양이', rarity: 'epic', price: 220, sell: 400, desc: '네이비 별무늬 · 노란 별눈' }
 ];
 window.PLUSH_MACHINES = [
   ['plush_bear', 'plush_rabbit'],

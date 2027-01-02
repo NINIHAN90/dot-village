@@ -4711,47 +4711,71 @@
     return 'fish';
   }
 
+  // 🧸 2027-01-02(?v=20270102e) 인형뽑기 인형 — 잡화점 [팔기]에서 팔 수 있는 '미배치 여분' 수량.
+  //    · 총 보유(furnOwnedTotal = 가구 보관함 S.owned + 가방 S.inv)에서 내 집 전 층에 가구로 놓아 둔 수(myHousesPlacedCount)를 뺍니다.
+  //    · 선물 여분 기준(집에 놓아 둔 인형 수 제외)과 같은 계산입니다. 일반 150 · 귀함 250 · 희귀 400코인(고정가, PLUSH_SELL).
+  function plushSellRemaining(id) {
+    if (!(GATHER_ITEMS[id] && GATHER_ITEMS[id].plush)) return 0;
+    return Math.max(0, furnOwnedTotal(id) - myHousesPlacedCount(id));
+  }
+  // 팔린 인형 qty개를 보유에서 뺍니다 — 가방(S.inv)을 먼저 줄이고 모자라면 가구 보관함(S.owned)에서 뺍니다.
+  function plushSellDeduct(id, qty) {
+    const n = Math.max(0, Math.floor(Number(qty) || 0));
+    const fromBag = Math.min(gatherCount(id), n);
+    if (fromBag > 0) S.inv[id] = gatherCount(id) - fromBag;
+    const rest = n - fromBag;
+    if (rest > 0) S.owned[id] = Math.max(0, (Math.floor(Number(S.owned[id]) || 0)) - rest);
+  }
+
   function sellOne(kind, id) {
-    if (GATHER_ITEMS[id] && GATHER_ITEMS[id].plush) { toast('🧸 인형은 팔 수 없어요 · 집에 가구로 놓거나 이웃에게 선물해 보세요'); return 0; }
+    const isPlush = !!(GATHER_ITEMS[id] && GATHER_ITEMS[id].plush);
+    if (isPlush && plushSellRemaining(id) <= 0) { toast('🧸 집에 놓아 둔 인형은 팔 수 없어요 · 여분이 있어야 팔 수 있어요'); return 0; }
     if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
     if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) { toast('🍜 떡국은 팔 수 없어요 · 가방에서 [먹기]로 먹어 보세요'); return 0; }
     const have = kind === 'fish' ? fishBagCount(id)
       : kind === 'bug' ? bugBagCount(id)
       : kind === 'ore' ? oreBagCount(id)
       : kind === 'fossil' ? fossilBagCount(id)
-      : kind === 'bread' ? breadCount(id) : gatherCount(id);
+      : kind === 'bread' ? breadCount(id)
+      : isPlush ? plushSellRemaining(id) : gatherCount(id);
     if (have <= 0) { toast('가방에 없는 물건이에요'); return 0; }
     const price = sellPrice(kind, id);
     if (kind === 'fish') S.fishBag[id] = have - 1;
     else if (kind === 'bug') S.bugBag[id] = have - 1;
     else if (kind === 'ore') S.oreBag[id] = have - 1;
     else if (kind === 'fossil') { if (have - 1 > 0) S.fossilBag[id] = have - 1; else delete S.fossilBag[id]; }
+    else if (isPlush) plushSellDeduct(id, 1);
     else S.inv[id] = have - 1;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
+    if (isPlush && S.furnishOpen) renderFurnish();
     sfx.pickup();
     toast('🪙 +' + price + ' · ' + itemName(kind, id) + josa(itemName(kind, id), '을', '를') + ' 팔았어요');
     return price;
   }
 
   function sellStack(kind, id) {
-    if (GATHER_ITEMS[id] && GATHER_ITEMS[id].plush) { toast('🧸 인형은 팔 수 없어요 · 집에 가구로 놓거나 이웃에게 선물해 보세요'); return 0; }
+    const isPlush = !!(GATHER_ITEMS[id] && GATHER_ITEMS[id].plush);
+    if (isPlush && plushSellRemaining(id) <= 0) { toast('🧸 집에 놓아 둔 인형은 팔 수 없어요 · 여분이 있어야 팔 수 있어요'); return 0; }
     if (isQuestItem(id)) { toast('🪵 이 물건은 해적 선장에게 가져다주세요'); return 0; }
     if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) { toast('🍜 떡국은 팔 수 없어요 · 가방에서 [먹기]로 먹어 보세요'); return 0; }
     const c = kind === 'fish' ? fishBagCount(id)
       : kind === 'bug' ? bugBagCount(id)
       : kind === 'ore' ? oreBagCount(id)
       : kind === 'fossil' ? fossilBagCount(id)
-      : kind === 'bread' ? breadCount(id) : gatherCount(id);
+      : kind === 'bread' ? breadCount(id)
+      : isPlush ? plushSellRemaining(id) : gatherCount(id);
     if (!c) return 0;
     const price = sellPrice(kind, id) * c;
     if (kind === 'fish') S.fishBag[id] = 0;
     else if (kind === 'bug') S.bugBag[id] = 0;
     else if (kind === 'ore') S.oreBag[id] = 0;
     else if (kind === 'fossil') delete S.fossilBag[id];
+    else if (isPlush) plushSellDeduct(id, c);
     else S.inv[id] = 0;
     addCoins(price);
     persist(); updateBag(); renderShopIfOpen(); renderWalletIfOpen();
+    if (isPlush && S.furnishOpen) renderFurnish();
     sfx.pickup();
     toast('🪙 +' + price.toLocaleString() + ' · ' + itemName(kind, id) + ' ' + c + '개를 팔았어요');
     return price;
@@ -4763,7 +4787,7 @@
       if (isQuestItem(id)) return;
       if (GATHER_ITEMS[id] && GATHER_ITEMS[id].event) return;   // 🐋 특별 이벤트 아이템은 '전부 팔기'에서 빼요 (한 줄에서 따로 팔기)
       if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) return; // 🍜 새해 떡국은 팔지 않아요
-      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].plush) return;   // 🧸 인형은 팔지 않아요 (가구 배치·선물 전용)
+      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].plush) return;   // 🧸 인형은 '가방 전부 팔기'에서 빼요 (한 줄에서 여분만 따로 팔기 · 2027-01-02 ?v=20270102e)
       const c = gatherCount(id);
       if (!c) return;
       total += sellPrice('gather', id) * c;
@@ -5067,9 +5091,10 @@
     GATHER_ITEMS_IDS.forEach(function (id) {
       if (isQuestItem(id)) return;
       if (GATHER_ITEMS[id] && GATHER_ITEMS[id].newyear) return;   // 🍜 새해 떡국은 팔지 않아요
-      if (GATHER_ITEMS[id] && GATHER_ITEMS[id].plush) return;     // 🧸 인형은 팔지 않아요 (가구 배치·선물 전용)
-      const c = gatherCount(id);
-      if (c > 0) rows.push({ kind: 'gather', id: id, count: c });
+      // 🧸 2027-01-02(?v=20270102e) 인형은 집에 가구로 놓아 둔 수를 뺀 '미배치 여분'만 잡화점에 팔 수 있어요
+      const isPlush = !!(GATHER_ITEMS[id] && GATHER_ITEMS[id].plush);
+      const c = isPlush ? plushSellRemaining(id) : gatherCount(id);
+      if (c > 0) rows.push({ kind: 'gather', id: id, count: c, plush: isPlush });
     });
     FISH.forEach(function (f) {
       const c = fishBagCount(f.id);
@@ -5119,7 +5144,12 @@
       if (r.kind === 'ore') meta.appendChild(el('span', 'desc', ' · ' + ((ORE_RARITY[(oreDef(r.id) || {}).rarity] || {}).label || '') + ' 광물'));
       if (r.kind === 'fossil') meta.appendChild(el('span', 'desc', ' · ' + (fossilRarityOf(r.id).label || '') + ' 화석'));
       if (r.kind === 'gather' && GATHER_ITEMS[r.id] && GATHER_ITEMS[r.id].event) meta.appendChild(el('span', 'desc', ' · 특별 이벤트 아이템'));
-      meta.appendChild(el('span', 'have', ' · 가방 ' + r.count + '개'));
+      if (r.plush) {
+        const pr = PLUSH_RARITY[(PLUSH_BY_ID[r.id] || {}).rarity] || PLUSH_RARITY.common;
+        const placedN = myHousesPlacedCount(r.id);
+        meta.appendChild(el('span', 'desc', ' · ' + (pr.label || '') + ' 인형' + (placedN > 0 ? ' · 집에 ' + placedN + '개 놓음' : '')));
+      }
+      meta.appendChild(el('span', 'have', r.plush ? ' · 팔 수 있어요 ' + r.count + '개' : ' · 가방 ' + r.count + '개'));
       info.appendChild(meta);
       const act = el('div', 'act');
       const one = el('button', 'mini', '1개');
@@ -27016,7 +27046,7 @@
       } else if (def.plush) {
         // 🧸 2027-01-02(?v=20270102d) 인형뽑기 인형 — 집에 가구로 놓거나 이웃에게 선물할 수 있어요 (잡화점 판매 불가)
         const pr = PLUSH_RARITY[(PLUSH_BY_ID[r.id] || {}).rarity] || PLUSH_RARITY.common;
-        meta.appendChild(el('span', 'desc', ' · ' + (pr.label || '') + ' 인형 · 집에 가구로 놓거나 선물할 수 있어요'));
+        meta.appendChild(el('span', 'desc', ' · ' + (pr.label || '') + ' 인형 · 집에 가구로 놓거나 선물, 여분은 잡화점에 팔 수 있어요'));
       } else if (isQuestItem(r.id)) {
         meta.appendChild(el('span', 'desc', r.id === 'rum' ? ' · 고잉 울프호 해적 선장에게' : ' · 고잉 울프호 해적 퀘스트'));
       } else {
@@ -29011,7 +29041,8 @@
     labels.push({ x: 9.8, y: 35.2, text: '연못·낚시터', kind: 'pond' });
     labels.push({ x: 15.0, y: 47.4, text: '🏖️ 해변', kind: 'beach' });
     labels.push({ x: 48.0, y: 53.0, text: '🌊 바다', kind: 'sea' });
-    labels.push({ x: 33.4, y: 38.9, text: '🐄 목장', kind: 'ranch' });
+    // 🐄 목장(2027-01-02 ?v=20270102e) — 이름표를 동쪽 길가에서 목장 울타리 바로 아래(남쪽)로 내렸습니다
+    labels.push({ x: 25.0, y: 41.7, text: '🐄 목장', kind: 'ranch' });
     labels.push({ x: 78.4, y: 41.2, text: '⛺ 캠핑장', kind: 'camp' });
     labels.push({ x: 77.4, y: 9.2, text: '🪨 비밀 동굴', kind: 'cave' });
     labels.push({ x: 3.4, y: 29.4, text: '🦴 발굴터', kind: 'fossil' });   // 🦴 26행 가로길 왼쪽 끝 입구 (2.0, 27.0) — 집2·연못 이름표와 안 겹치게 살짝 아래
@@ -30018,7 +30049,7 @@
     if (stage === 'stage2' && CLAW.gauge) {
       const def = plushDef(CLAW.aim) || {};
       const rar = PLUSH_RARITY[def.rarity] || PLUSH_RARITY.common;
-      const diff = def.rarity === 'epic' ? '아주 좁고 빠름' : def.rarity === 'uncommon' ? '조금 좁고 빠름' : '여유 구간';
+      const diff = def.rarity === 'epic' ? '아주 좁고 빠름' : def.rarity === 'uncommon' ? '좁고 빠름' : '보통 구간';
       body.appendChild(el('p', 'claw-hint', '2단계 · 바늘이 초록 성공 구간에 왔을 때 [✋ 당기기]를 눌러요! (' + rar.label + ' · ' + diff + ')'));
       body.appendChild(clawCanvasEl());
       const track = el('div', 'claw-gauge-track'); track.id = 'clawGaugeTrack';
@@ -30029,7 +30060,7 @@
       marker.style.left = (CLAW.marker / 10).toFixed(2) + '%';
       track.appendChild(sweet); track.appendChild(marker);
       body.appendChild(track);
-      body.appendChild(el('p', 'claw-tip', '노리는 인형: ' + plushName(CLAW.aim) + ' 인형 · 초록 구간 밖에서 누르면 인형이 미끄러져 떨어져요!'));
+      body.appendChild(el('p', 'claw-tip', '노리는 인형: ' + plushName(CLAW.aim) + ' 인형 · 초록 구간 밖이면 놓치고, 구간 안에 맞혀도 가끔 집게가 미끄러져요!'));
       const pull = el('button', 'primary', '✋ 당기기'); pull.type = 'button'; pull.id = 'clawPullBtn';
       pull.addEventListener('click', clawPullNow);
       acts.appendChild(pull); acts.appendChild(mkClose());
@@ -30053,10 +30084,11 @@
       card.appendChild(thumb);
       const info = el('div', 'info');
       info.appendChild(el('div', 'claw-result-title', '🎉 ' + plushName(res.plushId) + ' 인형을 뽑았어요!'));
-      info.appendChild(el('div', 'claw-result-desc', '가방에 넣었어요 (보유 ' + gatherCount(res.plushId) + '개) · 집에 가구로 놓거나 이웃에게 선물할 수 있어요'));
+      info.appendChild(el('div', 'claw-result-desc', '가방에 넣었어요 (보유 ' + gatherCount(res.plushId) + '개) · 집에 가구로 놓거나 이웃에게 선물, 여분은 잡화점에 팔 수 있어요'));
       card.appendChild(info);
     } else {
-      const why = res.reason === 'slip' ? '아쉽게 인형이 미끄러져 떨어졌어요!'
+      const why = (res.reason === 'slip' && res.slipped) ? '아깝다! 집게 힘이 살짝 빠졌어요!'
+        : res.reason === 'slip' ? '타이밍이 빗나갔어요!'
         : res.reason === 'timeout' ? '시간이 초과되어 집게가 풀렸어요.'
         : res.reason === 'empty' ? '헛잡기! 집게가 빈 곳에 내려갔어요!'
         : '이번 판은 아쉽게 놓쳤어요!';

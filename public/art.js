@@ -22128,7 +22128,7 @@ window.ART = (function () {
 
   /* ================================================================== 🧸 인형뽑기 가게 (2027-01-02 ?v=20270102d) */
   // A안(파스텔 민트·크림 평평 지붕) 외관 — tmp/claw_shop_ext/art.py draw_A를 도트 마을 캔버스로 옮겼습니다.
-  //   152×112 · 발밑 원점 (76,106) = sprite(..., 6) · 바깥 1px 외곽선(#3a2e33)은 그리기를 마친 뒤 픽셀 검사로 두릅니다.
+  //   152×112 · 발밑 원점 (76,106) = sprite(..., 6) · 2027-01-02e: 바깥 검은 실선 제거(파스텔 건물 자체 경계로 마감).
   function clawShopBuilding() {
     return sprite('claw_shop', 152, 112, function (g) {
       const R = function (x, y, w, h, c) { rect(g, Math.round(x), Math.round(y), Math.round(w), Math.round(h), c); };
@@ -22366,28 +22366,8 @@ window.ART = (function () {
       ellipse(g, -45, -16, 2.6, 2.0, '#5aa25c');
       P(-51, -19, '#ff9ec0'); P(-46, -21, '#ffe27a');
 
-      // 실루엣 바깥 1px 외곽선 (#3a2e33) — 반투명 그림자 픽셀은 제외하고 실루엣만 두릅니다
-      try {
-        const cv = g.canvas;
-        const im = g.getImageData(0, 0, cv.width, cv.height);
-        const d = im.data, W = cv.width, Hh = cv.height;
-        const filled = new Uint8Array(W * Hh);
-        for (let i = 0; i < W * Hh; i++) if (d[i * 4 + 3] >= 180) filled[i] = 1;
-        const add = [];
-        for (let y = 0; y < Hh; y++) {
-          for (let x = 0; x < W; x++) {
-            const i = y * W + x;
-            if (filled[i] || d[i * 4 + 3] > 120) continue;
-            if ((x + 1 < W && filled[i + 1]) || (x > 0 && filled[i - 1]) ||
-                (y + 1 < Hh && filled[i + W]) || (y > 0 && filled[i - W])) add.push(i);
-          }
-        }
-        for (let k = 0; k < add.length; k++) {
-          const i = add[k] * 4;
-          d[i] = 0x3a; d[i + 1] = 0x2e; d[i + 2] = 0x33; d[i + 3] = 255;
-        }
-        g.putImageData(im, 0, 0);
-      } catch (e) { /* 외곽선을 못 그려도 건물은 그대로 */ }
+      // 2027-01-02(?v=20270102e) — 바깥을 두르던 진한 검은 실선(#3a2e33) 제거. 옆 집4(루미)·미용실처럼
+      //   파스텔 건물 자체의 부드러운 경계(기단·지붕 처마·민트 패러핏)만으로 마감합니다.
     }, 6);
   }
 
@@ -22397,10 +22377,12 @@ window.ART = (function () {
     rabbit: { p: { 'a':'#3a2a22','b':'#ffffff','c':'#d9d1c8','d':'#f7a8ba','e':'#f7f2ea','f':'#2a211e','g':'#f79bb0','h':'#ffb9c8','i':'#f2839b','j':'#c27a86','k':'#e4ddd5','l':'#cfc6bd','m':'#f7b6c4' }, r: ['......aa...aa.....','.....abcaaabca....','....abdcbcabdca...','....abbbeebbcca...','...abeeeeeeeeca...','..abeebfeebfeeca..','..abeeffeeffeeca..','..abeeeeeeeeeeca..','..acgheeiieehgca..','...abeeejjeeeca...','..abcceeeeeeccca..','..abecccccccbeca..','..abecebbbkebeca..','..acccbbbbbkccca..','...aabkbbbbklaa...','...almmkkkkmmla...','....alllaallla....','.....aaa..aaa.....'] },
     shiba: { p: { 'a':'#3a2a22','b':'#e3a55e','c':'#f7cb8f','d':'#f6d6b0','e':'#c07f3f','f':'#fbf0d8','g':'#ffffff','h':'#2a211e','i':'#4a3226','j':'#f79bb0','k':'#ffb9c8','l':'#7a5a44','m':'#e2d2b4','n':'#a86c33' }, r: ['....a........a....','...aba..aa..aba...','..acdeaaceaacdea..','.acddcccbbcceddea.','acbbcbffbbffbebbea','.aacbbghbbghbbeaa.','..acbbhhbbhhbbea..','..acbbbbiibbbbea..','..aejkffllffkjea..','...affflfflfffaa..','..aceffffffffeeea.','..acbefffmffcbebea','..acbebfffmbcbefea','..aeeefffffmeeefa.','...aacmffffmnaaa..','...anbbmmmmbbna...','....annnaannna....','.....aaa..aaa.....'] },
     calico: { p: { 'a':'#3a2a22','b':'#f9f3e9','c':'#ffffff','d':'#f7a8ba','e':'#d8cfc4','f':'#f4b06a','g':'#c47a34','h':'#5e5054','i':'#2c2426','j':'#e8964a','k':'#3f3336','l':'#2a211e','m':'#f79bb0','n':'#ffb9c8','o':'#f2839b','p':'#c27a86','q':'#f8b878','r':'#4a3b3a','s':'#cfc5b8' }, r: ['....a........a....','...aba..aa..aba...','..acdeaaceaacdea..','.acddffgbbchiddea.','acbbfjjjgbhkkibbea','.aafjjclbbclkkiaa.','..agggllbblliiia..','..acbbbbbbbbbbea..','..aemnbboobbnmea..','...acbbppppbbeaa..','..aceebbbbbbeeega.','..acbeeeeeeecbekka','..acbqqqbbbbcbekka','..aeeqqqqbbrreejga','...aaqqqbbrrragga.','...asbbseerrrsaa..','....asssaasssa....','.....aaa..aaa.....'] },
-    chick: { p: { 'a':'#3a2a22','b':'#ffd84d','c':'#e8b02e','d':'#fff09a','e':'#ffffff','f':'#2a211e','g':'#fbb347','h':'#f79bb0','i':'#ffb9c8','j':'#f59a34','k':'#e88a26','l':'#fff3b0','m':'#ecd98a','n':'#d9771f' }, r: ['........aa........','.......abca.......','.....aaadcbaa.....','....adddbbddca....','...adbbbbbbbbca...','...adbefbbefbca...','..adbbffbbffbbca..','..adbbbbggbbbbca..','..achibjkkjbihca..','...acbbbbbbbbca...','..adccbbbbbbcdca..','..adbcccccccdbca..','..adbcblllmbdbca..','..accclllllmccca..','...aadmllllmnaa...','...anjjmmmmjjna...','....annnaannna....','.....aaa..aaa.....'] },
+    // 2027-01-02(?v=20270102e) 병아리 — 알 껍데기 모자 + 선명한 노란 둥근 몸통 + 작은 뾰족 주황 부리 + 붉은 볼터치
+    chick: { p: { 'a':'#5a4426','b':'#ffe359','c':'#e8b93a','d':'#fff3a0','e':'#ffffff','f':'#2a211e','g':'#f59a34','h':'#d9771f','i':'#ff8f8f','j':'#fffaf0','k':'#e6dcc6','l':'#d9cdb3' }, r: ['..................','......jjjjjj......','.....jllllllj.....','....jjkkkkkkjj....','...jj.jj..jj.jj...','...abbbbbbbbbba...','..abddddddddddba..','..abbbbbbbbbbbba..','.abbbbbbbbbbbbbba.','.abbefbbbbbbefbba.','.abiibbbggbbbiiba.','.abbbbbbhhbbbbbba.','..abbbbbbbbbbbba..','..abccccccccccba..','...abccccccccba...','...aaccccccccaa...','.....gg....gg.....','..................'] },
     frog: { p: { 'a':'#3a2a22','b':'#ffffff','c':'#a9e184','d':'#559e42','e':'#2a211e','f':'#7cc65c','g':'#4a8f3a','h':'#f79bb0','i':'#ffb9c8','j':'#2e5e27','k':'#f1eec4','l':'#d6d3a2' }, r: ['..................','...aaaa....aaa....','..abbcda..abbda...','..abefdaaaabefda..','..adffdccccdffda..','...addffffffdda...','..acffffggffffda..','..acffffffffffda..','..ahifjffffjfiha..','..adfffjjjjfffda..','..acddffffffddda..','..acfdddddddcfda..','..acfdfkkklfcfda..','..adddkkkkklddda..','...aaclkkkklgaa...','...agffllllffga...','....agggaaggga....','.....aaa..aaa.....'] },
     penguin: { p: { 'a':'#262a45','b':'#3d4d70','c':'#2a3450','d':'#5c7099','e':'#ffffff','f':'#2a211e','g':'#f7f4ee','h':'#d6d8e0','i':'#f79bb0','j':'#ffb9c8','k':'#fbb347','l':'#e88a26','m':'#d9771f','n':'#f59a34' }, r: ['........aa........','.......abca.......','.....aaadcaaa.....','....adddbbddca....','...adbbbbbbbbca...','...adbefggefbca...','..adbgffggffhbca..','..adggggggggghca..','..acijggkkggjica..','...ahgggllgggha...','..adchgggggghdca..','..adbchhghhhdbca..','..adbcggggghdbca..','..acccggggghccca..','...aadhgggghmaa...','...amnnhhhhnnma...','....ammmaammma....','.....aaa..aaa.....'] },
-    duck: { p: { 'a':'#3a2a22','b':'#ffe27a','c':'#e6bb4a','d':'#fff3b4','e':'#ffffff','f':'#2a211e','g':'#fbb347','h':'#f79bb0','i':'#ffb9c8','j':'#e88a26','k':'#fff8cc','l':'#f0df9a','m':'#d9771f','n':'#f59a34' }, r: ['........aa........','.......abca.......','.....aaddcaaa.....','....adddbbddca....','...adbbbbbbbbca...','...adbefbbefbca...','..adbbffbbffbbca..','..adbbbbggbbbbca..','..achibggggbihca..','...acbbjjjjbbca...','..adccbbbbbbcdca..','..adbcccccccdbca..','..adbcbkkklbdbca..','..accckkkkklccca..','...aadlkkkklmaa...','...amnnllllnnma...','....ammmaammma....','.....aaa..aaa.....'] },
+    // 2027-01-02(?v=20270102e) 아기오리 — 하얀/크림 몸통 + 넓적하고 도드라진 주황 오리 부리 + 하늘색 목 리본 + 납작 날개·물갈퀴 발
+    duck: { p: { 'a':'#5a4a3c','b':'#fffaf0','c':'#e6dccb','d':'#ffffff','e':'#ffffff','f':'#2a211e','g':'#f6a23a','h':'#d9771f','i':'#ffc56b','j':'#7fc4f0','k':'#4f97cc','l':'#d8cdb8','m':'#ffb3c0','n':'#f59a34' }, r: ['..................','......aaaaaa......','.....abbbbbba.....','....abddbbbbba....','...abbbbbbbbbba...','...abefbbbbfeba...','...abefbbbbfeba...','...abbggggggbba...','...abggggggggba...','...abbbhhhhbbba...','...ajjjjkkjjjja...','..abjjjjkkjjjjba..','.allbbbbbbbbbblla.','allbbbbbbbbbbbblla','.alllbbbbbbbbllla.','..abccccccccccba..','...agggg..gggga...','....hhhh..hhhh....'] },
     hamster: { p: { 'a':'#3a2a22','b':'#ffdba4','c':'#cf9550','d':'#f7a8ba','e':'#f0bd77','f':'#ffffff','g':'#2a211e','h':'#fff6e8','i':'#f08ca0','j':'#f9a3b4','k':'#ffc3d0','l':'#b57a86','m':'#e6d3b0','n':'#8a674c','o':'#4a3325','p':'#c9ae86','q':'#5c4130','r':'#c98b4c' }, r: ['..................','....aaa.aa.aaa....','...abbcabcabbca...','..abdbbbeebbcdca..','..acbeeeeeeeecca..','..abeefgeefgeeca..','..abeeggeeggeeca..','..abeeehhhheeeca..','..achhhhiihhhhca..','..ajkhhhllhhhkja..','..abhhhhhhhhhhca..','..abechhhhhhbeca..','..abeceemneebeca..','..acccenmoneccca..','...aabbnpqqbraa...','...areernqbeera...','....arrraarrra....','.....aaa..aaa.....'] },
     squirrel: { p: { 'a':'#3a2a22','b':'#cf7638','c':'#eb9c5f','d':'#f7c0a4','e':'#a85625','f':'#ffffff','g':'#2a211e','h':'#4a3226','i':'#f79bb0','j':'#ffb9c8','k':'#fbe8cc','l':'#7a5a44','m':'#7a4f2e','n':'#8a5a33','o':'#e0a85c','p':'#f0c887','q':'#e2cea8','r':'#b8863e','s':'#96491f' }, r: ['....a........a....','...aba..aa..aba...','..acdeaaceaacdea..','.acddcccbbccedcea.','acbbcbbbbbbbbecbea','.aacbbfgbbfgbbcbea','..acbbggbbggbcccea','..acbbbbhhbbbcccea','..aeijkkllkkjecbea','...ackklkklkkecbea','..acekkkkkkkkeceea','..acbekkmmkkcbccea','..acbebnnnnbcbccea','..aeeekoppoqeeccea','...aacqooorqsaeea.','...asbbqqqqbbsaa..','....asssaasssa....','.....aaa..aaa.....'] },
     panda: { p: { 'a':'#3a2a22','b':'#4d4a57','c':'#232028','d':'#34313b','e':'#ffffff','f':'#dcd8d2','g':'#f7f5f0','h':'#2a211e','i':'#f79bb0','j':'#ffb9c8','k':'#7a7068','l':'#e4e0da' }, r: ['....aa......aa....','...abca.aa.abca...','..abddcaefabddca..','..abdeeeggeefdca..','..acegcggggcgfca..','..aegeecggbeegfa..','..aegehcggbhegfa..','..aegcdcggcdcgfa..','..afggcgddgcggfa..','..aijgggkkgggjia..','..abffgkggkgffca..','..abdcffffffbdca..','..abdcgeeelgbdca..','..accceeeeelccca..','...aableeeelcaa...','...acddllllddca...','....acccaaccca....','.....aaa..aaa.....'] },

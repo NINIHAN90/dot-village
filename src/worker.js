@@ -66,12 +66,23 @@ CLAW_MACHINES.forEach(function (pair, idx) {
     CLAW_PLUSH_RARITY[id] = idx >= 8 ? 'epic' : (idx >= 5 ? 'uncommon' : 'common');
   });
 });
-// 등급별 타이밍 난이도 — half: 성공 구간 반폭(0..1000) · speed: 바늘이 1초에 움직이는 눈금
+// 등급별 타이밍 난이도 — half: 성공 구간 반폭(0..1000) · speed: 바늘이 1초에 움직이는 눈금 · slip: 스폿 안이라도 미끄러질 확률
+// 2027-01-02(?v=20270102e) '🎲 실력+운' 상향 — 성공 구간을 좁히고(일반 15% · 고급 10.4% · 희귀 7.2%) 맞혀도 등급별로 미끄러집니다.
 const CLAW_TIER = {
-  common: { half: 150, speed: 720 },
-  uncommon: { half: 116, speed: 880 },
-  epic: { half: 92, speed: 1020 }
+  common: { half: 75, speed: 1050, slip: 0.10 },
+  uncommon: { half: 52, speed: 1280, slip: 0.25 },
+  epic: { half: 36, speed: 1520, slip: 0.40 }
 };
+// 스위트 스폿 판정 — 순수 함수라 경계값·미끄러짐 확률을 단위 검사에서 그대로 확인합니다.
+//   pos가 |pos - target| <= half + CLAW_TOLERANCE 안이면 성공 후보. 그 안에서도 rnd < slip 이면 slipped:true(실패, 인형 미지급).
+function clawJudgeSpot(pos, target, half, slip, rnd) {
+  if (!isFinite(pos)) return { success: false, slipped: false, reason: 'slip' };
+  if (Math.abs(pos - target) <= half + CLAW_TOLERANCE) {
+    if ((Number(rnd) || 0) < (Number(slip) || 0)) return { success: false, slipped: true, reason: 'slip' };
+    return { success: true, slipped: false, reason: 'ok' };
+  }
+  return { success: false, slipped: false, reason: 'slip' };
+}
 // 2026-12-18 동쪽 20칸 확장 — 마을 64×60 → 84×60 (1344×960px). 0~63열 좌표는 그대로입니다.
 const WORLD_W = 1344;
 const WORLD_H = 960;
@@ -4591,7 +4602,7 @@ export class VillageRoom {
     const rarity = CLAW_PLUSH_RARITY[aim] || 'common';
     const tier = CLAW_TIER[rarity] || CLAW_TIER.common;
     const target = 220 + Math.floor(Math.random() * 560);   // 스위트 스폿 중심 220..779 (가장자리 제외)
-    l.stage = 'gauge'; l.aim = aim; l.target = target; l.half = tier.half; l.speed = tier.speed;
+    l.stage = 'gauge'; l.aim = aim; l.target = target; l.half = tier.half; l.speed = tier.speed; l.slip = tier.slip;
     this.sendTo(ws, { t: 'claw_gauge', machineId: m, sessionId: l.sessionId, aim: aim, rarity: rarity,
       target: target, half: l.half, speed: l.speed, lockMs: CLAW_LOCK_MS });
   }
@@ -4610,14 +4621,16 @@ export class VillageRoom {
       return;
     }
     l.done = true;
-    let success = false, reason = '';
+    let success = false, reason = '', slipped = false;
     const pos = Number(msg.pos);
     if (msg.hit !== true) reason = 'empty';
     else if (l.stage !== 'gauge' || !l.aim) reason = 'empty';
-    else if (!isFinite(pos)) reason = 'slip';
-    else if (Math.abs(pos - l.target) <= l.half + CLAW_TOLERANCE) { success = true; reason = 'ok'; }
-    else reason = 'slip';
-    const out = { t: 'claw_result', ok: true, success: success, reason: reason, machineId: m, sessionId: sid,
+    else {
+      const tier = CLAW_TIER[CLAW_PLUSH_RARITY[l.aim] || 'common'] || CLAW_TIER.common;
+      const jd = clawJudgeSpot(pos, l.target, l.half, l.slip === undefined ? tier.slip : l.slip, Math.random());
+      success = jd.success; slipped = jd.slipped; reason = jd.reason;
+    }
+    const out = { t: 'claw_result', ok: true, success: success, slipped: slipped, reason: reason, machineId: m, sessionId: sid,
       plushId: success ? l.aim : '', aim: l.aim || '', rarity: CLAW_PLUSH_RARITY[l.aim] || '',
       pos: isFinite(pos) ? Math.round(pos) : 0, target: l.target || 0, half: l.half || 0, at: Date.now() };
     this.clawLocks[m] = null;
