@@ -969,6 +969,8 @@
   const FIREWORKS = window.FIREWORKS || [];
   const FIREWORK_BY_ID = {};
   FIREWORKS.forEach(function (f) { FIREWORK_BY_ID[f.id] = f; });
+  // 🎆 2027-01-02 1회성 선물 (?v=20270102b) — 서버가 거봉맘 계정에만 보내는 폭죽 5종 선물의 id
+  const FIREWORK_GIFT_ID = 'fw_gift_geobongmom_20270102';
   const FIREWORK_COOLDOWN_MS = 1050;   // 서버(1,000ms) 쿨다운보다 살짝 길게 — 도배 방지
   const SHOP_CATS = window.SHOP_CATS || [{ id: 'tool', name: '🔧 도구' }];
   // 🪑 공방 가구점 — 가구·벽지·바닥재 판매와 집 업그레이드를 맡습니다 (shop-data.js)
@@ -1663,6 +1665,8 @@
         // 🌅 떡국 해오름 금빛 오라 — 남은 시각과 1인 1회 지급 여부를 저장해 새로고침·재접속에도 이어집니다
         sunriseUntil: S.sunriseUntil || 0,
         tteokgukGift: !!S.tteokgukGift,
+        // 🎆 2027-01-02 1회성 선물(?v=20270102b) — 거봉맘 계정 폭죽 5종을 이 기기에서 이미 받았는지 (서버 ack 유실 때 중복 지급 방지)
+        fwGiftGeobongmom20270102: !!S.fwGiftGeobongmom20270102,
         // ⏱️ 요리 중인 음식 { recipeId, readyAt } — 조리 중 새로고침해도 남은 시간이 이어집니다
         cooking: S.cooking || null,
         // 🔥 모닥불에 굽는 중인 간식 { raw, readyAt }
@@ -2328,6 +2332,8 @@
     // 🌅 떡국 해오름 금빛 오라 — 3시간 타이머와 1인 1회 지급 여부
     sunriseUntil: clampSunriseUntil(save.sunriseUntil),
     tteokgukGift: !!save.tteokgukGift,
+    // 🎆 2027-01-02 1회성 선물(?v=20270102b) — 거봉맘 계정 폭죽 5종을 이 기기에서 이미 받았는지 (로컬 1회 가드)
+    fwGiftGeobongmom20270102: !!save.fwGiftGeobongmom20270102,
     // ⏱️ 조리 중인 음식 — { recipeId, readyAt }. 예전 저장에는 없으므로 없으면 null.
     // 저장된 시각이 지났으면 첫 프레임에서 바로 완성되고, 시계가 이상하면 요리 시간만큼으로 묶어 둡니다.
     cooking: (function () {
@@ -25480,6 +25486,8 @@
         // 🎆 폭죽 5종 — 누군가 폭죽을 쏘면 접속한 모두의 화면 하늘에 터집니다 (?v=20270102a)
         case 'firework': { onFireworkMsg(msg); break; }
         case 'firework_fail': { onFireworkFail(msg); break; }
+        // 🎆 2027-01-02 1회성 선물 (?v=20270102b) — 거봉맘 계정에만 서버가 보내는 폭죽 5종 (반영·저장 뒤 ack)
+        case 'firework_gift': { onFireworkGiftMsg(msg); break; }
         case 'player_join': {
           const p = addPlayer(msg.player);
           // 🌙 숨겨진 낙원에서 돌아온 사람은 알림 없이 조용히 나타납니다 (silent)
@@ -32875,6 +32883,28 @@
     if (reason === 'cooldown') toast('🎆 방금 쏜 폭죽이 아직 터지는 중이에요 · 잠깐 뒤에 다시 쏴 주세요');
     else if (reason === 'indoor') { fwLastSentAt = 0; toast('하늘이 보이는 야외에서 쏴 주세요!'); }
     else if (reason !== 'bad') toast('폭죽을 쏘지 못했어요');
+  }
+
+  // 🎆 2027-01-02 1회성 선물 (?v=20270102b) — 서버가 거봉맘 계정에만 보내는 폭죽 5종을 각 1개씩 가방에 넣습니다.
+  //  · 반영·저장을 마친 뒤 firework_gift_ack를 보내야 서버가 완료로 확정합니다.
+  //  · ack가 유실돼 재접속 때 같은 선물이 다시 와도 이 기기에서 이미 받았으면(S.fwGiftGeobongmom20270102) 아이템은 다시 넣지 않고 ack만 다시 보냅니다.
+  function onFireworkGiftMsg(msg) {
+    if (!msg || String(msg.id || '') !== FIREWORK_GIFT_ID) return;
+    const rawItems = Array.isArray(msg.items) ? msg.items : [];
+    const ids = [];
+    rawItems.forEach(function (id) {
+      if (typeof id === 'string' && FIREWORK_BY_ID[id] && ids.indexOf(id) === -1) ids.push(id);
+    });
+    // 서버가 items를 빠뜨려도 폭죽 5종 전체로 받습니다
+    const giftIds = ids.length ? ids : FIREWORKS.map(function (f) { return f.id; });
+    if (!S.fwGiftGeobongmom20270102) {
+      giftIds.forEach(function (id) { S.inv[id] = gatherCount(id) + 1; });
+      S.fwGiftGeobongmom20270102 = true;
+      persist();
+      updateBag();
+      toast('🎆 폭죽 5종 선물이 가방에 1개씩 들어왔어요!', 3200);
+    }
+    net.send({ t: 'firework_gift_ack', id: FIREWORK_GIFT_ID });
   }
 
   function render(t) {

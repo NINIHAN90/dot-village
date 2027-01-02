@@ -36,6 +36,13 @@ const SPARKLE_MS = 10 * 60 * 1000;
 const FIREWORK_IDS = ['fw_star', 'fw_twin', 'fw_heart', 'fw_willow', 'fw_finale'];
 const FIREWORK_COOLDOWN_MS = 1000;
 const FIREWORK_SKY_SCENES = ['outside', 'fossil', 'sun_garden'];
+// 🎆 2027-01-02 1회성 선물 (?v=20270102b) — 닉네임이 정확히 '거봉맘'인 계정에만 폭죽 5종을 각 1개씩 딱 한 번 지급합니다.
+//    · onJoin·onUpdate에서 st.nickname === '거봉맘'이고 아직 완료 전이면 { t: 'firework_gift', id, items }를 보냅니다.
+//    · 클라이언트가 가방에 반영·저장한 뒤 보내는 firework_gift_ack를 받아야 ctx.storage(FIREWORK_GIFT_KEY)에 done으로 확정 저장합니다.
+//    · ack 전에는 재접속 때마다 다시 보내므로 구버전 캐시 탭에서 메시지가 유실되어도 다음 접속(새 버전)에 받습니다 — 클라 로컬 플래그가 중복 지급을 막습니다.
+const FIREWORK_GIFT_NICK = '거봉맘';
+const FIREWORK_GIFT_ID = 'fw_gift_geobongmom_20270102';
+const FIREWORK_GIFT_KEY = 'fireworkGiftGeobongmom20270102Done';
 // 2026-12-18 동쪽 20칸 확장 — 마을 64×60 → 84×60 (1344×960px). 0~63열 좌표는 그대로입니다.
 const WORLD_W = 1344;
 const WORLD_H = 960;
@@ -2926,6 +2933,8 @@ export class VillageRoom {
     this.cartLock = null;
     // 🎆 폭죽 1인 1초 쿨다운 — 닉네임 -> 마지막으로 쏜 서버 시각(ms). 메모리에만 두어 저장 부하가 없습니다
     this.fireworkLast = {};
+    // 🎆 2027-01-02 1회성 선물(?v=20270102b) — 거봉맘 계정 폭죽 5종 1회 지급 완료 플래그 (ctx.storage(FIREWORK_GIFT_KEY)에 영구 저장)
+    this.fireworkGiftGeobongmom20270102Done = false;
     // 🏛️ 마을 박물관 기증 기록 — itemId -> { donor, at } (ctx.storage('museumDonations'))
     this.museumDonations = {};
     this.sunSpots = { sg1: null, sg2: null };   // ☀️ 낙원 한정 식물 현재 자리(후보 인덱스) — 리젠 때마다 랜덤 이동
@@ -2958,6 +2967,7 @@ export class VillageRoom {
         // 💎 2026-12-31(?v=20261231d) 보석 감정사 세공품 매입 기록 — 같은 reqId 중복 지급 방지
         GEM_SELL_LOG_KEY,
         'furnDefaultDone',
+        FIREWORK_GIFT_KEY,
         TEST_CLAIM_FLAG, RESET_HOUSE7_FLAG, TEST_CLAIM_FLAG_1219Q, TEST_CLAIM_FLAG_1220B,
         TEST_CLAIM_FLAG_1220D, TEST_CLAIM_FLAG_1220F, TEST_CLAIM_FLAG_1220G,
         TEST_CLAIM_FLAG_1221A, TEST_CLAIM_FLAG_1221H,
@@ -3284,6 +3294,8 @@ export class VillageRoom {
         const savedMuseum = await readKey(MUSEUM_KEY);
         if (savedMuseum && typeof savedMuseum === 'object') this.museumDonations = normalizeMuseumDonations(savedMuseum);
       } catch (e) { /* 기증 기록을 못 읽어도 마을 기동은 계속 */ }
+      // 🎆 2027-01-02 1회성 선물(?v=20270102b) — 거봉맘 계정 폭죽 5종 1회 지급을 ack까지 받아 확정했는지 되살립니다
+      try { this.fireworkGiftGeobongmom20270102Done = !!(await readKey(FIREWORK_GIFT_KEY)); } catch (e) { /* 못 읽어도 마을 기동은 계속 */ }
       // ♠️ 홀덤펍 — 잠들었다 깨어도 미정산 칩과 유예 중인 자리·스택을 잃지 않게 storage에서 되살립니다
       try {
       const savedCashout = await readKey(HOLDEM_CASHOUT_KEY);
@@ -3641,6 +3653,8 @@ export class VillageRoom {
       case 'sunrise': return this.onSunrise(ws, st, msg);
       // 🎆 폭죽 쏘기 — id 화이트리스트 · 1초 쿨다운 확인 후 접속한 모두의 하늘에 알립니다 (?v=20270102a)
       case 'firework': return this.onFirework(ws, st, msg);
+      // 🎆 폭죽 5종 1회 선물 확인 — 거봉맘 계정에 딱 1번만 지급되도록 완료를 확정 저장합니다 (?v=20270102b)
+      case 'firework_gift_ack': return this.onFireworkGiftAck(ws, st, msg);
       // ⛺ 캠핑장 모닥불에 간식을 굽기 시작하면 같은 장면 사람들에게 알립니다
       case 'camp_grill': return this.onCampGrill(ws, st, msg);
       // 🪑 앉기·눕기 자세를 같은 장면 사람들에게 알립니다
@@ -4405,6 +4419,33 @@ export class VillageRoom {
     this.broadcastAll({ t: 'firework', id: fwId, nick: nick, at: now });
   }
 
+  // 🎆 2027-01-02 1회성 선물 (?v=20270102b) — 닉네임이 정확히 '거봉맘'이고 아직 완료 전이면 폭죽 5종 선물을 보냅니다.
+  //  · ack를 받기 전에는 다시 보냅니다(구버전 캐시 탭에서 메시지가 유실돼도 다음 접속에 받도록).
+  maybeSendFireworkGift(ws, st) {
+    if (!ws || !st || !st.joined) return false;
+    if (this.fireworkGiftGeobongmom20270102Done) return false;
+    if (st.nickname !== FIREWORK_GIFT_NICK) return false;
+    try {
+      if (ws.readyState !== 1) return false;
+      ws.send(JSON.stringify({ t: 'firework_gift', id: FIREWORK_GIFT_ID, items: FIREWORK_IDS.slice(), at: Date.now() }));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // 클라이언트가 폭죽 5종을 가방에 반영·저장한 뒤 보내는 확인 — 이제 완료로 확정 저장합니다.
+  async onFireworkGiftAck(ws, st, msg) {
+    if (!st || !st.joined) return;
+    if (st.nickname !== FIREWORK_GIFT_NICK) return;
+    if (String((msg && msg.id) || '') !== FIREWORK_GIFT_ID) return;
+    if (this.fireworkGiftGeobongmom20270102Done) return;
+    // await 전에 메모리부터 잠가 같은 순간 두 번 들어와도 한 번만 처리합니다
+    this.fireworkGiftGeobongmom20270102Done = true;
+    try {
+      await this.ctx.storage.put(FIREWORK_GIFT_KEY, { done: true, nick: FIREWORK_GIFT_NICK, id: FIREWORK_GIFT_ID, at: Date.now() });
+    } catch (e) { /* 저장 실패해도 이번 생명주기에서는 다시 보내지 않습니다 — 클라 로컬 플래그가 중복을 막고 다음 접속에 다시 ack합니다 */ }
+    try { ws.send(JSON.stringify({ t: 'firework_gift_done', id: FIREWORK_GIFT_ID })); } catch (e) {}
+  }
+
   // ⛺ 캠핑장 모닥불 굽기 — CAMP_GRILL에 있는 생 간식만 받아, 같은 장면 사람들에게 굽는 중임을 알립니다.
   // (굽기가 끝난 구운 간식은 소모품이라 브라우저 가방을 진짜로 두고, 서버는 이름·시간만 검증해 중계합니다)
   onCampGrill(ws, st, msg) {
@@ -4953,6 +4994,8 @@ export class VillageRoom {
     if (st.scene === 'fossil') this.fossilSendState(ws, st);
     // 🥴 재즈바로 바로 이어 들어온 손님에게 주정뱅이 칭호 해금 여부를 조용히 알려 줍니다
     if (st.scene === JAZZ_SCENE) this.jazzSendTitleState(ws, st.nickname);
+    // 🎆 2027-01-02 1회성 선물 (?v=20270102b) — 거봉맘 계정이면 폭죽 5종 선물을 보냅니다(ack 전까지 재접속 때마다)
+    this.maybeSendFireworkGift(ws, st);
     // 🌦️ 접속자가 생겼으니 10분 뒤 날씨 갱신 알람을 걸어 둡니다
     try { await this.armAlarm(Date.now()); } catch (e) {}
   }
@@ -9227,6 +9270,8 @@ export class VillageRoom {
       this.broadcastAll({ t: 'museum_state', donations: this.museumDonations });
     }
     this.broadcastScene({ t: 'player_update', player: publicPlayer(st) }, st.scene, ws);
+    // 🎆 2027-01-02 1회성 선물 (?v=20270102b) — 닉네임이 거봉맘이면 onJoin과 같은 선물 확인
+    this.maybeSendFireworkGift(ws, st);
   }
 
   /* ------------------------------ 🕵️ 마피아 게임방 ------------------------------ */
