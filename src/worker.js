@@ -2799,6 +2799,23 @@ export default {
       }
     }
 
+
+    // 🧹 임시 1회성 정리 — 실피 한 줄 메모(memos) 확인(dry)·삭제(apply). 확인 직후 이 블록을 제거합니다.
+    if (url.pathname === '/internal/purge-silphi-memos-20270102' && request.method === 'POST') {
+      try {
+        const raw = request.headers.get('x-purge-token') || '';
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+        const hex = Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+        if (hex !== '4b7ba2678068ae66d9edb0e8759bfd7a8594af128f6b488720ad18c2a9f6137c') return json({ ok: false, error: 'forbidden' }, 403);
+        const mode = url.searchParams.get('mode') === 'apply' ? 'apply' : 'dry';
+        const id = env.VILLAGE_ROOM.idFromName(ROOM_NAME);
+        const r = await env.VILLAGE_ROOM.get(id).fetch(new Request('https://do/purge-silphi-memos-20270102?mode=' + mode, { method: 'POST' }));
+        return json(await r.json(), 200);
+      } catch (e) {
+        return json({ ok: false, error: String((e && e.message) || e) }, 200);
+      }
+    }
+
     if (url.pathname === '/health') {
       // 🥃 마스터 대화가 폴백으로 떨어질 때의 실패 사유(최근 20건)를 함께 보여 줍니다.
       // (상태·모델·오류 문구만 — API 열쇠 같은 비밀값은 담기지 않습니다)
@@ -3482,6 +3499,68 @@ export class VillageRoom {
     if (MAINTENANCE_MODE) {
       this.maintenanceCloseAll();
       return json({ ok: false, maintenance: true, error: 'maintenance', message: MAINTENANCE_MESSAGE }, 503);
+    }
+    // 🧹 임시 1회성 정리 — 실피 한 줄 메모(memos) 확인(dry)·삭제(apply). 확인 직후 이 블록을 제거합니다.
+    if (rurl.pathname === '/purge-silphi-memos-20270102') {
+      await this.ready;
+      const PM = rurl.searchParams.get('mode') === 'apply' ? 'apply' : 'dry';
+      const pmHash = async function (v) {
+        try {
+          const s = JSON.stringify(v === undefined ? null : v);
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+          return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('').slice(0, 16);
+        } catch (e) { return null; }
+      };
+      const pmState = async function () {
+        const mem = this.silphi && typeof this.silphi === 'object' ? this.silphi : {};
+        const keys = Object.keys(mem).sort();
+        const users = [];
+        for (let i = 0; i < keys.length; i++) {
+          const m = mem[keys[i]] || {};
+          const hist = Array.isArray(m.history) ? m.history : [];
+          const memos = Array.isArray(m.memos) ? m.memos : [];
+          const g = Number(m.greetAt), l = Number(m.lastAt);
+          users.push({
+            id: 'u' + (i + 1), histN: hist.length, greetAt: isFinite(g) ? g : null, lastAt: isFinite(l) ? l : null,
+            visits: Number(m.visits) || 0, memosN: memos.length,
+            memosStr: memos.filter(function (x) { return typeof x === 'string'; }).length,
+            memosObj: memos.filter(function (x) { return x && typeof x === 'object'; }).length,
+            candidate: hist.length === 0 && g === 0 && l === 0,
+            histHash: await pmHash(hist), memosHash: await pmHash(memos),
+            metaHash: await pmHash({ visits: Number(m.visits) || 0, greetAt: isFinite(g) ? g : null, lastAt: isFinite(l) ? l : null, busyAt: Number(m.busyAt) || 0, talkAt: Number(m.talkAt) || 0, pending: m.pending == null ? null : m.pending, keys: Object.keys(m).sort() })
+          });
+        }
+        const st = await this.ctx.storage.get(SILPHI_MEMORY_KEY);
+        const stUsers = [];
+        Object.keys(st && typeof st === 'object' ? st : {}).sort().forEach(function (k) {
+          const m = st[k] || {};
+          stUsers.push({ uid: 'u' + (stUsers.length + 1), histN: Array.isArray(m.history) ? m.history.length : 0, memosN: Array.isArray(m.memos) ? m.memos.length : 0, greetAt: Number(m.greetAt) || 0, lastAt: Number(m.lastAt) || 0, visits: Number(m.visits) || 0 });
+        });
+        return {
+          users: users, candidateIds: users.filter(function (u) { return u.candidate; }).map(function (u) { return u.id; }),
+          candidateCount: users.filter(function (u) { return u.candidate; }).length, storageUsers: stUsers,
+          preserved: {
+            affCount: Object.keys(this.silphiAffinity || {}).length, affHash: await pmHash(this.silphiAffinity),
+            titlesCount: Object.keys(this.silphiTitles || {}).length, titlesHash: await pmHash(this.silphiTitles),
+            owlCount: Object.keys(this.sunOwl || {}).length, owlHash: await pmHash(this.sunOwl),
+            otherNpc: { jazzUsers: Object.keys(this.jazz || {}).length, pirateUsers: Object.keys(this.pirate || {}).length, jazzRoom: Array.isArray(this.jazzRoomLog) ? this.jazzRoomLog.length : 0, pirateRoom: Array.isArray(this.pirateRoomLog) ? this.pirateRoomLog.length : 0 }
+          }
+        };
+      }.bind(this);
+      const pmBefore = await pmState();
+      let pmApplied = null, pmSkipped = null;
+      if (pmBefore.candidateCount !== 1) {
+        pmSkipped = 'candidateCount=' + pmBefore.candidateCount;
+      } else if (PM === 'apply') {
+        const keys = Object.keys(this.silphi || {}).sort();
+        const idx = parseInt(pmBefore.candidateIds[0].slice(1), 10) - 1;
+        const m = this.silphi && this.silphi[keys[idx]];
+        const beforeN = m && Array.isArray(m.memos) ? m.memos.length : 0;
+        if (!m || beforeN <= 0) { pmSkipped = 'alreadyEmpty'; }
+        else { m.memos = []; await this.silphiSave(); pmApplied = { target: pmBefore.candidateIds[0], memosRemoved: beforeN }; }
+      }
+      const pmAfter = await pmState();
+      return json({ ok: true, mode: PM, before: pmBefore, applied: pmApplied, skipped: pmSkipped, after: pmAfter });
     }
     // 🩺 진단 — 마지막 폴백 사유와 최근 기록 (워커의 /health가 읽어 갑니다)
     if (rurl.pathname === '/diag-jazz') {
