@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="동네마을">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./style.css?v=20270102f">
+<link rel="stylesheet" href="./style.css?v=20270102g">
 </head>
 <body>
 <div id="app">
@@ -323,6 +323,9 @@
 
   <!-- 🍖 배고픈 반려동물에게 밥 주기 — 행동 버튼 위에 뜹니다 -->
   <button id="petFeedNear" class="chip btn pet-feed-near" type="button" hidden>🍖 <span id="petFeedNearName">밥 주기</span></button>
+
+  <!-- 🔭 캠핑장 통나무 의자에 앉았을 때만 — [일어나기] 옆에 나란히 뜨는 별자리 보기 버튼 -->
+  <button id="starBtn" class="chip btn star-near" type="button" hidden>🔭 별자리 보기</button>
 
   <div id="placeBanner" hidden role="group" aria-label="가구 놓기">
     <span class="place-banner-label">🪑 <b id="placeBannerName">가구</b></span>
@@ -1442,6 +1445,10 @@
           <span class="title-stat-ico" aria-hidden="true">🦴</span>
           <div class="title-stat-body"><b id="titleFossilCount">0</b><small>회 발굴</small></div>
         </div>
+        <div class="title-stat star">
+          <span class="title-stat-ico" aria-hidden="true">🔭</span>
+          <div class="title-stat-body"><b id="titleStarCount">0</b><small>개 발견</small></div>
+        </div>
       </div>
       <div id="titleList" class="title-list"></div>
       <p id="titleNote" class="shop-tip"></p>
@@ -1589,14 +1596,64 @@
     </div>
   </div>
 
+  <!-- 🔭 캠핑장 통나무 의자 별자리 관찰 — 화면 꽉 채우는 풀스크린 하늘 뷰 -->
+  <div id="starSky" hidden role="dialog" aria-modal="true" aria-label="캠핑장 별자리 관찰">
+    <canvas id="starCanvas" aria-label="별자리 하늘"></canvas>
+    <div id="starLabels"></div>
+    <div class="star-top">
+      <div class="star-head">
+        <div class="star-title">🔭 별자리 관찰</div>
+        <div class="star-sub" id="starSubNote">겨울 · 1월 · 밤</div>
+      </div>
+      <div class="star-top-btns">
+        <button id="starDexBtn" type="button">📖 별자리 도감 <b id="starDexCount">0/12</b></button>
+        <button id="starClose" type="button" aria-label="별 그만 보기">별 그만 보기 ✕</button>
+      </div>
+    </div>
+    <div id="starDayNote" class="star-day-note" hidden>밤에 보면 훨씬 선명하고 유성우도 볼 수 있어요!</div>
+    <div id="starWeatherNote" class="star-weather-note" hidden></div>
+    <div id="starUnlock" class="star-unlock" hidden></div>
+    <div id="starWishToast" class="star-wish-toast" hidden>🌠 소원이 반짝였어요!</div>
+    <div id="starCard" class="star-card" hidden>
+      <div class="star-card-head">
+        <span id="starCardName" class="star-card-name">오리온자리</span>
+        <span id="starCardSeason" class="star-card-season">❄️ 겨울 별자리</span>
+        <span id="starCardStamp" class="star-card-stamp">발견!</span>
+      </div>
+      <p id="starCardStory" class="star-card-story"></p>
+      <p class="star-card-foot">별점·연결선·이름을 누르면 별자리 이야기가 보여요 · 도감에서 12종을 모아 보세요</p>
+    </div>
+
+    <div id="starDex" class="star-dex" hidden role="dialog" aria-modal="true" aria-label="별자리 도감">
+      <div class="star-dex-panel">
+        <div class="star-dex-head">
+          <div>
+            <p class="star-dex-eyebrow">계절별 별자리 12종</p>
+            <h2>📖 별자리 도감 <span id="starDexHeaderCount">발견 0/12</span></h2>
+          </div>
+          <button id="starDexClose" class="star-dex-close" type="button" aria-label="별자리 도감 닫기">✕</button>
+        </div>
+        <div class="star-dex-tabs" id="starDexTabs">
+          <button type="button" data-season="spring">🌸 봄</button>
+          <button type="button" data-season="summer">🌊 여름</button>
+          <button type="button" data-season="autumn">🍂 가을</button>
+          <button type="button" data-season="winter">❄️ 겨울</button>
+        </div>
+        <p id="starDexNow" class="star-dex-now"></p>
+        <div id="starDexList" class="star-dex-list"></div>
+        <div id="starDexTitles" class="star-dex-titles"></div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
-<script src="./art.js?v=20270102f"></script>
-<script src="./avatars.js?v=20270102f"></script>
-<script src="./hats.js?v=20270102f"></script>
-<script src="./world.js?v=20270102f"></script>
-<script src="./items.js?v=20270102f"></script>
-<script src="./shop-data.js?v=20270102f"></script>
-<script src="./game.js?v=20270102f"></script>
+<script src="./art.js?v=20270102g"></script>
+<script src="./avatars.js?v=20270102g"></script>
+<script src="./hats.js?v=20270102g"></script>
+<script src="./world.js?v=20270102g"></script>
+<script src="./items.js?v=20270102g"></script>
+<script src="./shop-data.js?v=20270102g"></script>
+<script src="./game.js?v=20270102g"></script>
 </body>
 </html>
