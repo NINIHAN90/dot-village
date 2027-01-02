@@ -32855,6 +32855,8 @@
       toast('지금은 마을에 연결되어 있지 않아 폭죽을 쏠 수 없어요');
       return false;
     }
+    // 🎆 2027-01-02 ?v=20270102c — 야외에서 폭죽 발사를 보냈으면 열려 있던 가방을 바로 닫아 하늘 연출이 가려지지 않게 합니다
+    if (!dom.bagModal.hidden) closeBag();
     return true;
   }
 
