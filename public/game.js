@@ -7938,19 +7938,29 @@
     return out;
   }
 
-  function starDrawLine(g, x0, y0, x1, y1) {
+  // 별자리 연결선의 픽셀 경로 — Math.round 한 별 좌표를 Bresenham으로 이은 [x0,y0,x1,y1,...] 목록.
+  // 2027-01-02(?v=20270102m): 원래 선·선택 시 반짝이는 발광선이 **완전히 같은 이 경로**를 쓰도록 통일했습니다.
+  function starLinePoints(x0, y0, x1, y1) {
+    const pts = [];
     let x = Math.round(x0), y = Math.round(y0);
     const ex = Math.round(x1), ey = Math.round(y1);
     const dx = Math.abs(ex - x), sx = x < ex ? 1 : -1;
     const dy = -Math.abs(ey - y), sy = y < ey ? 1 : -1;
     let err = dx + dy;
     for (let n = 0; n < 800; n++) {
-      g.fillRect(x, y, 1, 1);
+      pts.push(x, y);
       if (x === ex && y === ey) break;
       const e2 = 2 * err;
       if (e2 >= dy) { err += dy; x += sx; }
       if (e2 <= dx) { err += dx; y += sy; }
     }
+    return pts;
+  }
+
+  function starDrawLine(g, x0, y0, x1, y1) {
+    const pts = starLinePoints(x0, y0, x1, y1);
+    for (let i = 0; i < pts.length; i += 2) g.fillRect(pts[i], pts[i + 1], 1, 1);
+    return pts;
   }
 
   function drawPine(g, cx, baseY, h) {
@@ -8324,15 +8334,8 @@
         if (!s0 || !s1) return;
         const la = Math.min(1, (selected ? 0.95 : lineBaseA) * pulse + flash * 0.2);
         g.fillStyle = 'rgba(' + (selected ? '255,232,160' : lineRGB) + ',' + la.toFixed(3) + ')';
+        // 선택한 별자리의 반짝이는 발광선은 구름 위 레이어(drawSelectedStarGlow)에서 같은 경로로 한 번 더 그립니다.
         starDrawLine(g, s0.x, s0.y, s1.x, s1.y);
-        if (selected) {
-          g.fillStyle = 'rgba(255,244,200,' + (0.5 + 0.35 * Math.sin(t * 6 + e[0])).toFixed(3) + ')';
-          starDrawLine(g, s0.x + 1, s0.y + 1, s1.x + 1, s1.y + 1);
-          const kk = (t * 0.45 + e[0] * 0.23) % 1;
-          const spx = Math.round(s0.x + (s1.x - s0.x) * kk), spy = Math.round(s0.y + (s1.y - s0.y) * kk);
-          g.fillStyle = '#fffbe6';
-          g.fillRect(spx, spy, 2, 2);
-        }
       });
       L.stars.forEach(function (st, si) {
         const contract = 0.85 + 0.15 * Math.sin(t * 3.4 + si * 1.7 + li);
@@ -8443,8 +8446,90 @@
       }
     }
 
+    // 7.5) 선택한 별자리 — 구름·비·눈 위로도 또렷하게 빛나는 금빛 발광 (원래 선과 똑같은 픽셀 경로 위에 겹쳐 그립니다)
+    drawSelectedStarGlow(g, t, phase);
+
     // 8) 맨 아래 가장자리 — 작고 은은한 캠핑장 나무·텐트·통나무 의자 실루엣
     drawStarSilhouette(g, W, H, phase);
+  }
+
+  // ✨ 2027-01-02(?v=20270102m) 선택한 별자리 발광 오버레이 — 구름·비·눈 다음에 그려 구름에 묻히지 않고,
+  //    원래 연결선과 **완전히 같은 starLinePoints 픽셀 경로** 위에 바깥 광채 → 또렷한 금빛·아이보리 선 → 흐르는 반짝임 순으로 겹칩니다.
+  function drawSelectedStarGlow(g, t, phase) {
+    if (!STAR_VIEW.selected) return;
+    let L = null;
+    for (let i = 0; i < STAR_VIEW.layout.length; i++) {
+      if (STAR_VIEW.layout[i].id === STAR_VIEW.selected) { L = STAR_VIEW.layout[i]; break; }
+    }
+    if (!L) return;
+    const c = L.c;
+    const phaseMul = phase === 'day' ? 0.72 : phase === 'dusk' ? 0.9 : 1;
+    const flash = (STAR_VIEW.newId === c.id) ? Math.max(0, 1 - (performance.now() - STAR_VIEW.newAt) / 1200) : 0;
+    const breathe = 0.82 + 0.18 * Math.sin(t * 3.6);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    // ① 연결선 — 별자리 정의의 같은 엣지 순서로 경로를 만들어 원래 선 위에만 그립니다
+    for (let ei = 0; ei < c.edges.length; ei++) {
+      const e = c.edges[ei];
+      const s0 = L.stars[e[0]], s1 = L.stars[e[1]];
+      if (!s0 || !s1) continue;
+      const pts = starLinePoints(s0.x, s0.y, s1.x, s1.y);
+      const nPts = pts.length / 2;
+      // 바깥 은은한 금빛 광채 — 경로 위 각 픽셀을 3×3으로 겹쳐 부드럽게 번지게 (좌표는 그대로라 어긋나지 않아요)
+      g.fillStyle = 'rgba(255,190,88,' + (0.10 * breathe * phaseMul).toFixed(3) + ')';
+      for (let i = 0; i < pts.length; i += 2) g.fillRect(pts[i] - 1, pts[i + 1] - 1, 3, 3);
+      // 안쪽 선 — 같은 픽셀 위에 금빛 → 아이보리 순으로 겹쳐 또렷하게
+      g.fillStyle = 'rgba(255,224,140,' + (0.78 * breathe * phaseMul).toFixed(3) + ')';
+      for (let i = 0; i < pts.length; i += 2) g.fillRect(pts[i], pts[i + 1], 1, 1);
+      g.fillStyle = 'rgba(255,248,220,' + (Math.max(0, 0.42 + 0.26 * Math.sin(t * 5.2 + ei * 1.3)) * phaseMul).toFixed(3) + ')';
+      for (let i = 0; i < pts.length; i += 2) g.fillRect(pts[i], pts[i + 1], 1, 1);
+      // 선을 따라 흐르는 반짝임 — 경로 위의 픽셀만 골라 밝히고, 뒤에 작은 꼬리를 남깁니다
+      const kk = ((t * 0.42 + ei * 0.19) % 1 + 1) % 1;
+      const hi = Math.min(nPts - 1, Math.floor(kk * nPts));
+      const hx = pts[hi * 2], hy = pts[hi * 2 + 1];
+      g.fillStyle = 'rgba(255,252,236,' + (0.95 * phaseMul).toFixed(3) + ')';
+      g.fillRect(hx, hy, 1, 1);
+      g.fillStyle = 'rgba(255,236,170,' + (0.70 * phaseMul).toFixed(3) + ')';
+      g.fillRect(hx - 1, hy, 1, 1); g.fillRect(hx + 1, hy, 1, 1);
+      g.fillRect(hx, hy - 1, 1, 1); g.fillRect(hx, hy + 1, 1, 1);
+      for (let k = 1; k <= 3; k++) {
+        const ti = ((hi - k) % nPts + nPts) % nPts;
+        g.fillStyle = 'rgba(255,232,170,' + ((0.5 - k * 0.12) * phaseMul).toFixed(3) + ')';
+        g.fillRect(pts[ti * 2], pts[ti * 2 + 1], 1, 1);
+      }
+    }
+    // ② 별 꼭짓점 — 좁은 광채 + 또렷한 별빛 + 반짝이는 십자 (모두 같은 Math.round 픽셀 위)
+    L.stars.forEach(function (st, si) {
+      const sx = Math.round(st.x), sy = Math.round(st.y);
+      const sz = st.m >= 4 ? 3 : st.m === 3 ? 2 : 1;
+      const tw = 0.7 + 0.3 * Math.sin(t * 4.4 + si * 1.9);
+      g.fillStyle = 'rgba(255,206,110,' + (0.13 * tw * phaseMul).toFixed(3) + ')';
+      g.fillRect(sx - 2, sy - 2, 5, 5);
+      g.fillRect(sx - 1, sy - 1, 3, 3);
+      g.fillStyle = 'rgba(255,246,210,' + (0.95 * phaseMul).toFixed(3) + ')';
+      g.fillRect(sx - Math.floor(sz / 2), sy - Math.floor(sz / 2), sz, sz);
+      const arm = st.m >= 4 ? 3 : 2;
+      g.fillStyle = 'rgba(255,238,176,' + ((0.55 + 0.35 * tw) * phaseMul).toFixed(3) + ')';
+      g.fillRect(sx - arm, sy, 1, 1); g.fillRect(sx + arm, sy, 1, 1);
+      g.fillRect(sx, sy - arm, 1, 1); g.fillRect(sx, sy + arm, 1, 1);
+      if (st.m >= 4) {
+        g.fillStyle = 'rgba(255,255,244,' + (0.85 * tw * phaseMul).toFixed(3) + ')';
+        g.fillRect(sx - 1, sy, 1, 1); g.fillRect(sx + 1, sy, 1, 1);
+        g.fillRect(sx, sy - 1, 1, 1); g.fillRect(sx, sy + 1, 1, 1);
+      }
+    });
+    // ③ 새로 발견한 순간의 반짝 플래시 — 같은 경로 위에만 겹칩니다
+    if (flash > 0.01) {
+      g.fillStyle = 'rgba(255,240,190,' + (0.5 * flash).toFixed(3) + ')';
+      for (let ei = 0; ei < c.edges.length; ei++) {
+        const e = c.edges[ei];
+        const s0 = L.stars[e[0]], s1 = L.stars[e[1]];
+        if (!s0 || !s1) continue;
+        const pts = starLinePoints(s0.x, s0.y, s1.x, s1.y);
+        for (let i = 0; i < pts.length; i += 2) g.fillRect(pts[i] - 1, pts[i + 1] - 1, 3, 3);
+      }
+    }
+    g.restore();
   }
 
   function starSkyFrame(now) {
@@ -36506,6 +36591,108 @@
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
+  // 🪧 2027-01-02(?v=20270102m) 상가 간판 조명용 — 색을 고를 수 있는 부드러운 타원 빛무리 (drawNightLights의 'lighter' 위에서)
+  function tintGlowAt(cx, cy, rx, ry, r, g, b, a) {
+    if (a <= 0.002) return;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (ry && ry !== rx) ctx.scale(1, ry / rx);
+    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    gr.addColorStop(0, 'rgba(' + r + ',' + g + ',' + b + ',' + a.toFixed(3) + ')');
+    gr.addColorStop(0.5, 'rgba(' + r + ',' + g + ',' + b + ',' + (a * 0.46).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+    ctx.restore();
+  }
+
+  // 🪧 상가 간판 밤 조명 — 해 질 녘~밤(strength > 0)에만, art.js가 간판을 그린 바로 그 좌표에 은은한 발광을 얹습니다.
+  //    로컬 좌표: 건물 발밑 (o.x*TILE, o.y*TILE) 원점 — art.js house()/workshopBuilding()/shelterBuilding()/salonBuilding()/clawShopBuilding()와 같은 수치
+  //    'lighter' 합성 위에 얹혀 간판 바탕은 밝아지고 글자·그림은 더 또렷해집니다(낮에는 strength가 없어 영향 0).
+  function drawShopSignLight(o, t, strength) {
+    const bx = o.x * TILE, by = o.y * TILE;
+    const mirror = o.flip ? -1 : 1;
+    const px = function (lx) { return bx + mirror * lx; };
+    // 간판 로컬 사각형(lx..lx+w)을 화면 좌표로 — 좌우 반전 건물이어도 같은 자리에 얹습니다
+    const panel = function (lx, ly, w, h, rgb, a) {
+      if (a <= 0.002) return;
+      ctx.fillStyle = 'rgba(' + rgb + ',' + a.toFixed(3) + ')';
+      const x0 = mirror > 0 ? lx : -(lx + w);
+      ctx.fillRect(Math.round(bx + x0), Math.round(by + ly), Math.round(w), Math.round(h));
+    };
+
+    if (o.kind === 'bakery') {
+      // 🍞 빵집 — 노릇한 크림·꿀빛. 간판(-21..21 × -80..-56)의 식빵 그림과 간판 틀이 살짝 밝아집니다
+      const fl = 0.93 + 0.07 * Math.sin(t * 1.5 + o.x * 0.7);
+      tintGlowAt(bx, by - 68, 48, 33, 255, 212, 138, 0.34 * strength * fl);
+      tintGlowAt(bx, by - 68, 27, 18, 255, 232, 182, 0.20 * strength * fl);
+      panel(-19, -78, 38, 20, '255,224,158', 0.20 * strength * fl);
+      panel(-20, -80, 40, 1, '255,244,212', 0.34 * strength * fl);   // 간판 틀 윗선
+      panel(-19, -57, 38, 1, '255,224,160', 0.16 * strength * fl);   // 아랫선
+    } else if (o.kind === 'shop') {
+      // 🛒 잡화점 — 포근한 전구색(골드). 간판(-34..34 × -76..-58) 위 양 모서리의 작은 간판 등 두 개 + 빛무리
+      const fl = 0.94 + 0.06 * Math.sin(t * 1.7 + 1.1);
+      tintGlowAt(bx, by - 67, 54, 35, 255, 204, 116, 0.30 * strength * fl);
+      [-30, 30].forEach(function (lx) {
+        tintGlowAt(px(lx), by - 77, 14, 14, 255, 226, 150, 0.46 * strength * fl);
+        ctx.fillStyle = 'rgba(255,246,204,' + (0.72 * strength * fl).toFixed(3) + ')';
+        ctx.fillRect(Math.round(px(lx)) - 1, Math.round(by - 78), 2, 2);
+      });
+      panel(-32, -74, 64, 14, '255,214,136', 0.18 * strength * fl);
+      panel(-33, -76, 66, 1, '255,236,188', 0.30 * strength * fl);
+    } else if (o.kind === 'workshop') {
+      // 🪚 공방(목공소) — 은은한 호박빛 작업등. 나무 간판(-26..26 × -80..-56)의 톱·대패 판이 따뜻하게
+      const fl = 0.94 + 0.06 * Math.sin(t * 1.1 + 1.3);
+      tintGlowAt(bx, by - 68, 46, 31, 255, 182, 104, 0.32 * strength * fl);
+      tintGlowAt(bx, by - 68, 24, 15, 255, 212, 148, 0.16 * strength * fl);
+      panel(-24, -78, 48, 20, '255,198,124', 0.18 * strength * fl);
+      panel(-25, -80, 50, 1, '255,226,172', 0.28 * strength * fl);
+    } else if (o.kind === 'shelter') {
+      // 🐾 분양소 — 단정한 따뜻한 노란빛. 발자국 간판(-27..27 × -76..-52)이 깔끔하게 빛납니다
+      const fl = 0.95 + 0.05 * Math.sin(t * 1.3 + 2.0);
+      tintGlowAt(bx, by - 64, 48, 31, 255, 214, 132, 0.30 * strength * fl);
+      tintGlowAt(bx, by - 64, 26, 17, 255, 230, 172, 0.16 * strength * fl);
+      panel(-25, -74, 50, 20, '255,224,150', 0.18 * strength * fl);
+      panel(-26, -76, 52, 1, '255,240,198', 0.30 * strength * fl);
+      panel(-25, -53, 50, 1, '255,224,150', 0.14 * strength * fl);
+    } else if (o.kind === 'salon') {
+      // 💇 미용실 — 부드러운 연분홍(가위 쪽)·민트빛(빗 쪽) 간판(-34..34 × -80..-64) + 문 옆 회전 삼색 등(14..20 × -30..-9)
+      const fl = 0.94 + 0.06 * Math.sin(t * 1.4 + 0.6);
+      tintGlowAt(px(-14), by - 72, 34, 21, 255, 166, 186, 0.26 * strength * fl);
+      tintGlowAt(px(15), by - 72, 34, 21, 148, 230, 212, 0.25 * strength * fl);
+      panel(-32, -78, 64, 12, '255,224,232', 0.15 * strength * fl);
+      panel(-33, -80, 66, 1, '255,236,240', 0.26 * strength * fl);
+      // 회전 삼색 등 — 분홍·민트가 천천히 번갈아 숨 쉬는 빛 + 바 몸통 살짝 밝게
+      const sw = Math.sin(t * 0.9 + 0.5);
+      tintGlowAt(px(17), by - 20, 14, 15, 255, 168, 188, (0.20 + 0.07 * sw) * strength);
+      tintGlowAt(px(17), by - 20, 14, 15, 150, 230, 214, (0.20 - 0.07 * sw) * strength);
+      panel(14, -30, 6, 21, '255,238,232', 0.16 * strength);
+      panel(15, -31, 4, 1, '255,244,236', 0.26 * strength);
+    } else if (o.kind === 'claw_shop') {
+      // 🧸 인형뽑기 가게 — 민트·크림 파스텔 네온. 지붕 위 간판(-32..20 × -97..-65)과 패러핏 전구 줄(-48..48 × -56)
+      const br = 0.86 + 0.14 * Math.sin(t * 1.3 + 0.4);   // 부드럽게 살짝 숨쉬는 미세 점멸
+      tintGlowAt(px(-6), by - 81, 42, 30, 146, 224, 200, 0.32 * strength * br);
+      tintGlowAt(px(-6), by - 81, 23, 16, 255, 232, 198, 0.14 * strength * br);
+      panel(-27, -92, 42, 22, '255,238,206', 0.17 * strength * br);
+      // 간판 테두리 전구 8개 (위 -95 · 아래 -69, x -26·-14·-2·10) — 노랑·분홍 번갈아
+      [[-26, -95], [-14, -95], [-2, -95], [10, -95], [-26, -69], [-14, -69], [-2, -69], [10, -69]].forEach(function (p) {
+        const col = (p[0] === -26 || p[0] === -2) ? [255, 226, 122] : [255, 158, 192];
+        tintGlowAt(px(p[0] + 1), by + p[1] + 1, 8, 8, col[0], col[1], col[2], 0.48 * strength * br);
+        ctx.fillStyle = 'rgba(' + col.join(',') + ',' + (0.52 * strength * br).toFixed(3) + ')';
+        ctx.fillRect(Math.round(bx + (mirror > 0 ? p[0] : -(p[0] + 2))), Math.round(by + p[1]), 2, 2);
+      });
+      // 패러핏 전구 줄 13개 (-48 + i*8, y -56) — 노랑·분홍, 아주 천천히 반짝
+      for (let i = 0; i < 13; i++) {
+        const lx = -48 + i * 8;
+        const col = i % 2 === 0 ? [255, 226, 122] : [255, 158, 192];
+        const tw = 0.78 + 0.22 * Math.sin(t * 1.8 + i * 0.9);
+        tintGlowAt(px(lx + 1), by - 55, 7, 7, col[0], col[1], col[2], 0.34 * strength * tw);
+        ctx.fillStyle = 'rgba(' + col.join(',') + ',' + (0.42 * strength * tw).toFixed(3) + ')';
+        ctx.fillRect(Math.round(bx + (mirror > 0 ? lx : -(lx + 2))), Math.round(by - 56), 2, 2);
+      }
+    }
+  }
+
   // 마을에서 밤에 불이 켜지는 곳들을 그립니다 (globalCompositeOperation: 'lighter')
   function drawNightLights(t, strength) {
     ctx.save();
@@ -36549,6 +36736,10 @@
           [-10, 28].forEach(function (lx) {
             glowAt(o.x * TILE + lx, o.y * TILE - 29, 18, 0.26 * strength);
           });
+        }
+        // 🪧 2027-01-02(?v=20270102m) 상가 간판 밤 조명 — 빵집·잡화점·공방·분양소·미용실·인형뽑기(창문 불빛 위에 간판 발광을 얹습니다)
+        if (o.kind === 'bakery' || o.kind === 'shop' || o.kind === 'workshop' || o.kind === 'shelter' || o.kind === 'salon' || o.kind === 'claw_shop') {
+          drawShopSignLight(o, t, strength);
         }
       } else if (o.kind === 'jazzbar') {
         // 🥃 로우 타이드 — 다른 집들의 노란 불빛보다 조금 붉은 호박색·버건디 톤.
@@ -36598,8 +36789,13 @@
         });
         // 문 위 작은 등불 — 붉은 기운이 도는 호박색
         glowAt(o.x * TILE, o.y * TILE - 26, 18, 0.2 * strength);
-        // 지붕 위 LOW TIDE 간판 번짐
-        glowAt(o.x * TILE, o.y * TILE - 62, 42, 0.14 * strength);
+        // 지붕 위 LOW TIDE 간판(-50..50 × -84..-65) — 푸른 바닷빛 네온이 글자에 또렷이 맺히도록 조금 더 밝고 알맞게 (2027-01-02 ?v=20270102m)
+        const jx = o.x * TILE, jy = o.y * TILE;
+        tintGlowAt(jx, jy - 74, 58, 21, 140, 210, 226, 0.26 * strength);
+        ctx.fillStyle = 'rgba(120,200,216,' + (0.15 * strength).toFixed(3) + ')';
+        ctx.fillRect(jx - 48, jy - 83, 96, 16);
+        ctx.fillStyle = 'rgba(206,240,250,' + (0.16 * strength).toFixed(3) + ')';
+        ctx.fillRect(jx - 50, jy - 84, 100, 1);
       } else if (o.kind === 'mafia_hall') {
         [-26, 26].forEach(function (lx) {
           glowAt(o.x * TILE + lx, o.y * TILE - 23, 22, 0.3 * strength);
@@ -36630,7 +36826,15 @@
           ctx.fillStyle = 'rgba(255,226,150,' + (0.24 * strength).toFixed(2) + ')';
           ctx.fillRect(mx + wx - 2, my - 52, 4, 15);
         });
-        glowAt(mx, my - 82, 42, 0.2 * strength);
+        // 금색 MUSEUM 현판(-38..38 × -70..-56)이 밤에 더 또렷이 읽히도록 — 금빛 테두리·글자를 살짝 밝히는 발광 (기존 톤 유지 · 2027-01-02 ?v=20270102m)
+        tintGlowAt(mx, my - 63, 52, 19, 255, 216, 140, 0.27 * strength);
+        ctx.fillStyle = 'rgba(255,214,130,' + (0.16 * strength).toFixed(3) + ')';
+        ctx.fillRect(mx - 38, my - 70, 76, 14);
+        ctx.fillStyle = 'rgba(255,236,180,' + (0.18 * strength).toFixed(3) + ')';
+        ctx.fillRect(mx - 38, my - 70, 76, 1);
+        ctx.fillRect(mx - 38, my - 57, 76, 1);
+        // 박공 꼭대기의 금 원·장식도 은은하게 (기존 빛무리 톤 유지)
+        glowAt(mx, my - 80, 18, 0.12 * strength);
         [-19, 19].forEach(function (lx) { glowAt(mx + lx, my - 30, 14, 0.24 * strength); });
       } else if (o.kind === 'campfire') {
         // 🔥 모닥불 — 타닥거리는 주황빛 불꽃 둘레로 퍼지는 따뜻한 오라와 불티
